@@ -110,6 +110,9 @@ func Build(ctx context.Context, c Config, o Options) ([]string, error) {
 		}
 	}
 	maps.Copy(assets, plan.installers)
+	if plan.direct != nil {
+		assets[release.DirectUpdateAsset] = plan.direct
+	}
 	names := slices.Sorted(maps.Keys(assets))
 	var checksums strings.Builder
 	for _, name := range names {
@@ -142,6 +145,7 @@ type plan struct {
 	pkg        string
 	targets    []target
 	installers map[string][]byte
+	direct     []byte // content of release.DirectUpdateAsset, nil without OldestDirectVersion
 	unit       []byte // content of the checked service unit, nil without Service
 	log        io.Writer
 }
@@ -184,7 +188,15 @@ func prepare(c Config, o Options) (*plan, error) {
 	if p.targets, err = c.targets(); err != nil {
 		return nil, err
 	}
-	reserved := []string{"checksums.txt", "install.sh", "install.ps1"}
+	reserved := []string{"checksums.txt", "install.sh", "install.ps1", release.DirectUpdateAsset}
+	if c.OldestDirectVersion != "" {
+		if p.direct, err = release.MarshalDirectUpdate(c.OldestDirectVersion); err != nil {
+			return nil, err
+		}
+		if !below(c.OldestDirectVersion, o.Version) {
+			return nil, fmt.Errorf("oldest direct version %s must be below the version %s", c.OldestDirectVersion, o.Version)
+		}
+	}
 	for _, t := range p.targets {
 		reserved = append(reserved, ArchiveName(o.Program, o.Version, t.goos, t.goarch))
 	}

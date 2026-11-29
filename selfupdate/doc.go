@@ -27,6 +27,14 @@
 // redirect. An asset download follows a redirect only to https hosts of GitHub, at most ten times. The token
 // is sent to the repository's API host only, never along a redirect.
 //
+// When checksums.txt lists release.DirectUpdateAsset, the release must carry that file exactly once under
+// a valid asset URL, and its SHA-256 must match the signed checksums.txt before it is parsed; it is read up
+// to 4 KiB and parsed strictly, so unknown fields, trailing data and an unknown format number make the
+// release ineligible. Prepare, and so Update, then refuses an update to a newer release from a running
+// version below the oldest direct version with a *DirectUpdateError, before it downloads the archive and
+// before anything is changed. The check does not apply to an older release, so a rollback is never refused
+// by it. A file that checksums.txt does not list is ignored.
+//
 // A Prepared release is bound to the repository and keys of the client that prepared it and to the namespace,
 // signature file, archive, program and companion entries of its version; InstallPrepared refuses it under any
 // other policy. It refuses a program path that is not a regular file named after the program, or for a
