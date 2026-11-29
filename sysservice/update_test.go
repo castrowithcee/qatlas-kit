@@ -199,10 +199,12 @@ func TestUpdateWithUnitThenRestart(t *testing.T) {
 	}
 	c := &selfupdate.Client{RepositoryAPI: api, CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: archiveName,
 		UserAgent: "tool/1", HTTPClient: http.DefaultClient, Namespace: namespace, SignatureAsset: "checksums.txt.example.sig", TrustedKeys: []ssh.PublicKey{signer.PublicKey()},
-		ProgramName: "tool", Executable: executable,
+		ProgramName: "tool", Executable: executable, TransitionArgs: []string{"transition"},
 		Companions: []selfupdate.Companion{Companion("tool", WithRoot(root))}}
 	result, err := c.Update(context.Background())
-	if err != nil {
+	// The archive's program is not built to run, so its transition step cannot start and leaves it installed.
+	var transition *selfupdate.TransitionError
+	if !errors.As(err, &transition) || transition.Reverted {
 		t.Fatal(err)
 	}
 	unit := filepath.Join(root, "usr", "local", "lib", "systemd", "system", "tool.service")
@@ -291,7 +293,7 @@ func TestUpdateRefusesCompanionOfInvalidService(t *testing.T) {
 	assets := releasetest.Release(t, signer, namespace, "checksums.txt.example.sig", map[string][]byte{archiveName("v1.1.0"): archive})
 	c := &selfupdate.Client{RepositoryAPI: releaseAPI(t, "v1.1.0", assets), CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: archiveName,
 		UserAgent: "tool/1", HTTPClient: http.DefaultClient, Namespace: namespace, SignatureAsset: "checksums.txt.example.sig", TrustedKeys: []ssh.PublicKey{signer.PublicKey()},
-		ProgramName: "tool", Executable: executable,
+		ProgramName: "tool", Executable: executable, TransitionArgs: []string{"transition"},
 		Companions: []selfupdate.Companion{Companion("root", WithRoot(root))}}
 	if _, err := c.Update(context.Background()); err == nil || !strings.Contains(err.Error(), "absolute path") {
 		t.Fatalf("Update error = %v, want the companion refused", err)
