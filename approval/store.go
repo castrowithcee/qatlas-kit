@@ -498,17 +498,8 @@ func (s *Store) update(change func(map[string]Approval) (bool, error)) (Undo, er
 		clear(before)
 		return nil, err
 	}
-	// Only the current label writes: an approval that holds under a previous label is renewed from its own
-	// state, which consistent has verified.
-	for name, a := range approvals {
-		_, fingerprint, err := encode(s.opts.FingerprintLabel, a.State)
-		if err != nil {
-			return nil, err
-		}
-		if fingerprint != a.Fingerprint {
-			a.Fingerprint = fingerprint
-			approvals[name] = a
-		}
+	if err := s.renew(approvals); err != nil {
+		return nil, err
 	}
 	data, err := s.seal(approvals)
 	if err != nil {
@@ -524,6 +515,23 @@ func (s *Store) update(change func(map[string]Approval) (bool, error)) (Undo, er
 		}
 	}
 	return s.undo(before, data), nil
+}
+
+// renew gives every approval the fingerprint of its own state under the current label. Only the current
+// label writes: an approval that holds under a previous label is renewed from its own state, which
+// consistent has verified.
+func (s *Store) renew(approvals map[string]Approval) error {
+	for name, a := range approvals {
+		_, fingerprint, err := encode(s.opts.FingerprintLabel, a.State)
+		if err != nil {
+			return err
+		}
+		if fingerprint != a.Fingerprint {
+			a.Fingerprint = fingerprint
+			approvals[name] = a
+		}
+	}
+	return nil
 }
 
 // seal encodes approvals as the approvals file with a check value under the current label.
