@@ -100,6 +100,18 @@
 //	      namespace: tool-release
 //	      signature-asset: checksums.txt.example.sig
 //
+// # Direct update
+//
+// A release that cannot be installed over every older version names the oldest version from which it
+// updates directly: Config.OldestDirectVersion, a stable SemVer tag such as v1.2.0 that must be below the
+// version of the build. The build then writes release.DirectUpdateAsset, the fixed file direct-update.json
+// with the content {"format":1,"oldestDirect":"v1.2.0"} and a final newline, and lists it in checksums.txt,
+// so the signature covers it. The name is reserved: it must not be the signature asset or the previous
+// signature asset. Without the setting the build writes no such file and the assets are unchanged. The
+// file name and format are a permanent contract that selfupdate reads in installed programs across many
+// releases, and the format number changes only with an incompatible format. The installers do not read the
+// file.
+//
 // # Previous signature
 //
 // An application that renamed its signature namespace and signature file keeps the updaters of earlier
