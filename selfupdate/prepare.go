@@ -143,6 +143,9 @@ func (c *Client) Prepare(ctx context.Context, target Target) (*Prepared, error) 
 	if err != nil {
 		return nil, fmt.Errorf("verify release: %w", err)
 	}
+	if err := c.checkDirectUpdate(ctx, policy, target, version, checksums); err != nil {
+		return nil, err
+	}
 	archive, err := c.download(ctx, policy, urls[name], maxArchiveBytes, c.Progress)
 	if err != nil {
 		return nil, fmt.Errorf("download archive: %w", err)
