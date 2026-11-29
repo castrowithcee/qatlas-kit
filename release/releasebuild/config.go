@@ -11,6 +11,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/castrowithcee/qatlas-kit/sysservice"
@@ -40,6 +41,11 @@ type Config struct {
 	// PreviousArchive, if set, adds an archive under the former program name for every target; see
 	// PreviousArchive.
 	PreviousArchive *PreviousArchive `json:"previousArchive"`
+	// OldestDirectVersion, if set, is the oldest version from which this release updates directly, a stable
+	// SemVer tag such as "v1.2.0" that is below the version of the build. The build then also writes
+	// release.DirectUpdateAsset and lists it in checksums.txt, so the signature covers it. Empty writes no
+	// such file.
+	OldestDirectVersion string `json:"oldestDirectVersion"`
 }
 
 // PreviousArchive keeps the updaters of releases made before an application renamed its program working:
@@ -110,6 +116,20 @@ var (
 	assetPattern             = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 	manpagePattern           = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.1$`)
 )
+
+// below reports whether the stable version a is lower than version b, which may be a pre-release: a
+// pre-release is lower than its own core version and higher than every lower core version.
+func below(a, b string) bool {
+	core := func(v string) []int {
+		n := make([]int, 3)
+		m := versionPattern.FindStringSubmatch(v)
+		for i := range n {
+			n[i], _ = strconv.Atoi(m[i+1])
+		}
+		return n
+	}
+	return slices.Compare(core(a), core(b)) < 0
+}
 
 // ArchiveName returns the archive name of program at version for one target.
 func ArchiveName(program, version, goos, goarch string) string {
