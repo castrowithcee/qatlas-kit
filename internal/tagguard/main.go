@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,8 +16,32 @@ func main() {
 	if err := run(); err != nil {
 		// Newlines would end the annotation early.
 		fmt.Printf("::error::%s\n", strings.NewReplacer("\r", " ", "\n", " ").Replace(err.Error()))
+		reason := reasonUnreadable
+		if r, ok := errors.AsType[*refusal](err); ok {
+			reason = r.reason
+		}
+		if werr := writeOutput("reason", reason); werr != nil {
+			fmt.Printf("::error::%s\n", werr)
+		}
 		os.Exit(1)
 	}
+}
+
+// writeOutput appends key=value to the file named by GITHUB_OUTPUT, if there is one.
+func writeOutput(key, value string) error {
+	out := os.Getenv("GITHUB_OUTPUT")
+	if out == "" {
+		return nil
+	}
+	f, err := os.OpenFile(out, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(f, "%s=%s\n", key, value); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func run() error {
@@ -37,17 +62,7 @@ func run() error {
 		return err
 	}
 	fmt.Printf("%s may be tagged on %s: all required checks succeeded\n", version, sha)
-	if out := os.Getenv("GITHUB_OUTPUT"); out != "" {
-		f, err := os.OpenFile(out, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o600)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		if _, err := fmt.Fprintf(f, "tag=%s\n", version); err != nil {
-			return err
-		}
-	}
-	return nil
+	return writeOutput("tag", version)
 }
 
 func envOr(key, fallback string) string {
