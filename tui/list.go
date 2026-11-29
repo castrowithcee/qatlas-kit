@@ -1858,15 +1858,46 @@ func (l *List) wanted(inner int, styles Styles) int {
 	return 1 + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
 }
 
+// need is the inner width of the modal that shows every row whole: the mark, the room before the first
+// column and the table at its natural width, and the group heads, the row of all and the tick rows, which
+// the table does not measure. It comes from every entry, not from the rows shown, so the modal keeps its width
+// while a filter is typed, the list scrolls or a group folds. The row of all counts its widest number.
+func (l *List) need(styles Styles) int {
+	n := 2 + l.lead() + tableWidth(l.layout(1<<20, styles).widths)
+	allAt := 0
+	if l.grouped {
+		allAt = len(allIndent)
+		for k, g := range l.groups {
+			if _, has := l.byGroup[k]; has || g.Keep {
+				n = max(n, 2+lipgloss.Width(l.groupRow(k, styles)))
+			}
+		}
+		for k := range l.byGroup {
+			n = max(n, 2+lipgloss.Width(l.groupRow(k, styles)))
+		}
+	}
+	if l.spec.AllRow {
+		n = max(n, 2+allAt+3+1+lipgloss.Width(Escape(l.text.Lookup(TextListAll)))+len(fmt.Sprintf(" (%d)", len(l.items))))
+	}
+	for _, t := range l.tickRows {
+		if t.total > 0 {
+			n = max(n, 2+allAt+3+1+lipgloss.Width(l.tickRow(t.row.Key, styles)))
+		}
+	}
+	return n
+}
+
 // Overlay draws the list with styles over screen, the drawn screen of width by height cells, in the way of
 // Dialog.Overlay: the screen dimmed and without its colours, and in its frame under ListSpec.Title the search
 // line, the list, the buttons and the key line of Hints that no button stands for, centred in room, the part
-// of the screen it may cover. The list scrolls in the height that is left and keeps the marked row in view.
+// of the screen it may cover. The frame is as wide as the entries need, at least as wide as a dialog and at
+// most the room less its margin, and it keeps that width while the list changes. The list scrolls in the
+// height that is left and keeps the marked row in view.
 // The targets are the modal's alone, so the screen behind it takes no click. ok is false where room is too
 // small for the search line, the note, the titles, one row, the buttons and the key line; the application
 // then draws View in the workspace and Hints in the footer.
 func (l *List) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
-	inner := min(dialogMaxInner, room.Width-8)
+	inner := min(max(l.need(styles), dialogMaxInner), room.Width-8)
 	if inner < dialogMinInner {
 		return "", nil, false
 	}

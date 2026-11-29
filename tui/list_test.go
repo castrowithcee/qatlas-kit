@@ -1585,11 +1585,11 @@ func TestListModalTargetsAreTheModalsAndOffset(t *testing.T) {
 	room := Rect{X: 10, Y: 3, Width: 80, Height: 26}
 	view, targets, _ := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
 	rows, top, bottom := frameRows(view)
-	left := strings.Index(rows[top], "╭")
+	frame := overlayFrame(t, view)
 	for _, tg := range targets {
 		r := tg.Rect
-		if r.X <= left || r.X+r.Width > left+1+dialogMaxInner+2 || r.Y <= top || r.Y+r.Height > bottom {
-			t.Errorf("target %+v lies outside the frame (%d, rows %d-%d)", tg, left, top, bottom)
+		if r.X <= frame.X || r.X+r.Width > frame.X+frame.Width-1 || r.Y <= top || r.Y+r.Height > bottom {
+			t.Errorf("target %+v lies outside the frame (%+v, rows %d-%d)", tg, frame, top, bottom)
 		}
 	}
 	// Nothing outside the frame is a target, and the drawn buttons lie under their targets.
@@ -2667,5 +2667,129 @@ func TestShortListKeepsTheSentenceWithoutMatch(t *testing.T) {
 	empty, _ := newSampleList(t, Styles{}, i18n.English, nil)
 	if view, _ := empty.View(Styles{}, 60, 1); !strings.Contains(view, "No plants yet; n adds one.") {
 		t.Errorf("height 1, empty list:\n%s", view)
+	}
+}
+
+// wideModalList is a grouped list with ticks and a row of all whose first column holds 79 cells and whose
+// free text holds 52 cells plus a mark, more than a dialog is wide.
+// modalListOf is a modal list of exactly the given columns and entries.
+func modalListOf(t *testing.T, st Styles, cols []Column, items []ListItem, edit func(*ListSpec)) *List {
+	t.Helper()
+	keys := sampleKeymap(t, st.Charset())
+	spec := ListSpec{Columns: cols, Keys: sampleListKeys(), Empty: "list.empty"}
+	modalSpec(&spec)
+	if edit != nil {
+		edit(&spec)
+	}
+	l, err := NewList(spec, keys, newTranslator(t, i18n.English, modalCatalogs(), keys))
+	if err == nil {
+		err = l.SetItems(items)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func wideModalList(t *testing.T, st Styles) (*List, []ListItem) {
+	t.Helper()
+	var items []ListItem
+	for i, g := range []string{"alpha", "alpha", "beta"} {
+		name := fmt.Sprintf("n%d", i) + strings.Repeat("n", 77)
+		items = append(items, ListItem{ID: ItemID(name), Group: g,
+			Cells: []string{name, strings.Repeat("d", 52) + "  (listed only)"}})
+	}
+	l := modalListOf(t, st, []Column{{Title: "col.name"}, {Title: "col.state", Flex: true}}, items, func(s *ListSpec) { s.AllRow = true })
+	l.SetGrouped(true)
+	return l, items
+}
+
+func modalFrame(t *testing.T, l *List, st Styles, w, h int) (Rect, string, []Target) {
+	t.Helper()
+	view, targets, ok := l.Overlay(st, sampleScreen(w, h), w, h, Rect{Width: w, Height: h})
+	if !ok {
+		t.Fatalf("no modal in %dx%d", w, h)
+	}
+	return overlayFrame(t, view), ansi.Strip(view), targets
+}
+
+func TestListModalWidthFollowsTheEntries(t *testing.T) {
+	st := looks(t)["dark"]
+	l, items := wideModalList(t, st)
+	// The need is 2 + 8 before the first column + 79 + 2 + 67 = 158 > 142, so the room less its margin rules.
+	frame, text, targets := modalFrame(t, l, st, 150, 42)
+	if frame.Width != 142+4 || frame.X != 2 {
+		t.Errorf("frame at 150x42 = %+v, want 146 wide, centred", frame)
+	}
+	rows := strings.Split(text, "\n")
+	if !strings.Contains(rows[frame.Y+2], "STATE") {
+		t.Errorf("the head misses the second column: %q", rows[frame.Y+2])
+	}
+	// The free text gets all the room right of the first column: 142 - 2 - 8 - 79 - 2 = 51 cells.
+	if want := items[0].Cells[0] + "  " + strings.Repeat("d", 50) + "…"; !strings.Contains(text, want) {
+		t.Errorf("the second column is not 51 cells wide:\n%s", text)
+	}
+	// A click on the right of the wider modal hits its row, a click beside the frame none.
+	rowY := slices.IndexFunc(rows, func(r string) bool { return strings.Contains(r, items[0].Cells[0]) })
+	if res := clickTargets(targets, frame.X+frame.Width-4, rowY); res.Item != string(items[0].ID) || !res.Handled {
+		t.Errorf("click on the right of a row = %+v", res)
+	}
+	if res := clickTargets(targets, frame.X-1, rowY); res.Handled {
+		t.Errorf("click beside the frame = %+v", res)
+	}
+
+	// Room 300: as wide as the entries need, centred: 158 + 4.
+	frame, _, _ = modalFrame(t, l, st, 300, 42)
+	if frame.Width != 158+4 || frame.X != (300-frame.Width)/2 {
+		t.Errorf("frame at 300x42 = %+v, want 162 wide, centred", frame)
+	}
+
+	// Room 100: the room less its margin, the columns give way by the old rules: the first one stays whole,
+	// the free text is left with what remains.
+	frame, text, _ = modalFrame(t, l, st, 100, 42)
+	if frame.Width != 92+4 || !strings.Contains(text, items[0].Cells[0]+"  …") {
+		t.Errorf("frame at 100x42 = %+v:\n%s", frame, text)
+	}
+
+	// A room under 44 cells draws no modal.
+	if _, _, ok := l.Overlay(st, sampleScreen(43, 42), 43, 42, Rect{Width: 43, Height: 42}); ok {
+		t.Error("a modal in a room of 43 cells")
+	}
+}
+
+func TestListModalWidthStaysWhileTheListChanges(t *testing.T) {
+	st := looks(t)["dark"]
+	l, _ := wideModalList(t, st)
+	want, _, _ := modalFrame(t, l, st, 300, 42)
+	same := func(what string) {
+		t.Helper()
+		if got, _, _ := modalFrame(t, l, st, 300, 42); got.Width != want.Width || got.X != want.X {
+			t.Errorf("%s: frame %+v, want width %d", what, got, want.Width)
+		}
+	}
+	typeList(l, "zzz")
+	same("a filter without match")
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	typeList(l, "n2")
+	same("a filter with one entry")
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	keysTo(l, "last")
+	same("scrolled")
+	l.Reset()
+	keysTo(l, "left")
+	if len(l.folded) == 0 {
+		t.Fatal("no group folded")
+	}
+	same("a folded group")
+}
+
+func TestListModalOfShortEntriesKeepsTheWidthOfDialogs(t *testing.T) {
+	st := looks(t)["dark"]
+	l := modalListOf(t, st, []Column{{Title: "col.name"}}, []ListItem{{ID: "a", Cells: []string{"basil"}}, {ID: "b", Cells: []string{"mint"}}}, nil)
+	if frame, _, _ := modalFrame(t, l, st, 150, 42); frame.Width != dialogMaxInner+4 {
+		t.Errorf("frame = %+v, want %d wide", frame, dialogMaxInner+4)
 	}
 }

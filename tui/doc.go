@@ -259,8 +259,12 @@
 // Overlay draws a list as a modal in the way of Dialog.Overlay: under ListSpec.Title the search line, which a
 // list that filters as typed always has, the table, one button per ListSpec.Buttons entry behind the key in
 // force, and the key line. A note of SetNote stands under the search line, fixed, and the table takes the rest
-// of the height. The frame keeps its height while a filter is typed, note included, the table scrolls with the
-// marked row in view, and the targets are the modal's alone. Where the room is too small for the search line,
+// of the height. The frame is as wide as the entries need: the mark, the room before the first column, the
+// table at its natural width and the group rows, the row of all and the tick rows, at least as wide as a
+// dialog and at most the room less its margin, where the columns give way as described above. The frame keeps
+// its width and its height while a filter is typed, note included, the list scrolls or a group folds, the
+// table scrolls with the marked row in view, and the targets are the modal's alone, over the whole width.
+// Where the room is too small for the search line,
 // the note, the titles, one row, the buttons and the key line, ok is false; the application then draws View in the
 // workspace and Hints in the footer. Hints lists the buttons first and the list keys after them, no action
 // twice. A click on a button acts as its key does through Act: an action that is no list key comes back with
