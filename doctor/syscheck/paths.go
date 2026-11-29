@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"os/user"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -18,7 +19,7 @@ import (
 type PathSpec struct {
 	// ID is the finding suffix: a segment that follows doctor.IDPattern and is unique within the check.
 	ID string
-	// Path is the absolute path without links to follow at the last component.
+	// Path is the absolute POSIX path of the host, without links to follow at the last component.
 	Path string
 	// Dir wants a directory; false wants a regular file.
 	Dir bool
@@ -54,7 +55,7 @@ func NewPaths(base doctor.Check, s PathsSpec) doctor.Check {
 func (s PathsSpec) run() ([]doctor.Finding, error) {
 	seen := map[string]bool{}
 	for _, p := range s.Paths {
-		if !segmentPattern.MatchString(p.ID) || seen[p.ID] || !filepath.IsAbs(p.Path) {
+		if !segmentPattern.MatchString(p.ID) || seen[p.ID] || !path.IsAbs(p.Path) {
 			return nil, fmt.Errorf("invalid path specification %q: ID must follow the pattern and be unique, path must be absolute", p.ID)
 		}
 		seen[p.ID] = true
