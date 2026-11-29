@@ -1,0 +1,6 @@
+ID        AREA   SEVERITY   SUBJECT      CAUSE                 NEXT_STEP                                                    REASON                         REPAIR            REPAIR_STEPS                   REPAIR_ROOT
+alpha     core   ok         Title alpha                                                                                                                                                                     
+beta.one  core   warning    Item "one"   too old\nsecond line  update it                                                                                   Update the item.  tool update one\ntool restart  true
+beta.two  core   info       Item two                                                                                                                                                                        
+gamma     core   unchecked  Title gamma                                                                                     prerequisite "beta" is not ok                                                   
+delta     extra  error      Delta        boom\x07              Run the check again. If it keeps failing, report the cause.                                                                                  
