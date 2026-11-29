@@ -56,10 +56,40 @@ func readSecurity(path string) (string, error) {
 	}
 	defer windows.CloseHandle(h)
 	sd, err := windows.GetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
-	if err != nil {
-		return "", &fs.PathError{Op: "read security", Path: path, Err: err}
+	if err == nil {
+		var sddl string
+		if sddl, err = daclOnly(sd); err == nil {
+			return sddl, nil
+		}
 	}
-	return sd.String(), nil
+	return "", &fs.PathError{Op: "read security", Path: path, Err: err}
+}
+
+// daclOnly keeps the DACL and its protection flag of sd and drops owner, group and the auto-inherited flag,
+// which SetSecurityInfo sets on its own when it applies inheritance.
+func daclOnly(sd *windows.SECURITY_DESCRIPTOR) (string, error) {
+	dacl, _, err := sd.DACL()
+	if err != nil {
+		return "", err
+	}
+	control, _, err := sd.Control()
+	if err != nil {
+		return "", err
+	}
+	out, err := windows.NewSecurityDescriptor()
+	if err == nil {
+		err = out.SetDACL(dacl, true, false)
+	}
+	if err == nil {
+		err = out.SetControl(windows.SE_DACL_PROTECTED, control&windows.SE_DACL_PROTECTED)
+	}
+	if err == nil {
+		out, err = out.ToSelfRelative()
+	}
+	if err != nil {
+		return "", err
+	}
+	return out.String(), nil
 }
 
 // writeSecurity sets the DACL of sddl and its protection from inheritance; an unprotected DACL takes the
