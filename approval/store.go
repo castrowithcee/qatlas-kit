@@ -27,14 +27,18 @@ var (
 	ErrDeviates = errors.New("the state differs from the approved state")
 	// ErrChanged reports a state that changed after it was shown to the person; nothing was approved.
 	ErrChanged = errors.New("the state changed since it was shown")
-	// ErrExists reports a name that already holds an approval; nothing was moved onto it.
+	// ErrExists reports a name that already holds an approval; nothing was moved or copied onto it.
 	ErrExists = errors.New("a state is already approved under this name")
 	// ErrModified reports approvals that changed after the change an Undo reverts; nothing was undone.
 	ErrModified = errors.New("the approvals changed since the change to undo")
 )
 
-// fileSchema is the version of the approvals file.
-const fileSchema = 1
+// File schemas. A file is written as fileSchema unless an approval carries a Tag, which only
+// taggedFileSchema holds, so a file without tags stays readable by an older kit.
+const (
+	fileSchema       = 1
+	taggedFileSchema = 2
+)
 
 // Options configure a Store. Every field but the previous labels is required.
 type Options struct {
@@ -70,6 +74,11 @@ type Approval struct {
 	State json.RawMessage `json:"state"`
 	// Approved is when a person approved it, in UTC.
 	Approved time.Time `json:"approved"`
+	// Tag is an opaque string the application records with the approval, for instance to tell which of its
+	// own objects an approval left behind under another name belongs to. It is no part of the fingerprint
+	// and never a trust anchor: Check and Compare ignore it, and the kit only compares it for equality
+	// (see Store.Copy). It is covered by the check value of the file.
+	Tag string `json:"tag,omitempty"`
 }
 
 // Item is one state a person approves.
@@ -78,6 +87,8 @@ type Item struct {
 	State any
 	// Shown is the fingerprint of the state as it was shown to the person, see Deviation.Fingerprint.
 	Shown string
+	// Tag is stored as Approval.Tag. An empty Tag stores none, also when the name was approved with one.
+	Tag string
 }
 
 // Deviation is a current state that is not approved as it is.
@@ -189,7 +200,7 @@ func (s *Store) verified(data []byte) (map[string]Approval, error) {
 	if err := strictDecode(data, &file); err != nil {
 		return nil, fmt.Errorf("approval: the approvals file does not decode: %w", vault.ErrDamaged)
 	}
-	if file.Schema != fileSchema {
+	if file.Schema != fileSchema && file.Schema != taggedFileSchema {
 		return nil, fmt.Errorf("approval: approvals file schema %d: %w", file.Schema, vault.ErrUnsupportedSchema)
 	}
 	key, err := s.opts.Vault.Identity()
@@ -206,6 +217,9 @@ func (s *Store) verified(data []byte) (map[string]Approval, error) {
 	for name, a := range approvals {
 		if err := s.consistent(name, a); err != nil {
 			return nil, err
+		}
+		if a.Tag != "" && file.Schema == fileSchema {
+			return nil, fmt.Errorf("approval: %s carries a tag in a file without them: %w", name, vault.ErrDamaged)
 		}
 	}
 	return approvals, nil
@@ -285,7 +299,7 @@ func (s *Store) approve(covers coverage, items []Item) error {
 		if err := covers.check(item.Name, state); err != nil {
 			return err
 		}
-		next[item.Name] = Approval{Fingerprint: fingerprint, State: state, Approved: now}
+		next[item.Name] = Approval{Fingerprint: fingerprint, State: state, Approved: now, Tag: item.Tag}
 	}
 	_, err := s.update(func(approvals map[string]Approval) (bool, error) {
 		maps.Copy(approvals, next)
@@ -336,6 +350,34 @@ func (s *Store) Move(from, to string) (Undo, error) {
 		}
 		delete(approvals, from)
 		approvals[to] = a
+		return true, nil
+	})
+}
+
+// Copy files a copy of the approval under from under to, with the same state, fingerprint and approval
+// time, and keeps from. Both carry tag afterwards, so an empty tag removes the one from had. An approval
+// under to is replaced only when its Tag is not empty and equals tag, otherwise Copy fails with ErrExists;
+// it fails with ErrNotApproved when nothing is approved under from, and then writes nothing. Copying onto
+// the name it copies from is only allowed when that approval has tag already and then writes nothing. It
+// adds no approved state for the same reason as Move and needs no Admin; the application revokes from
+// itself when it no longer needs it. The Undo reverts like that of Move.
+func (s *Store) Copy(from, to, tag string) (Undo, error) {
+	if from == "" || to == "" {
+		return nil, errors.New("approval: a name is empty")
+	}
+	return s.update(func(approvals map[string]Approval) (bool, error) {
+		a, ok := approvals[from]
+		if !ok {
+			return false, fmt.Errorf("%s: %w", from, ErrNotApproved)
+		}
+		if taken, ok := approvals[to]; ok && (taken.Tag == "" || taken.Tag != tag) {
+			return false, fmt.Errorf("%s: %w", to, ErrExists)
+		}
+		if from == to {
+			return false, nil
+		}
+		a.Tag = tag
+		approvals[from], approvals[to] = a, a
 		return true, nil
 	})
 }
@@ -494,11 +536,18 @@ func (s *Store) seal(approvals map[string]Approval) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	mac, err := vault.MAC(key, s.opts.MACLabel, macData(fileSchema, body))
+	schema := fileSchema
+	for _, a := range approvals {
+		if a.Tag != "" {
+			schema = taggedFileSchema
+			break
+		}
+	}
+	mac, err := vault.MAC(key, s.opts.MACLabel, macData(schema, body))
 	if err != nil {
 		return nil, err
 	}
-	data, err := json.Marshal(approvalsFile{Schema: fileSchema, Approvals: body, MAC: mac})
+	data, err := json.Marshal(approvalsFile{Schema: schema, Approvals: body, MAC: mac})
 	if err != nil {
 		return nil, fmt.Errorf("approval: cannot encode the approvals: %w", err)
 	}
