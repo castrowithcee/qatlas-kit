@@ -47,6 +47,13 @@
 // in the workspace and Hints in the footer where that does not fit, and passes the targets of the question
 // alone.
 //
+// HelpPages are the help of the view as Markdown pages in English and German, the topic "doctor" for package
+// helppages: the list, the marks of the severities, the filter, the repair with its question, and the check
+// that follows a repair. They name keys by placeholders: the table of the application must hold the actions
+// ActionRepair, tui.ActionReload, tui.ActionSearch, tui.ActionBack and tui.ActionCommand, or tui.NewHelp
+// refuses the pages. The application hands them to tui.HelpSpec.Pages together with its own pages, for example
+// in a file system that lists both trees, and opens them with tui.Help.OpenScreen and ScreenID.
+//
 // Command gives the entry of a tui.CommandLine that opens the view, the name "doctor" for ActionOpen,
 // available everywhere; the application adds it to its CommandLineSpec, may change name, action and
 // availability, and opens the view when the action comes.
