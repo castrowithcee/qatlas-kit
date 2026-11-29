@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -32,8 +34,10 @@ type companionPlan struct {
 	existed              bool
 }
 
-// InstallPrepared installs a verified release at the caller supplied paths: companions first, the program
-// last. If the program cannot be replaced, the companions are restored.
+// InstallPrepared installs a verified release at the caller supplied paths, companions first and the
+// program last, and then runs the transition step of the installed program. If the program cannot be
+// replaced, the companions are restored. A step that does not succeed is a *TransitionError; when it exited
+// with ExitTransitionReverted, the previous program and companions are put back.
 func (c *Client) InstallPrepared(ctx context.Context, p *Prepared) (Result, error) {
 	if p == nil || p.version == "" || len(p.executable) == 0 || len(p.companions) != len(p.trust.companions) {
 		return Result{}, errors.New("invalid prepared release")
@@ -128,20 +132,25 @@ func (c *Client) InstallPrepared(ctx context.Context, p *Prepared) (Result, erro
 		if err := os.MkdirAll(filepath.Dir(plans[i].path), 0o755); err != nil {
 			return Result{}, err
 		}
-		if plans[i].staged, err = stage(plans[i].path, p.companions[i], 0o644); err != nil {
+		if plans[i].staged, err = stage(plans[i].path, bytes.NewReader(p.companions[i]), 0o644); err != nil {
 			return Result{}, err
 		}
 		if plans[i].existed {
-			if plans[i].backup, err = stage(plans[i].path, current[i], 0o644); err != nil {
+			if plans[i].backup, err = stage(plans[i].path, bytes.NewReader(current[i]), 0o644); err != nil {
 				return Result{}, err
 			}
 		}
 	}
-	stagedBin, err := stage(c.Executable, p.executable, info.Mode().Perm()|0o500)
+	stagedBin, err := stage(c.Executable, bytes.NewReader(p.executable), info.Mode().Perm()|0o500)
 	if err != nil {
 		return Result{}, err
 	}
 	defer os.Remove(stagedBin)
+	backupBin, err := stageCopy(c.Executable, info.Mode().Perm())
+	if err != nil {
+		return Result{}, err
+	}
+	defer os.Remove(backupBin)
 	var files ReleaseFiles
 	if c.BeforeReplace != nil || c.AfterReplace != nil {
 		dir, err := os.MkdirTemp("", "release-*")
@@ -175,12 +184,12 @@ func (c *Client) InstallPrepared(ctx context.Context, p *Prepared) (Result, erro
 		replaced = append(replaced, i)
 		syncDir(filepath.Dir(plan.path))
 	}
-	if runtime.GOOS == "windows" {
-		err = replaceWindows(osFileOps, stagedBin, c.Executable)
-	} else {
-		err = os.Rename(stagedBin, c.Executable)
+	ops := osFileOps
+	if c.ops != nil {
+		ops = *c.ops
 	}
-	if err != nil {
+	windows := runtime.GOOS == "windows"
+	if err := replaceProgram(ops, windows, stagedBin, c.Executable); err != nil {
 		return Result{}, restoreCompanions(plans, replaced, fmt.Errorf("replace executable: %w", err))
 	}
 	syncDir(filepath.Dir(c.Executable))
@@ -188,10 +197,52 @@ func (c *Client) InstallPrepared(ctx context.Context, p *Prepared) (Result, erro
 	for _, i := range replaced {
 		result.Companions = append(result.Companions, plans[i].path)
 	}
-	if c.AfterReplace != nil {
-		c.AfterReplace(ctx, files)
+	reverted, err := c.runTransition(ctx)
+	if err == nil {
+		if c.AfterReplace != nil {
+			c.AfterReplace(ctx, files)
+		}
+		return result, nil
 	}
-	return result, nil
+	failure := &TransitionError{Err: err}
+	if !reverted {
+		return result, failure
+	}
+	// The program goes back first: if it cannot, the new program keeps the companions it came with.
+	if err := replaceProgram(ops, windows, backupBin, c.Executable); err != nil {
+		failure.RevertErr = fmt.Errorf("restore executable: %w", err)
+		return result, failure
+	}
+	syncDir(filepath.Dir(c.Executable))
+	result.Updated, result.Companions = false, nil
+	failure.RevertErr = restoreCompanions(plans, replaced, nil)
+	failure.Reverted = failure.RevertErr == nil
+	return result, failure
+}
+
+// runTransition runs the transition step of the program just installed at Executable, with the version it
+// replaced as the last argument, in the caller's environment. reverted reports that the step exited with
+// ExitTransitionReverted.
+func (c *Client) runTransition(ctx context.Context) (reverted bool, err error) {
+	cmd := exec.CommandContext(ctx, c.Executable, append(slices.Clone(c.TransitionArgs), c.CurrentVersion)...)
+	cmd.Stdout, cmd.Stderr = c.TransitionStdout, c.TransitionStderr
+	// A child that inherits an output pipe cannot keep Wait waiting.
+	cmd.WaitDelay = time.Second
+	run := (*exec.Cmd).Run
+	if c.runStep != nil {
+		run = c.runStep
+	}
+	err = run(cmd)
+	var exit *exec.ExitError
+	switch {
+	case err == nil:
+		return false, nil
+	case errors.As(err, &exit) && exit.ExitCode() == ExitTransitionReverted:
+		return true, err
+	case ctx.Err() != nil:
+		return false, fmt.Errorf("%w: %v", ctx.Err(), err)
+	}
+	return false, err
 }
 
 // platformProgram is the file name of the program on this platform.
@@ -202,7 +253,8 @@ func platformProgram(name string) string {
 	return name
 }
 
-// restoreCompanions puts back the companions replaced so far, newest first, and reports what it could not.
+// restoreCompanions puts back the companions replaced so far, newest first, and reports what it could not
+// after cause, which may be nil.
 func restoreCompanions(plans []companionPlan, replaced []int, cause error) error {
 	for j := len(replaced) - 1; j >= 0; j-- {
 		plan := &plans[replaced[j]]
@@ -214,7 +266,10 @@ func restoreCompanions(plans []companionPlan, replaced []int, cause error) error
 		} else {
 			err = os.Remove(plan.path)
 		}
-		if err != nil {
+		switch {
+		case err != nil && cause == nil:
+			cause = fmt.Errorf("restore %s: %w", plan.path, err)
+		case err != nil:
 			cause = fmt.Errorf("%w; restore %s: %v", cause, plan.path, err)
 		}
 	}
@@ -236,14 +291,24 @@ func writeReleaseFiles(dir string, p *Prepared) (ReleaseFiles, error) {
 	return files, nil
 }
 
-func stage(target string, body []byte, mode os.FileMode) (string, error) {
+// stageCopy copies the file at target next to it, so it can be put back.
+func stageCopy(target string, mode os.FileMode) (string, error) {
+	file, err := os.Open(target)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	return stage(target, file, mode)
+}
+
+func stage(target string, body io.Reader, mode os.FileMode) (string, error) {
 	file, err := os.CreateTemp(filepath.Dir(target), ".selfupdate-*")
 	if err != nil {
 		return "", err
 	}
 	name := file.Name()
 	if err = file.Chmod(mode); err == nil {
-		_, err = file.Write(body)
+		_, err = io.Copy(file, body)
 	}
 	if err == nil {
 		err = file.Sync()
@@ -278,6 +343,15 @@ var osFileOps = fileOps{os.Rename, os.Remove, fileretry.Transient, nil}
 func (o fileOps) move(from, to string) error {
 	return fileretry.Do(func() error { return o.rename(from, to) },
 		fileretry.Options{Transient: o.transient, Sleep: o.sleep})
+}
+
+// replaceProgram renames staged over target. On Windows the program at target may be running, so it is
+// moved aside instead of overwritten.
+func replaceProgram(ops fileOps, windows bool, staged, target string) error {
+	if windows {
+		return replaceWindows(ops, staged, target)
+	}
+	return ops.rename(staged, target)
 }
 
 func replaceWindows(ops fileOps, staged, target string) error {

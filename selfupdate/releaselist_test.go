@@ -58,7 +58,7 @@ func pagedClient(t *testing.T, releases []notedRelease) (*Client, *int) {
 		}
 	}
 	return &Client{RepositoryAPI: base, CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: func(v string) string { return "sample_" + v + ".zip" },
-		UserAgent: "sample/1", SignatureAsset: "checksums.txt.example.sig"}, listRequests
+		UserAgent: "sample/1", SignatureAsset: "checksums.txt.example.sig", TransitionArgs: []string{"transition"}}, listRequests
 }
 
 // fullRelease carries the signed release files, twelve further assets and notes of the given size.
