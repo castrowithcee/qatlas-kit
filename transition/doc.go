@@ -49,6 +49,14 @@
 // left out, so that the next run asks its Done again. Whether a service starts after a failed run is the
 // application's decision.
 //
+// # Update
+//
+// On update, the application calls Run in the transition step that package selfupdate runs after every
+// installation and maps the result to the step's exit code: nil to 0; a *RunError with RolledBack, and an
+// error before the first transition began, which changed nothing, to selfupdate.ExitTransitionReverted, so
+// that the previous program is put back; any other error, a *RunError without RolledBack or an
+// ErrBackupsKept error, to another non-zero code, so that the new program stays and the step can run again.
+//
 // # Backups
 //
 // Before Apply, Run copies the paths of the transition into a directory of the run below Options.Backups:
