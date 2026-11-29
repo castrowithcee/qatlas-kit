@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
@@ -67,6 +68,34 @@ func (e *TargetError) Error() string {
 	}
 }
 
+// ExitTransitionReverted is the exit code with which the transition step of a newly installed program
+// reports that it failed and took back everything it changed. Exit code 0 reports success.
+const ExitTransitionReverted = 79
+
+// TransitionError reports that the transition step of the newly installed program did not succeed.
+type TransitionError struct {
+	// Err is why the step did not succeed.
+	Err error
+	// Reverted reports that the previous program and companions are installed again.
+	Reverted bool
+	// RevertErr is why the previous program or a previous companion could not be put back after the step
+	// asked for it.
+	RevertErr error
+}
+
+func (e *TransitionError) Error() string {
+	switch {
+	case e.Reverted:
+		return "transition step failed, previous version restored: " + e.Err.Error()
+	case e.RevertErr != nil:
+		return "transition step failed: " + e.Err.Error() + "; restore previous version: " + e.RevertErr.Error()
+	default:
+		return "transition step failed: " + e.Err.Error()
+	}
+}
+
+func (e *TransitionError) Unwrap() error { return e.Err }
+
 // UnsupportedInstallationError reports an installed file that cannot be replaced safely in place.
 type UnsupportedInstallationError struct {
 	Path   string
@@ -107,11 +136,22 @@ type Client struct {
 	// BeforeReplace runs once everything is verified and staged, right before the first installed file is
 	// replaced. An error ends the installation with nothing replaced.
 	BeforeReplace func(context.Context, ReleaseFiles) error
-	// AfterReplace runs once the program is replaced. The installation is complete by then.
+	// TransitionArgs are the arguments with which the newly installed program runs its transition step
+	// after every installation; the version installed before is appended as the last argument. They are
+	// required.
+	TransitionArgs []string
+	// TransitionStdout and TransitionStderr receive the output of the transition step; nil discards it.
+	TransitionStdout, TransitionStderr io.Writer
+	// AfterReplace runs once the program is replaced and its transition step succeeded. The installation
+	// is complete by then.
 	AfterReplace func(context.Context, ReleaseFiles)
 	// Progress is called while the archive downloads, with the bytes received and the announced size, or -1
 	// when the server does not announce it.
 	Progress func(done, total int64)
+
+	// Test seams; the zero values use the operating system.
+	ops     *fileOps
+	runStep func(*exec.Cmd) error
 }
 
 // PreviousSignature describes the release set of the oldest releases after an application renamed its
@@ -154,7 +194,9 @@ type Result struct {
 	Current         string
 	Latest          string
 	UpdateAvailable bool
-	Updated         bool
+	// Updated reports that the program of the release is installed at Client.Executable; after a
+	// TransitionError it is false only once the previous version is back.
+	Updated bool
 	// Companions lists the companion paths that were written; a companion whose content is unchanged is
 	// left alone.
 	Companions []string
@@ -202,6 +244,9 @@ func (e *statusError) Error() string { return "release API returned " + e.status
 func (c *Client) validate() (policy, error) {
 	if c == nil || c.ArchiveName == nil || c.UserAgent == "" || strings.ContainsAny(c.UserAgent, "\r\n") {
 		return policy{}, errors.New("archive name and user agent are required")
+	}
+	if len(c.TransitionArgs) == 0 {
+		return policy{}, errors.New("transition step arguments are required")
 	}
 	if !validAssetName(c.SignatureAsset) || c.SignatureAsset == checksumsAsset {
 		return policy{}, errors.New("a valid signature asset name is required")
