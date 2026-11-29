@@ -242,7 +242,7 @@ func stage(target string, body []byte, mode os.FileMode) (string, error) {
 		return "", err
 	}
 	name := file.Name()
-	if err := file.Chmod(mode); err == nil {
+	if err = file.Chmod(mode); err == nil {
 		_, err = file.Write(body)
 	}
 	if err == nil {
