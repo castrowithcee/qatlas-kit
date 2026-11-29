@@ -371,6 +371,7 @@ func verifySelfupdate(t *testing.T, m *module, assets map[string][]byte, signatu
 			ProgramName:    program,
 			Companions:     companions,
 			Executable:     executable,
+			TransitionArgs: []string{"transition"},
 		}
 		selected, err := client.Target(context.Background(), version)
 		if err != nil {
