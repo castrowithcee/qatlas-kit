@@ -59,7 +59,7 @@ func listenService(e ServiceEndpoint, opts ListenOptions) (net.Listener, error) 
 		path:       path,
 		mode:       serviceSocketMode,
 		gid:        int(gid),
-		prepareDir: func(dir string) error { return checkServiceDir(dir, gid) },
+		prepareDir: func(dir string) error { return checkServiceDir(dir, uint32(os.Getuid()), gid) },
 		verify:     func(c net.Conn) (int, error) { return admitClient(c, gid, procGroups) },
 		refused:    opts.Refused,
 	})
@@ -69,14 +69,34 @@ func listenService(e ServiceEndpoint, opts ListenOptions) (net.Listener, error) 
 	return l, nil
 }
 
-func checkServiceDir(dir string, gid uint32) error {
+// checkServiceEndpointDir applies the rule of Listen to the directory as the service runs: owned by ServiceUser,
+// group Group, closed to others. It opens nothing.
+func checkServiceEndpointDir(e ServiceEndpoint) error {
+	if _, err := e.Path(); err != nil {
+		return err
+	}
+	gid, err := lookupGroupID(e.Group)
+	if err != nil {
+		return fmt.Errorf("%s: %w", e.label(), err)
+	}
+	uid, err := lookupUserID(e.ServiceUser)
+	if err != nil {
+		return fmt.Errorf("%s: cannot find user %q: %w", e.label(), e.ServiceUser, err)
+	}
+	if err := checkServiceDir(e.Dir, uid, gid); err != nil {
+		return fmt.Errorf("%s: %w", e.label(), err)
+	}
+	return nil
+}
+
+func checkServiceDir(dir string, owner, gid uint32) error {
 	info, err := os.Lstat(dir)
 	if err != nil {
 		return fmt.Errorf("service directory: %w", err)
 	}
 	uid, group, ok := ownerOf(info)
-	if !info.IsDir() || !ok || uid != uint32(os.Getuid()) || group != gid || info.Mode().Perm()&0o007 != 0 {
-		return refusal(RefusedNotPrivate, "service directory %q must belong to this user and the group and be closed to others",
+	if !info.IsDir() || !ok || uid != owner || group != gid || info.Mode().Perm()&0o007 != 0 {
+		return refusal(RefusedNotPrivate, "service directory %q must belong to the service user and the group and be closed to others",
 			dir)
 	}
 	return nil

@@ -7,7 +7,8 @@
 //
 // ServiceEndpoint is the channel of a system service on Linux that runs as its own user: the service admits
 // root and members of one group, the client admits only a server running as the service user or as itself.
-// Both use the kernel's credentials of the peer.
+// Both use the kernel's credentials of the peer. ServiceEndpoint.CheckDir applies the directory rule of Listen
+// without opening the channel, for a diagnostic, and returns the same refusal reason.
 //
 // # Layout
 //
