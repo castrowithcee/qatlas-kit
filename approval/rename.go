@@ -31,6 +31,8 @@ type RenameItem struct {
 	// Name is the name the approval is filed under now and NewName the one it is filed under afterwards;
 	// an empty NewName keeps Name.
 	Name, NewName string
+	// Tag is the Approval.Tag the renamed approval gets; an empty Tag keeps the stored one.
+	Tag string
 	// Old is the state as it is approved and New the state after the rename, as the application builds them.
 	Old, New any
 }
@@ -90,8 +92,12 @@ func (s *Store) Rename(change NameChange, items ...RenameItem) (Undo, error) {
 			if err := change.carry(stored.State, data); err != nil {
 				return false, fmt.Errorf("%s: %w", item.Name, err)
 			}
+			tag := stored.Tag
+			if item.Tag != "" {
+				tag = item.Tag
+			}
 			next = append(next, prepared{item, Approval{Fingerprint: fingerprint, State: data,
-				Approved: stored.Approved}})
+				Approved: stored.Approved, Tag: tag}})
 		}
 		for _, p := range next {
 			delete(approvals, p.item.Name)
