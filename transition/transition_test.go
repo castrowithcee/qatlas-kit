@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -405,5 +406,21 @@ func TestHostHelpersRefuseLinks(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(target); string(data) != "keep" {
 		t.Fatalf("link target changed to %q", data)
+	}
+}
+
+func TestConcurrentMkdirAllAcceptsADirectoryCreatedMeanwhile(t *testing.T) {
+	root := t.TempDir()
+	for i := range 50 {
+		dir := filepath.Join(root, strconv.Itoa(i), "state", "app")
+		errs := make(chan error, 8)
+		for range cap(errs) {
+			go func() { errs <- (osOps{}).mkdirAll(dir, dirMode, true) }()
+		}
+		for range cap(errs) {
+			if err := <-errs; err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }

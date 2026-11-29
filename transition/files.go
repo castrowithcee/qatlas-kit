@@ -124,7 +124,15 @@ func (osOps) mkdirAll(path string, perm fs.FileMode, private bool) error {
 		}
 	}
 	for i := len(missing) - 1; i >= 0; i-- {
-		if err := (osOps{}).mkdir(missing[i], perm, private); err != nil {
+		err := (osOps{}).mkdir(missing[i], perm, private)
+		if errors.Is(err, fs.ErrExist) {
+			// A concurrent caller created it after the check; a real directory is as good as ours.
+			var info fs.FileInfo
+			if info, err = os.Lstat(missing[i]); err == nil {
+				err = dirOnly(missing[i], info)
+			}
+		}
+		if err != nil {
 			return err
 		}
 	}
