@@ -21,6 +21,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
 - [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, reads their CPU and memory use, streams their logs, starts, stops and restarts them and waits until they are healthy.
 - [`doctor`](doctor): registers checks of a host, reports findings with cause and next step as text or JSON, and repairs them only after a plan and a confirmation, with a Cobra command to attach.
+- [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding only after a confirmation, through an executor the application supplies.
 - [`exteditor`](exteditor): hands a text to the user's editor on a private copy and returns the checked change, also as root for a target user.
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.

@@ -1,0 +1,24 @@
+  x Fehler 2 - ! Warnung 1 - ? nicht geprüft 1 - i Info 1 - + ok 1                                  
+  SCHWERE          GEGENSTAND             BEREICH   REPARATUR                                       
+  --------------------------------------------------------------                                    
+> x Fehler         example.service        services  braucht root                                    
+  x Fehler         /etc/example/app.conf  files     verfügbar                                       
+  ! Warnung        /srv/example           storage                                                   
+  ? nicht geprüft #= Reparatur ==================================================#                  
+  i Info          | ! example.service reparieren?                                |                  
+  + ok            |                                                              |                  
+                  | Diese Änderungen werden mit root-Rechten ausgeführt, danach  |                  
++- example.service| läuft die Prüfung erneut.                                    |------ x Fehler -+
+| ID: service     | Start the example service.                                   |                 |
+| Bereich: service| - systemctl start example.service                            |                 |
+| Ursache: The ser|                                                              |                 |
+| Nächster Schritt| [ Reparieren ]  [ Abbrechen ]                                |                 |
+| Reparatur: Start| y Reparieren  n Abbrechen                                    |                 |
+|   - systemctl st#==============================================================#                 |
+| Die Reparatur braucht root-Rechte.                                                               |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
++--------------------------------------------------------------------------------------------------+
