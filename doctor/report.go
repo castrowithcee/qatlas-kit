@@ -35,14 +35,16 @@ func (r Report) Find(id string) (Finding, bool) {
 var columns = []string{"id", "area", "severity", "subject", "cause", "next_step", "reason", "repair", "repair_steps", "repair_root"}
 
 // Result maps the report to a collection for output.Encode. Repair.Summary is "repair", Repair.Display is
-// "repair_steps" with one step per line, and "repair_root" is set only when the repair needs root. Empty
-// values are dropped by the encoders as usual; JSON shows them as null.
+// "repair_steps" with one step per line, and "repair_root" is set only when the repair needs root. An empty
+// cause, next step or reason is a missing value, which the encoders drop and JSON shows as null.
 func (r Report) Result() output.Result {
 	rows := make([]output.Row, len(r.Findings))
 	for i, f := range r.Findings {
-		row := output.Row{
-			"id": f.ID, "area": f.Area, "severity": string(f.Severity), "subject": f.Subject,
-			"cause": f.Cause, "next_step": f.NextStep, "reason": f.Reason,
+		row := output.Row{"id": f.ID, "area": f.Area, "severity": string(f.Severity), "subject": f.Subject}
+		for k, v := range map[string]string{"cause": f.Cause, "next_step": f.NextStep, "reason": f.Reason} {
+			if v != "" {
+				row[k] = v
+			}
 		}
 		if f.Repair != nil {
 			row["repair"] = f.Repair.Summary
