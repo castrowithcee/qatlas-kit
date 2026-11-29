@@ -92,7 +92,7 @@ func TestServiceRejectsInvalidNamesAndOpenDirectory(t *testing.T) {
 			t.Errorf("%s accepted", name)
 		}
 	}
-	err := checkServiceDir(e.Dir, uint32(os.Getgid())+1)
+	err := checkServiceDir(e.Dir, uint32(os.Getuid()), uint32(os.Getgid())+1)
 	requireRefusal(t, err, RefusedNotPrivate)
 	l, err := e.Listen()
 	if err != nil {
@@ -202,5 +202,50 @@ func TestServiceRejectsCrossVersion(t *testing.T) {
 	}
 	if _, err := os.Lstat(path); !os.IsNotExist(err) {
 		t.Fatalf("refused service listener left a socket: %v", err)
+	}
+}
+
+func TestServiceCheckDirMatchesListen(t *testing.T) {
+	e := testServiceEndpoint(t)
+	if err := e.CheckDir(); err != nil {
+		t.Fatalf("CheckDir() of a private directory = %v", err)
+	}
+	// Another group, then open to others: CheckDir and Listen refuse with the same reason.
+	wrongGroup := e
+	wrongGroup.Group = "root"
+	if os.Getgid() == 0 {
+		t.Skip("running with group root")
+	}
+	for _, tc := range []struct {
+		e    ServiceEndpoint
+		mode os.FileMode
+	}{{wrongGroup, 0o750}, {e, 0o755}} {
+		if err := os.Chmod(e.Dir, tc.mode); err != nil {
+			t.Fatal(err)
+		}
+		requireRefusal(t, tc.e.CheckDir(), RefusedNotPrivate)
+		_, err := tc.e.Listen()
+		requireRefusal(t, err, RefusedNotPrivate)
+	}
+	if err := os.Chmod(e.Dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if os.Getuid() != 0 {
+		wrongOwner := e
+		wrongOwner.ServiceUser = "root"
+		requireRefusal(t, wrongOwner.CheckDir(), RefusedNotPrivate)
+	}
+	missing := e
+	missing.Dir = e.Dir + "/missing"
+	if err := missing.CheckDir(); err == nil || errors.As(err, new(*RefusalError)) {
+		t.Fatalf("missing directory = %v", err)
+	}
+	if err := e.CheckDir(); err != nil {
+		t.Fatalf("CheckDir() must not open the channel: %v", err)
+	}
+	if path, _ := e.Path(); path != "" {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			t.Fatalf("CheckDir left a socket: %v", err)
+		}
 	}
 }
