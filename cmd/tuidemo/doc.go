@@ -24,6 +24,9 @@
 // once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
+// The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
+// three cards, the second drawn as selected, all with invented values.
+//
 // The Frame tab has a mouse probe whose button counts clicks (+). The Settings tab is a form of choice fields
 // for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
