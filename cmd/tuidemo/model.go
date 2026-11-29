@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -174,13 +175,17 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
+	// The result of a run or a repair belongs to the doctor view, whichever tab is open.
+	if b := m.doctor(); b != nil && b.view.Handle(msg) {
+		return nil
+	}
 	switch msg := msg.(type) {
 	case tui.InputBatch:
 		var cmds []tea.Cmd
@@ -376,6 +381,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.openExplanation()
 	case actCommands:
 		m.openCommandLine()
+	case doctorview.ActionOpen:
+		return m.openDoctor()
 	case actAsk:
 		m.openQuestion()
 	case actRename:

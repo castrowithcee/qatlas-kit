@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/helptopics"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -23,6 +24,7 @@ const (
 	kindSuggest
 	kindReveal
 	kindLogFilter
+	kindDoctor
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -122,7 +124,11 @@ func (m *model) openHelp() {
 	}, m.keys, m.text)
 	if err == nil {
 		// The tab is the most specific screen, then its area.
-		h.OpenScreen(string(m.area)+"/"+string(m.tab()), string(m.area))
+		screens := []string{string(m.area) + "/" + string(m.tab()), string(m.area)}
+		if _, ok := m.live().(*doctorBlock); ok {
+			screens = append([]string{doctorview.ScreenID}, screens...)
+		}
+		h.OpenScreen(screens...)
 		m.show(h, nil, kindHelp, tui.InputNavigation)
 		return
 	}
@@ -232,6 +238,12 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 		m.revealed(act)
 	case kindLogFilter:
 		m.filtered()
+	case kindDoctor:
+		// The view took the answer; a confirmed repair runs by the command it returned, any other answer ends it.
+		if b := m.doctor(); b != nil && !b.view.Busy() {
+			m.cancelled()
+		}
+		m.closeModal()
 	}
 	return nil
 }
@@ -271,7 +283,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	} {
 		cmds = append(cmds, tui.Command{Name: c.name, Description: c.text, Action: c.action, Available: tui.Always})
 	}
-	return cmds
+	return append(cmds, doctorview.Command())
 }
 
 func (m *model) openCommandLine() {

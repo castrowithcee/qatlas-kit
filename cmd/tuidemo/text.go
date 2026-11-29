@@ -1,6 +1,9 @@
 package main
 
 import (
+	"maps"
+
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -255,6 +258,16 @@ const (
 
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
+	cat := baseCatalog()
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog()} {
+		for lang, texts := range extra {
+			maps.Copy(cat[lang], texts)
+		}
+	}
+	return cat
+}
+
+func baseCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textProduct: "Kit workbench",
