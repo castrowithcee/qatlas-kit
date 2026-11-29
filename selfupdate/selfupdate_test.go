@@ -65,7 +65,7 @@ func testClient(t *testing.T, releases []githubRelease) (*Client, *int) {
 			releases[i].Assets[j].APIURL = fmt.Sprintf("%s/releases/assets/%d", base, j+1)
 		}
 	}
-	return &Client{RepositoryAPI: base, CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: func(v string) string { return "sample_" + v + ".zip" }, UserAgent: "sample/1", SignatureAsset: "checksums.txt.example.sig"}, requests
+	return &Client{RepositoryAPI: base, CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: func(v string) string { return "sample_" + v + ".zip" }, UserAgent: "sample/1", SignatureAsset: "checksums.txt.example.sig", TransitionArgs: []string{"transition"}}, requests
 }
 
 func TestCheckAndList(t *testing.T) {
@@ -187,7 +187,7 @@ func TestDevelopmentBuildCannotUpdate(t *testing.T) {
 
 func TestTokenGoesOnlyToRepositoryHost(t *testing.T) {
 	c := &Client{RepositoryAPI: "https://api.github.com/repos/example/sample", CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0",
-		ArchiveName: func(string) string { return "sample.zip" }, UserAgent: "sample/1", Token: "test-token", SignatureAsset: "checksums.txt.example.sig"}
+		ArchiveName: func(string) string { return "sample.zip" }, UserAgent: "sample/1", Token: "test-token", SignatureAsset: "checksums.txt.example.sig", TransitionArgs: []string{"transition"}}
 	p, err := c.validate()
 	if err != nil {
 		t.Fatal(err)
