@@ -33,6 +33,12 @@ func (e ServiceEndpoint) ListenWith(opts ListenOptions) (net.Listener, error) {
 	return listenService(e, opts)
 }
 
+// CheckDir applies, without opening the channel, the rule Listen applies to Dir: it must belong to ServiceUser
+// and to Group and give others no access. A violation is a *RefusalError with RefusedNotPrivate, the same as
+// the refusal of Listen, which runs as ServiceUser. Dir missing, or an unknown user or group, is an error.
+// Where the service channel does not exist, the error wraps errors.ErrUnsupported.
+func (e ServiceEndpoint) CheckDir() error { return checkServiceEndpointDir(e) }
+
 // Dial connects to the service and requires that the listening process runs
 // as ServiceUser or as this process's user, and that Dir and the socket belong
 // to one of them and give others no access. A refusal is a *PeerError.
