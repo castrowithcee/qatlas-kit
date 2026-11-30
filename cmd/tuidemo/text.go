@@ -132,6 +132,8 @@ const (
 	textNoticeTitle   tui.TextID = "demo.notice.title"
 	textNoticeLineOne tui.TextID = "demo.notice.lineone"
 	textNoticeLineTwo tui.TextID = "demo.notice.linetwo"
+	textNoticeLink    tui.TextID = "demo.notice.link"
+	textLinkOpened    tui.TextID = "demo.notice.linkopened"
 
 	textHelpNote tui.TextID = "demo.help.note"
 
@@ -407,6 +409,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textNoticeTitle:   "Notice",
 			textNoticeLineOne: "This is a calm message without a question.",
 			textNoticeLineTwo: "Nothing was changed.",
+			textNoticeLink:    "More about the garden journal:",
+			textLinkOpened:    "The application would now open %s",
 
 			textHelpNote: "Invented help pages.",
 
@@ -689,6 +693,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textNoticeTitle:   "Hinweis",
 			textNoticeLineOne: "Das ist eine ruhige Meldung ohne Frage.",
 			textNoticeLineTwo: "Es wurde nichts geändert.",
+			textNoticeLink:    "Mehr zum Gartentagebuch:",
+			textLinkOpened:    "Die Anwendung würde jetzt %s öffnen",
 
 			textHelpNote: "Erfundene Hilfeseiten.",
 
