@@ -227,8 +227,9 @@
 // entries.
 //
 // The search field of a List, also the one in a filter bar, is a tinted field over its whole width that shows
-// its placeholder while empty; where there is no colour but attributes it is underlined, and without both it
-// is known by its placeholder alone, never by brackets.
+// its placeholder while empty, drawn italic and in the accent colour so it stands out from typed text; where
+// there is no colour but attributes the field is underlined, and without both it is known by its placeholder
+// alone, never by brackets.
 //
 // A List with Ticks picks any number of entries: a tick box before the first column, "[ ]", "[x]" and for a
 // group with some of its entries ticked "[-]", so the three states differ without colour, and Ticked and

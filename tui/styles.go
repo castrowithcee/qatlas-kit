@@ -135,6 +135,20 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 	return plain
 }
 
+// placeholder draws the text of an empty search field: italic in Mono, italic in the accent colour with
+// colour, so it stands out and still differs from typed text; plain without colour and attributes.
+func (s Styles) placeholder(text string) string {
+	st := s.Style(StyleText)
+	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
+		return st.Render(text)
+	}
+	st = st.Italic(true)
+	if s.profile != ProfileMono && s.palette.Accent != "" {
+		st = st.Foreground(lipgloss.Color(string(s.palette.Accent)))
+	}
+	return st.Render(text)
+}
+
 // Render draws text in the style t.
 func (s Styles) Render(t TextStyle, text string) string { return s.Style(t).Render(text) }
 
