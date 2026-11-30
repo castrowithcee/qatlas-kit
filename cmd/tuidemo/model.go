@@ -374,7 +374,7 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.openHelp()
 	case actInfo:
 		m.openExplanation()
-	case actCommands:
+	case actCommands, actCmdF8:
 		m.openCommandLine()
 	case actAsk:
 		m.openQuestion()

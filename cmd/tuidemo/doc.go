@@ -49,12 +49,13 @@
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. F2 or the save button checks the values and reports
 // what is missing; the reset button starts the form again.
-// The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as wide
-// as its columns need and not wider than the screen (p or its button; typing filters and keeps the width, enter
-// or a click on the marked row takes it, esc closes), a file browser over a sample folder and an input that offers
-// sample paths while it is typed (s or its button; up and down mark one, tab completes it). The sample folder
-// is a temporary directory the program creates at its start and removes when it ends, on every way out but a
-// kill; the browser reads and writes nothing outside it.
+// The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
+// wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
+// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9 and
+// the command line on f8, by key or click, which close the list first), a file browser over a sample folder
+// and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
+// completes it). The sample folder is a temporary directory the program creates at its start and removes when
+// it ends, on every way out but a kill; the browser reads and writes nothing outside it.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
 // workbench uncovers only after a question (V, answered by y or n); a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (P) with a calendar for a range; and a chat

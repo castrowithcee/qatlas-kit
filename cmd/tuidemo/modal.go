@@ -172,11 +172,27 @@ func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
 	if ok {
 		return m.finish(act)
 	}
+	if m.kind == kindPick {
+		// The list leaves the keys of its extra hints to the application.
+		if a, found := m.keys.Match(msg, m.focus); found && pickExtra(a) {
+			return m.runFromPick(a)
+		}
+	}
 	if m.keys.Is(msg, actBack, m.focus) {
 		m.closeModal()
 		m.cancelled()
 	}
 	return nil
+}
+
+// pickExtra says whether an action is one of the extra hints of the list of beds.
+func pickExtra(a tui.ActionID) bool { return a == actHelpF9 || a == actCmdF8 }
+
+// runFromPick closes the list of beds and runs the action of an extra hint as the main screen does; the demo
+// stacks no modals, so the list does not stay open behind the help or the command line.
+func (m *model) runFromPick(a tui.ActionID) tea.Cmd {
+	m.closeModal()
+	return m.run(a, "")
 }
 
 // linkOpened reports what the application would do with the address; the kit and the demo open nothing.
@@ -258,6 +274,9 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	act, _ := m.modal.Click(res)
+	if m.kind == kindPick && pickExtra(res.Action) {
+		return m.runFromPick(res.Action)
+	}
 	if m.kind == kindNotice && res.Action == actLink {
 		m.linkOpened()
 		return nil
