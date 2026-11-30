@@ -92,14 +92,16 @@ func (m *model) openInput() {
 }
 
 func (m *model) openNotice() {
+	notice := dialogKeys(true)
+	notice.Link = actLink
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title:    textNoticeTitle,
 		Question: m.text.Lookup(textNoticeLineOne),
 		Notice:   true,
-		Details:  []tui.DialogLine{{Text: m.text.Lookup(textNoticeLineTwo)}},
+		Details:  []tui.DialogLine{{Text: m.text.Lookup(textNoticeLineTwo)}, {Text: m.text.Lookup(textNoticeLink), URL: explanationURL}},
 		Answers:  []tui.Answer{{Action: actEnter, Label: textOK}},
 		Default:  actEnter,
-		Keys:     dialogKeys(true),
+		Keys:     notice,
 		// A click beside the notice closes it. The question of the Dialogs tab sets none: its answer destroys.
 		CloseOutside: actEnter,
 	}, m.keys, m.text)
@@ -163,6 +165,10 @@ func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	act, ok := m.modal.Update(msg)
 	m.takeHelpFocus()
+	if !ok && m.kind == kindNotice && m.keys.Is(msg, actLink, m.focus) {
+		m.linkOpened()
+		return nil
+	}
 	if ok {
 		return m.finish(act)
 	}
@@ -171,6 +177,11 @@ func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.cancelled()
 	}
 	return nil
+}
+
+// linkOpened reports what the application would do with the address; the kit and the demo open nothing.
+func (m *model) linkOpened() {
+	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
 // takeHelpFocus follows the input focus of the help, which takes text while its search is open.
@@ -247,6 +258,10 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	act, _ := m.modal.Click(res)
+	if m.kind == kindNotice && res.Action == actLink {
+		m.linkOpened()
+		return nil
+	}
 	m.takeHelpFocus()
 	return m.finish(act)
 }

@@ -51,15 +51,24 @@ type DialogKeys struct {
 	// and Down that act only while suggestions are shown. An input with suggestions needs Complete, Up and
 	// Down; each needs a key that acts while text is typed.
 	Complete, SuggestUp, SuggestDown ActionID
+	// Link hands the address of a detail line to the application, which opens it; a click on the address does
+	// the same. Optional: without it the address is no click target and the key line has no hint for it. It
+	// needs a key that acts while text is typed only to show its hint in a dialog with an input.
+	Link ActionID
 }
 
 // DialogLine is one detail line of a dialog: plain text with a style, optionally behind a prefix such as a
-// prompt sign. A wrapped line continues under the text, not under the prefix. The dialog takes no styled
-// text, so it can escape every character before it draws.
+// prompt sign, and optionally an address. A wrapped line continues under the text, not under the prefix. The
+// dialog takes no styled text, so it can escape every character before it draws.
 type DialogLine struct {
 	// Prefix stands in front of the first row, in the style of the line.
 	Prefix string
 	Text   string
+	// URL is an absolute http or https address of printable ASCII characters without user information. It
+	// stands in full as text under Text, in the style of the line, and where the terminal takes hyperlinks
+	// every row of it links to the whole address. The dialog draws no link where it would repeat the secret
+	// of a masked input, since the target of a link is not masked.
+	URL string
 	// Style is StyleText, StyleHint, StyleWarn or StyleFail; the zero value is StyleText. StyleFail is only
 	// for a Notice, since red in a question belongs to the confirming button of a destructive one.
 	Style TextStyle
@@ -144,7 +153,9 @@ type Dialog struct {
 // a scroll key of an input dialog that has no key outside the typed text, a masked input that starts with a
 // value or has suggestions, an input with suggestions without the complete, up or down action, a complete or
 // suggestion key that names no action, is listed twice, is an answer or the enter key or has no key outside the
-// typed text in an input dialog, and an extra hint without action, of another kind than normal, that names an
+// typed text in an input dialog, a detail line with an address that is no absolute http or https address of
+// printable ASCII characters, a link key that names no action, is a scroll, suggestion or extra action or is
+// an answer or the enter key, and an extra hint without action, of another kind than normal, that names an
 // unknown action, lists one twice or names an answer, the enter action, a scroll or a suggestion action.
 func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) {
 	if keys == nil || text == nil {
@@ -181,6 +192,11 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 			}
 		default:
 			fail("detail %d has a style other than text, hint, warn or fail", i)
+		}
+		if l.URL != "" {
+			if err := checkLink(l.URL); err != nil {
+				fail("detail %d: address %q: %w", i, l.URL, err)
+			}
 		}
 	}
 	if len(spec.Answers) == 0 {
@@ -240,7 +256,7 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 		{"page down", k.PageDown, false}, {"first", k.First, false}, {"last", k.Last, false}}
 	suggestKeys := []namedKey{{"complete", k.Complete, suggests}, {"suggestion up", k.SuggestUp, false},
 		{"suggestion down", k.SuggestDown, false}}
-	errs = append(errs, checkKeys("dialog", keys, append(slices.Clone(scrollKeys), suggestKeys...))...)
+	errs = append(errs, checkKeys("dialog", keys, append(append(slices.Clone(scrollKeys), suggestKeys...), namedKey{"link", k.Link, false}))...)
 	for _, sk := range append(slices.Clone(scrollKeys), suggestKeys...) {
 		// First and last stay with the text line, so only they need no key that acts while text is typed.
 		lineEnd := sk.name == "first" || sk.name == "last"
@@ -272,6 +288,9 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 			fail("extra hint %q is a normal hint that names no text keys", h.Action)
 		}
 		extras = append(extras, h.Action)
+	}
+	if k.Link != "" && keys.known(k.Link) && (slices.Contains(answers, k.Link) || k.Link == k.Enter || slices.Contains(extras, k.Link)) {
+		fail("link key %q is also an answer, the enter key or an extra hint", k.Link)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -514,13 +533,14 @@ func (d *Dialog) SetMessage(msg *Message) {
 	d.msg = &m
 }
 
-// Hints are the answers as hints of the key line, the enter key beside the default, the extra hints of the
-// application and the scroll keys while the last drawing scrolled the details. While suggestions are shown,
-// the complete key and up and down, which mark then instead of scrolling a line, stand before the answers.
-// The extra and the scroll hints give way by their priority where the line is short; an answer is shortened
-// and never dropped. The extra hints stand before the scroll hints, so they keep their place while the scroll
-// hints come and go. A dialog drawn over the screen shows them itself; where it does not fit, the application
-// puts them into the footer, whose targets then answer it.
+// Hints are the answers as hints of the key line, the enter key beside the default, the hint to open an
+// address where the link key is set and a detail has one, the extra hints of the application and the scroll
+// keys while the last drawing scrolled the details. While suggestions are shown, the complete key and up and
+// down, which mark then instead of scrolling a line, stand before the answers. The extra and the scroll hints
+// give way by their priority where the line is short; an answer is shortened and never dropped. The extra
+// hints stand before the scroll hints, so they keep their place while the scroll hints come and go. A dialog
+// drawn over the screen shows them itself; where it does not fit, the application puts them into the footer,
+// whose targets then answer it.
 func (d *Dialog) Hints() []Hint {
 	var hints []Hint
 	suggests := d.input.shown()
@@ -534,6 +554,9 @@ func (d *Dialog) Hints() []Hint {
 		if a.Action == d.spec.Default && d.spec.Keys.Enter != d.spec.Default {
 			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer})
 		}
+	}
+	if d.linkable() {
+		hints = append(hints, Hint{Action: d.spec.Keys.Link, Label: TextInfoOpenLink, Priority: 1})
 	}
 	hints = append(hints, d.spec.Extra...)
 	if d.scroll.last > 0 {
@@ -557,6 +580,14 @@ func (d *Dialog) Hints() []Hint {
 		}
 	}
 	return hints
+}
+
+// linkable reports whether a detail holds an address that is a click target: the link key is set and the
+// address stays as it is, so no secret of a masked input is in it.
+func (d *Dialog) linkable() bool {
+	return d.spec.Keys.Link != "" && slices.ContainsFunc(d.spec.Details, func(l DialogLine) bool {
+		return l.URL != "" && d.redact(l.URL) == l.URL
+	})
 }
 
 // redact replaces the text of a masked input wherever a text of the dialog repeats it.
@@ -585,6 +616,8 @@ func redactSecret(text, secret string) string {
 type dialogParts struct {
 	head, details, tail []string
 	tailTargets         []Target
+	// detailTargets are the link targets, counted from the top left of all details.
+	detailTargets []Target
 	// headSel and detailSel are the selection rows of head and details.
 	headSel, detailSel []selRow
 }
@@ -592,7 +625,7 @@ type dialogParts struct {
 // parts draws the content above the buttons in width cells.
 func (d *Dialog) parts(width int, styles Styles) dialogParts {
 	var lines, details []string
-	var targets []Target
+	var targets, detailTargets []Target
 	var sels []selRow
 	d.doc.reset("")
 	blank := func() {
@@ -642,6 +675,9 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 		indent := strings.Repeat(" ", lipgloss.Width(lead))
 		escaped := Escape(d.redact(detail.Text))
 		pieces := wrapWords(escaped, max(width-lipgloss.Width(lead), 1))
+		if detail.Text == "" && detail.URL != "" {
+			pieces = nil
+		}
 		rows := d.doc.para(escaped, pieces, lipgloss.Width(lead), false)
 		for i, l := range pieces {
 			row := indent
@@ -651,6 +687,29 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 			lines = append(lines, d.doc.mark(row+styles.Render(detail.Style, l), rows[i], styles))
 		}
 		sels = append(sels, rows...)
+		if detail.URL == "" {
+			continue
+		}
+		// The address stands in full under the text, every piece linked to all of it.
+		shown := d.redact(detail.URL)
+		whole := shown == detail.URL
+		urlPieces := strings.Split(ansi.Hardwrap(shown, max(width-lipgloss.Width(lead), 1), true), "\n")
+		urlRows := d.doc.para(shown, urlPieces, lipgloss.Width(lead), false)
+		for i, piece := range urlPieces {
+			row := indent
+			if len(pieces) == 0 && i == 0 {
+				row = styles.Render(detail.Style, lead)
+			}
+			drawn := styles.Render(detail.Style, piece)
+			if whole && styles.hyperlinks() {
+				drawn = ansi.SetHyperlink(detail.URL) + drawn + ansi.ResetHyperlink()
+			}
+			if whole && d.spec.Keys.Link != "" {
+				detailTargets = append(detailTargets, Target{Rect: Rect{X: lipgloss.Width(lead), Y: len(lines), Width: len(piece), Height: 1}, Action: d.spec.Keys.Link})
+			}
+			lines = append(lines, d.doc.mark(row+drawn, urlRows[i], styles))
+		}
+		sels = append(sels, urlRows...)
 	}
 	details, lines = lines, nil
 	detailSel := sels
@@ -670,7 +729,7 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 		lines = append(lines, "")
 		lines = append(lines, strings.Split(styles.Message(d.msg.Kind, d.redact(d.msg.Text), width), "\n")...)
 	}
-	return dialogParts{head: head, details: details, tail: lines, tailTargets: targets, headSel: headSel, detailSel: detailSel}
+	return dialogParts{head: head, details: details, tail: lines, tailTargets: targets, detailTargets: detailTargets, headSel: headSel, detailSel: detailSel}
 }
 
 // compose joins the parts with the details cut to room rows: where they do not fit, they scroll and a position
@@ -679,8 +738,10 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 // the caller places it after its other targets.
 func (d *Dialog) compose(p dialogParts, room, width int, styles Styles) (lines []string, targets []Target, scrolls bool, sel Target) {
 	details, detailSel := p.details, p.detailSel
+	start, end := 0, len(details)
 	if room >= 0 {
-		start, end, position := d.scroll.window(len(details), room, d.text)
+		var position string
+		start, end, position = d.scroll.window(len(details), room, d.text)
 		details, detailSel = slices.Clone(details[start:end]), p.detailSel[start:end]
 		if position != "" {
 			details = append(details, styles.Render(StyleHint, styles.Truncate(Escape(position), width)))
@@ -690,7 +751,15 @@ func (d *Dialog) compose(p dialogParts, room, width int, styles Styles) (lines [
 	lines = append(append(slices.Clone(p.head), details...), p.tail...)
 	rows := append(slices.Clone(p.headSel), detailSel...)
 	sel = d.doc.target(rows, Rect{Width: width, Height: len(rows)}, "")
-	return lines, OffsetTargets(p.tailTargets, 0, len(p.head)+len(details)), scrolls, sel
+	var shown []Target
+	for _, t := range p.detailTargets {
+		if t.Rect.Y >= start && t.Rect.Y < end {
+			t.Rect.Y -= start
+			shown = append(shown, t)
+		}
+	}
+	targets = append(OffsetTargets(shown, 0, len(p.head)), OffsetTargets(p.tailTargets, 0, len(p.head)+len(details))...)
+	return lines, targets, scrolls, sel
 }
 
 // body is the content above the buttons in width cells with every detail, and the target of the input line,
