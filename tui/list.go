@@ -1060,7 +1060,7 @@ func (l *List) searchLine() bool {
 }
 
 // searchField draws the filter in width cells: after the search key while it is typed or kept, with a
-// cursor while it is typed, and the dimmed placeholder while it is empty.
+// cursor while it is typed, and the placeholder while it is empty.
 func (l *List) searchField(width int, styles Styles) string {
 	typing := l.searching || l.spec.Search == SearchAsTyped
 	lead := ""
@@ -1072,7 +1072,7 @@ func (l *List) searchField(width int, styles Styles) string {
 		if l.spec.Search == SearchByKey {
 			hint = l.text.Lookup(TextSearchKey, l.keys.Label(l.spec.Keys.Search))
 		}
-		return styles.Field(Pad(styles.Render(StyleHint, styles.Truncate(Escape(hint), width)), width))
+		return styles.Field(Pad(styles.placeholder(styles.Truncate(Escape(hint), width)), width))
 	}
 	room := max(width-lipgloss.Width(lead), 0)
 	return styles.Field(Pad(Clip(lead+l.query.view(room, styles, typing, ""), width), width))
