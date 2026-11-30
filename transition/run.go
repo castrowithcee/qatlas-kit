@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -22,16 +23,29 @@ type RunError struct {
 	NotRolledBack []string
 	// RollbackErr is the failure that stopped the rollback, nil when the run was taken back.
 	RollbackErr error
+	// Created lists the host paths of entries below MetadataPaths that the run created and the rollback
+	// kept, each without the entries below it.
+	Created []string
+	// Removed lists the host paths of entries below MetadataPaths that the run removed and the rollback did
+	// not bring back, each without the entries below it.
+	Removed []string
 }
 
 func (e *RunError) Error() string {
 	msg := fmt.Sprintf("transition %s failed: %v", e.ID, e.Err)
 	if e.RolledBack {
-		return msg + "; the run was taken back"
+		msg += "; the run was taken back"
+	} else {
+		msg = fmt.Sprintf("%s; rollback failed: %v", msg, e.RollbackErr)
+		if len(e.NotRolledBack) > 0 {
+			msg += "; not taken back: " + strings.Join(e.NotRolledBack, ", ")
+		}
 	}
-	msg = fmt.Sprintf("%s; rollback failed: %v", msg, e.RollbackErr)
-	if len(e.NotRolledBack) > 0 {
-		msg += "; not taken back: " + strings.Join(e.NotRolledBack, ", ")
+	if len(e.Created) > 0 {
+		msg += "; created and kept: " + strings.Join(e.Created, ", ")
+	}
+	if len(e.Removed) > 0 {
+		msg += "; removed and not restored: " + strings.Join(e.Removed, ", ")
 	}
 	return msg
 }
@@ -90,7 +104,7 @@ func (s *session) step(ctx context.Context, backups *backupRun, r *ranStep) erro
 	}
 	status := "already present, recorded"
 	if !done {
-		dir, err := backups.save(r.t.Paths)
+		dir, err := backups.save(r.t.Paths, r.t.MetadataPaths)
 		if err != nil {
 			return fmt.Errorf("back up: %w", err)
 		}
@@ -115,7 +129,7 @@ func (s *session) rollback(ctx context.Context, base []logEntry, ran []*ranStep,
 	ctx = context.WithoutCancel(ctx)
 	for i := len(ran) - 1; i >= 0; i-- {
 		r := ran[i]
-		if err := s.takeBack(ctx, r); err != nil {
+		if err := s.takeBack(ctx, r, re); err != nil {
 			s.report(r.t.ID, "not taken back: "+err.Error())
 			re.RollbackErr = err
 			// The earlier transitions are still in effect. The one whose rollback failed is left out of the
@@ -141,9 +155,27 @@ func (s *session) rollback(ctx context.Context, base []logEntry, ran []*ranStep,
 	return re
 }
 
-func (s *session) takeBack(ctx context.Context, r *ranStep) error {
+// takeBack restores the backup of r and calls its Undo. It adds the entries that the restore left under
+// MetadataPaths to re and reports each.
+func (s *session) takeBack(ctx context.Context, r *ranStep, re *RunError) error {
 	if r.backup != "" {
-		if err := restore(s.host.files(), r.backup); err != nil {
+		changes, err := restore(s.host.files(), r.backup)
+		for _, c := range changes {
+			p := filepath.Join(c.base, c.rel)
+			for _, m := range r.t.MetadataPaths {
+				if join(s.host.root, m) == c.base {
+					p = filepath.Join(m, c.rel)
+				}
+			}
+			if c.created {
+				re.Created = append(re.Created, p)
+				s.report(r.t.ID, "created during the run, kept: "+p)
+			} else {
+				re.Removed = append(re.Removed, p)
+				s.report(r.t.ID, "removed during the run, not restored: "+p)
+			}
+		}
+		if err != nil {
 			return err
 		}
 	}
