@@ -1,0 +1,22 @@
+Garden  ok                                          
+  1 Plants  2 Beds                                  
+  basil  resting                                    
+  basil  resting                                    
+  #= Pick plants ================================#  
+  |       NAME   STATE     SIZE  NOTE            |  
+  |       -------------------------------------- |  
+  | > [ ] basil  blooming    12  on the sill by~ |  
+  |   [ ] mint   resting     30  spreads fast    |  
+  |   [ ] oak    resting   1200  planted long a~ |  
+  |   [ ] thyme  blooming     8                  |  
+  |   [ ] fern   resting     40  shade           |  
+  |                                              |  
+  |                                              |  
+  | [ enter take ]  [ ctrl+r reload ]            |  
+  | [ esc drop ]                                 |  
+  |                                              |  
+  | space toggle  ? help  : commands       up up |  
+  #==============================================#  
+  basil  resting                                    
+  basil  resting                                    
+  basil  resting                                    

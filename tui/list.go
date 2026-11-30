@@ -140,6 +140,14 @@ type ListSpec struct {
 	// The default marks the row first and opens it on a click on the marked row. Either way a click on a
 	// list without the focus only takes the focus and marks, and never opens.
 	ClickOpens bool
+	// Extra are hints of the application for the key line of the modal and the footer, such as the command
+	// line and the help. They stand behind the hints of the list in the order given and give way before them
+	// where the line is short, by Priority as the other normal hints do. Each is a click target, but the list
+	// does not act on it: Update and Click report it as not handled, so the application runs the action. Each
+	// needs an action that is no list key and no button action and is listed once, and is a normal hint. An
+	// extra whose keys would be typed text, while a filter is typed or in a list that filters as typed, is
+	// not shown.
+	Extra []Hint
 }
 
 // flexFloor is the narrowest a free text column is cut to before anything else of the row gives way.
@@ -342,11 +350,31 @@ func NewList(spec ListSpec, keys *Keymap, text Translator) (*List, error) {
 			errs = append(errs, fmt.Errorf("button %d has no label", i))
 		}
 	}
+	var extras []ActionID
+	for i, h := range spec.Extra {
+		switch {
+		case h.Action == "":
+			errs = append(errs, fmt.Errorf("extra hint %d has no action; it is a click target", i))
+		case !keys.known(h.Action):
+			errs = append(errs, fmt.Errorf("extra hint %q is no action of the key table", h.Action))
+		case slices.Contains(extras, h.Action):
+			errs = append(errs, fmt.Errorf("extra hint %q is listed twice", h.Action))
+		case used[h.Action] != "":
+			// Update would run a list key itself and report it handled.
+			errs = append(errs, fmt.Errorf("extra hint %q is also the list key %s", h.Action, used[h.Action]))
+		case pressed[h.Action]:
+			errs = append(errs, fmt.Errorf("extra hint %q is also a button", h.Action))
+		case h.Kind != HintNormal || h.WhileTyping:
+			errs = append(errs, fmt.Errorf("extra hint %q is a normal hint that names no text keys", h.Action))
+		}
+		extras = append(extras, h.Action)
+	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
 	spec.Columns = slices.Clone(spec.Columns)
 	spec.Buttons = slices.Clone(spec.Buttons)
+	spec.Extra = slices.Clone(spec.Extra)
 	l := &List{spec: spec, keys: keys, text: text, folded: map[string]bool{},
 		ticked: map[ItemID]bool{}, memory: map[tickScope]tickMemory{}, boxes: map[tickScope]tickCount{}, page: 1, focused: true}
 	l.index()
@@ -1791,8 +1819,8 @@ func align(text string, width int, right bool) string {
 }
 
 // Hints are the keys of the list for the footer and the key line of the modal: the buttons first, then enter,
-// toggle on a list with tick boxes, the search key, back and the moves. An action of a button stands once, as
-// the button.
+// toggle on a list with tick boxes, the search key, back and the moves, then ListSpec.Extra. An action of a
+// button stands once, as the button.
 func (l *List) Hints() []Hint {
 	k := l.spec.Keys
 	var hints []Hint
@@ -1813,7 +1841,7 @@ func (l *List) Hints() []Hint {
 			hints = append(hints, h)
 		}
 	}
-	return hints
+	return append(hints, l.spec.Extra...)
 }
 
 // buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, the main one
