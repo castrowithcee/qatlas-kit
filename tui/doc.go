@@ -410,7 +410,12 @@
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
 // follows, the details, one button per answer and the key line of the same answers, so no dialog names one
 // twice. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
-// wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A Notice
+// wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
+// may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
+// where the terminal takes hyperlinks and without any escape sequence where it does not, in the overlay and
+// in the fallback alike. With DialogKeys.Link the address is also a click target and the key line shows the
+// hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
+// the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
 // carries the enter key, "[ enter OK ]"; "> label <" marks a focus only, which a dialog has none of. The
 // destroying answer is drawn in the fail colour. A dialog with an input is a text field, shows what runs and
@@ -620,8 +625,11 @@
 // TickWhileTyping only with Ticks and SearchAsTyped. A Form refuses an unknown field kind, a missing or
 // repeated ID, an ID with a control character, and path settings with an unknown kind or an empty or
 // control-character priority entry, or on a field that is no path field. A CommandLine refuses names that are not lower-case words,
-// two commands that do the same and an icon that fails CheckIcon. An Explanation accepts only an absolute http
-// or https address of printable ASCII, so the address cannot end the link sequence. CheckAreas holds areas to
+// two commands that do the same and an icon that fails CheckIcon. An Explanation and a DialogLine accept only
+// an absolute http or https address of printable ASCII without user information, so the address cannot end
+// the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
+// secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
+// suggestion or extra action. CheckAreas holds areas to
 // what the tab line can draw and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
 // lists every area and tab, or one that is no ASCII letter or digit; PathNav.CheckAreas also refuses a key of
 // PathNavKeys and the key of ActionMenu, and an overlay opened with areas that fail it shows and acts on no
@@ -723,6 +731,9 @@
 //     value and its suggestions. Default: nil, no input; not masked, empty, no suggestions.
 //   - DialogSpec.Extra, DialogLine.Prefix and Style: hints of the application behind the answers, a prefix
 //     before a detail and its style. Default: none, none, StyleText.
+//   - DialogLine.URL and DialogKeys.Link: an address under the text of a detail, and the action that hands it
+//     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
+//     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
 //     ExplanationSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
