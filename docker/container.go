@@ -65,13 +65,14 @@ type Network struct {
 }
 
 // Details is a Container with what Inspect adds. It holds the names of the environment variables but has no
-// place for their values.
+// place for their values. HealthCheck is nil without a health check.
 type Details struct {
 	Container
-	Ports    []Port
-	Mounts   []Mount
-	Networks []Network
-	EnvNames []string
+	Ports       []Port
+	Mounts      []Mount
+	Networks    []Network
+	EnvNames    []string
+	HealthCheck *HealthCheck
 }
 
 // envName keeps only the name of an "NAME=value" entry; the value is dropped while decoding.
@@ -107,14 +108,17 @@ type inspectAnswer struct {
 		Status    string `json:"Status"`
 		StartedAt string `json:"StartedAt"`
 		Health    *struct {
-			Status string `json:"Status"`
+			Status        string           `json:"Status"`
+			FailingStreak int              `json:"FailingStreak"`
+			Log           []healthLogEntry `json:"Log"`
 		} `json:"Health"`
 	} `json:"State"`
 	Config struct {
-		Image  string            `json:"Image"`
-		Env    []envName         `json:"Env"`
-		Tty    bool              `json:"Tty"`
-		Labels map[string]string `json:"Labels"`
+		Image       string            `json:"Image"`
+		Env         []envName         `json:"Env"`
+		Tty         bool              `json:"Tty"`
+		Labels      map[string]string `json:"Labels"`
+		Healthcheck *healthConfig     `json:"Healthcheck"`
 	} `json:"Config"`
 	Mounts []struct {
 		Type        string `json:"Type"`
@@ -193,6 +197,7 @@ func (a *inspectAnswer) details() Details {
 		}
 	}
 	sort.Strings(d.EnvNames)
+	d.HealthCheck = a.healthCheck()
 	return d
 }
 

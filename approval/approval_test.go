@@ -372,7 +372,7 @@ func TestForgedOrDamagedApprovalsRefused(t *testing.T) {
 		{"foreign check value", approvalsFile{Schema: fileSchema, Approvals: json.RawMessage(body),
 			MAC: strings.Repeat("0", 64)}, vault.ErrMACMismatch},
 		{"another label", signed(t, v, "another label", fileSchema, body), vault.ErrMACMismatch},
-		{"unknown schema", signed(t, v, testMACLabel, 2, body), vault.ErrUnsupportedSchema},
+		{"unknown schema", signed(t, v, testMACLabel, 3, body), vault.ErrUnsupportedSchema},
 		{"fingerprint of another state", signed(t, v, testMACLabel, fileSchema, wrongFingerprint), vault.ErrDamaged},
 		{"unknown member", signed(t, v, testMACLabel, fileSchema,
 			`{"example":{"fingerprint":"00","state":{},"approved":"2030-01-02T03:04:05Z","extra":1}}`), vault.ErrDamaged},

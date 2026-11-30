@@ -38,11 +38,15 @@ on:
         type: string
         default: release
       dry-run:
-        description: Run only the build job, on any ref; nothing is signed or published and the signing job's environment and secret stay untouched. Requires version.
+        description: Run only the build job, on any ref; nothing is signed or published and the signing job's environment and secret stay untouched. Requires version, without commit.
         type: boolean
         default: false
       version:
-        description: Release version of a dry run, a SemVer tag name such as v1.2.3 or v1.2.3-rc.1; set only with dry-run.
+        description: Release version, a SemVer tag name such as v1.2.3 or v1.2.3-rc.1; set for a dry run, or with commit for a release whose tag the calling workflow has set; empty for a release on a pushed tag.
+        type: string
+        default: ''
+      commit:
+        description: Full 40-character lowercase commit SHA that the tag of version points to; set together with version for a release from a calling workflow, which may run on any ref.
         type: string
         default: ''
     secrets:
@@ -68,15 +72,19 @@ jobs:
           ENVIRONMENT: ${{ inputs.environment }}
           DRY_RUN: ${{ inputs.dry-run }}
           VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
         run: |
           set -euo pipefail
           if [ "${DRY_RUN:-false}" = true ]; then
             # The same pattern as the version check of releasebuild; bash matches the whole string, also with newlines.
             version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
             [[ "${VERSION:-}" =~ $version_pattern ]] || { echo "a dry run needs version, a SemVer tag name such as v1.2.3"; exit 1; }
+            [ -z "${COMMIT:-}" ] || { echo "commit is not for a dry run"; exit 1; }
+          elif [ -n "${VERSION:-}${COMMIT:-}" ]; then
+            # A release from a calling workflow; the following steps check version, commit and the tag.
+            [ -n "${VERSION:-}" ] && [ -n "${COMMIT:-}" ] || { echo "a release from a calling workflow sets version and commit together"; exit 1; }
           else
-            [ "$GITHUB_REF_TYPE" = tag ] || { echo "a release runs on a tag, not on $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
-            [ -z "${VERSION:-}" ] || { echo "version is only for a dry run"; exit 1; }
+            [ "$GITHUB_REF_TYPE" = tag ] || { echo "a release runs on a tag or with version and commit, not on $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
           fi
           printf '%s\n' "$PROGRAM" | grep -Eqx '[a-z][a-z0-9-]{0,63}' || { echo "invalid program name"; exit 1; }
           [[ "$NAMESPACE" =~ ^[a-z][a-z0-9-]{0,63}-release$ ]] || { echo "namespace must be <name>-release"; exit 1; }
@@ -91,10 +99,56 @@ jobs:
             case "$PREVIOUS_SIGNATURE_ASSET" in checksums.txt|allowed-signers|install.sh|install.ps1) echo "previous signature asset name is reserved"; exit 1 ;; esac
           fi
           [ -n "$ENVIRONMENT" ] || { echo "the signing job needs a protected environment"; exit 1; }
+      # In a called workflow github.ref and github.sha belong to the caller, so a release from a calling
+      # workflow takes its version, checkout and tag from the inputs only.
+      - name: Check release version
+        id: release-version
+        if: ${{ !inputs.dry-run && inputs.commit != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          refuse() { echo "::error::$2"; echo "reason=$1" >> "$GITHUB_OUTPUT"; exit 1; }
+          version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          [[ "$VERSION" =~ $version_pattern ]] || refuse version "version must be a SemVer tag name such as v1.2.3"
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || refuse commit "commit must be a full 40-character lowercase commit SHA"
+      # The step names of a job can be read where the text of the annotation cannot, so the failing step
+      # names the reason of a refusal.
+      - name: "Refused: version is not a SemVer tag name"
+        if: failure() && steps.release-version.outputs.reason == 'version'
+        run: exit 1
+      - name: "Refused: commit is not a full commit SHA"
+        if: failure() && steps.release-version.outputs.reason == 'commit'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Check release tag
+        id: release-tag
+        if: ${{ !inputs.dry-run && inputs.commit != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          refuse() { echo "::error::$2"; echo "reason=$1" >> "$GITHUB_OUTPUT"; exit 1; }
+          # With fetch-depth: 0 the checkout fetched all tags, including one the caller set in this run.
+          git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null || refuse tag-missing "the tag of version does not exist"
+          tagged=$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}") || refuse tag-commit "the tag of version does not point to commit"
+          [ "$tagged" = "$COMMIT" ] || refuse tag-commit "the tag of version does not point to commit"
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || refuse checkout "the checkout is not commit"
+      - name: "Refused: the tag of version does not exist"
+        if: failure() && steps.release-tag.outputs.reason == 'tag-missing'
+        run: exit 1
+      - name: "Refused: the tag of version does not point to commit"
+        if: failure() && steps.release-tag.outputs.reason == 'tag-commit'
+        run: exit 1
+      - name: "Refused: the checkout is not commit"
+        if: failure() && steps.release-tag.outputs.reason == 'checkout'
+        run: exit 1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -120,11 +174,15 @@ jobs:
           ALLOWED_SIGNERS: ${{ inputs.allowed-signers }}
           DRY_RUN: ${{ inputs.dry-run }}
           VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
         run: |
           set -euo pipefail
           if [ "${DRY_RUN:-false}" = true ]; then
             release_version=$VERSION
             SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          elif [ -n "${COMMIT:-}" ]; then
+            release_version=$VERSION
+            SOURCE_DATE_EPOCH=$(git show -s --format=%ct "refs/tags/$VERSION^{commit}")
           else
             release_version=$GITHUB_REF_NAME
             SOURCE_DATE_EPOCH=$(git show -s --format=%ct "refs/tags/$GITHUB_REF_NAME^{commit}")
@@ -242,14 +300,30 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
         run: |
           set -euo pipefail
-          [ "$GITHUB_REF_TYPE" = tag ] || { echo "a release is published from a tag, not from $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
+          if [ -n "${COMMIT:-}" ]; then
+            version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+            [[ "$VERSION" =~ $version_pattern ]] && [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::invalid version or commit"; exit 1; }
+            # The tag may have moved since the build job checked it; an annotated tag is followed to its commit.
+            object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq '.object.type + " " + .object.sha') || { echo "::error::the tag of version cannot be read"; exit 1; }
+            for _ in 1 2 3 4 5; do
+              [ "${object%% *}" = tag ] || break
+              object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${object#* }" --jq '.object.type + " " + .object.sha') || { echo "::error::the tag of version cannot be read"; exit 1; }
+            done
+            [ "$object" = "commit $COMMIT" ] || { echo "::error::the tag of version does not point to commit"; exit 1; }
+            release_version=$VERSION
+          else
+            [ "$GITHUB_REF_TYPE" = tag ] || { echo "a release is published from a tag, not from $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
+            release_version=$GITHUB_REF_NAME
+          fi
           prerelease=()
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+          if [[ "$release_version" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$release_version" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --generate-notes \
