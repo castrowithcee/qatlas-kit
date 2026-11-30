@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"time"
@@ -23,6 +24,11 @@ func sampleRows() []sampleRow {
 		{"Parsley", "South bed", "2031-05-06"},
 		{"Fennel", "North bed", "2031-04-28"},
 	}
+}
+
+// sampleLoad is invented data: a load in percent per minute with one missing reading (NaN, a gap).
+func sampleLoad() []float64 {
+	return []float64{12, 18, 25, 31, 44, 52, 61, 58, 47, 39, math.NaN(), 35, 42, 55, 68, 79, 88, 93, 85, 72, 64, 51, 46, 42}
 }
 
 // sampleFile is one invented file of the sample folder the Picker tabs show; Path uses "/" below the folder.

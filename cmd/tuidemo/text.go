@@ -42,12 +42,13 @@ const (
 	textAreaFrame    tui.TextID = "demo.area.frame"
 	textAreaSettings tui.TextID = "demo.area.settings"
 
-	textTabAbout  tui.TextID = "demo.tab.about"
-	textTabSample tui.TextID = "demo.tab.sample"
-	textTabTabs   tui.TextID = "demo.tab.tabs"
-	textTabMouse  tui.TextID = "demo.tab.mouse"
-	textTabLook   tui.TextID = "demo.tab.look"
-	textTabInput  tui.TextID = "demo.tab.input"
+	textTabAbout   tui.TextID = "demo.tab.about"
+	textTabSample  tui.TextID = "demo.tab.sample"
+	textTabMetrics tui.TextID = "demo.tab.metrics"
+	textTabTabs    tui.TextID = "demo.tab.tabs"
+	textTabMouse   tui.TextID = "demo.tab.mouse"
+	textTabLook    tui.TextID = "demo.tab.look"
+	textTabInput   tui.TextID = "demo.tab.input"
 
 	textAboutHeading tui.TextID = "demo.about.heading"
 	textAboutBody    tui.TextID = "demo.about.body"
@@ -58,6 +59,22 @@ const (
 	textSampleName  tui.TextID = "demo.sample.name"
 	textSampleBed   tui.TextID = "demo.sample.bed"
 	textSampleDate  tui.TextID = "demo.sample.date"
+
+	textMetricsHeading  tui.TextID = "demo.metrics.heading"
+	textMetricsBody     tui.TextID = "demo.metrics.body"
+	textMetricsTrend    tui.TextID = "demo.metrics.trend"
+	textMetricCPU       tui.TextID = "demo.metrics.cpu"
+	textMetricMemory    tui.TextID = "demo.metrics.memory"
+	textMetricDisk      tui.TextID = "demo.metrics.disk"
+	textMetricCPUValue  tui.TextID = "demo.metrics.cpu.value"
+	textMetricCPUNote   tui.TextID = "demo.metrics.cpu.note"
+	textMetricMemValue  tui.TextID = "demo.metrics.memory.value"
+	textMetricMemNote   tui.TextID = "demo.metrics.memory.note"
+	textMetricDiskValue tui.TextID = "demo.metrics.disk.value"
+	textMetricDiskNote  tui.TextID = "demo.metrics.disk.note"
+	textMetricOK        tui.TextID = "demo.metrics.ok"
+	textMetricWarn      tui.TextID = "demo.metrics.warn"
+	textMetricCritical  tui.TextID = "demo.metrics.critical"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -291,18 +308,36 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textAreaFrame:    "Frame",
 			textAreaSettings: "Settings",
 
-			textTabAbout:  "About",
-			textTabSample: "Sample data",
-			textTabTabs:   "Tabs",
-			textTabMouse:  "Mouse",
-			textTabLook:   "Look",
-			textTabInput:  "Input",
+			textTabAbout:   "About",
+			textTabSample:  "Sample data",
+			textTabMetrics: "Metrics",
+			textTabTabs:    "Tabs",
+			textTabMouse:   "Mouse",
+			textTabLook:    "Look",
+			textTabInput:   "Input",
 
 			textAboutHeading: "Terminal building blocks at work",
 			textAboutBody: "Every tab shows one group of blocks with invented data. Open a tab with its digit, " +
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
+
+			textMetricsHeading: "Metrics at a glance",
+			textMetricsBody: "Bar, sparkline and card with invented values. The level of a bar shows in the word " +
+				"beside it, never in colour alone; the second card is shown selected.",
+			textMetricsTrend:    "Load, last 30 minutes",
+			textMetricCPU:       "CPU",
+			textMetricMemory:    "Memory",
+			textMetricDisk:      "Disk",
+			textMetricCPUValue:  "42 %",
+			textMetricCPUNote:   "8 cores",
+			textMetricMemValue:  "25 GB",
+			textMetricMemNote:   "of 32 GB",
+			textMetricDiskValue: "91 %",
+			textMetricDiskNote:  "nearly full",
+			textMetricOK:        "ok",
+			textMetricWarn:      "warning",
+			textMetricCritical:  "critical",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -551,18 +586,36 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textAreaFrame:    "Rahmen",
 			textAreaSettings: "Einstellungen",
 
-			textTabAbout:  "Info",
-			textTabSample: "Beispieldaten",
-			textTabTabs:   "Reiter",
-			textTabMouse:  "Maus",
-			textTabLook:   "Aussehen",
-			textTabInput:  "Eingabe",
+			textTabAbout:   "Info",
+			textTabSample:  "Beispieldaten",
+			textTabMetrics: "Kennzahlen",
+			textTabTabs:    "Reiter",
+			textTabMouse:   "Maus",
+			textTabLook:    "Aussehen",
+			textTabInput:   "Eingabe",
 
 			textAboutHeading: "Terminal-Bausteine im Betrieb",
 			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne einen Reiter mit " +
 				"seiner Ziffer, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
+
+			textMetricsHeading: "Kennzahlen auf einen Blick",
+			textMetricsBody: "Balken, Verlaufslinie und Karte mit erfundenen Werten. Die Stufe eines Balkens steht " +
+				"im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
+			textMetricsTrend:    "Last, letzte 30 Minuten",
+			textMetricCPU:       "CPU",
+			textMetricMemory:    "Speicher",
+			textMetricDisk:      "Platte",
+			textMetricCPUValue:  "42 %",
+			textMetricCPUNote:   "8 Kerne",
+			textMetricMemValue:  "25 GB",
+			textMetricMemNote:   "von 32 GB",
+			textMetricDiskValue: "91 %",
+			textMetricDiskNote:  "fast voll",
+			textMetricOK:        "ok",
+			textMetricWarn:      "Warnung",
+			textMetricCritical:  "kritisch",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",
