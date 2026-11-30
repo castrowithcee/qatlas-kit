@@ -484,3 +484,40 @@ func TestGoldenHelpSearch(t *testing.T) {
 		})
 	}
 }
+
+// A hit names the last heading before its line as the section, and none where no heading comes before it.
+func TestHelpSearchTitleNamesTheSection(t *testing.T) {
+	h := newSearchHelp(t, i18n.English)
+	searchFor(t, h, "water")
+	plain := helpPlain(t, h, 100, 14)
+	for _, want := range []string{"Getting started > Getting started > Beds", "Watering > [Water]ing", "Watering > Rain barrel"} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("no %q in:\n%s", want, plain)
+		}
+	}
+	rows := strings.Split(plain, "\n")
+	for _, title := range []string{"Getting started > Tips", "Getting started > Getting started > Beds", "Watering > Rain barrel"} {
+		if i := lineIndex(plain, title); strings.TrimSpace(rows[i-1]) != "" {
+			t.Errorf("no blank line before %q:\n%s", title, plain)
+		}
+	}
+	if strings.Contains(plain, "Watering > Watering") {
+		t.Errorf("a hit without a heading names a section:\n%s", plain)
+	}
+}
+
+// With room for two hits the window follows the marked one, and a click lands on the hit under it, not on the
+// blank line between the hits.
+func TestHelpSearchWindowAndTargetsCountTheBlankLine(t *testing.T) {
+	h := newSearchHelp(t, i18n.English)
+	searchFor(t, h, "water")
+	_, targets := h.View(looks(t)["noneascii"], 60, 9)
+	if h.search.shown != 2 || len(targets) != 2 || targets[1].Rect.Y-targets[0].Rect.Y != 3 || targets[0].Rect.Height != 2 {
+		t.Fatalf("shown %d, targets %+v", h.search.shown, targets)
+	}
+	h.search.move(3)
+	plain := helpPlain(t, h, 60, 9)
+	if h.search.top != 2 || !strings.Contains(plain, "> Watering > Rain barrel") || strings.Contains(plain, "Tips") {
+		t.Errorf("top %d, the marked hit is not in view:\n%s", h.search.top, plain)
+	}
+}
