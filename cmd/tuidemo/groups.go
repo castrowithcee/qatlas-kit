@@ -31,7 +31,7 @@ func groups() []group {
 	return []group{
 		{
 			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
-				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample}}},
+				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample}, {ID: "metrics", Title: textTabMetrics}}},
 			icons: [2]string{"⌂", "\uf015"},
 			draw:  drawOverview,
 		},
@@ -125,8 +125,11 @@ func (m *model) title(id tui.TextID) string {
 }
 
 func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {
-	if tab == "sample" {
+	switch tab {
+	case "sample":
 		return m.drawSample(room), nil
+	case "metrics":
+		return m.drawMetrics(room), nil
 	}
 	lines := []string{m.title(textAboutHeading), ""}
 	lines = append(lines, m.paragraph(textAboutBody, room.Width)...)

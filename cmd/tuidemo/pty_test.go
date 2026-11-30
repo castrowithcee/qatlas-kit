@@ -502,7 +502,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				gone(t, term, "All areas")
 			}
 			act(t, term, "m", "All areas") // m opens the overview from anywhere
-			act(t, term, "\x1b[B\x1b[B\x1b[B\r", probeBody)
+			act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B\r", probeBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)

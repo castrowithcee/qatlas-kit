@@ -1746,3 +1746,267 @@ func TestDialogOverlayMakesRoomForSuggestions(t *testing.T) {
 		t.Errorf("the box is %d rows with suggestions and %d without", tall, low)
 	}
 }
+
+const dialogGuide = "https://garden.example/guide/watering-the-beds-in-dry-weather?plant=basil&bed=3#schedule"
+
+// linkNoticeSpec is a notice whose detail carries an address; the link key is "open".
+func linkNoticeSpec() DialogSpec {
+	s := noticeSpec()
+	s.Details = []DialogLine{{Text: "The pump refused the login.", Style: StyleWarn}, {Prefix: "> ", Text: "See", URL: dialogGuide, Style: StyleHint}}
+	s.Keys.Link = "open"
+	return s
+}
+
+func newLinkDialog(t *testing.T, spec DialogSpec) *Dialog {
+	t.Helper()
+	keys := explanationKeymap(t)
+	d, err := NewDialog(spec, keys, newTranslator(t, i18n.English, dialogCatalogs(), keys))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestNewDialogRejectsBadAddressesAndLinkKeys(t *testing.T) {
+	cases := []struct {
+		name string
+		edit func(s *DialogSpec)
+		want string
+	}{
+		{"control", func(s *DialogSpec) { s.Details[1].URL = "https://garden.example/a\x1b]8;;" }, "address"},
+		{"blank", func(s *DialogSpec) { s.Details[1].URL = "https://garden.example/a b" }, "blank"},
+		{"scheme", func(s *DialogSpec) { s.Details[1].URL = "ftp://garden.example/a" }, "no http or https"},
+		{"no host", func(s *DialogSpec) { s.Details[1].URL = "https:///guide" }, "no host"},
+		{"user info", func(s *DialogSpec) { s.Details[1].URL = "https://" + "user" + "@garden.example/a" }, "user information"},
+		{"non-ASCII", func(s *DialogSpec) { s.Details[1].URL = "https://garden.example/ä" }, "non-ASCII"},
+		{"unknown key", func(s *DialogSpec) { s.Keys.Link = "fly" }, `link key "fly" is no action`},
+		{"answer", func(s *DialogSpec) { s.Keys.Link = "no" }, "also an answer"},
+		{"enter", func(s *DialogSpec) { s.Keys.Link = "enter" }, "answer, the enter key"},
+		{"scroll", func(s *DialogSpec) { s.Keys.Up, s.Keys.Link = "up", "up" }, "also the"},
+		{"extra", func(s *DialogSpec) { s.Extra = []Hint{{Action: "open", Label: TextKeyHelp}} }, "extra hint"},
+	}
+	keys := explanationKeymap(t)
+	text := newTranslator(t, i18n.English, dialogCatalogs(), keys)
+	for _, c := range cases {
+		s := linkNoticeSpec()
+		c.edit(&s)
+		if _, err := NewDialog(s, keys, text); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
+		}
+	}
+	if _, err := NewDialog(linkNoticeSpec(), keys, text); err != nil {
+		t.Errorf("valid address refused: %v", err)
+	}
+}
+
+func TestDialogAddressStandsInFullAndLinksEveryPiece(t *testing.T) {
+	for name, st := range looks(t) {
+		for _, width := range []int{100, 46} {
+			d := newLinkDialog(t, linkNoticeSpec())
+			view, _, ok := d.Overlay(st, sampleScreen(width, 22), width, 22, Rect{Y: 2, Width: width, Height: 20})
+			if !ok {
+				t.Fatalf("%s %d: no overlay", name, width)
+			}
+			lines, _ := d.body(min(dialogMaxInner, width-8), st)
+			if got := strings.Join(strings.Fields(ansi.Strip(strings.Join(lines, "\n"))), ""); !strings.Contains(got, dialogGuide) {
+				t.Errorf("%s %d: the address is not shown in full:\n%s", name, width, got)
+			}
+			pieces := strings.Count(view, ansi.SetHyperlink(dialogGuide))
+			if linked := st.profile != ProfileNone && st.profile <= ProfileTrueColor; linked != (pieces > 0) || pieces != strings.Count(view, ansi.ResetHyperlink()) {
+				t.Errorf("%s %d: %d linked pieces, hyperlinks %v", name, width, pieces, linked)
+			}
+			if width == 46 && st.hyperlinks() && pieces < 2 {
+				t.Errorf("%s: the narrow address did not wrap into linked pieces", name)
+			}
+			if st.profile == ProfileNone && ansi.Strip(view) != view {
+				t.Errorf("%s %d: without colour the dialog draws escapes", name, width)
+			}
+			for _, l := range strings.Split(view, "\n") {
+				if ansi.StringWidth(l) != width {
+					t.Errorf("%s %d: line of %d cells", name, width, ansi.StringWidth(l))
+				}
+			}
+		}
+	}
+}
+
+func TestDialogAddressInTheFallbackMatchesTheOverlay(t *testing.T) {
+	st := looks(t)["dark"]
+	d := newLinkDialog(t, linkNoticeSpec())
+	view, targets := d.View(st, 40, 20)
+	if got := strings.Join(strings.Fields(ansi.Strip(view)), ""); !strings.Contains(got, dialogGuide) {
+		t.Errorf("the fallback does not show the address:\n%s", ansi.Strip(view))
+	}
+	if !strings.Contains(view, ansi.SetHyperlink(dialogGuide)) {
+		t.Error("the fallback does not link the address")
+	}
+	rows := strings.Split(ansi.Strip(view), "\n")
+	n := 0
+	for _, tg := range targets {
+		if tg.Action == "open" && strings.Contains(dialogGuide, strings.TrimSpace(ansi.Cut(rows[tg.Rect.Y], tg.Rect.X, tg.Rect.X+tg.Rect.Width))) && tg.Rect.Width > 9 {
+			n++
+		}
+	}
+	if n < 2 {
+		t.Errorf("targets of the wrapped address: %d", n)
+	}
+}
+
+func TestDialogAddressWithoutTextTakesThePrefix(t *testing.T) {
+	spec := linkNoticeSpec()
+	spec.Details = []DialogLine{{Prefix: "> ", URL: "https://garden.example/guide"}}
+	d := newLinkDialog(t, spec)
+	lines, _ := d.body(40, looks(t)["noneascii"])
+	if text := strings.Join(lines, "\n"); !strings.Contains(text, "> https://garden.example/guide") {
+		t.Errorf("prefix and address not on one row:\n%s", text)
+	}
+}
+
+func TestDialogRedactedAddressIsNoLink(t *testing.T) {
+	spec := unlockSpec()
+	spec.Details = []DialogLine{{Text: "Guide", URL: "https://garden.example/canary-shed-51c2/setup"}}
+	spec.Keys.Link = "save"
+	d := newLinkDialog(t, spec)
+	for _, r := range "canary-shed-51c2" {
+		d.Update(press(string(r)))
+	}
+	view, targets, _ := d.Overlay(looks(t)["dark"], sampleScreen(90, 30), 90, 30, Rect{Y: 2, Width: 90, Height: 27})
+	if strings.Contains(view, "canary-shed") || strings.Contains(view, "\x1b]8;") {
+		t.Errorf("the secret reaches the address or a link was made:\n%q", view)
+	}
+	if !strings.Contains(ansi.Strip(view), "https://garden.example/***/setup") {
+		t.Errorf("the redacted address is not shown:\n%s", ansi.Strip(view))
+	}
+	for _, tg := range targets {
+		if tg.Action == "save" {
+			t.Errorf("a redacted address is a click target: %+v", tg)
+		}
+	}
+	if slices.ContainsFunc(d.Hints(), func(h Hint) bool { return h.Label == TextInfoOpenLink }) {
+		t.Error("the hint stands for a redacted address")
+	}
+}
+
+func TestDialogLinkActionComesBackToTheApplication(t *testing.T) {
+	st := looks(t)["noneascii"]
+	d := newLinkDialog(t, linkNoticeSpec())
+	if !slices.ContainsFunc(d.Hints(), func(h Hint) bool { return h.Action == "open" && h.Label == TextInfoOpenLink }) {
+		t.Fatalf("no hint to open the address: %v", d.Hints())
+	}
+	if line := dialogFooter(t, d, 80); !strings.Contains(line, "o ") {
+		t.Errorf("footer %q", line)
+	}
+	view, targets, ok := d.Overlay(st, sampleScreen(60, 24), 60, 24, Rect{Y: 2, Width: 60, Height: 22})
+	if !ok {
+		t.Fatal("no overlay")
+	}
+	rows := strings.Split(view, "\n")
+	m := NewMouseMap(targets, true)
+	n := 0
+	for _, tg := range targets {
+		if tg.Action != "open" || !strings.HasPrefix(rows[tg.Rect.Y][tg.Rect.X:], "http") && !strings.Contains(rows[tg.Rect.Y][tg.Rect.X:tg.Rect.X+tg.Rect.Width], "/") {
+			continue
+		}
+		if tg.Rect.Height != 1 || tg.Rect.Width <= 0 {
+			t.Errorf("target %+v", tg)
+		}
+		got := m.Handle(click(tg.Rect.X, tg.Rect.Y))
+		if got.Action != "open" {
+			t.Errorf("click on the address reports %q", got.Action)
+		}
+		if answer, handled := d.Click(got); handled || answer != "" {
+			t.Errorf("click: answer %q, handled %v", answer, handled)
+		}
+		n++
+	}
+	if n == 0 {
+		t.Fatal("the address is no click target")
+	}
+	// The key is left to the application, and the dialog stays open.
+	if answer, handled := d.Update(press("o")); handled || answer != "" {
+		t.Errorf("key: answer %q, handled %v", answer, handled)
+	}
+}
+
+func TestDialogAddressWithoutLinkKeyHasNoTargetAndNoHint(t *testing.T) {
+	spec := linkNoticeSpec()
+	spec.Keys.Link = ""
+	d := newLinkDialog(t, spec)
+	_, targets, _ := d.Overlay(looks(t)["dark"], sampleScreen(60, 24), 60, 24, Rect{Y: 2, Width: 60, Height: 22})
+	for _, tg := range targets {
+		if tg.Action == "open" {
+			t.Errorf("target without a link key: %+v", tg)
+		}
+	}
+	if slices.ContainsFunc(d.Hints(), func(h Hint) bool { return h.Label == TextInfoOpenLink }) {
+		t.Error("hint without a link key")
+	}
+	// A link key without an address shows no hint either.
+	spec = noticeSpec()
+	spec.Keys.Link = "open"
+	if slices.ContainsFunc(newLinkDialog(t, spec).Hints(), func(h Hint) bool { return h.Label == TextInfoOpenLink }) {
+		t.Error("hint without an address")
+	}
+}
+
+// The targets follow the details where they scroll and drop out with the lines that scrolled away.
+func TestDialogAddressTargetsScrollWithTheDetails(t *testing.T) {
+	spec := longDetailsSpec(8)
+	spec.Details = append(spec.Details, DialogLine{Text: "Guide", URL: "https://garden.example/guide"})
+	spec.Keys.Link = "open"
+	d := newLinkDialog(t, spec)
+	st := looks(t)["noneascii"]
+	count := func() int {
+		_, targets, ok := d.Overlay(st, sampleScreen(90, 20), 90, 20, Rect{Y: 2, Width: 90, Height: 12})
+		if !ok {
+			t.Fatal("no overlay")
+		}
+		n := 0
+		for _, tg := range targets {
+			if tg.Action == "open" && tg.Rect.Width == len("https://garden.example/guide") {
+				n++
+			}
+		}
+		return n
+	}
+	if count() != 0 {
+		t.Error("a scrolled away address is a target")
+	}
+	dialogKey(d, "end")
+	if count() != 1 {
+		t.Error("the address is no target at the end of the details")
+	}
+}
+
+func TestClipAndPadKeepAHyperlinkWhole(t *testing.T) {
+	row := "ab" + ansi.SetHyperlink(dialogGuide) + "cdef" + ansi.ResetHyperlink()
+	for width := 1; width <= 8; width++ {
+		got := Pad(Clip(row, width), 8)
+		if strings.Count(got, "\x1b]8;") > 2 || ansi.StringWidth(got) != 8 {
+			t.Errorf("width %d: %q", width, got)
+		}
+		if i := strings.Index(got, "\x1b]8;;"+dialogGuide); i >= 0 && !strings.Contains(got[i:], "\a") && !strings.Contains(got[i:], "\x1b\\") {
+			t.Errorf("width %d: hyperlink sequence cut: %q", width, got)
+		}
+	}
+}
+
+func TestGoldenDialogAddress(t *testing.T) {
+	for _, tt := range []struct {
+		name, look string
+		w          int
+	}{
+		{"dialog.address.narrow.golden", "noneascii", 46},
+		{"dialog.address.wide.golden", "noneascii", 100},
+		{"dialog.address.narrow.dark.golden", "dark", 46},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newLinkDialog(t, linkNoticeSpec())
+			view, _, ok := d.Overlay(looks(t)[tt.look], sampleScreen(tt.w, 20), tt.w, 20, Rect{Y: 2, Width: tt.w, Height: 18})
+			if !ok {
+				t.Fatal("dialog does not fit")
+			}
+			checkGolden(t, tt.name, view+"\n")
+		})
+	}
+}

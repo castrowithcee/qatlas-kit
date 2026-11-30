@@ -829,7 +829,7 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	}
 	query := Pad(Clip("  "+b.query.view(max(inner-2, 0), styles, true, ""), inner), inner)
 	if len(b.query.runes) == 0 {
-		query = Pad("  "+styles.Render(StyleHint, styles.Truncate(prompt, max(inner-2, 0))), inner)
+		query = Pad("  "+styles.placeholder(styles.Truncate(prompt, max(inner-2, 0))), inner)
 	}
 	lines := []string{query}
 	var targets []Target

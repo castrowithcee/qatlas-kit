@@ -227,8 +227,9 @@
 // entries.
 //
 // The search field of a List, also the one in a filter bar, is a tinted field over its whole width that shows
-// its placeholder while empty; where there is no colour but attributes it is underlined, and without both it
-// is known by its placeholder alone, never by brackets.
+// its placeholder while empty, drawn italic and in the accent colour so it stands out from typed text; where
+// there is no colour but attributes the field is underlined, and without both it is known by its placeholder
+// alone, never by brackets.
 //
 // A List with Ticks picks any number of entries: a tick box before the first column, "[ ]", "[x]" and for a
 // group with some of its entries ticked "[-]", so the three states differ without colour, and Ticked and
@@ -259,13 +260,26 @@
 // Overlay draws a list as a modal in the way of Dialog.Overlay: under ListSpec.Title the search line, which a
 // list that filters as typed always has, the table, one button per ListSpec.Buttons entry behind the key in
 // force, and the key line. A note of SetNote stands under the search line, fixed, and the table takes the rest
-// of the height. The frame keeps its height while a filter is typed, note included, the table scrolls with the
-// marked row in view, and the targets are the modal's alone. Where the room is too small for the search line,
+// of the height. The frame is as wide as the entries need: the mark, the room before the first column, the
+// table at its natural width and the group rows, the row of all and the tick rows, at least as wide as a
+// dialog and at most the room less its margin, where the columns give way as described above. The frame keeps
+// its width and its height while a filter is typed, note included, the list scrolls or a group folds, the
+// table scrolls with the marked row in view, and the targets are the modal's alone, over the whole width.
+// Where the room is too small for the search line,
 // the note, the titles, one row, the buttons and the key line, ok is false; the application then draws View in the
 // workspace and Hints in the footer. Hints lists the buttons first and the list keys after them, no action
 // twice. A click on a button acts as its key does through Act: an action that is no list key comes back with
 // handled false, and the application runs the action of the MouseResult as it runs the key. What enter and
 // back mean, and the state from before the modal opened, are the application's.
+//
+// ListSpec.Extra adds hints of the application, such as the command line and the help, to the key line and to
+// Hints. They stand behind the list's own hints in the order given and give way before them where the line is
+// short, by Priority as the other normal hints do, so the line drops the up and down hints first, then the
+// extra hints from the last. An extra hint is dropped while its keys would be typed text: in a list that
+// filters as typed and while a filter is typed after the search key. Each is a click target in the key line,
+// but the list never runs it: Update reports its key and Click its target as handled false, and the
+// application runs the action. NewList rejects an extra hint without action or with an unknown or doubled
+// one, one that names a list key or a button action, and one that is no HintNormal or sets WhileTyping.
 //
 // ListSpec.Search can also be SearchNone, a list without filter and without search key, for a short choice
 // such as a menu, and ListSpec.Outline draws grouped entries as an outline: the groups stand in the order of
@@ -406,7 +420,12 @@
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
 // follows, the details, one button per answer and the key line of the same answers, so no dialog names one
 // twice. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
-// wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A Notice
+// wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
+// may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
+// where the terminal takes hyperlinks and without any escape sequence where it does not, in the overlay and
+// in the fallback alike. With DialogKeys.Link the address is also a click target and the key line shows the
+// hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
+// the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
 // carries the enter key, "[ enter OK ]"; "> label <" marks a focus only, which a dialog has none of. The
 // destroying answer is drawn in the fail colour. A dialog with an input is a text field, shows what runs and
@@ -558,6 +577,18 @@
 // a cut never splits an escape sequence and closes any style it leaves open. Escape is for data an
 // application puts into styled content.
 //
+// Metrics have three displays on Styles, each readable in every colour profile and character set, and the
+// zero value draws them in plain ASCII. Bar draws a fraction as a bar of a given width: the fill grows in
+// eighths of a cell (▏▎▍▌▋▊▉█) over a dimmed track (░), in ASCII whole cells of "#" over "-". The BarLevel
+// colours the fill as OK, warning or failure; the colour only repeats what the length and the value beside the
+// bar say. Sparkline draws a series as one line, one cell per value with one of eight heights (▁▂▃▄▅▆▇█, in
+// ASCII "_.:-=+*#") between a lowest and a highest value; a NaN or infinite value is a blank cell, a series
+// longer than the line shows its last values. Card draws a Panel with the title in the top edge, the value
+// highlighted and centred and an optional dimmed note below; a selected card leads its title with "> ". The
+// displays hold values to their range, never panic on NaN, an empty series or a width of zero, and always
+// fill exactly the width they are given. They know no metric, threshold or text: the application supplies
+// values, ranges, levels and words, and places the click target of a card.
+//
 // The built-in schemes come from the iTerm2-Color-Schemes collection at a fixed commit, generated by
 // scripts/gen_tui_themes.go; their licences are in themes_builtin_licenses.txt.
 //
@@ -606,8 +637,11 @@
 // TickWhileTyping only with Ticks and SearchAsTyped. A Form refuses an unknown field kind, a missing or
 // repeated ID, an ID with a control character, and path settings with an unknown kind or an empty or
 // control-character priority entry, or on a field that is no path field. A CommandLine refuses names that are not lower-case words,
-// two commands that do the same and an icon that fails CheckIcon. An Explanation accepts only an absolute http
-// or https address of printable ASCII, so the address cannot end the link sequence. CheckAreas holds areas to
+// two commands that do the same and an icon that fails CheckIcon. An Explanation and a DialogLine accept only
+// an absolute http or https address of printable ASCII without user information, so the address cannot end
+// the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
+// secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
+// suggestion or extra action. CheckAreas holds areas to
 // what the tab line can draw and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
 // lists every area and tab, or one that is no ASCII letter or digit; PathNav.CheckAreas also refuses a key of
 // PathNavKeys and the key of ActionMenu, and an overlay opened with areas that fail it shows and acts on no
@@ -709,6 +743,9 @@
 //     value and its suggestions. Default: nil, no input; not masked, empty, no suggestions.
 //   - DialogSpec.Extra, DialogLine.Prefix and Style: hints of the application behind the answers, a prefix
 //     before a detail and its style. Default: none, none, StyleText.
+//   - DialogLine.URL and DialogKeys.Link: an address under the text of a detail, and the action that hands it
+//     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
+//     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
 //     ExplanationSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
@@ -737,6 +774,8 @@
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
 //     false, a click marks the row and only a click on the marked row opens it.
+//   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
+//     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
 //   - Area.Key, Tab.Key: a key of its own for an entry of the path overview and the choice. Default: none, no
 //     key column shows.
@@ -790,6 +829,9 @@
 //
 // Input and colour:
 //
+//   - Styles.Bar level, Styles.Sparkline lo and hi, Styles.Card note and selected: the state that colours the
+//     fill, the range the heights refer to, the dimmed line and the selection mark. Default: BarNormal, no
+//     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

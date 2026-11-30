@@ -37,12 +37,14 @@ const (
 	actHelpF9   tui.ActionID = tui.ActionHelpF9
 	actInfo     tui.ActionID = "info"
 	actCommands tui.ActionID = tui.ActionCommand
+	actCmdF8    tui.ActionID = "command.f8"
 	actAsk      tui.ActionID = "ask"
 	actRename   tui.ActionID = "rename"
 	actNotice   tui.ActionID = "notice"
 	actYes      tui.ActionID = "answer.yes"
 	actNo       tui.ActionID = "answer.no"
 	actCopy     tui.ActionID = "copy"
+	actLink     tui.ActionID = "link"
 	actOutline  tui.ActionID = "help.outline"
 	actSearch   tui.ActionID = tui.ActionSearch
 	actFilter   tui.ActionID = tui.ActionFilter
@@ -88,6 +90,8 @@ func keyTable(areas int) []tui.Action {
 		act(actHelp, tui.LevelGlobal, tui.TextKeyHelp, "?"),
 		{ID: actHelpF9, Level: tui.LevelGlobal, DefaultKeys: []string{"f9"}, Help: tui.TextKeyHelp, SecondWayOf: actHelp},
 		act(actCommands, tui.LevelGlobal, tui.TextKeyCommands, ":"),
+		// f8 reaches the command line from a list that filters as typed, where ":" types a character.
+		{ID: actCmdF8, Level: tui.LevelGlobal, DefaultKeys: []string{"f8"}, Help: tui.TextKeyCommands, SecondWayOf: actCommands},
 		act(actEnter, tui.LevelMove, tui.TextKeyEnter, "enter"),
 		act(actUp, tui.LevelMove, tui.TextKeyUp, "up"),
 		act(actDown, tui.LevelMove, tui.TextKeyDown, "down"),
@@ -113,6 +117,7 @@ func keyTable(areas int) []tui.Action {
 		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
 		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
 		act(actCopy, tui.LevelHelp, tui.TextKeyCopy, "c"),
+		act(actLink, tui.LevelHelp, tui.TextInfoOpenLink, "u"),
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
 		act(tui.ActionReload, tui.LevelLetter, tui.TextKeyReload, "R"),

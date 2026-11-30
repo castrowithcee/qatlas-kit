@@ -1,0 +1,20 @@
+Garden  ok                                    
+  1 Plants  2 Beds                            
+  basil  resting                              
+  basil  resting                              
+  basil  resting                              
+  #= Service reset ========================#  
+  | The demo service was reset.            |  
+  |                                        |  
+  | The pump refused the login.            |  
+  | > See                                  |  
+  |   https://garden.example/guide/waterin |  
+  |   g-the-beds-in-dry-weather?plant=basi |  
+  |   l&bed=3#schedule                     |  
+  |                                        |  
+  | [ enter Close ]                        |  
+  | n/enter Close  o open link             |  
+  #========================================#  
+  basil  resting                              
+  basil  resting                              
+  basil  resting                              

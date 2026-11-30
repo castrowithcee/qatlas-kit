@@ -24,12 +24,17 @@
 // once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
+// The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
+// three cards, the second drawn as selected, all with invented values.
+//
 // The Frame tab has a mouse probe whose button counts clicks (+). The Settings tab is a form of choice fields
 // for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a switch sets elsewhere; a switch of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
-// (r) and a notice (o); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language of the switch, the page of the open tab first), the explanation of the sample data (i) and the command
+// (r) and a notice (o), whose last line is an address that u or a click on it reports as a status message
+// (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
+// of the switch, the page of the open tab first), the explanation of the sample data (i) and the command
 // line (:), which runs commands by name, such as the tabs and the switches. The command line stands over the
 // dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
 // it fills the workspace and its keys stand in the footer. Esc closes whatever stands over the screen, and
@@ -44,11 +49,13 @@
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. F2 or the save button checks the values and reports
 // what is missing; the reset button starts the form again.
-// The Pickers tab shows a list of beds as a modal over the screen (p or its button; typing filters, enter or a
-// click on the marked row takes it, esc closes), a file browser over a sample folder and an input that offers
-// sample paths while it is typed (s or its button; up and down mark one, tab completes it). The sample folder
-// is a temporary directory the program creates at its start and removes when it ends, on every way out but a
-// kill; the browser reads and writes nothing outside it.
+// The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
+// wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
+// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9 and
+// the command line on f8, by key or click, which close the list first), a file browser over a sample folder
+// and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
+// completes it). The sample folder is a temporary directory the program creates at its start and removes when
+// it ends, on every way out but a kill; the browser reads and writes nothing outside it.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
 // workbench uncovers only after a question (V, answered by y or n); a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (P) with a calendar for a range; and a chat
