@@ -4,11 +4,12 @@
 // transitions, and every later call finds nothing to do and changes nothing.
 //
 // A Transition has a stable ID, Done, which reports whether the host already has it, Apply, which makes it,
-// the Paths it changes and, optionally, Undo for what it changes outside files, such as accounts, groups or
-// services. The register is the list of transitions in the order they run. Transitions migrate forward only
-// and in steps: a released transition keeps its ID and meaning for good, and it changes only what belongs to
-// it. A path that no transition names is not backed up and not taken back. IDs, the locations of log and
-// backups, and what a transition does belong to the application.
+// the Paths it changes, the MetadataPaths below which it changes only owners and permissions, and,
+// optionally, Undo for what it changes outside files, such as accounts, groups or services. The register is
+// the list of transitions in the order they run. Transitions migrate forward only and in steps: a released
+// transition keeps its ID and meaning for good, and it changes only what belongs to it. A path that no
+// transition names is not backed up and not taken back. IDs, the locations of log and backups, and what a
+// transition does belong to the application.
 //
 // Done, Apply and Undo receive a Host with the root and report of the run and with file helpers (Lstat,
 // ReadFile, atomic WriteFile, MkdirAll, RemoveAll) that prepend the root to a host path and never follow a
@@ -41,13 +42,15 @@
 // it if there was none.
 //
 // The *RunError holds the ID of the failed transition and the cause, which errors.Is and errors.As reach.
-// Its RolledBack field is true when the run was taken back completely, and only then may the application
-// treat the host as it was before the run. If a part of the rollback fails, Run stops there and keeps the
-// backups; RollbackErr holds that failure, and NotRolledBack lists the transitions of the run that were not
-// taken back, the last being the one whose rollback failed. The log then lists the transitions recorded
-// before the run and those of this run that come before that one; the transition whose rollback failed is
-// left out, so that the next run asks its Done again. Whether a service starts after a failed run is the
-// application's decision.
+// Its RolledBack field is true when every backup is restored, every Undo called and the log put back, and
+// only then may the application treat the host as it was before the run, apart from the entries in Created
+// and Removed. These list the host paths of entries below MetadataPaths that the run created or removed and
+// the rollback left as they are, each without the entries below it, and each gets a line on Options.Report.
+// If a part of the rollback fails, Run stops there and keeps the backups; RollbackErr holds that failure, and
+// NotRolledBack lists the transitions of the run that were not taken back, the last being the one whose
+// rollback failed. The log then lists the transitions recorded before the run and those of this run that
+// come before that one; the transition whose rollback failed is left out, so that the next run asks its Done
+// again. Whether a service starts after a failed run is the application's decision.
 //
 // # Update
 //
@@ -56,10 +59,12 @@
 // error before the first transition began, which changed nothing, to selfupdate.ExitTransitionReverted, so
 // that the previous program is put back; any other error, a *RunError without RolledBack or an
 // ErrBackupsKept error, to another non-zero code, so that the new program stays and the step can run again.
+// Because the previous program is put back on RolledBack, a metadata path is meant only for an Apply that
+// changes nothing but owners and permissions below it; Undo must take back any other change there itself.
 //
 // # Backups
 //
-// Before Apply, Run copies the paths of the transition into a directory of the run below Options.Backups:
+// Before Apply, Run copies the Paths of the transition into a directory of the run below Options.Backups:
 // regular files and directories recursively with their contents and permissions, including the setuid, setgid
 // and sticky bits, and with their owners and groups on Linux and macOS; links as links, without following
 // them; a missing path as missing. On Windows, the DACL with its protection from inheritance and the
@@ -72,16 +77,26 @@
 // run cannot be taken back later. If that removal fails, the transitions stay made and recorded, and the next
 // successful run removes the backups.
 //
+// MetadataPaths are backed up without contents: for every entry below them, without following a link, the
+// owner, the group and the mode, or on Windows the DACL with its protection and the read-only attribute, and
+// a special file is refused as above. Restoring such a path reads its tree again, without following a link,
+// and compares it with the backup. Where an entry of the same kind is still there, it gets back its owner and
+// group, its mode and its DACL in this order, a link only its owner and group, and nothing is replaced. An
+// entry that the run created, including a special file, stays; an entry that the run removed is not brought
+// back; an entry whose kind changed counts as both. Such an entry and everything below it are left as they
+// are. The manifest of a backup is built and read in memory, a few hundred bytes to a kilobyte per entry,
+// which carries trees of some hundred thousand entries.
+//
 // # Always enforced
 //
 // The register and the options are checked before anything is touched, and a violation is an ErrInvalid
 // error. An ID is 1 to 64 lower-case letters and digits, in groups separated by single dots or hyphens, for
 // example "v1.4.0-move-state", and is unique in the register. Done and Apply are set. A host path, which
 // every path of a transition, Options.Log and Options.Backups is, is absolute, clean (filepath.Clean leaves
-// it unchanged) and not the root of a file system. The paths of one transition do not repeat or contain one
-// another, and none of them is, contains or lies inside the log, its lock file or the backup directory;
-// neither do the backup directory and the log overlap. Options.Version is not empty. A failed transition is
-// always followed by the rollback of its run.
+// it unchanged) and not the root of a file system. The Paths and MetadataPaths of one transition together do
+// not repeat or contain one another, and none of them is, contains or lies inside the log, its lock file or
+// the backup directory; neither do the backup directory and the log overlap. Options.Version is not empty.
+// A failed transition is always followed by the rollback of its run.
 //
 // The log is a JSON document with the format number and, for each recorded transition, its ID, the UTC time
 // it was recorded and the program version that recorded it. This program writes format 1. A log of a newer
@@ -113,6 +128,7 @@
 //     is refused.
 //   - Options.Version: the program version recorded with each transition. Default: none, an empty value is
 //     refused.
-//   - Options.Report: receives one line per transition, one per transition that a rollback reaches and the
-//     lines the transitions write to Host.Report. Default: nothing is reported.
+//   - Options.Report: receives one line per transition, one per transition that a rollback reaches, one per
+//     entry in Created and Removed of a *RunError and the lines the transitions write to Host.Report.
+//     Default: nothing is reported.
 package transition

@@ -36,7 +36,7 @@ type fileOps interface {
 	readDir(path string) ([]string, error)
 	symlink(target, path string) error
 	readlink(path string) (string, error)
-	// chmod follows a link, so it is only used on what the caller has just created.
+	// chmod follows a link, so it is only used on what the caller has just created or found not to be a link.
 	chmod(path string, mode fs.FileMode) error
 	lchown(path string, uid, gid int) error
 	// security returns the DACL of the file or directory path with its protection from inheritance, as

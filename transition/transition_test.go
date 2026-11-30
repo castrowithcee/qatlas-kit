@@ -37,6 +37,11 @@ func step(id string, paths ...string) Transition {
 	}
 }
 
+func withMetadata(t Transition, paths ...string) Transition {
+	t.MetadataPaths = paths
+	return t
+}
+
 func symlinkOrSkip(t *testing.T, target, link string) {
 	t.Helper()
 	if err := os.Symlink(target, link); err != nil {
@@ -63,25 +68,31 @@ func TestInvalidRegisterIsRefusedBeforeAnyEffect(t *testing.T) {
 	noApply := step("a")
 	noApply.Apply = nil
 	cases := map[string][]Transition{
-		"duplicate id":        {step("move-state"), step("move-state")},
-		"empty id":            {step("")},
-		"upper case":          {step("Move")},
-		"underscore":          {step("move_state")},
-		"double separator":    {step("a..b")},
-		"leading separator":   {step("-a")},
-		"trailing separator":  {step("a.")},
-		"too long":            {step(strings.Repeat("a", 65))},
-		"no done":             {noDone},
-		"no apply":            {noApply},
-		"relative path":       {step("a", "etc/app")},
-		"unclean path":        {step("a", hp("etc", "app")+string(filepath.Separator))},
-		"dot dot path":        {step("a", hp("etc")+string(filepath.Separator)+".."+string(filepath.Separator)+"x")},
-		"file system root":    {step("a", hp())},
-		"repeated path":       {step("a", hp("etc", "app"), hp("etc", "app"))},
-		"nested paths":        {step("a", hp("etc", "app"), hp("etc", "app", "conf"))},
-		"path holds the log":  {step("a", hp("state"))},
-		"path is the lock":    {step("a", hp("state", "app", "transitions.json.lock"))},
-		"path inside backups": {step("a", hp("state", "app", "backups", "x"))},
+		"duplicate id":                {step("move-state"), step("move-state")},
+		"empty id":                    {step("")},
+		"upper case":                  {step("Move")},
+		"underscore":                  {step("move_state")},
+		"double separator":            {step("a..b")},
+		"leading separator":           {step("-a")},
+		"trailing separator":          {step("a.")},
+		"too long":                    {step(strings.Repeat("a", 65))},
+		"no done":                     {noDone},
+		"no apply":                    {noApply},
+		"relative path":               {step("a", "etc/app")},
+		"unclean path":                {step("a", hp("etc", "app")+string(filepath.Separator))},
+		"dot dot path":                {step("a", hp("etc")+string(filepath.Separator)+".."+string(filepath.Separator)+"x")},
+		"file system root":            {step("a", hp())},
+		"repeated path":               {step("a", hp("etc", "app"), hp("etc", "app"))},
+		"nested paths":                {step("a", hp("etc", "app"), hp("etc", "app", "conf"))},
+		"path holds the log":          {step("a", hp("state"))},
+		"path is the lock":            {step("a", hp("state", "app", "transitions.json.lock"))},
+		"path inside backups":         {step("a", hp("state", "app", "backups", "x"))},
+		"path in both lists":          {withMetadata(step("a", hp("etc", "app")), hp("etc", "app"))},
+		"metadata path inside a path": {withMetadata(step("a", hp("etc")), hp("etc", "app"))},
+		"path inside a metadata path": {withMetadata(step("a", hp("etc", "app", "conf")), hp("etc", "app"))},
+		"nested metadata paths":       {withMetadata(step("a"), hp("var", "lib"), hp("var", "lib", "app"))},
+		"relative metadata path":      {withMetadata(step("a"), "var/lib")},
+		"metadata path holds the log": {withMetadata(step("a"), hp("state"))},
 	}
 	for name, list := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -125,6 +136,7 @@ func TestValidIDsAndPathsAreAccepted(t *testing.T) {
 	mustOpen(t, []Transition{
 		step("v1.4.0-move-state", hp("etc", "app"), hp("etc", "app2")),
 		step("2", hp("state", "other")),
+		withMetadata(step("3", hp("etc", "app")), hp("var", "lib", "app"), hp("etc", "app2")),
 	}, o)
 }
 

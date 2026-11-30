@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -237,7 +238,7 @@ func TestRestoreBringsBackTheBackedUpTree(t *testing.T) {
 	root, backups, paths := backupFixture(t)
 	skip := filepath.Join(root, "state")
 	before := treeState(t, root, skip)
-	dir, err := newBackupRun(osOps{}, root, backups).save(paths)
+	dir, err := newBackupRun(osOps{}, root, backups).save(paths, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +262,7 @@ func TestRestoreBringsBackTheBackedUpTree(t *testing.T) {
 		t.Fatal("the changes changed nothing")
 	}
 
-	if err := restore(osOps{}, dir); err != nil {
+	if _, err := restore(osOps{}, dir); err != nil {
 		t.Fatal(err)
 	}
 	assertSameTree(t, before, treeState(t, root, skip))
@@ -294,7 +295,7 @@ func TestBackupKeepsLinksAsLinks(t *testing.T) {
 	skip := filepath.Join(root, "state")
 	before, outside := treeState(t, root, skip), treeState(t, elsewhere)
 
-	dir, err := newBackupRun(osOps{}, root, backups).save([]string{hp("etc", "app"), hp("etc", "secret")})
+	dir, err := newBackupRun(osOps{}, root, backups).save([]string{hp("etc", "app"), hp("etc", "secret")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +322,7 @@ func TestBackupKeepsLinksAsLinks(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(root, "etc", "secret"), "replaced", 0o644)
 
-	if err := restore(osOps{}, dir); err != nil {
+	if _, err := restore(osOps{}, dir); err != nil {
 		t.Fatal(err)
 	}
 	assertSameTree(t, before, treeState(t, root, skip))
@@ -335,7 +336,7 @@ func TestLinkAtBackupsIsRefused(t *testing.T) {
 	mkdirs(t, filepath.Dir(backups))
 	symlinkOrSkip(t, elsewhere, backups)
 	want := treeState(t, elsewhere)
-	if _, err := newBackupRun(osOps{}, root, backups).save(paths); !errors.Is(err, ErrLink) {
+	if _, err := newBackupRun(osOps{}, root, backups).save(paths, nil); !errors.Is(err, ErrLink) {
 		t.Fatalf("save: got %v, want ErrLink", err)
 	}
 	if err := removeBackups(osOps{}, backups); !errors.Is(err, ErrLink) {
@@ -373,7 +374,7 @@ func TestFailedRestoreNamesThePathAndKeepsTheBackup(t *testing.T) {
 			if name == "set DACL" && runtime.GOOS != "windows" {
 				t.Skip("only Windows keeps a DACL")
 			}
-			dir, err := newBackupRun(osOps{}, root, backups).save(paths)
+			dir, err := newBackupRun(osOps{}, root, backups).save(paths, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -381,7 +382,7 @@ func TestFailedRestoreNamesThePathAndKeepsTheBackup(t *testing.T) {
 			writeFile(t, filepath.Join(app, "conf"), "changed", 0o644)
 			mkdirs(t, filepath.Join(root, "srv", "new"))
 
-			err = restore(&faultOps{fail: fail}, dir)
+			_, err = restore(&faultOps{fail: fail}, dir)
 			if !errors.Is(err, errInjected) {
 				t.Fatalf("got %v, want the injected failure", err)
 			}
@@ -389,7 +390,7 @@ func TestFailedRestoreNamesThePathAndKeepsTheBackup(t *testing.T) {
 				t.Fatalf("error %q names no path", err)
 			}
 			assertSameTree(t, backup, treeState(t, dir))
-			if err := restore(osOps{}, dir); err != nil {
+			if _, err := restore(osOps{}, dir); err != nil {
 				t.Fatal(err)
 			}
 			assertSameTree(t, before, treeState(t, root, skip))
@@ -399,7 +400,7 @@ func TestFailedRestoreNamesThePathAndKeepsTheBackup(t *testing.T) {
 
 func TestRestoreDoesNotCreateAMissingParent(t *testing.T) {
 	root, backups, _ := backupFixture(t)
-	dir, err := newBackupRun(osOps{}, root, backups).save([]string{hp("etc", "app", "conf")})
+	dir, err := newBackupRun(osOps{}, root, backups).save([]string{hp("etc", "app", "conf")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -407,7 +408,7 @@ func TestRestoreDoesNotCreateAMissingParent(t *testing.T) {
 	if err := os.RemoveAll(app); err != nil {
 		t.Fatal(err)
 	}
-	err = restore(osOps{}, dir)
+	_, err = restore(osOps{}, dir)
 	if err == nil || !strings.Contains(err.Error(), filepath.Join(app, "conf")) {
 		t.Fatalf("got %v, want an error that names the path", err)
 	}
@@ -419,16 +420,16 @@ func TestRestoreDoesNotCreateAMissingParent(t *testing.T) {
 func TestEachRunAndTransitionGetsItsOwnBackup(t *testing.T) {
 	root, backups, paths := backupFixture(t)
 	first := newBackupRun(osOps{}, root, backups)
-	a, err := first.save(paths[:1])
+	a, err := first.save(paths[:1], nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := first.save(paths[1:])
+	b, err := first.save(paths[1:], nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	kept := treeState(t, a)
-	c, err := newBackupRun(osOps{}, root, backups).save(paths[:1])
+	c, err := newBackupRun(osOps{}, root, backups).save(paths[:1], nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -455,7 +456,7 @@ func TestEachRunAndTransitionGetsItsOwnBackup(t *testing.T) {
 
 func TestRemoveBackupsDoesNotFollowLinks(t *testing.T) {
 	root, backups, paths := backupFixture(t)
-	if _, err := newBackupRun(osOps{}, root, backups).save(paths); err != nil {
+	if _, err := newBackupRun(osOps{}, root, backups).save(paths, nil); err != nil {
 		t.Fatal(err)
 	}
 	elsewhere := t.TempDir()
@@ -468,4 +469,119 @@ func TestRemoveBackupsDoesNotFollowLinks(t *testing.T) {
 	}
 	assertEmpty(t, backups)
 	assertSameTree(t, want, treeState(t, elsewhere))
+}
+
+// without returns state without the entries that are or lie inside one of rels.
+func without(state map[string]string, rels ...string) map[string]string {
+	out := map[string]string{}
+	for p, desc := range state {
+		if !slices.ContainsFunc(rels, func(r string) bool { return p == r || strings.HasPrefix(p, r+string(filepath.Separator)) }) {
+			out[p] = desc
+		}
+	}
+	return out
+}
+
+func TestMetadataRestoreKeepsContentsAndLeavesChanges(t *testing.T) {
+	root, backups, _ := backupFixture(t)
+	app := filepath.Join(root, "etc", "app")
+	conf := filepath.Join(app, "conf")
+	dir, err := newBackupRun(osOps{}, root, backups).save(nil, []string{hp("etc", "app")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names, err := os.ReadDir(dir); err != nil || len(names) != 1 || names[0].Name() != manifestName {
+		t.Fatalf("backup holds %v (%v), want only the manifest", names, err)
+	}
+	m := readManifest(t, dir)
+	if len(m.Paths) != 1 || !m.Paths[0].Metadata || len(m.Paths[0].Entries) != 7 {
+		t.Fatalf("manifest %+v, want one metadata path with 7 entries", m)
+	}
+	for _, e := range m.Paths[0].Entries {
+		if e.Data != "" {
+			t.Fatalf("entry %q has data %q", e.Rel, e.Data)
+		}
+	}
+	before := treeState(t, app)
+	confBefore, err := os.Lstat(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	writeFile(t, conf, "changed", 0o444)
+	t.Cleanup(func() { _ = os.Chmod(conf, 0o644) })
+	mkdirs(t, filepath.Join(app, "added", "inner"))
+	writeFile(t, filepath.Join(app, "added", "inner", "x"), "new", 0o644)
+	if err := os.RemoveAll(filepath.Join(app, "sub")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(app, "empty")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(app, "empty"), "was a directory", 0o644)
+	after := treeState(t, app)
+
+	changes, err := restore(osOps{}, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []change{
+		{base: app, rel: "added", created: true},
+		{base: app, rel: "empty"},
+		{base: app, rel: "empty", created: true},
+		{base: app, rel: "sub"},
+	}
+	if !reflect.DeepEqual(changes, want) {
+		t.Fatalf("changes %+v, want %+v", changes, want)
+	}
+	restored := treeState(t, app)
+	assertSameTree(t, without(before, "conf", "sub", "empty"), without(restored, "conf", "added", "empty"))
+	assertSameTree(t, without(after, "conf"), without(restored, "conf"))
+	info, err := os.Lstat(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(conf); info.Mode() != confBefore.Mode() || string(data) != "changed" {
+		t.Fatalf("conf has mode %v and %q, want mode %v and the contents of the run", info.Mode(), data, confBefore.Mode())
+	}
+}
+
+func TestMetadataRestoreFollowsNoLink(t *testing.T) {
+	root := t.TempDir()
+	elsewhere := t.TempDir()
+	writeFile(t, filepath.Join(elsewhere, "target"), "outside", 0o644)
+	writeFile(t, filepath.Join(elsewhere, "data"), "outside", 0o644)
+	app := filepath.Join(root, "etc", "app")
+	sub := filepath.Join(app, "sub")
+	link := filepath.Join(app, "link")
+	mkdirs(t, sub)
+	writeFile(t, filepath.Join(sub, "data"), "inside", 0o444)
+	symlinkOrSkip(t, filepath.Join(elsewhere, "target"), link)
+	dir, err := newBackupRun(osOps{}, root, filepath.Join(root, "state", "backups")).save(nil, []string{hp("etc", "app")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(sub, "data"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(sub); err != nil {
+		t.Fatal(err)
+	}
+	symlinkOrSkip(t, elsewhere, sub)
+	outside := treeState(t, elsewhere)
+
+	ops := &faultOps{}
+	changes, err := restore(ops, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []change{{base: app, rel: "sub"}, {base: app, rel: "sub", created: true}}; !reflect.DeepEqual(changes, want) {
+		t.Fatalf("changes %+v, want %+v", changes, want)
+	}
+	assertSameTree(t, outside, treeState(t, elsewhere))
+	for _, c := range ops.calls {
+		if strings.HasPrefix(c, "chmod "+link+" ") || strings.HasPrefix(c, "chmod "+sub) {
+			t.Errorf("restore called %s", c)
+		}
+	}
 }
