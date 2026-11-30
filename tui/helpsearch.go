@@ -33,10 +33,11 @@ type helpSearch struct {
 
 // helpHit is a page that matches: its index in Help.pages, its rank and the line the snippet is cut from, with
 // the match in it as rune offsets (from == to: none to mark). inText tells that the text of the page holds the
-// match, so the page opens at it.
+// match, so the page opens at it, and section is the last heading before the line, empty where there is none.
 type helpHit struct {
 	page, rank int
 	inText     bool
+	section    string
 	line       []rune
 	from, to   int
 }
@@ -111,18 +112,22 @@ func (h *Help) research() {
 			hit.rank = hitKeyword
 		}
 		var first []rune
-		for _, line := range strings.Split(helppages.PlainText(c.Text), "\n") {
+		blocks, section := helppages.Blocks(c.Text), ""
+		for n, line := range strings.Split(helppages.PlainText(c.Text), "\n") {
 			line, _ = resolvePlaceholders(line, h.keys)
 			r := []rune(line)
 			if first == nil {
 				first = r
 			}
 			if at := foldIndex(r, s.needle); at >= 0 {
-				hit.inText, hit.line, hit.from, hit.to = true, r, at, at+len(s.needle)
+				hit.inText, hit.section, hit.line, hit.from, hit.to = true, section, r, at, at+len(s.needle)
 				if hit.rank < 0 {
 					hit.rank = hitText
 				}
 				break
+			}
+			if n < len(blocks) && blocks[n].Kind == helppages.Heading {
+				section = line
 			}
 		}
 		switch {
@@ -213,7 +218,8 @@ func (s Styles) mark(text string) string {
 }
 
 // placeSearch draws the search in width by at most room cells below lines: the field, then the hits two lines
-// each with the one marked in view, or the sentence of no hit. Only the lines it needs are drawn.
+// each, a blank line between two and the one marked in view, or the sentence of no hit. Only the lines it needs
+// are drawn.
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
 	s := h.search
 	field := s.query.view(width, styles, true, "")
@@ -228,11 +234,14 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 	case len(s.hits) == 0:
 		lines = append(lines, "  "+styles.Render(StyleHint, styles.Truncate(Escape(h.text.Lookup(TextHelpSearchNone, s.query.String())), max(width-2, 0))))
 	default:
-		s.shown = max(room/2, 1)
+		s.shown = max((room+1)/3, 1)
 		s.top = max(min(s.top, s.cursor), s.cursor-s.shown+1)
 		s.top = max(min(s.top, len(s.hits)-s.shown), 0)
 		for i := s.top; i < min(len(s.hits), s.top+s.shown); i++ {
 			first, second := h.hitLines(s.hits[i], i == s.cursor, width, styles)
+			if i > s.top {
+				lines = append(lines, "")
+			}
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 2}, Item: searchRef + strconv.Itoa(i)})
 			lines = append(lines, first, second)
 		}
@@ -240,8 +249,8 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 	return lines, targets
 }
 
-// hitLines are the two lines of a hit: the topic and the page, with the pointer on the one marked and the match
-// marked in a title, and a snippet of the line the page matched in.
+// hitLines are the two lines of a hit: the topic, the page and the section, with the pointer and the accent on
+// the one marked and the match marked in a title, and a snippet of the line the page matched in.
 func (h *Help) hitLines(hit helpHit, marked bool, width int, styles Styles) (string, string) {
 	p := h.pages[hit.page]
 	pointer := "  "
@@ -255,7 +264,15 @@ func (h *Help) hitLines(hit helpHit, marked bool, width int, styles Styles) (str
 		body = styles.Render(StyleTitle, Escape(string(title[:at]))) + styles.mark(Escape(string(title[at:end]))) +
 			styles.Render(StyleTitle, Escape(string(title[end:])))
 	}
-	topic := styles.Render(StyleHint, Escape(p.topic.Index.In(h.spec.Lang).Title)+" "+styles.Glyph(GlyphPathSeparator)+" ")
+	around := StyleHint
+	if marked {
+		around = StyleActive
+	}
+	sep := " " + styles.Glyph(GlyphPathSeparator) + " "
+	topic := styles.Render(around, Escape(p.topic.Index.In(h.spec.Lang).Title)+sep)
+	if hit.section != "" {
+		body += styles.Render(around, sep+Escape(hit.section))
+	}
 	first := styles.Truncate(pointer+topic+body, width)
 	return Pad(first, width), "  " + h.snippet(hit, max(width-2, 0), styles)
 }
