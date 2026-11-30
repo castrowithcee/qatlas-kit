@@ -14,7 +14,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 )
@@ -256,14 +255,8 @@ func (s *LogStream) finish(i int) (LogLine, error) {
 	}
 	// Replacement can lengthen the text, so the limit applies afterwards.
 	text := strings.ToValidUTF8(string(data[sp+1:]), "�")
-	truncated := over
-	if len(text) > s.maxLine {
-		cut := s.maxLine
-		for cut > 0 && !utf8.RuneStart(text[cut]) {
-			cut--
-		}
-		text, truncated = text[:cut], true
-	}
+	text, cut := cutAtRune(text, s.maxLine)
+	truncated := over || cut
 	source := SourceStdout
 	if i == 1 {
 		source = SourceStderr

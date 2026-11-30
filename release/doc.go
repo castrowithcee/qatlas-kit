@@ -5,6 +5,11 @@
 // program inside a .tar.gz or .zip archive. VerifyArchive combines the first two steps with the archive
 // hash. Callers verify the signature before they trust anything read from checksums.txt.
 //
+// DirectUpdateAsset names the optional release file that holds the oldest version from which a release
+// updates directly, written with MarshalDirectUpdate and read with ParseDirectUpdate, which accepts one
+// known format and no unknown field or trailing data. The file is trusted only after its SHA-256 matches
+// the verified checksums.txt.
+//
 // The caller supplies the signature namespace, the trusted Ed25519 keys, the archive name and the program
 // path.
 //

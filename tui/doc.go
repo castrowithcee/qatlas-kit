@@ -452,8 +452,10 @@
 // frame: a line of input that searches as it is typed, case-insensitively, in the title, the keywords and the
 // text without marks, with the keys as drawn, of every page in HelpSpec.Lang and in English where a page has
 // no translation. The hits come in the rank title, keywords, text, and within a rank in the order of the
-// pages; each shows its topic, its page and a line of text cut around the first place found, the match marked
-// and control characters masked. Empty input has no hits, and no match shows TextHelpSearchNone. Up and down
+// pages, a blank line between two. Each shows a title of its topic, its page and, for a match below a
+// heading, that heading, joined by >, in the accent colour on the chosen hit, and under it a line of text cut
+// around the first place found, the match marked and control characters masked. Empty input has no hits, and
+// no match shows TextHelpSearchNone. Up and down
 // choose a hit, enter or a click opens its page and, for a match in the text, scrolls to the first place of
 // it; back closes only the search, the help key the whole help. The application's table should give the key
 // to ActionSearch. While the input takes text, Help.Input is InputText, so the application reads keys under

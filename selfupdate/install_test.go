@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -104,8 +105,11 @@ func (s *releaseAPI) serve(w http.ResponseWriter, r *http.Request) {
 func (s *releaseAPI) client(signer ssh.Signer, executable string) *Client {
 	return &Client{RepositoryAPI: s.base, CurrentVersion: "v1.0.0", MinimumVersion: "v1.0.0", ArchiveName: tarName,
 		UserAgent: "sample/1", HTTPClient: s.Client(), Namespace: testNamespace, SignatureAsset: testSignatureAsset, TrustedKeys: []ssh.PublicKey{signer.PublicKey()},
-		ProgramName: "sample", Executable: executable}
+		ProgramName: "sample", Executable: executable, TransitionArgs: []string{"transition"}, runStep: stepSucceeds}
 }
+
+// stepSucceeds stands in for the transition step of a program that is not built to run.
+func stepSucceeds(*exec.Cmd) error { return nil }
 
 type tarEntry struct {
 	name string
@@ -447,7 +451,7 @@ func prepared(t *testing.T, c *Client, version string, program string, companion
 func offlineClient(t *testing.T, executable string, companions ...Companion) *Client {
 	return &Client{RepositoryAPI: "https://api.github.com/repos/example/sample", CurrentVersion: "v2.0.0", MinimumVersion: "v1.0.0",
 		ArchiveName: tarName, UserAgent: "sample/1", Namespace: testNamespace, SignatureAsset: testSignatureAsset, TrustedKeys: []ssh.PublicKey{releasetest.NewSigner(t).PublicKey()},
-		ProgramName: "sample", Executable: executable, Companions: companions}
+		ProgramName: "sample", Executable: executable, Companions: companions, TransitionArgs: []string{"transition"}, runStep: stepSucceeds}
 }
 
 func TestInstallPreparedRollbackNeedsValidation(t *testing.T) {
