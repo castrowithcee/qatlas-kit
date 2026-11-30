@@ -19,7 +19,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
-- [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, reads their CPU and memory use, streams their logs, starts, stops and restarts them and waits until they are healthy.
+- [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, shows the details of a health check, reads their CPU and memory use, streams their logs and events, starts, stops and restarts them and waits until they are healthy.
 - [`doctor`](doctor): registers checks of a host, reports findings with cause and next step as text or JSON, and repairs them only after a plan and a confirmation, with a Cobra command to attach.
 - [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding only after a confirmation, through an executor the application supplies.
 - [`doctor/syscheck`](doctor/syscheck): general checks of a system service for `doctor`: the installed unit, its state at systemd, the tmpfiles rule, owner, group and mode of paths, the channel directory, a running program that was replaced and the operator's group, with repairs where they are plain.
@@ -47,6 +47,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`selfupdate`](selfupdate): selects, verifies and installs signed releases of the running program.
 - [`sqlite`](sqlite): opens an embedded SQLite database without cgo, migrates its schema in numbered steps and backs it up first.
 - [`sysservice`](sysservice): lays out a systemd system service for a program, checks its unit file and restarts the service after a self-update.
+- [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, help and explanations of a terminal user interface.
 - [`uiprefs`](uiprefs): loads and saves the device-local preferences of a terminal user interface.
 - [`vault`](vault): stores secrets in an age-encrypted directory unlocked by a passphrase.
