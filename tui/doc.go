@@ -271,6 +271,15 @@
 // handled false, and the application runs the action of the MouseResult as it runs the key. What enter and
 // back mean, and the state from before the modal opened, are the application's.
 //
+// ListSpec.Extra adds hints of the application, such as the command line and the help, to the key line and to
+// Hints. They stand behind the list's own hints in the order given and give way before them where the line is
+// short, by Priority as the other normal hints do, so the line drops the up and down hints first, then the
+// extra hints from the last. An extra hint is dropped while its keys would be typed text: in a list that
+// filters as typed and while a filter is typed after the search key. Each is a click target in the key line,
+// but the list never runs it: Update reports its key and Click its target as handled false, and the
+// application runs the action. NewList rejects an extra hint without action or with an unknown or doubled
+// one, one that names a list key or a button action, and one that is no HintNormal or sets WhileTyping.
+//
 // ListSpec.Search can also be SearchNone, a list without filter and without search key, for a short choice
 // such as a menu, and ListSpec.Outline draws grouped entries as an outline: the groups stand in the order of
 // SetGroups and a group row shows its fold glyph and title only.
@@ -764,6 +773,8 @@
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
 //     false, a click marks the row and only a click on the marked row opens it.
+//   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
+//     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
 //   - Area.Key, Tab.Key: a key of its own for an entry of the path overview and the choice. Default: none, no
 //     key column shows.

@@ -274,3 +274,25 @@ func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
 		gone(t, term, tt.text)
 	}
 }
+
+func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "8", pickBody)
+	act(t, term, "p", "Choose a bed")
+	expect(t, term, "F9 help") // "?" is filter text here, so the hint names its second key
+	expect(t, term, "F8 commands")
+	act(t, term, "\x1b[20~", "About the workbench") // f9
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	act(t, term, "\x1b[19~", "go overview") // f8
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	clickOn(t, term, "F9 help", "About the workbench")
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	clickOn(t, term, "F8 commands", "go overview")
+	gone(t, term, "Choose a bed")
+}

@@ -66,7 +66,10 @@ func (m *model) openPicker() {
 	keys := tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack}
 	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textSampleBed}, {Title: textPickPlants}, {Title: textPickAbout, Flex: true, Dimmed: true}}, Keys: keys,
-		Search: tui.SearchAsTyped, Wrap: true, Empty: textListEmpty, Title: textPickTitle, CloseOutside: true,
+		Search: tui.SearchAsTyped, Wrap: true,
+		Empty: textListEmpty, Title: textPickTitle, CloseOutside: true,
+		// The list filters as typed, where "?" and ":" are text, so the hints name the actions of f9 and f8.
+		Extra:   []tui.Hint{{Action: actHelpF9, Label: tui.TextKeyHelp}, {Action: actCmdF8, Label: tui.TextKeyCommands}},
 		Buttons: []tui.FormButton{{Action: actEnter, Label: tui.TextKeyChoose, Primary: true}}}, m.keys, m.text)
 	if err == nil {
 		err = list.SetItems(m.bedItems())
