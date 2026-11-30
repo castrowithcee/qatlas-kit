@@ -231,6 +231,10 @@ const (
 	textPickDone  tui.TextID = "demo.pick.done"
 	textPickNote  tui.TextID = "demo.pick.note"
 
+	textPickPlants tui.TextID = "demo.pick.plants"
+	textPickAbout  tui.TextID = "demo.pick.about"
+	textPickBedRow tui.TextID = "demo.pick.bedrow"
+
 	textFileRoot      tui.TextID = "demo.file.root"
 	textFileTake      tui.TextID = "demo.file.take"
 	textFileClear     tui.TextID = "demo.file.clear"
@@ -507,6 +511,10 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textPickBed:   "Bed: %s",
 			textPickDone:  "Bed %s chosen",
 			textPickNote:  "The watering plan stays tied to the bed you choose here.",
+
+			textPickPlants: "Plants",
+			textPickAbout:  "About",
+			textPickBedRow: "Last watered on %s; plants in this bed: %d",
 
 			textFileRoot:      "sample folder",
 			textFileTake:      "choose file",
@@ -785,6 +793,10 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textPickBed:   "Beet: %s",
 			textPickDone:  "Beet %s gewählt",
 			textPickNote:  "Der Gießplan bleibt an das Beet gebunden, das du hier wählst.",
+
+			textPickPlants: "Pflanzen",
+			textPickAbout:  "Hinweis",
+			textPickBedRow: "Zuletzt gegossen am %s; Pflanzen im Beet: %d",
 
 			textFileRoot:      "Beispielordner",
 			textFileTake:      "Datei wählen",

@@ -40,28 +40,36 @@ func (p pickModal) Overlay(s tui.Styles, screen string, w, h int, room tui.Rect)
 func (p pickModal) View(s tui.Styles, w, h int) (string, []tui.Target) { return p.list.View(s, w, h) }
 func (p pickModal) Hints() []tui.Hint                                  { return p.list.Hints() }
 
-// bedItems are the beds of the sample plants, each once.
-func bedItems() []tui.ListItem {
-	var items []tui.ListItem
-	seen := map[string]bool{}
+// bedItems are the beds of the sample plants, each once, with its plants and a sentence that is wider than a
+// dialog, so the modal takes its width from the entries.
+func (m *model) bedItems() []tui.ListItem {
+	var order []string
+	plants, watered := map[string][]string{}, map[string]string{}
 	for _, r := range sampleRows() {
-		if !seen[r.Bed] {
-			seen[r.Bed] = true
-			items = append(items, tui.ListItem{ID: tui.ItemID(r.Bed), Cells: []string{r.Bed}})
+		if _, ok := plants[r.Bed]; !ok {
+			order = append(order, r.Bed)
 		}
+		plants[r.Bed] = append(plants[r.Bed], r.Name)
+		watered[r.Bed] = max(watered[r.Bed], r.Watered)
+	}
+	var items []tui.ListItem
+	for _, bed := range order {
+		about := m.text.Lookup(textPickBedRow, watered[bed], len(plants[bed]))
+		items = append(items, tui.ListItem{ID: tui.ItemID(bed), Cells: []string{bed, strings.Join(plants[bed], ", "), about}})
 	}
 	return items
 }
 
-// openPicker opens the list of beds as a modal, on the bed chosen before.
+// openPicker opens the list of beds as a modal, on the bed chosen before. Its three columns are wider than a
+// dialog, so the modal is as wide as they need, up to the room.
 func (m *model) openPicker() {
 	keys := tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack}
-	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textSampleBed}}, Keys: keys,
+	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textSampleBed}, {Title: textPickPlants}, {Title: textPickAbout, Flex: true, Dimmed: true}}, Keys: keys,
 		Search: tui.SearchAsTyped, Wrap: true, Empty: textListEmpty, Title: textPickTitle, CloseOutside: true,
 		Buttons: []tui.FormButton{{Action: actEnter, Label: tui.TextKeyChoose, Primary: true}}}, m.keys, m.text)
 	if err == nil {
-		err = list.SetItems(bedItems())
+		err = list.SetItems(m.bedItems())
 	}
 	if err != nil {
 		m.show(nil, err, 0, 0)
