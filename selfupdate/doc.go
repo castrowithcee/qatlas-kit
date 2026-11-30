@@ -27,6 +27,14 @@
 // redirect. An asset download follows a redirect only to https hosts of GitHub, at most ten times. The token
 // is sent to the repository's API host only, never along a redirect.
 //
+// When checksums.txt lists release.DirectUpdateAsset, the release must carry that file exactly once under
+// a valid asset URL, and its SHA-256 must match the signed checksums.txt before it is parsed; it is read up
+// to 4 KiB and parsed strictly, so unknown fields, trailing data and an unknown format number make the
+// release ineligible. Prepare, and so Update, then refuses an update to a newer release from a running
+// version below the oldest direct version with a *DirectUpdateError, before it downloads the archive and
+// before anything is changed. The check does not apply to an older release, so a rollback is never refused
+// by it. A file that checksums.txt does not list is ignored.
+//
 // A Prepared release is bound to the repository and keys of the client that prepared it and to the namespace,
 // signature file, archive, program and companion entries of its version; InstallPrepared refuses it under any
 // other policy. It refuses a program path that is not a regular file named after the program, or for a
@@ -36,6 +44,26 @@
 // program last, each staged next to its target and renamed into place; on Windows the running program is
 // moved aside first and CleanupLeftovers removes it later. If the program cannot be replaced, every
 // companion is restored.
+//
+// After every installation, a rollback included, InstallPrepared runs the transition step of the program it
+// just installed at Client.Executable, never a path from the release or the environment, with
+// Client.TransitionArgs and the version installed before as the last argument. The step runs in the caller's
+// environment under the context of InstallPrepared; once the step or the context ended, InstallPrepared waits
+// at most one second for output still held open. The new release carries its own transitions of setup and
+// stored state in that step, so an installed version never needs to know them. The arguments are a lasting
+// contract of the application, because every older installation calls the new program with them; an
+// application without transitions answers them with success. Until the step ended, a copy of the previous
+// program and of every replaced companion stays next to its target. Exit code 0 means success, and only then
+// AfterReplace runs. Exit code ExitTransitionReverted means that the step failed and took back everything it
+// changed: the previous program and then the previous companions are put back, on Windows with the new
+// program moved aside as at the installation, Result.Updated is false and the *TransitionError reports
+// Reverted. If the previous program cannot be put back, the new program and its companions stay; if a
+// previous companion cannot, the previous program stays back. RevertErr says why. Every other end of the
+// step, another exit code, a program that cannot start, an abort or the end of the context, leaves the new
+// program in place with Result.Updated true and a *TransitionError without Reverted, so the application can
+// have the step run again. A process that BeforeReplace prepared for a handover waits for AfterReplace only
+// for a limited time, vaultproc for HandoverTimeout; a step that fails or outlasts that time ends the
+// handover on the hook's failure path, which for vaultproc locks the vault.
 //
 // # Options
 //
@@ -59,8 +87,12 @@
 //   - Client.BeforeReplace: receives the verified release files right before the first installed file is
 //     replaced, for example to hand a running process over; an error ends the installation with nothing
 //     replaced. Default: nothing is called.
-//   - Client.AfterReplace: receives the verified release files once the program is replaced. Default:
-//     nothing is called.
+//   - Client.AfterReplace: receives the verified release files once the program is replaced and its
+//     transition step succeeded. Default: nothing is called.
+//   - Client.TransitionArgs: the arguments of the transition step, which the application chooses. They are
+//     required and have no default.
+//   - Client.TransitionStdout and Client.TransitionStderr: receive the output of the transition step.
+//     Default: the output is discarded.
 //   - Client.Progress: reports the bytes received and the announced size, or -1, while the archive
 //     downloads. Default: no report.
 package selfupdate

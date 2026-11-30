@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"filippo.io/age"
@@ -27,14 +28,18 @@ var (
 	ErrDeviates = errors.New("the state differs from the approved state")
 	// ErrChanged reports a state that changed after it was shown to the person; nothing was approved.
 	ErrChanged = errors.New("the state changed since it was shown")
-	// ErrExists reports a name that already holds an approval; nothing was moved onto it.
+	// ErrExists reports a name that already holds an approval; nothing was moved or copied onto it.
 	ErrExists = errors.New("a state is already approved under this name")
 	// ErrModified reports approvals that changed after the change an Undo reverts; nothing was undone.
 	ErrModified = errors.New("the approvals changed since the change to undo")
 )
 
-// fileSchema is the version of the approvals file.
-const fileSchema = 1
+// File schemas. A file is written as fileSchema unless an approval carries a Tag, which only
+// taggedFileSchema holds, so a file without tags stays readable by an older kit.
+const (
+	fileSchema       = 1
+	taggedFileSchema = 2
+)
 
 // Options configure a Store. Every field but the previous labels is required.
 type Options struct {
@@ -60,6 +65,10 @@ type Options struct {
 	// LockName is the file in the vault directory that every change of the approvals locks, so changes of
 	// several processes follow one another. It holds no data and is not one of the vault's files.
 	LockName string
+	// UndoOnlyOwnChange makes every Undo revert, name by name, only what its own change altered and nobody
+	// else has altered since, and leave every other approval as it is. Default: an Undo writes back the
+	// replaced file only while the file is exactly as that change left it.
+	UndoOnlyOwnChange bool
 }
 
 // Approval is one approved state.
@@ -70,6 +79,11 @@ type Approval struct {
 	State json.RawMessage `json:"state"`
 	// Approved is when a person approved it, in UTC.
 	Approved time.Time `json:"approved"`
+	// Tag is an opaque string the application records with the approval, for instance to tell which of its
+	// own objects an approval left behind under another name belongs to. It is no part of the fingerprint
+	// and never a trust anchor: Check and Compare ignore it, and the kit only compares it for equality
+	// (see Store.Copy). It is covered by the check value of the file.
+	Tag string `json:"tag,omitempty"`
 }
 
 // Item is one state a person approves.
@@ -78,6 +92,8 @@ type Item struct {
 	State any
 	// Shown is the fingerprint of the state as it was shown to the person, see Deviation.Fingerprint.
 	Shown string
+	// Tag is stored as Approval.Tag. An empty Tag stores none, also when the name was approved with one.
+	Tag string
 }
 
 // Deviation is a current state that is not approved as it is.
@@ -94,7 +110,8 @@ type Deviation struct {
 
 // Undo reverts one change of the approvals file to the bytes it replaced, under the same lock, and only
 // while the file still holds exactly the bytes that change wrote. Otherwise, including a second call, it
-// fails with ErrModified and writes nothing.
+// fails with ErrModified and writes nothing. With Options.UndoOnlyOwnChange it reverts per name instead,
+// see there.
 type Undo func() error
 
 // Store keeps the approvals of an application in a sealed file of its vault. A Store is safe for
@@ -189,7 +206,7 @@ func (s *Store) verified(data []byte) (map[string]Approval, error) {
 	if err := strictDecode(data, &file); err != nil {
 		return nil, fmt.Errorf("approval: the approvals file does not decode: %w", vault.ErrDamaged)
 	}
-	if file.Schema != fileSchema {
+	if file.Schema != fileSchema && file.Schema != taggedFileSchema {
 		return nil, fmt.Errorf("approval: approvals file schema %d: %w", file.Schema, vault.ErrUnsupportedSchema)
 	}
 	key, err := s.opts.Vault.Identity()
@@ -206,6 +223,9 @@ func (s *Store) verified(data []byte) (map[string]Approval, error) {
 	for name, a := range approvals {
 		if err := s.consistent(name, a); err != nil {
 			return nil, err
+		}
+		if a.Tag != "" && file.Schema == fileSchema {
+			return nil, fmt.Errorf("approval: %s carries a tag in a file without them: %w", name, vault.ErrDamaged)
 		}
 	}
 	return approvals, nil
@@ -285,7 +305,7 @@ func (s *Store) approve(covers coverage, items []Item) error {
 		if err := covers.check(item.Name, state); err != nil {
 			return err
 		}
-		next[item.Name] = Approval{Fingerprint: fingerprint, State: state, Approved: now}
+		next[item.Name] = Approval{Fingerprint: fingerprint, State: state, Approved: now, Tag: item.Tag}
 	}
 	_, err := s.update(func(approvals map[string]Approval) (bool, error) {
 		maps.Copy(approvals, next)
@@ -336,6 +356,34 @@ func (s *Store) Move(from, to string) (Undo, error) {
 		}
 		delete(approvals, from)
 		approvals[to] = a
+		return true, nil
+	})
+}
+
+// Copy files a copy of the approval under from under to, with the same state, fingerprint and approval
+// time, and keeps from. Both carry tag afterwards, so an empty tag removes the one from had. An approval
+// under to is replaced only when its Tag is not empty and equals tag, otherwise Copy fails with ErrExists;
+// it fails with ErrNotApproved when nothing is approved under from, and then writes nothing. Copying onto
+// the name it copies from is only allowed when that approval has tag already and then writes nothing. It
+// adds no approved state for the same reason as Move and needs no Admin; the application revokes from
+// itself when it no longer needs it. The Undo reverts like that of Move.
+func (s *Store) Copy(from, to, tag string) (Undo, error) {
+	if from == "" || to == "" {
+		return nil, errors.New("approval: a name is empty")
+	}
+	return s.update(func(approvals map[string]Approval) (bool, error) {
+		a, ok := approvals[from]
+		if !ok {
+			return false, fmt.Errorf("%s: %w", from, ErrNotApproved)
+		}
+		if taken, ok := approvals[to]; ok && (taken.Tag == "" || taken.Tag != tag) {
+			return false, fmt.Errorf("%s: %w", to, ErrExists)
+		}
+		if from == to {
+			return false, nil
+		}
+		a.Tag = tag
+		approvals[from], approvals[to] = a, a
 		return true, nil
 	})
 }
@@ -451,22 +499,21 @@ func (s *Store) update(change func(map[string]Approval) (bool, error)) (Undo, er
 		clear(before)
 		return nil, err
 	}
+	var base map[string]Approval
+	if s.opts.UndoOnlyOwnChange {
+		base = maps.Clone(approvals)
+		if err := s.renew(base); err != nil {
+			clear(before)
+			return nil, err
+		}
+	}
 	changed, err := change(approvals)
 	if err != nil || !changed {
 		clear(before)
 		return nil, err
 	}
-	// Only the current label writes: an approval that holds under a previous label is renewed from its own
-	// state, which consistent has verified.
-	for name, a := range approvals {
-		_, fingerprint, err := encode(s.opts.FingerprintLabel, a.State)
-		if err != nil {
-			return nil, err
-		}
-		if fingerprint != a.Fingerprint {
-			a.Fingerprint = fingerprint
-			approvals[name] = a
-		}
+	if err := s.renew(approvals); err != nil {
+		return nil, err
 	}
 	data, err := s.seal(approvals)
 	if err != nil {
@@ -481,7 +528,27 @@ func (s *Store) update(change func(map[string]Approval) (bool, error)) (Undo, er
 			return nil, err
 		}
 	}
+	if s.opts.UndoOnlyOwnChange {
+		return s.undoOwn(base, approvals), nil
+	}
 	return s.undo(before, data), nil
+}
+
+// renew gives every approval the fingerprint of its own state under the current label. Only the current
+// label writes: an approval that holds under a previous label is renewed from its own state, which
+// consistent has verified.
+func (s *Store) renew(approvals map[string]Approval) error {
+	for name, a := range approvals {
+		_, fingerprint, err := encode(s.opts.FingerprintLabel, a.State)
+		if err != nil {
+			return err
+		}
+		if fingerprint != a.Fingerprint {
+			a.Fingerprint = fingerprint
+			approvals[name] = a
+		}
+	}
+	return nil
 }
 
 // seal encodes approvals as the approvals file with a check value under the current label.
@@ -494,11 +561,18 @@ func (s *Store) seal(approvals map[string]Approval) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	mac, err := vault.MAC(key, s.opts.MACLabel, macData(fileSchema, body))
+	schema := fileSchema
+	for _, a := range approvals {
+		if a.Tag != "" {
+			schema = taggedFileSchema
+			break
+		}
+	}
+	mac, err := vault.MAC(key, s.opts.MACLabel, macData(schema, body))
 	if err != nil {
 		return nil, err
 	}
-	data, err := json.Marshal(approvalsFile{Schema: fileSchema, Approvals: body, MAC: mac})
+	data, err := json.Marshal(approvalsFile{Schema: schema, Approvals: body, MAC: mac})
 	if err != nil {
 		return nil, fmt.Errorf("approval: cannot encode the approvals: %w", err)
 	}
@@ -534,6 +608,69 @@ func (s *Store) undo(before, written []byte) Undo {
 		}
 		return s.opts.Vault.WriteSealed(s.opts.File, before)
 	}
+}
+
+// undoOwn returns the Undo of a change that turned base into result, both under the current label. It
+// reverts a name only where the change altered it and the file still holds what the change left. The
+// current approvals are renewed before the comparison, so that a write under a previous label by someone
+// else, which differs in nothing but the fingerprints, does not count as a foreign change. It runs as a
+// change itself, so it takes the lock and checks and seals like every other. It reports nothing to undo as
+// success; once it has succeeded, the Undo is spent and fails with ErrModified, which a flag tells apart
+// from a name that was changed by someone else because nothing in the file shows that it ran.
+func (s *Store) undoOwn(base, result map[string]Approval) Undo {
+	var spent atomic.Bool
+	return func() error {
+		if spent.Load() {
+			return ErrModified
+		}
+		changed := false
+		_, err := s.update(func(current map[string]Approval) (bool, error) {
+			changed = false
+			if err := s.renew(current); err != nil {
+				return false, err
+			}
+			for name := range unionNames(base, result) {
+				b, bok := base[name]
+				r, rok := result[name]
+				c, cok := current[name]
+				if sameApproval(b, bok, r, rok) || !sameApproval(c, cok, r, rok) {
+					continue
+				}
+				if bok {
+					current[name] = b
+				} else {
+					delete(current, name)
+				}
+				changed = true
+			}
+			return changed, nil
+		})
+		if err == nil {
+			spent.Store(true)
+		}
+		return err
+	}
+}
+
+func unionNames(a, b map[string]Approval) map[string]struct{} {
+	names := make(map[string]struct{}, len(a)+len(b))
+	for name := range a {
+		names[name] = struct{}{}
+	}
+	for name := range b {
+		names[name] = struct{}{}
+	}
+	return names
+}
+
+// sameApproval compares the JSON of whole approvals, so the tag counts; two missing ones are the same.
+func sameApproval(a Approval, aok bool, b Approval, bok bool) bool {
+	if !aok || !bok {
+		return aok == bok
+	}
+	ja, errA := json.Marshal(a)
+	jb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && bytes.Equal(ja, jb)
 }
 
 // lock opens, creating if needed, and exclusively locks the lock file.

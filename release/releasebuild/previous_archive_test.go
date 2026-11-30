@@ -179,6 +179,7 @@ func updateAsPreviousRelease(t *testing.T, m *module, assets map[string][]byte, 
 			ProgramName:    previousProgram,
 			Companions:     companions,
 			Executable:     executable,
+			TransitionArgs: []string{"transition"},
 		}
 		selected, err := client.Target(context.Background(), version)
 		if err != nil {
