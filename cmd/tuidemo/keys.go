@@ -3,6 +3,7 @@ package main
 import (
 	"strconv"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -119,10 +120,12 @@ func keyTable(areas int) []tui.Action {
 		act(actLink, tui.LevelHelp, tui.TextInfoOpenLink, "u"),
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
+		act(tui.ActionReload, tui.LevelLetter, tui.TextKeyReload, "R"),
 		act(actChatThanks, tui.LevelLetter, textChatThanks, "k"),
 		act(actChatLater, tui.LevelLetter, textChatLater, "z"),
 	}
 	table = append(table, tui.TextViewActions()...)
+	table = append(table, doctorview.Actions()...)
 	for _, a := range tui.LogViewActions() {
 		// The default keys of the time column and the period are the workbench's theme switches.
 		switch a.ID {

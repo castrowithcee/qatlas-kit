@@ -60,7 +60,16 @@
 // workbench uncovers only after a question (V, answered by y or n); a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (P) with a calendar for a range; and a chat
 // whose field takes several lines (enter breaks the line, tab leads to the send button, where enter sends) and
-// whose quick replies answer the selected message. Dragging with the left button held marks characters in the text
+// whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built
+// by package doctorview over a doctor.Registry (sampledoctor.go): the findings sorted by severity, with one of
+// every severity, the details of the marked one, the filter (/), F to repair the marked finding and R to run
+// every check again, both also as buttons of the action bar. F asks first, with the plan and whether root is
+// needed, and only the repair button or y runs the repair, through an invented executor that sets a flag in
+// memory and never touches the host; the checks then run again for that finding. The repair of the control
+// socket is refused by the executor on purpose, to show a failure. The command doctor of the command line
+// opens the tab from any area and starts the checks; its help page is the one package doctorview brings,
+// merged with the pages in help/ (helpfs.go). A switch of the language builds the tab again with its first
+// findings. Dragging with the left button held marks characters in the text
 // and the log, in the lists and tables, in the values a form shows, in the dialogs, the help and the explanation;
 // on release the workbench hands the content alone, without frame, line numbers, column titles, tick boxes, labels
 // or hints, and with a masked section or field still masked, to the terminal for the clipboard and says so. In a

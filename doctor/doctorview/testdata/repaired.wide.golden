@@ -1,0 +1,24 @@
+  x error 1 - ! warning 1 - ? unchecked 1 - i info 1 - + ok 2                                       
+  The repair of example.service ran. The check now reports ok.                                      
+  SEVERITY     SUBJECT                AREA      REPAIR                                              
+  -------------------------------------------------------                                           
+  x error      /etc/example/app.conf  files     available                                           
+  ! warning    /srv/example           storage                                                       
+  ? unchecked  nightly backup         storage                                                       
+  i info       example 1.2.3          system                                                        
+  + ok         system clock           system                                                        
+> + ok         example.service        services                                                      
+                                                                                                    
++- example.service ------------------------------------------------------------------------- + ok -+
+| ID: service                                                                                      |
+| Area: services                                                                                   |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
++--------------------------------------------------------------------------------------------------+

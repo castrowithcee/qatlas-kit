@@ -1,0 +1,30 @@
+Kit workbench  terminal  english  none  on                [?] help  [:] commands  [i] info  [q] quit
+   1 Overview   2 Frame   3 Settings   4 Dialogs   5 Help   6 Lists   7 Forms   8 Pickers  [9 Views]
+   Text   Log   Chat  [Doctor]                                                                      
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                      [ R check again ] [ F repair ]
+Findings of invented checks. F repairs the marked finding after a question, R runs every check      
+again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   
+command doctor opens this tab from any area.                                                        
+                                                                                                    
+  ✗ error 1 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 1                                       
+  SEVERITY     SUBJECT          AREA     REPAIR                                                     
+  ─────────────────────────────────────────────────                                                 
+> ✗ error      Garden service   service  needs root                                                 
+  ⚠ warning    Free disk space  storage  available                                                  
+  ⚠ warning    Control socket   service  needs root                                                 
+  ? unchecked  Backup target    storage                                                             
+  i info       Program version  system                                                              
+  ✓ ok         System clock     system                                                              
+╭─ Garden service ─────────────────────────────────────────────────────────────────────── ✗ error ─╮
+│ ID: service                                                                                      │
+│ Area: service                                                                                    │
+│ Cause: The service example-garden.service is stopped.                                            │
+│ Next step: Start the service.                                                                    │
+│ Repair: Restart the service.                                                                     │
+│   - systemctl restart example-garden.service                                                     │
+│ The repair needs root.                                                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+language: english                                                                                   
+t switch theme  T switch theme back  l switch language  I switch icons  M switch mouse              
+N switch navigation  / search  esc back  q quit                    ←/→ step  tab focus  ↑ up  ↓ down

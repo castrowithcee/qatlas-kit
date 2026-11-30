@@ -1,0 +1,30 @@
+Kit-Werkbank  terminal  deutsch  none  an              [?] Hilfe  [:] Befehle  [i] Info  [q] Beenden
+  1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker [9 Ansichten]
+   Text   Protokoll   Chat  [Doctor]                                                                
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
+erneut, / filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert      
+absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.                              
+                                                                                                    
+  ✗ Fehler 1 · ⚠ Warnung 2 · ? nicht geprüft 1 · i Info 1 · ✓ ok 1                                  
+  SCHWERE         ╔═ Reparatur ══════════════════════════════════════════════════╗                  
+  ────────────────║ ⚠ Gartendienst reparieren?                                   ║                  
+> ✗ Fehler        ║                                                              ║                  
+  ⚠ Warnung       ║ Diese Änderungen werden mit root-Rechten ausgeführt, danach  ║                  
+  ⚠ Warnung       ║ läuft die Prüfung erneut.                                    ║                  
+  ? nicht geprüft ║ Den Dienst neu starten.                                      ║                  
+  i Info          ║ - systemctl restart example-garden.service                   ║                  
+  ✓ ok            ║                                                              ║                  
+                  ║ [ Reparieren ]  [ Abbrechen ]                                ║                  
+╭─ Gartendienst ──║ y Reparieren  n Abbrechen                                    ║────── ✗ Fehler ─╮
+│ ID: service     ╚══════════════════════════════════════════════════════════════╝                 │
+│ Bereich: service                                                                                 │
+│ Ursache: Der Dienst example-garden.service ist gestoppt.                                         │
+│ Nächster Schritt: Den Dienst starten.                                                            │
+│ Reparatur: Den Dienst neu starten.                                                               │
+│   - systemctl restart example-garden.service                                                     │
+│ Die Reparatur braucht root-Rechte.                                                               │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+Sprache: deutsch                                                                                    
+t Theme wechseln  T Theme zurück wechseln  l Sprache wechseln  I Icons wechseln  M Maus umschalten  
+N Navigation wechseln  y Reparieren  n Abbrechen  q Beenden                  ←/→ wechseln  tab Fokus
