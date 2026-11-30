@@ -1,8 +1,8 @@
 // Package docker reads containers from a Docker Engine over its Unix socket: the container list, the
-// details of one container, the Compose projects the containers belong to, the containers that use a path,
-// one reading of a container's CPU and memory use, a container's logs as a stream of lines, the container
-// events of the Engine as a stream, and the actions start, stop and restart, with a wait until containers
-// are healthy.
+// details of one container with its health check, the Compose projects the containers belong to, the
+// containers that use a path, one reading of a container's CPU and memory use, a container's logs as a
+// stream of lines, the container events of the Engine as a stream, and the actions start, stop and
+// restart, with a wait until containers are healthy.
 //
 // The application names the socket in Options.
 //
@@ -44,7 +44,11 @@
 //
 // A server below MinAPIVersion, or one that reports no valid version, is refused. An *Error message never
 // carries an answer body, a header or a value of the container. Environment variables of a container are
-// returned by name only; the values are dropped while the answer is decoded.
+// returned by name only; the values are dropped while the answer is decoded. The health check of a
+// container is the opposite: its command and the output of its latest runs are returned as the Engine
+// reports them, unmasked, and can hold passwords. A health check result keeps at most MaxHealthResults
+// runs, the latest, and each output is cut at MaxHealthOutputBytes at a character boundary, marked
+// Truncated, with invalid UTF-8 replaced by U+FFFD.
 //
 // The multiplexed framing of a log stream is checked strictly: an unknown source, a non-zero reserved byte,
 // an oversized frame, a stream that ends inside a frame and a line without a valid timestamp are
@@ -66,10 +70,10 @@
 // between polls, with one last poll at the deadline.
 //
 // Access to the Docker socket is practically root access to the host. The application decides who may use
-// a Client. Names, labels, images and paths in the answers, log text, and the Action and Attributes of an
-// event are text that images and users control; Action and Attributes can hold command lines, for example
-// for exec_create. An *Error never carries them. A caller masks them and their control characters before
-// it shows them.
+// a Client. Names, labels, images and paths in the answers, health check commands and outputs, log text,
+// and the Action and Attributes of an event are text that images and users control; Action and Attributes
+// can hold command lines, for example for exec_create. An *Error never carries them. A caller masks them
+// and their control characters before it shows them.
 //
 // # Options
 //
