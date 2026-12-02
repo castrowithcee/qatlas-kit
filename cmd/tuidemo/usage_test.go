@@ -159,3 +159,94 @@ func TestUsageLineNeedsNoHostWithoutASampler(t *testing.T) {
 		t.Fatal("the line measures without a sampler")
 	}
 }
+
+// setLine presses the key of the usage line until it shows or hides as wanted.
+func setLine(m *model, on bool) {
+	if m.prefs.UsageLine != on {
+		m.Update(tea.KeyPressMsg{Code: 'W', Text: "W", Mod: tea.ModShift})
+	}
+}
+
+func showTab(m *model, tab string) tea.Cmd {
+	m.area, m.tabs["overview"] = "overview", tui.TabID(tab)
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	return cmd
+}
+
+func TestMetricsTabMeasuresWithTheLineOffAndEndsWithBoth(t *testing.T) {
+	calls := 0
+	m := usageModel(t, &calls)
+	m.Init()
+	setLine(m, false)
+	if m.usageOn {
+		t.Fatal("the chain runs with nothing to show")
+	}
+	if cmd := showTab(m, "metrics"); cmd == nil || !m.usageOn {
+		t.Fatal("the open Metrics tab did not start the chain")
+	}
+	run := m.usageGen
+	// The line comes and goes while the tab shows: the same run goes on, so no second chain starts.
+	setLine(m, true)
+	setLine(m, false)
+	if !m.usageOn || m.usageGen != run {
+		t.Fatalf("switching the line restarted the chain: on %v, run %d, was %d", m.usageOn, m.usageGen, run)
+	}
+	if _, cmd := m.Update(usageTick{run}); cmd == nil {
+		t.Fatal("the tick of the run was dropped")
+	}
+	if cmd := showTab(m, "about"); cmd != nil || m.usageOn {
+		t.Fatal("the chain goes on with neither line nor tab")
+	}
+	if _, cmd := m.Update(usageTick{run}); cmd != nil {
+		t.Error("a tick of the ended run went on")
+	}
+	if _, cmd := m.Update(usageSampled{gen: run}); cmd != nil {
+		t.Error("a result of the ended run went on")
+	}
+}
+
+func TestMetricsTabAndLineInTurnStartOneChainEach(t *testing.T) {
+	calls := 0
+	m := usageModel(t, &calls)
+	m.Init()
+	setLine(m, false)
+	showTab(m, "metrics")
+	first := m.usageGen
+	setLine(m, true)
+	showTab(m, "about") // the line still shows: the run goes on
+	if !m.usageOn || m.usageGen != first {
+		t.Fatalf("the line lost its run: on %v, run %d, was %d", m.usageOn, m.usageGen, first)
+	}
+	setLine(m, false)
+	if m.usageOn {
+		t.Fatal("the chain outlived line and tab")
+	}
+	showTab(m, "metrics")
+	second := m.usageGen
+	if second == first {
+		t.Fatal("a new run reuses the generation of an ended one")
+	}
+	if _, cmd := m.Update(usageTick{first}); cmd != nil {
+		t.Error("a tick of the earlier run went on beside the new one")
+	}
+	if _, cmd := m.Update(usageTick{second}); cmd == nil {
+		t.Error("the new run has no tick")
+	}
+}
+
+func TestMeasurementKeepsTheSnapshotAndABoundedCPUHistory(t *testing.T) {
+	calls := 0
+	m := usageModel(t, &calls)
+	m.Init()
+	for i := 0; i < cpuHistMax+10; i++ {
+		m.Update(usageSampled{gen: m.usageGen, snap: hostmetrics.Snapshot{CPU: hostmetrics.Load{Percent: float64(i % 100), Available: true}}})
+	}
+	m.Update(usageSampled{gen: m.usageGen, snap: hostmetrics.Snapshot{}}) // not available: no point in the history
+	m.Update(usageSampled{gen: m.usageGen, err: errors.New("source failed")})
+	if len(m.cpuHist) != cpuHistMax || m.cpuHist[len(m.cpuHist)-1] != float64((cpuHistMax+9)%100) || !m.measured {
+		t.Fatalf("history %d long, last %v, measured %v", len(m.cpuHist), m.cpuHist[len(m.cpuHist)-1], m.measured)
+	}
+	if m.snap.CPU.Available {
+		t.Error("the failed measurement replaced the snapshot or the unavailable one was dropped")
+	}
+}
