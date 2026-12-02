@@ -12,28 +12,31 @@ type NavForm uint8
 const (
 	// NavTabs is the tab line with the sub-tab line below it.
 	NavTabs NavForm = iota
-	// NavPathLine is one line that names the current place as "Area ▾ › Tab ▾" and takes the place of the tab
-	// line and the sub-tab line; the row they leave goes to the workspace.
+	// NavPathLine is one line that names the current place as "Area ▾ › Tab ▾ › Section ▾" and takes the place
+	// of the tab line, the sub-tab line and the section line; the rows they leave go to the workspace.
 	NavPathLine
 	// NavPathHeader puts the path in the header after the product name and draws no navigation line: the
 	// tab line, the sub-tab line and the path line all give their rows to the workspace.
 	NavPathHeader
 	// NavHeaderChoice puts the current area in the header after the product name as a choice field "Area ▾"
-	// and draws no tab line; the sub-tab line of the area stays below the header. The field is the focus
+	// and draws no tab line; the sub-tab line of the area and the section line stay below the header. The field is the focus
 	// zone ZoneTabs, and a click on it carries the active area.
 	NavHeaderChoice
 )
 
 // pathSection is one part of the path line. A section without target is the mode text.
 type pathSection struct {
-	name   string
-	area   AreaID
-	tab    TabID
-	target bool
+	name string
+	area AreaID
+	tab  TabID
+	// section is set on the section of the active section of a tab.
+	section NavSectionID
+	target  bool
 }
 
-// pathSections are the sections of the path line: the active area, and its active tab where the area has
-// more than one; with a mode tab the mode text alone, which is no target.
+// pathSections are the sections of the path line: the active area, its active tab where the area has more
+// than one, and the active section where the tab has sections; with a mode tab the mode text alone, which is
+// no target.
 func (f *frameRun) pathSections(spec FrameSpec) []pathSection {
 	if spec.ModeTab != "" {
 		return []pathSection{{name: Escape(lookup(f.text, spec.ModeTab))}}
@@ -59,6 +62,10 @@ func (f *frameRun) pathSections(spec FrameSpec) []pathSection {
 				out = append(out, pathSection{name: Escape(lookup(f.text, t.Title)), area: area.ID, tab: t.ID, target: true})
 			}
 		}
+	}
+	if _, t, ok := activeSectionTab(spec); ok && len(t.Sections) > 0 {
+		s := t.Sections[sectionIndex(t, spec.ActiveSection)]
+		out = append(out, pathSection{name: Escape(lookup(f.text, s.Title)), area: area.ID, tab: t.ID, section: s.ID, target: true})
 	}
 	return out
 }
@@ -151,14 +158,14 @@ func (f *frameRun) drawPathChips(spec FrameSpec, chips []pathChip, x, width int)
 		b.WriteString(style.Render(text))
 		cells := lipgloss.Width(text)
 		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && c.sec.target {
-			targets = append(targets, Target{Rect: r, Zone: zone, Area: c.sec.area, Tab: c.sec.tab})
+			targets = append(targets, Target{Rect: r, Zone: zone, Area: c.sec.area, Tab: c.sec.tab, Section: c.sec.section})
 		}
 		x += cells
 	}
 	return b.String(), targets
 }
 
-// pathLine is the path line: the sections as "Area ▾ › Tab ▾", the focused one as the focused tab of the tab
+// pathLine is the path line: the sections as "Area ▾ › Tab ▾ › Section ▾", the focused one as the focused tab of the tab
 // line. Where the line does not fit, the sections but the last lose their mark, then only the last stands,
 // and its name is cut. Each section with a target is a click target of ZonePath.
 func (f *frameRun) pathLine(spec FrameSpec, width int) (string, []Target) {

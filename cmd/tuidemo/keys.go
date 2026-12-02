@@ -85,12 +85,14 @@ func keyTable(areas int) []tui.Action {
 		act(actLanguage, tui.LevelLetter, textKeyLanguage, "l"),
 		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
 		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
+		tui.UsageAction(tui.LevelLetter, usageKey),
 		act(actCount, tui.LevelLetter, textKeyCount, "+"),
 		act(actWork, tui.LevelLetter, textKeyWork, "b"),
 		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "B"),
 		act(actNavigate, tui.LevelLetter, textKeyNavigation, "N"),
 		act(actMenu, tui.LevelLetter, tui.TextKeyMenu, "m"),
 		act(actBack, tui.LevelGlobal, tui.TextKeyBack, "esc"),
+		act(tui.ActionKeys, tui.LevelGlobal, tui.TextKeyKeys, "f4"),
 		act(actHelp, tui.LevelGlobal, tui.TextKeyHelp, "?"),
 		{ID: actHelpF9, Level: tui.LevelGlobal, DefaultKeys: []string{"f9"}, Help: tui.TextKeyHelp, SecondWayOf: actHelp},
 		act(actCommands, tui.LevelGlobal, tui.TextKeyCommands, ":"),
@@ -139,6 +141,9 @@ func keyTable(areas int) []tui.Action {
 			a.DefaultKeys = []string{"P"}
 		}
 		table = append(table, a)
+	}
+	for i := range table {
+		table[i].Explain = explainOf(table[i].ID)
 	}
 	return table
 }

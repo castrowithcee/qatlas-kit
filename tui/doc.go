@@ -22,13 +22,15 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key and a help text
-// in the catalog; an application adds them to its table with one append. The overlay levels may repeat their
-// keys, and ctrl+s stays free as the second way of the save action. ActionHelpF9 is the second way of the
-// help action on f9, which reaches the help from a text field where "?" types a character; the Help closes
-// on it as on the help key, and Keymap.SecondWays finds such actions. A table without the help action leaves
-// it out as well. A Form or Dialog does not handle f9. No action may hold f1, as a default key, as a second
-// way or on an overlay level, because IDEs and terminal applications reserve it for their own help.
+// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; ActionKeys, the key
+// overview, is on f4 and may be rebound; an application adds them to its table with one append. The overlay
+// levels may repeat their keys, and ctrl+s stays free as the second way of the save action. ActionHelpF9 is
+// the second way of the help action on f9, which reaches the help from a text field where "?" types a
+// character; the Help closes on it as on the help key, and Keymap.SecondWays finds such actions. A table
+// without the help action leaves it out as well. A Form or Dialog does not handle f9. No action may hold f1,
+// as a default key, as a second way or on an overlay level, because IDEs and terminal applications reserve it
+// for their own help.
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
@@ -36,8 +38,8 @@
 // right, home and end, and a second way of an action wins over an edit. The Paste of each of these parts and
 // a suggestion a Dialog takes insert whole at the cursor, never as keys.
 //
-// The parts with state share one shape, and Dialog, Help, Explanation and Form, which answer with an ActionID,
-// satisfy the interface Modal. NewX takes an XSpec, which holds the content and, in Keys, the actions of the
+// The parts with state share one shape, and Dialog, Help, Explanation, Form and KeyOverview, which answer with an
+// ActionID, satisfy the interface Modal. NewX takes an XSpec, which holds the content and, in Keys, the actions of the
 // key table the part reads, with the Keymap and the Translator. Update reads a key press and Click the
 // MouseResult of a target the part drew; both return what the application runs. View draws with the Styles of
 // that drawing in width by height cells and returns the lines and their targets; a part that also stands over
@@ -45,58 +47,103 @@
 // every drawing, so a change of the theme keeps the state.
 //
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
-// header with the product name, status marks, back button and header keys; the tab line with one tab per Area
-// as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
-// cut or padded to its rows, with the message under it; and the footer in the last row, or the last two.
-// Workspace gives the room the content has, less the rows the footer takes, and Render returns the click
+// header with the product name at the left and the status marks and back button at the right; the tab line
+// with one tab per Area as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
+// cut or padded to its rows, with the message under it; and the footer in the last row, always one line.
+// Workspace gives the room the content has, less the footer row, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
-// status mark gives way in the order of its MarkRank, and the header keys go before the back button. A mark of
+// status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
 // colour the glyph and the word carry it. A mark with an Action is a click target over exactly the cells it is
-// drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. A tab
-// line that runs short closes its gaps and then shrinks the inactive tabs to their digit; the active tab stays
-// whole. A Tab with GroupStart has a separator before it on the sub-tab line, which is no tab and no target and
-// goes where only the active sub-tab fits. FrameSpec.ModeTab shows the application outside every area, such as
-// a guided setup: no area is active, the text stands after the areas as the active tab, whole at every level
+// drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. The
+// tab line and the sub-tab line never wrap and shorten alike, in this order: the icons go (tab line only), the
+// padding goes, inactive tabs take their short form (Area.Short, Tab.Short) where one is set, and then a window
+// around the active tab stays: the active tab always whole, its neighbours as far as there is room, taking
+// turns left and right. The tabs outside the window are counted, "‹+n" at the left and "+n›" at the right
+// ("<+n" and "+n>" in ASCII), and where even the active tab with both counters does not fit they share one at
+// the right, and at last none. The digit stays before every area name; there is no level that shows digits
+// alone. A tab takes the same cells active or not within one step. Each counter is a click target over its
+// cells with Item ItemTabsMore and the zone of its line; PathNav.OpenClick takes the MouseResult as it takes a
+// click on the path line and opens the choice of the areas for ZoneTabs and the choice of the tabs of the
+// active area for ZoneSubtabs. A Tab with GroupStart has a separator before it on the sub-tab line, which is no
+// tab and no target and stands where both neighbours are shown. The two lines differ at a glance: the active
+// area is the accent fill, in brackets without colour; the active sub-tab is accent text, underlined and
+// without a fill, in parentheses without colour, and bold while the line has the focus, which the focus mark
+// shows as before. A Tab may carry Sections, an optional third level for content that changes with the
+// section, and there is no level below it. As soon as any tab of the areas has sections, NavTabs draws a
+// section line below the sub-tab line at every tab, empty and without targets where the active tab has none
+// or ModeTab is set, so the workspace keeps its height; without sections there is no such line and the frame
+// is unchanged. The other forms leave the line out. FrameSpec.ActiveSection names the active section of
+// ActiveTab; empty or unknown counts as the first section, on which a tab opens. The line shortens like the
+// sub-tab line, with Section.Short and counters that carry Item ItemTabsMore, the zone ZoneSections, the area and
+// the tab; a Section with GroupStart has a separator before it. It is the weakest of the three lines: all
+// sections are dimmed, the active one is drawn in the text colour behind the mark ▸ (">" in ASCII) and has
+// no brackets, so the line differs from the other two without colour. Each section is a click target of
+// ZoneSections with Section, Tab and Area, and MouseResult carries the same. PathChoice also names a section.
+// FrameSpec.ModeTab shows the application outside every area, such as
+// a guided setup: no area is active, the text stands after the areas as the active tab, whole at every width
 // and no target, and the sub-tab line stays empty so the workspace keeps its height. FrameSpec.Icon stands
-// before the product name and Area.Icon before the title of its tab, each as "icon name". The tab line gives up
-// its icons before it closes any gap, and the digit-only level holds none; no icon is drawn in an ASCII
+// before the product name and Area.Icon before the title of its tab, each as "icon name"; no icon is drawn in an ASCII
 // terminal. The application chooses the icon set; the kit knows none. Nerd Font glyphs measure one cell, but a
 // font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation:
 // NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
-// current place as "Area ▾ › Tab ▾", the tab only where the area has more than one, and gives the freed row to
-// the workspace. Each section is a click target of ZonePath that carries the area, and the tab for the last, so
-// the application handles it like a tab click; the focus mark stands at the line and the section named by
+// current place as "Area ▾ › Tab ▾ › Section ▾", the tab only where the area has more than one and the section
+// only where the active tab has sections, and gives the freed rows, the section line's included, to the
+// workspace. Each piece is a click target of ZonePath that carries the area, the tab piece also the tab and
+// the section piece the tab and the section, so the application handles it like a click on that tab or
+// section; the focus mark stands at the line and the section named by
 // FrameSpec.PathFocusArea, else the last, is drawn as the focused tab. A line that runs short takes the mark
-// from all sections but the last, then keeps the last section alone and cuts its name; ModeTab stands as the
+// from all pieces but the last, then keeps the last piece alone, the current place, and cuts its name; ModeTab stands as the
 // only section, without mark and target. NavPathHeader draws the same path in the header, after the product
-// name and before the status marks, and no navigation line at all: the workspace takes the rows of the tab
-// line, the sub-tab line and the path line. Its targets, focus and mode tab are those of the path line, the
+// name, and no navigation line at all: the workspace takes the rows of the tab line, the sub-tab line and the
+// path line. Its targets, focus and mode tab are those of the path line, the
 // focus drawn as the focused tab without the focus mark. The header fills its room in this order: the name and
-// the marks that always stand, the marks before keys, the widest block at the right, and the normal marks, as
-// before, with the path as the current section alone standing at every width. The rest of the room widens the
+// the marks that always stand, the marks before the back button, the back button, and the normal marks,
+// with the path as the current section alone standing at every width. The rest of the room widens the
 // path to the widest form of the path line that fits with the normal marks in their shortest forms, and the
 // marks take the longest forms that fit beside it. Where the product name and the current section do not fit,
 // the product name gives way down to nothing and the section is cut, keeping its mark. NavHeaderChoice puts
 // only the current area in the header, after the product name, as a choice field "Icon Area ▾" with the icon of
-// the area as on the tab line, and draws no tab line; the sub-tab line of the area stays below the header as
-// with NavTabs, and an area with one tab has none. The field is a click target of ZoneTabs that carries the
+// the area as on the tab line, and draws no tab line; the sub-tab line of the area and the section line stay below the header as
+// with NavTabs, and an area with one tab has no sub-tab line; the path of the header holds the area alone. The field is a click target of ZoneTabs that carries the
 // area, it is drawn as the focused tab while ZoneTabs has the focus, it shortens as the section of
 // NavPathHeader does, and the mode tab stands in it as text without mark and target. A screen with this form
-// reports ZoneTabs for the field and ZoneSubtabs for the sub-tab line, so the application runs left and right
+// reports ZoneTabs for the field, ZoneSubtabs for the sub-tab line and ZoneSections for the section line, so the application runs left and right
 // at ZoneTabs as a step through the areas and StepZoneLevel walks field, sub-tab line and work area; it opens
 // PathNav.OpenAreas for enter and for a click on the field. A screen with a path form reports ZonePath instead
 // of ZoneTabs and ZoneSubtabs. The focus zones have a fixed order that CycleZone walks with wrap-around, as
-// StepArea and StepTab do for the tabs. StepZoneLevel steps vertically between the tab line, the sub-tab line
-// or the path line and the work area, skips a missing line and does not wrap.
+// StepArea and StepTab do for the tabs, and StepSection for the sections. ZoneSections follows ZoneSubtabs and
+// stands before ZonePath and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
+// line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
-// Header and footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
+// FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
+// every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
+// a stable ID, a long and a short label, its text, a fixed Width in cells so nothing moves while numbers change,
+// a UsageLevel and a Rank. The label stands dimmed and the value in the text colour; UsageWarn and UsageFail
+// draw it in the colours Warn and Fail, and without colour a character after the value carries the level, an
+// ASCII one in an ASCII terminal. The row is never wrapped. Where it is too narrow, every value takes its
+// short label, then the values go by Rank, the lowest first and, of equal rank, the later one; where no value
+// fits there is no row. Where the workspace would keep fewer than UsageMinWorkspace rows with the line, the
+// whole line goes before the workspace loses a row; Workspace and Render apply the same rule, so the
+// application reads the room from Workspace. FrameSpec.UsageAction makes each drawn value a click target over
+// its cells that carries the value's ID in Target.Item. UsageAction defines the action that switches the
+// line, without a standard key: the application chooses the key, switches the line and saves the choice. The
+// package hostusage builds the values from a hostmetrics.Snapshot. The kit starts no timer for it; the
+// application samples on its own tick. The product name stands bold in the accent colour, bold without
+// colour.
+//
+// The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. When the footer does not fit one line it takes a second, never more, and groups
-// are never broken between them; navigation and position stand at the right end of the last line. Only when
-// two lines run short, navigation and position go first, then the normal hints by priority; a hint that
-// always stays, such as help, is never dropped, and the answers of an open question are shortened instead.
+// never by an empty one. The footer is always exactly one line, so the workspace keeps the row a second
+// line would take: where the groups do not fit, navigation goes first, then the position, then the normal
+// hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
+// dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
+// right end. Where the key table holds ActionKeys with a key that acts in the input focus, the frame adds a
+// fixed hint of that action, "F4 keys" in the default table, as an always-staying hint after the others; a
+// click on it or on its key runs ActionKeys, which opens the key overview, so what the line cannot name stands
+// there. Where the application gives ActionKeys itself, as a hint or as a button of the bar, the frame adds
+// nothing, so the hint stands once.
 //
 // FrameSpec.Bar is the action bar: the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
@@ -110,7 +157,7 @@
 // such a key, an unknown one and one without a label do not appear. The bar never wraps: it keeps the actions
 // that fit the width from the front, so the last ones give way at the left, and without a button there is no
 // row. Render folds the footer by action ID: a hint whose action stands in the bar is left out, so no action
-// stands in both, and an action the bar cut stays in the footer. Each button is a click target with its
+// stands in both, and an action the bar cut stays in the footer as far as the one line has room for it. Each button is a click target with its
 // action over its whole width, pad included, and no focus zone; the keys stay the way to every action without
 // a mouse.
 //
@@ -134,7 +181,7 @@
 // discards a changed form, and an open list of values or calendar closes first. A list acts as Back does
 // through Act: it clears a filter and otherwise comes back unhandled, which the application closes the modal on
 // as on the key. A click on the footer or the header behind the modal is outside as well and runs nothing.
-// A command line closes as Keys.Back does, and an explanation reports Keys.Back. An explanation is the one
+// A command line closes as Keys.Back does, an explanation reports Keys.Back, and so does a key overview. An explanation is the one
 // exception to the rule on the frame: a click inside its frame beside its keys and address closes it with or
 // without the option. The View drawn in a terminal too small for an overlay has no frame and no such targets.
 //
@@ -288,24 +335,51 @@
 // such as a menu, and ListSpec.Outline draws grouped entries as an outline: the groups stand in the order of
 // SetGroups and a group row shows its fold glyph and title only.
 //
-// A PathNav holds the two overlays the path line opens, both a List in a modal with SearchNone and Outline,
+// A PathNav holds the overlays the path line opens, each a List in a modal with SearchNone and Outline,
 // centred over the screen like any Overlay, the current place marked. The overview lists every
 // area of FrameSpec.Areas in order, each with its tabs below it, as a tree: enter or a click on an area with
-// tabs folds it, and on an area without tabs chooses it. The choice lists the tabs of the active area. The
+// tabs folds it, and on an area without tabs chooses it. A tab with sections is followed by one entry per
+// section, named "Tab > Section". The choice lists the tabs of the active area; OpenSections lists the sections
+// of the active tab. The
 // application opens one from the state it already holds: OpenClick for the MouseResult of a ZonePath target
-// (the area section opens the overview, a tab section the choice), OpenFocused for enter while the focus is
-// at ZonePath, which follows FrameSpec.PathFocusArea, and OpenOverview for the standard action ActionMenu,
+// (the area section opens the overview, a tab section the choice of tabs, a section the choice of sections)
+// or of a counter of hidden tabs, OpenFocused for enter while the focus is at ZonePath, which follows FrameSpec.PathFocusArea, and OpenOverview for the standard action ActionMenu,
 // which acts only where nothing is typed. While Open is true the application gives PathNav
 // every key and click and the screen behind takes none, as under a Dialog, passing only the targets that
 // Overlay returns. Up, down, page up and down, first and last move, enter or a click on a tab chooses, back
-// closes. Update and Click return a PathChoice, the area and tab, which the application runs exactly as a
-// click on that tab; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
+// closes. Update and Click return a PathChoice, the area, tab and section, which the application runs exactly
+// as a click on that tab or section; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
 // it has the shape of Modal without satisfying the interface.
 //
-// Area.Key and Tab.Key give an entry of the overview and of the choice a key of its own: one ASCII letter or
-// digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the entry does, so it
-// folds an area with tabs and chooses a tab or an area without tabs. The key acts only while the overview or
-// the choice is open and never on a tab of a folded area, whose key is not shown. Any letter or digit is
+// A KeyOverview lists the keys of the active page as a modal that is about keys alone. NewKeyOverview takes the
+// view Keymap.Page returns for the page in force and lists every action of the main levels that view sees,
+// those of the page and those without a page, with at least one key in force. A row holds the keys, the short
+// name (Action.Help) and the sentence (Action.Explain) of the action, and the keys of its second ways
+// (Action.SecondWayOf) stand in the same row; an action without a sentence shows its name only. Left out are the
+// actions of other pages, the levels for answers and for the help, the action that opens the overview and the
+// actions of KeyOverviewKeys, which act inside it. The rows stand in groups: the group of the page
+// (TextHelpKeysScreen) first, the groups the table names with Action.Group in the order of their first action,
+// the group without a page (TextHelpKeysAll) last; a group without a row does not show, and inside a group the
+// order of the table holds. Up, down, page up and down, first and last move the selection and stop at the
+// ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
+// action, at once and wherever it acts: Update and Click return the action, which the application runs after it
+// has closed the overview, and a second way hands over the action of its row. The search key starts a filter
+// over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
+// filter, and back ends it before a second back closes the overview, as does the key that opened it, also
+// while the filter is typed. Update and Click return Keys.Back or Keys.Overview for a close. The overview
+// stands over the dimmed screen with Overlay, titled TextKeysTitle, in a frame as high as every row needs and
+// room allows, with the filter above the rows, the position under them where they scroll and its own key line;
+// in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
+// a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
+// false, and the application draws View in the workspace and Hints in the footer. Keys are drawn in the footer
+// key colour and every text goes through Escape. KeyOverview.Input is the input focus of the screen: InputText
+// while a filter is typed.
+//
+// Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
+// ASCII letter or digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the
+// entry does, so it folds an area with tabs and chooses a tab, a section or an area without tabs. The key acts
+// only while the overview or a choice is open and never on a tab or section of a folded area, whose key is not
+// shown. Any letter or digit is
 // allowed, also one that is a standard action elsewhere, since no action runs while an overlay is open.
 // Applications run PathNav.CheckAreas with CheckAreas, in their tests or at start.
 //
@@ -451,15 +525,16 @@
 // element, and the help with its topics. The Help shows the application's helptopics.Topic values, the same
 // topics its command line and manpage show, wrapped as the command line wraps them, with a short unindented
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
-// of every topic where three text rows remain below it, and is otherwise left out whole. The first topic ends
-// with the keys of the screen the help was opened from and the keys that act everywhere, in the binding in
-// force. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
+// of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
+// keys: the first topic ends with one line, TextHelpKeysRef followed by the key of ActionKeys in the binding in
+// force, that points to the key overview, and a click on it yields ActionKeys. A table without ActionKeys, or
+// without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
 // shows its title and its text escaped, with every key placeholder spelt in the binding in force when it is
 // drawn, the address of a link after its text and linked where the terminal takes escapes, and the link of
 // the page under TextHelpMore. Pages have no tabs: the topic keys turn the pages topic by topic, the page of
 // each topic first, with wrap-around. OpenScreen shows the page of the first screen ID that a page carries,
-// else the first page, and that page instead of the first one ends with the key lists. Left and right, and
+// else the first page, and that page instead of the first one ends with that line. Left and right, and
 // the topic keys of the help level, change the topic with wrap-around; the scroll keys and the wheel stop at
 // the ends. Over pages HelpKeys.Outline opens the overview inside the frame of the help: an outline List
 // without filter, a group per topic titled as its index page, under it the index page and the other pages in
@@ -479,13 +554,13 @@
 // to ActionSearch. While the input takes text, Help.Input is InputText, so the application reads keys under
 // that focus: the help key "?" then types, and its second way, such as f9, still closes. Help.Paste inserts
 // into the input. Over topics the key does nothing and no key line names it. Outside the overview and the
-// search, back and the help key close the help. A click on a line of the key list
-// yields its action, and the application closes the help and then runs it. An Explanation shows a title, the
+// search, back and the help key close the help. A click on the line to the key overview
+// yields ActionKeys, and the application closes the help and then runs it. An Explanation shows a title, the
 // long text, a helptopics.Term and the address of the documentation, which is shown in full and, where the
 // terminal takes escapes, also linked; Back and the info key close it, its scroll keys may page and jump to
 // the ends, and the copy key hands Text to the application. Both stand over the screen like a dialog, or fill
 // the workspace with View where room is too small; an explanation also stands in a Pane beside a form or a
-// list. Every topic tab, key, line of the key list and address is a target that does what its key does, and a
+// list. Every topic tab, key, line to the key overview and address is a target that does what its key does, and a
 // click anywhere else on an explanation over the screen closes it. Only their own keys act; every other key
 // goes back to the application.
 //
@@ -608,19 +683,19 @@
 // action ID starts with a lowercase ASCII letter followed by lowercase ASCII letters, digits, '.', '_' or '-'.
 //
 // Key table. NewKeymap rejects an empty table, an action without a valid placeholder ID, level, key or help
-// text, an ID or a key listed twice, and a key that two actions of the main levels or of one overlay level
-// share. Within the main levels a key belongs to one action everywhere, except that an action tied to a page
-// (Action.Page) may share it with an action of another page, never with one of its own page or one without a
-// page; only the overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also
-// rejects a key that terminals, multiplexers or text lines take for themselves unless the action is the
-// second way of another (Action.SecondWayOf), the key of a standard action held by any other action of the
-// main levels whether or not the standard action is in the table, and a rebindable action whose default key
-// breaks the rules of a binding. Bind applies the user's keys as a whole or not at all, and CheckBinding and
-// Resolve apply the same rules to a binding, refuse a key that belongs to another standard action and name
-// the reason of every refusal. The input focus decides what reaches the table: where text is typed, every key
-// that types a character is text, and that is the zero value, InputText; while a key is captured as a new
-// binding only ctrl+c and esc act; in an embedded terminal no key does. No action of a key table may hold
-// ctrl+enter, which the chat uses to send.
+// text, an Explain or Group text that repeats the help text, an ID or a key listed twice, and a key that two
+// actions of the main levels or of one overlay level share. Within the main levels a key belongs to one action
+// everywhere, except that an action tied to a page (Action.Page) may share it with an action of another page,
+// never with one of its own page or one without a page; only the overlay levels LevelConfirm and LevelHelp may
+// repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
+// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
+// held by any other action of the main levels whether or not the standard action is in the table, and a
+// rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
+// or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
+// another standard action and name the reason of every refusal. The input focus decides what reaches the
+// table: where text is typed, every key that types a character is text, and that is the zero value, InputText;
+// while a key is captured as a new binding only ctrl+c and esc act; in an embedded terminal no key does. No
+// action of a key table may hold ctrl+enter, which the chat uses to send.
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
@@ -649,9 +724,11 @@
 // the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
 // secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
 // suggestion or extra action. CheckAreas holds areas to
-// what the tab line can draw and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
-// lists every area and tab, or one that is no ASCII letter or digit; PathNav.CheckAreas also refuses a key of
-// PathNavKeys and the key of ActionMenu, and an overlay opened with areas that fail it shows and acts on no
+// what the tab line can draw, including a short form that repeats its title, and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
+// lists every area and tab, or one that is no ASCII letter or digit; the key of a section is held against the
+// other sections of its tab; PathNav.CheckAreas also refuses a key of
+// PathNavKeys and the key of ActionMenu, and a section key that is any other key of the overview, those of
+// the sections of other tabs included, and an overlay opened with areas that fail it shows and acts on no
 // entry key. CheckFrame refuses an unknown navigation form and an icon that fails CheckIcon, and the frame
 // draws no icon that fails it. CheckIcon holds an icon to one code point of a width every terminal agrees on.
 // Setters such as List.SetItems and FileBrowser.SetEntries refuse data that breaks the contract of the part and
@@ -705,6 +782,10 @@
 //
 // Key table:
 //
+//   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
+//     short name. Default: empty, the key overview shows the short name only.
+//   - Action.Group: the catalog text that names the group of the action in the key overview. Default: empty,
+//     the group by page, TextHelpKeysScreen for an action with a Page and TextHelpKeysAll for one without.
 //   - Action.Rebind: lets a user replace the single default key (RebindReplace) or add one key that also works
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
@@ -730,11 +811,15 @@
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
+//   - FrameSpec.Usage, UsageAlign and UsageAction: the values of the usage line, their side of the row and
+//     the action a click on a value triggers. Default: empty, no row; UsageRight; empty, no click target.
 //   - FrameSpec.Bar: the actions of the action bar, each with its text and ButtonKind. Default: empty, no bar
 //     row.
-//   - FrameSpec.HeaderKeys, Footer and Position: the header keys, the footer hints and the position text.
+//   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
+//   - Area.Short and Tab.Short: a shorter form of the title that inactive tabs take as room runs out. Default:
+//     none, the title.
 //   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header fills
 //     its room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
 //   - StatusMark.Spin and Step: the Spinner frame for Step in place of the glyph. Default: false, the glyph.
@@ -756,7 +841,7 @@
 //     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
 //     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
-//     ExplanationSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
+//     ExplanationSpec, KeyOverviewSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
 //     click does nothing.
 //   - DialogKeys.Up, Down, PageUp, PageDown, First, Last: scroll keys for details that do not fit. Default:
@@ -807,8 +892,8 @@
 //     none, none, none, 0 (all keys of the action), false.
 //   - HelpSpec.Pages, Lang: Markdown pages in place of Topics, exactly one of the two, and the language of
 //     the pages. Default: no pages, English.
-//   - HelpSpec.Screen, Global, Note and HelpKeys.Next, Prev, First, Last: the key lists, the fixed note and
-//     further keys. Default: no key list, no note, no further key.
+//   - HelpSpec.Note and HelpKeys.Next, Prev, First, Last: the fixed note and further keys. Default: no note,
+//     no further key.
 //   - HelpKeys.Outline, Enter: the key of the overview of the pages and the key that opens its entry; with
 //     Outline, First and Last are needed too. Default: no key, no overview.
 //   - HelpKeys.Search: the key of the search over the pages; with Search, Enter is needed too. Default: no
@@ -816,6 +901,11 @@
 //   - ExplanationItem.Term, URL, LinkText and ExplanationKeys.PageUp, PageDown, First, Last, Link: the term,
 //     the documentation address, the text above it and further keys. Default: none, none, TextInfoLink, no
 //     key.
+//
+// Key overview:
+//
+//   - KeyOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
+//     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
 //
 // Log, text and chat views:
 //

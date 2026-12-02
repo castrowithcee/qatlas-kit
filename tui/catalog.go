@@ -40,6 +40,8 @@ const (
 	TextKeyClone    TextID = "tui.key.clone"
 	TextKeyUpdate   TextID = "tui.key.update"
 	TextKeyLock     TextID = "tui.key.lock"
+	TextKeyKeys     TextID = "tui.key.keys"
+	TextKeyUsage    TextID = "tui.key.usage"
 
 	TextPathNavColumn   TextID = "tui.pathnav.column"
 	TextPathNavKey      TextID = "tui.pathnav.key"
@@ -134,6 +136,7 @@ const (
 	TextInfoTitle      TextID = "tui.info.title"
 	TextHelpKeysScreen TextID = "tui.help.keysscreen"
 	TextHelpKeysAll    TextID = "tui.help.keysall"
+	TextHelpKeysRef    TextID = "tui.help.keysref"
 	TextHelpTopic      TextID = "tui.help.topic"
 	TextHelpScroll     TextID = "tui.help.scroll"
 	TextHelpPage       TextID = "tui.help.page"
@@ -143,6 +146,9 @@ const (
 	TextHelpOutlineCol TextID = "tui.help.outlinecolumn"
 	TextHelpOutlineNil TextID = "tui.help.outlineempty"
 	TextHelpSearchNone TextID = "tui.help.searchnone"
+	TextKeysTitle      TextID = "tui.keys.title"
+	TextKeysRun        TextID = "tui.keys.run"
+	TextKeysNone       TextID = "tui.keys.none"
 	TextInfoLink       TextID = "tui.info.link"
 	TextInfoOpenLink   TextID = "tui.info.openlink"
 
@@ -248,10 +254,37 @@ const (
 	TextPrefsUnparsable           TextID = "tui.prefs.unparsable"
 	TextPrefsNotOneOf             TextID = "tui.prefs.notoneof"
 	TextPrefsNavigationNotOffered TextID = "tui.prefs.navigation.notoffered"
+	TextPrefsUsageNotOffered      TextID = "tui.prefs.usage.notoffered"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
 	TextPrefsKeyInvalidNoExtra    TextID = "tui.prefs.key.invalidnoextra"
+)
+
+// The sentences that explain the keys of the standard actions, one per action.
+const (
+	TextExplainSave      TextID = "tui.explain.save"
+	TextExplainHelp      TextID = "tui.explain.help"
+	TextExplainCommands  TextID = "tui.explain.commands"
+	TextExplainLock      TextID = "tui.explain.lock"
+	TextExplainBack      TextID = "tui.explain.back"
+	TextExplainForceQuit TextID = "tui.explain.forcequit"
+	TextExplainSearch    TextID = "tui.explain.search"
+	TextExplainInfo      TextID = "tui.explain.info"
+	TextExplainMenu      TextID = "tui.explain.menu"
+	TextExplainQuit      TextID = "tui.explain.quit"
+	TextExplainCopy      TextID = "tui.explain.copy"
+	TextExplainClone     TextID = "tui.explain.clone"
+	TextExplainDelete    TextID = "tui.explain.delete"
+	TextExplainNew       TextID = "tui.explain.new"
+	TextExplainEdit      TextID = "tui.explain.edit"
+	TextExplainRename    TextID = "tui.explain.rename"
+	TextExplainFilter    TextID = "tui.explain.filter"
+	TextExplainReload    TextID = "tui.explain.reload"
+	TextExplainUpdate    TextID = "tui.explain.update"
+	TextExplainKeys      TextID = "tui.explain.keys"
+	TextExplainUsage     TextID = "tui.explain.usage"
+	TextCommandUsage     TextID = "tui.command.usage"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -259,42 +292,66 @@ const (
 func ModuleCatalog() i18n.Catalogs[TextID] {
 	return i18n.Catalogs[TextID]{
 		i18n.English: {
-			TextKeyUp:       "up",
-			TextKeyDown:     "down",
-			TextKeyLeft:     "left",
-			TextKeyRight:    "right",
-			TextKeyFirst:    "first",
-			TextKeyLast:     "last",
-			TextKeyPageUp:   "page up",
-			TextKeyPageDown: "page down",
-			TextKeyNext:     "next field",
-			TextKeyPrevious: "previous field",
-			TextKeyEnter:    "open or confirm",
-			TextKeyToggle:   "toggle",
-			TextKeySearch:   "search",
-			TextKeyFilter:   "filter",
-			TextKeyBack:     "back",
-			TextKeyQuit:     "quit",
-			TextKeyHelp:     "help",
-			TextKeyInfo:     "info",
-			TextKeyCommands: "commands",
-			TextKeySave:     "save",
-			TextKeyYes:      "yes",
-			TextKeyNo:       "no",
-			TextKeyNew:      "new",
-			TextKeyEdit:     "edit",
-			TextKeyRename:   "rename",
-			TextKeyCopy:     "copy",
-			TextKeyDelete:   "delete",
-			TextKeyDiscard:  "discard",
-			TextKeyReload:   "reload",
-			TextKeyChoose:   "choose",
-			TextKeyComplete: "complete",
-			TextKeyMark:     "mark",
-			TextKeyMenu:     "menu",
-			TextKeyClone:    "clone",
-			TextKeyUpdate:   "update",
-			TextKeyLock:     "lock or unlock",
+			TextKeyUp:            "up",
+			TextKeyDown:          "down",
+			TextKeyLeft:          "left",
+			TextKeyRight:         "right",
+			TextKeyFirst:         "first",
+			TextKeyLast:          "last",
+			TextKeyPageUp:        "page up",
+			TextKeyPageDown:      "page down",
+			TextKeyNext:          "next field",
+			TextKeyPrevious:      "previous field",
+			TextKeyEnter:         "open or confirm",
+			TextKeyToggle:        "toggle",
+			TextKeySearch:        "search",
+			TextKeyFilter:        "filter",
+			TextKeyBack:          "back",
+			TextKeyQuit:          "quit",
+			TextKeyHelp:          "help",
+			TextKeyInfo:          "info",
+			TextKeyCommands:      "commands",
+			TextKeySave:          "save",
+			TextKeyYes:           "yes",
+			TextKeyNo:            "no",
+			TextKeyNew:           "new",
+			TextKeyEdit:          "edit",
+			TextKeyRename:        "rename",
+			TextKeyCopy:          "copy",
+			TextKeyDelete:        "delete",
+			TextKeyDiscard:       "discard",
+			TextKeyReload:        "reload",
+			TextKeyChoose:        "choose",
+			TextKeyComplete:      "complete",
+			TextKeyMark:          "mark",
+			TextKeyMenu:          "menu",
+			TextKeyClone:         "clone",
+			TextKeyUpdate:        "update",
+			TextKeyLock:          "lock or unlock",
+			TextKeyKeys:          "keys",
+			TextKeyUsage:         "usage line",
+			TextExplainSave:      "Saves your changes.",
+			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
+			TextExplainCommands:  "Opens the command line to run a command by name.",
+			TextExplainLock:      "Locks the screen, or unlocks it again.",
+			TextExplainBack:      "Goes back one step or closes what is open.",
+			TextExplainForceQuit: "Ends the program at once, without asking.",
+			TextExplainSearch:    "Searches the text or list in view.",
+			TextExplainInfo:      "Shows details and background of the selected item.",
+			TextExplainMenu:      "Opens the menu of the selected item.",
+			TextExplainQuit:      "Quits the program.",
+			TextExplainCopy:      "Copies the selected item or its text.",
+			TextExplainClone:     "Creates a copy of the selected item.",
+			TextExplainDelete:    "Deletes the selected item, after asking.",
+			TextExplainNew:       "Creates a new item.",
+			TextExplainEdit:      "Edits the selected item.",
+			TextExplainRename:    "Gives the selected item a new name.",
+			TextExplainFilter:    "Shows only the entries that match what you type.",
+			TextExplainReload:    "Reads the data again from its source.",
+			TextExplainUpdate:    "Checks for a new version and installs it.",
+			TextExplainKeys:      "Lists every key of this screen with a sentence on what it does.",
+			TextExplainUsage:     "Shows or hides the usage line under the header.",
+			TextCommandUsage:     "Shows or hides the usage line under the header.",
 
 			TextCancelled:      "Cancelled",
 			TextCopyHandedOver: "Handed to the terminal for the clipboard; the terminal does not confirm it",
@@ -360,6 +417,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextInfoTitle:      "Info",
 			TextHelpKeysScreen: "This screen",
 			TextHelpKeysAll:    "Everywhere",
+			TextHelpKeysRef:    "All keys:",
 			TextHelpTopic:      "topic",
 			TextHelpScroll:     "scroll",
 			TextHelpPage:       "page",
@@ -369,6 +427,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Page",
 			TextHelpOutlineNil: "No help pages.",
 			TextHelpSearchNone: "No page matches %q.",
+			TextKeysTitle:      "Keys",
+			TextKeysRun:        "run",
+			TextKeysNone:       "No keys to show.",
 			TextInfoLink:       "Documentation:",
 			TextInfoOpenLink:   "open link",
 
@@ -499,48 +560,73 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "cannot parse %s, using the defaults: %s",
 			TextPrefsNotOneOf:             "%s %q is not one of %q, using %s",
 			TextPrefsNavigationNotOffered: "navigation: this application does not offer the setting, using its own form",
+			TextPrefsUsageNotOffered:      "usage: this application does not offer the setting, using its own choice",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
 			TextPrefsKeyInvalidNoExtra:    "keys.%s %s, using no extra key",
 		},
 		i18n.German: {
-			TextKeyUp:       "Hoch",
-			TextKeyDown:     "Runter",
-			TextKeyLeft:     "Links",
-			TextKeyRight:    "Rechts",
-			TextKeyFirst:    "Anfang",
-			TextKeyLast:     "Ende",
-			TextKeyPageUp:   "Seite hoch",
-			TextKeyPageDown: "Seite runter",
-			TextKeyNext:     "Nächstes Feld",
-			TextKeyPrevious: "Voriges Feld",
-			TextKeyEnter:    "Öffnen oder bestätigen",
-			TextKeyToggle:   "Umschalten",
-			TextKeySearch:   "Suchen",
-			TextKeyFilter:   "Filter",
-			TextKeyBack:     "Zurück",
-			TextKeyQuit:     "Beenden",
-			TextKeyHelp:     "Hilfe",
-			TextKeyInfo:     "Info",
-			TextKeyCommands: "Befehle",
-			TextKeySave:     "Speichern",
-			TextKeyYes:      "Ja",
-			TextKeyNo:       "Nein",
-			TextKeyNew:      "Neu",
-			TextKeyEdit:     "Bearbeiten",
-			TextKeyRename:   "Umbenennen",
-			TextKeyCopy:     "Kopieren",
-			TextKeyDelete:   "Löschen",
-			TextKeyDiscard:  "Verwerfen",
-			TextKeyReload:   "Neu laden",
-			TextKeyChoose:   "Auswählen",
-			TextKeyComplete: "Übernehmen",
-			TextKeyMark:     "Markieren",
-			TextKeyMenu:     "Menü",
-			TextKeyClone:    "Klonen",
-			TextKeyUpdate:   "Aktualisieren",
-			TextKeyLock:     "Sperren oder entsperren",
+			TextKeyUp:            "Hoch",
+			TextKeyDown:          "Runter",
+			TextKeyLeft:          "Links",
+			TextKeyRight:         "Rechts",
+			TextKeyFirst:         "Anfang",
+			TextKeyLast:          "Ende",
+			TextKeyPageUp:        "Seite hoch",
+			TextKeyPageDown:      "Seite runter",
+			TextKeyNext:          "Nächstes Feld",
+			TextKeyPrevious:      "Voriges Feld",
+			TextKeyEnter:         "Öffnen oder bestätigen",
+			TextKeyToggle:        "Umschalten",
+			TextKeySearch:        "Suchen",
+			TextKeyFilter:        "Filter",
+			TextKeyBack:          "Zurück",
+			TextKeyQuit:          "Beenden",
+			TextKeyHelp:          "Hilfe",
+			TextKeyInfo:          "Info",
+			TextKeyCommands:      "Befehle",
+			TextKeySave:          "Speichern",
+			TextKeyYes:           "Ja",
+			TextKeyNo:            "Nein",
+			TextKeyNew:           "Neu",
+			TextKeyEdit:          "Bearbeiten",
+			TextKeyRename:        "Umbenennen",
+			TextKeyCopy:          "Kopieren",
+			TextKeyDelete:        "Löschen",
+			TextKeyDiscard:       "Verwerfen",
+			TextKeyReload:        "Neu laden",
+			TextKeyChoose:        "Auswählen",
+			TextKeyComplete:      "Übernehmen",
+			TextKeyMark:          "Markieren",
+			TextKeyMenu:          "Menü",
+			TextKeyClone:         "Klonen",
+			TextKeyUpdate:        "Aktualisieren",
+			TextKeyLock:          "Sperren oder entsperren",
+			TextKeyKeys:          "Tasten",
+			TextKeyUsage:         "Auslastungszeile",
+			TextExplainSave:      "Speichert Ihre Änderungen.",
+			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
+			TextExplainCommands:  "Öffnet die Befehlszeile, um einen Befehl über seinen Namen auszuführen.",
+			TextExplainLock:      "Sperrt den Bildschirm oder entsperrt ihn wieder.",
+			TextExplainBack:      "Geht einen Schritt zurück oder schließt, was offen ist.",
+			TextExplainForceQuit: "Beendet das Programm sofort, ohne Rückfrage.",
+			TextExplainSearch:    "Durchsucht den angezeigten Text oder die Liste.",
+			TextExplainInfo:      "Zeigt Details und Hintergrund zum gewählten Eintrag.",
+			TextExplainMenu:      "Öffnet das Menü des gewählten Eintrags.",
+			TextExplainQuit:      "Beendet das Programm.",
+			TextExplainCopy:      "Kopiert den gewählten Eintrag oder seinen Text.",
+			TextExplainClone:     "Legt eine Kopie des gewählten Eintrags an.",
+			TextExplainDelete:    "Löscht den gewählten Eintrag nach einer Rückfrage.",
+			TextExplainNew:       "Legt einen neuen Eintrag an.",
+			TextExplainEdit:      "Bearbeitet den gewählten Eintrag.",
+			TextExplainRename:    "Gibt dem gewählten Eintrag einen neuen Namen.",
+			TextExplainFilter:    "Zeigt nur die Einträge, die zu Ihrer Eingabe passen.",
+			TextExplainReload:    "Liest die Daten erneut aus ihrer Quelle.",
+			TextExplainUpdate:    "Sucht nach einer neuen Version und installiert sie.",
+			TextExplainKeys:      "Listet jede Taste dieses Bildschirms mit einem Satz dazu auf.",
+			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
+			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 
 			TextCancelled:      "Abgebrochen",
 			TextCopyHandedOver: "An das Terminal für die Zwischenablage übergeben; das Terminal bestätigt es nicht",
@@ -606,6 +692,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextInfoTitle:      "Info",
 			TextHelpKeysScreen: "Dieser Bildschirm",
 			TextHelpKeysAll:    "Überall",
+			TextHelpKeysRef:    "Alle Tasten:",
 			TextHelpTopic:      "Thema",
 			TextHelpScroll:     "Scrollen",
 			TextHelpPage:       "Seite",
@@ -615,6 +702,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Seite",
 			TextHelpOutlineNil: "Keine Hilfeseiten.",
 			TextHelpSearchNone: "Keine Seite passt zu %q.",
+			TextKeysTitle:      "Tasten",
+			TextKeysRun:        "ausführen",
+			TextKeysNone:       "Keine Tasten zu zeigen.",
 			TextInfoLink:       "Dokumentation:",
 			TextInfoOpenLink:   "Link öffnen",
 
@@ -745,6 +835,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "%s lässt sich nicht auswerten, verwendet werden die Standardwerte: %s",
 			TextPrefsNotOneOf:             "%s %q ist keiner von %q, verwendet wird %s",
 			TextPrefsNavigationNotOffered: "navigation: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Form",
+			TextPrefsUsageNotOffered:      "usage: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Wahl",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",

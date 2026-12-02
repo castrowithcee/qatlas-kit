@@ -31,7 +31,7 @@ func groups() []group {
 	return []group{
 		{
 			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
-				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample}, {ID: "metrics", Title: textTabMetrics}}},
+				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()}}},
 			icons: [2]string{"⌂", "\uf015"},
 			draw:  drawOverview,
 		},
@@ -55,14 +55,14 @@ func groups() []group {
 				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
 		{
-			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings,
+			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
 				Tabs: []tui.Tab{{ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}}},
 			icons:  [2]string{"✱", "\uf013"},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},
 		{
-			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs,
+			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
 				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion}, {ID: "input", Title: textTabInput}, {ID: "notice", Title: textTabNotice}}},
 			icons:   [2]string{"▤", "\uf27a"},
 			draw:    drawDialogs,

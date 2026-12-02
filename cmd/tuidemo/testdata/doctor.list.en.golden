@@ -1,6 +1,7 @@
-Kit workbench  terminal  english  none  on                [?] help  [:] commands  [i] info  [q] quit
+Kit workbench                             theme: terminal  language: english  icons: none  mouse: on
    1 Overview   2 Frame   3 Settings   4 Dialogs   5 Help   6 Lists   7 Forms   8 Pickers  [9 Views]
-   Text   Log   Chat  [Doctor]                                                                      
+   Text   Log   Chat  (Doctor)                                                                      
+                                                                                                    
 ────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                       [ R check again ] [ F repair ]
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
@@ -26,5 +27,4 @@ command doctor opens this tab from any area.
 │ The repair needs root.                                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-t switch theme  T switch theme back  l switch language  I switch icons  M switch mouse              
-N switch navigation  / search  esc back  q quit                    ←/→ step  tab focus  ↑ up  ↓ down
+t switch theme  T switch theme back  / search  esc back  : commands  i info  ? help  q quit  F4 keys

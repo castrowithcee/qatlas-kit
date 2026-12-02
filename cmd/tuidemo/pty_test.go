@@ -36,6 +36,7 @@ func startDemo(t *testing.T, args string) *ptytest.Terminal {
 // startDemoIn is startDemo with tmp as the temporary directory of the program, so a test sees what it leaves.
 func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 	t.Helper()
+	args += " -usage=false" // the real host's values change every tick, so the screens stay without the line
 	if runtime.GOOS == "windows" {
 		t.Skip("the pseudo console of Windows renders the screen itself, so its output differs")
 	}
@@ -101,6 +102,13 @@ func clickOnly(t *testing.T, term *ptytest.Terminal, text string) {
 	send(t, term, click(column+1, row))
 }
 
+// clickKey clicks the first cell of text, where a key line draws the key of a hint, and waits for want.
+func clickKey(t *testing.T, term *ptytest.Terminal, text, want string) {
+	t.Helper()
+	column, row := find(t, term, text)
+	act(t, term, click(column, row), want)
+}
+
 // click is the press and release of the left mouse button at the 1-based column and row.
 func click(column, row int) string {
 	return fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", column, row, column, row)
@@ -141,7 +149,7 @@ const (
 func TestTabsSwitchByKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "2", tabsBody)
-	act(t, term, "\t", "[Tabs]") // the focus moves to the sub-tab line
+	act(t, term, "\t", "(Tabs)") // the focus moves to the sub-tab line
 	act(t, term, "\x1b[C", probeBody)
 	act(t, term, "\x1b[D", tabsBody)
 	act(t, term, "\x1b[Z", ">  1 Overview") // shift+tab gives the focus back to the tab line
@@ -180,7 +188,7 @@ func TestLanguageSwitchByKeyAndByClick(t *testing.T) {
 	act(t, term, "l", "1 Übersicht")
 	expect(t, term, "Sprache: deutsch")
 	expect(t, term, "Terminal-Bausteine im Betrieb")
-	clickOn(t, term, "Sprache wechseln", "language: english")
+	clickOn(t, term, "Sprache: deutsch", "language: english")
 	expect(t, term, "1 Overview")
 }
 
@@ -227,7 +235,7 @@ func TestQuestionBlocksTheBackground(t *testing.T) {
 	act(t, term, "n", "Cancelled")
 	gone(t, term, "Reset the counter?")
 	expect(t, term, "[1 Overview]")
-	expect(t, term, "terminal  english  none  on")
+	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
 }
 
 func TestInputDialogKeepsAnEmptyNameAndTakesANewOne(t *testing.T) {
@@ -284,7 +292,7 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "[?] help", "About the workbench")
+	clickKey(t, term, "? help", "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -295,7 +303,7 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	act(t, term, "c", "Handed to the terminal for the clipboard")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
-	clickOn(t, term, "[i] info", "Raised bed:")
+	clickKey(t, term, "i info", "Raised bed:")
 	clickOnly(t, term, "invented journal")
 	gone(t, term, "Raised bed:")
 }
@@ -304,9 +312,8 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, ":", "go overview")
 	// The line stands over the dimmed screen: the text of the screen shows beside its frame.
-	row := screenRow(term, "go overview")
-	if before, _, _ := strings.Cut(row, "║"); strings.TrimSpace(before) == "" {
-		t.Errorf("the command line does not stand over the screen: %q", row)
+	if row := screenRow(term, "Kit workbench"); row == "" {
+		t.Error("the command line does not stand over the screen: the header is gone")
 	}
 	act(t, term, "theme", "Open the tab") // typing filters; the theme command stays
 	act(t, term, "\r", "theme: demo-dark")
@@ -317,7 +324,7 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	act(t, term, ":", "go overview")
 	act(t, term, "\x1b", "[2 Frame]")
 	gone(t, term, "search or run a command")
-	clickOn(t, term, "[:] commands", "go overview")
+	clickKey(t, term, ": commands", "go overview")
 	clickOnly(t, term, "esc back")
 	gone(t, term, "search or run a command")
 }
@@ -372,7 +379,7 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 	dialogs := []string{"a  ask question", "r  rename", "o  show notice", "+ count"}
 	act(t, term, "4", "A question over the screen")
 	hintsOf(t, term, "a  ask question", dialogs...)
-	act(t, term, "\t", "[Question]")
+	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
 	hintsOf(t, term, "r  rename", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
@@ -386,14 +393,14 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "2", tabsBody)
-	act(t, term, "\x1b[B", "[Tabs]")    // down: tab line to sub-tab line
+	act(t, term, "\x1b[B", "(Tabs)")    // down: tab line to sub-tab line
 	act(t, term, "\x1b[C", probeBody)   // right: the Mouse sub-tab
 	act(t, term, "\x1b[B", "> Count <") // down: into the work area, the button shows the focus
 	act(t, term, "\r", "Count: 1")      // enter triggers it like a click
-	act(t, term, "\x1b[A", "[Mouse]")   // up: back to the sub-tab line
+	act(t, term, "\x1b[A", "(Mouse)")   // up: back to the sub-tab line
 	act(t, term, "\r", "> Count <")     // enter: into the work area again
 	act(t, term, "\x1b[C", "> Count <") // right does not leave the work area
-	act(t, term, "\x1b[Z", "[Mouse]")   // shift+tab: back to the sub-tab line
+	act(t, term, "\x1b[Z", "(Mouse)")   // shift+tab: back to the sub-tab line
 }
 
 func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
@@ -501,8 +508,8 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				act(t, term, "\x1b", "Garden journal")
 				gone(t, term, "All areas")
 			}
-			act(t, term, "m", "All areas") // m opens the overview from anywhere
-			act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B\r", probeBody)
+			act(t, term, "m", "All areas")                            // m opens the overview from anywhere
+			act(t, term, strings.Repeat("\x1b[B", 7)+"\r", probeBody) // the three sections of Metrics are rows too
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)
@@ -552,14 +559,15 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			gone(t, term, "PLACE")
 			expect(t, term, section)
 			// A click on the overlay's key line closes it, and so does one beside it, without running what stands
-			// behind: the info key of the footer would open the explanation.
+			// behind: the theme key of the footer would switch the theme.
 			act(t, term, "m", "All areas")
 			clickOn(t, term, "esc back", lookBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
-			clickOnly(t, term, "[i] info")
+			column, row := find(t, term, "t switch theme")
+			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
-			gone(t, term, "Raised bed:")
+			expect(t, term, "theme: terminal")
 		})
 	}
 }

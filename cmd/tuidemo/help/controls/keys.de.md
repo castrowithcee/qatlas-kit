@@ -4,6 +4,6 @@ keywords: [Tasten, Tastentabelle]
 ---
 # Die Tastentabelle
 
-Die Tastentabelle hat für jede Taste einen Platz. Die Fußzeile nennt die Tasten, die auf dem sichtbaren Bild wirken, und die Tastenliste am Ende einer Hilfeseite nennt alle.
+Die Tastentabelle hat für jede Taste einen Platz. Die Fußzeile nennt die Tasten, die auf dem sichtbaren Bild wirken, und die Tastenübersicht ({keys}) nennt alle, jede mit Kurzname und Satz.
 
 Die Befehlszeile ({command}) führt Befehle beim Namen aus, etwa `theme` und `language`.

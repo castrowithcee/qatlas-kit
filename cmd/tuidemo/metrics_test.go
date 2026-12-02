@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -24,13 +25,18 @@ func TestOverviewMetricsTabShowsBarsSparklineAndCards(t *testing.T) {
 		for _, size := range [][2]int{{minWidth, minHeight}, {60, 30}, {100, 30}} {
 			m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 			m.area, m.tabs["overview"] = "overview", "metrics"
-			m.refresh()
+			var shown string
+			for _, section := range []string{"bars", "trend", "cards"} {
+				m.sections[blockKey{"overview", "metrics"}] = tui.NavSectionID(section)
+				m.refresh()
+				shown += m.view
+			}
 			if size[0] < 100 {
 				continue
 			}
 			for _, w := range tt.want {
-				if !strings.Contains(m.view, w) {
-					t.Errorf("%s at %v: view lacks %q:\n%s", tt.language, size, w, m.view)
+				if !strings.Contains(shown, w) {
+					t.Errorf("%s at %v: the sections lack %q:\n%s", tt.language, size, w, shown)
 				}
 			}
 		}

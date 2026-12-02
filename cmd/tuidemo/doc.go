@@ -1,7 +1,9 @@
 // Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data: a frame
-// with product name, tabs, sub-tabs, a header and a footer with key hints, a key table, mouse support,
-// dialogs and questions, help, explanations, a command line, and live switches for theme, language, icons,
-// mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a
+// with product name, tabs, sub-tabs, a header with the status marks at its right and a footer of one line with key
+// hints and the fixed hint of the key overview,
+// a key table, mouse support, dialogs and questions, help, explanations, a command line, and live switches
+// for theme, language, icons, mouse and the form of the navigation. It is a workbench to try and compare variants
+// of the blocks, not a
 // program to install; start it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
@@ -14,18 +16,29 @@
 // Operation: the digit of a tab opens it, and q or ctrl+c quits. The focus stands on the tab line, the
 // sub-tab line or the work area of the open tab: its buttons, shown as "> label <", or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
-// into the work area. Left and right switch tabs only while the focus stands on a tab line. On the buttons,
+// into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
+// terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the
+// inactive tabs take first, then a window around the open tab stands with counters for the hidden tabs, and a
+// click on a counter opens the list of the areas or of the tabs of the open area. On the buttons,
 // down and up move between them and enter triggers the focused one as a click would. A live block reads the
 // keys first while it has the focus, so a letter typed into its filter is no switch; up from its top leads
 // back to the sub-tab line, except in the text, the log and the chat of the Views tab, where up scrolls or
 // selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only; the key list of the help is that footer. The switches act at
-// once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
+// sub-tab adds the keys of its own actions only. The footer is one line: what does not fit leaves it, switches
+// first, and the fixed hint F4 keys always stays and opens the key overview, which lists every key with its
+// sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
-// The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
-// three cards, the second drawn as selected, all with invented values.
+// The Metrics tab of the Overview is the one tab with sections, the optional third level of the navigation:
+// Level bars (b) show three bars with their level in a word, Load trend (t, short form Trend) a sparkline with a
+// gap, and Cards (c) three cards, the second drawn as selected, all with invented values. Each section is a
+// view of its own. On the tab lines and with the choice field a section line stands below the sub-tab line at
+// every tab, empty where the tab has no sections, so the work area keeps its height; it is a focus zone after
+// the sub-tabs: down leads to it, left and right step the sections with wrap-around, and a click on a
+// section opens it. The path forms show the section as the third piece of the path, enter on the tab piece or a
+// click on the section piece opens the choice among the sections, and the overview lists each section as
+// "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
@@ -46,6 +59,11 @@
 // (it answers no), the help, the explanation, the command line, the list of beds, the sample paths and the
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
+//
+// F4 opens the key overview from anywhere, a text field included, over the dimmed screen or, where it does
+// not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
+// keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
+// a click or the action's own key as a click on the line to the overview in the help does; Esc and F4 close it.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
@@ -98,8 +116,19 @@
 // of the areas (each with its letter, chosen at once, as in the overview), and m opens the overview and esc
 // closes either.
 //
-// Every function can be clicked while the mouse is on: tabs, the key hints of the header and the footer, the
-// fields of the Settings tab, the buttons of a dialog and of the tabs, the topics and the key list of the help,
+// The usage line stands directly under the header and shows the real values of this machine (CPU, RAM, swap,
+// disk, GPU and network rate), measured by package hostmetrics and shaped by tui/hostusage. The program owns the
+// tick: every two seconds a command measures once, off the screen's thread, and the result starts the next tick;
+// switching the line off ends the chain. The key W, the command usage and the usage line field in the Settings
+// tab (Look) show or hide it, the field next to it puts the values at the left or the right end, and
+// -usage=false starts without it. A click on a value opens the Metrics tab. The choice is kept in memory only:
+// the program writes no preferences file, so it is never saved. A platform without a measurement source leaves
+// the line empty, and the frame then draws none.
+//
+// Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
+// them), the key hints of
+// the footer (help, commands, info, quit and the key overview among them), the fields of the Settings tab, the
+// buttons of a dialog and of the tabs, the topics of the help and its line to the key overview, the rows of the key overview,
 // and the commands of the command line and the keys of its key line. The mouse switch is one of them: a click
 // on its field or on its footer hint switches the mouse off, and only the keyboard (the key M or the command
 // mouse) switches it on again, since a switched-off mouse takes no click.

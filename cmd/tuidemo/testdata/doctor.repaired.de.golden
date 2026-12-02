@@ -1,6 +1,7 @@
-Kit-Werkbank  terminal  deutsch  none  an              [?] Hilfe  [:] Befehle  [i] Info  [q] Beenden
-  1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker [9 Ansichten]
-   Text   Protokoll   Chat  [Doctor]                                                                
+Kit-Werkbank                                Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
+  1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker[9 Ansichten] 
+   Text   Protokoll   Chat  (Doctor)                                                                
+                                                                                                    
 ────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                                  [ R erneut prüfen ]
 Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
@@ -26,5 +27,4 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
-t Theme wechseln  T Theme zurück wechseln  l Sprache wechseln  I Icons wechseln  M Maus umschalten  
-N Navigation wechseln  / Suchen  esc Zurück  q Beenden     ←/→ wechseln  tab Fokus  ↑ Hoch  ↓ Runter
+t Theme wechseln  / Suchen  esc Zurück  : Befehle  i Info  ? Hilfe  q Beenden  F4 Tasten            

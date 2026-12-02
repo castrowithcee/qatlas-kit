@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -149,19 +150,27 @@ func (f *frameRun) barLine(buttons []barButton, width int) (string, []Target) {
 	return b.String(), targets
 }
 
-// footerHints are the hints of the footer without those whose action stands in the bar as a button.
+// footerHints are the hints of the footer without those whose action stands in the bar as a button. The
+// fixed hint of the key overview is added where the table holds ActionKeys with a key that acts in the input
+// focus, unless the application gives the action itself in the footer or the bar.
 func (f *frameRun) footerHints(spec FrameSpec) []HintGroup {
 	hints := spec.Footer
-	if bar := f.actionBar(spec); len(bar) > 0 {
-		shown := map[ActionID]bool{}
-		for _, b := range bar {
-			shown[b.action] = true
-		}
+	shown := map[ActionID]bool{}
+	bar := f.actionBar(spec)
+	for _, b := range bar {
+		shown[b.action] = true
+	}
+	if len(bar) > 0 {
 		hints = nil
 		for _, h := range spec.Footer {
 			if h.Action == "" || !shown[h.Action] {
 				hints = append(hints, h)
 			}
+		}
+	}
+	if !shown[ActionKeys] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == ActionKeys }) {
+		if _, ok := f.keys.hintKeys(ActionKeys, spec.Input); ok {
+			hints = append(slices.Clone(hints), Hint{Action: ActionKeys, Label: TextKeyKeys, Kind: HintAlways})
 		}
 	}
 	return f.keys.Hints(hints, spec.Input, f.text)

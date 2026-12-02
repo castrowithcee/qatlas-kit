@@ -13,29 +13,32 @@ import (
 const (
 	textProduct tui.TextID = "demo.product"
 
-	textKeyArea         tui.TextID = "demo.key.area"
-	textKeyZone         tui.TextID = "demo.key.zone"
-	textKeyTheme        tui.TextID = "demo.key.theme"
-	textKeyLanguage     tui.TextID = "demo.key.language"
-	textKeyThemeBack    tui.TextID = "demo.key.theme.back"
-	textThemeTerminal   tui.TextID = "demo.theme.terminal"
-	textThemeDark       tui.TextID = "demo.theme.demo-dark"
-	textThemeLight      tui.TextID = "demo.theme.demo-light"
-	textIconsUnicode    tui.TextID = "demo.icons.unicode"
-	textIconsNerdFont   tui.TextID = "demo.icons.nerdfont"
-	textIconsNone       tui.TextID = "demo.icons.none"
-	textLanguageEnglish tui.TextID = "demo.language.english"
-	textLanguageGerman  tui.TextID = "demo.language.deutsch"
-	textLanguageSystem  tui.TextID = "demo.language.system"
-	textKeyIcons        tui.TextID = "demo.key.icons"
-	textKeyMouse        tui.TextID = "demo.key.mouse"
-	textKeyCount        tui.TextID = "demo.key.count"
-	textKeyNavigation   tui.TextID = "demo.key.navigation"
-	textSettingNav      tui.TextID = "demo.setting.navigation"
-	textNavTabs         tui.TextID = "demo.navigation.tabs"
-	textNavPathLine     tui.TextID = "demo.navigation.pathline"
-	textNavHeader       tui.TextID = "demo.navigation.header"
-	textNavChoice       tui.TextID = "demo.navigation.choice"
+	textKeyArea           tui.TextID = "demo.key.area"
+	textKeyZone           tui.TextID = "demo.key.zone"
+	textKeyTheme          tui.TextID = "demo.key.theme"
+	textKeyLanguage       tui.TextID = "demo.key.language"
+	textKeyThemeBack      tui.TextID = "demo.key.theme.back"
+	textThemeTerminal     tui.TextID = "demo.theme.terminal"
+	textThemeDark         tui.TextID = "demo.theme.demo-dark"
+	textThemeLight        tui.TextID = "demo.theme.demo-light"
+	textIconsUnicode      tui.TextID = "demo.icons.unicode"
+	textIconsNerdFont     tui.TextID = "demo.icons.nerdfont"
+	textIconsNone         tui.TextID = "demo.icons.none"
+	textLanguageEnglish   tui.TextID = "demo.language.english"
+	textLanguageGerman    tui.TextID = "demo.language.deutsch"
+	textLanguageSystem    tui.TextID = "demo.language.system"
+	textKeyIcons          tui.TextID = "demo.key.icons"
+	textKeyMouse          tui.TextID = "demo.key.mouse"
+	textKeyCount          tui.TextID = "demo.key.count"
+	textKeyNavigation     tui.TextID = "demo.key.navigation"
+	textSettingNav        tui.TextID = "demo.setting.navigation"
+	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
+	textUsageLeft         tui.TextID = "demo.usage.left"
+	textUsageRight        tui.TextID = "demo.usage.right"
+	textNavTabs           tui.TextID = "demo.navigation.tabs"
+	textNavPathLine       tui.TextID = "demo.navigation.pathline"
+	textNavHeader         tui.TextID = "demo.navigation.header"
+	textNavChoice         tui.TextID = "demo.navigation.choice"
 
 	textHintStep tui.TextID = "demo.hint.step"
 	textHintZone tui.TextID = "demo.hint.zone"
@@ -44,6 +47,11 @@ const (
 	textAreaOverview tui.TextID = "demo.area.overview"
 	textAreaFrame    tui.TextID = "demo.area.frame"
 	textAreaSettings tui.TextID = "demo.area.settings"
+
+	// The short forms the tab lines take as room runs out.
+	textAreaSettingsShort tui.TextID = "demo.area.settings.short"
+	textAreaDialogsShort  tui.TextID = "demo.area.dialogs.short"
+	textTabSampleShort    tui.TextID = "demo.tab.sample.short"
 
 	textTabAbout   tui.TextID = "demo.tab.about"
 	textTabSample  tui.TextID = "demo.tab.sample"
@@ -67,6 +75,10 @@ const (
 	textMetricsHeading  tui.TextID = "demo.metrics.heading"
 	textMetricsBody     tui.TextID = "demo.metrics.body"
 	textMetricsTrend    tui.TextID = "demo.metrics.trend"
+	textSecBars         tui.TextID = "demo.section.bars"
+	textSecTrend        tui.TextID = "demo.section.trend"
+	textSecTrendShort   tui.TextID = "demo.section.trend.short"
+	textSecCards        tui.TextID = "demo.section.cards"
 	textMetricCPU       tui.TextID = "demo.metrics.cpu"
 	textMetricMemory    tui.TextID = "demo.metrics.memory"
 	textMetricDisk      tui.TextID = "demo.metrics.disk"
@@ -290,7 +302,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}
@@ -303,37 +315,43 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.English: {
 			textProduct: "Kit workbench",
 
-			textKeyArea:         "open area",
-			textKeyZone:         "move focus",
-			textKeyTheme:        "switch theme",
-			textKeyThemeBack:    "switch theme back",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "system",
-			textKeyLanguage:     "switch language",
-			textKeyIcons:        "switch icons",
-			textKeyMouse:        "switch mouse",
-			textKeyCount:        "count",
-			textKeyNavigation:   "switch navigation",
-			textSettingNav:      "navigation",
-			textNavTabs:         "tabs",
-			textNavPathLine:     "path line",
-			textNavHeader:       "path in header",
-			textNavChoice:       "choice in header",
+			textKeyArea:           "open area",
+			textKeyZone:           "move focus",
+			textKeyTheme:          "switch theme",
+			textKeyThemeBack:      "switch theme back",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "system",
+			textKeyLanguage:       "switch language",
+			textKeyIcons:          "switch icons",
+			textKeyMouse:          "switch mouse",
+			textKeyCount:          "count",
+			textKeyNavigation:     "switch navigation",
+			textSettingNav:        "navigation",
+			textSettingUsageAlign: "usage side",
+			textUsageLeft:         "left",
+			textUsageRight:        "right",
+			textNavTabs:           "tabs",
+			textNavPathLine:       "path line",
+			textNavHeader:         "path in header",
+			textNavChoice:         "choice in header",
 
 			textHintStep: "step",
 			textHintZone: "focus",
 			textHintOpen: "open",
 
-			textAreaOverview: "Overview",
-			textAreaFrame:    "Frame",
-			textAreaSettings: "Settings",
+			textAreaOverview:      "Overview",
+			textAreaFrame:         "Frame",
+			textAreaSettings:      "Settings",
+			textAreaSettingsShort: "Set",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Sample",
 
 			textTabAbout:   "About",
 			textTabSample:  "Sample data",
@@ -351,9 +369,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
 
 			textMetricsHeading: "Metrics at a glance",
-			textMetricsBody: "Bar, sparkline and card with invented values. The level of a bar shows in the word " +
-				"beside it, never in colour alone; the second card is shown selected.",
+			textMetricsBody: "Bars, a sparkline and cards with invented values, one display per section of this tab. The " +
+				"level of a bar shows in the word beside it, never in colour alone; the second card is shown selected.",
 			textMetricsTrend:    "Load, last 30 minutes",
+			textSecBars:         "Level bars",
+			textSecTrend:        "Load trend",
+			textSecTrendShort:   "Trend",
+			textSecCards:        "Cards",
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Memory",
 			textMetricDisk:      "Disk",
@@ -375,7 +397,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Tabs and sub-tabs",
 			textTabsBody: "The tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
-				"tab. Both can be clicked. A narrow terminal shortens the inactive tabs to their digit.",
+				"tab. Both can be clicked. A narrow terminal first gives the inactive tabs their short form, then shows a " +
+				"window around the open one; the counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
 
 			textMouseHeading: "Mouse probe",
@@ -595,37 +618,43 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.German: {
 			textProduct: "Kit-Werkbank",
 
-			textKeyArea:         "Bereich öffnen",
-			textKeyZone:         "Fokus wechseln",
-			textKeyTheme:        "Theme wechseln",
-			textKeyThemeBack:    "Theme zurück wechseln",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "System",
-			textKeyLanguage:     "Sprache wechseln",
-			textKeyIcons:        "Icons wechseln",
-			textKeyMouse:        "Maus umschalten",
-			textKeyCount:        "zählen",
-			textKeyNavigation:   "Navigation wechseln",
-			textSettingNav:      "Navigation",
-			textNavTabs:         "Reiter",
-			textNavPathLine:     "Pfadzeile",
-			textNavHeader:       "Pfad in der Kopfzeile",
-			textNavChoice:       "Auswahl in der Kopfzeile",
+			textKeyArea:           "Bereich öffnen",
+			textKeyZone:           "Fokus wechseln",
+			textKeyTheme:          "Theme wechseln",
+			textKeyThemeBack:      "Theme zurück wechseln",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "System",
+			textKeyLanguage:       "Sprache wechseln",
+			textKeyIcons:          "Icons wechseln",
+			textKeyMouse:          "Maus umschalten",
+			textKeyCount:          "zählen",
+			textKeyNavigation:     "Navigation wechseln",
+			textSettingNav:        "Navigation",
+			textSettingUsageAlign: "Seite der Auslastungszeile",
+			textUsageLeft:         "links",
+			textUsageRight:        "rechts",
+			textNavTabs:           "Reiter",
+			textNavPathLine:       "Pfadzeile",
+			textNavHeader:         "Pfad in der Kopfzeile",
+			textNavChoice:         "Auswahl in der Kopfzeile",
 
 			textHintStep: "wechseln",
 			textHintZone: "Fokus",
 			textHintOpen: "öffnen",
 
-			textAreaOverview: "Übersicht",
-			textAreaFrame:    "Rahmen",
-			textAreaSettings: "Einstellungen",
+			textAreaOverview:      "Übersicht",
+			textAreaFrame:         "Rahmen",
+			textAreaSettings:      "Einstellungen",
+			textAreaSettingsShort: "Einst",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Daten",
 
 			textTabAbout:   "Info",
 			textTabSample:  "Beispieldaten",
@@ -643,9 +672,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
-			textMetricsBody: "Balken, Verlaufslinie und Karte mit erfundenen Werten. Die Stufe eines Balkens steht " +
-				"im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
+			textMetricsBody: "Balken, Verlaufslinie und Karten mit erfundenen Werten, eine Ansicht je Abschnitt dieses Tabs. " +
+				"Die Stufe eines Balkens steht im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
 			textMetricsTrend:    "Last, letzte 30 Minuten",
+			textSecBars:         "Füllstände",
+			textSecTrend:        "Lastverlauf",
+			textSecTrendShort:   "Verlauf",
+			textSecCards:        "Karten",
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Speicher",
 			textMetricDisk:      "Platte",
@@ -667,7 +700,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Reiter und Unterreiter",
 			textTabsBody: "Die Reiterzeile hält je Gruppe von Bausteinen einen Reiter, die Zeile darunter die Unterreiter " +
-				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal kürzt die inaktiven Reiter auf ihre Ziffer.",
+				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal gibt den inaktiven Reitern zuerst ihre Kurzform und zeigt dann einen " +
+				"Ausschnitt um den offenen. Die Zähler an dessen Seiten (\u2039+n und +n\u203a) öffnen die Liste der übrigen.",
 			textTabsFocus: "Fokus: %s",
 
 			textMouseHeading: "Maus-Sonde",

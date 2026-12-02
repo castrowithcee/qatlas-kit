@@ -28,8 +28,8 @@ func (m *model) focused(i int) bool {
 // workZone is the zone of the work area that down leads to from the navigation, empty for a tab without
 // one.
 func (m *model) workZone() tui.FocusZone {
-	z := tui.StepZoneLevel(m.zones(), m.top(), 2)
-	if z == tui.ZoneTabs || z == tui.ZoneSubtabs || z == tui.ZonePath {
+	z := tui.StepZoneLevel(m.zones(), m.top(), 4)
+	if z == tui.ZoneTabs || z == tui.ZoneSubtabs || z == tui.ZoneSections || z == tui.ZonePath {
 		return ""
 	}
 	return z

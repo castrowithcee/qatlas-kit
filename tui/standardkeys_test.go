@@ -24,6 +24,9 @@ func TestStandardActionsFormAValidTableWithTextsInBothLanguages(t *testing.T) {
 			if catalog[lang][a.Help] == "" {
 				t.Errorf("%s: no text %q in %s", a.ID, a.Help, lang)
 			}
+			if a.Explain == "" || catalog[lang][a.Explain] == "" {
+				t.Errorf("%s: no explanation %q in %s", a.ID, a.Explain, lang)
+			}
 		}
 		if key := a.DefaultKeys[0]; reservedKeys[key] != a.ID {
 			t.Errorf("%s: its key %q is not reserved for it", a.ID, key)
@@ -82,7 +85,7 @@ func TestStandardActionKeepsItsOwnKeyAndMayMoveToAFreeOne(t *testing.T) {
 	if _, err := k.CheckBinding(ActionSave, "f2", nil); err != nil {
 		t.Errorf("save on its own key: %v", err)
 	}
-	if _, err := k.CheckBinding(ActionSave, "f4", nil); err != nil {
+	if _, err := k.CheckBinding(ActionSave, "f14", nil); err != nil {
 		t.Errorf("save on a free key: %v", err)
 	}
 	if _, err := k.CheckBinding(ActionSave, "?", nil); err == nil {
@@ -115,5 +118,48 @@ func TestOverlayLevelsMayRepeatReservedKeys(t *testing.T) {
 	}
 	if !slices.Contains(k.Keys(ActionDelete), "d") {
 		t.Error("delete lost its key")
+	}
+}
+
+func TestKeysActionIsOnF4AndMayMove(t *testing.T) {
+	k, err := NewKeymap(StandardActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Keys(ActionKeys); !slices.Equal(got, []string{"f4"}) {
+		t.Errorf("keys action = %q, want f4", got)
+	}
+	if err := k.Bind(map[ActionID]string{ActionKeys: "f14"}); err != nil {
+		t.Errorf("keys action moved to a free key: %v", err)
+	}
+	other := Action{ID: "other", Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: "x"}
+	if _, err := NewKeymap(append(StandardActions(), other), CharsetUnicode); err == nil ||
+		!strings.Contains(err.Error(), `standard action "keys"`) {
+		t.Errorf("f4 for another action: %v, want a refusal naming keys", err)
+	}
+}
+
+func TestExplainAndGroupAreOptionalAndChecked(t *testing.T) {
+	base := Action{ID: "x", Level: LevelLetter, DefaultKeys: []string{"x"}, Help: "app.x"}
+	if _, err := NewKeymap([]Action{base}, CharsetUnicode); err != nil {
+		t.Fatalf("an action without sentence and group: %v", err)
+	}
+	ok := base
+	ok.Explain, ok.Group = "app.x.explain", "app.group"
+	if _, err := NewKeymap([]Action{ok}, CharsetUnicode); err != nil {
+		t.Errorf("an action with sentence and group: %v", err)
+	}
+	for name, edit := range map[string]func(*Action){
+		"explain is help": func(a *Action) { a.Explain = a.Help },
+		"group is help":   func(a *Action) { a.Group = a.Help },
+		"group is explain": func(a *Action) {
+			a.Explain, a.Group = "app.x.explain", "app.x.explain"
+		},
+	} {
+		a := base
+		edit(&a)
+		if _, err := NewKeymap([]Action{a}, CharsetUnicode); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }

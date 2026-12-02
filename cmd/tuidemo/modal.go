@@ -25,6 +25,7 @@ const (
 	kindReveal
 	kindLogFilter
 	kindDoctor
+	kindKeys
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -118,7 +119,6 @@ func (m *model) openNotice() {
 func (m *model) openHelp() {
 	h, err := tui.NewHelp(tui.HelpSpec{
 		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
-		Screen: m.footerHints(), Global: []tui.ActionID{actQuit, actHelp, actCommands, actInfo},
 		Keys: tui.HelpKeys{Left: actLeft, Right: actRight, Next: actZoneNext, Prev: actZonePrev, Up: actUp, Down: actDown,
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast, Back: actBack, Help: actHelp,
 			Outline: actOutline, Enter: actEnter, Search: actSearch},
@@ -150,6 +150,19 @@ func (m *model) openExplanation() {
 	if err == nil {
 		m.explanation = e
 		m.show(e, nil, kindExplain, tui.InputNavigation)
+		return
+	}
+	m.show(nil, err, 0, 0)
+}
+
+func (m *model) openKeyOverview() {
+	o, err := tui.NewKeyOverview(tui.KeyOverviewSpec{
+		Keys: tui.KeyOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionKeys},
+		CloseOutside: true,
+	}, m.keys, m.text)
+	if err == nil {
+		m.show(o, nil, kindKeys, o.Input())
 		return
 	}
 	m.show(nil, err, 0, 0)
@@ -206,10 +219,14 @@ func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
-// takeHelpFocus follows the input focus of the help, which takes text while its search is open.
+// takeHelpFocus follows the input focus of the help and of the key overview, which take text while their
+// search is open.
 func (m *model) takeHelpFocus() {
-	if h, ok := m.modal.(*tui.Help); ok {
-		m.focus = h.Input()
+	switch p := m.modal.(type) {
+	case *tui.Help:
+		m.focus = p.Input()
+	case *tui.KeyOverview:
+		m.focus = p.Input()
 	}
 }
 
@@ -227,8 +244,14 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
 			return tea.SetClipboard(m.explanation.Text())
 		default:
-			// An action of the key list of the help runs as its key does on the screen.
+			// The line to the key overview yields its action, which runs as its key does on the screen.
 			m.closeModal()
+			return m.run(act, "")
+		}
+	case kindKeys:
+		m.closeModal()
+		// The same way as the line to the key overview in the help; the keys that close it run nothing.
+		if act != actBack && act != tui.ActionKeys {
 			return m.run(act, "")
 		}
 	case kindQuestion:
@@ -280,7 +303,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
 	if _, ok := msg.(tea.MouseWheelMsg); ok {
 		// A dialog scrolls only under a notch over its details; help and explanation scroll under any notch.
-		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindPick || m.kind == kindLogFilter || res.Zone == tui.ZoneDetail {
+		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindKeys || m.kind == kindPick || m.kind == kindLogFilter || res.Zone == tui.ZoneDetail {
 			m.modal.Wheel(res.WheelSteps)
 		}
 		return nil
@@ -311,7 +334,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		text   tui.TextID
 	}{
 		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons},
-		{"mouse", actMouse, textKeyMouse}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
+		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
 		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},
 	} {
@@ -397,10 +420,16 @@ func (m *model) choose(c tui.PathChoice) {
 	if c.Tab != "" {
 		m.tabs[c.Area] = c.Tab
 	}
+	if c.Section != "" {
+		m.sections[blockKey{c.Area, c.Tab}] = c.Section
+	}
 	m.zone, m.pathArea = tui.ZonePath, false
-	if m.choiceForm() {
+	if !m.pathForm() {
 		m.zone = tui.ZoneTabs
-		if c.Tab != "" {
+		switch {
+		case c.Section != "":
+			m.zone = tui.ZoneSections
+		case c.Tab != "":
 			m.zone = tui.ZoneSubtabs
 		}
 	}
