@@ -82,6 +82,11 @@ type model struct {
 	// The text the mouse selects in the text and log views.
 	sel  tui.TextSelection
 	view string
+
+	// working is the pretend work whose busy mark the header shows; spinStep counts its ticks and gen tells a
+	// tick of the current run from a late one of an earlier run.
+	working       bool
+	spinStep, gen int
 }
 
 func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.CharsetMode, root string, now func() time.Time) (*model, error) {
@@ -193,6 +198,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			cmds = append(cmds, m.handle(one))
 		}
 		return tea.Batch(cmds...)
+	case workTick:
+		return m.tickWork(msg)
 	case searchDone:
 		msg.block.answer(msg)
 	case tea.WindowSizeMsg:
@@ -372,6 +379,10 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setMouse(!m.prefs.MouseEnabled)
 	case actCount:
 		m.count++
+	case actWork:
+		return m.startWork()
+	case actWorkStop:
+		m.stopWork()
 	case actBack:
 		// Back goes up from a block to the line above it; a block that needs it took the key before.
 		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)

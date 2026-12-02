@@ -59,8 +59,9 @@ type Target struct {
 }
 
 // StatusMark is a part of the header after the product name; the marks stand in the order of
-// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain; without a kind
-// the text stands dimmed alone.
+// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain, except for
+// StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed
+// alone.
 type StatusMark struct {
 	Kind StatusKind
 	Text string
@@ -72,6 +73,13 @@ type StatusMark struct {
 	// NoGlyph draws the text in the colour of Kind without the status glyph, for a mark whose words carry its
 	// state alone.
 	NoGlyph bool
+	// Spin puts the wait indicator frame for Step in place of the status glyph. The application raises Step
+	// on its own tick. It has no effect without a Kind or with NoGlyph.
+	Spin bool
+	Step int
+	// Action is what a click on the drawn mark triggers; the header returns a Target over the mark's cells
+	// for it. A mark without one is not a click target.
+	Action ActionID
 }
 
 // MarkRank is the place of a status mark in the order the header fills its room: the name and the marks
@@ -389,7 +397,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		return f.styles.Render(StyleTitle, f.styles.Truncate(product, width)), nil
 	}
 	if !fits {
-		return f.styles.Truncate(left(product), width), pathTargets(product)
+		// The cut ends in the ellipsis, so a mark counts as drawn only where it ends before the last cell.
+		return f.styles.Truncate(left(product), width), append(pathTargets(product), f.markTargets(product, pathText(), marks, forms, pick, width-1)...)
 	}
 	used := lipgloss.Width(left(product))
 	for _, i := range beforeKeys {
@@ -433,7 +442,7 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		pick[normal[n]] = -1
 	}
 	line := left(product)
-	ts := pathTargets(product)
+	ts := append(pathTargets(product), f.markTargets(product, pathText(), marks, forms, pick, width)...)
 	if block.text == "" {
 		return line, ts
 	}
@@ -552,12 +561,37 @@ func (f *frameRun) headerLeft(product, path string, marks []StatusMark, forms []
 	return strings.Join(parts, headerGap)
 }
 
+// markTargets are the click targets of the marks with an action that headerLeft draws entirely within limit
+// cells, at the cells they stand in.
+func (f *frameRun) markTargets(product, path string, marks []StatusMark, forms [][]string, pick []int, limit int) []Target {
+	var ts []Target
+	x := lipgloss.Width(product)
+	if path != "" {
+		x += len(headerGap) + lipgloss.Width(path)
+	}
+	for i, m := range marks {
+		if pick[i] < 0 {
+			continue
+		}
+		x += len(headerGap)
+		w := lipgloss.Width(f.markText(m, forms[i][pick[i]]))
+		if m.Action != "" && w > 0 && x+w <= limit {
+			ts = append(ts, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: m.Action})
+		}
+		x += w
+	}
+	return ts
+}
+
 func (f *frameRun) markText(m StatusMark, text string) string {
 	switch {
 	case m.Kind == "":
 		return f.styles.Render(StyleHint, Escape(text))
 	case m.NoGlyph:
 		return f.styles.Render(statusStyle(m.Kind), Escape(text))
+	}
+	if m.Spin {
+		return f.styles.statusGlyph(m.Kind, f.styles.Spinner(m.Step), text)
 	}
 	return f.styles.Status(m.Kind, text)
 }

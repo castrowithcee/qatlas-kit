@@ -162,15 +162,20 @@ func (m *model) frameSpec() tui.FrameSpec {
 	status := func(id tui.TextID, value string) tui.StatusMark {
 		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}}
 	}
+	marks := []tui.StatusMark{
+		status(textStatusTheme, m.prefs.Theme),
+		status(textStatusLanguage, m.prefs.Language),
+		status(textStatusIcons, m.prefs.Icons),
+		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled)),
+	}
+	if m.working {
+		word := m.text.Lookup(textStatusWork)
+		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
+	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
-		Status: []tui.StatusMark{
-			status(textStatusTheme, m.prefs.Theme),
-			status(textStatusLanguage, m.prefs.Language),
-			status(textStatusIcons, m.prefs.Icons),
-			status(textStatusMouse, m.onOff(m.prefs.MouseEnabled)),
-		},
+		Status: marks,
 		HeaderKeys: []tui.Hint{{Action: actHelp, Label: tui.TextKeyHelp}, {Action: actCommands, Label: tui.TextKeyCommands},
 			{Action: actInfo, Label: tui.TextKeyInfo}, {Action: actQuit, Label: tui.TextKeyQuit}},
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),

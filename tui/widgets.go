@@ -38,9 +38,18 @@ func Escape(text string) string {
 }
 
 // Status is a status mark: the status glyph in the colour of kind, then the word. The word stays without
-// colour, so the state never depends on colour alone.
+// colour, so the state never depends on colour alone. A busy mark is the exception: glyph and word stand
+// together on the busy fill, so running work stands out.
 func (s Styles) Status(kind StatusKind, word string) string {
-	return s.Render(statusStyle(kind), s.Glyph(GlyphStatus)) + " " + Escape(word)
+	return s.statusGlyph(kind, s.Glyph(GlyphStatus), word)
+}
+
+// statusGlyph is Status with another glyph, such as a frame of the wait indicator.
+func (s Styles) statusGlyph(kind StatusKind, glyph, word string) string {
+	if kind == StatusBusy {
+		return s.Render(StyleBusy, glyph+" "+Escape(word))
+	}
+	return s.Render(statusStyle(kind), glyph) + " " + Escape(word)
 }
 
 func statusStyle(kind StatusKind) TextStyle {
@@ -80,7 +89,8 @@ func (s Styles) Message(kind MessageKind, text string, width int) string {
 	case MessageResult:
 		style = StyleOK
 	case MessageBusy:
-		style = StyleHint
+		// Bold accent text, no fill: a message wraps over lines, and a fill there would shout.
+		style = StyleActive
 	}
 	var lines []string
 	for _, l := range strings.Split(text, "\n") {

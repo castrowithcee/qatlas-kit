@@ -37,16 +37,22 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
-				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}}},
+				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork}}},
 			icons: [2]string{"▣", "\uf2d0"},
 			draw:  drawFrame,
 			actions: func(_ tui.Area, tab tui.TabID) []tui.ActionID {
-				if tab == "mouse" {
+				switch tab {
+				case "mouse":
 					return []tui.ActionID{actCount}
+				case "work":
+					return []tui.ActionID{actWork, actWorkStop}
 				}
 				return nil
 			},
-			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}}},
+			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}},
+				"work": {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}}},
+			bar: map[tui.TabID][]tui.BarAction{"work": {{Action: actWork, Label: textKeyWork, Kind: tui.ButtonPrimary},
+				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
 		{
 			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings,
@@ -166,8 +172,11 @@ func (m *model) drawSample(room tui.Rect) []string {
 }
 
 func drawFrame(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {
-	if tab == "mouse" {
+	switch tab {
+	case "mouse":
 		return m.drawMouse(room)
+	case "work":
+		return m.drawWork(room)
 	}
 	lines := []string{m.title(textTabsHeading), ""}
 	lines = append(lines, m.paragraph(textTabsBody, room.Width)...)
