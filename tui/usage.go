@@ -60,7 +60,8 @@ type UsageValue struct {
 	// Text is the value, plain and escaped by the frame, such as "42%".
 	Text string
 	// Width is the number of cells the text always occupies, so nothing moves when numbers change: shorter
-	// text is padded at its left, longer text is cut with the ellipsis. Zero means 4.
+	// text is padded at its right, so one space parts it from the label, longer text is cut with the ellipsis.
+	// Zero means 4.
 	Width int
 	Level UsageLevel
 	// Rank says what the value gives way to when the short names do not fit; the value with the lowest rank
@@ -82,7 +83,7 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 		width = usageDefaultWidth
 	}
 	text := f.styles.Truncate(Escape(v.Text), width)
-	text = strings.Repeat(" ", width-lipgloss.Width(text)) + text
+	pad := strings.Repeat(" ", width-lipgloss.Width(text))
 	style, mark := StyleText, " "
 	switch v.Level {
 	case UsageWarn:
@@ -103,7 +104,7 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 	if label != "" {
 		label = f.styles.Render(StyleHint, label) + " "
 	}
-	return label + f.styles.Render(style, text+mark)
+	return label + f.styles.Render(style, text+mark) + pad
 }
 
 // usage is the usage line with its targets; false where the spec has none, the workspace would keep fewer

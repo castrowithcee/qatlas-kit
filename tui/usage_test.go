@@ -155,11 +155,12 @@ func TestUsageLineAlignment(t *testing.T) {
 	left := plainRows(first(f.Render(spec)))[1]
 	body := strings.TrimSpace(left)
 	n := len([]rune(body))
-	if left != body+strings.Repeat(" ", 90-n) || !strings.HasPrefix(left, "CPU") {
+	if left != body+strings.Repeat(" ", 90-n) || !strings.HasPrefix(left, "CPU 42%") {
 		t.Errorf("left: %q", left)
 	}
-	// The mark cell of the last value stands at the end of the row, so the right form ends with a blank.
-	if right != strings.Repeat(" ", 90-n-1)+body+" " {
+	// The right form is the same line moved to the end of the row; the mark cell and the padding of the last
+	// value stand there as blanks.
+	if r := strings.TrimLeft(right, " "); len([]rune(right)) != 90 || !strings.HasPrefix(left, r) || strings.TrimSpace(r) != body {
 		t.Errorf("right: %q", right)
 	}
 }
@@ -201,7 +202,7 @@ func TestUsageLevelWithAndWithoutColour(t *testing.T) {
 	spec := usageSpec(90, 14)
 	spec.Usage = values
 	line := strings.Split(first(f.Render(spec)), "\n")[1]
-	warn, fail, text := st.Render(StyleWarn, " 85% "), st.Render(StyleFail, " 99% "), st.Render(StyleText, " 10% ")
+	warn, fail, text := st.Render(StyleWarn, "85% "), st.Render(StyleFail, "99% "), st.Render(StyleText, "10% ")
 	if !strings.Contains(line, warn) || !strings.Contains(line, fail) || !strings.Contains(line, text) {
 		t.Errorf("styles of the values: %q", line)
 	}
