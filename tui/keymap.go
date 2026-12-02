@@ -71,8 +71,16 @@ type Action struct {
 	ID          ActionID
 	Level       KeyLevel
 	DefaultKeys []string
-	// Help is the catalog text that says what the action does.
-	Help   TextID
+	// Help is the short name of the action, a catalog text of a word or two such as "save" or "lock or
+	// unlock". It is not the sentence that explains the action, see Explain.
+	Help TextID
+	// Explain is the optional catalog text of one sentence that says what the action does. Empty means the
+	// key overview shows the short name only. It must differ from Help and Group.
+	Explain TextID
+	// Group is the optional catalog text that names the group of the action in the key overview. Empty means
+	// the group by page: TextHelpKeysScreen for an action with a Page, TextHelpKeysAll for one without. It
+	// must differ from Help and Explain.
+	Group  TextID
 	Rebind Rebinding
 	// SecondWayOf names the action that does the same with keys no terminal or multiplexer takes. Only
 	// such a second way may hold a key that terminals, multiplexers or text lines take for themselves.
@@ -116,12 +124,12 @@ func (k *Keymap) visible(i int) bool {
 // a page keeps its keys apart from the other pages, and an action without a page meets every page.
 func samePlace(a, b Action) bool { return a.Page == "" || b.Page == "" || a.Page == b.Page }
 
-// NewKeymap checks the table and binds the default keys. charset selects how Label spells the arrow
-// keys. It rejects an action without a valid placeholder ID, level, key or help text, an ID or a key
-// listed twice, a key that two actions of the main levels or of one overlay level share unless both have
-// a page and the pages differ, a key that terminals, multiplexers or text lines take for themselves unless
-// the action is the second way of another, a key of a standard action held by any other action of the main
-// levels, and a rebindable action whose default key breaks the rules of a binding.
+// NewKeymap checks the table and binds the default keys. charset selects how Label spells the arrow keys. It
+// rejects an action without a valid placeholder ID, level, key or help text, an ID or a key listed twice, a
+// key that two actions of the main levels or of one overlay level share unless both have a page and the pages
+// differ, a key that terminals, multiplexers or text lines take for themselves unless the action is the second
+// way of another, a key of a standard action held by any other action of the main levels, an explanation or
+// group that repeats the help text, and a rebindable action whose default key breaks the rules of a binding.
 func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
 	if len(actions) == 0 {
 		return nil, errors.New("the key table holds no action")
@@ -162,6 +170,12 @@ func (k *Keymap) actionErrors(a Action) []error {
 	}
 	if a.Help == "" {
 		fail("no help text")
+	}
+	if a.Explain != "" && a.Explain == a.Help {
+		fail("the explanation is the help text; Help is the short name, Explain the sentence")
+	}
+	if a.Group != "" && (a.Group == a.Help || a.Group == a.Explain) {
+		fail("the group is the help or explanation text")
 	}
 	if len(a.DefaultKeys) == 0 {
 		fail("no default key")

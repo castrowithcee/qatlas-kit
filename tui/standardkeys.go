@@ -22,35 +22,37 @@ const (
 	ActionFilter    ActionID = "filter"
 	ActionReload    ActionID = "reload"
 	ActionUpdate    ActionID = "update"
+	ActionKeys      ActionID = "keys"
 )
 
 // StandardActions returns the standard actions, each with one default key, so that every tool feels the
-// same. An application adds them to its table with append(StandardActions(), own...); it may leave some out,
+// same, each with a short name (Help) and a sentence (Explain). An application adds them to its table with append(StandardActions(), own...); it may leave some out,
 // but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp, so a
 // table that leaves out the help leaves it out too. Every call returns a new copy.
 func StandardActions() []Action {
 	return []Action{
-		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"f2"}, Help: TextKeySave, Rebind: RebindReplace},
-		{ID: ActionHelp, Level: LevelGlobal, DefaultKeys: []string{"?"}, Help: TextKeyHelp, Rebind: RebindReplace},
+		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"f2"}, Help: TextKeySave, Explain: TextExplainSave, Rebind: RebindReplace},
+		{ID: ActionHelp, Level: LevelGlobal, DefaultKeys: []string{"?"}, Help: TextKeyHelp, Explain: TextExplainHelp, Rebind: RebindReplace},
 		// f9 reaches the help from a text field, where "?" types a character; it is a separate action because
 		// a replaceable action has exactly one key, and it is not rebindable.
-		{ID: ActionHelpF9, Level: LevelGlobal, DefaultKeys: []string{"f9"}, Help: TextKeyHelp, SecondWayOf: ActionHelp},
-		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Rebind: RebindReplace},
-		{ID: ActionLock, Level: LevelGlobal, DefaultKeys: []string{"ctrl+l"}, Help: TextKeyLock, Rebind: RebindReplace},
-		{ID: ActionBack, Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack},
-		{ID: ActionForceQuit, Level: LevelGlobal, DefaultKeys: []string{"ctrl+c"}, Help: TextKeyQuit},
-		{ID: ActionSearch, Level: LevelLetter, DefaultKeys: []string{"/"}, Help: TextKeySearch},
-		{ID: ActionInfo, Level: LevelLetter, DefaultKeys: []string{"i"}, Help: TextKeyInfo, Rebind: RebindExtra},
-		{ID: ActionMenu, Level: LevelLetter, DefaultKeys: []string{"m"}, Help: TextKeyMenu},
-		{ID: ActionQuit, Level: LevelLetter, DefaultKeys: []string{"q"}, Help: TextKeyQuit},
-		{ID: ActionCopy, Level: LevelLetter, DefaultKeys: []string{"c"}, Help: TextKeyCopy},
-		{ID: ActionClone, Level: LevelLetter, DefaultKeys: []string{"C"}, Help: TextKeyClone},
-		{ID: ActionDelete, Level: LevelLetter, DefaultKeys: []string{"d"}, Help: TextKeyDelete},
-		{ID: ActionNew, Level: LevelLetter, DefaultKeys: []string{"n"}, Help: TextKeyNew},
-		{ID: ActionEdit, Level: LevelLetter, DefaultKeys: []string{"e"}, Help: TextKeyEdit},
-		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"r"}, Help: TextKeyRename},
-		{ID: ActionFilter, Level: LevelLetter, DefaultKeys: []string{"f"}, Help: TextKeyFilter},
-		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload},
-		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate},
+		{ID: ActionHelpF9, Level: LevelGlobal, DefaultKeys: []string{"f9"}, Help: TextKeyHelp, Explain: TextExplainHelp, SecondWayOf: ActionHelp},
+		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys, Explain: TextExplainKeys, Rebind: RebindReplace},
+		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace},
+		{ID: ActionLock, Level: LevelGlobal, DefaultKeys: []string{"ctrl+l"}, Help: TextKeyLock, Explain: TextExplainLock, Rebind: RebindReplace},
+		{ID: ActionBack, Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack, Explain: TextExplainBack},
+		{ID: ActionForceQuit, Level: LevelGlobal, DefaultKeys: []string{"ctrl+c"}, Help: TextKeyQuit, Explain: TextExplainForceQuit},
+		{ID: ActionSearch, Level: LevelLetter, DefaultKeys: []string{"/"}, Help: TextKeySearch, Explain: TextExplainSearch},
+		{ID: ActionInfo, Level: LevelLetter, DefaultKeys: []string{"i"}, Help: TextKeyInfo, Explain: TextExplainInfo, Rebind: RebindExtra},
+		{ID: ActionMenu, Level: LevelLetter, DefaultKeys: []string{"m"}, Help: TextKeyMenu, Explain: TextExplainMenu},
+		{ID: ActionQuit, Level: LevelLetter, DefaultKeys: []string{"q"}, Help: TextKeyQuit, Explain: TextExplainQuit},
+		{ID: ActionCopy, Level: LevelLetter, DefaultKeys: []string{"c"}, Help: TextKeyCopy, Explain: TextExplainCopy},
+		{ID: ActionClone, Level: LevelLetter, DefaultKeys: []string{"C"}, Help: TextKeyClone, Explain: TextExplainClone},
+		{ID: ActionDelete, Level: LevelLetter, DefaultKeys: []string{"d"}, Help: TextKeyDelete, Explain: TextExplainDelete},
+		{ID: ActionNew, Level: LevelLetter, DefaultKeys: []string{"n"}, Help: TextKeyNew, Explain: TextExplainNew},
+		{ID: ActionEdit, Level: LevelLetter, DefaultKeys: []string{"e"}, Help: TextKeyEdit, Explain: TextExplainEdit},
+		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"r"}, Help: TextKeyRename, Explain: TextExplainRename},
+		{ID: ActionFilter, Level: LevelLetter, DefaultKeys: []string{"f"}, Help: TextKeyFilter, Explain: TextExplainFilter},
+		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload, Explain: TextExplainReload},
+		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate, Explain: TextExplainUpdate},
 	}
 }

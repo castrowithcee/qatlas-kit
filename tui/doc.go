@@ -22,13 +22,15 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key and a help text
-// in the catalog; an application adds them to its table with one append. The overlay levels may repeat their
-// keys, and ctrl+s stays free as the second way of the save action. ActionHelpF9 is the second way of the
-// help action on f9, which reaches the help from a text field where "?" types a character; the Help closes
-// on it as on the help key, and Keymap.SecondWays finds such actions. A table without the help action leaves
-// it out as well. A Form or Dialog does not handle f9. No action may hold f1, as a default key, as a second
-// way or on an overlay level, because IDEs and terminal applications reserve it for their own help.
+// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; ActionKeys, the key
+// overview, is on f4 and may be rebound; an application adds them to its table with one append. The overlay
+// levels may repeat their keys, and ctrl+s stays free as the second way of the save action. ActionHelpF9 is
+// the second way of the help action on f9, which reaches the help from a text field where "?" types a
+// character; the Help closes on it as on the help key, and Keymap.SecondWays finds such actions. A table
+// without the help action leaves it out as well. A Form or Dialog does not handle f9. No action may hold f1,
+// as a default key, as a second way or on an overlay level, because IDEs and terminal applications reserve it
+// for their own help.
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
@@ -608,19 +610,19 @@
 // action ID starts with a lowercase ASCII letter followed by lowercase ASCII letters, digits, '.', '_' or '-'.
 //
 // Key table. NewKeymap rejects an empty table, an action without a valid placeholder ID, level, key or help
-// text, an ID or a key listed twice, and a key that two actions of the main levels or of one overlay level
-// share. Within the main levels a key belongs to one action everywhere, except that an action tied to a page
-// (Action.Page) may share it with an action of another page, never with one of its own page or one without a
-// page; only the overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also
-// rejects a key that terminals, multiplexers or text lines take for themselves unless the action is the
-// second way of another (Action.SecondWayOf), the key of a standard action held by any other action of the
-// main levels whether or not the standard action is in the table, and a rebindable action whose default key
-// breaks the rules of a binding. Bind applies the user's keys as a whole or not at all, and CheckBinding and
-// Resolve apply the same rules to a binding, refuse a key that belongs to another standard action and name
-// the reason of every refusal. The input focus decides what reaches the table: where text is typed, every key
-// that types a character is text, and that is the zero value, InputText; while a key is captured as a new
-// binding only ctrl+c and esc act; in an embedded terminal no key does. No action of a key table may hold
-// ctrl+enter, which the chat uses to send.
+// text, an Explain or Group text that repeats the help text, an ID or a key listed twice, and a key that two
+// actions of the main levels or of one overlay level share. Within the main levels a key belongs to one action
+// everywhere, except that an action tied to a page (Action.Page) may share it with an action of another page,
+// never with one of its own page or one without a page; only the overlay levels LevelConfirm and LevelHelp may
+// repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
+// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
+// held by any other action of the main levels whether or not the standard action is in the table, and a
+// rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
+// or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
+// another standard action and name the reason of every refusal. The input focus decides what reaches the
+// table: where text is typed, every key that types a character is text, and that is the zero value, InputText;
+// while a key is captured as a new binding only ctrl+c and esc act; in an embedded terminal no key does. No
+// action of a key table may hold ctrl+enter, which the chat uses to send.
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
@@ -705,6 +707,10 @@
 //
 // Key table:
 //
+//   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
+//     short name. Default: empty, the key overview shows the short name only.
+//   - Action.Group: the catalog text that names the group of the action in the key overview. Default: empty,
+//     the group by page, TextHelpKeysScreen for an action with a Page and TextHelpKeysAll for one without.
 //   - Action.Rebind: lets a user replace the single default key (RebindReplace) or add one key that also works
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a

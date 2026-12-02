@@ -91,6 +91,7 @@ func keyTable(areas int) []tui.Action {
 		act(actNavigate, tui.LevelLetter, textKeyNavigation, "N"),
 		act(actMenu, tui.LevelLetter, tui.TextKeyMenu, "m"),
 		act(actBack, tui.LevelGlobal, tui.TextKeyBack, "esc"),
+		act(tui.ActionKeys, tui.LevelGlobal, tui.TextKeyKeys, "f4"),
 		act(actHelp, tui.LevelGlobal, tui.TextKeyHelp, "?"),
 		{ID: actHelpF9, Level: tui.LevelGlobal, DefaultKeys: []string{"f9"}, Help: tui.TextKeyHelp, SecondWayOf: actHelp},
 		act(actCommands, tui.LevelGlobal, tui.TextKeyCommands, ":"),

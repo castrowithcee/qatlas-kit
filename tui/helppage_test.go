@@ -189,10 +189,10 @@ func TestHelpPagePlaceholderFollowsTheBinding(t *testing.T) {
 	if view := pageView(h, st, 80); !strings.Contains(view, "then press F2 to keep") {
 		t.Errorf("the placeholder is not resolved:\n%s", view)
 	}
-	if err := keys.Bind(map[ActionID]string{"save": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if view := pageView(h, st, 80); !strings.Contains(view, "then press F4 to keep") || strings.Contains(view, "F2 to keep") {
+	if view := pageView(h, st, 80); !strings.Contains(view, "then press F14 to keep") || strings.Contains(view, "F2 to keep") {
 		t.Errorf("the placeholder does not follow the binding:\n%s", view)
 	}
 }

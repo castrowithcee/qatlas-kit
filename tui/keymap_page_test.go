@@ -7,7 +7,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-// pageActions are invented page actions beside the sample table: "g" and f3/f4 carry a different meaning on
+// pageActions are invented page actions beside the sample table: "g" and f3/f14 carry a different meaning on
 // each page, "w" and f6 belong to page a only.
 func pageActions() []Action {
 	act := func(id ActionID, page string, r Rebinding, keys ...string) Action {
@@ -18,7 +18,7 @@ func pageActions() []Action {
 		act("b.go", "b", RebindNone, "g"),
 		act("a.only", "a", RebindNone, "w"),
 		act("a.run", "a", RebindReplace, "f3"),
-		act("b.run", "b", RebindReplace, "f4"),
+		act("b.run", "b", RebindReplace, "f14"),
 		act("a.six", "a", RebindReplace, "f6"),
 	}
 }
@@ -96,7 +96,7 @@ func TestPagesSplitMatchIsAndLabel(t *testing.T) {
 	if got := k.Label("a.run"); got != "" {
 		t.Errorf("register Label(a.run) = %q", got)
 	}
-	if got, ok := b.Labels(InputNavigation).KeyLabel("b.run"); !ok || got != "F4" {
+	if got, ok := b.Labels(InputNavigation).KeyLabel("b.run"); !ok || got != "F14" {
 		t.Errorf("b.Labels(b.run) = %q, %v", got, ok)
 	}
 	if got := b.Label("new"); got != "n" {
@@ -158,7 +158,7 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 		return err
 	}
 	// f4 is the key of b.run: free for a.run on another page.
-	if err := check("a.run", "f4", nil); err != nil {
+	if err := check("a.run", "f14", nil); err != nil {
 		t.Errorf("the key of another page's action was refused: %v", err)
 	}
 	if err := check("a.run", "f6", nil); err == nil || !strings.Contains(err.Error(), "a.six") {
@@ -176,7 +176,7 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 		t.Error("a rebound key of the same page was accepted")
 	}
 	// An action without a page is checked against every page.
-	if err := check("save", "f4", nil); err == nil || !strings.Contains(err.Error(), "b.run") {
+	if err := check("save", "f14", nil); err == nil || !strings.Contains(err.Error(), "b.run") {
 		t.Errorf("an action without a page against a page action: %v", err)
 	}
 	// A standard key (R, reload, is in no table here) is no key of a page action, whatever the page.
@@ -187,11 +187,11 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 	if len(usable) != 1 || usable["b.run"] != "f7" || len(errs) != 2 {
 		t.Errorf("two entries of one page on one key: %v, %v", usable, errs)
 	}
-	usable, errs = k.Resolve(map[ActionID]string{"a.run": "f4", "b.run": "f7"})
-	if len(errs) != 0 || usable["a.run"] != "f4" || usable["b.run"] != "f7" {
+	usable, errs = k.Resolve(map[ActionID]string{"a.run": "f14", "b.run": "f7"})
+	if len(errs) != 0 || usable["a.run"] != "f14" || usable["b.run"] != "f7" {
 		t.Errorf("a swap across pages: %v, %v", usable, errs)
 	}
-	if err := k.Bind(map[ActionID]string{"a.run": "f4"}); err != nil {
+	if err := k.Bind(map[ActionID]string{"a.run": "f14"}); err != nil {
 		t.Errorf("Bind of the same key as another page's action: %v", err)
 	}
 }
