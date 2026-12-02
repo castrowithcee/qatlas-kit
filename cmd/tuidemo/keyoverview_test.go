@@ -137,3 +137,51 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 		t.Errorf("a click on the keys hint opens kind %d, want the overview", m.kind)
 	}
 }
+
+// A digit in the overview opens its area as on the screen; enter and a click on the row of the area choice
+// name no digit, so they leave the area and keep the overview open.
+func TestKeyOverviewOpensTheAreaOfADigitOnly(t *testing.T) {
+	open := func() *model {
+		m := testModel(t, uiprefs.IconsNone)
+		m.Update(tea.KeyPressMsg{Code: tea.KeyF4})
+		return m
+	}
+	m := open()
+	m.Update(tea.KeyPressMsg{Code: '3', Text: "3"})
+	if m.modal != nil || m.area != m.groups[2].area.ID {
+		t.Errorf("the digit 3 left modal %v and area %s, want the overview closed and area %s", m.modal, m.area, m.groups[2].area.ID)
+	}
+	selectArea := func(m *model) {
+		o := m.modal.(*tui.KeyOverview)
+		for range 200 {
+			if a, _ := o.Selected(); a == actArea {
+				return
+			}
+			m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+		}
+		t.Fatal("no row of the area choice")
+	}
+	m = open()
+	area := m.area
+	selectArea(m)
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.kind != kindKeys || m.area != area {
+		t.Errorf("enter on the area choice: kind %d, area %s, want the overview open on area %s", m.kind, m.area, area)
+	}
+	m = open()
+	selectArea(m)
+	clicked := false
+	for y, line := range strings.Split(ansi.Strip(m.view), "\n") {
+		if x := strings.Index(line, "open area"); x >= 0 {
+			m.Update(tea.MouseClickMsg{X: len([]rune(line[:x])), Y: y, Button: tea.MouseLeft})
+			clicked = true
+			break
+		}
+	}
+	if !clicked {
+		t.Fatalf("the overview shows no area choice:\n%s", ansi.Strip(m.view))
+	}
+	if m.kind != kindKeys || m.area != area {
+		t.Errorf("a click on the area choice: kind %d, area %s, want the overview open on area %s", m.kind, m.area, area)
+	}
+}
