@@ -41,6 +41,7 @@ const (
 	TextKeyUpdate   TextID = "tui.key.update"
 	TextKeyLock     TextID = "tui.key.lock"
 	TextKeyKeys     TextID = "tui.key.keys"
+	TextKeyUsage    TextID = "tui.key.usage"
 
 	TextPathNavColumn   TextID = "tui.pathnav.column"
 	TextPathNavKey      TextID = "tui.pathnav.key"
@@ -281,6 +282,8 @@ const (
 	TextExplainReload    TextID = "tui.explain.reload"
 	TextExplainUpdate    TextID = "tui.explain.update"
 	TextExplainKeys      TextID = "tui.explain.keys"
+	TextExplainUsage     TextID = "tui.explain.usage"
+	TextCommandUsage     TextID = "tui.command.usage"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -325,6 +328,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyUpdate:        "update",
 			TextKeyLock:          "lock or unlock",
 			TextKeyKeys:          "keys",
+			TextKeyUsage:         "usage line",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
 			TextExplainCommands:  "Opens the command line to run a command by name.",
@@ -345,6 +349,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Reads the data again from its source.",
 			TextExplainUpdate:    "Checks for a new version and installs it.",
 			TextExplainKeys:      "Lists every key of this screen with a sentence on what it does.",
+			TextExplainUsage:     "Shows or hides the usage line under the header.",
+			TextCommandUsage:     "Shows or hides the usage line under the header.",
 
 			TextCancelled:      "Cancelled",
 			TextCopyHandedOver: "Handed to the terminal for the clipboard; the terminal does not confirm it",
@@ -596,6 +602,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyUpdate:        "Aktualisieren",
 			TextKeyLock:          "Sperren oder entsperren",
 			TextKeyKeys:          "Tasten",
+			TextKeyUsage:         "Auslastungszeile",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
 			TextExplainCommands:  "Öffnet die Befehlszeile, um einen Befehl über seinen Namen auszuführen.",
@@ -616,6 +623,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Liest die Daten erneut aus ihrer Quelle.",
 			TextExplainUpdate:    "Sucht nach einer neuen Version und installiert sie.",
 			TextExplainKeys:      "Listet jede Taste dieses Bildschirms mit einem Satz dazu auf.",
+			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
+			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 
 			TextCancelled:      "Abgebrochen",
 			TextCopyHandedOver: "An das Terminal für die Zwischenablage übergeben; das Terminal bestätigt es nicht",

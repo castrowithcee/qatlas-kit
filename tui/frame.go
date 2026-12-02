@@ -117,6 +117,18 @@ type FrameSpec struct {
 	// draws no glyph that fails CheckIcon, and CheckFrame reports one.
 	Icon   string
 	Status []StatusMark
+	// Usage is the usage line: values such as CPU and memory load in one fixed row directly below the header,
+	// in every form of the navigation, so the name never moves when the line comes or goes. Each value has a
+	// fixed width. Where the line is too narrow, every value takes its short label, then the values go by
+	// Rank, the lowest first; where the workspace would keep fewer than UsageMinWorkspace rows, the whole
+	// line goes. The line is never wrapped and draws no colour but that of UsageWarn and UsageFail. Without
+	// values there is no row. Default: empty.
+	Usage []UsageValue
+	// UsageAlign puts the usage line at the right (default) or left end of its row.
+	UsageAlign UsageAlign
+	// UsageAction is what a click on a drawn usage value triggers; the target carries the value's ID as
+	// Item. Empty makes the line no click target.
+	UsageAction ActionID
 	// Back is the back button at the right end of the header, where the way back leads a level up; nil shows none.
 	Back  *Hint
 	Areas []Area
@@ -193,6 +205,15 @@ func (f *frameRun) workspace(spec FrameSpec) Rect {
 
 // rows are the number of rows above the workspace and the rows of the workspace; the footer takes the last one.
 func (f *frameRun) rows(spec FrameSpec) (top, workspace int) {
+	top = f.baseRows(spec)
+	if _, _, ok := f.usage(spec, max(spec.Width, 0)); ok {
+		top++ // the usage line stands below the header
+	}
+	return top, max(spec.Height-top-1, 0)
+}
+
+// baseRows are the rows above the workspace without the usage line.
+func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	top = 2 // header and rule
 	if len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
 		top++
@@ -203,7 +224,7 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace int) {
 	if len(f.actionBar(spec)) > 0 {
 		top++ // the bar stands below the rule
 	}
-	return top, max(spec.Height-top-1, 0)
+	return top
 }
 
 // messageLines are the lines of the message within room rows; a message longer than the room keeps its
@@ -232,6 +253,9 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		lines = append(lines, Pad(Clip(line, width), width))
 	}
 	add(f.header(spec, width))
+	if line, ts, ok := f.usage(spec, width); ok {
+		add(line, ts)
+	}
 	switch {
 	case spec.Nav == NavPathHeader:
 		// The path stands in the header; no row is left for a navigation line.
@@ -384,7 +408,7 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		}
 	}
 	if !fits && len(always) == 0 && path == nil {
-		return f.styles.Render(StyleTitle, f.styles.Truncate(product, width)), nil
+		return f.styles.Render(StyleActive, f.styles.Truncate(product, width)), nil
 	}
 	if !fits {
 		// The cut ends in the ellipsis, so a mark counts as drawn only where it ends before the last cell.
@@ -511,7 +535,7 @@ func (f *frameRun) headerBlock(spec FrameSpec, h *Hint) (headerBlock, bool) {
 
 // headerLead is the name and the path where there is one.
 func (f *frameRun) headerLead(product, path string) string {
-	lead := f.styles.Render(StyleTitle, product)
+	lead := f.styles.Render(StyleActive, product)
 	if path != "" {
 		lead += headerGap + path
 	}
@@ -583,7 +607,7 @@ func (f *frameRun) icon(glyph string) string {
 // holds the areas to CheckAreas, as the names of the path come from them. Applications run it in their tests
 // or at start, with CheckAreas.
 func CheckFrame(spec FrameSpec) error {
-	var errs []error
+	errs := checkUsage(spec.Usage)
 	switch spec.Nav {
 	case NavTabs:
 		errs = append(errs, checkAreaIcons(spec.Areas)...)
