@@ -16,6 +16,7 @@ command doctor opens this tab from any area.
   ? unchecked  Backup target    storage                                                             
   i info       Program version  system                                                              
   ✓ ok         System clock     system                                                              
+                                                                                                    
 ╭─ Garden service ─────────────────────────────────────────────────────────────────────── ✗ error ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
@@ -26,5 +27,4 @@ command doctor opens this tab from any area.
 │ The repair needs root.                                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-t switch theme  T switch theme back  l switch language  I switch icons  M switch mouse              
-N switch navigation  / search  esc back  : commands  i info  ? help  q quit      ←/→ step  tab focus
+t switch theme  T switch theme back  / search  esc back  : commands  i info  ? help  q quit  F4 keys

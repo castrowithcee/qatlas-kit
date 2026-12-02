@@ -187,7 +187,7 @@ func TestLanguageSwitchByKeyAndByClick(t *testing.T) {
 	act(t, term, "l", "1 Übersicht")
 	expect(t, term, "Sprache: deutsch")
 	expect(t, term, "Terminal-Bausteine im Betrieb")
-	clickOn(t, term, "Sprache wechseln", "language: english")
+	clickOn(t, term, "Sprache: deutsch", "language: english")
 	expect(t, term, "1 Overview")
 }
 

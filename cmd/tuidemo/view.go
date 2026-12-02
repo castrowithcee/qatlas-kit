@@ -129,7 +129,9 @@ func (m *model) areas() []tui.Area {
 }
 
 // footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
-// always. On
+// always. The footer is one line, so at 100 columns the commands, info, help, quit and the fixed hint of the
+// key overview stay and the switches give way, ahead of them the moves; the marks of the header carry the
+// switches as click targets and the overview lists every key. On
 // a path form left and right act only on a path of two sections and tab only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
@@ -141,7 +143,7 @@ func (m *model) footerHints() []tui.Hint {
 		hints = append(hints, tui.Hint{Action: actZoneNext, Label: textHintZone, Kind: tui.HintNavigation})
 	}
 	hints = append(hints,
-		tui.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
+		tui.Hint{Action: actTheme, Label: textKeyTheme, Priority: 3},
 		tui.Hint{Action: actThemeBack, Label: textKeyThemeBack, Priority: 3},
 		tui.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 3},
 		tui.Hint{Action: actIcons, Label: textKeyIcons, Priority: 4},
@@ -164,14 +166,15 @@ func (m *model) footerHints() []tui.Hint {
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
-	status := func(id tui.TextID, value string) tui.StatusMark {
-		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}}
+	// A mark of a switch is a click target of the switch, so it stays in reach where the footer cannot name its key.
+	status := func(id tui.TextID, value string, action tui.ActionID) tui.StatusMark {
+		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
 	}
 	marks := []tui.StatusMark{
-		status(textStatusTheme, m.prefs.Theme),
-		status(textStatusLanguage, m.prefs.Language),
-		status(textStatusIcons, m.prefs.Icons),
-		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled)),
+		status(textStatusTheme, m.prefs.Theme, actTheme),
+		status(textStatusLanguage, m.prefs.Language, actLanguage),
+		status(textStatusIcons, m.prefs.Icons, actIcons),
+		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled), actMouse),
 	}
 	if m.working {
 		word := m.text.Lookup(textStatusWork)

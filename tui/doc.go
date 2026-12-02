@@ -49,8 +49,8 @@
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
 // header with the product name at the left and the status marks and back button at the right; the tab line
 // with one tab per Area as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
-// cut or padded to its rows, with the message under it; and the footer in the last row, or the last two.
-// Workspace gives the room the content has, less the rows the footer takes, and Render returns the click
+// cut or padded to its rows, with the message under it; and the footer in the last row, always one line.
+// Workspace gives the room the content has, less the footer row, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
 // status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
@@ -95,10 +95,15 @@
 // The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. When the footer does not fit one line it takes a second, never more, and groups
-// are never broken between them; navigation and position stand at the right end of the last line. Only when
-// two lines run short, navigation and position go first, then the normal hints by priority; a hint that
-// always stays, such as help, is never dropped, and the answers of an open question are shortened instead.
+// never by an empty one. The footer is always exactly one line, so the workspace keeps the row a second
+// line would take: where the groups do not fit, navigation goes first, then the position, then the normal
+// hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
+// dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
+// right end. Where the key table holds ActionKeys with a key that acts in the input focus, the frame adds a
+// fixed hint of that action, "F4 keys" in the default table, as an always-staying hint after the others; a
+// click on it or on its key runs ActionKeys, which opens the key overview, so what the line cannot name stands
+// there. Where the application gives ActionKeys itself, as a hint or as a button of the bar, the frame adds
+// nothing, so the hint stands once.
 //
 // FrameSpec.Bar is the action bar: the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
@@ -112,7 +117,7 @@
 // such a key, an unknown one and one without a label do not appear. The bar never wraps: it keeps the actions
 // that fit the width from the front, so the last ones give way at the left, and without a button there is no
 // row. Render folds the footer by action ID: a hint whose action stands in the bar is left out, so no action
-// stands in both, and an action the bar cut stays in the footer. Each button is a click target with its
+// stands in both, and an action the bar cut stays in the footer as far as the one line has room for it. Each button is a click target with its
 // action over its whole width, pad included, and no focus zone; the keys stay the way to every action without
 // a mouse.
 //

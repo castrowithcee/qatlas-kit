@@ -24,7 +24,7 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │ Reparatur: Den Dienst neu starten.                                                               │
 │   - systemctl restart example-garden.service                                                     │
 │ Die Reparatur braucht root-Rechte.                                                               │
+│                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
-t Theme wechseln  T Theme zurück wechseln  l Sprache wechseln  I Icons wechseln  M Maus umschalten  
-N Navigation wechseln  y Reparieren  n Abbrechen  : Befehle  i Info  ? Hilfe  q Beenden             
+t Theme wechseln  y Reparieren  n Abbrechen  : Befehle  i Info  ? Hilfe  q Beenden  F4 Tasten       
