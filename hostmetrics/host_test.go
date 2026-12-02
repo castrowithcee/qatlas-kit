@@ -9,7 +9,7 @@ import (
 
 // TestRealHostIsPlausible runs against the host the test runs on. It checks bounds, not values.
 func TestRealHostIsPlausible(t *testing.T) {
-	s, err := New(Options{DisableGPU: true, Filesystems: []string{"/", t.TempDir()}})
+	s, err := New(Options{DisableGPU: true, Filesystems: []string{defaultFilesystem, t.TempDir()}})
 	if err != nil {
 		t.Fatal(err)
 	}
