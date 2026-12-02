@@ -29,6 +29,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and splits their text into blocks a user interface can draw.
 - [`helptopics`](helptopics): shares plain-text help topics and terms between CLI, TUI and manpage.
 - [`highlight`](highlight): turns a text and its file name into the sections a text view draws in its syntax roles, for YAML, env files, JSON, INI, TOML, shell and Dockerfile.
+- [`hostmetrics`](hostmetrics): measures CPU, memory, swap, file systems, network traffic and GPUs of the host, with every value marked available or not and without cgo. Linux and Windows deliver all of them, macOS all but the CPU.
 - [`httpx`](httpx): provides a client without redirects, bound cursors, status classes and bounded reading of answers.
 - [`i18n`](i18n): holds the language choice of an application and the lookup of its texts.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
