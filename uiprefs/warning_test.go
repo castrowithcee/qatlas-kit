@@ -38,7 +38,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 			want: `%s: navigation: this application does not offer the setting, using its own form`},
 		{name: "editor", schema: testSchema(t), data: "editor: \"vi\\x07\"\n", id: tui.TextPrefsEditorInvalid,
 			want: `%s: editor "vi\a" holds a control character or invalid UTF-8, using none`},
-		{name: "keysnone", schema: noKeys, data: "keys:\n  save: f4\n", id: tui.TextPrefsKeysNone,
+		{name: "keysnone", schema: noKeys, data: "keys:\n  save: f14\n", id: tui.TextPrefsKeysNone,
 			want: `%s: keys: this application has no keys to rebind, using the defaults`},
 		{name: "keyinvalid", schema: testSchema(t), data: "keys:\n  save: \"?\"\n", id: tui.TextPrefsKeyInvalid},
 		{name: "keyinvalidnoextra", schema: testSchema(t), data: "keys:\n  info: \"ctrl+l\"\n", id: tui.TextPrefsKeyInvalidNoExtra},

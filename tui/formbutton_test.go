@@ -143,7 +143,7 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 
 func TestFormButtonShowsTheKeyInForce(t *testing.T) {
 	keys := sampleKeymap(t, CharsetUnicode)
-	if err := keys.Bind(map[ActionID]string{"save": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
 	spec := sampleFormSpec()
@@ -153,7 +153,7 @@ func TestFormButtonShowsTheKeyInForce(t *testing.T) {
 		t.Fatal(err)
 	}
 	view, _ := f.View(looks(t)["noneascii"], 80, 20)
-	if !strings.Contains(view, "F4 save") || strings.Contains(view, "F2") {
+	if !strings.Contains(view, "F14 save") || strings.Contains(view, "F2") {
 		t.Errorf("the rebound key is not on the button:\n%s", view)
 	}
 }

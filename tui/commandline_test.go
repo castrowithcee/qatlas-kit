@@ -344,10 +344,10 @@ func TestRowsShowTheKeyInForce(t *testing.T) {
 	if r := row("export config"); !strings.HasSuffix(r, "Write the configuration to a file") {
 		t.Errorf("a command without key: %q", r)
 	}
-	if err := keys.Bind(map[ActionID]string{"help": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"help": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if r := row("help"); !strings.HasSuffix(r, " F4") {
+	if r := row("help"); !strings.HasSuffix(r, " F14") {
 		t.Errorf("the rebinding does not show: %q", r)
 	}
 }

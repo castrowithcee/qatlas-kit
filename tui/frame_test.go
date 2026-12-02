@@ -585,11 +585,11 @@ func TestFramesFollowTheirOwnKeymap(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f, keys := sampleFrame(t, st, i18n.English)
 	other, _ := sampleFrame(t, st, i18n.English)
-	if err := keys.Bind(map[ActionID]string{"help": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"help": "f14"}); err != nil {
 		t.Fatal(err)
 	}
 	rows := plainRows(first(f.Render(sampleSpec(100, 8))))
-	if !strings.Contains(rows[7], "F4 help") {
+	if !strings.Contains(rows[7], "F14 help") {
 		t.Errorf("the rebinding does not show: %q", rows[7])
 	}
 	if rows := plainRows(first(other.Render(sampleSpec(100, 8)))); !strings.Contains(rows[7], "? help") {

@@ -42,10 +42,10 @@ func TestRewriteSeesKeysSectionAndEmptyFile(t *testing.T) {
 	var seen map[string]any
 	s.Rewrite = func(raw map[string]any) { seen = raw }
 	path := Path(t.TempDir())
-	write(t, path, "extra: 1\nkeys:\n  save: f4\n")
+	write(t, path, "extra: 1\nkeys:\n  save: f14\n")
 	got, warnings := Load(path, s)
-	if len(warnings) != 0 || got.Keys["save"] != "f4" || seen["extra"] != 1 ||
-		!reflect.DeepEqual(seen["keys"], map[string]any{"save": "f4"}) {
+	if len(warnings) != 0 || got.Keys["save"] != "f14" || seen["extra"] != 1 ||
+		!reflect.DeepEqual(seen["keys"], map[string]any{"save": "f14"}) {
 		t.Fatalf("Load() = %+v, %v; seen %v", got, warnings, seen)
 	}
 	write(t, path, "")

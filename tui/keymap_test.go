@@ -71,7 +71,7 @@ func sampleKeymap(t *testing.T, charset CharsetMode) *Keymap {
 
 // press is the key press a terminal reports for a key name of the sample table.
 func press(name string) tea.KeyPressMsg {
-	named := map[string]rune{"f2": tea.KeyF2, "f3": tea.KeyF3, "f4": tea.KeyF4, "f8": tea.KeyF8, "esc": tea.KeyEscape,
+	named := map[string]rune{"f2": tea.KeyF2, "f3": tea.KeyF3, "f14": tea.KeyF14, "f8": tea.KeyF8, "esc": tea.KeyEscape,
 		"enter": tea.KeyEnter, "tab": tea.KeyTab, "up": tea.KeyUp, "space": tea.KeySpace}
 	if code, ok := named[name]; ok {
 		if code == tea.KeySpace {
@@ -250,7 +250,7 @@ func TestCheckBindingRejectsWithReason(t *testing.T) {
 
 func TestCheckBindingAccepts(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
-	for _, c := range [][2]string{{"info", "F3"}, {"info", ""}, {"save", "f4"}, {"help", "ctrl+x"}, {"command", "Ctrl+X"},
+	for _, c := range [][2]string{{"info", "F3"}, {"info", ""}, {"save", "f14"}, {"help", "ctrl+x"}, {"command", "Ctrl+X"},
 		{"save", "f13"}, {"save", "f20"}, {"help", "!"}, {"save", "f2"}, {"lock", "ctrl+x"}} {
 		if _, err := k.CheckBinding(ActionID(c[0]), c[1], nil); err != nil {
 			t.Errorf("CheckBinding(%s, %q) = %v, want it accepted", c[0], c[1], err)
@@ -307,14 +307,14 @@ func TestBindChangesMatchLabelAndTextTogether(t *testing.T) {
 	if got := text.Lookup("sample.footer"); got != "F2 save · ? help" {
 		t.Fatalf("footer = %q", got)
 	}
-	if err := k.Bind(map[ActionID]string{"save": "f4", "help": "ctrl+x", "info": "f3"}); err != nil {
+	if err := k.Bind(map[ActionID]string{"save": "f14", "help": "ctrl+x", "info": "f3"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := text.Lookup("sample.footer"); got != "F4 save · ctrl+x help" {
+	if got := text.Lookup("sample.footer"); got != "F14 save · ctrl+x help" {
 		t.Errorf("footer after the binding = %q", got)
 	}
-	if id, ok := k.Match(press("f4"), InputNavigation); !ok || id != "save" {
-		t.Errorf("f4 = %q %v, want save", id, ok)
+	if id, ok := k.Match(press("f14"), InputNavigation); !ok || id != "save" {
+		t.Errorf("f14 = %q %v, want save", id, ok)
 	}
 	if _, ok := k.Match(press("f2"), InputNavigation); ok {
 		t.Error("the old save key still matches")
@@ -339,11 +339,11 @@ func TestKeysAreTheBoundKeysInForce(t *testing.T) {
 	if got := k.Keys("info"); !slices.Equal(got, []string{"i"}) {
 		t.Errorf("default keys of info = %q", got)
 	}
-	if err := k.Bind(map[ActionID]string{"save": "f4", "info": "f3"}); err != nil {
+	if err := k.Bind(map[ActionID]string{"save": "f14", "info": "f3"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := k.Keys("save"); !slices.Equal(got, []string{"f4"}) {
-		t.Errorf("replaced key of save = %q, want f4", got)
+	if got := k.Keys("save"); !slices.Equal(got, []string{"f14"}) {
+		t.Errorf("replaced key of save = %q, want f14", got)
 	}
 	got := k.Keys("info")
 	if !slices.Equal(got, []string{"i", "f3"}) {
@@ -378,7 +378,7 @@ func TestKeyNameLabelSpellsOneKey(t *testing.T) {
 
 func TestBindIsAllOrNothing(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
-	err := k.Bind(map[ActionID]string{"save": "f4", "help": "f4", "back": "f6", "lock": "x", "gone": "f7"})
+	err := k.Bind(map[ActionID]string{"save": "f14", "help": "f14", "back": "f6", "lock": "x", "gone": "f7"})
 	if err == nil {
 		t.Fatal("Bind accepted a broken set")
 	}
@@ -395,10 +395,10 @@ func TestBindIsAllOrNothing(t *testing.T) {
 // Two key tables of one process share nothing.
 func TestKeymapsAreIndependent(t *testing.T) {
 	a, b := sampleKeymap(t, CharsetUnicode), sampleKeymap(t, CharsetUnicode)
-	if err := a.Bind(map[ActionID]string{"save": "f4"}); err != nil {
+	if err := a.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if b.Label("save") != "F2" || a.Label("save") != "F4" {
+	if b.Label("save") != "F2" || a.Label("save") != "F14" {
 		t.Errorf("a binding leaked: a %s, b %s", a.Label("save"), b.Label("save"))
 	}
 	table := sampleActions()
@@ -426,7 +426,7 @@ func TestResolveKeepsWhatIsValid(t *testing.T) {
 			[]ActionID{"save", "help", "info", "lock"}},
 		{"cascade", map[ActionID]string{"save": "f3", "info": "f3", "lock": "f2"}, nil, []ActionID{"save", "info", "lock"}},
 		{"defaults are no deviation", map[ActionID]string{"save": "F2", "info": ""}, nil, nil},
-		{"fixed and unknown", map[ActionID]string{"back": "f3", "gone": "f4", "help": "f6"}, map[ActionID]string{"help": "f6"},
+		{"fixed and unknown", map[ActionID]string{"back": "f3", "gone": "f14", "help": "f6"}, map[ActionID]string{"help": "f6"},
 			[]ActionID{"gone", "back"}},
 	}
 	for _, c := range cases {
@@ -454,11 +454,11 @@ func TestResolveKeepsASwap(t *testing.T) {
 	zoom := func(id ActionID, key string) Action {
 		return Action{ID: id, Level: LevelCtrl, DefaultKeys: []string{key}, Help: "sample.zoom", Rebind: RebindReplace}
 	}
-	k, err := NewKeymap(append(sampleActions(), zoom("zoom.in", "f3"), zoom("zoom.out", "f4")), CharsetUnicode)
+	k, err := NewKeymap(append(sampleActions(), zoom("zoom.in", "f3"), zoom("zoom.out", "f14")), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := map[ActionID]string{"zoom.in": "f4", "zoom.out": "f3"}
+	in := map[ActionID]string{"zoom.in": "f14", "zoom.out": "f3"}
 	if got, errs := k.Resolve(in); !maps.Equal(got, in) || len(errs) != 0 {
 		t.Errorf("swap: usable = %v, errors %v, want %v", got, errs, in)
 	}

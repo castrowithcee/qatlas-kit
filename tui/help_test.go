@@ -162,15 +162,15 @@ func TestHelpKeysChangeTopicScrollAndClose(t *testing.T) {
 func TestFirstTopicEndsWithTheKeysInForce(t *testing.T) {
 	st := looks(t)["noneascii"]
 	keys := sampleKeymap(t, CharsetUnicode)
-	if err := keys.Bind(map[ActionID]string{"save": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
 		lang                   i18n.Lang
 		screen, all, save, new string
 	}{
-		{i18n.English, "This screen", "Everywhere", "F4 save", "n new plant"},
-		{i18n.German, "Dieser Bildschirm", "Überall", "F4 Speichern", "n neue Pflanze"},
+		{i18n.English, "This screen", "Everywhere", "F14 save", "n new plant"},
+		{i18n.German, "Dieser Bildschirm", "Überall", "F14 Speichern", "n neue Pflanze"},
 	} {
 		h := newSampleHelp(t, keys, tt.lang)
 		view, _ := h.View(st, 70, 40)
