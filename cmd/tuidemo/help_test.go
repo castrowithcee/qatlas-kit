@@ -98,7 +98,7 @@ func TestHelpPointsToTheKeyOverviewAndAClickOpensIt(t *testing.T) {
 		t.Fatalf("? opens kind %d, want the help", m.kind)
 	}
 	plain := ansi.Strip(m.view)
-	if !strings.Contains(plain, "All keys: F4") || strings.Contains(plain, "This screen") || strings.Contains(plain, "Everywhere") {
+	if !strings.Contains(plain, "All keys: k/F4") || strings.Contains(plain, "This screen") || strings.Contains(plain, "Everywhere") {
 		t.Errorf("the help has no line to the overview or still lists keys:\n%s", plain)
 	}
 	clickAction(t, m, tui.ActionKeys)

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
@@ -121,21 +123,68 @@ func TestOverlayLevelsMayRepeatReservedKeys(t *testing.T) {
 	}
 }
 
-func TestKeysActionIsOnF4AndMayMove(t *testing.T) {
+// k opens the key overview where nothing is typed and F4 where k types a character. k is reserved for every
+// tool; the user moves either way to a free key, never to a key that stays refused.
+func TestKeyOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 	k, err := NewKeymap(StandardActions(), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := k.Keys(ActionKeys); !slices.Equal(got, []string{"f4"}) {
-		t.Errorf("keys action = %q, want f4", got)
+	if got := k.Keys(ActionKeys); !slices.Equal(got, []string{"k"}) {
+		t.Errorf("keys action = %q, want k", got)
 	}
-	if err := k.Bind(map[ActionID]string{ActionKeys: "f14"}); err != nil {
-		t.Errorf("keys action moved to a free key: %v", err)
+	if got := k.SecondWays(ActionKeys); !slices.Equal(got, []ActionID{ActionKeysF4}) || !slices.Equal(k.Keys(ActionKeysF4), []string{"f4"}) {
+		t.Errorf("second way %v on %q, want keys.f4 on f4", got, k.Keys(ActionKeysF4))
 	}
-	other := Action{ID: "other", Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: "x"}
-	if _, err := NewKeymap(append(StandardActions(), other), CharsetUnicode); err == nil ||
-		!strings.Contains(err.Error(), `standard action "keys"`) {
-		t.Errorf("f4 for another action: %v, want a refusal naming keys", err)
+	for _, tt := range []struct {
+		press InputFocus
+		key   tea.KeyPressMsg
+		want  ActionID
+	}{
+		{InputNavigation, typed('k'), ActionKeys},
+		{InputNavigation, tea.KeyPressMsg{Code: tea.KeyF4}, ActionKeysF4},
+		{InputText, tea.KeyPressMsg{Code: tea.KeyF4}, ActionKeysF4},
+		{InputText, typed('k'), ""},
+	} {
+		if id, _ := k.Match(tt.key, tt.press); id != tt.want {
+			t.Errorf("%s in focus %d = %q, want %q", tt.key, tt.press, id, tt.want)
+		}
+	}
+	for _, other := range []Action{
+		{ID: "other", Level: LevelLetter, DefaultKeys: []string{"k"}, Help: "x"},
+		{ID: "other", Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: "x"},
+	} {
+		if _, err := NewKeymap(append(StandardActions(), other), CharsetUnicode); err == nil || !strings.Contains(err.Error(), "reserved for the standard action") {
+			t.Errorf("%s for another action: %v, want a refusal", other.DefaultKeys[0], err)
+		}
+		if _, err := NewKeymap([]Action{other}, CharsetUnicode); err == nil {
+			t.Errorf("%s for an action of a table without the standard actions: accepted", other.DefaultKeys[0])
+		}
+	}
+	if err := k.Bind(map[ActionID]string{ActionKeys: "f14", ActionKeysF4: "f6"}); err != nil {
+		t.Fatalf("both ways moved to free keys: %v", err)
+	}
+	if id, _ := k.Match(tea.KeyPressMsg{Code: tea.KeyF6}, InputText); id != ActionKeysF4 {
+		t.Errorf("f6 after the move = %q", id)
+	}
+	if id, _ := k.Match(typed('k'), InputNavigation); id != "" {
+		t.Errorf("k after the move = %q", id)
+	}
+	for _, refused := range []struct {
+		id  ActionID
+		key string
+	}{
+		{ActionKeysF4, "f1"}, {ActionKeysF4, "f5"}, {ActionKeysF4, "f10"}, {ActionKeysF4, "f11"}, {ActionKeysF4, "f12"},
+		{ActionKeysF4, "ctrl+s"}, {ActionKeysF4, "ctrl+k"}, {ActionKeysF4, "alt+k"}, {ActionKeysF4, "j"},
+		{ActionKeysF4, "f9"}, {ActionKeys, "f1"}, {ActionKeys, "f12"}, {ActionKeys, "ctrl+k"}, {ActionKeys, "j"},
+	} {
+		if _, err := k.CheckBinding(refused.id, refused.key, nil); err == nil {
+			t.Errorf("%s on %s: accepted", refused.id, refused.key)
+		}
+	}
+	// The second way of the help stays fixed.
+	if _, err := k.CheckBinding(ActionHelpF9, "f6", nil); err == nil {
+		t.Error("help.f9 may be moved")
 	}
 }
 

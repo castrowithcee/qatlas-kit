@@ -271,6 +271,31 @@ func (k *Keymap) SecondWays(id ActionID) []ActionID {
 	return ids
 }
 
+// firstWay is the action a second way stands for, else id.
+func (k *Keymap) firstWay(id ActionID) ActionID {
+	if i, ok := k.index[id]; ok && k.actions[i].SecondWayOf != "" {
+		return k.actions[i].SecondWayOf
+	}
+	return id
+}
+
+// ways are id and its second ways.
+func (k *Keymap) ways(id ActionID) []ActionID { return append([]ActionID{id}, k.SecondWays(id)...) }
+
+// wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the key overview in a
+// text field where k types a character; false where none has one.
+func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
+	if k == nil {
+		return "", false
+	}
+	for _, w := range k.ways(id) {
+		if label, ok := k.labelUnder(w, focus); ok && label != "" {
+			return w, true
+		}
+	}
+	return "", false
+}
+
 // Keys returns a copy of the key names bound to an action now, in binding order. An unknown action has none.
 func (k *Keymap) Keys(id ActionID) []string {
 	i, ok := k.index[id]

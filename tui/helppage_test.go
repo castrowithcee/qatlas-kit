@@ -270,7 +270,7 @@ func TestHelpPageLinksOnlyWhereTheProfileTakesThem(t *testing.T) {
 func TestHelpPageKeysRefOnlyOnTheContextPage(t *testing.T) {
 	st := looks(t)["noneascii"]
 	h := newPageHelp(t, keysRefKeymap(t), i18n.English)
-	has := func() bool { return strings.Contains(pageView(h, st, 70), "All keys: F4") }
+	has := func() bool { return strings.Contains(pageView(h, st, 70), "All keys: k/F4") }
 	if !has() {
 		t.Error("the first page after NewHelp has no line to the key overview")
 	}

@@ -48,7 +48,8 @@ func sampleActions() []Action {
 		act("toggle", LevelMove, "space"),
 		act("search", LevelMove, "/"),
 		act("area", LevelMove, "1", "2", "3", "4", "5", "6"),
-		act("vim.up", LevelVim, "k"),
+		// k opens the key overview in every tool, so up of the invented vim keys is on K.
+		act("vim.up", LevelVim, "K"),
 		act("vim.down", LevelVim, "j"),
 		act("vim.left", LevelVim, "h"),
 		act("vim.right", LevelVim, "l"),
@@ -137,7 +138,7 @@ func TestNewKeymapRejectsBrokenTables(t *testing.T) {
 		{"blank", func(a []Action) []Action { a[11].DefaultKeys = []string{" "}; return a }, "not a key name"},
 		{"inner space", func(a []Action) []Action { a[11].DefaultKeys = []string{"ctrl +r"}; return a }, "not a key name"},
 		{"key twice", func(a []Action) []Action { a[7].DefaultKeys = []string{"d", "d"}; return a }, "listed twice"},
-		{"letter on vim key", func(a []Action) []Action { a[8].DefaultKeys = []string{"k"}; return a }, `share the key "k"`},
+		{"letter on vim key", func(a []Action) []Action { a[8].DefaultKeys = []string{"K"}; return a }, `share the key "K"`},
 		{"global on move key", func(a []Action) []Action { a[4].DefaultKeys = []string{"enter"}; return a }, `share the key "enter"`},
 		{"two answers", func(a []Action) []Action { a[len(a)-1].DefaultKeys = []string{"y"}; return a }, `share the key "y"`},
 		{"multiplexer key", func(a []Action) []Action { a[11].DefaultKeys = []string{"ctrl+t"}; return a }, "zellij"},
@@ -481,7 +482,7 @@ func TestMatchGivesOverlaysPrecedence(t *testing.T) {
 		{"tab", []KeyLevel{LevelConfirm, LevelHelp}, "topic.next"},
 		{"d", []KeyLevel{LevelHelp, LevelConfirm}, "discard"},
 		{"tab", []KeyLevel{LevelMove, LevelGlobal}, "next"},
-		{"k", nil, "vim.up"},
+		{"K", nil, "vim.up"},
 		{"3", nil, "area"},
 	}
 	for _, c := range cases {
@@ -514,8 +515,8 @@ func TestMatchFollowsTheInputFocus(t *testing.T) {
 		text  []string
 	}{
 		{InputText, []string{"f2", "ctrl+l", "esc", "ctrl+c", "enter", "tab", "f3", "up", "ctrl+r", "ctrl+p"},
-			[]string{"q", "i", "?", ":", "k", "j", "3", "/", "space", "U", "d"}},
-		{InputNavigation, []string{"f2", "q", "i", "?", "k", "3", "/", "space", "U", "f3"}, nil},
+			[]string{"q", "i", "?", ":", "K", "j", "3", "/", "space", "U", "d"}},
+		{InputNavigation, []string{"f2", "q", "i", "?", "K", "3", "/", "space", "U", "f3"}, nil},
 		{InputKeyCapture, []string{"esc", "ctrl+c"}, []string{"f2", "ctrl+l", "?", "q", "enter", "tab", "f3"}},
 		{InputNativeTerminal, nil, []string{"ctrl+c", "esc", "f2", "q", "enter", "f3"}},
 	}

@@ -208,11 +208,7 @@ func (o *KeyOverview) Selected() (ActionID, bool) {
 // filter is typed, a key that types a character is text and acts on nothing.
 func (o *KeyOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	if id, ok := o.keys.Match(msg, o.Input()); ok {
-		base := id
-		if i, found := o.keys.index[id]; found && o.keys.actions[i].SecondWayOf != "" {
-			base = o.keys.actions[i].SecondWayOf
-		}
-		if slices.Contains(o.modalKeys(), base) {
+		if base := o.keys.firstWay(id); slices.Contains(o.modalKeys(), base) {
 			return o.Act(base)
 		}
 		for _, r := range o.shown() {
@@ -231,15 +227,15 @@ func (o *KeyOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	return "", handled
 }
 
-// Act runs one of the overview keys as its key does, for a click or a command that stands for the key. An
-// action of the table that is no overview key is not handled here.
+// Act runs one of the overview keys as its key does, for a click or a command that stands for the key; a second
+// way acts as its first. An action of the table that is no overview key is not handled here.
 func (o *KeyOverview) Act(id ActionID) (act ActionID, handled bool) {
 	k := o.spec.Keys
 	n := len(o.shown())
 	if id == "" {
 		return "", false
 	}
-	switch id {
+	switch id = o.keys.firstWay(id); id {
 	case k.Overview:
 		return id, true
 	case k.Back:
@@ -315,8 +311,13 @@ func (o *KeyOverview) Hints() []Hint {
 	if o.searching || len(o.query.runes) > 0 {
 		back = TextKeyBack
 	}
+	// While a filter is typed the overview key may be text, so its second way names the close.
+	overview := k.Overview
+	if w, ok := o.keys.wayUnder(k.Overview, o.Input()); ok {
+		overview = w
+	}
 	return []Hint{{Action: k.Enter, Label: TextKeysRun}, {Action: k.Search, Label: TextKeySearch},
-		{Action: k.Back, Label: back, Kind: HintAlways}, {Action: k.Overview, Label: TextHelpClose, Kind: HintAlways},
+		{Action: k.Back, Label: back, Kind: HintAlways}, {Action: overview, Label: TextHelpClose, Kind: HintAlways},
 		{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, {Action: k.Down, Label: TextKeyDown, Kind: HintNavigation}}
 }
 

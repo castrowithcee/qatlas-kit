@@ -23,14 +23,16 @@
 // KeyNameLabel give a tool the keys in force and their labels.
 //
 // StandardActions returns the actions every tool shares, each with a level, one default key, a short name
-// (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; ActionKeys, the key
-// overview, is on f4 and may be rebound; an application adds them to its table with one append. The overlay
-// levels may repeat their keys, and ctrl+s stays free as the second way of the save action. ActionHelpF9 is
-// the second way of the help action on f9, which reaches the help from a text field where "?" types a
-// character; the Help closes on it as on the help key, and Keymap.SecondWays finds such actions. A table
-// without the help action leaves it out as well. A Form or Dialog does not handle f9. No action may hold f1,
-// as a default key, as a second way or on an overlay level, because IDEs and terminal applications reserve it
-// for their own help.
+// (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; an application adds them
+// to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
+// way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
+// a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
+// finds such actions. ActionKeys opens the key overview with k where nothing is typed; k is reserved for it
+// in every tool, as a letter no other binding may take. ActionKeysF4 is its second way on f4, which reaches the
+// overview from a text field where k types a character. A user may move both to another key, unlike f9. A
+// table without the help action or ActionKeys leaves out its second way as well. A Form or Dialog does not
+// handle f9. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
+// terminal applications reserve it for their own help.
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
@@ -142,11 +144,12 @@
 // the lines there are, navigation goes first, then the position, then the normal
 // hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
 // dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
-// right end. Where the key table holds ActionKeys with a key that acts in the input focus, the frame adds a
-// fixed hint of that action, "F4 keys" in the default table, as an always-staying hint after the others; a
-// click on it or on its key runs ActionKeys, which opens the key overview, so what the line cannot name stands
-// there. Where the application gives ActionKeys itself, as a hint or as a button of the bar, the frame adds
-// nothing, so the hint stands once.
+// right end. Where the key table holds ActionKeys or a second way of it with a key that acts in the input focus,
+// the frame adds a fixed hint of the first such way, as an always-staying hint after the others: "k keys" in
+// the default table where nothing is typed and "F4 keys" in a text field, each with the key bound now. A click
+// on it or on its key yields the action of that way, which opens the key overview, so what the line cannot
+// name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
+// frame adds nothing, so the hint stands once.
 //
 // FrameSpec.Bar is the action bar: the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
@@ -368,9 +371,10 @@
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
 // has closed the overview, and a second way hands over the action of its row. The search key starts a filter
 // over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
-// filter, and back ends it before a second back closes the overview, as does the key that opened it, also
-// while the filter is typed. Update and Click return Keys.Back or Keys.Overview for a close. The overview
-// stands over the dimmed screen with Overlay, titled TextKeysTitle, in a frame as high as every row needs and
+// filter, and back ends it before a second back closes the overview, as do the keys of Keys.Overview and its
+// second ways, while the filter is typed those that type no character, and the key line names the one that
+// acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
+// screen with Overlay, titled TextKeysTitle, in a frame as high as every row needs and
 // room allows, with the filter above the rows, the position under them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
@@ -529,8 +533,9 @@
 // topics its command line and manpage show, wrapped as the command line wraps them, with a short unindented
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
-// keys: the first topic ends with one line, TextHelpKeysRef followed by the key of ActionKeys in the binding in
-// force, that points to the key overview, and a click on it yields ActionKeys. A table without ActionKeys, or
+// keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionKeys and its second
+// ways in the binding in force, "k/F4" in the default table, that points to the key overview, and a click on
+// it yields ActionKeys. A table without ActionKeys, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
 // shows its title and its text escaped, with every key placeholder spelt in the binding in force when it is

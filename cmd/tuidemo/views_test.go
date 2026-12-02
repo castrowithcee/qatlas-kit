@@ -95,7 +95,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	expect(t, term, "first line")
 	act(t, term, "\t\r", "Message sent") // tab leads to the send button, enter sends
 	expect(t, term, "Noted: first line")
-	clickOn(t, term, "k thanks", "Thanks, that helps.")
+	clickOn(t, term, "j thanks", "Thanks, that helps.")
 	act(t, term, "\x1b", "Noted:")
 }
 

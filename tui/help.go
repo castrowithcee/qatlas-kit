@@ -496,14 +496,20 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 	return rows
 }
 
-// keysRef is the line that points to the key overview, after a blank line: the text TextHelpKeysRef and the key
-// of ActionKeys bound now, one target over both that yields ActionKeys. Nothing where the table has no
-// ActionKeys with a key.
+// keysRef is the line that points to the key overview, after a blank line: the text TextHelpKeysRef and the keys
+// of ActionKeys and its second ways bound now, one target over both that yields ActionKeys. Nothing where the
+// table has no ActionKeys with a key.
 func (h *Help) keysRef(width int, styles Styles) []textRow {
-	keys, ok := h.keys.hintKeys(ActionKeys, InputNavigation)
-	if !ok {
+	var labels []string
+	for _, id := range h.keys.ways(ActionKeys) {
+		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
+			labels = append(labels, label)
+		}
+	}
+	if len(labels) == 0 {
 		return nil
 	}
+	keys := Escape(strings.Join(labels, "/"))
 	label := Escape(h.text.Lookup(TextHelpKeysRef))
 	line := styles.Render(StyleHint, label) + " " + styles.Render(StyleFooterKey, keys)
 	var targets []Target
