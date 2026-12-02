@@ -22,6 +22,8 @@ const (
 	actIcons     tui.ActionID = "set.icons"
 	actMouse     tui.ActionID = "set.mouse"
 	actCount     tui.ActionID = "count"
+	actWork      tui.ActionID = "work.start"
+	actWorkStop  tui.ActionID = "work.stop"
 	actNavigate  tui.ActionID = "set.navigation"
 	actMenu      tui.ActionID = tui.ActionMenu
 
@@ -84,6 +86,8 @@ func keyTable(areas int) []tui.Action {
 		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
 		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
 		act(actCount, tui.LevelLetter, textKeyCount, "+"),
+		act(actWork, tui.LevelLetter, textKeyWork, "b"),
+		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "B"),
 		act(actNavigate, tui.LevelLetter, textKeyNavigation, "N"),
 		act(actMenu, tui.LevelLetter, tui.TextKeyMenu, "m"),
 		act(actBack, tui.LevelGlobal, tui.TextKeyBack, "esc"),

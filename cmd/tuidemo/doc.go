@@ -27,7 +27,10 @@
 // The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
 // three cards, the second drawn as selected, all with invented values.
 //
-// The Frame tab has a mouse probe whose button counts clicks (+). The Settings tab is a form of choice fields
+// The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
+// work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
+// runs only while the work does; a click on the mark, B or the stop button stops it. Both also run from the
+// command line as work and work-stop. The Settings tab is a form of choice fields
 // for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a switch sets elsewhere; a switch of the language builds the form

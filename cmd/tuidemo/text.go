@@ -50,6 +50,7 @@ const (
 	textTabMetrics tui.TextID = "demo.tab.metrics"
 	textTabTabs    tui.TextID = "demo.tab.tabs"
 	textTabMouse   tui.TextID = "demo.tab.mouse"
+	textTabWork    tui.TextID = "demo.tab.work"
 	textTabLook    tui.TextID = "demo.tab.look"
 	textTabInput   tui.TextID = "demo.tab.input"
 
@@ -98,6 +99,13 @@ const (
 	textStatusLanguage tui.TextID = "demo.status.language"
 	textStatusIcons    tui.TextID = "demo.status.icons"
 	textStatusMouse    tui.TextID = "demo.status.mouse"
+	textStatusWork     tui.TextID = "demo.status.work"
+
+	textWorkBody    tui.TextID = "demo.work.body"
+	textWorkStarted tui.TextID = "demo.work.started"
+	textWorkStopped tui.TextID = "demo.work.stopped"
+	textKeyWork     tui.TextID = "demo.key.work"
+	textKeyWorkStop tui.TextID = "demo.key.workstop"
 
 	textKeyAsk    tui.TextID = "demo.key.ask"
 	textKeyNotice tui.TextID = "demo.key.notice"
@@ -332,6 +340,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabMetrics: "Metrics",
 			textTabTabs:    "Tabs",
 			textTabMouse:   "Mouse",
+			textTabWork:    "Work",
 			textTabLook:    "Look",
 			textTabInput:   "Input",
 
@@ -384,6 +393,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textStatusLanguage: "language: %s",
 			textStatusIcons:    "icons: %s",
 			textStatusMouse:    "mouse: %s",
+			textStatusWork:     "working",
+
+			textWorkBody:    "Start the work with {work.start} or its button: the header shows a busy mark with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
+			textWorkStarted: "Work started",
+			textWorkStopped: "Work stopped",
+			textKeyWork:     "start work",
+			textKeyWorkStop: "stop work",
 
 			textKeyAsk:    "ask question",
 			textKeyNotice: "show notice",
@@ -616,6 +632,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabMetrics: "Kennzahlen",
 			textTabTabs:    "Reiter",
 			textTabMouse:   "Maus",
+			textTabWork:    "Arbeit",
 			textTabLook:    "Aussehen",
 			textTabInput:   "Eingabe",
 
@@ -668,6 +685,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textStatusLanguage: "Sprache: %s",
 			textStatusIcons:    "Icons: %s",
 			textStatusMouse:    "Maus: %s",
+			textStatusWork:     "arbeitet",
+
+			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Der Kopf zeigt eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
+			textWorkStarted: "Arbeit gestartet",
+			textWorkStopped: "Arbeit angehalten",
+			textKeyWork:     "Arbeit starten",
+			textKeyWorkStop: "Arbeit anhalten",
 
 			textKeyAsk:    "Frage stellen",
 			textKeyNotice: "Hinweis zeigen",
