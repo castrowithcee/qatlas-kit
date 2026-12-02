@@ -155,11 +155,11 @@ func TestUsageLineAlignment(t *testing.T) {
 	left := plainRows(first(f.Render(spec)))[1]
 	body := strings.TrimSpace(left)
 	n := len([]rune(body))
-	if left != body+strings.Repeat(" ", 90-n) || !strings.HasPrefix(left, "CPU 42%") {
+	if left != body+strings.Repeat(" ", 90-n) || !strings.HasPrefix(left, "CPU  42%") {
 		t.Errorf("left: %q", left)
 	}
-	// The right form is the same line moved to the end of the row; the mark cell and the padding of the last
-	// value stand there as blanks.
+	// The right form is the same line moved to the end of the row; without colour the mark cell of the last
+	// value stands there as a blank.
 	if r := strings.TrimLeft(right, " "); len([]rune(right)) != 90 || !strings.HasPrefix(left, r) || strings.TrimSpace(r) != body {
 		t.Errorf("right: %q", right)
 	}
@@ -202,9 +202,31 @@ func TestUsageLevelWithAndWithoutColour(t *testing.T) {
 	spec := usageSpec(90, 14)
 	spec.Usage = values
 	line := strings.Split(first(f.Render(spec)), "\n")[1]
-	warn, fail, text := st.Render(StyleWarn, "85% "), st.Render(StyleFail, "99% "), st.Render(StyleText, "10% ")
+	warn, fail, text := st.Render(StyleWarn, "85%"), st.Render(StyleFail, "99%"), st.Render(StyleText, "10%")
 	if !strings.Contains(line, warn) || !strings.Contains(line, fail) || !strings.Contains(line, text) {
 		t.Errorf("styles of the values: %q", line)
+	}
+}
+
+// Two values stand two blanks apart, with or without colour plus the mark cell, however short a text is; the
+// padding to the fixed width stands between label and text, and on the right the last value ends at the edge.
+func TestUsageGapBetweenValues(t *testing.T) {
+	for _, look := range []string{"dark", "mono"} {
+		st := looks(t)[look]
+		f, _ := sampleFrame(t, st, i18n.English)
+		line := plainRows(first(f.Render(usageSpec(90, 14))))[1]
+		gap, end := "  ", "↑80K"
+		if st.Profile().Colorless() {
+			gap, end = "   ", "↑80K "
+		}
+		for _, pair := range [][2]string{{"42%", "RAM"}, {"7%", "Swap"}} {
+			if !strings.Contains(line, pair[0]+gap+pair[1]) {
+				t.Errorf("%s: %q and %q not %d cells apart in %q", look, pair[0], pair[1], len(gap), line)
+			}
+		}
+		if !strings.Contains(line, "RAM   7%") || !strings.HasSuffix(line, end) {
+			t.Errorf("%s: padding or end of %q", look, line)
+		}
 	}
 }
 
