@@ -36,6 +36,8 @@ type gpuSource struct {
 	ioregProgram string
 	// pdh is set on Windows when no Commander is injected, so a test with a fake Commander stays isolated.
 	pdh bool
+	// pmu is set where the platform has perf events (Linux).
+	pmu *intelPMU
 }
 
 // newGPUSource returns nil when the GPU measurement is disabled. An injected Commander is used as is,
@@ -50,6 +52,7 @@ func newGPUSource(o Options, root string) *gpuSource {
 			g.cmd, g.program = execCommander{}, p
 		}
 	}
+	g.pmu = newIntelPMU(root)
 	g.pdh = runtime.GOOS == "windows" && o.Commander == nil
 	if runtime.GOOS == "darwin" {
 		g.ioregCmd, g.ioregProgram = o.Commander, ioregProgram
@@ -89,7 +92,12 @@ func (g *gpuSource) read(ctx context.Context) []GPU {
 			}
 		}
 	}
-	return append(gpus, amdGPUs(g.root)...)
+	gpus = append(gpus, amdGPUs(g.root)...)
+	if g.pmu != nil {
+		// Only Intel cards, so none of the GPUs above is counted again.
+		gpus = append(gpus, g.pmu.intelGPUs(ctx)...)
+	}
+	return gpus
 }
 
 // parseNVIDIA parses "name, utilization, used MiB, total MiB" lines. A value the driver reports as

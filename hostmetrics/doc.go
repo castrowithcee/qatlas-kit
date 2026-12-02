@@ -21,12 +21,17 @@
 //     standby cache), swap from the page file sizes of NtQuerySystemInformation, file systems from
 //     GetDiskFreeSpaceEx (default: the system drive), network from GetIfTable2.
 //
-// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows, from the performance counters of Windows for
-// the other adapters (see below), from the sysfs files of the amdgpu driver (AMD) on Linux and, on macOS, from ioreg (Apple silicon, Intel and AMD GPUs). On macOS the utilization is the
-// "Device Utilization %" of the PerformanceStatistics of each IOAccelerator. GPU memory is available only
-// where the statistics name used and free video memory (discrete GPUs, "vramUsedBytes" and
-// "vramFreeBytes"). Integrated and Apple silicon GPUs share system memory and name no total, so their
-// memory is not available.
+// GPUs come from these sources, and a GPU is never counted twice:
+//
+//   - Linux: nvidia-smi (NVIDIA), the sysfs files of the amdgpu driver (AMD) and the PMU of the drivers
+//     i915 and xe (Intel), see below.
+//   - macOS: ioreg (Apple silicon, Intel and AMD GPUs).
+//   - Windows: nvidia-smi (NVIDIA) and the performance counters of pdh.dll for the other adapters.
+//
+// On macOS the utilization is the "Device Utilization %" of the PerformanceStatistics of each
+// IOAccelerator. GPU memory is available only where the statistics name used and free video memory
+// (discrete GPUs, "vramUsedBytes" and "vramFreeBytes"). Integrated and Apple silicon GPUs share system
+// memory and name no total, so their memory is not available.
 //
 // On Windows, adapters that nvidia-smi does not cover come from the counters "GPU Engine(*)\Utilization
 // Percentage" and "GPU Adapter Memory(*)\Dedicated Usage" of pdh.dll, for every vendor. The utilization of
@@ -37,6 +42,21 @@
 // memory is available only where that key names the total. An adapter is never counted twice: when
 // nvidia-smi returned GPUs, only adapters of a known vendor other than NVIDIA are added, and the software
 // renderer is left out. A missing counter set, a failure or the time limit adds no GPU.
+//
+// On Linux, the utilization of an Intel GPU comes from the PMU of its driver, a perf event source below
+// /sys/bus/event_source/devices: the directories i915 and i915_<pci>, and xe and xe_<pci>. The counters are
+// opened with perf_event_open for the whole system on the first CPU of the cpumask. For i915 these are the
+// busy times of the engines ("rcs0-busy" and the like), for xe the active and total ticks of each engine,
+// probed over tiles 0 to 1, classes 0 to 4 and instances 0 to 3. The utilization is a rate, so one Sample
+// opens the counters, reads them, waits 250 ms, reads them again and closes them, which makes a Sample take
+// that long longer on a machine with an Intel GPU. The wait ends with the context. The utilization of a
+// card is the highest of its engines. GPU memory is not available. Opening the counters needs permission:
+// the process must have CAP_PERFMON (or root), or /proc/sys/kernel/perf_event_paranoid must be low enough
+// for system-wide counters (the value -1 always, in many distributions 0 or less). Without it, or when a
+// counter fails, the GPU is listed with its utilization not available, and Sample neither fails nor
+// blocks. The package does not change these rights, and it does not read /proc/<pid>/fdinfo. Only the
+// drivers i915 and xe are read, so a card of another vendor, which nvidia-smi or the amdgpu files report,
+// is never counted again.
 //
 // # Always enforced
 //
