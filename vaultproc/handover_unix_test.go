@@ -468,11 +468,12 @@ func TestNotRunningAfterReplacedEndsAtTheLimitAndTheContext(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := newHandover(t, nil)
 			_, wait := h.commitHeld(t)
+			// Start before the context, so its deadline never begins ahead of the measurement.
+			start := time.Now()
 			ctx, cancel := context.WithTimeout(context.Background(), tc.timeout)
 			defer cancel()
 			result := make(chan error, 1)
 			base := h.gate.loops.Load()
-			start := time.Now()
 			go func() { result <- h.client.Call(ctx, "peek", nil, nil) }()
 			// The client asks again only after an answer: a second accepted request means the first was replaced.
 			waitUntil(t, "the request was answered replaced and asked again", func() bool { return h.gate.loops.Load() >= base+2 })
