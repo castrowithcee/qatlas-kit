@@ -15,6 +15,9 @@ type AreaID string
 // TabID is the stable, untranslated ID of a sub-tab of an area.
 type TabID string
 
+// NavSectionID is the stable, untranslated ID of a section of a sub-tab, the third level of the navigation.
+type NavSectionID string
+
 // Area is one tab of the tab line: a task the person came to do. An area with more than one tab shows
 // them as sub-tabs below the tab line; it opens on its first.
 type Area struct {
@@ -43,19 +46,39 @@ type Tab struct {
 	// Key is one ASCII letter or digit that chooses the tab in the open overview or tab choice of PathNav as
 	// Enter on it does; empty gives none. It follows the rules of Area.Key.
 	Key string
+	// Sections are the optional third level of the navigation, below the sub-tabs: a section changes the
+	// content of the tab. There is no level below them. As soon as one tab of the areas has sections, the
+	// section line stands in the frame at every tab, empty where the active tab has none. The tab opens on
+	// its first section: a FrameSpec.ActiveSection that is none of its sections counts as the first.
+	Sections []NavSection
+}
+
+// NavSection is one section of a Tab.
+type NavSection struct {
+	ID    NavSectionID
+	Title TextID
+	// Short is a shorter form of Title for the section line where it runs short of room; see Area.Short.
+	Short TextID
+	// GroupStart sets a group separator before this section; see Tab.GroupStart.
+	GroupStart bool
+	// Key is one ASCII letter or digit that chooses the section as Enter on it does; empty gives none. It
+	// follows the rules of Area.Key and must differ from the other keys of the sections of its tab.
+	Key string
 }
 
 // Rect is a rectangle of terminal cells, the origin at the top left.
 type Rect struct{ X, Y, Width, Height int }
 
 // Target is a part of a drawn screen a click can reach: a key that triggers Action, or a tab that opens
-// Area and, on the sub-tab line, Tab. A target with nothing but a zone is the free area of that zone.
+// Area and, on the sub-tab line, Tab and, on the section line, Section. A target with nothing but a zone is the free area of that zone.
 type Target struct {
 	Rect   Rect
 	Zone   FocusZone
 	Action ActionID
 	Area   AreaID
 	Tab    TabID
+	// Section is the section a target on the section line opens, with its Area and Tab.
+	Section NavSectionID
 	// Item names the element a click hit inside a part that draws many, such as a row of a list or a field
 	// of a filter bar. It is opaque: the part that drew the target reads it back in its Click.
 	Item string
@@ -140,10 +163,12 @@ type FrameSpec struct {
 	// Nav is the form of the navigation; the zero value is the tab line. With NavPathLine the path line
 	// replaces the tab line and the sub-tab line, and ModeTab stands in it as its only section. With
 	// NavPathHeader the path stands in the header and no line is left for the navigation. With NavHeaderChoice
-	// the current area stands there as a choice field and only the sub-tab line is left.
+	// the current area stands there as a choice field and only the sub-tab line and the section line are left.
 	Nav        NavForm
 	ActiveArea AreaID
 	ActiveTab  TabID
+	// ActiveSection is the active section of ActiveTab; empty or unknown counts as the first section.
+	ActiveSection NavSectionID
 	// ModeTab, when set, shows the application working outside every area, such as a guided setup: no area
 	// is active, and the text stands after the areas as the active tab, without a digit and whole at every
 	// level of the tab line. It is no click target. The sub-tab line of ActiveArea stays, empty and without
@@ -226,6 +251,9 @@ func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	if _, ok := subTabs(spec); ok && spec.Nav != NavPathLine && spec.Nav != NavPathHeader {
 		top++
 	}
+	if hasSectionLine(spec) {
+		top++
+	}
 	if len(f.actionBar(spec)) > 0 {
 		top++ // the bar stands below the rule
 	}
@@ -268,12 +296,18 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
 		}
+		if hasSectionLine(spec) {
+			add(f.sectionLine(spec, width))
+		}
 	case len(spec.Areas) > 0 && spec.Nav == NavPathLine:
 		add(f.pathLine(spec, width))
 	case len(spec.Areas) > 0:
 		add(f.tabLine(spec, width))
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
+		}
+		if hasSectionLine(spec) {
+			add(f.sectionLine(spec, width))
 		}
 	}
 	add(f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width)), nil)

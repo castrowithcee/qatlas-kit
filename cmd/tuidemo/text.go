@@ -75,6 +75,10 @@ const (
 	textMetricsHeading  tui.TextID = "demo.metrics.heading"
 	textMetricsBody     tui.TextID = "demo.metrics.body"
 	textMetricsTrend    tui.TextID = "demo.metrics.trend"
+	textSecBars         tui.TextID = "demo.section.bars"
+	textSecTrend        tui.TextID = "demo.section.trend"
+	textSecTrendShort   tui.TextID = "demo.section.trend.short"
+	textSecCards        tui.TextID = "demo.section.cards"
 	textMetricCPU       tui.TextID = "demo.metrics.cpu"
 	textMetricMemory    tui.TextID = "demo.metrics.memory"
 	textMetricDisk      tui.TextID = "demo.metrics.disk"
@@ -365,9 +369,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
 
 			textMetricsHeading: "Metrics at a glance",
-			textMetricsBody: "Bar, sparkline and card with invented values. The level of a bar shows in the word " +
-				"beside it, never in colour alone; the second card is shown selected.",
+			textMetricsBody: "Bars, a sparkline and cards with invented values, one display per section of this tab. The " +
+				"level of a bar shows in the word beside it, never in colour alone; the second card is shown selected.",
 			textMetricsTrend:    "Load, last 30 minutes",
+			textSecBars:         "Level bars",
+			textSecTrend:        "Load trend",
+			textSecTrendShort:   "Trend",
+			textSecCards:        "Cards",
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Memory",
 			textMetricDisk:      "Disk",
@@ -664,9 +672,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
-			textMetricsBody: "Balken, Verlaufslinie und Karte mit erfundenen Werten. Die Stufe eines Balkens steht " +
-				"im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
+			textMetricsBody: "Balken, Verlaufslinie und Karten mit erfundenen Werten, eine Ansicht je Abschnitt dieses Tabs. " +
+				"Die Stufe eines Balkens steht im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
 			textMetricsTrend:    "Last, letzte 30 Minuten",
+			textSecBars:         "Füllstände",
+			textSecTrend:        "Lastverlauf",
+			textSecTrendShort:   "Verlauf",
+			textSecCards:        "Karten",
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Speicher",
 			textMetricDisk:      "Platte",

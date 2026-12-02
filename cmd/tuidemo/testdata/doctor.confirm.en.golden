@@ -1,30 +1,30 @@
 Kit workbench                             theme: terminal  language: english  icons: none  mouse: on
    1 Overview   2 Frame   3 Settings   4 Dialogs   5 Help   6 Lists   7 Forms   8 Pickers  [9 Views]
    Text   Log   Chat  (Doctor)                                                                      
+                                                                                                    
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
 again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   
 command doctor opens this tab from any area.                                                        
                                                                                                     
-  ✗ error 1 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 1                                       
-  SEVERITY     SUB╔═ Repair ═════════════════════════════════════════════════════╗                  
-  ────────────────║ ⚠ Repair Garden service?                                     ║                  
-> ✗ error      Gar║                                                              ║                  
-  ⚠ warning    Fre║ These changes are made with root rights, then the check runs ║                  
-  ⚠ warning    Con║ again.                                                       ║                  
-  ? unchecked  Bac║ Restart the service.                                         ║                  
-  i info       Pro║ - systemctl restart example-garden.service                   ║                  
-  ✓ ok         Sys║                                                              ║                  
-                  ║ [ Repair ]  [ Cancel ]                                       ║                  
-╭─ Garden service ║ y Repair  n Cancel                                           ║─────── ✗ error ─╮
-│ ID: service     ╚══════════════════════════════════════════════════════════════╝                 │
+  ✗ error 1 · ⚠ wa╔═ Repair ═════════════════════════════════════════════════════╗                  
+  SEVERITY     SUB║ ⚠ Repair Garden service?                                     ║                  
+  ────────────────║                                                              ║                  
+> ✗ error      Gar║ These changes are made with root rights, then the check runs ║                  
+  ⚠ warning    Fre║ again.                                                       ║                  
+  ⚠ warning    Con║ Restart the service.                                         ║                  
+  ? unchecked  Bac║ - systemctl restart example-garden.service                   ║                  
+  i info       Pro║                                                              ║                  
+  ✓ ok         Sys║ [ Repair ]  [ Cancel ]                                       ║                  
+                  ║ y Repair  n Cancel                                           ║                  
+╭─ Garden service ╚══════════════════════════════════════════════════════════════╝─────── ✗ error ─╮
+│ ID: service                                                                                      │
 │ Area: service                                                                                    │
 │ Cause: The service example-garden.service is stopped.                                            │
 │ Next step: Start the service.                                                                    │
 │ Repair: Restart the service.                                                                     │
 │   - systemctl restart example-garden.service                                                     │
 │ The repair needs root.                                                                           │
-│                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
 t switch theme  T switch theme back  y Repair  n Cancel  : commands  i info  ? help  q quit  F4 keys
