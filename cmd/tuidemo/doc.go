@@ -25,7 +25,7 @@
 // back to the sub-tab line, except in the text, the log and the chat of the Views tab, where up scrolls or
 // selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only. The footer is one line: what does not fit leaves it, switches
+// sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, switches
 // first, and the fixed hint F4 keys always stays and opens the key overview, which lists every key with its
 // sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
@@ -124,6 +124,10 @@
 // -usage=false starts without it. A click on a value opens the Metrics tab. The choice is kept in memory only:
 // the program writes no preferences file, so it is never saved. A platform without a measurement source leaves
 // the line empty, and the frame then draws none.
+//
+// The footer takes a second line, instead of dropping hints, only where the footer setting is two lines and one
+// does not fit: the key H, the command footer and the footer field in the Settings tab (Look) switch it; the choice is
+// kept in memory only. The workspace gives up the row only while it is used.
 //
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
 // them), the key hints of

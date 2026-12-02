@@ -110,7 +110,8 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 // usage is the usage line with its targets; false where the spec has none, the workspace would keep fewer
 // than UsageMinWorkspace rows with it, or no value fits the width.
 func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
-	if len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-2 < UsageMinWorkspace {
+	footer := footerRows(f.footerHints(spec), spec.Position, max(spec.Width, 0), spec.FooterRows)
+	if len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
 		return "", nil, false
 	}
 	keep := make([]int, len(spec.Usage))

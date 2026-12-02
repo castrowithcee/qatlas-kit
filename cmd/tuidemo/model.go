@@ -400,6 +400,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
+	case actFooter:
+		m.setFooterRows(3 - max(m.prefs.FooterRows, 1))
 	case tui.ActionUsage:
 		m.setUsage(!m.prefs.UsageLine)
 	case actUsageOpen:

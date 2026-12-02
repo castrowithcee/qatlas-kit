@@ -26,9 +26,10 @@
 // Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults
 // and a warning. A value that is not valid yields the default for that part and a warning that names it:
 // a theme or area outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a
-// language outside the languages the package knows, a mouse or usage value that is no boolean and an editor command
-// line that is not valid UTF-8 or holds a control character. The defaults are tui.ThemeTerminal, the
-// default area of the schema, IconsUnicode, LanguageEnglish and the mouse enabled and, where the schema offers the usage line, the line shown. A binding in the keys
+// language outside the languages the package knows, a mouse or usage value that is no boolean, a footer value other
+// than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults are
+// tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer of
+// one line and, where the schema offers the usage line, the line shown. A binding in the keys
 // section that breaks a rule of the key table or collides keeps the default of its action with a warning,
 // so the loaded keys never collide.
 //
@@ -45,6 +46,10 @@
 // the replaced bytes, through a symlink to its target and private to the user for a new file. When another
 // writer replaced the file meanwhile, Save starts over, at most three attempts in all, so the last writer
 // wins. A Prefs value with keys is valid only if the schema has a key table and the key table accepts them.
+//
+// The footer key, "footer: 1" or "footer: 2", is the most lines the footer may take. Every application offers it,
+// so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 2 and leaves it
+// out for one line, the default, and Validate and Save refuse a value outside 0 to 2.
 //
 // # Options
 //
