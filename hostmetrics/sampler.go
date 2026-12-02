@@ -2,6 +2,7 @@ package hostmetrics
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -34,7 +35,7 @@ type netReading struct {
 type Sampler struct {
 	p     platform
 	paths []string
-	gpu   bool
+	gpu   *gpuSource // nil when disabled
 	now   func() time.Time
 
 	mu     sync.Mutex
@@ -58,7 +59,11 @@ func New(o Options) (*Sampler, error) {
 	if len(paths) == 0 {
 		paths = []string{defaultFilesystem}
 	}
-	return &Sampler{p: p, paths: paths, gpu: !o.DisableGPU, now: time.Now}, nil
+	root := o.Root
+	if root == "" {
+		root = string(filepath.Separator)
+	}
+	return &Sampler{p: p, paths: paths, gpu: newGPUSource(o, root), now: time.Now}, nil
 }
 
 // Sample measures once. A missing or failing source makes its value not available and does not fail
@@ -67,10 +72,15 @@ func (s *Sampler) Sample(ctx context.Context) (Snapshot, error) {
 	if err := ctx.Err(); err != nil {
 		return Snapshot{}, err
 	}
+	// The GPU runs before the lock, so a slow program never holds it.
+	var gpus []GPU
+	if s.gpu != nil {
+		gpus = s.gpu.read(ctx)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
-	snap := Snapshot{At: now}
+	snap := Snapshot{At: now, GPUs: gpus}
 
 	if cur, err := s.p.cpu(now); err != nil {
 		s.hasCPU = false

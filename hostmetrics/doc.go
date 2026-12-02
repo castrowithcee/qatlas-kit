@@ -9,7 +9,7 @@
 // limit (version 2, else version 1), CPU and memory refer to that limit.
 //
 // Linux is the supported platform. On other platforms New returns an error that wraps errors.ErrUnsupported.
-// GPU values are not available yet.
+// GPUs come from nvidia-smi (NVIDIA) and, on Linux, from the sysfs files of the amdgpu driver (AMD).
 //
 // # Always enforced
 //
@@ -19,6 +19,14 @@
 // directory tree, so a Sample stays cheap enough for a period of one second. An option with an invalid value
 // makes New fail.
 //
+// The GPU measurement runs nvidia-smi directly, never through a shell, with fixed arguments and a time
+// limit of two seconds per run. The program is looked up in PATH once, when New runs. Its output is parsed
+// as foreign data and limited to 64 KiB and 64 GPUs: a missing program, a failure, a run past the time limit
+// or output that does not parse adds no GPU, and Sample neither fails nor waits longer than the time limit
+// for it. A Commander must stop when its context is done. The AMD files are read from the entries "card<n>"
+// of one directory, /sys/class/drm, without a walk, and only for entries that have gpu_busy_percent, so no
+// card is counted twice. The GPU measurement does not hold the lock of the Sampler.
+//
 // # Options
 //
 //   - Options.Filesystems: absolute paths whose file systems are measured. Default: the root file system.
@@ -26,5 +34,5 @@
 //     (/sys/class/net/<name>/device), which leaves out virtual interfaces of containers and bridges.
 //   - Options.DisableGPU: turns the GPU measurement off. Default: GPUs are measured where a source is present.
 //   - Options.Root: a prefix for /proc, /sys and the cgroup tree, to read a copy of them. Default: the file system root.
-//   - Options.Commander: runs the programs of the GPU measurement. Default: the program is run directly.
+//   - Options.Commander: runs the programs of the GPU measurement. Default: the program is run directly with os/exec.
 package hostmetrics
