@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
+	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -89,9 +90,13 @@ type model struct {
 	working       bool
 	spinStep, gen int
 
-	// The usage line: sample measures, usage holds the last values, usageOn tells that the tick chain of
+	// The measurement: sample measures, snap is the last result (valid once measured), cpuHist the CPU
+	// percentages since the start, usage the values of the usage line, usageOn tells that the tick chain of
 	// run usageGen is going.
 	sample     sampler
+	snap       hostmetrics.Snapshot
+	measured   bool
+	cpuHist    []float64
 	usage      []tui.UsageValue
 	usageAlign tui.UsageAlign
 	usageOn    bool

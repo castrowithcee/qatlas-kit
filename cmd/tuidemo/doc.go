@@ -31,8 +31,12 @@
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
 // The Metrics tab of the Overview is the one tab with sections, the optional third level of the navigation:
-// Level bars (b) show three bars with their level in a word, Load trend (t, short form Trend) a sparkline with a
-// gap, and Cards (c) three cards, the second drawn as selected, all with invented values. Each section is a
+// Level bars (b) show a bar with its level in a word for the CPU, the memory, the swap where the host has
+// one, each measured file system and each graphics card with its memory, Load trend (t, short form Trend) a
+// sparkline of the CPU since the program started, and Cards (c) a card each for the CPU, the memory, the
+// fullest file system, every graphics card and the network rate. All show the real values of the last
+// measurement of this machine, the same one the usage line takes; a value the platform does not give reads
+// "not available". The tab measures while it is open, also with the usage line switched off. Each section is a
 // view of its own. On the tab lines and with the choice field a section line stands below the sub-tab line at
 // every tab, empty where the tab has no sections, so the work area keeps its height; it is a focus zone after
 // the sub-tabs: down leads to it, left and right step the sections with wrap-around, and a click on a
@@ -121,11 +125,11 @@
 // The usage line stands directly under the header and shows the real values of this machine (CPU, RAM, swap,
 // disk, GPU and network rate), measured by package hostmetrics and shaped by tui/hostusage. The program owns the
 // tick: every two seconds a command measures once, off the screen's thread, and the result starts the next tick;
-// switching the line off ends the chain. The key W, the command usage and the usage line field in the Settings
-// tab (Look) show or hide it, the field next to it puts the values at the left or the right end, and
-// -usage=false starts without it. A click on a value opens the Metrics tab. The choice is kept in memory only:
-// the program writes no preferences file, so it is never saved. A platform without a measurement source leaves
-// the line empty, and the frame then draws none.
+// the chain ends when the line is off and the Metrics tab is not open. The key W, the command usage and the
+// usage line field in the Settings tab (Look) show or hide it, the field next to it puts the values at the left
+// or the right end, and -usage=false starts without it. A click on a value opens the Metrics tab. The choice is
+// kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
+// measurement source leaves the line empty, and the frame then draws none.
 //
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
 // them), the key hints of
