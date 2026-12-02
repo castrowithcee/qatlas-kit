@@ -189,7 +189,12 @@ func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if ok {
-		return m.finish(act)
+		// Only a key bound to the answered action names it; enter on a row names none.
+		key := ""
+		if m.keys.Is(msg, act, m.focus) {
+			key = tui.KeyName(msg)
+		}
+		return m.finish(act, key)
 	}
 	if m.kind == kindPick {
 		// The list leaves the keys of its extra hints to the application.
@@ -230,8 +235,9 @@ func (m *model) takeHelpFocus() {
 	}
 }
 
-// finish runs what the open part answered, for a key and for a click alike.
-func (m *model) finish(act tui.ActionID) tea.Cmd {
+// finish runs what the open part answered, for a key and for a click alike; key is the key that names the
+// action, empty for a click or enter.
+func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 	if act == "" {
 		return nil
 	}
@@ -249,10 +255,18 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 			return m.run(act, "")
 		}
 	case kindKeys:
+		// The row of the area choice stands for every digit, so only a digit says which area to open. Every
+		// other row runs as its click does, so a block of the screen behind still takes its own actions first.
+		if act == actArea && key == "" {
+			return nil
+		}
+		if act != actArea {
+			key = ""
+		}
 		m.closeModal()
 		// The same way as the line to the key overview in the help; the keys that close it run nothing.
 		if act != actBack && act != tui.ActionKeys {
-			return m.run(act, "")
+			return m.run(act, key)
 		}
 	case kindQuestion:
 		if act == actYes {
@@ -317,7 +331,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	m.takeHelpFocus()
-	return m.finish(act)
+	return m.finish(act, "")
 }
 
 // commands are what the command line runs: every tab, and the actions that have a name of their own. A

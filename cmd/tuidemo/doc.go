@@ -64,6 +64,8 @@
 // not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
 // a click or the action's own key as a click on the line to the overview in the help does; Esc and F4 close it.
+// A digit opens its area as on the screen; enter and a click on the row of the area choice, which stands for
+// every digit, run nothing and keep the overview open.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
