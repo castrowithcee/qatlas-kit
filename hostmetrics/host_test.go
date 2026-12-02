@@ -9,7 +9,7 @@ import (
 
 // TestRealHostIsPlausible runs against the host the test runs on. It checks bounds, not values.
 func TestRealHostIsPlausible(t *testing.T) {
-	s, err := New(Options{DisableGPU: true, Filesystems: []string{defaultFilesystem, t.TempDir()}})
+	s, err := New(Options{Filesystems: []string{defaultFilesystem, t.TempDir()}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,6 +37,13 @@ func TestRealHostIsPlausible(t *testing.T) {
 	}
 	// Two Samples a moment apart can share a tick of the CPU counters, so the CPU gets a pause between
 	// them. Every platform must deliver network, and CPU except macOS, which has no source without cgo.
+	// GPUs are logged, not required: most CI hosts have none. Run with -v to see them.
+	for _, g := range snap.GPUs {
+		t.Logf("gpu %q: utilization %+v, memory %+v", g.Name, g.Utilization, g.Memory)
+	}
+	if len(snap.GPUs) == 0 {
+		t.Log("no GPU measured")
+	}
 	time.Sleep(300 * time.Millisecond)
 	snap, err = s.Sample(ctx)
 	if err != nil {
