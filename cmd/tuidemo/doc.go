@@ -1,7 +1,7 @@
 // Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data: a frame
-// with product name, tabs, sub-tabs, a header and a footer with key hints, a key table, mouse support,
-// dialogs and questions, help, explanations, a command line, and live switches for theme, language, icons,
-// mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a
+// with product name, tabs, sub-tabs, a header with the status marks at its right and a footer with key hints,
+// a key table, mouse support, dialogs and questions, help, explanations, a command line, and live switches
+// for theme, language, icons, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a
 // program to install; start it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
@@ -98,8 +98,8 @@
 // of the areas (each with its letter, chosen at once, as in the overview), and m opens the overview and esc
 // closes either.
 //
-// Every function can be clicked while the mouse is on: tabs, the key hints of the header and the footer, the
-// fields of the Settings tab, the buttons of a dialog and of the tabs, the topics and the key list of the help,
+// Every function can be clicked while the mouse is on: tabs, the status marks of the header, the key hints of
+// the footer (help, commands, info and quit among them), the fields of the Settings tab, the buttons of a dialog and of the tabs, the topics and the key list of the help,
 // and the commands of the command line and the keys of its key line. The mouse switch is one of them: a click
 // on its field or on its footer hint switches the mouse off, and only the keyboard (the key M or the command
 // mouse) switches it on again, since a switched-off mouse takes no click.

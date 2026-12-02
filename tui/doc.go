@@ -45,12 +45,12 @@
 // every drawing, so a change of the theme keeps the state.
 //
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
-// header with the product name, status marks, back button and header keys; the tab line with one tab per Area
-// as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
+// header with the product name at the left and the status marks and back button at the right; the tab line
+// with one tab per Area as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
 // cut or padded to its rows, with the message under it; and the footer in the last row, or the last two.
 // Workspace gives the room the content has, less the rows the footer takes, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
-// status mark gives way in the order of its MarkRank, and the header keys go before the back button. A mark of
+// status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
 // colour the glyph and the word carry it. A mark with an Action is a click target over exactly the cells it is
 // drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. A tab
@@ -70,11 +70,11 @@
 // FrameSpec.PathFocusArea, else the last, is drawn as the focused tab. A line that runs short takes the mark
 // from all sections but the last, then keeps the last section alone and cuts its name; ModeTab stands as the
 // only section, without mark and target. NavPathHeader draws the same path in the header, after the product
-// name and before the status marks, and no navigation line at all: the workspace takes the rows of the tab
-// line, the sub-tab line and the path line. Its targets, focus and mode tab are those of the path line, the
+// name, and no navigation line at all: the workspace takes the rows of the tab line, the sub-tab line and the
+// path line. Its targets, focus and mode tab are those of the path line, the
 // focus drawn as the focused tab without the focus mark. The header fills its room in this order: the name and
-// the marks that always stand, the marks before keys, the widest block at the right, and the normal marks, as
-// before, with the path as the current section alone standing at every width. The rest of the room widens the
+// the marks that always stand, the marks before the back button, the back button, and the normal marks,
+// with the path as the current section alone standing at every width. The rest of the room widens the
 // path to the widest form of the path line that fits with the normal marks in their shortest forms, and the
 // marks take the longest forms that fit beside it. Where the product name and the current section do not fit,
 // the product name gives way down to nothing and the section is cut, keeping its mark. NavHeaderChoice puts
@@ -90,7 +90,7 @@
 // StepArea and StepTab do for the tabs. StepZoneLevel steps vertically between the tab line, the sub-tab line
 // or the path line and the work area, skips a missing line and does not wrap.
 //
-// Header and footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
+// The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
 // never by an empty one. When the footer does not fit one line it takes a second, never more, and groups
@@ -732,7 +732,7 @@
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
 //   - FrameSpec.Bar: the actions of the action bar, each with its text and ButtonKind. Default: empty, no bar
 //     row.
-//   - FrameSpec.HeaderKeys, Footer and Position: the header keys, the footer hints and the position text.
+//   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header fills

@@ -636,6 +636,7 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 
 func TestAFooterHintOfABlockMovesTheBlock(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: 130, Height: 30}) // wide enough for every footer hint
 	m.openArea("lists")
 	m.zone = tui.ZoneRows
 	m.refresh()

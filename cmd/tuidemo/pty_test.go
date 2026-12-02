@@ -101,6 +101,13 @@ func clickOnly(t *testing.T, term *ptytest.Terminal, text string) {
 	send(t, term, click(column+1, row))
 }
 
+// clickKey clicks the first cell of text, where a key line draws the key of a hint, and waits for want.
+func clickKey(t *testing.T, term *ptytest.Terminal, text, want string) {
+	t.Helper()
+	column, row := find(t, term, text)
+	act(t, term, click(column, row), want)
+}
+
 // click is the press and release of the left mouse button at the 1-based column and row.
 func click(column, row int) string {
 	return fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", column, row, column, row)
@@ -227,7 +234,7 @@ func TestQuestionBlocksTheBackground(t *testing.T) {
 	act(t, term, "n", "Cancelled")
 	gone(t, term, "Reset the counter?")
 	expect(t, term, "[1 Overview]")
-	expect(t, term, "terminal  english  none  on")
+	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
 }
 
 func TestInputDialogKeepsAnEmptyNameAndTakesANewOne(t *testing.T) {
@@ -284,7 +291,7 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "[?] help", "About the workbench")
+	clickKey(t, term, "? help", "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -295,7 +302,7 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	act(t, term, "c", "Handed to the terminal for the clipboard")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
-	clickOn(t, term, "[i] info", "Raised bed:")
+	clickKey(t, term, "i info", "Raised bed:")
 	clickOnly(t, term, "invented journal")
 	gone(t, term, "Raised bed:")
 }
@@ -317,7 +324,7 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	act(t, term, ":", "go overview")
 	act(t, term, "\x1b", "[2 Frame]")
 	gone(t, term, "search or run a command")
-	clickOn(t, term, "[:] commands", "go overview")
+	clickKey(t, term, ": commands", "go overview")
 	clickOnly(t, term, "esc back")
 	gone(t, term, "search or run a command")
 }
@@ -552,14 +559,15 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			gone(t, term, "PLACE")
 			expect(t, term, section)
 			// A click on the overlay's key line closes it, and so does one beside it, without running what stands
-			// behind: the info key of the footer would open the explanation.
+			// behind: the theme key of the footer would switch the theme.
 			act(t, term, "m", "All areas")
 			clickOn(t, term, "esc back", lookBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
-			clickOnly(t, term, "[i] info")
+			column, row := find(t, term, "t switch theme")
+			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
-			gone(t, term, "Raised bed:")
+			expect(t, term, "theme: terminal")
 		})
 	}
 }

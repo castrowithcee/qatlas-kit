@@ -1,4 +1,4 @@
-Kit-Werkbank  terminal  deutsch  none  an              [?] Hilfe  [:] Befehle  [i] Info  [q] Beenden
+Kit-Werkbank                                Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
   1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker [9 Ansichten]
    Text   Protokoll   Chat  [Doctor]                                                                
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -27,4 +27,4 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
 t Theme wechseln  T Theme zurück wechseln  l Sprache wechseln  I Icons wechseln  M Maus umschalten  
-N Navigation wechseln  y Reparieren  n Abbrechen  q Beenden                  ←/→ wechseln  tab Fokus
+N Navigation wechseln  y Reparieren  n Abbrechen  : Befehle  i Info  ? Hilfe  q Beenden             
