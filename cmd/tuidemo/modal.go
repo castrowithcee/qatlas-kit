@@ -119,7 +119,6 @@ func (m *model) openNotice() {
 func (m *model) openHelp() {
 	h, err := tui.NewHelp(tui.HelpSpec{
 		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
-		Screen: m.footerHints(), Global: []tui.ActionID{actQuit, actHelp, actCommands, actInfo},
 		Keys: tui.HelpKeys{Left: actLeft, Right: actRight, Next: actZoneNext, Prev: actZonePrev, Up: actUp, Down: actDown,
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast, Back: actBack, Help: actHelp,
 			Outline: actOutline, Enter: actEnter, Search: actSearch},
@@ -245,13 +244,13 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
 			return tea.SetClipboard(m.explanation.Text())
 		default:
-			// An action of the key list of the help runs as its key does on the screen.
+			// The line to the key overview yields its action, which runs as its key does on the screen.
 			m.closeModal()
 			return m.run(act, "")
 		}
 	case kindKeys:
 		m.closeModal()
-		// The same way as an action of the key list of the help; the keys that close it run nothing.
+		// The same way as the line to the key overview in the help; the keys that close it run nothing.
 		if act != actBack && act != tui.ActionKeys {
 			return m.run(act, "")
 		}

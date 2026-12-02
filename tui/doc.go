@@ -482,15 +482,16 @@
 // element, and the help with its topics. The Help shows the application's helptopics.Topic values, the same
 // topics its command line and manpage show, wrapped as the command line wraps them, with a short unindented
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
-// of every topic where three text rows remain below it, and is otherwise left out whole. The first topic ends
-// with the keys of the screen the help was opened from and the keys that act everywhere, in the binding in
-// force. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
+// of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
+// keys: the first topic ends with one line, TextHelpKeysRef followed by the key of ActionKeys in the binding in
+// force, that points to the key overview, and a click on it yields ActionKeys. A table without ActionKeys, or
+// without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
 // shows its title and its text escaped, with every key placeholder spelt in the binding in force when it is
 // drawn, the address of a link after its text and linked where the terminal takes escapes, and the link of
 // the page under TextHelpMore. Pages have no tabs: the topic keys turn the pages topic by topic, the page of
 // each topic first, with wrap-around. OpenScreen shows the page of the first screen ID that a page carries,
-// else the first page, and that page instead of the first one ends with the key lists. Left and right, and
+// else the first page, and that page instead of the first one ends with that line. Left and right, and
 // the topic keys of the help level, change the topic with wrap-around; the scroll keys and the wheel stop at
 // the ends. Over pages HelpKeys.Outline opens the overview inside the frame of the help: an outline List
 // without filter, a group per topic titled as its index page, under it the index page and the other pages in
@@ -510,13 +511,13 @@
 // to ActionSearch. While the input takes text, Help.Input is InputText, so the application reads keys under
 // that focus: the help key "?" then types, and its second way, such as f9, still closes. Help.Paste inserts
 // into the input. Over topics the key does nothing and no key line names it. Outside the overview and the
-// search, back and the help key close the help. A click on a line of the key list
-// yields its action, and the application closes the help and then runs it. An Explanation shows a title, the
+// search, back and the help key close the help. A click on the line to the key overview
+// yields ActionKeys, and the application closes the help and then runs it. An Explanation shows a title, the
 // long text, a helptopics.Term and the address of the documentation, which is shown in full and, where the
 // terminal takes escapes, also linked; Back and the info key close it, its scroll keys may page and jump to
 // the ends, and the copy key hands Text to the application. Both stand over the screen like a dialog, or fill
 // the workspace with View where room is too small; an explanation also stands in a Pane beside a form or a
-// list. Every topic tab, key, line of the key list and address is a target that does what its key does, and a
+// list. Every topic tab, key, line to the key overview and address is a target that does what its key does, and a
 // click anywhere else on an explanation over the screen closes it. Only their own keys act; every other key
 // goes back to the application.
 //
@@ -842,8 +843,8 @@
 //     none, none, none, 0 (all keys of the action), false.
 //   - HelpSpec.Pages, Lang: Markdown pages in place of Topics, exactly one of the two, and the language of
 //     the pages. Default: no pages, English.
-//   - HelpSpec.Screen, Global, Note and HelpKeys.Next, Prev, First, Last: the key lists, the fixed note and
-//     further keys. Default: no key list, no note, no further key.
+//   - HelpSpec.Note and HelpKeys.Next, Prev, First, Last: the fixed note and further keys. Default: no note,
+//     no further key.
 //   - HelpKeys.Outline, Enter: the key of the overview of the pages and the key that opens its entry; with
 //     Outline, First and Last are needed too. Default: no key, no overview.
 //   - HelpKeys.Search: the key of the search over the pages; with Search, Enter is needed too. Default: no

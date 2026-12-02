@@ -135,6 +135,7 @@ const (
 	TextInfoTitle      TextID = "tui.info.title"
 	TextHelpKeysScreen TextID = "tui.help.keysscreen"
 	TextHelpKeysAll    TextID = "tui.help.keysall"
+	TextHelpKeysRef    TextID = "tui.help.keysref"
 	TextHelpTopic      TextID = "tui.help.topic"
 	TextHelpScroll     TextID = "tui.help.scroll"
 	TextHelpPage       TextID = "tui.help.page"
@@ -409,6 +410,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextInfoTitle:      "Info",
 			TextHelpKeysScreen: "This screen",
 			TextHelpKeysAll:    "Everywhere",
+			TextHelpKeysRef:    "All keys:",
 			TextHelpTopic:      "topic",
 			TextHelpScroll:     "scroll",
 			TextHelpPage:       "page",
@@ -679,6 +681,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextInfoTitle:      "Info",
 			TextHelpKeysScreen: "Dieser Bildschirm",
 			TextHelpKeysAll:    "Überall",
+			TextHelpKeysRef:    "Alle Tasten:",
 			TextHelpTopic:      "Thema",
 			TextHelpScroll:     "Scrollen",
 			TextHelpPage:       "Seite",

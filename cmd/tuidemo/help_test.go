@@ -89,3 +89,20 @@ func TestHelpSearchTakesTextAndFindsPages(t *testing.T) {
 		t.Errorf("enter opened %s/%s", topic, page)
 	}
 }
+
+// The help lists no keys. Its line to the key overview closes it and a click on it opens the overview.
+func TestHelpPointsToTheKeyOverviewAndAClickOpensIt(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.KeyPressMsg{Code: '?', Text: "?"})
+	if m.kind != kindHelp {
+		t.Fatalf("? opens kind %d, want the help", m.kind)
+	}
+	plain := ansi.Strip(m.view)
+	if !strings.Contains(plain, "All keys: F4") || strings.Contains(plain, "This screen") || strings.Contains(plain, "Everywhere") {
+		t.Errorf("the help has no line to the overview or still lists keys:\n%s", plain)
+	}
+	clickAction(t, m, tui.ActionKeys)
+	if m.kind != kindKeys {
+		t.Errorf("a click on the line opened kind %d, want the key overview", m.kind)
+	}
+}
