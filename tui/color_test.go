@@ -74,7 +74,8 @@ func TestColorLiteralsStayInThePalettes(t *testing.T) {
 	}
 	checked := 0
 	for _, name := range files {
-		if strings.HasSuffix(name, "_test.go") || name == "palette.go" || name == "themes_builtin_gen.go" {
+		if strings.HasSuffix(name, "_test.go") || name == "palette.go" || name == "themes_builtin_gen.go" ||
+			name == "themes_builtin_hand.go" {
 			continue
 		}
 		src, err := os.ReadFile(name)

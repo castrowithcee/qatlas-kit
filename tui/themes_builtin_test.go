@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -102,5 +103,64 @@ func TestBuiltinThemesFollowTheColorProfile(t *testing.T) {
 		if !st.Style(StyleActiveRow).GetReverse() {
 			t.Errorf("%s with 16 colours: the selection is not reverse video", s.Name)
 		}
+	}
+}
+
+// The kit's own theme keeps the roles its design fixes and, in every profile that knows its colours, the
+// contrast of its accents, signals, frames, heat levels and category colours on the ground.
+func TestMosaikDarkKeepsItsDesign(t *testing.T) {
+	set := exampleSet(t)
+	if got := set.Names()[3]; got != ThemeMosaikDark {
+		t.Fatalf("the first built-in theme is %q", got)
+	}
+	tc := resolve(t, set, ThemeMosaikDark, ProfileTrueColor, nil)
+	p := tc.Palette()
+	if !tc.Paints() || p.Base != "#02090b" || p.Border != "#37c16d" || p.BorderFocus != "#d9692e" || p.Accent != "#d9692e" || p.OK != "#37c16d" {
+		t.Errorf("fixed roles differ: %+v", p)
+	}
+	if r := contrast(hexRGB(t, p.Base), hexRGB(t, p.Accent)); r < 5.7 || r > 5.8 {
+		t.Errorf("base on accent is %.2f:1, want 5.74:1", r)
+	}
+	for _, profile := range []ColorProfile{ProfileTrueColor, ProfileANSI256, ProfileANSI16} {
+		st := resolve(t, set, ThemeMosaikDark, profile, nil)
+		p := st.Palette()
+		if !st.Paints() || p == plainPalette() {
+			t.Errorf("profile %d: the theme falls back to the plain palette", profile)
+		}
+		if p.Warn == p.Accent || p.Fail == p.Accent {
+			t.Errorf("profile %d: warn %s or fail %s equals the accent %s", profile, p.Warn, p.Fail, p.Accent)
+		}
+		if err := contrastError(p); err != nil {
+			t.Errorf("profile %d: %v", profile, err)
+		}
+		base, ok := rgbOfColor(p.Base)
+		if !ok {
+			continue
+		}
+		if accent, ok := rgbOfColor(p.Accent); ok && contrast(base, accent) < textContrast {
+			t.Errorf("profile %d: base on accent is %.2f:1", profile, contrast(base, accent))
+		}
+		onBase := map[string]Color{"accent": p.Accent, "ok": p.OK, "warn": p.Warn, "fail": p.Fail, "border": p.Border, "borderFocus": p.BorderFocus}
+		for i, c := range p.Heat[1:] {
+			onBase["heat"+strconv.Itoa(i+1)] = c
+		}
+		for i, c := range p.Brand {
+			onBase["brand"+strconv.Itoa(i)] = c
+		}
+		for name, c := range onBase {
+			if v, ok := rgbOfColor(c); ok && contrast(v, base) < dimContrast {
+				t.Errorf("profile %d: %s is %.2f:1 on the base, want 3:1", profile, name, contrast(v, base))
+			}
+		}
+		for name, c := range map[string]Color{"panel": p.Panel, "surface": p.Surface} {
+			if v, ok := rgbOfColor(c); ok {
+				if sel, ok := rgbOfColor(p.Selection); ok && contrast(sel, v) < 1.3 {
+					t.Errorf("profile %d: the selection hardly stands out from the %s", profile, name)
+				}
+			}
+		}
+	}
+	if st := resolve(t, set, ThemeMosaikDark, ProfileMono, nil); st.Paints() {
+		t.Error("the theme paints without colour")
 	}
 }

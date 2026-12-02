@@ -31,7 +31,7 @@ type Theme struct {
 }
 
 // ThemeSet holds the themes an application offers: the terminal theme first, then the application's own,
-// then the built-in schemes. It never changes after NewThemeSet.
+// then the built-in hand-picked themes and schemes. It never changes after NewThemeSet.
 type ThemeSet struct {
 	themes []themeEntry
 }
@@ -59,7 +59,8 @@ func NewThemeSet(extra []Theme) (*ThemeSet, error) {
 	set := &ThemeSet{themes: []themeEntry{{name: ThemeTerminal, terminal: true}}}
 	var errs []error
 	seen := map[string]bool{ThemeTerminal: true}
-	for _, t := range builtinSchemes() {
+	builtin := append(builtinHandPicked(), builtinSchemes()...)
+	for _, t := range builtin {
 		seen[t.Name] = true
 	}
 	for _, t := range extra {
@@ -75,7 +76,7 @@ func NewThemeSet(extra []Theme) (*ThemeSet, error) {
 		}
 		set.themes = append(set.themes, e)
 	}
-	for _, t := range builtinSchemes() {
+	for _, t := range builtin {
 		e, err := newThemeEntry(t)
 		if err != nil {
 			errs = append(errs, err)

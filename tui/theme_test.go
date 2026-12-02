@@ -46,19 +46,24 @@ func resolve(t *testing.T, set *ThemeSet, name string, profile ColorProfile, ter
 
 func TestThemeSetOffersTerminalThenApplicationThenBuiltinThemes(t *testing.T) {
 	names := exampleSet(t).Names()
-	if len(names) != 3+len(builtinSchemes()) {
+	hand := builtinHandPicked()
+	builtin := len(hand) + len(builtinSchemes())
+	if len(names) != 3+builtin {
 		t.Fatalf("names = %v", names)
 	}
 	if strings.Join(names[:3], ",") != ThemeTerminal+","+exampleDark+","+exampleLight {
 		t.Errorf("names start with %v", names[:3])
 	}
-	for i, s := range builtinSchemes() {
+	for i, s := range append(hand, builtinSchemes()...) {
 		if names[3+i] != s.Name {
 			t.Errorf("name %d = %q, want the built-in %q", 3+i, names[3+i], s.Name)
 		}
 	}
+	if names[3] != ThemeMosaikDark {
+		t.Errorf("the first built-in theme is %q, want %q", names[3], ThemeMosaikDark)
+	}
 	bare := exampleSet(t, []Theme{}...)
-	if got := bare.Names(); got[0] != ThemeTerminal || len(got) != 1+len(builtinSchemes()) {
+	if got := bare.Names(); got[0] != ThemeTerminal || len(got) != 1+builtin {
 		t.Errorf("a set without application themes holds %v", got)
 	}
 }
@@ -144,6 +149,7 @@ func TestNewThemeSetRejectsBadThemes(t *testing.T) {
 		{"control", []Theme{{Name: "a\x1bb", Profiles: dark}}, "theme name"},
 		{"terminal", []Theme{{Name: ThemeTerminal, Profiles: dark}}, "twice"},
 		{"built-in", []Theme{{Name: builtinSchemes()[0].Name, Profiles: dark}}, "twice"},
+		{"hand-picked built-in", []Theme{{Name: ThemeMosaikDark, Profiles: dark}}, "twice"},
 		{"repeated", []Theme{{Name: "a", Profiles: dark}, {Name: "a", Profiles: dark}}, "twice"},
 		{"neither", []Theme{{Name: "a"}}, "no true-colour palette"},
 		{"both", []Theme{{Name: "a", Profiles: dark, Scheme: &scheme}}, "both"},

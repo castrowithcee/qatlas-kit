@@ -16,7 +16,10 @@ func TestTechnicalNamesAreApplicationOwned(t *testing.T) {
 		{Name: "identifiers", Files: module, Check: archtest.ForbidIdentifiers(forbidden), Hint: hint},
 		{Name: "literals", Files: module, Check: archtest.ForbidLiterals(forbidden), Hint: hint},
 		{Name: "imports", Files: module, Check: archtest.ForbidImportPaths(forbidden), Hint: hint},
-	}, nil)
+	}, []archtest.Exception{{
+		Rule: "literals", File: "tui/themes_builtin_hand.go", Item: "qat" + "las",
+		Reason: "the built-in theme of the kit carries the name of the product series the kit belongs to; the name is spelled out once, as a constant",
+	}})
 }
 
 func TestWebImportsNoTerminalPackages(t *testing.T) {
