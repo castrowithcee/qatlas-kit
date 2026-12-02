@@ -60,8 +60,8 @@ type UsageValue struct {
 	// Text is the value, plain and escaped by the frame, such as "42%".
 	Text string
 	// Width is the number of cells the text always occupies, so nothing moves when numbers change: shorter
-	// text is padded at its right, so one space parts it from the label, longer text is cut with the ellipsis.
-	// Zero means 4.
+	// text is padded at its left, between label and text, so no blank stands between two values; longer text
+	// is cut with the ellipsis. Zero means 4.
 	Width int
 	Level UsageLevel
 	// Rank says what the value gives way to when the short names do not fit; the value with the lowest rank
@@ -76,7 +76,8 @@ type usageCell struct {
 	index int
 }
 
-// usageText draws v with its long or short label; the mark cell is always there so the width stays fixed.
+// usageText draws v with its long or short label. Without colour the mark cell is always there, so a mark
+// that comes or goes moves nothing; with colour the colour carries the level and there is no mark cell.
 func (f *frameRun) usageText(v UsageValue, short bool) string {
 	width := v.Width
 	if width <= 0 {
@@ -84,17 +85,21 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 	}
 	text := f.styles.Truncate(Escape(v.Text), width)
 	pad := strings.Repeat(" ", width-lipgloss.Width(text))
-	style, mark := StyleText, " "
+	style, mark := StyleText, ""
 	switch v.Level {
 	case UsageWarn:
 		style = StyleWarn
 	case UsageFail:
 		style = StyleFail
 	}
-	if f.styles.profile.Colorless() && v.Level != UsageNormal {
-		mark = f.styles.Glyph(GlyphWarning)
-		if v.Level == UsageFail {
+	if f.styles.profile.Colorless() {
+		switch v.Level {
+		case UsageWarn:
+			mark = f.styles.Glyph(GlyphWarning)
+		case UsageFail:
 			mark = f.styles.Glyph(GlyphFail)
+		default:
+			mark = " "
 		}
 	}
 	label := Escape(v.Label)
@@ -104,7 +109,7 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 	if label != "" {
 		label = f.styles.Render(StyleHint, label) + " "
 	}
-	return label + f.styles.Render(style, text+mark) + pad
+	return label + pad + f.styles.Render(style, text+mark)
 }
 
 // usage is the usage line with its targets; false where the spec has none, the workspace would keep fewer
