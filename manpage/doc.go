@@ -1,5 +1,5 @@
-// Package manpage adds application help topics to a manpage generated from its command tree, so the page
-// shows the same text as the help command.
+// Package manpage adds application help topics to a manpage generated from its command tree. The page shows
+// the complete text of a topic (Topic.Full), or Text when the topic has none; the help command shows Text.
 //
 // # Always enforced
 //
