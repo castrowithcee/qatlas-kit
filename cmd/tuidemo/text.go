@@ -82,12 +82,15 @@ const (
 	textMetricCPU       tui.TextID = "demo.metrics.cpu"
 	textMetricMemory    tui.TextID = "demo.metrics.memory"
 	textMetricDisk      tui.TextID = "demo.metrics.disk"
-	textMetricCPUValue  tui.TextID = "demo.metrics.cpu.value"
-	textMetricCPUNote   tui.TextID = "demo.metrics.cpu.note"
-	textMetricMemValue  tui.TextID = "demo.metrics.memory.value"
-	textMetricMemNote   tui.TextID = "demo.metrics.memory.note"
-	textMetricDiskValue tui.TextID = "demo.metrics.disk.value"
-	textMetricDiskNote  tui.TextID = "demo.metrics.disk.note"
+	textMetricSwap      tui.TextID = "demo.metrics.swap"
+	textMetricGPU       tui.TextID = "demo.metrics.gpu"
+	textMetricGPUMemory tui.TextID = "demo.metrics.gpu.memory"
+	textMetricNet       tui.TextID = "demo.metrics.net"
+	textMetricNetIn     tui.TextID = "demo.metrics.net.in"
+	textMetricNetOut    tui.TextID = "demo.metrics.net.out"
+	textMetricOf        tui.TextID = "demo.metrics.of"
+	textMetricNA        tui.TextID = "demo.metrics.na"
+	textMetricWaiting   tui.TextID = "demo.metrics.waiting"
 	textMetricOK        tui.TextID = "demo.metrics.ok"
 	textMetricWarn      tui.TextID = "demo.metrics.warn"
 	textMetricCritical  tui.TextID = "demo.metrics.critical"
@@ -369,9 +372,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
 
 			textMetricsHeading: "Metrics at a glance",
-			textMetricsBody: "Bars, a sparkline and cards with invented values, one display per section of this tab. The " +
-				"level of a bar shows in the word beside it, never in colour alone; the second card is shown selected.",
-			textMetricsTrend:    "Load, last 30 minutes",
+			textMetricsBody: "The last measurement of this machine, one display per section of this tab: bars, a sparkline " +
+				"of the CPU and cards, with one per graphics card. The level of a bar shows in the word beside it, never in colour alone.",
+			textMetricsTrend:    "CPU load, recent measurements",
 			textSecBars:         "Level bars",
 			textSecTrend:        "Load trend",
 			textSecTrendShort:   "Trend",
@@ -379,12 +382,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Memory",
 			textMetricDisk:      "Disk",
-			textMetricCPUValue:  "42 %",
-			textMetricCPUNote:   "8 cores",
-			textMetricMemValue:  "25 GB",
-			textMetricMemNote:   "of 32 GB",
-			textMetricDiskValue: "91 %",
-			textMetricDiskNote:  "nearly full",
+			textMetricSwap:      "Swap",
+			textMetricGPU:       "GPU %s",
+			textMetricGPUMemory: "GPU %s memory",
+			textMetricNet:       "Network",
+			textMetricNetIn:     "In %s/s",
+			textMetricNetOut:    "Out %s/s",
+			textMetricOf:        "%s of %s",
+			textMetricNA:        "not available",
+			textMetricWaiting:   "measuring ...",
 			textMetricOK:        "ok",
 			textMetricWarn:      "warning",
 			textMetricCritical:  "critical",
@@ -672,9 +678,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
-			textMetricsBody: "Balken, Verlaufslinie und Karten mit erfundenen Werten, eine Ansicht je Abschnitt dieses Tabs. " +
-				"Die Stufe eines Balkens steht im Wort daneben, nie nur in der Farbe; die zweite Karte ist als gewählt gezeigt.",
-			textMetricsTrend:    "Last, letzte 30 Minuten",
+			textMetricsBody: "Die letzte Messung dieses Rechners, eine Ansicht je Abschnitt dieses Tabs: Balken, Verlaufslinie " +
+				"der CPU und Karten, je Grafikkarte eine. Die Stufe eines Balkens steht im Wort daneben, nie nur in der Farbe.",
+			textMetricsTrend:    "CPU-Last, letzte Messungen",
 			textSecBars:         "Füllstände",
 			textSecTrend:        "Lastverlauf",
 			textSecTrendShort:   "Verlauf",
@@ -682,12 +688,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricCPU:       "CPU",
 			textMetricMemory:    "Speicher",
 			textMetricDisk:      "Platte",
-			textMetricCPUValue:  "42 %",
-			textMetricCPUNote:   "8 Kerne",
-			textMetricMemValue:  "25 GB",
-			textMetricMemNote:   "von 32 GB",
-			textMetricDiskValue: "91 %",
-			textMetricDiskNote:  "fast voll",
+			textMetricSwap:      "Swap",
+			textMetricGPU:       "GPU %s",
+			textMetricGPUMemory: "GPU-Speicher %s",
+			textMetricNet:       "Netzwerk",
+			textMetricNetIn:     "Ein %s/s",
+			textMetricNetOut:    "Aus %s/s",
+			textMetricOf:        "%s von %s",
+			textMetricNA:        "nicht verfügbar",
+			textMetricWaiting:   "Messung läuft ...",
 			textMetricOK:        "ok",
 			textMetricWarn:      "Warnung",
 			textMetricCritical:  "kritisch",

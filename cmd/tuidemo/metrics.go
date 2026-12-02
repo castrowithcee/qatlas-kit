@@ -1,8 +1,11 @@
 package main
 
 import (
+	"fmt"
+	"math"
 	"strings"
 
+	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -15,12 +18,25 @@ func metricSections() []tui.NavSection {
 	}
 }
 
-// drawMetrics shows the metric displays with invented values, the one of the active section below the text:
-// bars whose level stands in a word beside them, a sparkline, or cards, the second drawn as selected.
+// Levels of a bar, as the usage line takes them (the defaults of tui/hostusage).
+const (
+	levelWarn = 80
+	levelFail = 95
+)
+
+// drawMetrics shows the last measurement of this machine, the display of the active section below the text:
+// bars whose level stands in a word beside them, a sparkline of the CPU, or cards.
 func (m *model) drawMetrics(room tui.Rect) []string {
 	lines := []string{m.title(textMetricsHeading), ""}
 	lines = append(lines, m.paragraph(textMetricsBody, room.Width)...)
 	lines = append(lines, "")
+	if !m.measured {
+		word := textMetricWaiting
+		if m.sample == nil {
+			word = textMetricNA
+		}
+		return append(lines, tui.Clip(tui.Escape(m.text.Lookup(word)), room.Width))
+	}
 	switch m.section() {
 	case "trend":
 		return append(lines, m.metricTrend(room)...)
@@ -30,65 +46,145 @@ func (m *model) drawMetrics(room tui.Rect) []string {
 	return append(lines, m.metricBars(room)...)
 }
 
+// percentText is a percentage as the bars and cards show it; a value out of range is held to it.
+func percentText(p float64) string { return fmt.Sprintf("%.0f %%", math.Min(math.Max(p, 0), 100)) }
+
+// bytesText is a size in binary units.
+func bytesText(n uint64) string {
+	v, unit := float64(n), 0
+	for ; v >= 1024 && unit < 4; unit++ {
+		v /= 1024
+	}
+	if unit == 0 {
+		return fmt.Sprintf("%d B", n)
+	}
+	return fmt.Sprintf("%.1f %s", v, []string{"B", "KiB", "MiB", "GiB", "TiB"}[unit])
+}
+
+// metricRow is one bar: its raw label, which may hold foreign text, and the value it shows.
+type metricRow struct {
+	label   string
+	percent float64
+	ok      bool
+}
+
+func (m *model) metricRows() []metricRow {
+	s := m.snap
+	rows := []metricRow{
+		{m.text.Lookup(textMetricCPU), s.CPU.Percent, s.CPU.Available},
+		{m.text.Lookup(textMetricMemory), s.Memory.Percent, s.Memory.Available},
+	}
+	if !s.Swap.Available || s.Swap.Total > 0 { // available with a total of 0 means no swap
+		rows = append(rows, metricRow{m.text.Lookup(textMetricSwap), s.Swap.Percent, s.Swap.Available})
+	}
+	for _, f := range s.Filesystems {
+		rows = append(rows, metricRow{f.Path, f.Percent, f.Available})
+	}
+	for _, g := range s.GPUs {
+		rows = append(rows,
+			metricRow{m.text.Lookup(textMetricGPU, g.Name), g.Utilization.Percent, g.Utilization.Available},
+			metricRow{m.text.Lookup(textMetricGPUMemory, g.Name), g.Memory.Percent, g.Memory.Available})
+	}
+	return rows
+}
+
 func (m *model) metricBars(room tui.Rect) []string {
+	rows := m.metricRows()
+	na := tui.Escape(m.text.Lookup(textMetricNA))
+	labelWidth, tailWidth := 0, 0
+	for _, r := range rows {
+		labelWidth = max(labelWidth, len([]rune(tui.Escape(r.label))))
+		tailWidth = max(tailWidth, len([]rune(percentText(r.percent)+" "+m.text.Lookup(textMetricCritical))))
+	}
+	labelWidth = min(labelWidth, max(room.Width/3, 8)) // a long name must not push the bar out
+	width := min(room.Width-labelWidth-tailWidth-2, 30)
 	var lines []string
-	bars := []struct {
-		label, value, word tui.TextID
-		fraction           float64
-		level              tui.BarLevel
-	}{
-		{textMetricCPU, textMetricCPUValue, textMetricOK, 0.42, tui.BarNormal},
-		{textMetricMemory, textMetricMemValue, textMetricWarn, 0.78, tui.BarWarn},
-		{textMetricDisk, textMetricDiskValue, textMetricCritical, 0.91, tui.BarCritical},
-	}
-	labelWidth := 0
-	for _, b := range bars {
-		labelWidth = max(labelWidth, len([]rune(m.text.Lookup(b.label))))
-	}
-	for _, b := range bars {
-		label := tui.Pad(tui.Escape(m.text.Lookup(b.label)), labelWidth)
-		tail := tui.Escape(m.text.Lookup(b.value) + " " + m.text.Lookup(b.word))
-		width := min(room.Width-labelWidth-len([]rune(tail))-2, 30)
-		lines = append(lines, tui.Clip(label+" "+m.styles.Bar(b.fraction, b.level, width)+" "+tail, room.Width))
+	for _, r := range rows {
+		label := tui.Pad(m.styles.Truncate(tui.Escape(r.label), labelWidth), labelWidth)
+		if !r.ok {
+			lines = append(lines, tui.Clip(label+" "+na, room.Width))
+			continue
+		}
+		level, word := tui.BarNormal, textMetricOK
+		switch {
+		case r.percent >= levelFail:
+			level, word = tui.BarCritical, textMetricCritical
+		case r.percent >= levelWarn:
+			level, word = tui.BarWarn, textMetricWarn
+		}
+		tail := percentText(r.percent) + " " + tui.Escape(m.text.Lookup(word))
+		lines = append(lines, tui.Clip(label+" "+m.styles.Bar(r.percent/100, level, width)+" "+tail, room.Width))
 	}
 	return lines
 }
 
 func (m *model) metricTrend(room tui.Rect) []string {
 	trend := tui.Escape(m.text.Lookup(textMetricsTrend))
-	load := sampleLoad()
-	return []string{tui.Clip(trend+" "+m.styles.Sparkline(load, 0, 100, min(len(load), max(room.Width-len([]rune(trend))-1, 0))), room.Width)}
+	if len(m.cpuHist) == 0 {
+		return []string{tui.Clip(trend+" "+tui.Escape(m.text.Lookup(textMetricNA)), room.Width)}
+	}
+	return []string{tui.Clip(trend+" "+m.styles.Sparkline(m.cpuHist, 0, 100, max(room.Width-len([]rune(trend))-1, 0)), room.Width)}
+}
+
+// metricCard is one card; its texts may hold foreign text, which Card escapes.
+type metricCard struct{ title, value, note string }
+
+func (m *model) metricCardList() []metricCard {
+	s, na := m.snap, m.text.Lookup(textMetricNA)
+	percent := func(l hostmetrics.Load) string {
+		if !l.Available {
+			return na
+		}
+		return percentText(l.Percent)
+	}
+	amount := func(u hostmetrics.Usage) string {
+		if !u.Available {
+			return na
+		}
+		return m.text.Lookup(textMetricOf, bytesText(u.Used), bytesText(u.Total))
+	}
+	cards := []metricCard{
+		{m.text.Lookup(textMetricCPU), percent(s.CPU), ""},
+		{m.text.Lookup(textMetricMemory), percent(hostmetrics.Load{Percent: s.Memory.Percent, Available: s.Memory.Available}), amount(s.Memory)},
+	}
+	disk := metricCard{m.text.Lookup(textMetricDisk), na, ""}
+	best := -1.0
+	for _, f := range s.Filesystems {
+		if f.Available && f.Percent > best {
+			best = f.Percent
+			disk.value, disk.note = percentText(f.Percent), f.Path
+		}
+	}
+	cards = append(cards, disk)
+	for _, g := range s.GPUs {
+		cards = append(cards, metricCard{m.text.Lookup(textMetricGPU, g.Name), percent(g.Utilization), amount(g.Memory)})
+	}
+	net := metricCard{m.text.Lookup(textMetricNet), na, ""}
+	if s.Network.Available {
+		net.value = m.text.Lookup(textMetricNetIn, bytesText(uint64(max(s.Network.ReceivedPerSecond, 0))))
+		net.note = m.text.Lookup(textMetricNetOut, bytesText(uint64(max(s.Network.SentPerSecond, 0))))
+	}
+	return append(cards, net)
 }
 
 func (m *model) metricCards(room tui.Rect) []string {
+	cards := m.metricCardList()
+	// at most three side by side, each at least 16 cells, so a long card name keeps room; the rest in further rows
+	cols := min(max((room.Width+1)/17, 1), 3, len(cards))
+	width := (room.Width - (cols - 1)) / cols
 	var lines []string
-	cards := []struct{ title, value, note tui.TextID }{
-		{textMetricCPU, textMetricCPUValue, textMetricCPUNote},
-		{textMetricMemory, textMetricMemValue, textMetricMemNote},
-		{textMetricDisk, textMetricDiskValue, textMetricDiskNote},
-	}
-	// side by side where they fit at least 16 cells each, else one under the other
-	across := room.Width >= len(cards)*17-1
-	width := room.Width
-	if across {
-		width = (room.Width - (len(cards) - 1)) / len(cards)
-	}
-	var drawn [][]string
-	for i, c := range cards {
-		drawn = append(drawn, m.styles.Card(m.text.Lookup(c.title), m.text.Lookup(c.value), m.text.Lookup(c.note), width, 5, i == 1))
-	}
-	if !across {
-		for _, d := range drawn {
-			lines = append(lines, d...)
+	for start := 0; start < len(cards); start += cols {
+		var drawn [][]string
+		for _, c := range cards[start:min(start+cols, len(cards))] {
+			drawn = append(drawn, m.styles.Card(c.title, c.value, c.note, width, 5, false))
 		}
-		return lines
-	}
-	for row := range drawn[0] {
-		parts := make([]string, len(drawn))
-		for i := range drawn {
-			parts[i] = drawn[i][row]
+		for row := range drawn[0] {
+			parts := make([]string, len(drawn))
+			for i := range drawn {
+				parts[i] = drawn[i][row]
+			}
+			lines = append(lines, strings.Join(parts, " "))
 		}
-		lines = append(lines, strings.Join(parts, " "))
 	}
 	return lines
 }

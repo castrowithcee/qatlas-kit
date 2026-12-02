@@ -15,6 +15,9 @@ import (
 // while the line shows.
 const usageEvery = 2 * time.Second
 
+// cpuHistMax bounds the CPU history; it is longer than any terminal line, so the trend always fills the line.
+const cpuHistMax = 400
+
 // actUsageOpen is the click on a value of the usage line; it opens the metrics tab.
 const actUsageOpen tui.ActionID = "usage.open"
 
@@ -34,15 +37,21 @@ type (
 	}
 )
 
-// usageCmd starts or ends the measuring chain to match the choice, so a key, a command and the settings form
-// share one path. The measurement runs in the command, never in Update, so a slow source cannot block the screen.
+// measuring tells whether a measurement is wanted: the usage line shows or the Metrics tab is open.
+func (m *model) measuring() bool {
+	return m.sample != nil && (m.prefs.UsageLine || (m.area == "overview" && m.tab() == "metrics"))
+}
+
+// usageCmd starts or ends the measuring chain to match what shows, so a key, a command, the settings form and
+// a tab change share one path. One run is one generation: a tick or result of an earlier one is dropped. The
+// measurement runs in the command, never in Update, so a slow source cannot block the screen.
 func (m *model) usageCmd() tea.Cmd {
-	switch {
-	case m.prefs.UsageLine && !m.usageOn && m.sample != nil:
+	switch want := m.measuring(); {
+	case want && !m.usageOn:
 		m.usageOn = true
 		m.usageGen++
 		return m.sampleCmd()
-	case !m.prefs.UsageLine && m.usageOn:
+	case !want && m.usageOn:
 		m.usageOn = false
 		m.usageGen++ // a tick or a result of the earlier run ends the chain
 	}
@@ -64,13 +73,18 @@ func (m *model) tickUsage(t usageTick) tea.Cmd {
 	return m.sampleCmd()
 }
 
-// takeUsage keeps the values of a measurement and asks for the next tick; a result of an earlier run is dropped.
+// takeUsage keeps the snapshot, its usage values and the CPU history of a measurement and asks for the next
+// tick; a result of an earlier run is dropped.
 func (m *model) takeUsage(s usageSampled) tea.Cmd {
 	if !m.usageOn || s.gen != m.usageGen {
 		return nil
 	}
 	gen := s.gen
 	if s.err == nil {
+		m.snap, m.measured = s.snap, true
+		if s.snap.CPU.Available {
+			m.cpuHist = append(m.cpuHist, s.snap.CPU.Percent)[max(len(m.cpuHist)+1-cpuHistMax, 0):]
+		}
 		m.usage, _ = hostusage.Values(s.snap, hostusage.Options{Charset: m.charset}) // zero options never fail
 	}
 	return tea.Tick(usageEvery, func(time.Time) tea.Msg { return usageTick{gen} })
