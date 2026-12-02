@@ -35,15 +35,13 @@ func sampleHelpKeys() HelpKeys {
 }
 
 func sampleHelpSpec() HelpSpec {
-	return HelpSpec{Topics: sampleTopics(), Keys: sampleHelpKeys(),
-		Screen: []Hint{{Action: "new", Label: "h.new"}, {Action: "update", Label: "h.water"}},
-		Global: []ActionID{"save", "help", "command"}}
+	return HelpSpec{Topics: sampleTopics(), Keys: sampleHelpKeys()}
 }
 
 func newSampleHelp(t *testing.T, keys *Keymap, lang i18n.Lang) *Help {
 	t.Helper()
 	if keys == nil {
-		keys = sampleKeymap(t, CharsetUnicode)
+		keys = keysRefKeymap(t)
 	}
 	h, err := NewHelp(sampleHelpSpec(), keys, newTranslator(t, lang, helpCatalogs(), keys))
 	if err != nil {
@@ -77,9 +75,6 @@ func TestNewHelpRejectsWhatCannotWork(t *testing.T) {
 		{"missing close key", func(s *HelpSpec) { s.Keys.Help = "" }, "help key is missing"},
 		{"unknown key", func(s *HelpSpec) { s.Keys.First = "jump" }, "no action of the key table"},
 		{"shared key", func(s *HelpSpec) { s.Keys.Next = "right" }, "also the right key"},
-		{"unknown screen key", func(s *HelpSpec) { s.Screen = append(s.Screen, Hint{Action: "dig", Label: "h.new"}) }, "screen key"},
-		{"unknown global key", func(s *HelpSpec) { s.Global = append(s.Global, "dig") }, "global key"},
-		{"repeated global key", func(s *HelpSpec) { s.Global = append(s.Global, "save") }, "listed twice"},
 	}
 	for _, tt := range cases {
 		spec := sampleHelpSpec()
@@ -93,9 +88,8 @@ func TestNewHelpRejectsWhatCannotWork(t *testing.T) {
 	}
 	spec := sampleHelpSpec()
 	spec.Keys.Next, spec.Keys.Prev, spec.Keys.First, spec.Keys.Last = "", "", "", ""
-	spec.Screen, spec.Global = nil, nil
 	if _, err := NewHelp(spec, keys, text); err != nil {
-		t.Errorf("a help without the optional keys and key lists: %v", err)
+		t.Errorf("a help without the optional keys: %v", err)
 	}
 }
 
@@ -157,46 +151,54 @@ func TestHelpKeysChangeTopicScrollAndClose(t *testing.T) {
 	}
 }
 
-// The first topic ends with the keys of the screen it was opened from and the keys that act everywhere, in
-// the binding in force and in the language of the help; no other topic has them.
-func TestFirstTopicEndsWithTheKeysInForce(t *testing.T) {
+// keysRefKeymap is the sample table with the key overview action.
+func keysRefKeymap(t *testing.T) *Keymap {
+	t.Helper()
+	k, err := NewKeymap(append(sampleActions(), Action{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys, Rebind: RebindReplace}), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+// The first topic ends with the line that points to the key overview, in the binding in force and in the
+// language of the help, and a click on it yields ActionKeys; no other topic has it and no key list stands in
+// the help. Without ActionKeys in the table there is no line.
+func TestFirstTopicEndsWithTheKeyOverviewRef(t *testing.T) {
 	st := looks(t)["noneascii"]
-	keys := sampleKeymap(t, CharsetUnicode)
-	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
+	keys := keysRefKeymap(t)
+	if err := keys.Bind(map[ActionID]string{ActionKeys: "f14"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
-		lang                   i18n.Lang
-		screen, all, save, new string
-	}{
-		{i18n.English, "This screen", "Everywhere", "F14 save", "n new plant"},
-		{i18n.German, "Dieser Bildschirm", "Überall", "F14 Speichern", "n neue Pflanze"},
-	} {
+		lang i18n.Lang
+		want string
+	}{{i18n.English, "All keys: F14"}, {i18n.German, "Alle Tasten: F14"}} {
 		h := newSampleHelp(t, keys, tt.lang)
-		view, _ := h.View(st, 70, 40)
-		lines := strings.Split(view, "\n")
-		at := func(text string) int {
-			for i, l := range lines {
-				if strings.TrimSpace(l) == text {
-					return i
-				}
+		rows, m := framed(t, h.View, "noneascii", 70, 40)
+		x, y := at(t, rows, tt.want)
+		if _, ty := at(t, rows, "1. Choose"); y <= ty {
+			t.Errorf("%s: the line does not follow the topic text:\n%s", tt.lang, strings.Join(rows, "\n"))
+		}
+		for _, dx := range []int{0, len(tt.want) - 1} {
+			if act, ok := h.Click(m.Handle(click(x+dx, y))); !ok || act != ActionKeys {
+				t.Errorf("%s: a click at +%d yields %q %v", tt.lang, dx, act, ok)
 			}
-			return -1
 		}
-		screen, all, save, plant := at(tt.screen), at(tt.all), at(tt.save), at(tt.new)
-		if screen < 0 || all < 0 || save < 0 || plant < 0 || !(screen < plant && plant < all && all < save) {
-			t.Errorf("%s: the key lists are missing or out of order (%d %d %d %d):\n%s", tt.lang, screen, plant, all, save, view)
-		}
-		if strings.Contains(view, "F2") {
-			t.Errorf("%s: the key list names the default key, not the one in force:\n%s", tt.lang, view)
-		}
-		if at("? "+helpCatalogs()[tt.lang]["sample.help"]) < 0 || at("U "+helpCatalogs()[tt.lang]["h.water"]) < 0 {
-			t.Errorf("%s: a listed key is missing:\n%s", tt.lang, view)
+		view, _ := h.View(st, 70, 40)
+		for _, gone := range []string{"This screen", "Everywhere", "Dieser Bildschirm", "Überall", "F2"} {
+			if strings.Contains(view, gone) {
+				t.Errorf("%s: the help lists keys (%q):\n%s", tt.lang, gone, view)
+			}
 		}
 		helpKeysTo(h, "right")
-		if view, _ := h.View(st, 70, 40); strings.Contains(view, tt.all) {
-			t.Errorf("%s: the second topic lists the keys:\n%s", tt.lang, view)
+		if view, _ := h.View(st, 70, 40); strings.Contains(view, tt.want) {
+			t.Errorf("%s: the second topic has the line:\n%s", tt.lang, view)
 		}
+	}
+	h := newSampleHelp(t, sampleKeymap(t, CharsetUnicode), i18n.English)
+	if view, _ := h.View(st, 70, 40); strings.Contains(view, "All keys") {
+		t.Errorf("a table without ActionKeys shows the line:\n%s", view)
 	}
 }
 
@@ -267,7 +269,7 @@ func assertSize(t *testing.T, view string, width, height int) {
 	}
 }
 
-// Every topic tab, every key of the key line and every line of the key list is a target, and a click does
+// Every topic tab, every key of the key line and the line to the key overview is a target, and a click does
 // what its key does.
 func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 	st := looks(t)["noneascii"]
@@ -295,8 +297,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	for _, text := range []string{"[start]", "watering", "harvest", "n new plant", "U water", "F2 save", "? help",
-		": commands", "tab/shift+tab topic", "pgup/pgdown page", "esc/? close"} {
+	for _, text := range []string{"[start]", "watering", "harvest", "All keys: F4", "tab/shift+tab topic", "pgup/pgdown page", "esc/? close"} {
 		x, y := find(text)
 		for i := range len(text) {
 			if text[i] != ' ' && text[i] != '/' && !covered(x+i, y) {
@@ -310,9 +311,9 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Errorf("a click on the harvest tab: topic %q, act %q, handled %v", h.Topic(), act, handled)
 	}
 	h.SetTopic("start")
-	x, y = find("F2 save")
-	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != "save" {
-		t.Errorf("a click on the save line yields %q, %v", act, handled)
+	x, y = find("All keys: F4")
+	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionKeys {
+		t.Errorf("a click on the key overview line yields %q, %v", act, handled)
 	}
 	for _, tg := range targets {
 		if tg.Action == "" {
@@ -356,7 +357,7 @@ func TestHelpWheelStopsAtTheEnds(t *testing.T) {
 	}
 }
 
-// A heading stands in bold, the keys of the key list in the key colour, and without colour the help draws no
+// A heading stands in bold, the key of the line to the key overview in the key colour, and without colour the help draws no
 // escape sequence and keeps every mark.
 func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	all := looks(t)
@@ -365,7 +366,7 @@ func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	if !strings.Contains(view, all["dark"].Render(StyleTitle, "Beds:")) {
 		t.Errorf("the heading is not bold:\n%q", view)
 	}
-	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "F2")) {
+	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "F4")) {
 		t.Errorf("the key is not in the key colour:\n%q", view)
 	}
 	plain, _ := h.View(all["noneascii"], 70, 40)
@@ -396,7 +397,7 @@ func TestHelpEscapesControlCharacters(t *testing.T) {
 
 func helpWithNote(t *testing.T, note string) *Help {
 	t.Helper()
-	keys := sampleKeymap(t, CharsetUnicode)
+	keys := keysRefKeymap(t)
 	cat := helpCatalogs()
 	cat[i18n.English]["h.note"] = note
 	spec := sampleHelpSpec()
@@ -459,7 +460,7 @@ func TestHelpNoteKeepsTheClickTargets(t *testing.T) {
 	}
 	lines := strings.Split(ansi.Strip(view), "\n")
 	m := NewMouseMap(targets, true)
-	for _, text := range []string{"harvest", "F2 save", "? help"} {
+	for _, text := range []string{"harvest", "All keys: F4"} {
 		y := lineIndex(ansi.Strip(view), text)
 		x := strings.Index(lines[y], text)
 		if y < 0 || x < 0 {

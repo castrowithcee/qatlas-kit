@@ -100,8 +100,10 @@ func TestHelpSelectionCopiesTextNotKeys(t *testing.T) {
 	if want := "Plant a seed first.\n\nBeds:\n1. Choose a bed and dig a small hole for the seed."; !ok || got != want {
 		t.Errorf("%q %v, want %q", got, ok, want)
 	}
-	// The key list under the text stays out of reach.
-	_, ky := at(t, rows, "This screen")
+	// The line to the key overview under the text stays out of reach.
+	h = newSampleHelp(t, keysRefKeymap(t), i18n.English)
+	rows, m = framed(t, h.View, "noneascii", 80, 20)
+	_, ky := at(t, rows, "All keys")
 	if got, ok := drag(new(TextSelection), m, 1, ky, 79, ky+1); ok {
 		t.Errorf("a key list copied %q", got)
 	}

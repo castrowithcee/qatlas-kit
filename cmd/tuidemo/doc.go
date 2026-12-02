@@ -22,11 +22,9 @@
 // back to the sub-tab line, except in the text, the log and the chat of the Views tab, where up scrolls or
 // selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only; the key list of the help holds those hints as the footer would
-// show them with room enough. The footer is one line: what does not fit leaves it, switches first, and the fixed
-// hint F4 keys always stays and opens the key overview, which lists every key with its sentence. The switches act
-// at
-// once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
+// sub-tab adds the keys of its own actions only. The footer is one line: what does not fit leaves it, switches
+// first, and the fixed hint F4 keys always stays and opens the key overview, which lists every key with its
+// sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
 // The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
@@ -55,7 +53,7 @@
 // F4 opens the key overview from anywhere, a text field included, over the dimmed screen or, where it does
 // not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
-// a click or the action's own key as a click in the key list of the help does; Esc and F4 close it.
+// a click or the action's own key as a click on the line to the overview in the help does; Esc and F4 close it.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
@@ -111,7 +109,7 @@
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
 // them), the key hints of
 // the footer (help, commands, info, quit and the key overview among them), the fields of the Settings tab, the
-// buttons of a dialog and of the tabs, the topics and the key list of the help, the rows of the key overview,
+// buttons of a dialog and of the tabs, the topics of the help and its line to the key overview, the rows of the key overview,
 // and the commands of the command line and the keys of its key line. The mouse switch is one of them: a click
 // on its field or on its footer hint switches the mouse off, and only the keyboard (the key M or the command
 // mouse) switches it on again, since a switched-off mouse takes no click.

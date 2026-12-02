@@ -218,34 +218,9 @@ func TestHintsShowOnlyTheActivePage(t *testing.T) {
 	}
 }
 
-func TestHelpAndFooterShowOnlyTheActivePage(t *testing.T) {
+func TestHelpKeyOfAnotherPageIsRefused(t *testing.T) {
 	k := pageKeymap(t)
-	st := looks(t)["noneascii"]
 	spec := sampleHelpSpec()
-	spec.Screen = []Hint{{Action: "a.go", Label: "h.new"}, {Action: "b.go", Label: "h.water"}, {Action: "new", Label: "sample.help"}}
-	spec.Global = []ActionID{"save", "b.run"}
-	for page, want := range map[string]struct{ in string }{"a": {"g new plant"}, "b": {"g water"}} {
-		view := k.Page(page)
-		// The text of a hint of another page is no error, the entry is left out.
-		h, err := NewHelp(spec, view, newTranslator(t, i18n.English, helpCatalogs(), view))
-		if err != nil {
-			t.Fatalf("page %s: %v", page, err)
-		}
-		out, _ := h.View(st, 70, 40)
-		if !strings.Contains(out, want.in) {
-			t.Errorf("page %s: %q is missing:\n%s", page, want.in, out)
-		}
-		if strings.Contains(out, "{") || page == "a" && strings.Contains(out, "g water") || page == "b" && strings.Contains(out, "F3") {
-			t.Errorf("page %s: the key list shows another page:\n%s", page, out)
-		}
-	}
-	// A key that names no action at all stays an error.
-	spec.Global = []ActionID{"fly"}
-	if _, err := NewHelp(spec, k.Page("a"), newTranslator(t, i18n.English, helpCatalogs(), k)); err == nil {
-		t.Error("an unknown global action was accepted")
-	}
-	// A navigation key of another page is no key of this one.
-	spec = sampleHelpSpec()
 	spec.Keys.Left = "a.go"
 	if _, err := NewHelp(spec, k.Page("b"), newTranslator(t, i18n.English, helpCatalogs(), k)); err == nil {
 		t.Error("a help key of another page was accepted")

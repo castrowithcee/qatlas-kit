@@ -238,7 +238,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 			for y := range size[1] {
 				for x := range size[0] {
 					res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
-					// The key list of the help is part of the help: a click on it runs the action of its key.
+					// The line to the key overview is part of the help: a click on it runs the action of the overview.
 					own := m.kind == kindHelp || m.kind == kindKeys || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
