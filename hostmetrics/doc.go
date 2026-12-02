@@ -21,12 +21,22 @@
 //     standby cache), swap from the page file sizes of NtQuerySystemInformation, file systems from
 //     GetDiskFreeSpaceEx (default: the system drive), network from GetIfTable2.
 //
-// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows, from the sysfs files of the amdgpu driver (AMD)
-// on Linux and, on macOS, from ioreg (Apple silicon, Intel and AMD GPUs). On macOS the utilization is the
+// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows, from the performance counters of Windows for
+// the other adapters (see below), from the sysfs files of the amdgpu driver (AMD) on Linux and, on macOS, from ioreg (Apple silicon, Intel and AMD GPUs). On macOS the utilization is the
 // "Device Utilization %" of the PerformanceStatistics of each IOAccelerator. GPU memory is available only
 // where the statistics name used and free video memory (discrete GPUs, "vramUsedBytes" and
 // "vramFreeBytes"). Integrated and Apple silicon GPUs share system memory and name no total, so their
 // memory is not available.
+//
+// On Windows, adapters that nvidia-smi does not cover come from the counters "GPU Engine(*)\Utilization
+// Percentage" and "GPU Adapter Memory(*)\Dedicated Usage" of pdh.dll, for every vendor. The utilization of
+// an adapter is the highest of its engines, with the processes of an engine summed. Instances belong to an
+// adapter by the LUID in their name. The utilization is a rate, so one Sample opens the query, collects
+// twice 250 ms apart and closes it, which makes a Sample on Windows take that long longer. Adapter name,
+// vendor and dedicated video memory come from the registry key HKLM\SOFTWARE\Microsoft\DirectX. GPU
+// memory is available only where that key names the total. An adapter is never counted twice: when
+// nvidia-smi returned GPUs, only adapters of a known vendor other than NVIDIA are added, and the software
+// renderer is left out. A missing counter set, a failure or the time limit adds no GPU.
 //
 // # Always enforced
 //

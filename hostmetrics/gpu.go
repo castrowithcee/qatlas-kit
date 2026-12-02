@@ -34,6 +34,8 @@ type gpuSource struct {
 	// ioregCmd is set on macOS only, when ioreg is present.
 	ioregCmd     Commander
 	ioregProgram string
+	// pdh is set on Windows when no Commander is injected, so a test with a fake Commander stays isolated.
+	pdh bool
 }
 
 // newGPUSource returns nil when the GPU measurement is disabled. An injected Commander is used as is,
@@ -48,6 +50,7 @@ func newGPUSource(o Options, root string) *gpuSource {
 			g.cmd, g.program = execCommander{}, p
 		}
 	}
+	g.pdh = runtime.GOOS == "windows" && o.Commander == nil
 	if runtime.GOOS == "darwin" {
 		g.ioregCmd, g.ioregProgram = o.Commander, ioregProgram
 		if g.ioregCmd == nil {
@@ -66,12 +69,18 @@ func (g *gpuSource) read(ctx context.Context) []GPU {
 	ctx, cancel := context.WithTimeout(ctx, g.timeout)
 	defer cancel()
 	var gpus []GPU
+	nvidia := 0
 	if g.cmd != nil {
 		if out, err := g.cmd.Output(ctx, g.program, nvidiaArgs...); err == nil {
 			if list, err := parseNVIDIA(out); err == nil {
 				gpus = list
+				nvidia = len(list)
 			}
 		}
+	}
+	if g.pdh {
+		// nvidia-smi comes first, the counters add the other adapters.
+		gpus = append(gpus, windowsGPUs(ctx, nvidia > 0)...)
 	}
 	if g.ioregCmd != nil {
 		if out, err := g.ioregCmd.Output(ctx, g.ioregProgram, ioregArgs...); err == nil {
