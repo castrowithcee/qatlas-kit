@@ -9,8 +9,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -745,5 +747,44 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 	press(m, 'm')
 	if !m.pathnav.Open() {
 		t.Error("m opens no overview")
+	}
+}
+
+// In a narrow terminal the counters of hidden tabs are click targets that open the list of the areas, and
+// the choice made there opens that area. The sub-tab lines of the demo fit at its smallest width, so the
+// counters of that line are covered by the tests of the kit.
+func TestCounterOfHiddenAreasOpensTheListByClick(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: 30})
+	m.openArea("dialogs")
+	m.refresh()
+	for _, side := range []string{"‹", "›"} {
+		rows := strings.Split(ansi.Strip(m.view), "\n")
+		x := strings.Index(rows[1], side)
+		if x >= 0 {
+			x = utf8.RuneCountInString(rows[1][:x])
+		}
+		if x < 0 {
+			t.Fatalf("no counter %s in the tab line:\n%s", side, strings.Join(rows[:4], "\n"))
+		}
+		if side == "›" {
+			x-- // the cell before the closing mark is the number
+		}
+		m.click(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: 1})
+		if !m.pathnav.Open() {
+			t.Fatalf("the counter %s opened no list: %q", side, rows[1])
+		}
+		m.refresh()
+		if view := ansi.Strip(m.view); !strings.Contains(view, "Overview") || !strings.Contains(view, "Pickers") {
+			t.Errorf("the list lacks the areas:\n%s", view)
+		}
+		m.pathnav.Close()
+		m.refresh()
+	}
+	m.click(tea.MouseClickMsg{Button: tea.MouseLeft, X: 2, Y: 1})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.pathnav.Open() || m.area == "dialogs" || m.zone != tui.ZoneTabs {
+		t.Errorf("the choice did not open the next area on the tab line: area %q, zone %q, open %v", m.area, m.zone, m.pathnav.Open())
 	}
 }

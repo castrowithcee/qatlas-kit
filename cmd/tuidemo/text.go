@@ -48,6 +48,11 @@ const (
 	textAreaFrame    tui.TextID = "demo.area.frame"
 	textAreaSettings tui.TextID = "demo.area.settings"
 
+	// The short forms the tab lines take as room runs out.
+	textAreaSettingsShort tui.TextID = "demo.area.settings.short"
+	textAreaDialogsShort  tui.TextID = "demo.area.dialogs.short"
+	textTabSampleShort    tui.TextID = "demo.tab.sample.short"
+
 	textTabAbout   tui.TextID = "demo.tab.about"
 	textTabSample  tui.TextID = "demo.tab.sample"
 	textTabMetrics tui.TextID = "demo.tab.metrics"
@@ -337,9 +342,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textHintZone: "focus",
 			textHintOpen: "open",
 
-			textAreaOverview: "Overview",
-			textAreaFrame:    "Frame",
-			textAreaSettings: "Settings",
+			textAreaOverview:      "Overview",
+			textAreaFrame:         "Frame",
+			textAreaSettings:      "Settings",
+			textAreaSettingsShort: "Set",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Sample",
 
 			textTabAbout:   "About",
 			textTabSample:  "Sample data",
@@ -381,7 +389,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Tabs and sub-tabs",
 			textTabsBody: "The tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
-				"tab. Both can be clicked. A narrow terminal shortens the inactive tabs to their digit.",
+				"tab. Both can be clicked. A narrow terminal first gives the inactive tabs their short form, then shows a " +
+				"window around the open one; the counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
 
 			textMouseHeading: "Mouse probe",
@@ -632,9 +641,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textHintZone: "Fokus",
 			textHintOpen: "öffnen",
 
-			textAreaOverview: "Übersicht",
-			textAreaFrame:    "Rahmen",
-			textAreaSettings: "Einstellungen",
+			textAreaOverview:      "Übersicht",
+			textAreaFrame:         "Rahmen",
+			textAreaSettings:      "Einstellungen",
+			textAreaSettingsShort: "Einst",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Daten",
 
 			textTabAbout:   "Info",
 			textTabSample:  "Beispieldaten",
@@ -676,7 +688,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Reiter und Unterreiter",
 			textTabsBody: "Die Reiterzeile hält je Gruppe von Bausteinen einen Reiter, die Zeile darunter die Unterreiter " +
-				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal kürzt die inaktiven Reiter auf ihre Ziffer.",
+				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal gibt den inaktiven Reitern zuerst ihre Kurzform und zeigt dann einen " +
+				"Ausschnitt um den offenen. Die Zähler an dessen Seiten (\u2039+n und +n\u203a) öffnen die Liste der übrigen.",
 			textTabsFocus: "Fokus: %s",
 
 			textMouseHeading: "Maus-Sonde",

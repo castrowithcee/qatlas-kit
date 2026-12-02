@@ -1,6 +1,6 @@
 Kit workbench                             theme: terminal  language: english  icons: none  mouse: on
    1 Overview   2 Frame   3 Settings   4 Dialogs   5 Help   6 Lists   7 Forms   8 Pickers  [9 Views]
-   Text   Log   Chat  [Doctor]                                                                      
+   Text   Log   Chat  (Doctor)                                                                      
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
 again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   

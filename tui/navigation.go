@@ -163,7 +163,7 @@ func checkAreaIcons(areas []Area) []error {
 
 // CheckAreas reports every area that the tab line cannot draw as one digit and a name: none at all, more
 // than nine, an empty or repeated area ID, an empty title, an icon that fails CheckIcon, and a sub-tab with an
-// empty or repeated ID or an empty title. Applications run it in their tests or at start.
+// empty or repeated ID or an empty title, and a short form that repeats its title. Applications run it in their tests or at start.
 func CheckAreas(areas []Area) error {
 	var errs []error
 	if len(areas) == 0 {
@@ -186,6 +186,9 @@ func CheckAreas(areas []Area) error {
 		if a.Title == "" {
 			errs = append(errs, fmt.Errorf("area %q has no title", a.ID))
 		}
+		if a.Short != "" && a.Short == a.Title {
+			errs = append(errs, fmt.Errorf("area %q: the short form is the title", a.ID))
+		}
 		tabs := map[TabID]bool{}
 		for j, t := range a.Tabs {
 			switch {
@@ -197,6 +200,9 @@ func CheckAreas(areas []Area) error {
 			tabs[t.ID] = true
 			if t.Title == "" {
 				errs = append(errs, fmt.Errorf("area %q: tab %q has no title", a.ID, t.ID))
+			}
+			if t.Short != "" && t.Short == t.Title {
+				errs = append(errs, fmt.Errorf("area %q: tab %q: the short form is the title", a.ID, t.ID))
 			}
 		}
 	}

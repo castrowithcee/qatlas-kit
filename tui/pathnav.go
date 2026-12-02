@@ -219,9 +219,19 @@ func (p *PathNav) OpenAreas(spec FrameSpec) bool {
 }
 
 // OpenClick opens the overlay for a click on a section of the path line, as the MouseResult of its target
-// reports it: the overview for the area section, the choice for a tab section. It reports false for any
-// other click.
+// reports it: the overview for the area section, the choice for a tab section. A click on a counter of
+// hidden tabs (Item ItemTabsMore) opens the choice of the areas for the tab line and the choice of the tabs
+// for the sub-tab line. It reports false for any other click.
 func (p *PathNav) OpenClick(spec FrameSpec, r MouseResult) bool {
+	if r.Handled && r.Item == ItemTabsMore {
+		switch r.Zone {
+		case ZoneTabs:
+			return p.OpenAreas(spec)
+		case ZoneSubtabs:
+			return p.OpenChoice(spec)
+		}
+		return false
+	}
 	if !r.Handled || r.Zone != ZonePath || r.Area == "" {
 		return false
 	}

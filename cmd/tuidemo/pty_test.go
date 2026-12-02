@@ -149,7 +149,7 @@ const (
 func TestTabsSwitchByKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "2", tabsBody)
-	act(t, term, "\t", "[Tabs]") // the focus moves to the sub-tab line
+	act(t, term, "\t", "(Tabs)") // the focus moves to the sub-tab line
 	act(t, term, "\x1b[C", probeBody)
 	act(t, term, "\x1b[D", tabsBody)
 	act(t, term, "\x1b[Z", ">  1 Overview") // shift+tab gives the focus back to the tab line
@@ -380,7 +380,7 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 	dialogs := []string{"a  ask question", "r  rename", "o  show notice", "+ count"}
 	act(t, term, "4", "A question over the screen")
 	hintsOf(t, term, "a  ask question", dialogs...)
-	act(t, term, "\t", "[Question]")
+	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
 	hintsOf(t, term, "r  rename", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
@@ -394,14 +394,14 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "2", tabsBody)
-	act(t, term, "\x1b[B", "[Tabs]")    // down: tab line to sub-tab line
+	act(t, term, "\x1b[B", "(Tabs)")    // down: tab line to sub-tab line
 	act(t, term, "\x1b[C", probeBody)   // right: the Mouse sub-tab
 	act(t, term, "\x1b[B", "> Count <") // down: into the work area, the button shows the focus
 	act(t, term, "\r", "Count: 1")      // enter triggers it like a click
-	act(t, term, "\x1b[A", "[Mouse]")   // up: back to the sub-tab line
+	act(t, term, "\x1b[A", "(Mouse)")   // up: back to the sub-tab line
 	act(t, term, "\r", "> Count <")     // enter: into the work area again
 	act(t, term, "\x1b[C", "> Count <") // right does not leave the work area
-	act(t, term, "\x1b[Z", "[Mouse]")   // shift+tab: back to the sub-tab line
+	act(t, term, "\x1b[Z", "(Mouse)")   // shift+tab: back to the sub-tab line
 }
 
 func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {

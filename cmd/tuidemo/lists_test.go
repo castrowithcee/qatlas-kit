@@ -20,7 +20,7 @@ func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	expect(t, term, "Fennel")
 	clickOn(t, term, "Mint", "> Mint")
 	clickOn(t, term, "Mint", "Opened Mint")
-	act(t, term, "\x1b", "[Filter]") // the next back leaves the rows
+	act(t, term, "\x1b", "(Filter)") // the next back leaves the rows
 }
 
 func TestListsLettersTypeIntoTheFilterNotIntoTheSwitches(t *testing.T) {

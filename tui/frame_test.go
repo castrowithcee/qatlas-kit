@@ -22,6 +22,7 @@ func frameCatalogs() i18n.Catalogs[TextID] {
 			"ex.move": "move", "ex.open": "open", "ex.openarea": "areas", "ex.yes": "yes, remove it",
 			"ex.no": "no, keep it", "ex.info": "info", "ex.type": "type to filter",
 			"ex.new": "New", "ex.remove": "Remove",
+			"ex.overview.short": "Ovw", "ex.settings.short": "Set", "ex.advanced.short": "Adv",
 		},
 		i18n.German: {
 			"ex.overview": "Übersicht", "ex.items": "Einträge", "ex.settings": "Einstellungen",
@@ -30,6 +31,7 @@ func frameCatalogs() i18n.Catalogs[TextID] {
 			"ex.move": "bewegen", "ex.open": "öffnen", "ex.openarea": "öffnen", "ex.yes": "ja, entfernen",
 			"ex.no": "nein, behalten", "ex.info": "Info", "ex.type": "tippen zum Filtern",
 			"ex.new": "Neu", "ex.remove": "Entfernen",
+			"ex.overview.short": "Üb", "ex.settings.short": "Einst", "ex.advanced.short": "Erw",
 		},
 	}
 }
@@ -152,47 +154,6 @@ func TestFocusedBarCarriesTheMarker(t *testing.T) {
 		rows := plainRows(first(f.Render(spec)))
 		if !strings.HasPrefix(rows[1], want[0]) || !strings.HasPrefix(rows[2], want[1]) {
 			t.Errorf("focus %s:\n%s\n%s", zone, rows[1], rows[2])
-		}
-	}
-}
-
-// Where the tabs do not fit, the gaps close first, then the inactive tabs shrink to their digit; the active
-// tab stays whole, and every tab keeps a target only where it is drawn.
-func TestNarrowTabLineClosesGapsThenShrinksInactiveTabs(t *testing.T) {
-	for look, st := range looks(t) {
-		f, _ := sampleFrame(t, st, i18n.English)
-		spec := sampleSpec(0, 10)
-		spec.ActiveArea = "items"
-		for _, c := range []struct {
-			width int
-			want  []string
-		}{
-			{80, []string{" 1 Overview ", " 3 Settings "}},
-			{34, []string{"1 Overview", "3 Settings"}},
-			{20, []string{" 1 ", " 3"}},
-		} {
-			spec.Width = c.width
-			out, targets := f.Render(spec)
-			line := plainRows(out)[1]
-			for _, w := range c.want {
-				if !strings.Contains(line, w) {
-					t.Errorf("%s %d columns: %q lacks %q", look, c.width, line, w)
-				}
-			}
-			if !strings.Contains(line, "2 Items") {
-				t.Errorf("%s %d columns: the active tab is cut: %q", look, c.width, line)
-			}
-			digits := map[AreaID]string{"overview": "1", "items": "2", "settings": "3"}
-			cells := []rune(line)
-			for _, tg := range targets {
-				if tg.Zone != ZoneTabs {
-					continue
-				}
-				r := tg.Rect
-				if r.Y != 1 || r.X+r.Width > c.width || !strings.Contains(string(cells[r.X:r.X+r.Width]), digits[tg.Area]) {
-					t.Errorf("%s %d columns: target %+v does not cover its tab in %q", look, c.width, tg, line)
-				}
-			}
 		}
 	}
 }
@@ -666,14 +627,14 @@ func TestMessageStandsUnderTheContent(t *testing.T) {
 	}
 }
 
-// Without colour the active tabs keep their brackets and their fill shows in reverse; no colour sequence
+// Without colour the active tab keeps its brackets and the active sub-tab its parentheses; no colour sequence
 // is drawn.
 func TestFrameWithoutColor(t *testing.T) {
 	for _, look := range []string{"mono", "noneascii"} {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
 		out, _ := f.Render(sampleSpec(80, 8))
 		noColorSequence(t, look, out)
-		if !strings.Contains(plainRows(out)[1], "[3 Settings]") || !strings.Contains(plainRows(out)[2], "[General]") {
+		if !strings.Contains(plainRows(out)[1], "[3 Settings]") || !strings.Contains(plainRows(out)[2], "(General)") {
 			t.Errorf("%s: active tabs without brackets:\n%s", look, out)
 		}
 	}
@@ -936,7 +897,7 @@ func TestNarrowTabLineDropsIconsFirst(t *testing.T) {
 		// Without icons the tab line still fits with its gaps.
 		{40, []string{" 1 Overview ", "[2 Items]", " 3 Settings "}, []string{iconHome, iconNerd2, "✓"}},
 		{34, []string{"1 Overview", "[2 Items]", "3 Settings"}, []string{iconHome, iconNerd2, "✓"}},
-		{20, []string{" 1 ", "[2 Items]", " 3"}, []string{iconHome, iconNerd2, "✓", "Overview"}},
+		{20, []string{"[2 Items]", "+1"}, []string{iconHome, iconNerd2, "✓", "Overview"}},
 	} {
 		line := plainRows(first(f.Render(iconSpec(c.width))))[1]
 		for _, w := range c.want {
@@ -1028,7 +989,7 @@ func subTargets(targets []Target) []Target {
 }
 
 // A group start sets a separator before its sub-tab that is no target and no tab; the targets of the
-// neighbours lie on their text. Where only the active sub-tab fits, the separator goes. On the first
+// neighbours lie on their text. Where a neighbour is hidden, the separator before it goes. On the first
 // sub-tab the flag does nothing.
 func TestSubTabGroupsSetASeparator(t *testing.T) {
 	for look, st := range looks(t) {
@@ -1053,15 +1014,15 @@ func TestSubTabGroupsSetASeparator(t *testing.T) {
 		titles := map[TabID]string{"general": "General", "items": "Items", "advanced": "Advanced", "tools": "Tools"}
 		for _, tg := range subs {
 			r := tg.Rect
-			if got := strings.TrimSpace(strings.Trim(string(cells[r.X:r.X+r.Width]), "[]")); got != titles[tg.Tab] {
+			if got := strings.TrimSpace(strings.Trim(string(cells[r.X:r.X+r.Width]), "()")); got != titles[tg.Tab] {
 				t.Errorf("%s: target %s covers %q", look, tg.Tab, got)
 			}
 		}
-		// A narrow line shows the active sub-tab alone, with no separator and one target.
-		spec.Width = 14
+		// A line with room for the active sub-tab and one counter shows no separator, and the counter is a target.
+		spec.Width = 18
 		out, targets = f.Render(spec)
 		line = plainRows(out)[2]
-		if strings.Contains(line, "|") || !strings.Contains(line, "Items") || len(subTargets(targets)) != 1 {
+		if strings.Contains(line, "|") || !strings.Contains(line, "Items") || len(subTargets(targets)) < 2 {
 			t.Errorf("%s: narrow line %q with %d targets", look, line, len(subTargets(targets)))
 		}
 		// The flag on the first sub-tab changes nothing.
@@ -1087,8 +1048,9 @@ func TestSubTabGroupsSetASeparator(t *testing.T) {
 	}
 }
 
-// The mode tab stands after the areas as the active tab: no digit, whole at every level, no target. All area
-// tabs stay targets and none is active. The workspace keeps its height, with the sub-tab line empty.
+// The mode tab stands after the areas as the active tab: no digit, whole at every width, no target. Where the
+// areas fit they are all targets and none is active; where they do not, a counter stands for the rest. The
+// workspace keeps its height, with the sub-tab line empty.
 func TestModeTabStandsAfterTheAreas(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
@@ -1116,8 +1078,13 @@ func TestModeTabStandsAfterTheAreas(t *testing.T) {
 					t.Errorf("%s %s %d: sub-tab targets stay", look, area, width)
 				}
 				seen := map[AreaID]bool{}
+				counters := 0
 				for _, tg := range targets {
 					if tg.Zone != ZoneTabs {
+						continue
+					}
+					if tg.Item == ItemTabsMore {
+						counters++
 						continue
 					}
 					seen[tg.Area] = true
@@ -1126,8 +1093,11 @@ func TestModeTabStandsAfterTheAreas(t *testing.T) {
 						t.Errorf("%s %s %d: the mode tab is a target: %q", look, area, width, cells)
 					}
 				}
-				if !seen["overview"] || !seen["settings"] {
-					t.Errorf("%s %s %d: area targets %v", look, area, width, seen)
+				if width >= 40 && (!seen["overview"] || !seen["settings"] || counters != 0) {
+					t.Errorf("%s %s %d: area targets %v, %d counters", look, area, width, seen, counters)
+				}
+				if width < 40 && counters == 0 && !(seen["overview"] && seen["settings"]) {
+					t.Errorf("%s %s %d: hidden areas have no counter: %v", look, area, width, seen)
 				}
 				if width == 80 {
 					for _, want := range []string{" 1 Overview ", " 2 Settings "} {

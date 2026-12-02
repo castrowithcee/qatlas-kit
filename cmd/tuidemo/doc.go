@@ -16,7 +16,10 @@
 // Operation: the digit of a tab opens it, and q or ctrl+c quits. The focus stands on the tab line, the
 // sub-tab line or the work area of the open tab: its buttons, shown as "> label <", or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
-// into the work area. Left and right switch tabs only while the focus stands on a tab line. On the buttons,
+// into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
+// terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the
+// inactive tabs take first, then a window around the open tab stands with counters for the hidden tabs, and a
+// click on a counter opens the list of the areas or of the tabs of the open area. On the buttons,
 // down and up move between them and enter triggers the focused one as a click would. A live block reads the
 // keys first while it has the focus, so a letter typed into its filter is no switch; up from its top leads
 // back to the sub-tab line, except in the text, the log and the chat of the Views tab, where up scrolls or
