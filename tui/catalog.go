@@ -254,6 +254,7 @@ const (
 	TextPrefsUnparsable           TextID = "tui.prefs.unparsable"
 	TextPrefsNotOneOf             TextID = "tui.prefs.notoneof"
 	TextPrefsNavigationNotOffered TextID = "tui.prefs.navigation.notoffered"
+	TextPrefsUsageNotOffered      TextID = "tui.prefs.usage.notoffered"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
@@ -559,6 +560,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "cannot parse %s, using the defaults: %s",
 			TextPrefsNotOneOf:             "%s %q is not one of %q, using %s",
 			TextPrefsNavigationNotOffered: "navigation: this application does not offer the setting, using its own form",
+			TextPrefsUsageNotOffered:      "usage: this application does not offer the setting, using its own choice",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
@@ -833,6 +835,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "%s lässt sich nicht auswerten, verwendet werden die Standardwerte: %s",
 			TextPrefsNotOneOf:             "%s %q ist keiner von %q, verwendet wird %s",
 			TextPrefsNavigationNotOffered: "navigation: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Form",
+			TextPrefsUsageNotOffered:      "usage: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Wahl",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",
