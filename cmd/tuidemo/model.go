@@ -87,6 +87,14 @@ type model struct {
 	// tick of the current run from a late one of an earlier run.
 	working       bool
 	spinStep, gen int
+
+	// The usage line: sample measures, usage holds the last values, usageOn tells that the tick chain of
+	// run usageGen is going.
+	sample     sampler
+	usage      []tui.UsageValue
+	usageAlign tui.UsageAlign
+	usageOn    bool
+	usageGen   int
 }
 
 func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.CharsetMode, root string, now func() time.Time) (*model, error) {
@@ -172,15 +180,15 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd())
 	}
-	return nil
+	return m.usageCmd()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.usageCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
@@ -200,6 +208,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case workTick:
 		return m.tickWork(msg)
+	case usageTick:
+		return m.tickUsage(msg)
+	case usageSampled:
+		return m.takeUsage(msg)
 	case searchDone:
 		msg.block.answer(msg)
 	case tea.WindowSizeMsg:
@@ -377,6 +389,10 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
+	case tui.ActionUsage:
+		m.setUsage(!m.prefs.UsageLine)
+	case actUsageOpen:
+		m.openUsage()
 	case actCount:
 		m.count++
 	case actWork:

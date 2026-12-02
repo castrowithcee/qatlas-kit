@@ -85,6 +85,7 @@ func keyTable(areas int) []tui.Action {
 		act(actLanguage, tui.LevelLetter, textKeyLanguage, "l"),
 		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
 		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
+		tui.UsageAction(tui.LevelLetter, usageKey),
 		act(actCount, tui.LevelLetter, textKeyCount, "+"),
 		act(actWork, tui.LevelLetter, textKeyWork, "b"),
 		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "B"),

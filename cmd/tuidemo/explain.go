@@ -21,6 +21,7 @@ var explained = []struct {
 	{actThemeBack, "Switches to the previous theme.", "Wechselt zum vorigen Theme."},
 	{actLanguage, "Switches between English and German.", "Wechselt zwischen Englisch und Deutsch."},
 	{actIcons, "Steps through the icon sets.", "Schaltet durch die Symbolsätze."},
+	{tui.ActionUsage, "Shows or hides the usage line under the header, which measures this machine every two seconds.", "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus. Sie misst diesen Rechner alle zwei Sekunden."},
 	{actMouse, "Switches mouse support on or off.", "Schaltet die Mausunterstützung ein oder aus."},
 	{actCount, "Raises the counter of the mouse sample by one.", "Erhöht den Zähler des Mausbeispiels um eins."},
 	{actWork, "Starts a pretend job whose busy mark runs in the header.", "Startet eine vorgetäuschte Arbeit, deren Marke im Kopf läuft."},

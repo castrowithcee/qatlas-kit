@@ -36,6 +36,7 @@ func startDemo(t *testing.T, args string) *ptytest.Terminal {
 // startDemoIn is startDemo with tmp as the temporary directory of the program, so a test sees what it leaves.
 func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 	t.Helper()
+	args += " -usage=false" // the real host's values change every tick, so the screens stay without the line
 	if runtime.GOOS == "windows" {
 		t.Skip("the pseudo console of Windows renders the screen itself, so its output differs")
 	}

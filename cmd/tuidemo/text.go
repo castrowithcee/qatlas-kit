@@ -13,29 +13,32 @@ import (
 const (
 	textProduct tui.TextID = "demo.product"
 
-	textKeyArea         tui.TextID = "demo.key.area"
-	textKeyZone         tui.TextID = "demo.key.zone"
-	textKeyTheme        tui.TextID = "demo.key.theme"
-	textKeyLanguage     tui.TextID = "demo.key.language"
-	textKeyThemeBack    tui.TextID = "demo.key.theme.back"
-	textThemeTerminal   tui.TextID = "demo.theme.terminal"
-	textThemeDark       tui.TextID = "demo.theme.demo-dark"
-	textThemeLight      tui.TextID = "demo.theme.demo-light"
-	textIconsUnicode    tui.TextID = "demo.icons.unicode"
-	textIconsNerdFont   tui.TextID = "demo.icons.nerdfont"
-	textIconsNone       tui.TextID = "demo.icons.none"
-	textLanguageEnglish tui.TextID = "demo.language.english"
-	textLanguageGerman  tui.TextID = "demo.language.deutsch"
-	textLanguageSystem  tui.TextID = "demo.language.system"
-	textKeyIcons        tui.TextID = "demo.key.icons"
-	textKeyMouse        tui.TextID = "demo.key.mouse"
-	textKeyCount        tui.TextID = "demo.key.count"
-	textKeyNavigation   tui.TextID = "demo.key.navigation"
-	textSettingNav      tui.TextID = "demo.setting.navigation"
-	textNavTabs         tui.TextID = "demo.navigation.tabs"
-	textNavPathLine     tui.TextID = "demo.navigation.pathline"
-	textNavHeader       tui.TextID = "demo.navigation.header"
-	textNavChoice       tui.TextID = "demo.navigation.choice"
+	textKeyArea           tui.TextID = "demo.key.area"
+	textKeyZone           tui.TextID = "demo.key.zone"
+	textKeyTheme          tui.TextID = "demo.key.theme"
+	textKeyLanguage       tui.TextID = "demo.key.language"
+	textKeyThemeBack      tui.TextID = "demo.key.theme.back"
+	textThemeTerminal     tui.TextID = "demo.theme.terminal"
+	textThemeDark         tui.TextID = "demo.theme.demo-dark"
+	textThemeLight        tui.TextID = "demo.theme.demo-light"
+	textIconsUnicode      tui.TextID = "demo.icons.unicode"
+	textIconsNerdFont     tui.TextID = "demo.icons.nerdfont"
+	textIconsNone         tui.TextID = "demo.icons.none"
+	textLanguageEnglish   tui.TextID = "demo.language.english"
+	textLanguageGerman    tui.TextID = "demo.language.deutsch"
+	textLanguageSystem    tui.TextID = "demo.language.system"
+	textKeyIcons          tui.TextID = "demo.key.icons"
+	textKeyMouse          tui.TextID = "demo.key.mouse"
+	textKeyCount          tui.TextID = "demo.key.count"
+	textKeyNavigation     tui.TextID = "demo.key.navigation"
+	textSettingNav        tui.TextID = "demo.setting.navigation"
+	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
+	textUsageLeft         tui.TextID = "demo.usage.left"
+	textUsageRight        tui.TextID = "demo.usage.right"
+	textNavTabs           tui.TextID = "demo.navigation.tabs"
+	textNavPathLine       tui.TextID = "demo.navigation.pathline"
+	textNavHeader         tui.TextID = "demo.navigation.header"
+	textNavChoice         tui.TextID = "demo.navigation.choice"
 
 	textHintStep tui.TextID = "demo.hint.step"
 	textHintZone tui.TextID = "demo.hint.zone"
@@ -303,29 +306,32 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.English: {
 			textProduct: "Kit workbench",
 
-			textKeyArea:         "open area",
-			textKeyZone:         "move focus",
-			textKeyTheme:        "switch theme",
-			textKeyThemeBack:    "switch theme back",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "system",
-			textKeyLanguage:     "switch language",
-			textKeyIcons:        "switch icons",
-			textKeyMouse:        "switch mouse",
-			textKeyCount:        "count",
-			textKeyNavigation:   "switch navigation",
-			textSettingNav:      "navigation",
-			textNavTabs:         "tabs",
-			textNavPathLine:     "path line",
-			textNavHeader:       "path in header",
-			textNavChoice:       "choice in header",
+			textKeyArea:           "open area",
+			textKeyZone:           "move focus",
+			textKeyTheme:          "switch theme",
+			textKeyThemeBack:      "switch theme back",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "system",
+			textKeyLanguage:       "switch language",
+			textKeyIcons:          "switch icons",
+			textKeyMouse:          "switch mouse",
+			textKeyCount:          "count",
+			textKeyNavigation:     "switch navigation",
+			textSettingNav:        "navigation",
+			textSettingUsageAlign: "usage side",
+			textUsageLeft:         "left",
+			textUsageRight:        "right",
+			textNavTabs:           "tabs",
+			textNavPathLine:       "path line",
+			textNavHeader:         "path in header",
+			textNavChoice:         "choice in header",
 
 			textHintStep: "step",
 			textHintZone: "focus",
@@ -595,29 +601,32 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.German: {
 			textProduct: "Kit-Werkbank",
 
-			textKeyArea:         "Bereich öffnen",
-			textKeyZone:         "Fokus wechseln",
-			textKeyTheme:        "Theme wechseln",
-			textKeyThemeBack:    "Theme zurück wechseln",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "System",
-			textKeyLanguage:     "Sprache wechseln",
-			textKeyIcons:        "Icons wechseln",
-			textKeyMouse:        "Maus umschalten",
-			textKeyCount:        "zählen",
-			textKeyNavigation:   "Navigation wechseln",
-			textSettingNav:      "Navigation",
-			textNavTabs:         "Reiter",
-			textNavPathLine:     "Pfadzeile",
-			textNavHeader:       "Pfad in der Kopfzeile",
-			textNavChoice:       "Auswahl in der Kopfzeile",
+			textKeyArea:           "Bereich öffnen",
+			textKeyZone:           "Fokus wechseln",
+			textKeyTheme:          "Theme wechseln",
+			textKeyThemeBack:      "Theme zurück wechseln",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "System",
+			textKeyLanguage:       "Sprache wechseln",
+			textKeyIcons:          "Icons wechseln",
+			textKeyMouse:          "Maus umschalten",
+			textKeyCount:          "zählen",
+			textKeyNavigation:     "Navigation wechseln",
+			textSettingNav:        "Navigation",
+			textSettingUsageAlign: "Seite der Auslastungszeile",
+			textUsageLeft:         "links",
+			textUsageRight:        "rechts",
+			textNavTabs:           "Reiter",
+			textNavPathLine:       "Pfadzeile",
+			textNavHeader:         "Pfad in der Kopfzeile",
+			textNavChoice:         "Auswahl in der Kopfzeile",
 
 			textHintStep: "wechseln",
 			textHintZone: "Fokus",

@@ -334,7 +334,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		text   tui.TextID
 	}{
 		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons},
-		{"mouse", actMouse, textKeyMouse}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
+		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
 		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},
 	} {

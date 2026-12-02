@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -27,7 +28,7 @@ func main() {
 
 // schema is what the workbench offers the preferences check besides themes and areas, which newModel adds.
 func schema() uiprefs.Schema {
-	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs,
+	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true,
 		Navigations: []string{uiprefs.NavigationTabs, uiprefs.NavigationPathLine, uiprefs.NavigationPathHeader,
 			uiprefs.NavigationHeaderChoice}}
 }
@@ -42,6 +43,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	flags.StringVar(&prefs.Icons, "icons", prefs.Icons, "start icons: unicode, nerdfont or none")
 	flags.StringVar(&prefs.Navigation, "navigation", prefs.Navigation, "start navigation: tabs, pathline, header or choice")
 	flags.BoolVar(&prefs.MouseEnabled, "mouse", prefs.MouseEnabled, "start with the mouse on")
+	flags.BoolVar(&prefs.UsageLine, "usage", prefs.UsageLine, "start with the usage line shown")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
@@ -56,6 +58,10 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	m, err := newModel(prefs, tui.DetectColorProfile(out, environ), tui.DetectCharsetMode(environ), root, now)
 	if err != nil {
 		return err
+	}
+	// A platform without a source leaves the line without values, which the frame does not draw.
+	if s, err := hostmetrics.New(hostmetrics.Options{}); err == nil {
+		m.sample = s.Sample
 	}
 	filter := tui.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
