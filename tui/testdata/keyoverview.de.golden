@@ -1,0 +1,40 @@
+Garden  ok                                                                                          
+  1 Plants  2 Beds                                                                                  
+  basil  r#= Tasten =====================================================================#          
+  basil  r| / suchen…                                                                    |          
+  basil  r|                                                                              |          
+  basil  r| Dieser Bildschirm                                                            |          
+  basil  r|   w/ctrl+w  gießen              Gibt der Pflanze ihr Wasser.                 |          
+  basil  r|   P         schneiden                                                        |          
+  basil  r| > X         böse                schlimm                                      |          
+  basil  r|                                                                              |          
+  basil  r| Daten                                                                        |          
+  basil  r|   E         exportieren         Schreibt den Garten in eine Datei.           |          
+  basil  r|                                                                              |          
+  basil  r| Berichte                                                                     |          
+  basil  r|   O         Bericht             Zeigt den Saisonbericht.                     |          
+  basil  r|                                                                              |          
+  basil  r| Überall                                                                      |          
+  basil  r|   F2        Speichern           Speichert Ihre Änderungen.                   |          
+  basil  r|   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den Tasten   |          
+  basil  r|                                 dieses Bildschirms.                          |          
+  basil  r|   :         Befehle             Öffnet die Befehlszeile, um einen Befehl     |          
+  basil  r|                                 über seinen Namen auszuführen.               |          
+  basil  r|   ctrl+l    Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn     |          
+  basil  r|                                 wieder.                                      |          
+  basil  r|   ctrl+c    Beenden             Beendet das Programm sofort, ohne Rückfrage. |          
+  basil  r|   i         Info                Zeigt Details und Hintergrund zum gewählten  |          
+  basil  r|                                 Eintrag.                                     |          
+  basil  r|   m         Menü                Öffnet das Menü des gewählten Eintrags.      |          
+  basil  r|   q         Beenden             Beendet das Programm.                        |          
+  basil  r|   c         Kopieren            Kopiert den gewählten Eintrag oder seinen    |          
+  basil  r|                                 Text.                                        |          
+  basil  r|   C         Klonen              Legt eine Kopie des gewählten Eintrags an.   |          
+  basil  r|   d         Löschen             Löscht den gewählten Eintrag nach einer      |          
+  basil  r|                                 Rückfrage.                                   |          
+  basil  r|   n         Neu                 Legt einen neuen Eintrag an.                 |          
+  basil  r|   e         Bearbeiten          Bearbeitet den gewählten Eintrag.            |          
+  basil  r| 1-18 von 22                                                                  |          
+  basil  r|                                                                              |          
+  basil  r| enter ausführen  / Suchen  esc/F4 Schließen                 ↑ Hoch  ↓ Runter |          
+  basil  r#==============================================================================#          

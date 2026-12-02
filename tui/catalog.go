@@ -144,6 +144,9 @@ const (
 	TextHelpOutlineCol TextID = "tui.help.outlinecolumn"
 	TextHelpOutlineNil TextID = "tui.help.outlineempty"
 	TextHelpSearchNone TextID = "tui.help.searchnone"
+	TextKeysTitle      TextID = "tui.keys.title"
+	TextKeysRun        TextID = "tui.keys.run"
+	TextKeysNone       TextID = "tui.keys.none"
 	TextInfoLink       TextID = "tui.info.link"
 	TextInfoOpenLink   TextID = "tui.info.openlink"
 
@@ -415,6 +418,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Page",
 			TextHelpOutlineNil: "No help pages.",
 			TextHelpSearchNone: "No page matches %q.",
+			TextKeysTitle:      "Keys",
+			TextKeysRun:        "run",
+			TextKeysNone:       "No keys to show.",
 			TextInfoLink:       "Documentation:",
 			TextInfoOpenLink:   "open link",
 
@@ -682,6 +688,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Seite",
 			TextHelpOutlineNil: "Keine Hilfeseiten.",
 			TextHelpSearchNone: "Keine Seite passt zu %q.",
+			TextKeysTitle:      "Tasten",
+			TextKeysRun:        "ausführen",
+			TextKeysNone:       "Keine Tasten zu zeigen.",
 			TextInfoLink:       "Dokumentation:",
 			TextInfoOpenLink:   "Link öffnen",
 

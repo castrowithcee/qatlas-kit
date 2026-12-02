@@ -1,0 +1,44 @@
+Garden  ok                                                                      
+  1 Plants  2 Beds                                                              
+  basil  resting                                                                
+  #= Keys ===================================================================#  
+  | / search…                                                                |  
+  |                                                                          |  
+  | This screen                                                              |  
+  | > w/ctrl+w  water           Gives the plant its water.                   |  
+  |   P         prune                                                        |  
+  |   X         bad\x1b[2Jname  worse\x1b]0;title\atext                      |  
+  |                                                                          |  
+  | Data                                                                     |  
+  |   E         export          Writes the garden to a file.                 |  
+  |                                                                          |  
+  | Reports                                                                  |  
+  |   O         report          Shows the season report.                     |  
+  |                                                                          |  
+  | Everywhere                                                               |  
+  |   F2        save            Saves your changes.                          |  
+  |   ?/F9      help            Opens the help with topics and the keys of   |  
+  |                             this screen.                                 |  
+  |   :         commands        Opens the command line to run a command by   |  
+  |                             name.                                        |  
+  |   ctrl+l    lock or unlock  Locks the screen, or unlocks it again.       |  
+  |   ctrl+c    quit            Ends the program at once, without asking.    |  
+  |   i         info            Shows details and background of the selected |  
+  |                             item.                                        |  
+  |   m         menu            Opens the menu of the selected item.         |  
+  |   q         quit            Quits the program.                           |  
+  |   c         copy            Copies the selected item or its text.        |  
+  |   C         clone           Creates a copy of the selected item.         |  
+  |   d         delete          Deletes the selected item, after asking.     |  
+  |   n         new             Creates a new item.                          |  
+  |   e         edit            Edits the selected item.                     |  
+  |   r         rename          Gives the selected item a new name.          |  
+  |   f         filter          Shows only the entries that match what you   |  
+  |                             type.                                        |  
+  |   R         reload          Reads the data again from its source.        |  
+  |   U         update          Checks for a new version and installs it.    |  
+  |                                                                          |  
+  | enter run  / search  esc/F4 close                           ↑ up  ↓ down |  
+  #==========================================================================#  
+  basil  resting                                                                
+  basil  resting                                                                

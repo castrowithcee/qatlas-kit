@@ -47,6 +47,11 @@
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
 //
+// F4 opens the key overview from anywhere, a text field included, over the dimmed screen or, where it does
+// not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
+// keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
+// a click or the action's own key as a click in the key list of the help does; Esc and F4 close it.
+//
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
@@ -99,7 +104,7 @@
 // closes either.
 //
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header, the key hints of
-// the footer (help, commands, info and quit among them), the fields of the Settings tab, the buttons of a dialog and of the tabs, the topics and the key list of the help,
+// the footer (help, commands, info and quit among them), the fields of the Settings tab, the buttons of a dialog and of the tabs, the topics and the key list of the help, the rows of the key overview,
 // and the commands of the command line and the keys of its key line. The mouse switch is one of them: a click
 // on its field or on its footer hint switches the mouse off, and only the keyboard (the key M or the command
 // mouse) switches it on again, since a switched-off mouse takes no click.

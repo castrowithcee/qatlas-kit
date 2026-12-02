@@ -1,0 +1,44 @@
+Garden  ok                                                                      
+  1 Plants  2 Beds                                                              
+  #= Tasten =================================================================#  
+  | / suchen…                                                                |  
+  |                                                                          |  
+  | Dieser Bildschirm                                                        |  
+  | > w/ctrl+w  gießen              Gibt der Pflanze ihr Wasser.             |  
+  |   P         schneiden                                                    |  
+  |   X         böse                schlimm                                  |  
+  |                                                                          |  
+  | Daten                                                                    |  
+  |   E         exportieren         Schreibt den Garten in eine Datei.       |  
+  |                                                                          |  
+  | Berichte                                                                 |  
+  |   O         Bericht             Zeigt den Saisonbericht.                 |  
+  |                                                                          |  
+  | Überall                                                                  |  
+  |   F2        Speichern           Speichert Ihre Änderungen.               |  
+  |   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den      |  
+  |                                 Tasten dieses Bildschirms.               |  
+  |   :         Befehle             Öffnet die Befehlszeile, um einen Befehl |  
+  |                                 über seinen Namen auszuführen.           |  
+  |   ctrl+l    Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn |  
+  |                                 wieder.                                  |  
+  |   ctrl+c    Beenden             Beendet das Programm sofort, ohne        |  
+  |                                 Rückfrage.                               |  
+  |   i         Info                Zeigt Details und Hintergrund zum        |  
+  |                                 gewählten Eintrag.                       |  
+  |   m         Menü                Öffnet das Menü des gewählten Eintrags.  |  
+  |   q         Beenden             Beendet das Programm.                    |  
+  |   c         Kopieren            Kopiert den gewählten Eintrag oder       |  
+  |                                 seinen Text.                             |  
+  |   C         Klonen              Legt eine Kopie des gewählten Eintrags   |  
+  |                                 an.                                      |  
+  |   d         Löschen             Löscht den gewählten Eintrag nach einer  |  
+  |                                 Rückfrage.                               |  
+  |   n         Neu                 Legt einen neuen Eintrag an.             |  
+  |   e         Bearbeiten          Bearbeitet den gewählten Eintrag.        |  
+  |   r         Umbenennen          Gibt dem gewählten Eintrag einen neuen   |  
+  |                                 Namen.                                   |  
+  | 1-19 von 22                                                              |  
+  |                                                                          |  
+  | enter ausführen  / Suchen  esc/F4 Schließen             ↑ Hoch  ↓ Runter |  
+  #==========================================================================#  
