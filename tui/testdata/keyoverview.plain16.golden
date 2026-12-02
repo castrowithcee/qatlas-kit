@@ -35,6 +35,6 @@
 [90m  basil  r[m[34m│[m   [1;34mR       [m  reload          [90mReads the data again from its source.[m            [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mU       [m  update          [90mChecks for a new version and installs it.[m        [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                              [34m│[m[90m          [m
-[90m  basil  r[m[34m│[m [1;34menter[m [90mrun[m  [1;34m/[m [90msearch[m  [1;34mesc[m[1;34m/[m[1;34mF4[m [90mclose[m                               [90m↑[m [90mup[m  [90m↓[m [90mdown[m [34m│[m[90m          [m
+[90m  basil  r[m[34m│[m [1;34menter[m [90mrun[m  [1;34m/[m [90msearch[m  [1;34mesc[m[1;34m/[m[1;34mk[m [90mclose[m                                [90m↑[m [90mup[m  [90m↓[m [90mdown[m [34m│[m[90m          [m
 [90m  basil  r[m[34m╰──────────────────────────────────────────────────────────────────────────────╯[m[90m          [m
 [90m  basil  resting                                                                                    [m

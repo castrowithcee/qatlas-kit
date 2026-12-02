@@ -26,8 +26,8 @@
 // selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, switches
-// first, and the fixed hint F4 keys always stays and opens the key overview, which lists every key with its
-// sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
+// first, and the fixed hint k keys, in a text field F4 keys, always stays and opens the key overview, which
+// lists every key with its sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
 // The Metrics tab of the Overview is the one tab with sections, the optional third level of the navigation:
@@ -60,10 +60,11 @@
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
 //
-// F4 opens the key overview from anywhere, a text field included, over the dimmed screen or, where it does
-// not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
+// k opens the key overview wherever nothing is typed and F4 from anywhere, a text field included, where k is
+// text; it stands over the dimmed screen or, where it does not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
-// a click or the action's own key as a click on the line to the overview in the help does; Esc and F4 close it.
+// a click or the action's own key as a click on the line to the overview in the help does; Esc, k and F4 close
+// it, F4 also while the filter is typed.
 // A digit opens its area as on the screen; enter and a click on the row of the area choice, which stands for
 // every digit, run nothing and keep the overview open.
 //

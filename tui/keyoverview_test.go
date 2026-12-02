@@ -146,7 +146,7 @@ func TestKeyOverviewListsTheActionsOfThePage(t *testing.T) {
 				t.Errorf("page %q: %s is missing from %v", tt.page, id, got)
 			}
 		}
-		own := []ActionID{"yes", "no", "up", "down", "pageup", "pagedown", "first", "last", "enter", ActionSearch, ActionBack, ActionKeys, ActionHelpF9}
+		own := []ActionID{"yes", "no", "up", "down", "pageup", "pagedown", "first", "last", "enter", ActionSearch, ActionBack, ActionKeys, ActionKeysF4, ActionHelpF9}
 		for _, id := range append(slices.Clone(tt.not), own...) {
 			if slices.Contains(got, id) {
 				t.Errorf("page %q: %s is listed in %v", tt.page, id, got)
@@ -198,7 +198,7 @@ func TestKeyOverviewOrdersTheGroups(t *testing.T) {
 		{ID: "up", Level: LevelMove, DefaultKeys: []string{"up"}, Help: TextKeyUp}, {ID: "down", Level: LevelMove, DefaultKeys: []string{"down"}, Help: TextKeyDown},
 		{ID: "enter", Level: LevelMove, DefaultKeys: []string{"enter"}, Help: TextKeyEnter},
 		{ID: ActionSearch, Level: LevelLetter, DefaultKeys: []string{"/"}, Help: TextKeySearch},
-		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys}}
+		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"k"}, Help: TextKeyKeys}}
 	k, err := NewKeymap(plain, CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
@@ -336,10 +336,10 @@ func TestKeyOverviewClickOnARowHandsItOver(t *testing.T) {
 }
 
 func TestKeyOverviewClosesOnEscAndItsOwnKey(t *testing.T) {
-	for _, key := range []string{"esc", "f4"} {
+	for _, key := range []string{"esc", "k", "f4"} {
 		o := newKeyOverview(t, i18n.English, "plants")
 		want := ActionBack
-		if key == "f4" {
+		if key != "esc" {
 			want = ActionKeys
 		}
 		if act, ok := o.Update(press(key)); !ok || act != want {
@@ -402,10 +402,27 @@ func TestKeyOverviewFilter(t *testing.T) {
 	if act, _ := o.Update(press("esc")); act != "" || o.searching || o.query.String() != "" {
 		t.Errorf("esc while typing: %q", act)
 	}
-	// F4 closes, also while typing.
+	// F4 closes, also while typing, where k is text.
 	o.Update(press("/"))
+	if act, ok := o.Update(typed('k')); !ok || act != "" || o.query.String() != "k" {
+		t.Errorf("k while typing: %q, %v, %q", act, ok, o.query.String())
+	}
 	if act, ok := o.Update(f4Key); !ok || act != ActionKeys {
 		t.Errorf("f4 while typing: %q, %v", act, ok)
+	}
+	// The close hint names F4 then, and a click on it closes as F4 does.
+	o.Update(press("/"))
+	var closeKeys []string
+	for _, g := range o.keys.Hints(o.Hints(), o.Input(), nil) {
+		if g.Label == string(TextHelpClose) {
+			closeKeys = append(closeKeys, g.keyText())
+		}
+	}
+	if !slices.Equal(closeKeys, []string{"F4"}) {
+		t.Errorf("close hint while typing names %q, want F4", closeKeys)
+	}
+	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionKeysF4}); !ok || act != ActionKeys {
+		t.Errorf("click on the F4 hint: %q, %v", act, ok)
 	}
 	// A filter without a hit names the text.
 	o.query = newTextLine("zzz")
@@ -466,7 +483,7 @@ func TestKeyOverviewEscapesEveryText(t *testing.T) {
 // At 80 cells every sentence of the standard actions reads whole, in both languages.
 func TestKeyOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
 	own := keyOverviewKeys()
-	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9}
+	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9, ActionKeysF4}
 	catalog := ModuleCatalog()
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 		o := newKeyOverview(t, lang, "plants")

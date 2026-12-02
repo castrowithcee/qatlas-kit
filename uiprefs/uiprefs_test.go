@@ -243,6 +243,31 @@ func TestFileSwapIsValidAsAWhole(t *testing.T) {
 	}
 }
 
+// The keys section moves both ways to the key overview of the standard table, k and f4, and refuses a key that
+// terminals take.
+func TestKeysSectionMovesBothWaysToTheKeyOverview(t *testing.T) {
+	s := testSchema(t)
+	keys, err := tui.NewKeymap(tui.StandardActions(), tui.CharsetASCII)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Keys = keys
+	path := Path(t.TempDir())
+	write(t, path, "keys:\n  keys: f14\n  keys.f4: f6\n")
+	got, warnings := Load(path, s)
+	if want := map[tui.ActionID]string{tui.ActionKeys: "f14", tui.ActionKeysF4: "f6"}; !reflect.DeepEqual(got.Keys, want) || len(warnings) != 0 {
+		t.Fatalf("keys = %v, warnings %v; want both moved", got.Keys, warnings)
+	}
+	if err := Save(path, got, s); err != nil {
+		t.Fatalf("the moved keys do not save: %v", err)
+	}
+	write(t, path, "keys:\n  keys.f4: f5\n  keys: j\n")
+	got, warnings = Load(path, s)
+	if got.Keys != nil || len(warnings) != 2 {
+		t.Fatalf("keys = %v, warnings %v; want both refused", got.Keys, warnings)
+	}
+}
+
 func TestKeysWithoutAKeyTableWarn(t *testing.T) {
 	s := testSchema(t)
 	s.Keys = nil

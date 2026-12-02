@@ -35,6 +35,6 @@ Garden  ok
   basil  r|   R         reload          Reads the data again from its source.            |          
   basil  r|   U         update          Checks for a new version and installs it.        |          
   basil  r|                                                                              |          
-  basil  r| enter run  / search  esc/F4 close                               ↑ up  ↓ down |          
+  basil  r| enter run  / search  esc/k close                                ↑ up  ↓ down |          
   basil  r#==============================================================================#          
   basil  resting                                                                                    

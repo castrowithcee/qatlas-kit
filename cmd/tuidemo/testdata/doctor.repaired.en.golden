@@ -27,4 +27,4 @@ command doctor opens this tab from any area.
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-t switch theme  T switch theme back  / search  esc back  : commands  i info  ? help  q quit  F4 keys
+t switch theme  T switch theme back  / search  esc back  : commands  i info  ? help  q quit  k keys 

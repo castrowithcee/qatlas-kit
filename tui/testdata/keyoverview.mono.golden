@@ -35,6 +35,6 @@
 [2m  basil  r[m║   [1mR       [m  reload          [2mReads the data again from its source.[m            ║[2m          [m
 [2m  basil  r[m║   [1mU       [m  update          [2mChecks for a new version and installs it.[m        ║[2m          [m
 [2m  basil  r[m║                                                                              ║[2m          [m
-[2m  basil  r[m║ [1menter[m [2mrun[m  [1m/[m [2msearch[m  [1mesc[m[1m/[m[1mF4[m [2mclose[m                               [2m↑[m [2mup[m  [2m↓[m [2mdown[m ║[2m          [m
+[2m  basil  r[m║ [1menter[m [2mrun[m  [1m/[m [2msearch[m  [1mesc[m[1m/[m[1mk[m [2mclose[m                                [2m↑[m [2mup[m  [2m↓[m [2mdown[m ║[2m          [m
 [2m  basil  r[m╚══════════════════════════════════════════════════════════════════════════════╝[2m          [m
 [2m  basil  resting                                                                                    [m

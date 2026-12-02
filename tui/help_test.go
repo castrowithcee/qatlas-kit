@@ -154,26 +154,26 @@ func TestHelpKeysChangeTopicScrollAndClose(t *testing.T) {
 // keysRefKeymap is the sample table with the key overview action.
 func keysRefKeymap(t *testing.T) *Keymap {
 	t.Helper()
-	k, err := NewKeymap(append(sampleActions(), Action{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys, Rebind: RebindReplace}), CharsetUnicode)
+	k, err := NewKeymap(append(sampleActions(), overviewWays()...), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return k
 }
 
-// The first topic ends with the line that points to the key overview, in the binding in force and in the
-// language of the help, and a click on it yields ActionKeys; no other topic has it and no key list stands in
+// The first topic ends with the line that points to the key overview, with the keys of both ways in the binding
+// in force and in the language of the help, and a click on it yields ActionKeys; no other topic has it and no key list stands in
 // the help. Without ActionKeys in the table there is no line.
 func TestFirstTopicEndsWithTheKeyOverviewRef(t *testing.T) {
 	st := looks(t)["noneascii"]
 	keys := keysRefKeymap(t)
-	if err := keys.Bind(map[ActionID]string{ActionKeys: "f14"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{ActionKeys: "f14", ActionKeysF4: "f6"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
 		lang i18n.Lang
 		want string
-	}{{i18n.English, "All keys: F14"}, {i18n.German, "Alle Tasten: F14"}} {
+	}{{i18n.English, "All keys: F14/F6"}, {i18n.German, "Alle Tasten: F14/F6"}} {
 		h := newSampleHelp(t, keys, tt.lang)
 		rows, m := framed(t, h.View, "noneascii", 70, 40)
 		x, y := at(t, rows, tt.want)
@@ -297,7 +297,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	for _, text := range []string{"[start]", "watering", "harvest", "All keys: F4", "tab/shift+tab topic", "pgup/pgdown page", "esc/? close"} {
+	for _, text := range []string{"[start]", "watering", "harvest", "All keys: k/F4", "tab/shift+tab topic", "pgup/pgdown page", "esc/? close"} {
 		x, y := find(text)
 		for i := range len(text) {
 			if text[i] != ' ' && text[i] != '/' && !covered(x+i, y) {
@@ -311,7 +311,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Errorf("a click on the harvest tab: topic %q, act %q, handled %v", h.Topic(), act, handled)
 	}
 	h.SetTopic("start")
-	x, y = find("All keys: F4")
+	x, y = find("All keys: k/F4")
 	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionKeys {
 		t.Errorf("a click on the key overview line yields %q, %v", act, handled)
 	}
@@ -366,7 +366,7 @@ func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	if !strings.Contains(view, all["dark"].Render(StyleTitle, "Beds:")) {
 		t.Errorf("the heading is not bold:\n%q", view)
 	}
-	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "F4")) {
+	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "k/F4")) {
 		t.Errorf("the key is not in the key colour:\n%q", view)
 	}
 	plain, _ := h.View(all["noneascii"], 70, 40)
@@ -460,7 +460,7 @@ func TestHelpNoteKeepsTheClickTargets(t *testing.T) {
 	}
 	lines := strings.Split(ansi.Strip(view), "\n")
 	m := NewMouseMap(targets, true)
-	for _, text := range []string{"harvest", "All keys: F4"} {
+	for _, text := range []string{"harvest", "All keys: k/F4"} {
 		y := lineIndex(ansi.Strip(view), text)
 		x := strings.Index(lines[y], text)
 		if y < 0 || x < 0 {

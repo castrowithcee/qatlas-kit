@@ -33,11 +33,22 @@ func column(row, sub string) int {
 	return ansi.StringWidth(row[:i])
 }
 
-// keysFrame is a frame whose table holds the key overview action on f4, as the standard table does.
+// overviewWays are the two ways to the key overview as the standard table has them.
+func overviewWays() []Action {
+	var ways []Action
+	for _, a := range StandardActions() {
+		if a.ID == ActionKeys || a.SecondWayOf == ActionKeys {
+			ways = append(ways, a)
+		}
+	}
+	return ways
+}
+
+// keysFrame is a frame whose table holds the ways to the key overview on k and f4, as the standard table does.
 func keysFrame(t *testing.T, lang i18n.Lang) styledFrame {
 	t.Helper()
 	st := looks(t)["noneascii"]
-	k, err := NewKeymap(append(sampleActions(), Action{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys}), st.Charset())
+	k, err := NewKeymap(append(sampleActions(), overviewWays()...), st.Charset())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,17 +73,17 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 		if ansi.StringWidth(row) != width {
 			t.Fatalf("%d columns: footer of %d cells", width, ansi.StringWidth(row))
 		}
-		if width >= 30 && (!strings.Contains(row, "? help") || !strings.Contains(row, "F4 keys")) {
+		if width >= 30 && (!strings.Contains(row, "? help") || !strings.Contains(row, "k keys")) {
 			t.Errorf("%d columns: help or keys hint missing: %q", width, row)
 		}
 		for _, id := range rows[:len(rows)-1] {
-			if strings.Contains(id, "F4 keys") {
+			if strings.Contains(id, "k keys") {
 				t.Errorf("%d columns: keys hint above the footer", width)
 			}
 		}
-		if x := column(row, "F4 keys"); x >= 0 {
+		if x := column(row, "k keys"); x >= 0 {
 			mm := NewMouseMap(targets, true)
-			for _, dx := range []int{0, 3, 6} {
+			for _, dx := range []int{0, 2, 5} {
 				if got := mm.Handle(click(x+dx, spec.Height-1)); !got.Handled || got.Action != ActionKeys {
 					t.Errorf("%d columns: click on the keys hint at +%d = %+v", width, dx, got)
 				}
@@ -94,7 +105,7 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 	for width := 60; width >= 24; width-- {
 		spec.Width = width
 		row := plainRows(first(f.Render(spec)))[spec.Height-1]
-		for _, want := range []string{"y ", "n ", "F4 keys"} {
+		for _, want := range []string{"y ", "n ", "k keys"} {
 			if !strings.Contains(row, want) {
 				t.Errorf("%d columns: %q missing: %q", width, want, row)
 			}
@@ -103,12 +114,12 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 }
 
 // The hint is not given twice where the application gives it itself, in the footer or the bar, and not at
-// all where the table has no such key; in German it reads "F4 Tasten".
+// all where the table has no such key; in German it reads "k Tasten".
 func TestFixedKeysHintStandsOnce(t *testing.T) {
 	f := keysFrame(t, i18n.English)
 	spec := wrapFooterSpec(100)
 	count := func(f styledFrame, spec FrameSpec) int {
-		return strings.Count(plainRows(first(f.Render(spec)))[spec.Height-1], "F4 ")
+		return strings.Count(" "+plainRows(first(f.Render(spec)))[spec.Height-1], " k ")
 	}
 	if got := count(f, spec); got != 1 {
 		t.Errorf("fixed hint stands %d times", got)
@@ -126,8 +137,54 @@ func TestFixedKeysHintStandsOnce(t *testing.T) {
 	if got := count(plain, wrapFooterSpec(100)); got != 0 {
 		t.Errorf("a table without the action shows the hint %d times", got)
 	}
-	if row := plainRows(first(keysFrame(t, i18n.German).Render(wrapFooterSpec(100))))[13]; !strings.Contains(row, "F4 Tasten") {
+	if row := plainRows(first(keysFrame(t, i18n.German).Render(wrapFooterSpec(100))))[13]; !strings.Contains(row, "k Tasten") {
 		t.Errorf("German footer = %q", row)
+	}
+}
+
+// The fixed hint names the way to the key overview that acts in the input focus, in one footer line and in two:
+// k where nothing is typed, F4 in a text field, where k is text, and the keys the user bound in their place. A
+// click on it yields the action of the key it names.
+func TestFixedKeysHintNamesTheKeyOfTheFocus(t *testing.T) {
+	f := keysFrame(t, i18n.English)
+	moved := map[ActionID]string{ActionKeys: "!", ActionKeysF4: "f6"}
+	for _, tt := range []struct {
+		bind   map[ActionID]string
+		input  InputFocus
+		want   string
+		action ActionID
+	}{
+		{nil, InputNavigation, "k keys", ActionKeys},
+		{nil, InputText, "F4 keys", ActionKeysF4},
+		{moved, InputNavigation, "! keys", ActionKeys},
+		{moved, InputText, "F6 keys", ActionKeysF4},
+		{map[ActionID]string{ActionKeys: "f14"}, InputText, "F14 keys", ActionKeys},
+	} {
+		if err := f.keys.Bind(tt.bind); err != nil {
+			t.Fatal(err)
+		}
+		for _, rows := range []int{1, 2} {
+			spec := wrapFooterSpec(40)
+			spec.Input, spec.FooterRows = tt.input, rows
+			out, targets := f.Render(spec)
+			ws := f.Workspace(spec)
+			foot := plainRows(out)[ws.Y+ws.Height:]
+			if rows == 2 && len(foot) != 2 {
+				t.Fatalf("%d footer lines at 40 columns, want 2", len(foot))
+			}
+			text := strings.Join(foot, "\n")
+			if !strings.Contains(text, tt.want) || strings.Count(text, " keys") != 1 {
+				t.Errorf("%v, input %d, %d lines: want %q alone:\n%s", tt.bind, tt.input, rows, tt.want, text)
+				continue
+			}
+			for y, row := range foot {
+				if x := column(row, tt.want); x >= 0 {
+					if got := NewMouseMap(targets, true).Handle(click(x, ws.Y+ws.Height+y)); got.Action != tt.action {
+						t.Errorf("%v, input %d, %d lines: click on %q = %+v", tt.bind, tt.input, rows, tt.want, got)
+					}
+				}
+			}
+		}
 	}
 }
 

@@ -94,7 +94,8 @@ func keyTable(areas int) []tui.Action {
 		act(actNavigate, tui.LevelLetter, textKeyNavigation, "N"),
 		act(actMenu, tui.LevelLetter, tui.TextKeyMenu, "m"),
 		act(actBack, tui.LevelGlobal, tui.TextKeyBack, "esc"),
-		act(tui.ActionKeys, tui.LevelGlobal, tui.TextKeyKeys, "f4"),
+		act(tui.ActionKeys, tui.LevelGlobal, tui.TextKeyKeys, "k"),
+		{ID: tui.ActionKeysF4, Level: tui.LevelGlobal, DefaultKeys: []string{"f4"}, Help: tui.TextKeyKeys, SecondWayOf: tui.ActionKeys},
 		act(actHelp, tui.LevelGlobal, tui.TextKeyHelp, "?"),
 		{ID: actHelpF9, Level: tui.LevelGlobal, DefaultKeys: []string{"f9"}, Help: tui.TextKeyHelp, SecondWayOf: actHelp},
 		act(actCommands, tui.LevelGlobal, tui.TextKeyCommands, ":"),
@@ -129,7 +130,7 @@ func keyTable(areas int) []tui.Action {
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
 		act(tui.ActionReload, tui.LevelLetter, tui.TextKeyReload, "R"),
-		act(actChatThanks, tui.LevelLetter, textChatThanks, "k"),
+		act(actChatThanks, tui.LevelLetter, textChatThanks, "j"),
 		act(actChatLater, tui.LevelLetter, textChatLater, "z"),
 	}
 	table = append(table, tui.TextViewActions()...)

@@ -23,12 +23,14 @@ const (
 	ActionReload    ActionID = "reload"
 	ActionUpdate    ActionID = "update"
 	ActionKeys      ActionID = "keys"
+	ActionKeysF4    ActionID = "keys.f4"
 )
 
 // StandardActions returns the standard actions, each with one default key, so that every tool feels the
 // same, each with a short name (Help) and a sentence (Explain). An application adds them to its table with append(StandardActions(), own...); it may leave some out,
-// but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp, so a
-// table that leaves out the help leaves it out too. Every call returns a new copy.
+// but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp and
+// ActionKeysF4 that of ActionKeys, so a table that leaves out the first way leaves them out too. Every call
+// returns a new copy.
 func StandardActions() []Action {
 	return []Action{
 		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"f2"}, Help: TextKeySave, Explain: TextExplainSave, Rebind: RebindReplace},
@@ -36,7 +38,10 @@ func StandardActions() []Action {
 		// f9 reaches the help from a text field, where "?" types a character; it is a separate action because
 		// a replaceable action has exactly one key, and it is not rebindable.
 		{ID: ActionHelpF9, Level: LevelGlobal, DefaultKeys: []string{"f9"}, Help: TextKeyHelp, Explain: TextExplainHelp, SecondWayOf: ActionHelp},
-		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys, Explain: TextExplainKeys, Rebind: RebindReplace},
+		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"k"}, Help: TextKeyKeys, Explain: TextExplainKeys, Rebind: RebindReplace},
+		// f4 reaches the key overview from a text field, where "k" types a character. Unlike f9 a user may move
+		// it, since some systems take f4 for themselves.
+		{ID: ActionKeysF4, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyKeys, Explain: TextExplainKeys, SecondWayOf: ActionKeys, Rebind: RebindReplace},
 		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace},
 		{ID: ActionLock, Level: LevelGlobal, DefaultKeys: []string{"ctrl+l"}, Help: TextKeyLock, Explain: TextExplainLock, Rebind: RebindReplace},
 		{ID: ActionBack, Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack, Explain: TextExplainBack},
