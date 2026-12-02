@@ -1,0 +1,40 @@
+[2mGarden  ok                                                                                          [m
+[2m  1 Plants  2 Beds                                                                                  [m
+[2m  basil  r[m╔═[1m Keys [m═══════════════════════════════════════════════════════════════════════╗[2m          [m
+[2m  basil  r[m║ [4m[3m/ search…[m[4m                                                                   [m ║[2m          [m
+[2m  basil  r[m║                                                                              ║[2m          [m
+[2m  basil  r[m║ [1mThis screen[m                                                                  ║[2m          [m
+[2m  basil  r[m║   [1mw/ctrl+w[m  water           [2mGives the plant its water.[m                       ║[2m          [m
+[2m  basil  r[m║   [1mP       [m  prune                                                            ║[2m          [m
+[2m  basil  r[m║ [1;7m>[m[1;7m [1mX       [m[1;7m  bad\x1b[2Jname  [2mworse\x1b]0;title\atext[m[1;7m                         [m ║[2m          [m
+[2m  basil  r[m║                                                                              ║[2m          [m
+[2m  basil  r[m║ [1mData[m                                                                         ║[2m          [m
+[2m  basil  r[m║   [1mE       [m  export          [2mWrites the garden to a file.[m                     ║[2m          [m
+[2m  basil  r[m║                                                                              ║[2m          [m
+[2m  basil  r[m║ [1mReports[m                                                                      ║[2m          [m
+[2m  basil  r[m║   [1mO       [m  report          [2mShows the season report.[m                         ║[2m          [m
+[2m  basil  r[m║                                                                              ║[2m          [m
+[2m  basil  r[m║ [1mEverywhere[m                                                                   ║[2m          [m
+[2m  basil  r[m║   [1mF2      [m  save            [2mSaves your changes.[m                              ║[2m          [m
+[2m  basil  r[m║   [1m?/F9    [m  help            [2mOpens the help with topics and the keys of this[m  ║[2m          [m
+[2m  basil  r[m║                             [2mscreen.[m                                          ║[2m          [m
+[2m  basil  r[m║   [1m:       [m  commands        [2mOpens the command line to run a command by name.[m ║[2m          [m
+[2m  basil  r[m║   [1mctrl+l  [m  lock or unlock  [2mLocks the screen, or unlocks it again.[m           ║[2m          [m
+[2m  basil  r[m║   [1mctrl+c  [m  quit            [2mEnds the program at once, without asking.[m        ║[2m          [m
+[2m  basil  r[m║   [1mi       [m  info            [2mShows details and background of the selected[m     ║[2m          [m
+[2m  basil  r[m║                             [2mitem.[m                                            ║[2m          [m
+[2m  basil  r[m║   [1mm       [m  menu            [2mOpens the menu of the selected item.[m             ║[2m          [m
+[2m  basil  r[m║   [1mq       [m  quit            [2mQuits the program.[m                               ║[2m          [m
+[2m  basil  r[m║   [1mc       [m  copy            [2mCopies the selected item or its text.[m            ║[2m          [m
+[2m  basil  r[m║   [1mC       [m  clone           [2mCreates a copy of the selected item.[m             ║[2m          [m
+[2m  basil  r[m║   [1md       [m  delete          [2mDeletes the selected item, after asking.[m         ║[2m          [m
+[2m  basil  r[m║   [1mn       [m  new             [2mCreates a new item.[m                              ║[2m          [m
+[2m  basil  r[m║   [1me       [m  edit            [2mEdits the selected item.[m                         ║[2m          [m
+[2m  basil  r[m║   [1mr       [m  rename          [2mGives the selected item a new name.[m              ║[2m          [m
+[2m  basil  r[m║   [1mf       [m  filter          [2mShows only the entries that match what you type.[m ║[2m          [m
+[2m  basil  r[m║   [1mR       [m  reload          [2mReads the data again from its source.[m            ║[2m          [m
+[2m  basil  r[m║   [1mU       [m  update          [2mChecks for a new version and installs it.[m        ║[2m          [m
+[2m  basil  r[m║                                                                              ║[2m          [m
+[2m  basil  r[m║ [1menter[m [2mrun[m  [1m/[m [2msearch[m  [1mesc[m[1m/[m[1mF4[m [2mclose[m                               [2m↑[m [2mup[m  [2m↓[m [2mdown[m ║[2m          [m
+[2m  basil  r[m╚══════════════════════════════════════════════════════════════════════════════╝[2m          [m
+[2m  basil  resting                                                                                    [m

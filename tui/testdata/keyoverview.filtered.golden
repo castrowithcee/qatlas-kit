@@ -1,0 +1,30 @@
+Garden  ok                                                                                          
+  1 Plants  2 Beds                                                                                  
+  basil  r#= Keys =======================================================================#          
+  basil  r| / copy                                                                       |          
+  basil  r|                                                                              |          
+  basil  r| Everywhere                                                                   |          
+  basil  r| > c         copy            Copies the selected item or its text.            |          
+  basil  r|   C         clone           Creates a copy of the selected item.             |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r|                                                                              |          
+  basil  r| enter run  / search  esc back  F4 close                         ↑ up  ↓ down |          
+  basil  r#==============================================================================#          

@@ -38,8 +38,8 @@
 // right, home and end, and a second way of an action wins over an edit. The Paste of each of these parts and
 // a suggestion a Dialog takes insert whole at the cursor, never as keys.
 //
-// The parts with state share one shape, and Dialog, Help, Explanation and Form, which answer with an ActionID,
-// satisfy the interface Modal. NewX takes an XSpec, which holds the content and, in Keys, the actions of the
+// The parts with state share one shape, and Dialog, Help, Explanation, Form and KeyOverview, which answer with an
+// ActionID, satisfy the interface Modal. NewX takes an XSpec, which holds the content and, in Keys, the actions of the
 // key table the part reads, with the Keymap and the Translator. Update reads a key press and Click the
 // MouseResult of a target the part drew; both return what the application runs. View draws with the Styles of
 // that drawing in width by height cells and returns the lines and their targets; a part that also stands over
@@ -136,7 +136,7 @@
 // discards a changed form, and an open list of values or calendar closes first. A list acts as Back does
 // through Act: it clears a filter and otherwise comes back unhandled, which the application closes the modal on
 // as on the key. A click on the footer or the header behind the modal is outside as well and runs nothing.
-// A command line closes as Keys.Back does, and an explanation reports Keys.Back. An explanation is the one
+// A command line closes as Keys.Back does, an explanation reports Keys.Back, and so does a key overview. An explanation is the one
 // exception to the rule on the frame: a click inside its frame beside its keys and address closes it with or
 // without the option. The View drawn in a terminal too small for an overlay has no frame and no such targets.
 //
@@ -303,6 +303,30 @@
 // closes. Update and Click return a PathChoice, the area and tab, which the application runs exactly as a
 // click on that tab; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
 // it has the shape of Modal without satisfying the interface.
+//
+// A KeyOverview lists the keys of the active page as a modal that is about keys alone. NewKeyOverview takes the
+// view Keymap.Page returns for the page in force and lists every action of the main levels that view sees,
+// those of the page and those without a page, with at least one key in force. A row holds the keys, the short
+// name (Action.Help) and the sentence (Action.Explain) of the action, and the keys of its second ways
+// (Action.SecondWayOf) stand in the same row; an action without a sentence shows its name only. Left out are the
+// actions of other pages, the levels for answers and for the help, the action that opens the overview and the
+// actions of KeyOverviewKeys, which act inside it. The rows stand in groups: the group of the page
+// (TextHelpKeysScreen) first, the groups the table names with Action.Group in the order of their first action,
+// the group without a page (TextHelpKeysAll) last; a group without a row does not show, and inside a group the
+// order of the table holds. Up, down, page up and down, first and last move the selection and stop at the
+// ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
+// action, at once and wherever it acts: Update and Click return the action, which the application runs after it
+// has closed the overview, and a second way hands over the action of its row. The search key starts a filter
+// over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
+// filter, and back ends it before a second back closes the overview, as does the key that opened it, also
+// while the filter is typed. Update and Click return Keys.Back or Keys.Overview for a close. The overview
+// stands over the dimmed screen with Overlay, titled TextKeysTitle, in a frame as high as every row needs and
+// room allows, with the filter above the rows, the position under them where they scroll and its own key line;
+// in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
+// a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
+// false, and the application draws View in the workspace and Hints in the footer. Keys are drawn in the footer
+// key colour and every text goes through Escape. KeyOverview.Input is the input focus of the screen: InputText
+// while a filter is typed.
 //
 // Area.Key and Tab.Key give an entry of the overview and of the choice a key of its own: one ASCII letter or
 // digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the entry does, so it
@@ -762,7 +786,7 @@
 //     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
 //     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
-//     ExplanationSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
+//     ExplanationSpec, KeyOverviewSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
 //     click does nothing.
 //   - DialogKeys.Up, Down, PageUp, PageDown, First, Last: scroll keys for details that do not fit. Default:
@@ -822,6 +846,11 @@
 //   - ExplanationItem.Term, URL, LinkText and ExplanationKeys.PageUp, PageDown, First, Last, Link: the term,
 //     the documentation address, the text above it and further keys. Default: none, none, TextInfoLink, no
 //     key.
+//
+// Key overview:
+//
+//   - KeyOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
+//     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
 //
 // Log, text and chat views:
 //
