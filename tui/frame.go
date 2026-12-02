@@ -59,8 +59,9 @@ type Target struct {
 }
 
 // StatusMark is a part of the header after the product name; the marks stand in the order of
-// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain; without a kind
-// the text stands dimmed alone.
+// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain, except for
+// StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed
+// alone.
 type StatusMark struct {
 	Kind StatusKind
 	Text string
