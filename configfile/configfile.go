@@ -179,8 +179,19 @@ func mkdirPrivate(dir string) error {
 			return fmt.Errorf("cannot find existing parent for %s", dir)
 		}
 	}
+	return mkdirMissing(missing)
+}
+
+// mkdirMissing creates the directories of missing, listed from the innermost to the outermost.
+func mkdirMissing(missing []string) error {
 	for i := len(missing) - 1; i >= 0; i-- {
 		if err := os.Mkdir(missing[i], dirMode); err != nil {
+			if errors.Is(err, os.ErrExist) {
+				// Another access created it first. Only a real directory is accepted, and it is not ours to restrict.
+				if info, statErr := os.Lstat(missing[i]); statErr == nil && info.IsDir() {
+					continue
+				}
+			}
 			return fmt.Errorf("create configuration directory %s: %w", missing[i], err)
 		}
 		if err := restrictDir(missing[i]); err != nil {
