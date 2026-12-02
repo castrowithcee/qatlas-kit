@@ -963,3 +963,83 @@ func TestNotice(t *testing.T) {
 		t.Errorf("notice not redacted: %q", stderr)
 	}
 }
+
+func TestFullHelpTopic(t *testing.T) {
+	topics := []helptopics.Topic{
+		{Name: "basics", Short: "How the tool works", Text: "Short text.", Full: "Full text of basics."},
+		{Name: "plain", Short: "No full text", Text: "Only text."},
+	}
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+		not  string
+	}{
+		{"people", []string{"help", "basics"}, "Short text.", "Full text"},
+		{"topic help flag", []string{"basics", "--help"}, "Short text.", "Full text"},
+		{"agent", []string{"--agent", "help", "basics"}, "Full text of basics.", "Short text."},
+		{"json", []string{"--output", "json", "help", "basics"}, "Full text of basics.", "Short text."},
+		{"toon", []string{"--output", "toon", "basics", "--help"}, "Full text of basics.", "Short text."},
+		{"explicit table with agent", []string{"--agent", "--output", "table", "help", "basics"}, "Full text of basics.", "Short text."},
+		{"explicit table", []string{"--output", "table", "help", "basics"}, "Short text.", "Full text"},
+		{"no full text, agent", []string{"--agent", "help", "plain"}, "Only text.", "Full"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, Options{Topics: topics})
+			code, stdout, _ := f.run(tc.args...)
+			if code != 0 || !strings.Contains(stdout, tc.want) || strings.Contains(stdout, tc.not) {
+				t.Fatalf("exit %d: %q", code, stdout)
+			}
+		})
+	}
+}
+
+func TestFullHelpCommand(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+		not  string
+	}{
+		{"people", []string{"show", "--help"}, "Short long.", "Full long."},
+		{"help command", []string{"help", "show"}, "Short long.", "Full long."},
+		{"agent", []string{"--agent", "show", "--help"}, "Full long.", "Short long."},
+		{"agent help command", []string{"--agent", "help", "show"}, "Full long.", "Short long."},
+		{"json", []string{"--output", "json", "show", "--help"}, "Full long.", "Short long."},
+		{"command without full text", []string{"--agent", "item", "list", "--help"}, "List items", "Full long."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, Options{})
+			show, _, _ := f.program.root.Find([]string{"show"})
+			show.Long = "Short long."
+			show.Annotations = map[string]string{FullHelpAnnotation: "Full long."}
+			code, stdout, _ := f.run(tc.args...)
+			if code != 0 || !strings.Contains(stdout, tc.want) || strings.Contains(stdout, tc.not) {
+				t.Fatalf("exit %d: %q", code, stdout)
+			}
+		})
+	}
+}
+
+func TestManpageShowsFullText(t *testing.T) {
+	f := newFixture(t, Options{Topics: []helptopics.Topic{{Name: "basics", Short: "How", Text: "Short text.", Full: "Full text."}}})
+	show, _, _ := f.program.root.Find([]string{"show"})
+	show.Long = "Short long."
+	show.Annotations = map[string]string{FullHelpAnnotation: "Full long."}
+	var seen string
+	dir := t.TempDir()
+	err := f.program.Manpage(dir, "", func(root *cobra.Command, dir string) error {
+		seen = show.Long
+		return os.WriteFile(filepath.Join(dir, "tool.1"), []byte(".SH SEE ALSO\n"), 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := os.ReadFile(filepath.Join(dir, "tool.1"))
+	if seen != "Full long." || show.Long != "Short long." {
+		t.Fatalf("generator saw %q, Long afterwards %q", seen, show.Long)
+	}
+	if !strings.Contains(string(page), "Full text.") || strings.Contains(string(page), "Short text.") {
+		t.Fatalf("page %q", page)
+	}
+}

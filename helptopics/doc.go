@@ -1,6 +1,8 @@
 // Package helptopics shares plain-text help topics and terms between a CLI, TUI, and manpage, so all of them
 // show the same text. The application supplies the topics and terms; Wrap fits a text to the width where it
-// is shown. A term explains one technical word under a stable ID in one to three sentences.
+// is shown. A topic has a short form, Text, that the help command and --help show to people, and an optional
+// complete text, Full, that the manpage and agent runs show instead; without Full, Text is shown everywhere and
+// Full may be shorter than Text. A term explains one technical word under a stable ID in one to three sentences.
 //
 // # Always enforced
 //
