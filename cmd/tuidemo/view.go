@@ -128,7 +128,8 @@ func (m *model) areas() []tui.Area {
 	return areas
 }
 
-// footerHints are the key hints of the screen: the open tab's own behind the common ones, quit always. On
+// footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
+// always. On
 // a path form left and right act only on a path of two sections and tab only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
@@ -155,7 +156,11 @@ func (m *model) footerHints() []tui.Hint {
 	if b := m.inBlock(m.zone); b != nil {
 		hints = append(hints, b.hints(m.zone)...)
 	}
-	return append(hints, tui.Hint{Action: actQuit, Label: tui.TextKeyQuit, Kind: tui.HintAlways})
+	return append(hints,
+		tui.Hint{Action: actCommands, Label: tui.TextKeyCommands, Priority: 1},
+		tui.Hint{Action: actInfo, Label: tui.TextKeyInfo, Priority: 2},
+		tui.Hint{Action: actHelp, Label: tui.TextKeyHelp, Kind: tui.HintAlways},
+		tui.Hint{Action: actQuit, Label: tui.TextKeyQuit, Kind: tui.HintAlways})
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
@@ -176,9 +181,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Width: m.width, Height: m.height,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
 		Status: marks,
-		HeaderKeys: []tui.Hint{{Action: actHelp, Label: tui.TextKeyHelp}, {Action: actCommands, Label: tui.TextKeyCommands},
-			{Action: actInfo, Label: tui.TextKeyInfo}, {Action: actQuit, Label: tui.TextKeyQuit}},
-		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),
+		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
 		Message: m.message, Footer: m.footerHints(), Bar: m.barActions(),
@@ -261,7 +264,7 @@ func (m *model) drawOver(spec tui.FrameSpec, part interface {
 	if view, targets, ok := part.Overlay(m.styles, screen, m.width, m.height, tui.Rect{Width: m.width, Height: m.height}); ok {
 		return view, targets
 	}
-	spec.Footer, spec.Input, spec.HeaderKeys, spec.Bar = part.Hints(), focus, nil, nil
+	spec.Footer, spec.Input, spec.Bar = part.Hints(), focus, nil
 	room := m.frame.Workspace(spec)
 	body, bt := part.View(m.styles, room.Width, room.Height)
 	spec.Workspace = body

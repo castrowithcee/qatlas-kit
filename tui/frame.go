@@ -58,7 +58,7 @@ type Target struct {
 	selection selectable
 }
 
-// StatusMark is a part of the header after the product name; the marks stand in the order of
+// StatusMark is a part of the header at its right, before the back button; the marks stand in the order of
 // FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain, except for
 // StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed
 // alone.
@@ -83,18 +83,17 @@ type StatusMark struct {
 }
 
 // MarkRank is the place of a status mark in the order the header fills its room: the name and the marks
-// that always stand, then the marks before keys, then the widest block at the right that fits two cells
-// apart from them (the back button with the header keys, the back button, or nothing), and last the
-// normal marks in the room left.
+// that always stand, then the marks before the back button, then the back button where it fits two cells
+// apart from them, and last the normal marks in the room left.
 type MarkRank uint8
 
 const (
-	// MarkNormal takes the room the back button and the header keys leave: the normal marks take their
-	// shorter forms together and then go, the last first, before the header keys go.
+	// MarkNormal takes the room the back button leaves: the normal marks take their shorter forms together
+	// and then go, the last first, before the back button goes.
 	MarkNormal MarkRank = iota
-	// MarkBeforeKeys takes the longest of its forms that fits before the back button and the header keys are
-	// placed, and goes only where none fits.
-	MarkBeforeKeys
+	// MarkBeforeBack takes the longest of its forms that fits before the back button is placed, and goes only
+	// where none fits.
+	MarkBeforeBack
 	// MarkAlways stands at every width: where the name and these marks do not fit, they take their shorter
 	// forms together, and then the line is cut at its end with the ellipsis, so none goes unmarked.
 	MarkAlways
@@ -111,18 +110,16 @@ type Message struct {
 type FrameSpec struct {
 	Width, Height int
 	Product       string
-	// ProductShort replaces Product where the full name, the marks that always stand and the widest block at
-	// the right do not fit side by side; empty keeps Product.
+	// ProductShort replaces Product where the full name, the marks that always stand and the back button do
+	// not fit side by side; empty keeps Product.
 	ProductShort string
 	// Icon is the logo before the product name: one glyph that passes CheckIcon; empty shows none. The frame
 	// draws no glyph that fails CheckIcon, and CheckFrame reports one.
 	Icon   string
 	Status []StatusMark
-	// Back is the back button of the header, where the way back leads a level up; nil shows none.
-	Back *Hint
-	// HeaderKeys stand dimmed at the right end of the header, such as the help and command keys.
-	HeaderKeys []Hint
-	Areas      []Area
+	// Back is the back button at the right end of the header, where the way back leads a level up; nil shows none.
+	Back  *Hint
+	Areas []Area
 	// Nav is the form of the navigation; the zero value is the tab line. With NavPathLine the path line
 	// replaces the tab line and the sub-tab line, and ModeTab stands in it as its only section. With
 	// NavPathHeader the path stands in the header and no line is left for the navigation. With NavHeaderChoice
@@ -183,7 +180,7 @@ func (f *Frame) Workspace(spec FrameSpec) Rect {
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
-// drawn header keys, tabs and footer keys. The footer is always the last line or the last two; the workspace
+// drawn back button, tabs and footer keys. The footer is always the last line or the last two; the workspace
 // is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
 // bottom up.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
@@ -312,20 +309,20 @@ const noCut = 1 << 30
 // the section and its mark.
 const pathFloor = 6
 
-// header is the header line: the product name and the status marks at the left, the back button and the
-// header keys dimmed at the right end. It stays one line and fills its room in the order MarkRank names.
+// header is the header line: the product name and the path at the left, the status marks and the back
+// button at the right end. It stays one line and fills its room in the order MarkRank names.
 func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
-	blocks := f.headerBlocks(spec)
+	back, hasBack := f.headerBlock(spec, spec.Back)
 	marks := spec.Status
 	forms := make([][]string, len(marks))
-	var always, beforeKeys, normal []int
+	var always, beforeBack, normal []int
 	for i, m := range marks {
 		forms[i] = markForms(m)
 		switch m.Rank {
 		case MarkAlways:
 			always = append(always, i)
-		case MarkBeforeKeys:
-			beforeKeys = append(beforeKeys, i)
+		case MarkBeforeBack:
+			beforeBack = append(beforeBack, i)
 		default:
 			normal = append(normal, i)
 		}
@@ -357,7 +354,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		text, _ := f.drawPathChips(spec, path, 0, width)
 		return text
 	}
-	left := func(product string) string { return f.headerLeft(product, pathText(), marks, forms, pick) }
+	// left is the line with the marks next to the name: its width is the room the parts need together.
+	left := func(product string) string { return f.headerLine(product, pathText(), marks, forms, pick) }
 	pathTargets := func(product string) []Target {
 		_, ts := f.drawPathChips(spec, path, lipgloss.Width(product)+len(headerGap), width)
 		return ts
@@ -367,8 +365,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	product := f.productName(spec.Icon, spec.Product)
 	if spec.ProductShort != "" {
 		need := lipgloss.Width(left(product))
-		if len(blocks) > 0 {
-			need += len(headerGap) + lipgloss.Width(blocks[0].text)
+		if hasBack {
+			need += len(headerGap) + lipgloss.Width(back.text)
 		}
 		if need > width {
 			product = f.productName(spec.Icon, spec.ProductShort)
@@ -398,10 +396,11 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	}
 	if !fits {
 		// The cut ends in the ellipsis, so a mark counts as drawn only where it ends before the last cell.
-		return f.styles.Truncate(left(product), width), append(pathTargets(product), f.markTargets(product, pathText(), marks, forms, pick, width-1)...)
+		start := lipgloss.Width(f.headerLead(product, pathText())) + len(headerGap)
+		return f.styles.Truncate(left(product), width), append(pathTargets(product), f.markTargets(marks, forms, pick, start, width-1)...)
 	}
 	used := lipgloss.Width(left(product))
-	for _, i := range beforeKeys {
+	for _, i := range beforeBack {
 		for k, form := range forms[i] {
 			if w := len(headerGap) + lipgloss.Width(f.markText(marks[i], form)); used+w <= width {
 				pick[i], used = k, used+w
@@ -409,13 +408,11 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 			}
 		}
 	}
-	var block headerBlock
 	room := width
-	for _, b := range blocks {
-		if w := lipgloss.Width(b.text); width-used-w >= len(headerGap) {
-			block, room = b, width-w-len(headerGap)
-			break
-		}
+	if w := lipgloss.Width(back.text); hasBack && width-used-w >= len(headerGap) {
+		room = width - w - len(headerGap)
+	} else {
+		back = headerBlock{}
 	}
 	// The path takes the widest form that fits with the normal marks in their shortest form; the marks take
 	// the longest forms that fit with that path. Where none fits, the path stays at the section alone.
@@ -441,43 +438,28 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	for n := len(normal) - 1; n >= 0 && lipgloss.Width(left(product)) > room; n-- {
 		pick[normal[n]] = -1
 	}
-	line := left(product)
-	ts := append(pathTargets(product), f.markTargets(product, pathText(), marks, forms, pick, width)...)
-	if block.text == "" {
+	lead := f.headerLead(product, pathText())
+	marksText := f.headerMarks(marks, forms, pick)
+	// The marks end at the back button, or at the last cell without one.
+	end := width
+	if back.text != "" {
+		end = width - lipgloss.Width(back.text) - len(headerGap)
+	}
+	start := end - lipgloss.Width(marksText)
+	line := lead
+	if marksText != "" {
+		line += strings.Repeat(" ", start-lipgloss.Width(lead)) + marksText
+	}
+	ts := append(pathTargets(product), f.markTargets(marks, forms, pick, start, width)...)
+	if back.text == "" {
 		return line, ts
 	}
-	x := width - lipgloss.Width(block.text)
-	for _, t := range block.targets {
+	x := width - lipgloss.Width(back.text)
+	for _, t := range back.targets {
 		t.Rect.X += x
 		ts = append(ts, t)
 	}
-	return line + strings.Repeat(" ", x-lipgloss.Width(line)) + block.styled, ts
-}
-
-// headerBlocks are the blocks the right end of the header can show, widest first: the back button with the
-// header keys, the back button alone, or the header keys alone where there is no back button.
-func (f *frameRun) headerBlocks(spec FrameSpec) []headerBlock {
-	back, hasBack := f.headerBlock(spec, spec.Back)
-	var keys headerBlock
-	for _, h := range spec.HeaderKeys {
-		b, ok := f.headerBlock(spec, &h)
-		switch {
-		case !ok:
-		case keys.text == "":
-			keys = b
-		default:
-			keys = keys.join(b)
-		}
-	}
-	switch {
-	case hasBack && keys.text != "":
-		return []headerBlock{back.join(keys), back}
-	case hasBack:
-		return []headerBlock{back}
-	case keys.text != "":
-		return []headerBlock{keys}
-	}
-	return nil
+	return line + strings.Repeat(" ", width-lipgloss.Width(back.text)-lipgloss.Width(line)) + back.styled, ts
 }
 
 func (f *frameRun) productName(icon, name string) string {
@@ -508,22 +490,10 @@ func formDepth(forms [][]string, idx []int) int {
 	return depth
 }
 
-// headerBlock is a block at the right end of the header with the targets of its keys, counted from its
-// start.
+// headerBlock is the back button at the right end of the header with its targets, counted from its start.
 type headerBlock struct {
 	text, styled string
 	targets      []Target
-}
-
-func (b headerBlock) join(o headerBlock) headerBlock {
-	shift := lipgloss.Width(b.text) + len(headerGap)
-	out := headerBlock{text: b.text + headerGap + o.text, styled: b.styled + headerGap + o.styled}
-	out.targets = append(out.targets, b.targets...)
-	for _, t := range o.targets {
-		t.Rect.X += shift
-		out.targets = append(out.targets, t)
-	}
-	return out
 }
 
 // headerBlock draws a hint as "[keys] label", dimmed; false where no key of it acts.
@@ -547,12 +517,18 @@ func (f *frameRun) headerBlock(spec FrameSpec, h *Hint) (headerBlock, bool) {
 	}, true
 }
 
-// headerLeft is the name, the path where there is one, and every mark pick draws, in the order of the marks.
-func (f *frameRun) headerLeft(product, path string, marks []StatusMark, forms [][]string, pick []int) string {
-	parts := []string{f.styles.Render(StyleTitle, product)}
+// headerLead is the name and the path where there is one.
+func (f *frameRun) headerLead(product, path string) string {
+	lead := f.styles.Render(StyleTitle, product)
 	if path != "" {
-		parts = append(parts, path)
+		lead += headerGap + path
 	}
+	return lead
+}
+
+// headerMarks is every mark pick draws, in the order of the marks.
+func (f *frameRun) headerMarks(marks []StatusMark, forms [][]string, pick []int) string {
+	var parts []string
 	for i, m := range marks {
 		if pick[i] >= 0 {
 			parts = append(parts, f.markText(m, forms[i][pick[i]]))
@@ -561,24 +537,29 @@ func (f *frameRun) headerLeft(product, path string, marks []StatusMark, forms []
 	return strings.Join(parts, headerGap)
 }
 
-// markTargets are the click targets of the marks with an action that headerLeft draws entirely within limit
-// cells, at the cells they stand in.
-func (f *frameRun) markTargets(product, path string, marks []StatusMark, forms [][]string, pick []int, limit int) []Target {
-	var ts []Target
-	x := lipgloss.Width(product)
-	if path != "" {
-		x += len(headerGap) + lipgloss.Width(path)
+// headerLine is the lead and the marks side by side, two cells apart.
+func (f *frameRun) headerLine(product, path string, marks []StatusMark, forms [][]string, pick []int) string {
+	line := f.headerLead(product, path)
+	if m := f.headerMarks(marks, forms, pick); m != "" {
+		line += headerGap + m
 	}
+	return line
+}
+
+// markTargets are the click targets of the marks with an action that headerMarks draws entirely within
+// limit cells, when its first cell is start.
+func (f *frameRun) markTargets(marks []StatusMark, forms [][]string, pick []int, start, limit int) []Target {
+	var ts []Target
+	x := start
 	for i, m := range marks {
 		if pick[i] < 0 {
 			continue
 		}
-		x += len(headerGap)
 		w := lipgloss.Width(f.markText(m, forms[i][pick[i]]))
 		if m.Action != "" && w > 0 && x+w <= limit {
 			ts = append(ts, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: m.Action})
 		}
-		x += w
+		x += w + len(headerGap)
 	}
 	return ts
 }

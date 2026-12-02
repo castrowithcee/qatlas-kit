@@ -48,7 +48,7 @@ func TestPickerFilterTypesLettersNotSwitches(t *testing.T) {
 	act(t, term, "p", "Choose a bed")
 	act(t, term, "po", "Pot 3")
 	gone(t, term, "East bed")
-	expect(t, term, "terminal  english  none  on")
+	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
 }
 
 func TestFilesOpenFolderAndChooseFileByKeyAndByClick(t *testing.T) {

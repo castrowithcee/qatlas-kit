@@ -13,7 +13,7 @@ func markActionStatus(action ActionID) []StatusMark {
 	return []StatusMark{
 		{Kind: StatusOK, Text: "store open", Short: []string{"open"}},
 		{Kind: StatusBusy, Text: "日本語 update", Short: []string{"日本"}, Spin: true, Step: 1, Action: action},
-		{Text: "session off", Short: []string{"off"}, Rank: MarkBeforeKeys},
+		{Text: "session off", Short: []string{"off"}, Rank: MarkBeforeBack},
 	}
 }
 
@@ -89,6 +89,48 @@ func TestStatusMarkTargetFollowsTheDrawnMark(t *testing.T) {
 			}
 			if drawn := strings.Contains(ansi.Strip(row), forms[0]) || strings.Contains(ansi.Strip(row), forms[1]); drawn != (len(found) == 1) {
 				t.Errorf("%s %d: mark drawn %v, targets %d in %q", look, width, drawn, len(found), ansi.Strip(row))
+			}
+		}
+	}
+}
+
+// Where the header is not cut, the marks stand at the right ending two cells before the back button, or at
+// the last cell without one, and the targets of the marks and of the back button lie on their cells there.
+func TestStatusMarkTargetsStandAtTheRight(t *testing.T) {
+	for look, st := range looks(t) {
+		f, _ := sampleFrame(t, st, i18n.English)
+		for _, back := range []bool{true, false} {
+			for width := 120; width >= 60; width-- {
+				spec := sampleSpec(width, 8)
+				spec.Status = markActionStatus("busy")
+				if !back {
+					spec.Back = nil
+				}
+				row, targets := headerRow(f, spec)
+				plain := ansi.Strip(row)
+				if strings.HasSuffix(plain, "…") {
+					continue
+				}
+				end := width
+				if back {
+					if !strings.HasSuffix(plain, "[esc] back") {
+						continue
+					}
+					end = width - len("[esc] back") - len(headerGap)
+				}
+				found, _ := markTargetsOf(row, targets, "busy")
+				if len(found) != 1 {
+					t.Fatalf("%s %d back %v: %d targets for the mark in %q", look, width, back, len(found), plain)
+				}
+				if r := found[0].Rect; r.X+r.Width > end {
+					t.Errorf("%s %d back %v: the mark target %+v reaches past %d in %q", look, width, back, r, end, plain)
+				}
+				if marks := ansi.Cut(plain, 0, end); !strings.HasSuffix(marks, "off") && !strings.HasSuffix(marks, "update") && !strings.HasSuffix(marks, "日本") {
+					t.Errorf("%s %d back %v: the marks do not end at %d in %q", look, width, back, end, plain)
+				}
+				if bk, _ := markTargetsOf(row, targets, "back"); back && (len(bk) != 1 || bk[0].Rect.X+bk[0].Rect.Width != width) {
+					t.Errorf("%s %d: back target %+v in %q", look, width, bk, plain)
+				}
 			}
 		}
 	}
