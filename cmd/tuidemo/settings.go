@@ -12,6 +12,8 @@ const (
 	fieldLanguage tui.FieldID = "language"
 	fieldMouse    tui.FieldID = "mouse"
 	fieldNav      tui.FieldID = "navigation"
+	fieldUsage    tui.FieldID = "usage"
+	fieldUsageAl  tui.FieldID = "usage.align"
 )
 
 // choices lists the values of a choice field; the label of each is the text prefix+value.
@@ -29,8 +31,15 @@ func settingValues(m *model) map[tui.FieldID]string {
 	if m.prefs.MouseEnabled {
 		mouse = "on"
 	}
+	usage, align := "off", "right"
+	if m.prefs.UsageLine {
+		usage = "on"
+	}
+	if m.usageAlign == tui.UsageLeft {
+		align = "left"
+	}
 	return map[tui.FieldID]string{fieldTheme: m.prefs.Theme, fieldIcons: m.prefs.Icons, fieldNav: m.prefs.Navigation,
-		fieldLanguage: m.prefs.Language, fieldMouse: mouse}
+		fieldLanguage: m.prefs.Language, fieldMouse: mouse, fieldUsage: usage, fieldUsageAl: align}
 }
 
 // settingsBlocks makes each settings tab a form whose choices take effect at once. The theme field steps
@@ -44,6 +53,10 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldIcons, Kind: tui.FieldChoice, Label: tui.TextSettingIcons,
 				Choices: choices("demo.icons.", uiprefs.IconsUnicode, uiprefs.IconsNerdFont, uiprefs.IconsNone)},
 			{ID: fieldNav, Kind: tui.FieldChoice, Label: textSettingNav, Choices: choices("demo.navigation.", schema().Navigations...)},
+			{ID: fieldUsage, Kind: tui.FieldChoice, Label: tui.TextKeyUsage,
+				Choices: []tui.Choice{{ID: "on", Label: tui.TextValueOn}, {ID: "off", Label: tui.TextValueOff}}},
+			{ID: fieldUsageAl, Kind: tui.FieldChoice, Label: textSettingUsageAlign,
+				Choices: []tui.Choice{{ID: "left", Label: textUsageLeft}, {ID: "right", Label: textUsageRight}}},
 		},
 		"input": {
 			{ID: fieldLanguage, Kind: tui.FieldChoice, Label: tui.TextSettingLanguage,
@@ -98,6 +111,14 @@ func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
 				m.setLanguage(string(got.Choice))
 			case fieldMouse:
 				m.setMouse(got.Choice == "on")
+			case fieldUsage:
+				m.setUsage(got.Choice == "on")
+			case fieldUsageAl:
+				if got.Choice == "left" {
+					m.setUsageAlign(tui.UsageLeft)
+				} else {
+					m.setUsageAlign(tui.UsageRight)
+				}
 			}
 		}
 		if nb, ok := m.blocks[blockKey{"settings", tab}].(*formBlock); ok && nb != b {

@@ -106,6 +106,15 @@
 // of the areas (each with its letter, chosen at once, as in the overview), and m opens the overview and esc
 // closes either.
 //
+// The usage line stands directly under the header and shows the real values of this machine (CPU, RAM, swap,
+// disk, GPU and network rate), measured by package hostmetrics and shaped by tui/hostusage. The program owns the
+// tick: every two seconds a command measures once, off the screen's thread, and the result starts the next tick;
+// switching the line off ends the chain. The key W, the command usage and the usage line field in the Settings
+// tab (Look) show or hide it, the field next to it puts the values at the left or the right end, and
+// -usage=false starts without it. A click on a value opens the Metrics tab. The choice is kept in memory only:
+// the program writes no preferences file, so it is never saved. A platform without a measurement source leaves
+// the line empty, and the frame then draws none.
+//
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
 // them), the key hints of
 // the footer (help, commands, info, quit and the key overview among them), the fields of the Settings tab, the

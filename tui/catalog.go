@@ -41,6 +41,7 @@ const (
 	TextKeyUpdate   TextID = "tui.key.update"
 	TextKeyLock     TextID = "tui.key.lock"
 	TextKeyKeys     TextID = "tui.key.keys"
+	TextKeyUsage    TextID = "tui.key.usage"
 
 	TextPathNavColumn   TextID = "tui.pathnav.column"
 	TextPathNavKey      TextID = "tui.pathnav.key"
@@ -253,6 +254,7 @@ const (
 	TextPrefsUnparsable           TextID = "tui.prefs.unparsable"
 	TextPrefsNotOneOf             TextID = "tui.prefs.notoneof"
 	TextPrefsNavigationNotOffered TextID = "tui.prefs.navigation.notoffered"
+	TextPrefsUsageNotOffered      TextID = "tui.prefs.usage.notoffered"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
@@ -281,6 +283,8 @@ const (
 	TextExplainReload    TextID = "tui.explain.reload"
 	TextExplainUpdate    TextID = "tui.explain.update"
 	TextExplainKeys      TextID = "tui.explain.keys"
+	TextExplainUsage     TextID = "tui.explain.usage"
+	TextCommandUsage     TextID = "tui.command.usage"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -325,6 +329,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyUpdate:        "update",
 			TextKeyLock:          "lock or unlock",
 			TextKeyKeys:          "keys",
+			TextKeyUsage:         "usage line",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
 			TextExplainCommands:  "Opens the command line to run a command by name.",
@@ -345,6 +350,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Reads the data again from its source.",
 			TextExplainUpdate:    "Checks for a new version and installs it.",
 			TextExplainKeys:      "Lists every key of this screen with a sentence on what it does.",
+			TextExplainUsage:     "Shows or hides the usage line under the header.",
+			TextCommandUsage:     "Shows or hides the usage line under the header.",
 
 			TextCancelled:      "Cancelled",
 			TextCopyHandedOver: "Handed to the terminal for the clipboard; the terminal does not confirm it",
@@ -553,6 +560,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "cannot parse %s, using the defaults: %s",
 			TextPrefsNotOneOf:             "%s %q is not one of %q, using %s",
 			TextPrefsNavigationNotOffered: "navigation: this application does not offer the setting, using its own form",
+			TextPrefsUsageNotOffered:      "usage: this application does not offer the setting, using its own choice",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
@@ -596,6 +604,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyUpdate:        "Aktualisieren",
 			TextKeyLock:          "Sperren oder entsperren",
 			TextKeyKeys:          "Tasten",
+			TextKeyUsage:         "Auslastungszeile",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
 			TextExplainCommands:  "Öffnet die Befehlszeile, um einen Befehl über seinen Namen auszuführen.",
@@ -616,6 +625,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Liest die Daten erneut aus ihrer Quelle.",
 			TextExplainUpdate:    "Sucht nach einer neuen Version und installiert sie.",
 			TextExplainKeys:      "Listet jede Taste dieses Bildschirms mit einem Satz dazu auf.",
+			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
+			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 
 			TextCancelled:      "Abgebrochen",
 			TextCopyHandedOver: "An das Terminal für die Zwischenablage übergeben; das Terminal bestätigt es nicht",
@@ -824,6 +835,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUnparsable:           "%s lässt sich nicht auswerten, verwendet werden die Standardwerte: %s",
 			TextPrefsNotOneOf:             "%s %q ist keiner von %q, verwendet wird %s",
 			TextPrefsNavigationNotOffered: "navigation: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Form",
+			TextPrefsUsageNotOffered:      "usage: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Wahl",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",

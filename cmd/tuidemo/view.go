@@ -149,6 +149,7 @@ func (m *model) footerHints() []tui.Hint {
 		tui.Hint{Action: actIcons, Label: textKeyIcons, Priority: 4},
 		tui.Hint{Action: actMouse, Label: textKeyMouse, Priority: 5},
 		tui.Hint{Action: actNavigate, Label: textKeyNavigation, Priority: 5},
+		tui.Hint{Action: tui.ActionUsage, Label: tui.TextKeyUsage, Priority: 5},
 	)
 	if m.pathForm() || m.choiceForm() {
 		hints = append(hints, tui.Hint{Action: actMenu, Label: tui.TextKeyMenu, Priority: 1})
@@ -180,8 +181,13 @@ func (m *model) frameSpec() tui.FrameSpec {
 		word := m.text.Lookup(textStatusWork)
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
 	}
+	var usage []tui.UsageValue
+	if m.prefs.UsageLine {
+		usage = m.usage
+	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
+		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
 		Status: marks,
 		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),

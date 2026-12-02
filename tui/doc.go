@@ -92,6 +92,22 @@
 // StepArea and StepTab do for the tabs. StepZoneLevel steps vertically between the tab line, the sub-tab line
 // or the path line and the work area, skips a missing line and does not wrap.
 //
+// FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
+// every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
+// a stable ID, a long and a short label, its text, a fixed Width in cells so nothing moves while numbers change,
+// a UsageLevel and a Rank. The label stands dimmed and the value in the text colour; UsageWarn and UsageFail
+// draw it in the colours Warn and Fail, and without colour a character after the value carries the level, an
+// ASCII one in an ASCII terminal. The row is never wrapped. Where it is too narrow, every value takes its
+// short label, then the values go by Rank, the lowest first and, of equal rank, the later one; where no value
+// fits there is no row. Where the workspace would keep fewer than UsageMinWorkspace rows with the line, the
+// whole line goes before the workspace loses a row; Workspace and Render apply the same rule, so the
+// application reads the room from Workspace. FrameSpec.UsageAction makes each drawn value a click target over
+// its cells that carries the value's ID in Target.Item. UsageAction defines the action that switches the
+// line, without a standard key: the application chooses the key, switches the line and saves the choice. The
+// package hostusage builds the values from a hostmetrics.Snapshot. The kit starts no timer for it; the
+// application samples on its own tick. The product name stands bold in the accent colour, bold without
+// colour.
+//
 // The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
@@ -766,6 +782,8 @@
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
+//   - FrameSpec.Usage, UsageAlign and UsageAction: the values of the usage line, their side of the row and
+//     the action a click on a value triggers. Default: empty, no row; UsageRight; empty, no click target.
 //   - FrameSpec.Bar: the actions of the action bar, each with its text and ButtonKind. Default: empty, no bar
 //     row.
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
