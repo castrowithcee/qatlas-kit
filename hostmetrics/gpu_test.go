@@ -21,6 +21,8 @@ func reply(out string, err error) fakeCmd {
 func testSource(c Commander) *gpuSource {
 	g := newGPUSource(Options{Commander: c}, "/nonexistent")
 	g.timeout = 50 * time.Millisecond
+	// These tests cover nvidia-smi alone; on macOS the commander would also be asked for ioreg.
+	g.ioregCmd = nil
 	return g
 }
 
