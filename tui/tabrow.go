@@ -7,9 +7,10 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// ItemTabsMore is the Item of the click targets of the counters that stand for hidden tabs on the tab line
-// and the sub-tab line. PathNav.OpenClick reads it with the zone of the target: ZoneTabs opens the choice of
-// the areas, ZoneSubtabs the choice of the tabs of the active area.
+// ItemTabsMore is the Item of the click targets of the counters that stand for hidden tabs on the tab line,
+// the sub-tab line and the section line. PathNav.OpenClick reads it with the zone of the target: ZoneTabs
+// opens the choice of the areas, ZoneSubtabs the choice of the tabs of the active area, ZoneSections the
+// choice of the sections of the active tab.
 const ItemTabsMore = "tabs.more"
 
 // tabCell is one tab, group separator or mode tab of a tab row.
@@ -21,6 +22,7 @@ type tabCell struct {
 	mode  bool   // the mode tab: active, whole, no target
 	area  AreaID
 	tab   TabID
+	sect  NavSectionID
 }
 
 // tabRow is a row of tabs that the tab line and the sub-tab line draw alike.
@@ -29,8 +31,10 @@ type tabRow struct {
 	active  int // index into cells; -1 for none
 	focused bool
 	sub     bool // the lower level: accent text underlined instead of an accent fill
+	section bool // the third level: dimmed, the active one in text colour behind a mark
 	zone    FocusZone
-	area    AreaID // set on the targets of the counters of the sub-tab line
+	area    AreaID // set on the targets of the counters of the sub-tab line and the section line
+	tab     TabID  // set on the targets of the counters of the section line
 }
 
 // rowSeg is a drawn part of a row: its cells and, where it is a click target, the target.
@@ -159,6 +163,11 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 		open, closer = "(", ")"
 		activeStyle = f.subActive(plain, r.focused)
 	}
+	if r.section {
+		activeStyle = f.styles.Style(StyleText)
+	}
+	// The section line marks its active section by ▸, so no brackets stand on it.
+	brackets := plain && !r.section
 	type elem struct {
 		cell   *tabCell
 		text   string
@@ -168,7 +177,7 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 	}
 	var elems []elem
 	counter := func(text string) elem {
-		return elem{text: text, hint: true, tgt: &Target{Zone: r.zone, Area: r.area, Item: ItemTabsMore}}
+		return elem{text: text, hint: true, tgt: &Target{Zone: r.zone, Area: r.area, Tab: r.tab, Item: ItemTabsMore}}
 	}
 	hidden := func(from, to int) int {
 		n := 0
@@ -198,8 +207,11 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 		default:
 			e.text = c.label
 		}
+		if r.section && e.active && !c.sep {
+			e.text = f.styles.Glyph(GlyphCollapsed) + e.text
+		}
 		if !c.sep {
-			e.tgt = &Target{Zone: r.zone, Area: c.area, Tab: c.tab}
+			e.tgt = &Target{Zone: r.zone, Area: c.area, Tab: c.tab, Section: c.sect}
 		}
 		elems = append(elems, e)
 	}
@@ -235,10 +247,10 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 	}
 	for q, e := range elems {
 		isTab := e.cell != nil && !e.cell.sep
-		br := e.active && plain && isTab
+		br := e.active && brackets && isTab
 		if !st.pad {
 			// Between two parts stands one cell; a bracket of the active tab takes the cell beside it.
-			prevActive := q > 0 && elems[q-1].active && plain && elems[q-1].cell != nil && !elems[q-1].cell.sep
+			prevActive := q > 0 && elems[q-1].active && brackets && elems[q-1].cell != nil && !elems[q-1].cell.sep
 			switch {
 			case br:
 				push(text(open, activeStyle))
@@ -271,7 +283,7 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 		push(s)
 	}
 	if !st.pad && len(elems) > 0 {
-		if e := elems[len(elems)-1]; e.active && plain && e.cell != nil && !e.cell.sep {
+		if e := elems[len(elems)-1]; e.active && brackets && e.cell != nil && !e.cell.sep {
 			push(text(closer, activeStyle))
 		}
 	}

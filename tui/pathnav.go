@@ -22,10 +22,12 @@ type PathNavKeys struct {
 }
 
 // PathChoice is what a choice in an overlay of the path line names: the area and, where the area has tabs,
-// the tab. The application runs it as the click on that tab. The zero value is no choice.
+// the tab and, where the tab has sections, the section. The application runs it as the click on that tab or
+// section. The zero value is no choice.
 type PathChoice struct {
-	Area AreaID
-	Tab  TabID
+	Area    AreaID
+	Tab     TabID
+	Section NavSectionID
 }
 
 // PathNav is the pair of overlays the path line opens: the overview of all areas with their tabs as a tree,

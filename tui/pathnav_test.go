@@ -121,12 +121,12 @@ func TestPathNavKeysChooseAndClose(t *testing.T) {
 	p := samplePathNav(t, i18n.English)
 	p.OpenOverview(spec)
 	// The current tab is marked: enter right away chooses it.
-	if c, h := p.Update(press("enter")); c != (PathChoice{"settings", "general"}) || !h || p.Open() {
+	if c, h := p.Update(press("enter")); c != (PathChoice{Area: "settings", Tab: "general"}) || !h || p.Open() {
 		t.Fatalf("enter chose %+v %v, open %v", c, h, p.Open())
 	}
 	p.OpenOverview(spec)
 	p.Update(press("down"))
-	if c, _ := p.Update(press("enter")); c != (PathChoice{"settings", "advanced"}) {
+	if c, _ := p.Update(press("enter")); c != (PathChoice{Area: "settings", Tab: "advanced"}) {
 		t.Errorf("down, enter chose %+v", c)
 	}
 	// An area without tabs is chosen on its group row; an area with tabs folds there.
@@ -149,7 +149,7 @@ func TestPathNavKeysChooseAndClose(t *testing.T) {
 	// The choice list.
 	p.OpenChoice(spec)
 	p.Update(press("down"))
-	if c, _ := p.Update(press("enter")); c != (PathChoice{"settings", "advanced"}) {
+	if c, _ := p.Update(press("enter")); c != (PathChoice{Area: "settings", Tab: "advanced"}) {
 		t.Errorf("choice chose %+v", c)
 	}
 	// A closed overlay takes nothing.
@@ -184,7 +184,7 @@ func TestPathNavClickChooses(t *testing.T) {
 		return 0, 0
 	}
 	x, y := find("Advanced")
-	if c, h := p.Click(clickAt(m, x, y)); c != (PathChoice{"settings", "advanced"}) || !h || p.Open() {
+	if c, h := p.Click(clickAt(m, x, y)); c != (PathChoice{Area: "settings", Tab: "advanced"}) || !h || p.Open() {
 		t.Errorf("click on a tab chose %+v", c)
 	}
 	p.OpenOverview(spec)
@@ -260,11 +260,11 @@ func TestPathNavEntryKeysChoose(t *testing.T) {
 	}
 	// A tab, in the overview and in the choice, and an area without tabs.
 	p.OpenOverview(spec)
-	if c, h := p.Update(press("7")); c != (PathChoice{"settings", "advanced"}) || !h || p.Open() {
+	if c, h := p.Update(press("7")); c != (PathChoice{Area: "settings", Tab: "advanced"}) || !h || p.Open() {
 		t.Errorf("tab key chose %+v %v open %v", c, h, p.Open())
 	}
 	p.OpenChoice(spec)
-	if c, _ := p.Update(press("d")); c != (PathChoice{"settings", "general"}) || p.Open() {
+	if c, _ := p.Update(press("d")); c != (PathChoice{Area: "settings", Tab: "general"}) || p.Open() {
 		t.Errorf("choice key chose %+v", c)
 	}
 	p.OpenOverview(spec)
@@ -280,7 +280,7 @@ func TestPathNavEntryKeysChoose(t *testing.T) {
 		t.Errorf("a key of a folded tab chose %+v", c)
 	}
 	p.Update(press("s"))
-	if c, _ := p.Update(press("7")); c != (PathChoice{"settings", "advanced"}) {
+	if c, _ := p.Update(press("7")); c != (PathChoice{Area: "settings", Tab: "advanced"}) {
 		t.Errorf("after unfolding chose %+v", c)
 	}
 	// The key shows at the entry; modified keys and keys of nothing do nothing.

@@ -49,7 +49,7 @@ func (p *PathNav) reservedKeys() map[string]bool {
 }
 
 // checkAreaKeys reports a key that is no ASCII letter or digit, one used twice in the overview, which lists
-// every area and tab, and one in reserved.
+// every area and tab, and one in reserved; a section key only for its form and against the sections of its tab.
 func checkAreaKeys(areas []Area, reserved map[string]bool) []error {
 	var errs []error
 	seen := map[string]string{}
@@ -72,6 +72,16 @@ func checkAreaKeys(areas []Area, reserved map[string]bool) []error {
 		check(fmt.Sprintf("area %q", a.ID), a.Key)
 		for _, t := range a.Tabs {
 			check(fmt.Sprintf("area %q: tab %q", a.ID, t.ID), t.Key)
+		}
+	}
+	// The keys of sections are checked for their form and against the other sections of their tab; the
+	// overlays that list them decide where else they must differ.
+	for _, a := range areas {
+		for _, t := range a.Tabs {
+			seen = map[string]string{}
+			for _, s := range t.Sections {
+				check(fmt.Sprintf("area %q: tab %q: section %q", a.ID, t.ID, s.ID), s.Key)
+			}
 		}
 	}
 	return errs

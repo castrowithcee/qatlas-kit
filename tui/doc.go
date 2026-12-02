@@ -69,7 +69,18 @@
 // tab and no target and stands where both neighbours are shown. The two lines differ at a glance: the active
 // area is the accent fill, in brackets without colour; the active sub-tab is accent text, underlined and
 // without a fill, in parentheses without colour, and bold while the line has the focus, which the focus mark
-// shows as before. FrameSpec.ModeTab shows the application outside every area, such as
+// shows as before. A Tab may carry Sections, an optional third level for content that changes with the
+// section, and there is no level below it. As soon as any tab of the areas has sections, NavTabs draws a
+// section line below the sub-tab line at every tab, empty and without targets where the active tab has none
+// or ModeTab is set, so the workspace keeps its height; without sections there is no such line and the frame
+// is unchanged. The other forms leave the line out. FrameSpec.ActiveSection names the active section of
+// ActiveTab; empty or unknown counts as the first section, on which a tab opens. The line shortens like the
+// sub-tab line, with Section.Short and counters that carry Item ItemTabsMore, the zone ZoneSections, the area and
+// the tab; a Section with GroupStart has a separator before it. It is the weakest of the three lines: all
+// sections are dimmed, the active one is drawn in the text colour behind the mark ▸ (">" in ASCII) and has
+// no brackets, so the line differs from the other two without colour. Each section is a click target of
+// ZoneSections with Section, Tab and Area, and MouseResult carries the same. PathChoice also names a section.
+// FrameSpec.ModeTab shows the application outside every area, such as
 // a guided setup: no area is active, the text stands after the areas as the active tab, whole at every width
 // and no target, and the sub-tab line stays empty so the workspace keeps its height. FrameSpec.Icon stands
 // before the product name and Area.Icon before the title of its tab, each as "icon name"; no icon is drawn in an ASCII
@@ -99,8 +110,9 @@
 // at ZoneTabs as a step through the areas and StepZoneLevel walks field, sub-tab line and work area; it opens
 // PathNav.OpenAreas for enter and for a click on the field. A screen with a path form reports ZonePath instead
 // of ZoneTabs and ZoneSubtabs. The focus zones have a fixed order that CycleZone walks with wrap-around, as
-// StepArea and StepTab do for the tabs. StepZoneLevel steps vertically between the tab line, the sub-tab line
-// or the path line and the work area, skips a missing line and does not wrap.
+// StepArea and StepTab do for the tabs, and StepSection for the sections. ZoneSections follows ZoneSubtabs and
+// stands before ZonePath and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
+// line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has

@@ -14,6 +14,8 @@ const (
 	// ZoneTabs is the tab line, or the choice field of NavHeaderChoice in the header.
 	ZoneTabs    FocusZone = "tabs"
 	ZoneSubtabs FocusZone = "subtabs"
+	// ZoneSections is the section line below the sub-tabs, the third level of the navigation.
+	ZoneSections FocusZone = "sections"
 	// ZonePath is the path line, which a screen reports instead of ZoneTabs and ZoneSubtabs.
 	ZonePath    FocusZone = "path"
 	ZoneRows    FocusZone = "rows"
@@ -26,10 +28,12 @@ const (
 // CloseOutside. It is no focus zone: it stands in no screen and not in the zone order.
 const ZoneOutside FocusZone = "outside"
 
-var zoneOrder = [...]FocusZone{ZoneTabs, ZoneSubtabs, ZonePath, ZoneRows, ZoneForm, ZoneDetail, ZoneFilters}
-
-// workZones are the zones of the work area, below the navigation lines.
-var workZones = zoneOrder[3:]
+// navZones are the zones of the navigation lines, one level each, and workZones those of the work area below.
+var (
+	navZones  = []FocusZone{ZoneTabs, ZoneSubtabs, ZoneSections, ZonePath}
+	workZones = []FocusZone{ZoneRows, ZoneForm, ZoneDetail, ZoneFilters}
+	zoneOrder = append(append([]FocusZone{}, navZones...), workZones...)
+)
 
 // CycleZone returns the zone step places after current among the zones a screen has, in the fixed order
 // and with wrap-around; a negative step goes back. A current zone the screen does not have leads to its
@@ -55,7 +59,7 @@ func CycleZone(zones []FocusZone, current FocusZone, step int) FocusZone {
 	return present[0]
 }
 
-// StepZoneLevel moves vertically between the levels tabs, subtabs, path line and work area among the zones a
+// StepZoneLevel moves vertically between the levels tabs, subtabs, sections, path line and work area among the zones a
 // screen has: a positive step goes down, a negative one up, by that many levels and without wrap-around. A
 // level the screen lacks is skipped. Going down into the work area lands on its first zone in the fixed
 // order; a current work zone counts as that level and stays put when going down. A current zone the screen
@@ -71,14 +75,10 @@ func StepZoneLevel(zones []FocusZone, current FocusZone, step int) FocusZone {
 	}
 	var levels []FocusZone // the zone that enters each present level
 	cur := -1
-	if has(ZoneTabs) {
-		levels = append(levels, ZoneTabs)
-	}
-	if has(ZoneSubtabs) {
-		levels = append(levels, ZoneSubtabs)
-	}
-	if has(ZonePath) {
-		levels = append(levels, ZonePath)
+	for _, z := range navZones {
+		if has(z) {
+			levels = append(levels, z)
+		}
 	}
 	work := false
 	for _, z := range workZones {
@@ -142,6 +142,19 @@ func StepTab(area Area, active TabID, step int) TabID {
 	return area.Tabs[0].ID
 }
 
+// StepSection is StepTab for the sections of tab; an active section that is none of them leads to the first.
+func StepSection(tab Tab, active NavSectionID, step int) NavSectionID {
+	if len(tab.Sections) == 0 {
+		return active
+	}
+	for i, s := range tab.Sections {
+		if s.ID == active {
+			return tab.Sections[wrap(i+step, len(tab.Sections))].ID
+		}
+	}
+	return tab.Sections[0].ID
+}
+
 func wrap(i, n int) int { return ((i % n) + n) % n }
 
 // maxAreas is the number of areas a digit can name on the tab line.
@@ -163,7 +176,9 @@ func checkAreaIcons(areas []Area) []error {
 
 // CheckAreas reports every area that the tab line cannot draw as one digit and a name: none at all, more
 // than nine, an empty or repeated area ID, an empty title, an icon that fails CheckIcon, and a sub-tab with an
-// empty or repeated ID or an empty title, and a short form that repeats its title. Applications run it in their tests or at start.
+// empty or repeated ID or an empty title, and a short form that repeats its title, and a section with an empty or repeated ID in its tab, an empty
+// title, a key that is no ASCII letter or digit or repeats the key of another section of its tab, and a short
+// form that repeats its title. Applications run it in their tests or at start.
 func CheckAreas(areas []Area) error {
 	var errs []error
 	if len(areas) == 0 {
@@ -204,7 +219,30 @@ func CheckAreas(areas []Area) error {
 			if t.Short != "" && t.Short == t.Title {
 				errs = append(errs, fmt.Errorf("area %q: tab %q: the short form is the title", a.ID, t.ID))
 			}
+			errs = append(errs, checkSections(a.ID, t)...)
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// checkSections reports the sections of t that the section line cannot draw.
+func checkSections(area AreaID, t Tab) []error {
+	var errs []error
+	ids := map[NavSectionID]bool{}
+	for k, s := range t.Sections {
+		switch {
+		case s.ID == "":
+			errs = append(errs, fmt.Errorf("area %q: tab %q: section %d has no ID", area, t.ID, k+1))
+		case ids[s.ID]:
+			errs = append(errs, fmt.Errorf("area %q: tab %q: section %q is listed twice", area, t.ID, s.ID))
+		}
+		ids[s.ID] = true
+		if s.Title == "" {
+			errs = append(errs, fmt.Errorf("area %q: tab %q: section %q has no title", area, t.ID, s.ID))
+		}
+		if s.Short != "" && s.Short == s.Title {
+			errs = append(errs, fmt.Errorf("area %q: tab %q: section %q: the short form is the title", area, t.ID, s.ID))
+		}
+	}
+	return errs
 }
