@@ -142,12 +142,14 @@ func revisionOf(data []byte) Revision {
 	return Revision(hex.EncodeToString(sum[:]))
 }
 
+const maxResolveRetries = 5
+
 // resolvedTarget fixes the target used for reading, locking, and replacing.
 // A dangling final symlink is an error rather than a new file to create.
 func (s *Store[T]) resolvedTarget() (string, error) {
 	dir := filepath.Dir(s.path)
 	var missing []string
-	for {
+	for retries := 0; ; {
 		resolved, err := filepath.EvalSymlinks(dir)
 		if err == nil {
 			dir = resolved
@@ -156,8 +158,12 @@ func (s *Store[T]) resolvedTarget() (string, error) {
 		if !errors.Is(err, os.ErrNotExist) {
 			return "", err
 		}
-		_, statErr := os.Lstat(dir)
+		info, statErr := os.Lstat(dir)
 		if statErr == nil {
+			if info.IsDir() && retries < maxResolveRetries {
+				retries++ // Created concurrently between the two calls.
+				continue
+			}
 			return "", err // A dangling directory symlink cannot be created through.
 		}
 		if !errors.Is(statErr, os.ErrNotExist) {
