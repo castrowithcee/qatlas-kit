@@ -15,6 +15,8 @@ func openMetrics(m *model) {
 	m.openArea("overview")
 	m.tabs["overview"] = "metrics"
 	delete(m.sections, blockKey{"overview", "metrics"})
+	m.snap, m.measured = exampleSnapshot(), true
+	m.cpuHist = []float64{10, 50}
 	m.zone = m.top()
 	m.refresh()
 }
@@ -23,8 +25,8 @@ func openMetrics(m *model) {
 func seen(m *model) map[string]bool {
 	return map[string]bool{
 		"bars":  strings.Contains(m.view, "critical"),
-		"trend": strings.Contains(m.view, "Load, last 30 minutes"),
-		"cards": strings.Contains(m.view, "8 cores"),
+		"trend": strings.Contains(m.view, "CPU load, recent measurements"),
+		"cards": strings.Contains(m.view, "In 2.0 KiB/s"),
 	}
 }
 
