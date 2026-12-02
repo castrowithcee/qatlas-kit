@@ -7,10 +7,22 @@ import (
 )
 
 // Topic is one guide supplied by the application.
+//
+// Text is the short form that people read in the help command. Full is the complete text for the manpage and
+// for agents; empty means Text is all there is. Full may be shorter than Text.
 type Topic struct {
 	Name  string
 	Short string
 	Text  string
+	Full  string
+}
+
+// Complete returns Full, or Text when the topic has no full text.
+func (t Topic) Complete() string {
+	if t.Full == "" {
+		return t.Text
+	}
+	return t.Full
 }
 
 // Lookup returns the named topic without changing the caller's order.
@@ -25,6 +37,9 @@ func Lookup(topics []Topic, name string) (Topic, bool) {
 
 // CLIText wraps a topic for the command line.
 func CLIText(topic Topic) string { return Wrap(topic.Text, 80) }
+
+// CLIFullText wraps the complete text of a topic for the command line.
+func CLIFullText(topic Topic) string { return Wrap(topic.Complete(), 80) }
 
 var listMarker = regexp.MustCompile(`^ *(\d+\. |- )`)
 

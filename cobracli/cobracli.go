@@ -28,6 +28,10 @@ const (
 	confirmFlag = "confirm"
 )
 
+// FullHelpAnnotation is the annotation key of a command whose value is the complete help text: the manpage
+// and agent runs show it in place of Long, which stays the short form for people.
+const FullHelpAnnotation = "cobracli.full-help"
+
 // Help texts of the flags this package registers; the cli package holds those of --agent, --yes and --confirm.
 const (
 	OutputFlagHelp = "output format: table (default), json, compact (default with --agent), or toon"
@@ -185,8 +189,19 @@ func New(root *cobra.Command, opts Options) (*Program, error) {
 	// A command without a run function is a help topic: 'help <topic>' prints its text, and the root help
 	// lists it under the additional help topics.
 	for _, topic := range p.topics {
-		root.AddCommand(&cobra.Command{Use: topic.Name, Short: topic.Short, Long: helptopics.CLIText(topic)})
+		cmd := &cobra.Command{Use: topic.Name, Short: topic.Short, Long: helptopics.CLIText(topic)}
+		if topic.Full != "" {
+			cmd.Annotations = map[string]string{FullHelpAnnotation: helptopics.CLIFullText(topic)}
+		}
+		root.AddCommand(cmd)
 	}
+	defaultHelp := root.HelpFunc()
+	root.SetHelpFunc(func(cmd *cobra.Command, args []string) {
+		if full := cmd.Annotations[FullHelpAnnotation]; full != "" && p.machineReadable() {
+			defer swapLong(cmd, full)()
+		}
+		defaultHelp(cmd, args)
+	})
 	p.help = p.helpCommand()
 	root.SetHelpCommand(p.help)
 	return p, nil
@@ -261,6 +276,44 @@ func validVersion(version string) bool {
 		}
 	}
 	return true
+}
+
+// machineReadable reports whether this run prints for an agent: --agent, or an explicit format other than
+// table. Help runs before the format is resolved, so it is resolved here; an invalid value counts as human.
+func (p *Program) machineReadable() bool {
+	if p.agent {
+		return true
+	}
+	format, err := output.ResolveFormat(p.output, false)
+	return err == nil && format != output.FormatTable
+}
+
+// swapLong replaces the Long text of c and returns the function that restores it.
+func swapLong(c *cobra.Command, long string) func() {
+	old := c.Long
+	c.Long = long
+	return func() { c.Long = old }
+}
+
+// showFullLong puts the full help text of every command in the tree into its Long and returns the
+// function that restores them.
+func showFullLong(c *cobra.Command) func() {
+	var restore []func()
+	var walk func(*cobra.Command)
+	walk = func(c *cobra.Command) {
+		if full := c.Annotations[FullHelpAnnotation]; full != "" {
+			restore = append(restore, swapLong(c, full))
+		}
+		for _, sub := range c.Commands() {
+			walk(sub)
+		}
+	}
+	walk(c)
+	return func() {
+		for _, f := range restore {
+			f()
+		}
+	}
 }
 
 // Agent reports whether --agent is set.
@@ -369,6 +422,7 @@ func (p *Program) Manpage(dir, intro string, generate func(root *cobra.Command, 
 		return err
 	}
 	p.root.DisableAutoGenTag = true
+	defer showFullLong(p.root)()
 	return manpage.Generate(dir, p.name, p.root.Version, intro, p.topics,
 		func(dir, _ string) error { return generate(p.root, dir) })
 }
