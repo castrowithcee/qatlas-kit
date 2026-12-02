@@ -31,7 +31,7 @@ func groups() []group {
 	return []group{
 		{
 			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
-				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics}}},
+				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()}}},
 			icons: [2]string{"⌂", "\uf015"},
 			draw:  drawOverview,
 		},

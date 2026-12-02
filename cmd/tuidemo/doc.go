@@ -30,8 +30,15 @@
 // sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
-// The Metrics tab of the Overview shows three bars with their level in a word, a sparkline with a gap and
-// three cards, the second drawn as selected, all with invented values.
+// The Metrics tab of the Overview is the one tab with sections, the optional third level of the navigation:
+// Level bars (b) show three bars with their level in a word, Load trend (t, short form Trend) a sparkline with a
+// gap, and Cards (c) three cards, the second drawn as selected, all with invented values. Each section is a
+// view of its own. On the tab lines and with the choice field a section line stands below the sub-tab line at
+// every tab, empty where the tab has no sections, so the work area keeps its height; it is a focus zone after
+// the sub-tabs: down leads to it, left and right step the sections with wrap-around, and a click on a
+// section opens it. The path forms show the section as the third piece of the path, enter on the tab piece or a
+// click on the section piece opens the choice among the sections, and the overview lists each section as
+// "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that

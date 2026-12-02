@@ -420,10 +420,16 @@ func (m *model) choose(c tui.PathChoice) {
 	if c.Tab != "" {
 		m.tabs[c.Area] = c.Tab
 	}
+	if c.Section != "" {
+		m.sections[blockKey{c.Area, c.Tab}] = c.Section
+	}
 	m.zone, m.pathArea = tui.ZonePath, false
 	if !m.pathForm() {
 		m.zone = tui.ZoneTabs
-		if c.Tab != "" {
+		switch {
+		case c.Section != "":
+			m.zone = tui.ZoneSections
+		case c.Tab != "":
 			m.zone = tui.ZoneSubtabs
 		}
 	}

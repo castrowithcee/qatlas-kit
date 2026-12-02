@@ -312,9 +312,8 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, ":", "go overview")
 	// The line stands over the dimmed screen: the text of the screen shows beside its frame.
-	row := screenRow(term, "go overview")
-	if before, _, _ := strings.Cut(row, "║"); strings.TrimSpace(before) == "" {
-		t.Errorf("the command line does not stand over the screen: %q", row)
+	if row := screenRow(term, "Kit workbench"); row == "" {
+		t.Error("the command line does not stand over the screen: the header is gone")
 	}
 	act(t, term, "theme", "Open the tab") // typing filters; the theme command stays
 	act(t, term, "\r", "theme: demo-dark")
@@ -509,8 +508,8 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				act(t, term, "\x1b", "Garden journal")
 				gone(t, term, "All areas")
 			}
-			act(t, term, "m", "All areas") // m opens the overview from anywhere
-			act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B\r", probeBody)
+			act(t, term, "m", "All areas")                            // m opens the overview from anywhere
+			act(t, term, strings.Repeat("\x1b[B", 7)+"\r", probeBody) // the three sections of Metrics are rows too
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)

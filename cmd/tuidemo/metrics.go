@@ -6,12 +6,32 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// drawMetrics shows the three metric displays with invented values: bars whose level stands in a word beside
-// them, a sparkline, and cards, the second drawn as selected.
+// metricSections are the sections of the Metrics tab, one metric display each; the first is the one it opens on.
+func metricSections() []tui.NavSection {
+	return []tui.NavSection{
+		{ID: "bars", Title: textSecBars, Key: "b"},
+		{ID: "trend", Title: textSecTrend, Short: textSecTrendShort, Key: "t"},
+		{ID: "cards", Title: textSecCards, Key: "c", GroupStart: true},
+	}
+}
+
+// drawMetrics shows the metric displays with invented values, the one of the active section below the text:
+// bars whose level stands in a word beside them, a sparkline, or cards, the second drawn as selected.
 func (m *model) drawMetrics(room tui.Rect) []string {
 	lines := []string{m.title(textMetricsHeading), ""}
 	lines = append(lines, m.paragraph(textMetricsBody, room.Width)...)
 	lines = append(lines, "")
+	switch m.section() {
+	case "trend":
+		return append(lines, m.metricTrend(room)...)
+	case "cards":
+		return append(lines, m.metricCards(room)...)
+	}
+	return append(lines, m.metricBars(room)...)
+}
+
+func (m *model) metricBars(room tui.Rect) []string {
+	var lines []string
 	bars := []struct {
 		label, value, word tui.TextID
 		fraction           float64
@@ -31,9 +51,17 @@ func (m *model) drawMetrics(room tui.Rect) []string {
 		width := min(room.Width-labelWidth-len([]rune(tail))-2, 30)
 		lines = append(lines, tui.Clip(label+" "+m.styles.Bar(b.fraction, b.level, width)+" "+tail, room.Width))
 	}
+	return lines
+}
+
+func (m *model) metricTrend(room tui.Rect) []string {
 	trend := tui.Escape(m.text.Lookup(textMetricsTrend))
 	load := sampleLoad()
-	lines = append(lines, "", tui.Clip(trend+" "+m.styles.Sparkline(load, 0, 100, min(len(load), max(room.Width-len([]rune(trend))-1, 0))), room.Width), "")
+	return []string{tui.Clip(trend+" "+m.styles.Sparkline(load, 0, 100, min(len(load), max(room.Width-len([]rune(trend))-1, 0))), room.Width)}
+}
+
+func (m *model) metricCards(room tui.Rect) []string {
+	var lines []string
 	cards := []struct{ title, value, note tui.TextID }{
 		{textMetricCPU, textMetricCPUValue, textMetricCPUNote},
 		{textMetricMemory, textMetricMemValue, textMetricMemNote},

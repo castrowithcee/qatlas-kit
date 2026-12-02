@@ -43,6 +43,7 @@ type model struct {
 	width, height int
 	area          tui.AreaID
 	tabs          map[tui.AreaID]tui.TabID
+	sections      map[blockKey]tui.NavSectionID
 	zone          tui.FocusZone
 	// item is the button of the open tab that has the focus while zone is the work area.
 	item    int
@@ -119,7 +120,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 		return nil, err
 	}
 	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now,
-		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}}
+		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
 	}
@@ -324,6 +325,9 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 		if res.Tab != "" {
 			m.tabs[res.Area] = res.Tab
 		}
+		if res.Section != "" {
+			m.sections[blockKey{res.Area, res.Tab}] = res.Section
+		}
 		m.zone = res.Zone
 	case slices.Contains(m.zones(), res.Zone):
 		m.zone = res.Zone
@@ -337,6 +341,8 @@ func hitName(res tui.MouseResult) string {
 		return string(res.Zone) + "/more"
 	case res.Action != "":
 		return string(res.Action)
+	case res.Section != "":
+		return fmt.Sprintf("%s/%s/%s", res.Area, res.Tab, res.Section)
 	case res.Tab != "":
 		return fmt.Sprintf("%s/%s", res.Area, res.Tab)
 	case res.Area != "":

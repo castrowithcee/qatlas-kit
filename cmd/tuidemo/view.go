@@ -53,8 +53,30 @@ func (m *model) navForm() tui.NavForm {
 	return tui.NavTabs
 }
 
-// zones are the focus zones the open tab has: the path where the navigation is one, else the tab line and
-// the sub-tab line only where it shows, then the work area: the zones of its block, or rows where the tab
+// section is the active section of the open tab; it opens on its first, which is also what no tab with
+// sections and an unknown ID mean to the frame.
+func (m *model) section() tui.NavSectionID {
+	if s := m.tabSections(); len(s) > 0 {
+		if id, ok := m.sections[blockKey{m.area, m.tab()}]; ok && slices.ContainsFunc(s, func(x tui.NavSection) bool { return x.ID == id }) {
+			return id
+		}
+		return s[0].ID
+	}
+	return ""
+}
+
+// tabSections are the sections of the open tab, none for most.
+func (m *model) tabSections() []tui.NavSection {
+	for _, t := range m.group().area.Tabs {
+		if t.ID == m.tab() {
+			return t.Sections
+		}
+	}
+	return nil
+}
+
+// zones are the focus zones the open tab has: the path where the navigation is one, else the tab line, the
+// sub-tab line only where it shows and the section line only where the tab has sections, then the work area: the zones of its block, or rows where the tab
 // has buttons.
 func (m *model) zones() []tui.FocusZone {
 	zones := []tui.FocusZone{tui.ZonePath}
@@ -62,6 +84,9 @@ func (m *model) zones() []tui.FocusZone {
 		zones[0] = tui.ZoneTabs
 		if len(m.group().area.Tabs) > 1 {
 			zones = append(zones, tui.ZoneSubtabs)
+		}
+		if len(m.tabSections()) > 0 {
+			zones = append(zones, tui.ZoneSections)
 		}
 	}
 	if b := m.live(); b != nil {
@@ -77,7 +102,7 @@ func (m *model) top() tui.FocusZone { return m.zones()[0] }
 
 // onNavLine reports whether the focus lies on a line of the navigation, not in the work area.
 func (m *model) onNavLine() bool {
-	return m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZonePath
+	return m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZoneSections || m.zone == tui.ZonePath
 }
 
 func (m *model) openArea(id tui.AreaID) {
@@ -87,14 +112,22 @@ func (m *model) openArea(id tui.AreaID) {
 	}
 }
 
-// step moves the open tab of the focused line by one, with wrap-around; on the path it moves the focus
-// between the area and the tab section.
+// step moves the open tab or section of the focused line by one, with wrap-around; on the path it moves the
+// focus between the area and the tab section.
 func (m *model) step(by int) {
 	if m.zone == tui.ZonePath {
 		m.pathArea = by < 0
 		return
 	}
 	if !m.onNavLine() {
+		return
+	}
+	if m.zone == tui.ZoneSections {
+		for _, t := range m.group().area.Tabs {
+			if t.ID == m.tab() {
+				m.sections[blockKey{m.area, t.ID}] = tui.StepSection(t, m.section(), by)
+			}
+		}
 		return
 	}
 	if m.zone == tui.ZoneSubtabs {
@@ -190,7 +223,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
 		Status: marks,
-		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),
+		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
 		Message: m.message, Footer: m.footerHints(), Bar: m.barActions(),

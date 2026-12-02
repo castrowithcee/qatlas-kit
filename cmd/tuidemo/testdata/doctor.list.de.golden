@@ -1,6 +1,7 @@
 Kit-Werkbank                                Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
   1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker[9 Ansichten] 
    Text   Protokoll   Chat  (Doctor)                                                                
+                                                                                                    
 ────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                 [ R erneut prüfen ] [ F reparieren ]
 Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
@@ -16,7 +17,6 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
   ? nicht geprüft  Sicherungsziel        storage                                                    
   i Info           Programmversion       system                                                     
   ✓ ok             Systemuhr             system                                                     
-                                                                                                    
 ╭─ Gartendienst ──────────────────────────────────────────────────────────────────────── ✗ Fehler ─╮
 │ ID: service                                                                                      │
 │ Bereich: service                                                                                 │
