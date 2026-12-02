@@ -24,7 +24,7 @@ command doctor opens this tab from any area.
 │ Repair: Restart the service.                                                                     │
 │   - systemctl restart example-garden.service                                                     │
 │ The repair needs root.                                                                           │
+│                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-t switch theme  T switch theme back  l switch language  I switch icons  M switch mouse              
-N switch navigation  y Repair  n Cancel  : commands  i info  ? help  q quit      ←/→ step  tab focus
+t switch theme  T switch theme back  y Repair  n Cancel  : commands  i info  ? help  q quit  F4 keys

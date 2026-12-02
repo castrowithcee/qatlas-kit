@@ -172,15 +172,14 @@ type frameRun struct {
 }
 
 // Workspace is the room the content of spec has: the full width between the rule and the footer, less the
-// rows of the message. The action bar takes one row below the rule. The footer takes one row, or two where
-// its hints do not fit one.
+// rows of the message. The action bar takes one row below the rule. The footer always takes one row.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
 	// The rows of the footer and the message do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
-// drawn back button, tabs and footer keys. The footer is always the last line or the last two; the workspace
+// drawn back button, tabs and footer keys. The footer is always the last line; the workspace
 // is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
 // bottom up.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
@@ -188,12 +187,12 @@ func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
 }
 
 func (f *frameRun) workspace(spec FrameSpec) Rect {
-	top, rows, _ := f.rows(spec)
+	top, rows := f.rows(spec)
 	return Rect{X: 0, Y: top, Width: max(spec.Width, 0), Height: rows - len(f.messageLines(spec, rows))}
 }
 
-// rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer.
-func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
+// rows are the number of rows above the workspace and the rows of the workspace; the footer takes the last one.
+func (f *frameRun) rows(spec FrameSpec) (top, workspace int) {
 	top = 2 // header and rule
 	if len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
 		top++
@@ -204,8 +203,7 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	if len(f.actionBar(spec)) > 0 {
 		top++ // the bar stands below the rule
 	}
-	footer = footerRows(f.footerHints(spec), spec.Position, max(spec.Width, 0))
-	return top, max(spec.Height-top-footer, 0), footer
+	return top, max(spec.Height-top-1, 0)
 }
 
 // messageLines are the lines of the message within room rows; a message longer than the room keeps its
@@ -253,7 +251,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	if bar := f.actionBar(spec); len(bar) > 0 {
 		add(f.barLine(bar, width))
 	}
-	_, rows, footerRows := f.rows(spec)
+	_, rows := f.rows(spec)
 	message := f.messageLines(spec, rows)
 	body := strings.Split(spec.Workspace, "\n")
 	for i := 0; i < rows-len(message); i++ {
@@ -266,13 +264,9 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	for _, line := range message {
 		add(line, nil)
 	}
-	foot, footTargets := f.styles.footerLines(f.footerHints(spec), spec.Position, width, footerRows)
-	// A terminal lower than the frame loses the rows above the footer first, then the first footer row.
-	if drop := len(foot) - spec.Height; drop > 0 {
-		foot = foot[drop:]
-		footTargets = OffsetTargets(footTargets, 0, -drop)
-	}
-	if keep := spec.Height - len(foot); len(lines) > keep {
+	foot, footTargets := f.styles.footer(f.footerHints(spec), spec.Position, width)
+	// A terminal lower than the frame loses the rows above the footer.
+	if keep := spec.Height - 1; len(lines) > keep {
 		lines = lines[:keep]
 		kept := targets[:0]
 		for _, t := range targets {
@@ -283,12 +277,10 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		targets = kept
 	}
 	for _, t := range footTargets {
-		if t.Rect.Y >= 0 {
-			t.Rect.Y += len(lines)
-			targets = append(targets, t)
-		}
+		t.Rect.Y = len(lines)
+		targets = append(targets, t)
 	}
-	lines = append(lines, foot...)
+	lines = append(lines, foot)
 	return strings.Join(lines, "\n"), targets
 }
 
