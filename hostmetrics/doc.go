@@ -21,8 +21,12 @@
 //     standby cache), swap from the page file sizes of NtQuerySystemInformation, file systems from
 //     GetDiskFreeSpaceEx (default: the system drive), network from GetIfTable2.
 //
-// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows and, on Linux, from the sysfs files of the amdgpu
-// driver (AMD). On macOS no GPU is available.
+// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows, from the sysfs files of the amdgpu driver (AMD)
+// on Linux and, on macOS, from ioreg (Apple silicon, Intel and AMD GPUs). On macOS the utilization is the
+// "Device Utilization %" of the PerformanceStatistics of each IOAccelerator. GPU memory is available only
+// where the statistics name used and free video memory (discrete GPUs, "vramUsedBytes" and
+// "vramFreeBytes"). Integrated and Apple silicon GPUs share system memory and name no total, so their
+// memory is not available.
 //
 // # Always enforced
 //
@@ -32,13 +36,14 @@
 // directory tree, so a Sample stays cheap enough for a period of one second. An option with an invalid value
 // makes New fail.
 //
-// The GPU measurement runs nvidia-smi directly, never through a shell, with fixed arguments and a time
-// limit of two seconds per run. The program is looked up in PATH once, when New runs. Its output is parsed
-// as foreign data and limited to 64 KiB and 64 GPUs: a missing program, a failure, a run past the time limit
-// or output that does not parse adds no GPU, and Sample neither fails nor waits longer than the time limit
-// for it. A Commander must stop when its context is done. The AMD files are read from the entries "card<n>"
-// of one directory, /sys/class/drm, without a walk, and only for entries that have gpu_busy_percent, so no
-// card is counted twice. The GPU measurement does not hold the lock of the Sampler.
+// The GPU measurement runs nvidia-smi and, on macOS, ioreg -r -d 1 -w 0 -c IOAccelerator directly, never
+// through a shell, with fixed arguments and a time limit of two seconds for all programs together. A
+// program is looked up in PATH once, when New runs. Its output is parsed as foreign data and limited to
+// 64 KiB and 64 GPUs: a missing program, a failure, a run past the time limit or output that does not parse
+// adds no GPU, and Sample neither fails nor waits longer than the time limit for it. A Commander must stop
+// when its context is done. The AMD files are read from the entries "card<n>" of one directory,
+// /sys/class/drm, without a walk, and only for entries that have gpu_busy_percent, so no card is counted
+// twice. The GPU measurement does not hold the lock of the Sampler.
 //
 // # Options
 //

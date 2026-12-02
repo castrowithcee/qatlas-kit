@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -30,6 +31,9 @@ type gpuSource struct {
 	program string
 	timeout time.Duration
 	root    string
+	// ioregCmd is set on macOS only, when ioreg is present.
+	ioregCmd     Commander
+	ioregProgram string
 }
 
 // newGPUSource returns nil when the GPU measurement is disabled. An injected Commander is used as is,
@@ -44,20 +48,35 @@ func newGPUSource(o Options, root string) *gpuSource {
 			g.cmd, g.program = execCommander{}, p
 		}
 	}
+	if runtime.GOOS == "darwin" {
+		g.ioregCmd, g.ioregProgram = o.Commander, ioregProgram
+		if g.ioregCmd == nil {
+			if p, err := exec.LookPath(ioregProgram); err == nil {
+				g.ioregCmd, g.ioregProgram = execCommander{}, p
+			}
+		}
+	}
 	return g
 }
 
 // read returns the GPUs of all sources. A source that is missing, fails, hangs past the time limit or
 // returns nonsense adds none.
 func (g *gpuSource) read(ctx context.Context) []GPU {
+	// One time limit covers all programs, so Sample waits for them at most this long together.
+	ctx, cancel := context.WithTimeout(ctx, g.timeout)
+	defer cancel()
 	var gpus []GPU
 	if g.cmd != nil {
-		ctx, cancel := context.WithTimeout(ctx, g.timeout)
-		out, err := g.cmd.Output(ctx, g.program, nvidiaArgs...)
-		cancel()
-		if err == nil {
+		if out, err := g.cmd.Output(ctx, g.program, nvidiaArgs...); err == nil {
 			if list, err := parseNVIDIA(out); err == nil {
 				gpus = list
+			}
+		}
+	}
+	if g.ioregCmd != nil {
+		if out, err := g.ioregCmd.Output(ctx, g.ioregProgram, ioregArgs...); err == nil {
+			if list, err := parseIOReg(out); err == nil {
+				gpus = append(gpus, list...)
 			}
 		}
 	}
