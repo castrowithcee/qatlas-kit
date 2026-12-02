@@ -1,9 +1,9 @@
 package tui
 
-// hasSectionLine reports whether the frame of spec draws a section line: in the tab form, as soon as any tab
-// of the areas has sections. The line is fixed, so the workspace keeps its height from tab to tab.
+// hasSectionLine reports whether the frame of spec draws a section line: in the tab form and with the choice
+// field, as soon as any tab of the areas has sections. The path forms carry the section in the path. The line is fixed, so the workspace keeps its height from tab to tab.
 func hasSectionLine(spec FrameSpec) bool {
-	if spec.Nav != NavTabs || len(spec.Areas) == 0 {
+	if spec.Nav != NavTabs && spec.Nav != NavHeaderChoice || len(spec.Areas) == 0 {
 		return false
 	}
 	for _, a := range spec.Areas {

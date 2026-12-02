@@ -30,9 +30,9 @@ type PathChoice struct {
 	Section NavSectionID
 }
 
-// PathNav is the pair of overlays the path line opens: the overview of all areas with their tabs as a tree,
-// and the choice among the tabs of the current area; OpenAreas adds the flat list of the areas that the choice
-// field of NavHeaderChoice opens. Each is a List in a modal, centred over the screen, with the current place
+// PathNav is the set of overlays the path line opens: the overview of all areas with their tabs and sections
+// as a tree, the choice among the tabs of the current area, and the choice among the sections of the current
+// tab; OpenAreas adds the flat list of the areas that the choice field of NavHeaderChoice opens. Each is a List in a modal, centred over the screen, with the current place
 // marked and no search. It has the shape of Modal, but answers with a PathChoice instead of
 // an ActionID. While one is open the application gives it every key and click and the screen behind it takes
 // none, as with a Dialog.
@@ -120,8 +120,24 @@ func (p *PathNav) OpenOverview(spec FrameSpec) bool {
 				}
 			}
 			items = append(items, ListItem{ID: id, Cells: cells, Group: key})
-			if a.ID == spec.ActiveArea && t.ID == spec.ActiveTab {
+			if a.ID == spec.ActiveArea && t.ID == spec.ActiveTab && len(t.Sections) == 0 {
 				current = listMark{id: id, ok: true}
+			}
+			// A section is an entry of its own named "Tab > Section"; the entry of the tab opens its first.
+			for k, s := range t.Sections {
+				sid := ItemID("s" + strconv.Itoa(i) + "." + strconv.Itoa(j) + "." + strconv.Itoa(k))
+				places[sid] = PathChoice{Area: a.ID, Tab: t.ID, Section: s.ID}
+				cells := []string{lookup(p.text, t.Title) + " > " + lookup(p.text, s.Title)}
+				if keys != nil {
+					cells = append(cells, s.Key)
+					if s.Key != "" {
+						keyed[s.Key] = entryKey{item: sid, group: key}
+					}
+				}
+				items = append(items, ListItem{ID: sid, Cells: cells, Group: key})
+				if a.ID == spec.ActiveArea && t.ID == spec.ActiveTab && k == sectionIndex(t, spec.ActiveSection) {
+					current = listMark{id: sid, ok: true}
+				}
 			}
 		}
 	}
@@ -182,6 +198,48 @@ func (p *PathNav) OpenChoice(spec FrameSpec) bool {
 	return false
 }
 
+// OpenSections opens the choice among the sections of the active tab and marks the active section. It
+// reports false where the tab has no sections, which the path line does not offer.
+func (p *PathNav) OpenSections(spec FrameSpec) bool {
+	if spec.ModeTab != "" {
+		return false
+	}
+	_, t, ok := activeSectionTab(spec)
+	if !ok || len(t.Sections) == 0 {
+		return false
+	}
+	area := spec.ActiveArea
+	keyed := p.entryKeys(spec.Areas) != nil && slices.ContainsFunc(t.Sections, func(s NavSection) bool { return s.Key != "" })
+	l, err := p.newList(t.Title, keyed)
+	if err != nil {
+		return false
+	}
+	places, keys := map[ItemID]PathChoice{}, map[string]entryKey{}
+	var items []ListItem
+	var current ItemID
+	for k, s := range t.Sections {
+		id := ItemID("k" + strconv.Itoa(k))
+		places[id] = PathChoice{Area: area, Tab: t.ID, Section: s.ID}
+		cells := []string{lookup(p.text, s.Title)}
+		if keyed {
+			cells = append(cells, s.Key)
+			if s.Key != "" {
+				keys[s.Key] = entryKey{item: id}
+			}
+		}
+		items = append(items, ListItem{ID: id, Cells: cells})
+		if k == sectionIndex(t, spec.ActiveSection) {
+			current = id
+		}
+	}
+	if l.SetItems(items) != nil {
+		return false
+	}
+	l.Select(current)
+	p.list, p.places, p.bare, p.keyed = l, places, map[string]PathChoice{}, keys
+	return true
+}
+
 // OpenAreas opens the choice among the areas of spec, a flat list without their tabs with the active area
 // marked, which the choice field of NavHeaderChoice opens. A choice is the area alone, which the application
 // runs as the click on its tab. It reports false where spec has no area or shows the mode text.
@@ -221,9 +279,10 @@ func (p *PathNav) OpenAreas(spec FrameSpec) bool {
 }
 
 // OpenClick opens the overlay for a click on a section of the path line, as the MouseResult of its target
-// reports it: the overview for the area section, the choice for a tab section. A click on a counter of
-// hidden tabs (Item ItemTabsMore) opens the choice of the areas for the tab line and the choice of the tabs
-// for the sub-tab line. It reports false for any other click.
+// reports it: the overview for the area section, the choice of the tabs for a tab section, the choice of the
+// sections for a section. A click on a counter of hidden tabs (Item ItemTabsMore) opens the choice of the
+// areas for the tab line, the choice of the tabs for the sub-tab line and the choice of the sections for the
+// section line. It reports false for any other click.
 func (p *PathNav) OpenClick(spec FrameSpec, r MouseResult) bool {
 	if r.Handled && r.Item == ItemTabsMore {
 		switch r.Zone {
@@ -231,11 +290,16 @@ func (p *PathNav) OpenClick(spec FrameSpec, r MouseResult) bool {
 			return p.OpenAreas(spec)
 		case ZoneSubtabs:
 			return p.OpenChoice(spec)
+		case ZoneSections:
+			return p.OpenSections(spec)
 		}
 		return false
 	}
 	if !r.Handled || r.Zone != ZonePath || r.Area == "" {
 		return false
+	}
+	if r.Section != "" {
+		return p.OpenSections(spec)
 	}
 	if r.Tab != "" {
 		return p.OpenChoice(spec)
@@ -244,12 +308,12 @@ func (p *PathNav) OpenClick(spec FrameSpec, r MouseResult) bool {
 }
 
 // OpenFocused opens the overlay for the enter key on the focused section of the path line: the overview for
-// the area section, the choice for the tab section.
+// the area section, the choice for the tab section, the choice of the sections for the section.
 func (p *PathNav) OpenFocused(spec FrameSpec) bool {
 	if spec.PathFocusArea {
 		return p.OpenOverview(spec)
 	}
-	if p.OpenChoice(spec) {
+	if p.OpenSections(spec) || p.OpenChoice(spec) {
 		return true
 	}
 	return p.OpenOverview(spec)

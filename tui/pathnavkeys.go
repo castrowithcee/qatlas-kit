@@ -6,17 +6,18 @@ import (
 	"slices"
 )
 
-// entryKey is the entry a typed key stands for: a tab by its item, an area by its group key.
+// entryKey is the entry a typed key stands for: a tab or section by its item, an area by its group key.
 type entryKey struct {
 	item  ItemID
 	group string
 }
 
 // CheckAreas reports why the entry keys of areas cannot be used with this PathNav: what the package-level
-// CheckAreas reports about them, and a key that is one of the keys of PathNavKeys or of ActionMenu. Applications
+// CheckAreas reports about them, a key that is one of the keys of PathNavKeys or of ActionMenu, and a section
+// key that is also the key of an area, a tab or a section of another tab, as the overview lists them all. Applications
 // run it with CheckAreas, in their tests or at start. The overlays ignore all keys of areas that fail it.
 func (p *PathNav) CheckAreas(areas []Area) error {
-	return errors.Join(checkAreaKeys(areas, p.reservedKeys())...)
+	return errors.Join(checkAreaKeys(areas, p.reservedKeys(), true)...)
 }
 
 // entryKeys are the areas' keys if they pass CheckAreas, else nil; nil is also the result where none is set.
@@ -26,6 +27,9 @@ func (p *PathNav) entryKeys(areas []Area) []string {
 		keys = append(keys, a.Key)
 		for _, t := range a.Tabs {
 			keys = append(keys, t.Key)
+			for _, s := range t.Sections {
+				keys = append(keys, s.Key)
+			}
 		}
 	}
 	keys = slices.DeleteFunc(keys, func(k string) bool { return k == "" })
@@ -49,8 +53,9 @@ func (p *PathNav) reservedKeys() map[string]bool {
 }
 
 // checkAreaKeys reports a key that is no ASCII letter or digit, one used twice in the overview, which lists
-// every area and tab, and one in reserved; a section key only for its form and against the sections of its tab.
-func checkAreaKeys(areas []Area, reserved map[string]bool) []error {
+// every area and tab, and one in reserved; a section key only for its form and against the sections of its tab,
+// or, with overview, against every key of the overview.
+func checkAreaKeys(areas []Area, reserved map[string]bool, overview bool) []error {
 	var errs []error
 	seen := map[string]string{}
 	check := func(what, key string) {
@@ -74,11 +79,13 @@ func checkAreaKeys(areas []Area, reserved map[string]bool) []error {
 			check(fmt.Sprintf("area %q: tab %q", a.ID, t.ID), t.Key)
 		}
 	}
-	// The keys of sections are checked for their form and against the other sections of their tab; the
-	// overlays that list them decide where else they must differ.
+	// The keys of sections are checked for their form and against the other sections of their tab, or with
+	// overview against all keys as well.
 	for _, a := range areas {
 		for _, t := range a.Tabs {
-			seen = map[string]string{}
+			if !overview {
+				seen = map[string]string{}
+			}
 			for _, s := range t.Sections {
 				check(fmt.Sprintf("area %q: tab %q: section %q", a.ID, t.ID, s.ID), s.Key)
 			}

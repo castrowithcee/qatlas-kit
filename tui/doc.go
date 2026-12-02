@@ -87,11 +87,13 @@
 // terminal. The application chooses the icon set; the kit knows none. Nerd Font glyphs measure one cell, but a
 // font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation:
 // NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
-// current place as "Area ▾ › Tab ▾", the tab only where the area has more than one, and gives the freed row to
-// the workspace. Each section is a click target of ZonePath that carries the area, and the tab for the last, so
-// the application handles it like a tab click; the focus mark stands at the line and the section named by
+// current place as "Area ▾ › Tab ▾ › Section ▾", the tab only where the area has more than one and the section
+// only where the active tab has sections, and gives the freed rows, the section line's included, to the
+// workspace. Each piece is a click target of ZonePath that carries the area, the tab piece also the tab and
+// the section piece the tab and the section, so the application handles it like a click on that tab or
+// section; the focus mark stands at the line and the section named by
 // FrameSpec.PathFocusArea, else the last, is drawn as the focused tab. A line that runs short takes the mark
-// from all sections but the last, then keeps the last section alone and cuts its name; ModeTab stands as the
+// from all pieces but the last, then keeps the last piece alone, the current place, and cuts its name; ModeTab stands as the
 // only section, without mark and target. NavPathHeader draws the same path in the header, after the product
 // name, and no navigation line at all: the workspace takes the rows of the tab line, the sub-tab line and the
 // path line. Its targets, focus and mode tab are those of the path line, the
@@ -102,11 +104,11 @@
 // marks take the longest forms that fit beside it. Where the product name and the current section do not fit,
 // the product name gives way down to nothing and the section is cut, keeping its mark. NavHeaderChoice puts
 // only the current area in the header, after the product name, as a choice field "Icon Area ▾" with the icon of
-// the area as on the tab line, and draws no tab line; the sub-tab line of the area stays below the header as
-// with NavTabs, and an area with one tab has none. The field is a click target of ZoneTabs that carries the
+// the area as on the tab line, and draws no tab line; the sub-tab line of the area and the section line stay below the header as
+// with NavTabs, and an area with one tab has no sub-tab line; the path of the header holds the area alone. The field is a click target of ZoneTabs that carries the
 // area, it is drawn as the focused tab while ZoneTabs has the focus, it shortens as the section of
 // NavPathHeader does, and the mode tab stands in it as text without mark and target. A screen with this form
-// reports ZoneTabs for the field and ZoneSubtabs for the sub-tab line, so the application runs left and right
+// reports ZoneTabs for the field, ZoneSubtabs for the sub-tab line and ZoneSections for the section line, so the application runs left and right
 // at ZoneTabs as a step through the areas and StepZoneLevel walks field, sub-tab line and work area; it opens
 // PathNav.OpenAreas for enter and for a click on the field. A screen with a path form reports ZonePath instead
 // of ZoneTabs and ZoneSubtabs. The focus zones have a fixed order that CycleZone walks with wrap-around, as
@@ -333,18 +335,20 @@
 // such as a menu, and ListSpec.Outline draws grouped entries as an outline: the groups stand in the order of
 // SetGroups and a group row shows its fold glyph and title only.
 //
-// A PathNav holds the two overlays the path line opens, both a List in a modal with SearchNone and Outline,
+// A PathNav holds the overlays the path line opens, each a List in a modal with SearchNone and Outline,
 // centred over the screen like any Overlay, the current place marked. The overview lists every
 // area of FrameSpec.Areas in order, each with its tabs below it, as a tree: enter or a click on an area with
-// tabs folds it, and on an area without tabs chooses it. The choice lists the tabs of the active area. The
+// tabs folds it, and on an area without tabs chooses it. A tab with sections is followed by one entry per
+// section, named "Tab > Section". The choice lists the tabs of the active area; OpenSections lists the sections
+// of the active tab. The
 // application opens one from the state it already holds: OpenClick for the MouseResult of a ZonePath target
-// (the area section opens the overview, a tab section the choice) or of a counter of hidden tabs, OpenFocused for enter while the focus is
-// at ZonePath, which follows FrameSpec.PathFocusArea, and OpenOverview for the standard action ActionMenu,
+// (the area section opens the overview, a tab section the choice of tabs, a section the choice of sections)
+// or of a counter of hidden tabs, OpenFocused for enter while the focus is at ZonePath, which follows FrameSpec.PathFocusArea, and OpenOverview for the standard action ActionMenu,
 // which acts only where nothing is typed. While Open is true the application gives PathNav
 // every key and click and the screen behind takes none, as under a Dialog, passing only the targets that
 // Overlay returns. Up, down, page up and down, first and last move, enter or a click on a tab chooses, back
-// closes. Update and Click return a PathChoice, the area and tab, which the application runs exactly as a
-// click on that tab; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
+// closes. Update and Click return a PathChoice, the area, tab and section, which the application runs exactly
+// as a click on that tab or section; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
 // it has the shape of Modal without satisfying the interface.
 //
 // A KeyOverview lists the keys of the active page as a modal that is about keys alone. NewKeyOverview takes the
@@ -371,10 +375,11 @@
 // key colour and every text goes through Escape. KeyOverview.Input is the input focus of the screen: InputText
 // while a filter is typed.
 //
-// Area.Key and Tab.Key give an entry of the overview and of the choice a key of its own: one ASCII letter or
-// digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the entry does, so it
-// folds an area with tabs and chooses a tab or an area without tabs. The key acts only while the overview or
-// the choice is open and never on a tab of a folded area, whose key is not shown. Any letter or digit is
+// Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
+// ASCII letter or digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the
+// entry does, so it folds an area with tabs and chooses a tab, a section or an area without tabs. The key acts
+// only while the overview or a choice is open and never on a tab or section of a folded area, whose key is not
+// shown. Any letter or digit is
 // allowed, also one that is a standard action elsewhere, since no action runs while an overlay is open.
 // Applications run PathNav.CheckAreas with CheckAreas, in their tests or at start.
 //
@@ -720,8 +725,10 @@
 // secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
 // suggestion or extra action. CheckAreas holds areas to
 // what the tab line can draw, including a short form that repeats its title, and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
-// lists every area and tab, or one that is no ASCII letter or digit; PathNav.CheckAreas also refuses a key of
-// PathNavKeys and the key of ActionMenu, and an overlay opened with areas that fail it shows and acts on no
+// lists every area and tab, or one that is no ASCII letter or digit; the key of a section is held against the
+// other sections of its tab; PathNav.CheckAreas also refuses a key of
+// PathNavKeys and the key of ActionMenu, and a section key that is any other key of the overview, those of
+// the sections of other tabs included, and an overlay opened with areas that fail it shows and acts on no
 // entry key. CheckFrame refuses an unknown navigation form and an icon that fails CheckIcon, and the frame
 // draws no icon that fails it. CheckIcon holds an icon to one code point of a width every terminal agrees on.
 // Setters such as List.SetItems and FileBrowser.SetEntries refuse data that breaks the contract of the part and

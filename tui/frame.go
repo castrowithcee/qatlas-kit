@@ -163,7 +163,7 @@ type FrameSpec struct {
 	// Nav is the form of the navigation; the zero value is the tab line. With NavPathLine the path line
 	// replaces the tab line and the sub-tab line, and ModeTab stands in it as its only section. With
 	// NavPathHeader the path stands in the header and no line is left for the navigation. With NavHeaderChoice
-	// the current area stands there as a choice field and only the sub-tab line is left.
+	// the current area stands there as a choice field and only the sub-tab line and the section line are left.
 	Nav        NavForm
 	ActiveArea AreaID
 	ActiveTab  TabID
@@ -295,6 +295,9 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	case len(spec.Areas) > 0 && spec.Nav == NavHeaderChoice:
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
+		}
+		if hasSectionLine(spec) {
+			add(f.sectionLine(spec, width))
 		}
 	case len(spec.Areas) > 0 && spec.Nav == NavPathLine:
 		add(f.pathLine(spec, width))
