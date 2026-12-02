@@ -217,6 +217,7 @@ func modalOpeners() map[string]func(*model) {
 	return map[string]func(*model){
 		"question": (*model).openQuestion, "input": (*model).openInput, "notice": (*model).openNotice,
 		"help": (*model).openHelp, "explanation": (*model).openExplanation, "picker": (*model).openPicker, "suggest": (*model).openSuggest,
+		"keys": (*model).openKeyOverview,
 	}
 }
 
@@ -238,7 +239,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 				for x := range size[0] {
 					res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 					// The key list of the help is part of the help: a click on it runs the action of its key.
-					own := m.kind == kindHelp || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
+					own := m.kind == kindHelp || m.kind == kindKeys || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
 					}
@@ -250,6 +251,9 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 
 func TestKeysStayInThePartOverTheScreen(t *testing.T) {
 	for name, open := range modalOpeners() {
+		if name == "keys" {
+			continue // the overview runs the action of a key it lists, see TestKeyOverviewRunsTheActionByKeyEnterAndClick
+		}
 		m := testModel(t, uiprefs.IconsNone)
 		open(m)
 		before := m.prefs

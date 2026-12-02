@@ -25,6 +25,7 @@ const (
 	kindReveal
 	kindLogFilter
 	kindDoctor
+	kindKeys
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -155,6 +156,19 @@ func (m *model) openExplanation() {
 	m.show(nil, err, 0, 0)
 }
 
+func (m *model) openKeyOverview() {
+	o, err := tui.NewKeyOverview(tui.KeyOverviewSpec{
+		Keys: tui.KeyOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionKeys},
+		CloseOutside: true,
+	}, m.keys, m.text)
+	if err == nil {
+		m.show(o, nil, kindKeys, o.Input())
+		return
+	}
+	m.show(nil, err, 0, 0)
+}
+
 func (m *model) closeModal() {
 	m.modal, m.kind, m.dialog, m.explanation, m.picker = nil, 0, nil, nil, nil
 }
@@ -206,10 +220,14 @@ func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
-// takeHelpFocus follows the input focus of the help, which takes text while its search is open.
+// takeHelpFocus follows the input focus of the help and of the key overview, which take text while their
+// search is open.
 func (m *model) takeHelpFocus() {
-	if h, ok := m.modal.(*tui.Help); ok {
-		m.focus = h.Input()
+	switch p := m.modal.(type) {
+	case *tui.Help:
+		m.focus = p.Input()
+	case *tui.KeyOverview:
+		m.focus = p.Input()
 	}
 }
 
@@ -229,6 +247,12 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 		default:
 			// An action of the key list of the help runs as its key does on the screen.
 			m.closeModal()
+			return m.run(act, "")
+		}
+	case kindKeys:
+		m.closeModal()
+		// The same way as an action of the key list of the help; the keys that close it run nothing.
+		if act != actBack && act != tui.ActionKeys {
 			return m.run(act, "")
 		}
 	case kindQuestion:
@@ -280,7 +304,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
 	if _, ok := msg.(tea.MouseWheelMsg); ok {
 		// A dialog scrolls only under a notch over its details; help and explanation scroll under any notch.
-		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindPick || m.kind == kindLogFilter || res.Zone == tui.ZoneDetail {
+		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindKeys || m.kind == kindPick || m.kind == kindLogFilter || res.Zone == tui.ZoneDetail {
 			m.modal.Wheel(res.WheelSteps)
 		}
 		return nil

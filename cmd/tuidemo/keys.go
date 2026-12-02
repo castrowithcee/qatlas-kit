@@ -141,5 +141,8 @@ func keyTable(areas int) []tui.Action {
 		}
 		table = append(table, a)
 	}
+	for i := range table {
+		table[i].Explain = explainOf(table[i].ID)
+	}
 	return table
 }
