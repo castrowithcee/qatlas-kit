@@ -220,7 +220,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
-		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen,
+		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
 		Status: marks,
 		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),

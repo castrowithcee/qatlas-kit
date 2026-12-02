@@ -73,7 +73,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "keys"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "footer", "keys"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -133,13 +133,16 @@ type Prefs struct {
 	Navigation string
 	// UsageLine is whether the usage line shows; it is false where the schema does not offer it.
 	UsageLine bool
+	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
+	// as 1 and Save leaves the key out for 1. Every application offers the setting.
+	FooterRows int
 }
 
 // Default returns the preferences of a device that has none.
 func Default(schema Schema) Prefs {
 	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
-		UsageLine: schema.UsageLine}
+		UsageLine: schema.UsageLine, FooterRows: 1}
 }
 
 // Path returns the preferences file in the folder dir of the application.
@@ -156,9 +159,10 @@ type fileForm struct {
 	// Navigation is left out while the schema offers none.
 	Navigation string `yaml:"navigation,omitempty"`
 	// Usage is left out while the schema does not offer the usage line.
-	Usage *bool             `yaml:"usage,omitempty"`
-	Keys  map[string]string `yaml:"keys,omitempty"`
-	Extra map[string]any    `yaml:",inline"`
+	Usage  *bool             `yaml:"usage,omitempty"`
+	Footer int               `yaml:"footer,omitempty"`
+	Keys   map[string]string `yaml:"keys,omitempty"`
+	Extra  map[string]any    `yaml:",inline"`
 }
 
 // Warning is one warning of loading, as a text of tui.ModuleCatalog and the values its format verbs take. A
@@ -246,6 +250,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		Editor     *string           `yaml:"editor"`
 		Navigation *string           `yaml:"navigation"`
 		Usage      *string           `yaml:"usage"`
+		Footer     *string           `yaml:"footer,omitempty"`
 		Keys       map[string]string `yaml:"keys"`
 	}
 	if err = yaml.Unmarshal(data, &raw); err != nil {
@@ -286,6 +291,11 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			choose("usage", raw.Usage, []string{"true", "false"}, &usage)
 			prefs.UsageLine = usage == "true"
 		}
+	}
+	if raw.Footer != nil {
+		footer := "1"
+		choose("footer", raw.Footer, []string{"1", "2"}, &footer)
+		prefs.FooterRows = int(footer[0] - '0')
 	}
 	if raw.Editor != nil {
 		if checkEditor(*raw.Editor) != nil {
@@ -372,6 +382,9 @@ func validate(prefs Prefs, schema Schema) error {
 	} else if prefs.Navigation != "" {
 		errs = append(errs, fmt.Errorf("navigation %q: this application does not offer the setting", prefs.Navigation))
 	}
+	if prefs.FooterRows < 0 || prefs.FooterRows > 2 {
+		errs = append(errs, fmt.Errorf("footer %d is not one of [1 2]", prefs.FooterRows))
+	}
 	if prefs.UsageLine && !schema.UsageLine {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
@@ -402,6 +415,9 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 		Encode: func(p Prefs) ([]byte, error) {
 			form := fileForm{Theme: p.Theme, Start: p.Start, Icons: p.Icons, Language: p.Language, Mouse: p.MouseEnabled,
 				Editor: p.Editor, Navigation: p.Navigation, Extra: schema.WriteKeys}
+			if p.FooterRows == 2 {
+				form.Footer = 2 // one line is the default and stays out of the file
+			}
 			if schema.UsageLine {
 				form.Usage = &p.UsageLine
 			}

@@ -349,3 +349,27 @@ func TestUsageActionHasNoStandardKey(t *testing.T) {
 		}
 	}
 }
+
+// A footer of two lines counts against the workspace the usage line must leave.
+func TestUsageLineFallsAwayAboveAFooterOfTwoLines(t *testing.T) {
+	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
+	for height := 1; height <= 20; height++ {
+		spec := usageSpec(40, height)
+		spec.Footer, spec.FooterRows = wrapFooterSpec(40).Footer, 2
+		plain := spec
+		plain.Usage = nil
+		one := plain
+		one.FooterRows = 1
+		with, without := f.Workspace(spec), f.Workspace(plain)
+		if height == 20 && f.Workspace(one).Height-without.Height != 1 {
+			t.Fatalf("the footer does not take two lines at 40 columns")
+		}
+		if without.Height >= UsageMinWorkspace+1 {
+			if with.Height != without.Height-1 || with.Height < UsageMinWorkspace {
+				t.Errorf("h%d: with %+v without %+v", height, with, without)
+			}
+		} else if with != without {
+			t.Errorf("h%d: the line stayed: with %+v without %+v", height, with, without)
+		}
+	}
+}

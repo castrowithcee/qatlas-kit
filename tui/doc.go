@@ -49,8 +49,8 @@
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
 // header with the product name at the left and the status marks and back button at the right; the tab line
 // with one tab per Area as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
-// cut or padded to its rows, with the message under it; and the footer in the last row, always one line.
-// Workspace gives the room the content has, less the footer row, and Render returns the click
+// cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
+// where FrameSpec.FooterRows allows them. Workspace gives the room the content has, less the footer rows, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
 // status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
@@ -135,8 +135,11 @@
 // The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. The footer is always exactly one line, so the workspace keeps the row a second
-// line would take: where the groups do not fit, navigation goes first, then the position, then the normal
+// never by an empty one. The footer is one line unless FrameSpec.FooterRows is 2: then it takes a second
+// line only where the groups do not fit one, and the workspace gives up that row only while it is used. A group is
+// never split between the lines; the groups at the left fill the first line, the rest and the groups at the right
+// end stand in the second, so the fixed hint of the key overview ends the last line. Where the groups do not fit
+// the lines there are, navigation goes first, then the position, then the normal
 // hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
 // dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
 // right end. Where the key table holds ActionKeys with a key that acts in the input focus, the frame adds a
@@ -157,7 +160,7 @@
 // such a key, an unknown one and one without a label do not appear. The bar never wraps: it keeps the actions
 // that fit the width from the front, so the last ones give way at the left, and without a button there is no
 // row. Render folds the footer by action ID: a hint whose action stands in the bar is left out, so no action
-// stands in both, and an action the bar cut stays in the footer as far as the one line has room for it. Each button is a click target with its
+// stands in both, and an action the bar cut stays in the footer as far as the footer has room for it. Each button is a click target with its
 // action over its whole width, pad included, and no focus zone; the keys stay the way to every action without
 // a mouse.
 //
@@ -817,6 +820,8 @@
 //     row.
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
+//   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; below 2 counts as 1. uiprefs offers it as
+//     the "footer" setting. Default: 0, one line.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - Area.Short and Tab.Short: a shorter form of the title that inactive tabs take as room runs out. Default:
 //     none, the title.

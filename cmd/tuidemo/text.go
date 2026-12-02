@@ -35,6 +35,8 @@ const (
 	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
 	textUsageLeft         tui.TextID = "demo.usage.left"
 	textUsageRight        tui.TextID = "demo.usage.right"
+	textKeyFooter         tui.TextID = "demo.key.footer"
+	textSettingFooter     tui.TextID = "demo.setting.footer"
 	textNavTabs           tui.TextID = "demo.navigation.tabs"
 	textNavPathLine       tui.TextID = "demo.navigation.pathline"
 	textNavHeader         tui.TextID = "demo.navigation.header"
@@ -340,6 +342,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSettingUsageAlign: "usage side",
 			textUsageLeft:         "left",
 			textUsageRight:        "right",
+			textKeyFooter:         "switch footer",
+			textSettingFooter:     "footer",
+			"demo.footer.1":       "one line",
+			"demo.footer.2":       "two lines",
 			textNavTabs:           "tabs",
 			textNavPathLine:       "path line",
 			textNavHeader:         "path in header",
@@ -646,6 +652,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSettingUsageAlign: "Seite der Auslastungszeile",
 			textUsageLeft:         "links",
 			textUsageRight:        "rechts",
+			textKeyFooter:         "Fußzeile umschalten",
+			textSettingFooter:     "Fußzeile",
+			"demo.footer.1":       "eine Zeile",
+			"demo.footer.2":       "zwei Zeilen",
 			textNavTabs:           "Reiter",
 			textNavPathLine:       "Pfadzeile",
 			textNavHeader:         "Pfad in der Kopfzeile",

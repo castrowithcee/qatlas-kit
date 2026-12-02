@@ -52,7 +52,7 @@ func read(t *testing.T, path string) string {
 func TestLoadMissingFileGivesDefaultsWithoutWarning(t *testing.T) {
 	s := testSchema(t)
 	got, warnings := Load(Path(t.TempDir()), s)
-	want := Prefs{Theme: tui.ThemeTerminal, Start: "home", Icons: IconsUnicode, Language: LanguageEnglish, MouseEnabled: true}
+	want := Prefs{Theme: tui.ThemeTerminal, Start: "home", Icons: IconsUnicode, Language: LanguageEnglish, MouseEnabled: true, FooterRows: 1}
 	if !reflect.DeepEqual(got, want) || len(warnings) != 0 || !reflect.DeepEqual(Default(s), want) {
 		t.Fatalf("Load() = %+v, %v; want %+v and no warning", got, warnings, want)
 	}
@@ -117,7 +117,7 @@ func TestSaveRoundTripWritesOnlyKnownKeysAndDeviations(t *testing.T) {
 	s := testSchema(t)
 	path := Path(t.TempDir())
 	write(t, path, "theme: sample dark\nextra: x\n")
-	want := Prefs{Theme: "sample light", Start: "settings", Icons: IconsNerdFont, Language: LanguageGerman,
+	want := Prefs{Theme: "sample light", Start: "settings", Icons: IconsNerdFont, Language: LanguageGerman, FooterRows: 1,
 		Keys: map[tui.ActionID]string{"info": "f3", "save": "f14"}}
 	if err := Save(path, want, s); err != nil {
 		t.Fatal(err)
