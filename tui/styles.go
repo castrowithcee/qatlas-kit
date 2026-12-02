@@ -66,6 +66,9 @@ const (
 	StyleSyntaxNumber
 	StyleSyntaxComment
 	StyleSyntaxKeyword
+	// StyleBusy is work that runs: bold ground colour on the accent colour, bold reverse without that pair or
+	// with attributes only. Without colour the glyph and the word carry the state.
+	StyleBusy
 )
 
 // Style is the Lip Gloss style of t, for composing with styles of an application's own roles.
@@ -81,7 +84,7 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 			return bold
 		case StyleHint, StyleBorder:
 			return plain.Faint(true)
-		case StyleActiveRow, StyleSelectionMark:
+		case StyleActiveRow, StyleSelectionMark, StyleBusy:
 			return bold.Reverse(true)
 		}
 		return plain
@@ -122,6 +125,11 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 		return fg(plain, p.syntaxColor(p.SyntaxComment))
 	case StyleSyntaxKeyword:
 		return fg(plain, p.syntaxColor(p.SyntaxKeyword))
+	case StyleBusy:
+		if p.Base == "" || p.Accent == "" {
+			return bold.Reverse(true)
+		}
+		return fg(bold, p.Base).Background(lipgloss.Color(string(p.Accent)))
 	case StyleActiveRow, StyleSelectionMark:
 		if p.Selection == "" {
 			return bold.Reverse(true)
@@ -177,6 +185,12 @@ const (
 	glyphCount
 )
 
+// spinnerFrames are the frames of the wait indicator, Unicode and ASCII.
+var spinnerFrames = [2][]string{
+	{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"},
+	{"|", "/", "-", "\\"},
+}
+
 // glyphs are the Unicode and ASCII forms of every glyph, in one place.
 var glyphs = [glyphCount][2]string{
 	GlyphStatus:        {"●", "*"},
@@ -205,6 +219,18 @@ func (s Styles) Glyph(g Glyph) string {
 		return glyphs[g][0]
 	}
 	return glyphs[g][1]
+}
+
+// Spinner is the frame of the wait indicator for step, in the character set of the styles. The application
+// counts the steps on its own tick; the kit starts no timer. A step past the last frame starts over, and a
+// negative one counts back from the end.
+func (s Styles) Spinner(step int) string {
+	frames := spinnerFrames[1]
+	if s.charset == CharsetUnicode {
+		frames = spinnerFrames[0]
+	}
+	n := len(frames)
+	return frames[(step%n+n)%n]
 }
 
 // Field draws text, already padded to the width of a text field, as a field: on a tinted fill where there

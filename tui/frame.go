@@ -72,6 +72,10 @@ type StatusMark struct {
 	// NoGlyph draws the text in the colour of Kind without the status glyph, for a mark whose words carry its
 	// state alone.
 	NoGlyph bool
+	// Spin puts the wait indicator frame for Step in place of the status glyph. The application raises Step
+	// on its own tick. It has no effect without a Kind or with NoGlyph.
+	Spin bool
+	Step int
 }
 
 // MarkRank is the place of a status mark in the order the header fills its room: the name and the marks
@@ -558,6 +562,9 @@ func (f *frameRun) markText(m StatusMark, text string) string {
 		return f.styles.Render(StyleHint, Escape(text))
 	case m.NoGlyph:
 		return f.styles.Render(statusStyle(m.Kind), Escape(text))
+	}
+	if m.Spin {
+		return f.styles.statusGlyph(m.Kind, f.styles.Spinner(m.Step), text)
 	}
 	return f.styles.Status(m.Kind, text)
 }
