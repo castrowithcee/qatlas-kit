@@ -55,14 +55,24 @@
 // status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
 // colour the glyph and the word carry it. A mark with an Action is a click target over exactly the cells it is
-// drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. A tab
-// line that runs short closes its gaps and then shrinks the inactive tabs to their digit; the active tab stays
-// whole. A Tab with GroupStart has a separator before it on the sub-tab line, which is no tab and no target and
-// goes where only the active sub-tab fits. FrameSpec.ModeTab shows the application outside every area, such as
-// a guided setup: no area is active, the text stands after the areas as the active tab, whole at every level
+// drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. The
+// tab line and the sub-tab line never wrap and shorten alike, in this order: the icons go (tab line only), the
+// padding goes, inactive tabs take their short form (Area.Short, Tab.Short) where one is set, and then a window
+// around the active tab stays: the active tab always whole, its neighbours as far as there is room, taking
+// turns left and right. The tabs outside the window are counted, "‹+n" at the left and "+n›" at the right
+// ("<+n" and "+n>" in ASCII), and where even the active tab with both counters does not fit they share one at
+// the right, and at last none. The digit stays before every area name; there is no level that shows digits
+// alone. A tab takes the same cells active or not within one step. Each counter is a click target over its
+// cells with Item ItemTabsMore and the zone of its line; PathNav.OpenClick takes the MouseResult as it takes a
+// click on the path line and opens the choice of the areas for ZoneTabs and the choice of the tabs of the
+// active area for ZoneSubtabs. A Tab with GroupStart has a separator before it on the sub-tab line, which is no
+// tab and no target and stands where both neighbours are shown. The two lines differ at a glance: the active
+// area is the accent fill, in brackets without colour; the active sub-tab is accent text, underlined and
+// without a fill, in parentheses without colour, and bold while the line has the focus, which the focus mark
+// shows as before. FrameSpec.ModeTab shows the application outside every area, such as
+// a guided setup: no area is active, the text stands after the areas as the active tab, whole at every width
 // and no target, and the sub-tab line stays empty so the workspace keeps its height. FrameSpec.Icon stands
-// before the product name and Area.Icon before the title of its tab, each as "icon name". The tab line gives up
-// its icons before it closes any gap, and the digit-only level holds none; no icon is drawn in an ASCII
+// before the product name and Area.Icon before the title of its tab, each as "icon name"; no icon is drawn in an ASCII
 // terminal. The application chooses the icon set; the kit knows none. Nerd Font glyphs measure one cell, but a
 // font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation:
 // NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
@@ -316,7 +326,7 @@
 // area of FrameSpec.Areas in order, each with its tabs below it, as a tree: enter or a click on an area with
 // tabs folds it, and on an area without tabs chooses it. The choice lists the tabs of the active area. The
 // application opens one from the state it already holds: OpenClick for the MouseResult of a ZonePath target
-// (the area section opens the overview, a tab section the choice), OpenFocused for enter while the focus is
+// (the area section opens the overview, a tab section the choice) or of a counter of hidden tabs, OpenFocused for enter while the focus is
 // at ZonePath, which follows FrameSpec.PathFocusArea, and OpenOverview for the standard action ActionMenu,
 // which acts only where nothing is typed. While Open is true the application gives PathNav
 // every key and click and the screen behind takes none, as under a Dialog, passing only the targets that
@@ -697,7 +707,7 @@
 // the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
 // secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
 // suggestion or extra action. CheckAreas holds areas to
-// what the tab line can draw and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
+// what the tab line can draw, including a short form that repeats its title, and refuses an entry key (Area.Key, Tab.Key) used twice in the overview, which
 // lists every area and tab, or one that is no ASCII letter or digit; PathNav.CheckAreas also refuses a key of
 // PathNavKeys and the key of ActionMenu, and an overlay opened with areas that fail it shows and acts on no
 // entry key. CheckFrame refuses an unknown navigation form and an icon that fails CheckIcon, and the frame
@@ -789,6 +799,8 @@
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
+//   - Area.Short and Tab.Short: a shorter form of the title that inactive tabs take as room runs out. Default:
+//     none, the title.
 //   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header fills
 //     its room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
 //   - StatusMark.Spin and Step: the Spinner frame for Step in place of the glyph. Default: false, the glyph.

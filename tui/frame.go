@@ -22,6 +22,9 @@ type Area struct {
 	Title TextID
 	// Icon is one glyph that passes CheckIcon and stands before the title on the tab line; empty shows none.
 	Icon string
+	// Short is a shorter form of Title for the tab line where it runs short of room; empty gives none, and
+	// the title is kept. The digit stays before it. The active tab always shows Title.
+	Short TextID
 	// Key is one ASCII letter or digit that chooses the area in the open overview of PathNav as Enter on it
 	// does; empty gives none. See CheckAreas and PathNav.CheckAreas for what is refused.
 	Key  string
@@ -32,8 +35,10 @@ type Area struct {
 type Tab struct {
 	ID    TabID
 	Title TextID
+	// Short is a shorter form of Title for the sub-tab line where it runs short of room; see Area.Short.
+	Short TextID
 	// GroupStart sets a group separator before this sub-tab. The separator is no tab and no click target;
-	// it has no effect on the first sub-tab and goes where only the active sub-tab fits.
+	// it has no effect on the first sub-tab and stands where both neighbours are shown.
 	GroupStart bool
 	// Key is one ASCII letter or digit that chooses the tab in the open overview or tab choice of PathNav as
 	// Enter on it does; empty gives none. It follows the rules of Area.Key.
@@ -636,89 +641,28 @@ func (f *frameRun) focusMark(focused bool) string {
 
 // tabLine is the tab line: every area as "digit title", the active one as an accent fill, in brackets
 // without colour, and the others dimmed; the mode tab follows them as the active one. Where the line does
-// not fit, the gaps around the inactive tabs close, then the inactive tabs shrink to their digit; the active
-// tab stays whole.
+// not fit, drawTabRow shortens it: the icons go, the padding goes, inactive tabs take their short form, then
+// a window around the active tab stands with counters for the hidden ones. The digit stays before every name.
 func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
-	focused := spec.Focus == ZoneTabs
-	mark := f.focusMark(focused)
-	plain := f.styles.profile.Colorless()
-	active := -1
-	mode := ""
-	if spec.ModeTab != "" {
-		mode = Escape(lookup(f.text, spec.ModeTab))
-	}
-	names := make([]string, len(spec.Areas))
-	iconNames := make([]string, len(spec.Areas))
-	anyIcon := false
+	row := tabRow{active: -1, focused: spec.Focus == ZoneTabs, zone: ZoneTabs}
 	for i, a := range spec.Areas {
-		title := Escape(lookup(f.text, a.Title))
-		names[i] = strconv.Itoa(i+1) + " " + title
-		iconNames[i] = names[i]
+		digit := strconv.Itoa(i+1) + " "
+		c := tabCell{label: digit + Escape(lookup(f.text, a.Title)), area: a.ID}
+		if a.Short != "" {
+			c.short = digit + Escape(lookup(f.text, a.Short))
+		}
 		if icon := f.icon(a.Icon); icon != "" {
-			iconNames[i] = strconv.Itoa(i+1) + " " + icon + " " + title
-			anyIcon = true
+			c.icon = digit + icon + " " + Escape(lookup(f.text, a.Title))
 		}
-		if a.ID == spec.ActiveArea && mode == "" {
-			active = i
+		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
+			row.active = i
 		}
+		row.cells = append(row.cells, c)
 	}
-	variant := func(level int, icons bool) []string {
-		words := make([]string, len(names), len(names)+1)
-		for i, name := range names {
-			if icons {
-				name = iconNames[i]
-			}
-			switch {
-			case i == active && plain:
-				words[i] = "[" + name + "]"
-			case i == active || level == 0:
-				words[i] = " " + name + " "
-			case level == 1:
-				words[i] = name
-			default:
-				words[i] = strconv.Itoa(i + 1)
-			}
-		}
-		if mode != "" {
-			// The mode tab is the active one and is never shortened.
-			if plain {
-				return append(words, "["+mode+"]")
-			}
-			return append(words, " "+mode+" ")
-		}
-		return words
+	if spec.ModeTab != "" {
+		row.cells = append(row.cells, tabCell{label: Escape(lookup(f.text, spec.ModeTab)), mode: true})
 	}
-	// The icons go before any other cut; the digit-only level never holds one.
-	fits := func(words []string) bool { return 2+lipgloss.Width(strings.Join(words, " ")) <= width }
-	words := variant(0, anyIcon)
-	if anyIcon && !fits(words) {
-		words = variant(0, false)
-	}
-	for level := 1; level <= 2 && !fits(words); level++ {
-		words = variant(level, false)
-	}
-	var b strings.Builder
-	b.WriteString(mark)
-	var targets []Target
-	x := 2
-	for i, w := range words {
-		if i > 0 {
-			b.WriteString(" ")
-			x++
-		}
-		style := f.styles.Style(StyleHint)
-		if i == active || i == len(spec.Areas) {
-			style = f.activeTab(plain)
-		}
-		b.WriteString(style.Render(w))
-		cells := lipgloss.Width(w)
-		// The mode tab, after the areas, is no target.
-		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && i < len(spec.Areas) {
-			targets = append(targets, Target{Rect: r, Zone: ZoneTabs, Area: spec.Areas[i].ID})
-		}
-		x += cells
-	}
-	return b.String(), targets
+	return f.drawTabRow(row, width)
 }
 
 // activeTab is the style of the active tab: the accent fill, bold without colour, where the brackets mark it.
@@ -744,39 +688,28 @@ func subTabs(spec FrameSpec) (Area, bool) {
 	return Area{}, false
 }
 
-// subTabLine is the sub-tab line of area: its tabs as a tab strip, the active one as a selection fill and an
-// accent fill while the line has the focus, with a separator before each tab that starts a group. A line too
-// narrow for every tab shows the active one alone, without a separator. With a mode tab the line stays empty.
+// subTabLine is the sub-tab line of area, shortened like the tab line. The active tab is accent text,
+// underlined and without a fill, bold while the line has the focus; a separator stands before each tab that
+// starts a group where both neighbours are shown. With a mode tab the line stays empty.
 func (f *frameRun) subTabLine(spec FrameSpec, area Area, width int) (string, []Target) {
 	if spec.ModeTab != "" {
 		return "", nil
 	}
-	focused := spec.Focus == ZoneSubtabs
-	var words []string
-	var ids []TabID
-	active := -1
+	row := tabRow{active: -1, focused: spec.Focus == ZoneSubtabs, sub: true, zone: ZoneSubtabs, area: area.ID}
 	for i, t := range area.Tabs {
 		if i > 0 && t.GroupStart {
-			// A separator has no ID and no target.
-			words, ids = append(words, f.styles.Glyph(GlyphTabSeparator)), append(ids, "")
+			row.cells = append(row.cells, tabCell{sep: true})
 		}
 		if t.ID == spec.ActiveTab {
-			active = len(words)
+			row.active = len(row.cells)
 		}
-		words, ids = append(words, lookup(f.text, t.Title)), append(ids, t.ID)
-	}
-	strip, spans := f.styles.TabStrip(words, active, focused)
-	if 2+lipgloss.Width(strip) > width && active >= 0 {
-		words, ids = words[active:active+1], ids[active:active+1]
-		strip, spans = f.styles.TabStrip(words, 0, focused)
-	}
-	var targets []Target
-	for i, sp := range spans {
-		if r, ok := clipRect(Rect{X: 2 + sp.Start, Width: sp.End - sp.Start, Height: 1}, width); ok && ids[i] != "" {
-			targets = append(targets, Target{Rect: r, Zone: ZoneSubtabs, Area: area.ID, Tab: ids[i]})
+		c := tabCell{label: Escape(lookup(f.text, t.Title)), area: area.ID, tab: t.ID}
+		if t.Short != "" {
+			c.short = Escape(lookup(f.text, t.Short))
 		}
+		row.cells = append(row.cells, c)
 	}
-	return f.focusMark(focused) + strip, targets
+	return f.drawTabRow(row, width)
 }
 
 // clipRect cuts r at the right edge of a line of width cells; false where nothing of it is left.

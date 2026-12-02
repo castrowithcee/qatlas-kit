@@ -313,6 +313,9 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 	case m.pathForm() && res.Zone == tui.ZonePath && res.Area != "":
 		m.zone, m.pathArea = tui.ZonePath, res.Tab == ""
 		m.pathnav.OpenClick(m.frameSpec(), res)
+	case res.Item == tui.ItemTabsMore:
+		m.zone = res.Zone
+		m.pathnav.OpenClick(m.frameSpec(), res)
 	case m.choiceForm() && res.Zone == tui.ZoneTabs && res.Area != "":
 		m.zone = tui.ZoneTabs
 		m.pathnav.OpenAreas(m.frameSpec())
@@ -330,6 +333,8 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 
 func hitName(res tui.MouseResult) string {
 	switch {
+	case res.Item == tui.ItemTabsMore:
+		return string(res.Zone) + "/more"
 	case res.Action != "":
 		return string(res.Action)
 	case res.Tab != "":
