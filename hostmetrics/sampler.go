@@ -2,6 +2,7 @@ package hostmetrics
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -156,4 +157,17 @@ func usage(used, total uint64) Usage {
 	}
 	used = min(used, total)
 	return Usage{Used: used, Total: total, Percent: float64(used) / float64(total) * 100, Available: true}
+}
+
+// diskUsage turns file system counters into a Usage. Like df, the percentage is of what an unprivileged
+// user can use, so it reaches 100 when the file system is full for them. Sizes are in units of bsize.
+func diskUsage(bsize, blocks, free, avail uint64) (Usage, error) {
+	used := (blocks - min(free, blocks)) * bsize
+	usable := used + avail*bsize
+	if usable == 0 {
+		return Usage{}, errors.New("hostmetrics: file system reports no blocks")
+	}
+	u := usage(used, blocks*bsize)
+	u.Percent = clampPercent(float64(used) / float64(usable) * 100)
+	return u, nil
 }

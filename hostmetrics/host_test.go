@@ -1,10 +1,10 @@
-//go:build linux
-
 package hostmetrics
 
 import (
 	"context"
+	"runtime"
 	"testing"
+	"time"
 )
 
 // TestRealHostIsPlausible runs against the host the test runs on. It checks bounds, not values.
@@ -35,10 +35,17 @@ func TestRealHostIsPlausible(t *testing.T) {
 	if snap.Memory.Total == 0 {
 		t.Error("memory total is zero")
 	}
-	if snap.CPU.Available && (snap.CPU.Percent < 0 || snap.CPU.Percent > 100) {
-		t.Errorf("cpu: %+v", snap.CPU)
+	// Two Samples a moment apart can share a tick of the CPU counters, so the CPU gets a pause between
+	// them. Every platform must deliver network, and CPU except macOS, which has no source without cgo.
+	time.Sleep(300 * time.Millisecond)
+	snap, err = s.Sample(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if n := snap.Network; n.Available && (n.ReceivedPerSecond < 0 || n.SentPerSecond < 0) {
+	if c := snap.CPU; (!c.Available && runtime.GOOS != "darwin") || c.Percent < 0 || c.Percent > 100 {
+		t.Errorf("cpu: %+v", c)
+	}
+	if n := snap.Network; !n.Available || n.ReceivedPerSecond < 0 || n.SentPerSecond < 0 {
 		t.Errorf("network: %+v", n)
 	}
 }

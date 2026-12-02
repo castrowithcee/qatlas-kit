@@ -8,8 +8,21 @@
 // can be freed (caches) as not used; on Linux this is MemAvailable. Inside a Linux container with a cgroup
 // limit (version 2, else version 1), CPU and memory refer to that limit.
 //
-// Linux is the supported platform. On other platforms New returns an error that wraps errors.ErrUnsupported.
-// GPUs come from nvidia-smi (NVIDIA) and, on Linux, from the sysfs files of the amdgpu driver (AMD).
+// Linux, macOS and Windows are supported. On other platforms New returns an error that wraps
+// errors.ErrUnsupported. None of the sources needs cgo.
+//
+//   - Linux: CPU from /proc/stat, memory and swap from /proc/meminfo, file systems from statfs, network
+//     from /proc/net/dev. In a container, CPU and memory come from the cgroup limit.
+//   - macOS: memory from sysctl (hw.memsize and the page counts, with free, speculative, file-backed and
+//     purgeable pages as available), swap from vm.swapusage, file systems from statfs, network from the
+//     interface dump of the routing socket. CPU utilization is not available on macOS, because its counters
+//     need cgo.
+//   - Windows: CPU from GetSystemTimes, memory from GlobalMemoryStatusEx (available memory includes the
+//     standby cache), swap from the page file sizes of NtQuerySystemInformation, file systems from
+//     GetDiskFreeSpaceEx (default: the system drive), network from GetIfTable2.
+//
+// GPUs come from nvidia-smi (NVIDIA) on Linux and Windows and, on Linux, from the sysfs files of the amdgpu
+// driver (AMD). On macOS no GPU is available.
 //
 // # Always enforced
 //
@@ -29,10 +42,12 @@
 //
 // # Options
 //
-//   - Options.Filesystems: absolute paths whose file systems are measured. Default: the root file system.
-//   - Options.Interfaces: network interfaces by name. Default: on Linux the interfaces that have a device
-//     (/sys/class/net/<name>/device), which leaves out virtual interfaces of containers and bridges.
+//   - Options.Filesystems: absolute paths whose file systems are measured. Default: the root file system, on Windows the system drive.
+//   - Options.Interfaces: network interfaces by name (on Windows the interface alias). Default: on Linux the
+//     interfaces that have a device (/sys/class/net/<name>/device), which leaves out virtual interfaces of
+//     containers and bridges. On macOS and Windows all interfaces but loopback, on Windows without filter
+//     driver layers, which repeat the traffic of their adapter.
 //   - Options.DisableGPU: turns the GPU measurement off. Default: GPUs are measured where a source is present.
-//   - Options.Root: a prefix for /proc, /sys and the cgroup tree, to read a copy of them. Default: the file system root.
+//   - Options.Root: a prefix for /proc, /sys and the cgroup tree, to read a copy of them. Default: the file system root. Ignored on macOS and Windows.
 //   - Options.Commander: runs the programs of the GPU measurement. Default: the program is run directly with os/exec.
 package hostmetrics

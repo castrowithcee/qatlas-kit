@@ -138,16 +138,7 @@ func (h *linuxHost) filesystem(path string) (Usage, error) {
 	if err := unix.Statfs(path, &st); err != nil {
 		return Usage{}, err
 	}
-	bs := uint64(st.Bsize)
-	total := st.Blocks * bs
-	used := (st.Blocks - st.Bfree) * bs
-	// Like df: the percentage is of what an unprivileged user can use, so it reaches 100 when it is full.
-	if usable := used + st.Bavail*bs; usable > 0 {
-		u := usage(used, total)
-		u.Percent = clampPercent(float64(used) / float64(usable) * 100)
-		return u, nil
-	}
-	return Usage{}, errors.New("hostmetrics: file system reports no blocks")
+	return diskUsage(uint64(st.Bsize), st.Blocks, st.Bfree, st.Bavail)
 }
 
 func (h *linuxHost) network(now time.Time) (netReading, error) {
