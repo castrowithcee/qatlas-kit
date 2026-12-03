@@ -122,3 +122,16 @@ func TestOverviewMetricsTabMasksForeignNames(t *testing.T) {
 		t.Errorf("a control character of a name reaches the screen:\n%q", shown)
 	}
 }
+
+func TestOverviewMetricsBarsShowTheReadyGradients(t *testing.T) {
+	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNone} {
+		m := testModel(t, icons)
+		m.snap, m.measured = exampleSnapshot(), true
+		shown := ansi.Strip(metricsShown(m, 100))
+		for _, w := range []string{"Gradients", "load", "category"} {
+			if !strings.Contains(shown, w) {
+				t.Errorf("%s: the bars lack %q:\n%s", icons, w, shown)
+			}
+		}
+	}
+}

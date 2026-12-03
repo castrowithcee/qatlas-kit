@@ -312,10 +312,13 @@ func (s Styles) TickBox(ticked bool) string {
 }
 
 // CategoryColor is the brand colour of a name: always the same one for the same name.
-func (s Styles) CategoryColor(name string) Color {
+func (s Styles) CategoryColor(name string) Color { return s.palette.Brand[categoryIndex(name)] }
+
+// categoryIndex is the place of name in the row of category colours.
+func categoryIndex(name string) int {
 	h := fnv.New32a()
 	h.Write([]byte(name))
-	return s.palette.Brand[h.Sum32()%uint32(len(s.palette.Brand))]
+	return int(h.Sum32() % uint32(len(Palette{}.Brand)))
 }
 
 // CategoryMark is the category glyph in the colour of name. It stands beside the name, never in its place.
