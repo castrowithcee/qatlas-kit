@@ -692,6 +692,20 @@
 // provisional: HeatCellBraille (dots that rise with the level, the default) and HeatCellSquare (a square
 // whose colour alone shows the level) stay reachable side by side until one is fixed.
 //
+// PanelWith is Panel with a key mark and a colour of its own. PanelSpec.Key is the short text of the key the
+// application binds to focus the panel; it stands as "[key]" before the title, bold in the accent colour,
+// or bold without colour, and is escaped like the title. PanelSpec.Color is chosen by the application, a
+// category colour or a palette role. Without a Key and a Color PanelWith draws exactly what Panel draws.
+// With a Color the Look decides how the colour and the focus show. PanelQuiet keeps the frame in Border and,
+// with the focus, BorderFocus, and takes the panel colour for the key mark and the title only. PanelTinted
+// draws the frame in the panel colour, dampened without the focus (mixed into the panel fill, or faint where
+// the colour is an index or one of the 16 terminal colours) and in full with it, and leads the bold title of
+// the focused panel with "> ", so the focus reads from the colour, the title and the lead together. Without
+// colour both looks are the same: the focused panel has the double frame, in ASCII "#=|", and the key mark is
+// bold; a colour never carries the focus alone. The choice of look is provisional: both stay until one is
+// settled, PanelQuiet is the zero value and the recommended one. The application sets the click targets of
+// its panels, as it does for Panel, and Panel itself and all its callers are unchanged.
+//
 // Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode, "|/-\" in ASCII, and
 // the zero value draws ASCII. The application counts the steps on its own tick and redraws on it only while the
 // work runs; the kit starts no timer. A StatusMark with Spin shows the frame for its Step in place of its glyph.

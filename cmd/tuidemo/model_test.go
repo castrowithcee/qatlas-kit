@@ -443,8 +443,8 @@ func TestEachTabHintsItsOwnActionsOnly(t *testing.T) {
 			}
 		}
 	}
-	if len(own) != 8 {
-		t.Errorf("%d tab actions, want ask, rename, notice, count, work start and stop, pick and suggest", len(own))
+	if len(own) != 11 {
+		t.Errorf("%d tab actions, want ask, rename, notice, count, work start and stop, pick, suggest and the three panels", len(own))
 	}
 }
 
