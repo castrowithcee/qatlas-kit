@@ -31,6 +31,12 @@ func TestTimelineMapsStartAndEndOntoOneScale(t *testing.T) {
 		spec TimelineSpec
 		want []string
 	}{
+		{"noneascii", TimelineSpec{Form: TimelineFull}, []string{
+			"  a ====================",
+			"  b ----====------------",
+			"  c ----------=---------",
+			"  d -------------------=",
+		}},
 		{"noneascii", TimelineSpec{}, []string{
 			"  a ####################",
 			"  b ----####------------",
@@ -42,24 +48,47 @@ func TestTimelineMapsStartAndEndOntoOneScale(t *testing.T) {
 		got := tlPlain(st.Timeline(entries, 2+2+20, 10, tt.spec))
 		for i, line := range tt.want {
 			if got[i] != line {
-				t.Errorf("%s row %d = %q, want %q", tt.look, i, got[i], line)
+				t.Errorf("%s %v row %d = %q, want %q", tt.look, tt.spec.Form, i, got[i], line)
 			}
 		}
 	}
 }
 
+// Full bars end on half cells: a start in the second half of a cell draws its right half, an end in the
+// first half draws its left half.
+func TestTimelineFullBarsHaveHalfCellEnds(t *testing.T) {
+	st := looks(t)["mono"]
+	// 8 cells, 16 half cells over 16 minutes: a minute is a half cell
+	got := tlPlain(st.Timeline([]TimelineEntry{
+		{Label: "x", Start: tlAt(1), End: tlAt(5)},  // starts on the right half of cell 0, ends on the left half of cell 2
+		{Label: "y", Start: tlAt(0), End: tlAt(16)}, // the whole scale
+		{Label: "z", Start: tlAt(7), End: tlAt(8)},  // the left... right half of cell 3
+	}, 12, 5, TimelineSpec{Form: TimelineFull}))
+	want := []string{"  x ▐█▌─────", "  y ████████", "  z ───▐────"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("row %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
 func TestTimelineShortEntryShowsOneCellAtEveryPosition(t *testing.T) {
-	for _, look := range []string{"mono", "noneascii"} {
-		st := looks(t)[look]
-		for minute := 0.0; minute <= 100; minute += 3.7 {
-			lines := st.Timeline([]TimelineEntry{
-				{Label: "w", Start: tlAt(0), End: tlAt(100)},
-				{Label: "s", Start: tlAt(minute), End: tlAt(minute)},
-			}, 40, 4, TimelineSpec{})
-			short := ansi.Strip(lines[1])
-			track := map[bool]string{true: "⣀", false: "-"}[look == "mono"]
-			if cells := strings.Count(short[4:], "") - 1 - strings.Count(short[4:], track); cells < 1 {
-				t.Errorf("%s at %v: no cell drawn in %q", look, minute, short)
+	for _, form := range []TimelineForm{TimelineFull, TimelineSegmented} {
+		for _, look := range []string{"mono", "noneascii"} {
+			st := looks(t)[look]
+			for minute := 0.0; minute <= 100; minute += 3.7 {
+				lines := st.Timeline([]TimelineEntry{
+					{Label: "w", Start: tlAt(0), End: tlAt(100)},
+					{Label: "s", Start: tlAt(minute), End: tlAt(minute)},
+				}, 40, 4, TimelineSpec{Form: form})
+				short := ansi.Strip(lines[1])
+				track := ansi.Strip(st.Glyph(GlyphRule))
+				if form == TimelineSegmented {
+					track = map[bool]string{true: "⣀", false: "-"}[look == "mono"]
+				}
+				if cells := strings.Count(short[4:], "") - 1 - strings.Count(short[4:], track); cells < 1 {
+					t.Errorf("%s form %d at %v: no cell drawn in %q", look, form, minute, short)
+				}
 			}
 		}
 	}
@@ -73,17 +102,19 @@ func TestTimelineRunningEntryIsMarkedWithoutColour(t *testing.T) {
 	}
 	for _, tt := range []struct {
 		look string
+		form TimelineForm
 		want []string
 	}{
-		{"mono", []string{"  done ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣀⣀⣀⣀⣀⣀⣀⣀⣀", "● live ⣀⣀⣀⣀⣀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿▸"}},
-		{"noneascii", []string{"  done ##########---------", "* live -----#############>"}},
+		{"mono", TimelineFull, []string{"  done █████████▌─────────", "● live ─────▐████████████▸"}},
+		{"noneascii", TimelineFull, []string{"  done ==========---------", "* live -----=============>"}},
+		{"noneascii", TimelineSegmented, []string{"  done ##########---------", "* live -----#############>"}},
 	} {
 		st := looks(t)[tt.look]
-		lines := st.Timeline(entries, 26, 5, TimelineSpec{Now: tlAt(10)})
+		lines := st.Timeline(entries, 26, 5, TimelineSpec{Form: tt.form, Now: tlAt(10)})
 		noColorSequence(t, tt.look, strings.Join(lines, ""))
 		for i, got := range tlPlain(lines) {
 			if got != tt.want[i] {
-				t.Errorf("%s row %d = %q, want %q", tt.look, i, got, tt.want[i])
+				t.Errorf("%s form %d row %d = %q, want %q", tt.look, tt.form, i, got, tt.want[i])
 			}
 		}
 	}
@@ -147,7 +178,7 @@ func TestTimelineKeepsItsWidthAtEverySize(t *testing.T) {
 		{Label: ""},
 	}
 	specs := []TimelineSpec{
-		{}, {Now: tlAt(9)},
+		{}, {Form: TimelineSegmented}, {Form: TimelineSegmented, Segments: SegmentsBlock, Now: tlAt(9)},
 		{From: tlAt(1), To: tlAt(3)}, {From: tlAt(3), To: tlAt(1)}, {From: tlAt(2), To: tlAt(2)}, {To: tlAt(0)},
 	}
 	for look, st := range looks(t) {
@@ -202,7 +233,8 @@ func TestTimelineGlyphsAreOneCellWide(t *testing.T) {
 	for form := 0; form < 2; form++ {
 		all = append(all, timelineRunning[form], timelineOpen[form])
 	}
-	all = append(all, barBraille.full, barBraille.empty, barASCII.full, barASCII.empty)
+	all = append(all, timelineFine[:]...)
+	all = append(all, timelineBarASCII)
 	seen := map[string]bool{}
 	for _, g := range all {
 		if err := CheckIcon(g); err != nil {
@@ -215,13 +247,15 @@ func TestTimelineGlyphsAreOneCellWide(t *testing.T) {
 	// bar, track, mark and open end differ by character in each character set
 	for _, look := range []string{"mono", "noneascii"} {
 		st := looks(t)[look]
-		row := ansi.Strip(st.Timeline([]TimelineEntry{{Label: "r", Start: tlAt(4)}, {Label: "w", Start: tlAt(0), End: tlAt(10)}}, 24, 2, TimelineSpec{})[0])
-		runes := map[rune]bool{}
-		for _, r := range row[strings.Index(row, "r")+2:] {
-			runes[r] = true
-		}
-		if len(runes) < 3 {
-			t.Errorf("%s: bar, track and open end are not three characters: %q", look, row)
+		for _, form := range []TimelineForm{TimelineFull, TimelineSegmented} {
+			row := ansi.Strip(st.Timeline([]TimelineEntry{{Label: "r", Start: tlAt(4)}, {Label: "w", Start: tlAt(0), End: tlAt(10)}}, 24, 2, TimelineSpec{Form: form})[0])
+			runes := map[rune]bool{}
+			for _, r := range row[strings.Index(row, "r")+2:] {
+				runes[r] = true
+			}
+			if len(runes) < 3 {
+				t.Errorf("%s form %d: bar, track and open end are not three characters: %q", look, form, row)
+			}
 		}
 	}
 }
@@ -246,6 +280,8 @@ func TestGoldenTimeline(t *testing.T) {
 			var lines []string
 			for _, spec := range []TimelineSpec{
 				{Now: tlAt(60)},
+				{Now: tlAt(60), Segments: SegmentsBlock},
+				{Now: tlAt(60), Form: TimelineFull},
 				{Now: tlAt(60), From: tlAt(20), To: tlAt(70)},
 			} {
 				lines = append(lines, st.Timeline(entries, 64, 10, spec)...)
@@ -254,5 +290,23 @@ func TestGoldenTimeline(t *testing.T) {
 			lines = append(lines, st.Timeline(entries, 30, 3, TimelineSpec{Now: tlAt(60)})...)
 			checkGolden(t, tt.name, strings.Join(lines, "\n")+"\n")
 		})
+	}
+}
+
+// The zero value of the spec draws segments in braille, and a bar draws them in blocks: SegmentsDefault is
+// resolved by the display.
+func TestTimelineZeroValueDrawsBrailleSegments(t *testing.T) {
+	st := looks(t)["mono"]
+	entries := []TimelineEntry{{Label: "x", Start: tlAt(0), End: tlAt(8)}, {Label: "w", Start: tlAt(0), End: tlAt(16)}}
+	got := tlPlain(st.Timeline(entries, 12, 5, TimelineSpec{}))
+	if want := "  x ⣿⣿⣿⣿⣀⣀⣀⣀"; got[0] != want {
+		t.Errorf("zero spec row = %q, want %q", got[0], want)
+	}
+	block := tlPlain(st.Timeline(entries, 12, 5, TimelineSpec{Segments: SegmentsBlock}))
+	if want := "  x ▊▊▊▊▖▖▖▖"; block[0] != want {
+		t.Errorf("SegmentsBlock row = %q, want %q", block[0], want)
+	}
+	if bar := ansi.Strip(st.BarWith(0.5, 8, BarSpec{})); bar != "▊▊▊▊▖▖▖▖" {
+		t.Errorf("zero bar = %q, want block segments", bar)
 	}
 }

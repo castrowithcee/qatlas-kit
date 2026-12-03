@@ -7,18 +7,40 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// segmentForm holds the cell of a filled segment and of an unfilled one.
-type segmentForm struct{ full, empty string }
+// BarSegments is the character of the segments of a bar. Every form stays selectable by name. The zero
+// value, SegmentsDefault, leaves the choice to the display: SegmentsBlock in a bar, SegmentsBraille in a
+// timeline.
+type BarSegments uint8
 
-// The gap of a block segment is the quarter left open, the one of a braille segment the margin of its dots.
-var (
-	barBlock   = segmentForm{"▊", "▖"}
-	barBraille = segmentForm{"⣿", "⣀"}
-	barASCII   = segmentForm{"#", "-"}
+const (
+	SegmentsDefault BarSegments = iota // the form the display prefers
+	SegmentsBraille                    // full braille cells with dots, the gap is the margin of the dots
+	SegmentsBlock                      // three quarter blocks, the gap is the quarter left open
 )
 
+// segmentForm holds the cell of a filled segment, of a half filled one (empty where the form has none) and
+// of an unfilled one.
+type segmentForm struct{ full, half, empty string }
+
+// barForms are indexed by BarSegments; barASCII has whole cells only.
+var (
+	barForms = [...]segmentForm{SegmentsBraille: {"⣿", "⡇", "⣀"}, SegmentsBlock: {"▊", "▌", "▖"}}
+	barASCII = segmentForm{"#", "", "-"}
+)
+
+// segmentForm is the cell set of segments, or of def where segments is SegmentsDefault; whole cells in ASCII.
+func (s Styles) segmentForm(segments, def BarSegments) segmentForm {
+	if segments == SegmentsDefault {
+		segments = def
+	}
+	if s.charset == CharsetUnicode && int(segments) < len(barForms) {
+		return barForms[segments]
+	}
+	return barASCII
+}
+
 // BarSpec chooses how BarWith draws. The zero value is a bar in the gradient of BarNormal with block
-// segments and no value.
+// segments, whole segments only and no value.
 type BarSpec struct {
 	// Level is the state: it colours the value, and the fill unless Gradient or Category is set.
 	Level BarLevel
@@ -26,6 +48,11 @@ type BarSpec struct {
 	Category string
 	// Gradient colours the fill along the whole scale. Its zero value: not used, Category or Level decide.
 	Gradient Gradient
+	// Segments is the segment character. Default: SegmentsBlock.
+	Segments BarSegments
+	// Partial draws the last segment half filled when the fraction ends in its middle (Unicode only).
+	// Default: whole segments.
+	Partial bool
 	// Value is the text drawn right of the bar in the style of Level, after a warning glyph for BarCritical
 	// (a blank of its width otherwise, so a column of bars keeps one length). It is part of the width and
 	// is shortened first. Default: empty, the bar fills the width.
@@ -86,18 +113,24 @@ func (s Styles) segments(fraction float64, n int, spec BarSpec) string {
 		fraction = 0
 	}
 	fraction = min(max(fraction, 0), 1)
-	form := barASCII
-	if s.charset == CharsetUnicode {
-		form = barBlock
+	form := s.segmentForm(spec.Segments, SegmentsBlock)
+	full, half := int(math.Round(fraction*float64(n))), false
+	if spec.Partial && form.half != "" {
+		halves := int(math.Round(fraction * float64(n) * 2))
+		full, half = halves/2, halves%2 == 1
 	}
-	full := int(math.Round(fraction * float64(n)))
 	g := spec.gradient()
 	var b strings.Builder
-	for i := 0; i < full; i++ {
-		b.WriteString(g.Style(s, (float64(i)+0.5)/float64(n)).Render(form.full))
+	for i := 0; i < full+btoi(half); i++ {
+		cell := form.full
+		if i == full {
+			cell = form.half
+		}
+		b.WriteString(g.Style(s, (float64(i)+0.5)/float64(n)).Render(cell))
 	}
-	if full < n {
-		b.WriteString(s.Render(StyleBorder, strings.Repeat(form.empty, n-full)))
+	used := full + btoi(half)
+	if used < n {
+		b.WriteString(s.Render(StyleBorder, strings.Repeat(form.empty, n-used)))
 	}
 	return b.String()
 }

@@ -75,8 +75,15 @@ func TestChartDrawsFourHeightsPerRowAndWholeCellsInASCII(t *testing.T) {
 func TestChartColourFollowsTheGradientOverTheHeight(t *testing.T) {
 	dark := looks(t)["dark"]
 	byHeight := dark.Chart([]float64{10, 10}, 0, 10, 1, 3, ChartOptions{})
+	byValue := dark.Chart([]float64{10, 10}, 0, 10, 1, 3, ChartOptions{Color: ChartColorValue})
 	if byHeight[0] == byHeight[1] || byHeight[1] == byHeight[2] {
 		t.Errorf("rows of a LED chart share a colour: %q", byHeight)
+	}
+	if byValue[0] != byValue[1] || byValue[1] != byValue[2] {
+		t.Errorf("a column coloured by value changes colour: %q", byValue)
+	}
+	if byHeight[0] == byValue[0] && byHeight[2] == byValue[2] {
+		t.Error("the two colourings look alike")
 	}
 	for _, look := range []string{"noneascii", "mono"} {
 		for _, line := range looks(t)[look].Chart([]float64{1, 5, 9}, 0, 10, 4, 3, ChartOptions{}) {
@@ -122,7 +129,7 @@ func TestMetricsKeepTheirWidthAtEverySize(t *testing.T) {
 				t.Errorf("%s Sparkline width %d: %d cells", look, width, got)
 			}
 			for height := 0; height <= 6; height++ {
-				for _, kind := range []ChartOptions{{}, {Fill: ChartLine}} {
+				for _, kind := range []ChartOptions{{}, {Fill: ChartLine, Color: ChartColorValue}} {
 					rows := st.Chart(values, 0, 9, width, height, kind)
 					if len(rows) != height {
 						t.Fatalf("%s Chart %dx%d: %d lines", look, width, height, len(rows))
@@ -190,7 +197,7 @@ func TestGoldenMetrics(t *testing.T) {
 			series := []float64{1, 2, 4, 3, 6, 9, 8, math.NaN(), 5, 7, 10, 9, 6, 4, 2, 3, 5, 8, 7, 4}
 			lines = append(lines, st.Chart(series, 0, 10, 12, 3, ChartOptions{})...)
 			lines = append(lines, "")
-			lines = append(lines, st.Chart(series, 0, 10, 12, 3, ChartOptions{Fill: ChartLine})...)
+			lines = append(lines, st.Chart(series, 0, 10, 12, 3, ChartOptions{Fill: ChartLine, Color: ChartColorValue})...)
 			lines = append(lines, "")
 			a := st.CardWith("CPU", "42 %", "8 cores", 18, 6, false, CardTrend{Values: series, Lo: 0, Hi: 10})
 			b := st.Card("Memory", "12.5 GB", "", 18, 6, true)
@@ -199,5 +206,19 @@ func TestGoldenMetrics(t *testing.T) {
 			}
 			checkGolden(t, tt.name, strings.Join(lines, "\n")+"\n")
 		})
+	}
+}
+
+// The zero ChartOptions is an area coloured by height, exactly as the named choices say.
+func TestChartZeroOptionsAreAreaColouredByHeight(t *testing.T) {
+	dark := looks(t)["dark"]
+	series := []float64{1, 5, 9, 4}
+	zero := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{}), "\n")
+	named := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{Fill: ChartArea, Color: ChartColorHeight}), "\n")
+	if zero != named {
+		t.Errorf("zero options %q differ from ChartArea and ChartColorHeight %q", zero, named)
+	}
+	if line := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{Fill: ChartLine}), "\n"); line == zero {
+		t.Error("ChartLine looks like the zero options")
 	}
 }

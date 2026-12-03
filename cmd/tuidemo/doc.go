@@ -31,8 +31,9 @@
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
-// colour of its own, one above the other. D, E and G, or a click on a panel, move the focus; the digits stay
-// with the areas.
+// colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
+// the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the
+// focus in both columns; the digits stay with the areas. The quiet frame is the default.
 //
 // The Metrics tab of the Overview is a tab with sections, the optional third level of the navigation:
 // Level bars (b) show a bar with its level in a word for the CPU, the memory, the swap where the host has
@@ -48,14 +49,15 @@
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
-// The Timeline tab of the Frame area shows invented steps of a process on one time scale as braille
-// segments. The text right of each bar gives the duration, the last step is running with its mark and open
-// end, and the program names the instant it runs to itself.
+// The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
+// tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
+// bar and full bars with half block ends. The text right of each bar gives the duration, the last step is
+// running with its mark and open end, and the program names the instant it runs to itself.
 //
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, B or the stop button stops it. Both also run from the
-// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn as square tiles with invented values. The Settings tab is a form of choice fields
+// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings tab is a form of choice fields
 // for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a switch sets elsewhere; a switch of the language builds the form

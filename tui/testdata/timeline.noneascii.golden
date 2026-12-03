@@ -4,6 +4,18 @@
   install a very long~ ---------------#########--- 19 min failed
 * report               ---------------------#####>       running
 
+  prepare              ######---------------------        12 min
+  download packages    --############-------------        27 min
+  verify               -------------#-------------          24 s
+  install a very long~ ---------------#########--- 19 min failed
+* report               ---------------------#####>       running
+
+  prepare              ======---------------------        12 min
+  download packages    --============-------------        27 min
+  verify               -------------=-------------          24 s
+  install a very long~ ---------------=========--- 19 min failed
+* report               ---------------------=====>       running
+
   prepare              ---------------------------        12 min
   download packages    ######---------------------        27 min
   verify               -----#---------------------          24 s

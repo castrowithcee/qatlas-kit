@@ -123,12 +123,12 @@ func TestOverviewMetricsTabMasksForeignNames(t *testing.T) {
 	}
 }
 
-func TestOverviewMetricsBarsShowTheGradients(t *testing.T) {
+func TestOverviewMetricsBarsShowTheSegmentVariants(t *testing.T) {
 	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNone} {
 		m := testModel(t, icons)
 		m.snap, m.measured = exampleSnapshot(), true
 		shown := ansi.Strip(metricsShown(m, 100))
-		for _, w := range []string{"Gradients", "load", "category"} {
+		for _, w := range []string{"Segment variants", "load", "category", "braille", "block", "partial"} {
 			if !strings.Contains(shown, w) {
 				t.Errorf("%s: the bars lack %q:\n%s", icons, w, shown)
 			}
@@ -136,13 +136,13 @@ func TestOverviewMetricsBarsShowTheGradients(t *testing.T) {
 	}
 }
 
-func TestOverviewMetricsTrendShowsBothChartFillsSideBySide(t *testing.T) {
+func TestOverviewMetricsTrendShowsTheChartVariantsSideBySide(t *testing.T) {
 	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNone} {
 		m := testModel(t, icons)
 		m.snap, m.measured = exampleSnapshot(), true
 		m.cpuHist = []float64{10, 50, 83}
 		shown := ansi.Strip(metricsShown(m, 100))
-		for _, w := range []string{"area", "line, for compact"} {
+		for _, w := range []string{"area, colour by height", "line, colour by value"} {
 			if !strings.Contains(shown, w) {
 				t.Errorf("%s: the trend lacks %q:\n%s", icons, w, shown)
 			}
@@ -152,10 +152,10 @@ func TestOverviewMetricsTrendShowsBothChartFillsSideBySide(t *testing.T) {
 		}
 		var sideBySide bool
 		for _, l := range strings.Split(shown, "\n") {
-			sideBySide = sideBySide || (strings.Contains(l, "area") && strings.Contains(l, "line, for compact"))
+			sideBySide = sideBySide || (strings.Contains(l, "area, colour by height") && strings.Contains(l, "area, colour by value"))
 		}
 		if !sideBySide {
-			t.Errorf("%s: the two fills are not on one line:\n%s", icons, shown)
+			t.Errorf("%s: the first two variants are not on one line:\n%s", icons, shown)
 		}
 	}
 }

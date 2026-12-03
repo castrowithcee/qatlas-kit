@@ -7,8 +7,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// ChartFill is how a chart draws a value. It is a choice of the application: a line suits compact, narrow
-// charts, an area anything larger.
+// ChartFill is how a chart draws a value. Both stay selectable.
 type ChartFill uint8
 
 const (
@@ -16,10 +15,19 @@ const (
 	ChartLine                  // only the dot or cell at the value
 )
 
-// ChartOptions picks the look of Sparkline and Chart; the zero value is an area, coloured by height like a
-// LED display, in LoadGradient. A gradient without points also means LoadGradient.
+// ChartColor is what decides the colour of a chart cell. Both stay selectable.
+type ChartColor uint8
+
+const (
+	ChartColorHeight ChartColor = iota // the height of the highest dot of the cell, so a column shows every colour up to its value (LED)
+	ChartColorValue                    // the value of the cell's column, so the whole column has one colour
+)
+
+// ChartOptions picks the look of Sparkline and Chart; the zero value is an area, coloured by height, in
+// LoadGradient. A gradient without points also means LoadGradient. Every fill and colour stays selectable.
 type ChartOptions struct {
 	Fill     ChartFill
+	Color    ChartColor
 	Gradient Gradient
 }
 
@@ -130,8 +138,10 @@ func (s Styles) Chart(values []float64, lo, hi float64, width, height int, o Cha
 		return c.lines(nil)
 	}
 	values = values[max(len(values)-per*width, 0):]
+	levels := make([]int, len(values))
 	for x, v := range values {
 		l := chartLevel(v, lo, hi, n)
+		levels[x] = l
 		if l < 0 {
 			continue
 		}
@@ -147,14 +157,19 @@ func (s Styles) Chart(values []float64, lo, hi float64, width, height int, o Cha
 			}
 		}
 	}
-	return c.lines(s.chartColor(n, o))
+	return c.lines(s.chartColor(levels, per, n, o))
 }
 
-// chartColor is the colour of a cell at position top over the n heights of the chart, so a column shows every
-// colour up to its value.
-func (s Styles) chartColor(n int, o ChartOptions) func(col, row, top int) Color {
+// chartColor is the colour of a cell at position (top or the value) over the n heights of the chart.
+func (s Styles) chartColor(levels []int, per, n int, o ChartOptions) func(col, row, top int) Color {
 	g := o.gradient()
-	return func(_, _, top int) Color {
+	return func(col, _, top int) Color {
+		if o.Color == ChartColorValue {
+			top = 0
+			for _, l := range levels[min(col*per, len(levels)):min(col*per+per, len(levels))] {
+				top = max(top, l)
+			}
+		}
 		return g.Color(s, (float64(top)+0.5)/float64(n))
 	}
 }
@@ -188,5 +203,5 @@ func (s Styles) SparklineWith(values []float64, lo, hi float64, width int, o Cha
 			c.put(x, 0, rune(asciiSpark[levels[x]]), levels[x])
 		}
 	}
-	return c.lines(s.chartColor(len(asciiSpark), o))[0]
+	return c.lines(s.chartColor(levels, 1, len(asciiSpark), o))[0]
 }
