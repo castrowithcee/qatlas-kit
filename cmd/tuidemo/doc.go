@@ -35,7 +35,7 @@
 // the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the
 // focus in both columns; the digits stay with the areas. Both looks are provisional.
 //
-// The Metrics tab of the Overview is the one tab with sections, the optional third level of the navigation:
+// The Metrics tab of the Overview is a tab with sections, the optional third level of the navigation:
 // Level bars (b) show a bar with its level in a word for the CPU, the memory, the swap where the host has
 // one, each measured file system and each graphics card with its memory, Load trend (t, short form Trend) a
 // sparkline of the CPU since the program started, and Cards (c) a card each for the CPU, the memory, the
@@ -57,7 +57,7 @@
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, B or the stop button stops it. Both also run from the
-// command line as work and work-stop. The Settings tab is a form of choice fields
+// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings tab is a form of choice fields
 // for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a switch sets elsewhere; a switch of the language builds the form

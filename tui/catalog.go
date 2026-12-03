@@ -101,6 +101,9 @@ const (
 	TextCalDayFri    TextID = "tui.calendar.day.fri"
 	TextCalDaySat    TextID = "tui.calendar.day.sat"
 
+	TextHeatLess TextID = "tui.heat.less"
+	TextHeatMore TextID = "tui.heat.more"
+
 	TextFormEmpty         TextID = "tui.form.empty"
 	TextFormMaskedEntered TextID = "tui.form.maskedentered"
 	TextFormMaskedKept    TextID = "tui.form.maskedkept"
@@ -459,6 +462,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCalDayFri:    "Fr",
 			TextCalDaySat:    "Sa",
 
+			TextHeatLess: "less",
+			TextHeatMore: "more",
+
 			TextLogFollow:        "follow",
 			TextLogNextMatch:     "next match",
 			TextLogPrevMatch:     "previous match",
@@ -733,6 +739,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCalDayThu:    "Do",
 			TextCalDayFri:    "Fr",
 			TextCalDaySat:    "Sa",
+
+			TextHeatLess: "weniger",
+			TextHeatMore: "mehr",
 
 			TextLogFollow:        "mitlaufen",
 			TextLogNextMatch:     "nächster Treffer",

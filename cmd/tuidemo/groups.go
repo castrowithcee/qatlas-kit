@@ -37,7 +37,9 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
-				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork}, {ID: "panels", Title: textTabPanels}, {ID: "timeline", Title: textTabTimeline}}},
+				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork},
+					{ID: "panels", Title: textTabPanels}, {ID: "heat", Title: textTabHeat, Sections: heatSections()},
+					{ID: "timeline", Title: textTabTimeline}}},
 			icons: [2]string{"▣", "\uf2d0"},
 			draw:  drawFrame,
 			actions: func(_ tui.Area, tab tui.TabID) []tui.ActionID {
@@ -180,6 +182,8 @@ func drawFrame(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) 
 		return m.drawWork(room)
 	case "panels":
 		return m.drawPanels(room)
+	case "heat":
+		return m.drawHeat(room), nil
 	case "timeline":
 		return m.drawTimeline(room), nil
 	}
