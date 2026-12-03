@@ -6,7 +6,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// explained are the sentences of the key overview for the actions that have no sentence of the kit. The text
+// explained are the sentences of the action overview for the actions that have no sentence of the kit. The text
 // ID of an action is explainID(action); the standard actions of the table keep the kit's sentences.
 var explained = []struct {
 	action tui.ActionID

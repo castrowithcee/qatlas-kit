@@ -9,7 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// ActionOverviewKeys are the actions of the key table the key overview reads. They act inside the overview and
+// ActionOverviewKeys are the actions of the key table the action overview reads. They act inside the overview and
 // are not listed in it, nor are their second ways (Action.SecondWayOf).
 type ActionOverviewKeys struct {
 	// Up and Down move the selection and stop at the ends. PageUp and PageDown, where the table has them,
@@ -26,7 +26,7 @@ type ActionOverviewKeys struct {
 	Overview ActionID
 }
 
-// ActionOverviewSpec is the keys the key overview reads and how it closes. What it shows comes from the key
+// ActionOverviewSpec is the keys the action overview reads and how it closes. What it shows comes from the key
 // table: the actions of the page of the Keymap it is built with.
 type ActionOverviewSpec struct {
 	Keys ActionOverviewKeys
@@ -52,7 +52,7 @@ const (
 // the target item of the filter line.
 const keyRowRef = "\x00K"
 
-// ActionOverview is the open key overview: the actions of the main levels that act on the active page and
+// ActionOverview is the open action overview: the actions of the main levels that act on the active page and
 // those without a page, one row each with its keys, short name and sentence, in groups, over the screen as a
 // Modal. It holds the selection and the filter.
 type ActionOverview struct {
@@ -83,10 +83,10 @@ type keyRow struct {
 // Search, Back or Overview, a key that names no action of keys or that two keys share.
 func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (*ActionOverview, error) {
 	if keys == nil || text == nil {
-		return nil, errors.New("the key overview needs a key table and a translator")
+		return nil, errors.New("the action overview needs a key table and a translator")
 	}
 	k := spec.Keys
-	err := errors.Join(checkKeys("key overview", keys, []namedKey{
+	err := errors.Join(checkKeys("action overview", keys, []namedKey{
 		{"up", k.Up, true}, {"down", k.Down, true}, {"enter", k.Enter, true}, {"search", k.Search, true},
 		{"back", k.Back, true}, {"overview", k.Overview, true}, {"page up", k.PageUp, false},
 		{"page down", k.PageDown, false}, {"first", k.First, false}, {"last", k.Last, false},

@@ -123,7 +123,7 @@ func TestOverlayLevelsMayRepeatReservedKeys(t *testing.T) {
 	}
 }
 
-// k opens the key overview where nothing is typed and F4 where k types a character. k is reserved for every
+// k opens the action overview where nothing is typed and F4 where k types a character. k is reserved for every
 // tool; the user moves either way to a free key, never to a key that stays refused.
 func TestActionOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 	k, err := NewKeymap(StandardActions(), CharsetUnicode)

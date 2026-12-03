@@ -90,7 +90,7 @@ func TestHelpSearchTakesTextAndFindsPages(t *testing.T) {
 	}
 }
 
-// The help lists no keys. Its line to the key overview closes it and a click on it opens the overview.
+// The help lists no keys. Its line to the action overview closes it and a click on it opens the overview.
 func TestHelpPointsToTheActionOverviewAndAClickOpensIt(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.KeyPressMsg{Code: '?', Text: "?"})
@@ -103,6 +103,6 @@ func TestHelpPointsToTheActionOverviewAndAClickOpensIt(t *testing.T) {
 	}
 	clickAction(t, m, tui.ActionActions)
 	if m.kind != kindKeys {
-		t.Errorf("a click on the line opened kind %d, want the key overview", m.kind)
+		t.Errorf("a click on the line opened kind %d, want the action overview", m.kind)
 	}
 }

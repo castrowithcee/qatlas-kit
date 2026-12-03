@@ -151,7 +151,7 @@ func TestHelpKeysChangeTopicScrollAndClose(t *testing.T) {
 	}
 }
 
-// keysRefKeymap is the sample table with the key overview action.
+// keysRefKeymap is the sample table with the action overview action.
 func keysRefKeymap(t *testing.T) *Keymap {
 	t.Helper()
 	k, err := NewKeymap(append(sampleActions(), overviewWays()...), CharsetUnicode)
@@ -161,7 +161,7 @@ func keysRefKeymap(t *testing.T) *Keymap {
 	return k
 }
 
-// The first topic ends with the line that points to the key overview, with the keys of both ways in the binding
+// The first topic ends with the line that points to the action overview, with the keys of both ways in the binding
 // in force and in the language of the help, and a click on it yields ActionActions; no other topic has it and no key list stands in
 // the help. Without ActionActions in the table there is no line.
 func TestFirstTopicEndsWithTheActionOverviewRef(t *testing.T) {
@@ -269,7 +269,7 @@ func assertSize(t *testing.T, view string, width, height int) {
 	}
 }
 
-// Every topic tab, every key of the key line and the line to the key overview is a target, and a click does
+// Every topic tab, every key of the key line and the line to the action overview is a target, and a click does
 // what its key does.
 func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 	st := looks(t)["noneascii"]
@@ -313,7 +313,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 	h.SetTopic("start")
 	x, y = find("All keys: k/F4")
 	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionActions {
-		t.Errorf("a click on the key overview line yields %q, %v", act, handled)
+		t.Errorf("a click on the action overview line yields %q, %v", act, handled)
 	}
 	for _, tg := range targets {
 		if tg.Action == "" {
@@ -357,7 +357,7 @@ func TestHelpWheelStopsAtTheEnds(t *testing.T) {
 	}
 }
 
-// A heading stands in bold, the key of the line to the key overview in the key colour, and without colour the help draws no
+// A heading stands in bold, the key of the line to the action overview in the key colour, and without colour the help draws no
 // escape sequence and keeps every mark.
 func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	all := looks(t)

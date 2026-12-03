@@ -30,13 +30,13 @@ func TestEveryActionOfTheTableHasASentenceInBothLanguages(t *testing.T) {
 	}
 }
 
-// kKey and f4Key are the key presses of the two ways to the key overview.
+// kKey and f4Key are the key presses of the two ways to the action overview.
 var (
 	kKey  = tea.KeyPressMsg{Code: 'k', Text: "k"}
 	f4Key = tea.KeyPressMsg{Code: tea.KeyF4}
 )
 
-// k opens the key overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
+// k opens the action overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
 // and esc close it. The fixed hint of the footer names the key that acts in the focus and opens the overview
 // by a click, in one footer line and in two.
 func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
@@ -59,9 +59,9 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 			if where.typed != (m.input() == tui.InputText) {
 				t.Fatalf("%s/%s: the focus is %v", where.area, where.tab, m.input())
 			}
-			hint, way, opens := "k keys", tui.ActionActions, []tea.KeyPressMsg{kKey, f4Key}
+			hint, way, opens := "k actions", tui.ActionActions, []tea.KeyPressMsg{kKey, f4Key}
 			if where.typed {
-				hint, way, opens = "F4 keys", tui.ActionActionsF4, []tea.KeyPressMsg{f4Key}
+				hint, way, opens = "F4 actions", tui.ActionActionsF4, []tea.KeyPressMsg{f4Key}
 				m.Update(kKey)
 				if m.modal != nil {
 					t.Errorf("%s/%s: k in a text field opened kind %d", where.area, where.tab, m.kind)
@@ -69,7 +69,7 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 			}
 			lines := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
 			if footer := strings.Join(lines[len(lines)-footerRows(m):], "\n"); !strings.Contains(footer, hint) ||
-				strings.Contains(footer, "k keys") == where.typed {
+				strings.Contains(footer, "k actions") == where.typed {
 				t.Errorf("%s/%s, %d lines: the footer does not name %q alone:\n%s", where.area, where.tab, rows, hint, footer)
 			}
 			if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == way }) || m.kind != kindKeys {
@@ -81,9 +81,9 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 				for _, close := range []tea.KeyPressMsg{kKey, f4Key, {Code: tea.KeyEscape}} {
 					m.Update(open)
 					if m.kind != kindKeys {
-						t.Fatalf("%s/%s: %s opens kind %d, want the key overview", where.area, where.tab, open.String(), m.kind)
+						t.Fatalf("%s/%s: %s opens kind %d, want the action overview", where.area, where.tab, open.String(), m.kind)
 					}
-					if plain := ansi.Strip(m.view); !strings.Contains(plain, "Keys") || !strings.Contains(plain, "Switches to the next theme.") {
+					if plain := ansi.Strip(m.view); !strings.Contains(plain, "Actions") || !strings.Contains(plain, "Switches to the next theme.") {
 						t.Errorf("the overview shows no title or sentence:\n%s", plain)
 					}
 					m.Update(close)
@@ -156,7 +156,7 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 			t.Errorf("%s: the footer takes %d rows", area, m.height-ws.Y-ws.Height)
 		}
 		rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k keys") {
+		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k actions") {
 			t.Errorf("%s: no keys hint in the last row:\n%s", area, m.view)
 		}
 		for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions, actTheme, actLanguage, actIcons, actMouse} {

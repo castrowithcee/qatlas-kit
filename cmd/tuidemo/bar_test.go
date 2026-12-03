@@ -68,7 +68,7 @@ func TestActionBarCutsAtANarrowWidth(t *testing.T) {
 		t.Errorf("narrow: %q\n%s", bar, m.view)
 	}
 	// The footer is one line, so at this width it keeps the fixed hints and the cut action stands in the overview.
-	if strings.Contains(footer, "choose file") || !strings.Contains(footer, "k keys") {
+	if strings.Contains(footer, "choose file") || !strings.Contains(footer, "k actions") {
 		t.Errorf("footer of a cut bar:\n%s", footer)
 	}
 }

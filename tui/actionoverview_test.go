@@ -523,7 +523,7 @@ func TestActionOverviewFallsBackToTheWorkspace(t *testing.T) {
 	}
 	view, targets := o.View(st, 40, 12)
 	rows := strings.Split(view, "\n")
-	if len(rows) != 12 || !strings.HasPrefix(rows[0], "Keys") {
+	if len(rows) != 12 || !strings.HasPrefix(rows[0], "Actions") {
 		t.Errorf("View:\n%s", view)
 	}
 	if len(targets) == 0 {
@@ -591,15 +591,15 @@ func TestGoldenActionOverview(t *testing.T) {
 		query      string
 		down       int
 	}{
-		{"keyoverview.dark.golden", "dark", i18n.English, 100, 40, "", 2},
-		{"keyoverview.plain16.golden", "plain16", i18n.English, 100, 40, "", 2},
-		{"keyoverview.mono.golden", "mono", i18n.English, 100, 40, "", 2},
-		{"keyoverview.noneascii.golden", "noneascii", i18n.English, 100, 40, "", 2},
-		{"keyoverview.de.golden", "noneascii", i18n.German, 100, 40, "", 2},
-		{"keyoverview.80.golden", "noneascii", i18n.English, 80, 44, "", 0},
-		{"keyoverview.80.de.golden", "noneascii", i18n.German, 80, 44, "", 0},
-		{"keyoverview.narrow.golden", "noneascii", i18n.English, 46, 20, "", 5},
-		{"keyoverview.filtered.golden", "noneascii", i18n.English, 100, 30, "copy", 0},
+		{"actionoverview.dark.golden", "dark", i18n.English, 100, 40, "", 2},
+		{"actionoverview.plain16.golden", "plain16", i18n.English, 100, 40, "", 2},
+		{"actionoverview.mono.golden", "mono", i18n.English, 100, 40, "", 2},
+		{"actionoverview.noneascii.golden", "noneascii", i18n.English, 100, 40, "", 2},
+		{"actionoverview.de.golden", "noneascii", i18n.German, 100, 40, "", 2},
+		{"actionoverview.80.golden", "noneascii", i18n.English, 80, 44, "", 0},
+		{"actionoverview.80.de.golden", "noneascii", i18n.German, 80, 44, "", 0},
+		{"actionoverview.narrow.golden", "noneascii", i18n.English, 46, 20, "", 5},
+		{"actionoverview.filtered.golden", "noneascii", i18n.English, 100, 30, "copy", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			o := newActionOverview(t, tt.lang, "plants")

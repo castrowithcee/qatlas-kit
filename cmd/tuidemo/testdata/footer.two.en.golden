@@ -21,4 +21,4 @@ Switches: t theme, l language, I icons, M mouse, q quit.
                                                                       
 footer: two lines                                                     
 t switch theme  T switch theme back  l switch language  I switch icons
-M switch mouse  : commands  i info  ? help  q quit  k keys            
+M switch mouse  : commands  i info  ? help  q quit  k actions         

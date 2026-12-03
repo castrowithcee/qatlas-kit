@@ -10,6 +10,6 @@ Jeder Reiter zeigt eine Gruppe von Bausteinen mit **erfundenen Daten**. Öffne e
 - Die Schalter wirken sofort:
   - {set.theme} wechselt das Theme
   - {set.language} wechselt die Sprache
-- Die Tastenübersicht ({keys}) nennt die Tasten des Bildes, von dem du kommst.
+- Die Aktionsübersicht ({keys}) nennt die Aktionen des Bildes, von dem du kommst.
 
 Die Beispieldaten sind ein erfundenes [Gartentagebuch](https://example.org/journal).

@@ -39,7 +39,7 @@ func StandardActions() []Action {
 		// a replaceable action has exactly one key, and it is not rebindable.
 		{ID: ActionHelpF9, Level: LevelGlobal, DefaultKeys: []string{"f9"}, Help: TextKeyHelp, Explain: TextExplainHelp, SecondWayOf: ActionHelp},
 		{ID: ActionActions, Level: LevelGlobal, DefaultKeys: []string{"k"}, Help: TextKeyActions, Explain: TextExplainActions, Rebind: RebindReplace},
-		// f4 reaches the key overview from a text field, where "k" types a character. Unlike f9 a user may move
+		// f4 reaches the action overview from a text field, where "k" types a character. Unlike f9 a user may move
 		// it, since some systems take f4 for themselves.
 		{ID: ActionActionsF4, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyActions, Explain: TextExplainActions, SecondWayOf: ActionActions, Rebind: RebindReplace},
 		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace},

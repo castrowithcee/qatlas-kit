@@ -43,20 +43,20 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 				t.Fatalf("%d columns: row of %d cells: %q", width, w, r)
 			}
 		}
-		if width >= 30 && !strings.Contains(text, "k keys") {
+		if width >= 30 && !strings.Contains(text, "k actions") {
 			t.Errorf("%d columns: keys hint missing:\n%s", width, text)
 		}
 		if strings.Contains(text, "3/12") && !strings.HasSuffix(foot[len(foot)-1], "3/12") {
 			t.Errorf("%d columns: position not at the right end of the last line:\n%s", width, text)
 		}
 		for y, row := range foot {
-			for _, hint := range []string{"? help", "k keys"} {
+			for _, hint := range []string{"? help", "k actions"} {
 				x := column(row, hint)
 				if x < 0 {
 					continue
 				}
 				want := ActionID("help")
-				if hint == "k keys" {
+				if hint == "k actions" {
 					want = ActionActions
 				}
 				if got := NewMouseMap(targets, true).Handle(click(x, ws.Y+ws.Height+y)); got.Action != want {

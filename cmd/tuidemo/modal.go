@@ -224,7 +224,7 @@ func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
-// takeHelpFocus follows the input focus of the help and of the key overview, which take text while their
+// takeHelpFocus follows the input focus of the help and of the action overview, which take text while their
 // search is open.
 func (m *model) takeHelpFocus() {
 	switch p := m.modal.(type) {
@@ -250,7 +250,7 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
 			return tea.SetClipboard(m.explanation.Text())
 		default:
-			// The line to the key overview yields its action, which runs as its key does on the screen.
+			// The line to the action overview yields its action, which runs as its key does on the screen.
 			m.closeModal()
 			return m.run(act, "")
 		}
@@ -264,7 +264,7 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 			key = ""
 		}
 		m.closeModal()
-		// The same way as the line to the key overview in the help; the keys that close it run nothing.
+		// The same way as the line to the action overview in the help; the keys that close it run nothing.
 		if act != actBack && act != tui.ActionActions {
 			return m.run(act, key)
 		}

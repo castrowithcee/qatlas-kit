@@ -243,7 +243,7 @@ func TestFileSwapIsValidAsAWhole(t *testing.T) {
 	}
 }
 
-// The keys section moves both ways to the key overview of the standard table, k and f4, and refuses a key that
+// The keys section moves both ways to the action overview of the standard table, k and f4, and refuses a key that
 // terminals take.
 func TestKeysSectionMovesBothWaysToTheActionOverview(t *testing.T) {
 	s := testSchema(t)
@@ -265,6 +265,35 @@ func TestKeysSectionMovesBothWaysToTheActionOverview(t *testing.T) {
 	got, warnings = Load(path, s)
 	if got.Keys != nil || len(warnings) != 2 {
 		t.Fatalf("keys = %v, warnings %v; want both refused", got.Keys, warnings)
+	}
+}
+
+// A binding stored under the identifiers "keys" and "keys.f4" keeps working: the identifiers are what the file of a
+// user holds, so they stay as they were when the overview was called by another name.
+func TestStoredActionOverviewBindingStillApplies(t *testing.T) {
+	if tui.ActionActions != "keys" || tui.ActionActionsF4 != "keys.f4" {
+		t.Fatalf("identifiers = %q, %q; want keys, keys.f4", tui.ActionActions, tui.ActionActionsF4)
+	}
+	s := testSchema(t)
+	keys, err := tui.NewKeymap(tui.StandardActions(), tui.CharsetASCII)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Keys = keys
+	path := Path(t.TempDir())
+	write(t, path, "keys:\n  keys: f14\n  keys.f4: f6\n")
+	got, warnings := Load(path, s)
+	if len(warnings) != 0 {
+		t.Fatalf("warnings %v; want none", warnings)
+	}
+	if err := keys.Bind(got.Keys); err != nil {
+		t.Fatal(err)
+	}
+	if k := keys.Keys(tui.ActionActions); !reflect.DeepEqual(k, []string{"f14"}) {
+		t.Errorf("keys of the overview = %v; want [f14]", k)
+	}
+	if k := keys.Keys(tui.ActionActionsF4); !reflect.DeepEqual(k, []string{"f6"}) {
+		t.Errorf("keys of the second way = %v; want [f6]", k)
 	}
 }
 
