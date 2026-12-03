@@ -99,6 +99,11 @@ const (
 	textGradHeading     tui.TextID = "demo.metrics.gradient.heading"
 	textGradLoad        tui.TextID = "demo.metrics.gradient.load"
 	textGradCategory    tui.TextID = "demo.metrics.gradient.category"
+	textChartHeading    tui.TextID = "demo.metrics.chart.heading"
+	textChartAreaHeight tui.TextID = "demo.metrics.chart.area.height"
+	textChartAreaValue  tui.TextID = "demo.metrics.chart.area.value"
+	textChartLineHeight tui.TextID = "demo.metrics.chart.line.height"
+	textChartLineValue  tui.TextID = "demo.metrics.chart.line.value"
 	textBarBraille      tui.TextID = "demo.metrics.bar.braille"
 	textBarBlock        tui.TextID = "demo.metrics.bar.block"
 	textBarPartial      tui.TextID = "demo.metrics.bar.partial"
@@ -409,6 +414,11 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Segment variants, the colour follows the position on the whole scale",
 			textGradLoad:        "load",
 			textGradCategory:    "category",
+			textChartHeading:    "Charts, provisional looks to compare: area or line, colour by height or by value",
+			textChartAreaHeight: "area, colour by height",
+			textChartAreaValue:  "area, colour by value",
+			textChartLineHeight: "line, colour by height",
+			textChartLineValue:  "line, colour by value",
 			textBarBraille:      "braille",
 			textBarBlock:        "block",
 			textBarPartial:      "partial",
@@ -725,6 +735,11 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Segmentformen, die Farbe folgt der Position auf der ganzen Skala",
 			textGradLoad:        "Last",
 			textGradCategory:    "Kategorie",
+			textChartHeading:    "Diagramme, vorläufige Gestaltungen zum Vergleich: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
+			textChartAreaHeight: "Fläche, Farbe nach Höhe",
+			textChartAreaValue:  "Fläche, Farbe nach Wert",
+			textChartLineHeight: "Linie, Farbe nach Höhe",
+			textChartLineValue:  "Linie, Farbe nach Wert",
 			textBarBraille:      "Braille",
 			textBarBlock:        "Block",
 			textBarPartial:      "Teilfüllung",
