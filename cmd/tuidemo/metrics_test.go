@@ -123,12 +123,12 @@ func TestOverviewMetricsTabMasksForeignNames(t *testing.T) {
 	}
 }
 
-func TestOverviewMetricsBarsShowTheSegmentVariants(t *testing.T) {
+func TestOverviewMetricsBarsShowTheGradients(t *testing.T) {
 	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNone} {
 		m := testModel(t, icons)
 		m.snap, m.measured = exampleSnapshot(), true
 		shown := ansi.Strip(metricsShown(m, 100))
-		for _, w := range []string{"Segment variants", "load", "category", "braille", "block", "partial"} {
+		for _, w := range []string{"Gradients", "load", "category"} {
 			if !strings.Contains(shown, w) {
 				t.Errorf("%s: the bars lack %q:\n%s", icons, w, shown)
 			}
