@@ -318,7 +318,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}

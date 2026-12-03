@@ -49,6 +49,11 @@
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
+// The Timeline tab of the Frame area shows invented steps of a process on one time scale in both forms of
+// tui.TimelineForm, one above the other: full bars with half block ends and segments like the level bar. The
+// text right of each bar gives the duration, the last step is running with its mark and open end, and the
+// program names the instant it runs to itself. Both forms are provisional.
+//
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, B or the stop button stops it. Both also run from the
