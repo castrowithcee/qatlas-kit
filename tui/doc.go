@@ -663,17 +663,31 @@
 // a cut never splits an escape sequence and closes any style it leaves open. Escape is for data an
 // application puts into styled content.
 //
-// Metrics have three displays on Styles, each readable in every colour profile and character set, and the
+// Metrics have these displays on Styles, each readable in every colour profile and character set, and the
 // zero value draws them in plain ASCII. Bar draws a fraction as a bar of a given width: the fill grows in
 // eighths of a cell (▏▎▍▌▋▊▉█) over a dimmed track (░), in ASCII whole cells of "#" over "-". The BarLevel
 // colours the fill as OK, warning or failure; the colour only repeats what the length and the value beside the
-// bar say. Sparkline draws a series as one line, one cell per value with one of eight heights (▁▂▃▄▅▆▇█, in
-// ASCII "_.:-=+*#") between a lowest and a highest value; a NaN or infinite value is a blank cell, a series
-// longer than the line shows its last values. Card draws a Panel with the title in the top edge, the value
-// highlighted and centred and an optional dimmed note below; a selected card leads its title with "> ". The
-// displays hold values to their range, never panic on NaN, an empty series or a width of zero, and always
-// fill exactly the width they are given. They know no metric, threshold or text: the application supplies
-// values, ranges, levels and words, and places the click target of a card.
+// bar say. Sparkline draws a series as one line in braille: a cell holds two values side by side and four
+// heights (a series of n values takes n/2 cells, rounded up), between a lowest and a highest value. In ASCII
+// a cell holds one value of eight heights ("_.:-=+*#").
+// A NaN or infinite value is a gap, drawn blank; a series longer than the line shows its last values, a shorter
+// one leaves the rest blank; values outside the range are held to it; where hi is not above lo every value draws
+// the lowest height. Chart draws the same series over several lines: in Unicode braille cells of two values by
+// four dots, so a chart of n lines has 4n heights; in ASCII one value per cell with whole cells, "#" for an area
+// and "*" for a line. It has no axes or labels, and its lines are exactly as wide and as many as asked, none for a
+// height of 0. Card draws a Panel with the title in the top edge, the value highlighted and centred and an
+// optional dimmed note below; CardWith adds a CardTrend, a sparkline between the value and the note. A selected
+// card leads its title with "> ". The displays hold values to their range, never panic on NaN, an empty series
+// or a width of zero, and always fill exactly the width they are given. They know no metric, threshold or text:
+// the application supplies values, ranges, levels and words, and places the click target of a card.
+//
+// SparklineWith, Chart and CardTrend take ChartOptions; its zero value is the default and what Sparkline and
+// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). The two choices
+// of look are provisional, kept for comparison and to be settled later: Fill is ChartArea (the default, the
+// column from the bottom up to the value) or ChartLine (only the value); Color is ChartColorHeight (the default,
+// each cell takes the colour at the height of its highest dot, so a column shows every colour up to its value
+// like a LED display) or ChartColorValue (the whole column takes the colour of its value, the higher of the two
+// values in a cell). Without colour the shape alone carries the value. Braille cells are one cell wide.
 //
 // A Gradient is a colour along a scale from 0 to 1, built by NewGradient from one to three GradientStops, each
 // a position on the whole scale and a PaletteRole (RoleAccent, RoleOK, RoleWarn, RoleFail, RoleBrand) that
@@ -958,6 +972,8 @@
 //   - Styles.Bar level, Styles.Sparkline lo and hi, Styles.Card note and selected: the state that colours the
 //     fill, the range the heights refer to, the dimmed line and the selection mark. Default: BarNormal, no
 //     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
+//   - ChartOptions Fill, Color and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
+//     ChartColorHeight, LoadGradient; Fill and Color are provisional. CardTrend without values: no trend line.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

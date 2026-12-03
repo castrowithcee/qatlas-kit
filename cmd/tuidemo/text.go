@@ -99,6 +99,11 @@ const (
 	textGradHeading     tui.TextID = "demo.metrics.gradient.heading"
 	textGradLoad        tui.TextID = "demo.metrics.gradient.load"
 	textGradCategory    tui.TextID = "demo.metrics.gradient.category"
+	textChartHeading    tui.TextID = "demo.metrics.chart.heading"
+	textChartAreaHeight tui.TextID = "demo.metrics.chart.area.height"
+	textChartAreaValue  tui.TextID = "demo.metrics.chart.area.value"
+	textChartLineHeight tui.TextID = "demo.metrics.chart.line.height"
+	textChartLineValue  tui.TextID = "demo.metrics.chart.line.value"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -406,6 +411,11 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Gradients, the colour follows the position on the whole scale",
 			textGradLoad:        "load",
 			textGradCategory:    "category",
+			textChartHeading:    "Charts, provisional looks to compare: area or line, colour by height or by value",
+			textChartAreaHeight: "area, colour by height",
+			textChartAreaValue:  "area, colour by value",
+			textChartLineHeight: "line, colour by height",
+			textChartLineValue:  "line, colour by value",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -719,6 +729,11 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Verläufe, die Farbe folgt der Position auf der ganzen Skala",
 			textGradLoad:        "Last",
 			textGradCategory:    "Kategorie",
+			textChartHeading:    "Diagramme, vorläufige Gestaltungen zum Vergleich: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
+			textChartAreaHeight: "Fläche, Farbe nach Höhe",
+			textChartAreaValue:  "Fläche, Farbe nach Wert",
+			textChartLineHeight: "Linie, Farbe nach Höhe",
+			textChartLineValue:  "Linie, Farbe nach Wert",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",

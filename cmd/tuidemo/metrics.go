@@ -39,7 +39,8 @@ func (m *model) drawMetrics(room tui.Rect) []string {
 	}
 	switch m.section() {
 	case "trend":
-		return append(lines, m.metricTrend(room)...)
+		lines = append(lines, m.metricTrend(room)...)
+		return append(lines, m.metricCharts(room)...)
 	case "cards":
 		return append(lines, m.metricCards(room)...)
 	}
@@ -173,7 +174,10 @@ func (m *model) metricTrend(room tui.Rect) []string {
 }
 
 // metricCard is one card; its texts may hold foreign text, which Card escapes.
-type metricCard struct{ title, value, note string }
+type metricCard struct {
+	title, value, note string
+	trend              []float64 // the recent values under the value, if any
+}
 
 func (m *model) metricCardList() []metricCard {
 	s, na := m.snap, m.text.Lookup(textMetricNA)
@@ -190,10 +194,10 @@ func (m *model) metricCardList() []metricCard {
 		return m.text.Lookup(textMetricOf, bytesText(u.Used), bytesText(u.Total))
 	}
 	cards := []metricCard{
-		{m.text.Lookup(textMetricCPU), percent(s.CPU), ""},
-		{m.text.Lookup(textMetricMemory), percent(hostmetrics.Load{Percent: s.Memory.Percent, Available: s.Memory.Available}), amount(s.Memory)},
+		{m.text.Lookup(textMetricCPU), percent(s.CPU), "", m.cpuHist},
+		{m.text.Lookup(textMetricMemory), percent(hostmetrics.Load{Percent: s.Memory.Percent, Available: s.Memory.Available}), amount(s.Memory), nil},
 	}
-	disk := metricCard{m.text.Lookup(textMetricDisk), na, ""}
+	disk := metricCard{m.text.Lookup(textMetricDisk), na, "", nil}
 	best := -1.0
 	for _, f := range s.Filesystems {
 		if f.Available && f.Percent > best {
@@ -203,9 +207,9 @@ func (m *model) metricCardList() []metricCard {
 	}
 	cards = append(cards, disk)
 	for _, g := range s.GPUs {
-		cards = append(cards, metricCard{m.text.Lookup(textMetricGPU, g.Name), percent(g.Utilization), amount(g.Memory)})
+		cards = append(cards, metricCard{m.text.Lookup(textMetricGPU, g.Name), percent(g.Utilization), amount(g.Memory), nil})
 	}
-	net := metricCard{m.text.Lookup(textMetricNet), na, ""}
+	net := metricCard{m.text.Lookup(textMetricNet), na, "", nil}
 	if s.Network.Available {
 		net.value = m.text.Lookup(textMetricNetIn, bytesText(uint64(max(s.Network.ReceivedPerSecond, 0))))
 		net.note = m.text.Lookup(textMetricNetOut, bytesText(uint64(max(s.Network.SentPerSecond, 0))))
@@ -222,7 +226,7 @@ func (m *model) metricCards(room tui.Rect) []string {
 	for start := 0; start < len(cards); start += cols {
 		var drawn [][]string
 		for _, c := range cards[start:min(start+cols, len(cards))] {
-			drawn = append(drawn, m.styles.Card(c.title, c.value, c.note, width, 5, false))
+			drawn = append(drawn, m.styles.CardWith(c.title, c.value, c.note, width, 6, false, tui.CardTrend{Values: c.trend, Lo: 0, Hi: 100}))
 		}
 		for row := range drawn[0] {
 			parts := make([]string, len(drawn))
