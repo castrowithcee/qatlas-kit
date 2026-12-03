@@ -19,10 +19,10 @@ func panelsModel(t *testing.T, width, height int) *model {
 	return m
 }
 
-func TestPanelsTabShowsBothLooksWithTheKeyMarks(t *testing.T) {
+func TestPanelsTabShowsTheKeyMarks(t *testing.T) {
 	for _, size := range [][2]int{{100, 40}, {50, 60}} {
 		m := panelsModel(t, size[0], size[1])
-		for _, want := range []string{"Quiet frame", "Tinted frame", "[D] Beds", "[E] Watering", "[G] Notes"} {
+		for _, want := range []string{"[D] Beds", "[E] Watering", "[G] Notes"} {
 			if !strings.Contains(m.view, want) {
 				t.Errorf("%v: no %q on the screen:\n%s", size, want, m.view)
 			}
@@ -30,7 +30,7 @@ func TestPanelsTabShowsBothLooksWithTheKeyMarks(t *testing.T) {
 	}
 }
 
-func TestPanelFocusMovesByKeyAndClickInBothColumns(t *testing.T) {
+func TestPanelFocusMovesByKeyAndClick(t *testing.T) {
 	m := panelsModel(t, 100, 40)
 	if m.panel != 0 {
 		t.Fatalf("starts at panel %d", m.panel)
@@ -39,9 +39,9 @@ func TestPanelFocusMovesByKeyAndClickInBothColumns(t *testing.T) {
 	if m.panel != 1 {
 		t.Errorf("key E: panel %d", m.panel)
 	}
-	// Without colour the focused panel has the double frame, once per column.
-	if n := strings.Count(m.view, "╔"); n != 2 {
-		t.Errorf("%d focused frames, want one per look", n)
+	// Without colour the focused panel has the double frame.
+	if n := strings.Count(m.view, "╔"); n != 1 {
+		t.Errorf("%d focused frames, want one", n)
 	}
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actPanelC }) || m.panel != 2 {
 		t.Errorf("a click on the third panel leaves panel %d", m.panel)

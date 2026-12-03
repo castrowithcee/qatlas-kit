@@ -31,9 +31,8 @@
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
-// colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
-// the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the
-// focus in both columns; the digits stay with the areas. Both looks are provisional.
+// colour of its own, one above the other. D, E and G, or a click on a panel, move the focus; the digits stay
+// with the areas.
 //
 // The Metrics tab of the Overview is a tab with sections, the optional third level of the navigation:
 // Level bars (b) show a bar with its level in a word for the CPU, the memory, the swap where the host has
