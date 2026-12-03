@@ -675,6 +675,23 @@
 // fill exactly the width they are given. They know no metric, threshold or text: the application supplies
 // values, ranges, levels and words, and places the click target of a card.
 //
+// A Gradient is a colour along a scale from 0 to 1, built by NewGradient from one to three GradientStops, each
+// a position on the whole scale and a PaletteRole (RoleAccent, RoleOK, RoleWarn, RoleFail, RoleBrand) that
+// names a colour of the Palette, never a colour value. Gradient.Color and Gradient.Style give a display
+// the colour or the foreground style at a position, so a segmented bar, a braille line or a chart asks with
+// its Styles and the position of a cell on the whole scale, not on the part that is filled. Before the first
+// stop and after the last the colour stays that of the stop. A single stop is a gradient within one hue, from
+// the colour mixed towards the ground of the panel at 0 (at least as far as the fill still reads 3:1 on the
+// panel) to the full colour at 1. True colour steps between stops in linear light; 256 colours take the
+// nearest index of such a step; 16 colours, and stops whose colour the terminal defines (an ANSI slot, as in
+// the terminal theme without an answer), take the colour of the nearest stop without steps; without colour
+// there is none and Style is plain. LevelGradient is the one-hue gradient of a BarLevel, LoadGradient runs
+// from the accent through the warning colour (at 0.6) to the failure colour, and CategoryGradient is the
+// one-hue gradient of CategoryColor. Styles.DimFill is the dimmed colour of a segment that is not filled,
+// the colour of the quiet frame (StyleBorder is its style). The ready-made gradients reach 3:1 on the panel
+// (WCAG 1.4.11, a fill is no text) in the dark theme of this package and in the terminal theme of a dark scheme
+// whose own colours read so; a light theme is only resolved without error. Gradients hold no state.
+//
 // PanelWith is Panel with a key mark and a colour of its own. PanelSpec.Key is the short text of the key the
 // application binds to focus the panel; it stands as "[key]" before the title, bold in the accent colour,
 // or bold without colour, and is escaped like the title. PanelSpec.Color is chosen by the application, a
