@@ -381,7 +381,7 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 
 // Click handles a click on a target the help drew, as the MouseMap of its targets reports it: a topic tab
 // shows its topic as the topic keys would, a key of the key line acts as that key, and the line that points to
-// the key overview yields ActionKeys: the application closes the help, then runs the action.
+// the key overview yields ActionActions: the application closes the help, then runs the action.
 func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled {
 		return "", false
@@ -404,7 +404,7 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if slices.Contains(h.navKeys(), r.Action) {
 		return h.Act(r.Action)
 	}
-	if r.Action == ActionKeys {
+	if r.Action == ActionActions {
 		return r.Action, true
 	}
 	return "", false
@@ -497,11 +497,11 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 }
 
 // keysRef is the line that points to the key overview, after a blank line: the text TextHelpKeysRef and the keys
-// of ActionKeys and its second ways bound now, one target over both that yields ActionKeys. Nothing where the
-// table has no ActionKeys with a key.
+// of ActionActions and its second ways bound now, one target over both that yields ActionActions. Nothing where the
+// table has no ActionActions with a key.
 func (h *Help) keysRef(width int, styles Styles) []textRow {
 	var labels []string
-	for _, id := range h.keys.ways(ActionKeys) {
+	for _, id := range h.keys.ways(ActionActions) {
 		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
 			labels = append(labels, label)
 		}
@@ -514,7 +514,7 @@ func (h *Help) keysRef(width int, styles Styles) []textRow {
 	line := styles.Render(StyleHint, label) + " " + styles.Render(StyleFooterKey, keys)
 	var targets []Target
 	if r, ok := clipRect(Rect{Width: lipgloss.Width(label) + 1 + lipgloss.Width(keys), Height: 1}, width); ok {
-		targets = append(targets, Target{Rect: r, Action: ActionKeys})
+		targets = append(targets, Target{Rect: r, Action: ActionActions})
 	}
 	return []textRow{{}, {text: Clip(line, width), targets: targets}}
 }

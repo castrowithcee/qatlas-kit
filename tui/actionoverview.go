@@ -9,9 +9,9 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// KeyOverviewKeys are the actions of the key table the key overview reads. They act inside the overview and
+// ActionOverviewKeys are the actions of the key table the key overview reads. They act inside the overview and
 // are not listed in it, nor are their second ways (Action.SecondWayOf).
-type KeyOverviewKeys struct {
+type ActionOverviewKeys struct {
 	// Up and Down move the selection and stop at the ends. PageUp and PageDown, where the table has them,
 	// move by a page, and First and Last jump to the ends.
 	Up, Down, PageUp, PageDown, First, Last ActionID
@@ -21,42 +21,42 @@ type KeyOverviewKeys struct {
 	Search ActionID
 	// Back ends the filter, and without one closes the overview.
 	Back ActionID
-	// Overview is the action that opens the overview, ActionKeys in the standard table; its key closes the
+	// Overview is the action that opens the overview, ActionActions in the standard table; its key closes the
 	// overview again.
 	Overview ActionID
 }
 
-// KeyOverviewSpec is the keys the key overview reads and how it closes. What it shows comes from the key
+// ActionOverviewSpec is the keys the key overview reads and how it closes. What it shows comes from the key
 // table: the actions of the page of the Keymap it is built with.
-type KeyOverviewSpec struct {
-	Keys KeyOverviewKeys
+type ActionOverviewSpec struct {
+	Keys ActionOverviewKeys
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
 }
 
 const (
-	// keyOverviewMaxInner is the widest text of the overview over the screen, keyOverviewMinInner the narrowest
-	// before it gives way to View, and keyOverviewMinBody the fewest rows of the list it keeps.
-	keyOverviewMaxInner = 76
-	keyOverviewMinInner = 30
-	keyOverviewMinBody  = 3
-	// keyOverviewKeyW and keyOverviewNameW cap the key and name columns; keyOverviewMinSentence is the
+	// actionOverviewMaxInner is the widest text of the overview over the screen, actionOverviewMinInner the narrowest
+	// before it gives way to View, and actionOverviewMinBody the fewest rows of the list it keeps.
+	actionOverviewMaxInner = 76
+	actionOverviewMinInner = 30
+	actionOverviewMinBody  = 3
+	// actionOverviewKeyW and actionOverviewNameW cap the key and name columns; actionOverviewMinSentence is the
 	// narrowest sentence column before the sentence moves under the name.
-	keyOverviewKeyW        = 16
-	keyOverviewNameW       = 18
-	keyOverviewMinSentence = 28
+	actionOverviewKeyW        = 16
+	actionOverviewNameW       = 18
+	actionOverviewMinSentence = 28
 )
 
 // keyRowRef starts the target item of a row of the overview, followed by the action of the row; filterRef is
 // the target item of the filter line.
 const keyRowRef = "\x00K"
 
-// KeyOverview is the open key overview: the actions of the main levels that act on the active page and
+// ActionOverview is the open key overview: the actions of the main levels that act on the active page and
 // those without a page, one row each with its keys, short name and sentence, in groups, over the screen as a
 // Modal. It holds the selection and the filter.
-type KeyOverview struct {
-	spec      KeyOverviewSpec
+type ActionOverview struct {
+	spec      ActionOverviewSpec
 	keys      *Keymap
 	text      Translator
 	cursor    int
@@ -78,10 +78,10 @@ type keyRow struct {
 	search string
 }
 
-// NewKeyOverview checks spec and returns the overview on its first row. keys is the view of the active page
+// NewActionOverview checks spec and returns the overview on its first row. keys is the view of the active page
 // (Keymap.Page); the overview lists the actions that view sees. It rejects a missing key of Up, Down, Enter,
 // Search, Back or Overview, a key that names no action of keys or that two keys share.
-func NewKeyOverview(spec KeyOverviewSpec, keys *Keymap, text Translator) (*KeyOverview, error) {
+func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (*ActionOverview, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the key overview needs a key table and a translator")
 	}
@@ -94,12 +94,12 @@ func NewKeyOverview(spec KeyOverviewSpec, keys *Keymap, text Translator) (*KeyOv
 	if err != nil {
 		return nil, err
 	}
-	return &KeyOverview{spec: spec, keys: keys, text: text, page: 5}, nil
+	return &ActionOverview{spec: spec, keys: keys, text: text, page: 5}, nil
 }
 
 // Input is the input focus of the overview: InputText while a filter is typed, else InputNavigation. The
 // application reads it for its footer and passes it on as for any screen.
-func (o *KeyOverview) Input() InputFocus {
+func (o *ActionOverview) Input() InputFocus {
 	if o.searching {
 		return InputText
 	}
@@ -107,7 +107,7 @@ func (o *KeyOverview) Input() InputFocus {
 }
 
 // modalKeys are the actions that act inside the overview.
-func (o *KeyOverview) modalKeys() []ActionID {
+func (o *ActionOverview) modalKeys() []ActionID {
 	k := o.spec.Keys
 	var ids []ActionID
 	for _, id := range []ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last, k.Enter, k.Search, k.Back, k.Overview} {
@@ -120,7 +120,7 @@ func (o *KeyOverview) modalKeys() []ActionID {
 
 // rows are the listed actions, grouped: the group of the page first, groups of their own in the order of
 // their first action, the group without a page last; inside a group in the order of the table.
-func (o *KeyOverview) rows() []keyRow {
+func (o *ActionOverview) rows() []keyRow {
 	k := o.keys
 	own := o.modalKeys()
 	var rows []keyRow
@@ -181,7 +181,7 @@ func (o *KeyOverview) rows() []keyRow {
 }
 
 // shown are the rows the filter lets through.
-func (o *KeyOverview) shown() []keyRow {
+func (o *ActionOverview) shown() []keyRow {
 	rows := o.rows()
 	q := strings.ToLower(strings.TrimSpace(o.query.String()))
 	if q == "" {
@@ -190,10 +190,10 @@ func (o *KeyOverview) shown() []keyRow {
 	return slices.DeleteFunc(rows, func(r keyRow) bool { return !strings.Contains(r.search, q) })
 }
 
-func (o *KeyOverview) clamp(n int) { o.cursor = max(min(o.cursor, n-1), 0) }
+func (o *ActionOverview) clamp(n int) { o.cursor = max(min(o.cursor, n-1), 0) }
 
 // Selected is the action of the selected row; false where no row shows.
-func (o *KeyOverview) Selected() (ActionID, bool) {
+func (o *ActionOverview) Selected() (ActionID, bool) {
 	rows := o.shown()
 	o.clamp(len(rows))
 	if len(rows) == 0 {
@@ -206,7 +206,7 @@ func (o *KeyOverview) Selected() (ActionID, bool) {
 // of a listed key, Keys.Back or Keys.Overview, which close without more. Moving, the filter and the end of
 // the filter are handled inside; handled is false for every other key, which the application drops. While a
 // filter is typed, a key that types a character is text and acts on nothing.
-func (o *KeyOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	if id, ok := o.keys.Match(msg, o.Input()); ok {
 		if base := o.keys.firstWay(id); slices.Contains(o.modalKeys(), base) {
 			return o.Act(base)
@@ -229,7 +229,7 @@ func (o *KeyOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 
 // Act runs one of the overview keys as its key does, for a click or a command that stands for the key; a second
 // way acts as its first. An action of the table that is no overview key is not handled here.
-func (o *KeyOverview) Act(id ActionID) (act ActionID, handled bool) {
+func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 	k := o.spec.Keys
 	n := len(o.shown())
 	if id == "" {
@@ -279,7 +279,7 @@ func (o *KeyOverview) Act(id ActionID) (act ActionID, handled bool) {
 // Click handles a click on a target the overview drew, as the MouseMap of its targets reports it: a click
 // on a row hands over its action, one on a key of the key line or the filter acts as its key does, and one
 // outside the frame closes the overview as Back does where CloseOutside is set.
-func (o *KeyOverview) Click(r MouseResult) (act ActionID, handled bool) {
+func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 	switch {
 	case !r.Handled:
 		return "", false
@@ -301,11 +301,11 @@ func (o *KeyOverview) Click(r MouseResult) (act ActionID, handled bool) {
 }
 
 // Wheel moves the selection by the notches of the wheel and stops at the ends.
-func (o *KeyOverview) Wheel(steps int) { o.cursor = WheelStep(o.cursor, len(o.shown()), steps) }
+func (o *ActionOverview) Wheel(steps int) { o.cursor = WheelStep(o.cursor, len(o.shown()), steps) }
 
 // Hints are the keys of the overview as hints of a key line. The overview drawn over the screen shows them
 // itself; in the workspace, the application puts them into the footer.
-func (o *KeyOverview) Hints() []Hint {
+func (o *ActionOverview) Hints() []Hint {
 	k := o.spec.Keys
 	back := TextHelpClose
 	if o.searching || len(o.query.runes) > 0 {
@@ -316,16 +316,16 @@ func (o *KeyOverview) Hints() []Hint {
 	if w, ok := o.keys.wayUnder(k.Overview, o.Input()); ok {
 		overview = w
 	}
-	return []Hint{{Action: k.Enter, Label: TextKeysRun}, {Action: k.Search, Label: TextKeySearch},
+	return []Hint{{Action: k.Enter, Label: TextActionsRun}, {Action: k.Search, Label: TextKeySearch},
 		{Action: k.Back, Label: back, Kind: HintAlways}, {Action: overview, Label: TextHelpClose, Kind: HintAlways},
 		{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, {Action: k.Down, Label: TextKeyDown, Kind: HintNavigation}}
 }
 
-func (o *KeyOverview) title() string { return o.text.Lookup(TextKeysTitle) }
+func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle) }
 
 // filterLine is the filter in width cells: the placeholder with the search key while it is empty, else the key
 // and the text with its cursor while it is typed.
-func (o *KeyOverview) filterLine(styles Styles, width int) string {
+func (o *ActionOverview) filterLine(styles Styles, width int) string {
 	lead := Escape(o.keys.Label(o.spec.Keys.Search))
 	if len(o.query.runes) == 0 && !o.searching {
 		hint := Escape(o.text.Lookup(TextSearchKey, lead))
@@ -342,16 +342,16 @@ type keyColumns struct {
 	stacked                     bool
 }
 
-func keyOverviewColumns(rows []keyRow, width int) keyColumns {
+func actionOverviewColumns(rows []keyRow, width int) keyColumns {
 	var c keyColumns
 	for _, r := range rows {
-		c.key = max(c.key, min(lipgloss.Width(r.keys), keyOverviewKeyW))
-		c.name = max(c.name, min(lipgloss.Width(r.name), keyOverviewNameW))
+		c.key = max(c.key, min(lipgloss.Width(r.keys), actionOverviewKeyW))
+		c.name = max(c.name, min(lipgloss.Width(r.name), actionOverviewNameW))
 	}
 	room := width - 2
 	c.sentence = room - c.key - c.name - 4
 	c.indent = c.key + 2 + c.name + 2
-	if c.sentence < keyOverviewMinSentence {
+	if c.sentence < actionOverviewMinSentence {
 		c.stacked = true
 		c.indent = c.key + 2
 		c.sentence = room - c.indent
@@ -368,7 +368,7 @@ type keySpan struct{ from, start, to int }
 
 // build draws the shown rows in width cells: a heading above each group with a blank line between groups, the
 // selected row filled. It returns the lines and the span of every row.
-func (o *KeyOverview) build(styles Styles, width int, rows []keyRow, cols keyColumns) ([]string, []keySpan) {
+func (o *ActionOverview) build(styles Styles, width int, rows []keyRow, cols keyColumns) ([]string, []keySpan) {
 	var lines []string
 	spans := make([]keySpan, len(rows))
 	var group TextID
@@ -419,12 +419,12 @@ func (o *KeyOverview) build(styles Styles, width int, rows []keyRow, cols keyCol
 
 // body is the list in width by room cells: the rows that fit with the selected one among them, and under them
 // the position where the rows go on. The targets are counted from its top left.
-func (o *KeyOverview) body(styles Styles, width, room int) ([]string, []Target) {
+func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Target) {
 	all := o.rows()
 	rows := o.shown()
 	o.clamp(len(rows))
 	if len(rows) == 0 {
-		msg := o.text.Lookup(TextKeysNone)
+		msg := o.text.Lookup(TextActionsNone)
 		if len(o.query.runes) > 0 {
 			msg = o.text.Lookup(TextListNoMatch, o.query.String(), o.keys.Label(o.spec.Keys.Back))
 		}
@@ -434,7 +434,7 @@ func (o *KeyOverview) body(styles Styles, width, room int) ([]string, []Target) 
 		}
 		return lines[:min(len(lines), max(room, 0))], nil
 	}
-	lines, spans := o.build(styles, width, rows, keyOverviewColumns(all, width))
+	lines, spans := o.build(styles, width, rows, actionOverviewColumns(all, width))
 	view := room
 	if len(lines) > room {
 		view = room - 1
@@ -476,26 +476,26 @@ func (o *KeyOverview) body(styles Styles, width, room int) ([]string, []Target) 
 
 // wanted is the height the list asks for in the frame: every row of every group, so the frame keeps its size
 // while a filter is typed.
-func (o *KeyOverview) wanted(styles Styles, width int) int {
+func (o *ActionOverview) wanted(styles Styles, width int) int {
 	rows := o.rows()
 	if len(rows) == 0 {
 		return 2
 	}
-	lines, _ := o.build(styles, width, rows, keyOverviewColumns(rows, width))
+	lines, _ := o.build(styles, width, rows, actionOverviewColumns(rows, width))
 	return len(lines)
 }
 
 // Overlay draws the overview with styles over screen, the drawn screen of width by height cells: the screen
-// dimmed and the overview in its frame titled TextKeysTitle, centred in room, the part of the screen it may
+// dimmed and the overview in its frame titled TextActionsTitle, centred in room, the part of the screen it may
 // cover, with the filter, the rows in their groups, the position where they scroll, and the key line. The
 // frame is as high as all rows need and room allows and keeps that height while the filter changes. Every
 // row and key is a target, and with CloseOutside so is the screen around the frame. ok is false where room is
 // too small; the application then draws View in the workspace and Hints in the footer.
-func (o *KeyOverview) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
-	inner := min(keyOverviewMaxInner, room.Width-8)
+func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
+	inner := min(actionOverviewMaxInner, room.Width-8)
 	// The frame, the filter and the gap under it, the gap above the key line and the key line.
 	avail := room.Height - 2 - 4
-	if inner < keyOverviewMinInner || avail < keyOverviewMinBody {
+	if inner < actionOverviewMinInner || avail < actionOverviewMinBody {
 		return "", nil, false
 	}
 	bodyH := min(o.wanted(styles, inner), avail)
@@ -521,7 +521,7 @@ func (o *KeyOverview) Overlay(styles Styles, screen string, width, height int, r
 
 // View draws the overview with styles as the content of a workspace of width by height cells, for a terminal
 // too small to draw it over the screen: the title, the filter and the rows; the keys stand in the footer.
-func (o *KeyOverview) View(styles Styles, width, height int) (string, []Target) {
+func (o *ActionOverview) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
 		return finishPage(nil, nil, width, height)

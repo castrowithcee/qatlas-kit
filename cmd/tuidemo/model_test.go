@@ -219,7 +219,7 @@ func modalOpeners() map[string]func(*model) {
 	return map[string]func(*model){
 		"question": (*model).openQuestion, "input": (*model).openInput, "notice": (*model).openNotice,
 		"help": (*model).openHelp, "explanation": (*model).openExplanation, "picker": (*model).openPicker, "suggest": (*model).openSuggest,
-		"keys": (*model).openKeyOverview,
+		"keys": (*model).openActionOverview,
 	}
 }
 
@@ -254,7 +254,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 func TestKeysStayInThePartOverTheScreen(t *testing.T) {
 	for name, open := range modalOpeners() {
 		if name == "keys" {
-			continue // the overview runs the action of a key it lists, see TestKeyOverviewRunsTheActionByKeyEnterAndClick
+			continue // the overview runs the action of a key it lists, see TestActionOverviewRunsTheActionByKeyEnterAndClick
 		}
 		m := testModel(t, uiprefs.IconsNone)
 		open(m)

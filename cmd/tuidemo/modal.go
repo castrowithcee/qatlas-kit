@@ -155,10 +155,10 @@ func (m *model) openExplanation() {
 	m.show(nil, err, 0, 0)
 }
 
-func (m *model) openKeyOverview() {
-	o, err := tui.NewKeyOverview(tui.KeyOverviewSpec{
-		Keys: tui.KeyOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
-			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionKeys},
+func (m *model) openActionOverview() {
+	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{
+		Keys: tui.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions},
 		CloseOutside: true,
 	}, m.keys, m.text)
 	if err == nil {
@@ -230,7 +230,7 @@ func (m *model) takeHelpFocus() {
 	switch p := m.modal.(type) {
 	case *tui.Help:
 		m.focus = p.Input()
-	case *tui.KeyOverview:
+	case *tui.ActionOverview:
 		m.focus = p.Input()
 	}
 }
@@ -265,7 +265,7 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 		}
 		m.closeModal()
 		// The same way as the line to the key overview in the help; the keys that close it run nothing.
-		if act != actBack && act != tui.ActionKeys {
+		if act != actBack && act != tui.ActionActions {
 			return m.run(act, key)
 		}
 	case kindQuestion:

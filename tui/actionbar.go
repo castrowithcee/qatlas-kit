@@ -168,8 +168,8 @@ func (f *frameRun) footerHints(spec FrameSpec) []HintGroup {
 			}
 		}
 	}
-	if id, ok := f.keys.wayUnder(ActionKeys, spec.Input); ok && !shown[id] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == id }) {
-		hints = append(slices.Clone(hints), Hint{Action: id, Label: TextKeyKeys, Kind: HintAlways})
+	if id, ok := f.keys.wayUnder(ActionActions, spec.Input); ok && !shown[id] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == id }) {
+		hints = append(slices.Clone(hints), Hint{Action: id, Label: TextKeyActions, Kind: HintAlways})
 	}
 	return f.keys.Hints(hints, spec.Input, f.text)
 }

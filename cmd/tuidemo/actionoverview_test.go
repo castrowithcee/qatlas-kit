@@ -39,7 +39,7 @@ var (
 // k opens the key overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
 // and esc close it. The fixed hint of the footer names the key that acts in the focus and opens the overview
 // by a click, in one footer line and in two.
-func TestKeyOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
+func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	// Everywhere: the screen, a field of a form, the message field of the chat.
 	for _, rows := range []int{1, 2} {
@@ -59,9 +59,9 @@ func TestKeyOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
 			if where.typed != (m.input() == tui.InputText) {
 				t.Fatalf("%s/%s: the focus is %v", where.area, where.tab, m.input())
 			}
-			hint, way, opens := "k keys", tui.ActionKeys, []tea.KeyPressMsg{kKey, f4Key}
+			hint, way, opens := "k keys", tui.ActionActions, []tea.KeyPressMsg{kKey, f4Key}
 			if where.typed {
-				hint, way, opens = "F4 keys", tui.ActionKeysF4, []tea.KeyPressMsg{f4Key}
+				hint, way, opens = "F4 keys", tui.ActionActionsF4, []tea.KeyPressMsg{f4Key}
 				m.Update(kKey)
 				if m.modal != nil {
 					t.Errorf("%s/%s: k in a text field opened kind %d", where.area, where.tab, m.kind)
@@ -96,7 +96,7 @@ func TestKeyOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
+func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	open := func() *model {
 		m := testModel(t, uiprefs.IconsNone)
 		m.Update(kKey)
@@ -159,7 +159,7 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k keys") {
 			t.Errorf("%s: no keys hint in the last row:\n%s", area, m.view)
 		}
-		for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionKeys, actTheme, actLanguage, actIcons, actMouse} {
+		for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions, actTheme, actLanguage, actIcons, actMouse} {
 			if !clickable(m, a) {
 				t.Errorf("%s: no click target runs %s", area, a)
 			}
@@ -167,14 +167,14 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 	}
 	m.openArea("overview")
 	m.refresh()
-	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == tui.ActionKeys }) || m.kind != kindKeys {
+	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == tui.ActionActions }) || m.kind != kindKeys {
 		t.Errorf("a click on the keys hint opens kind %d, want the overview", m.kind)
 	}
 }
 
 // A digit in the overview opens its area as on the screen; enter and a click on the row of the area choice
 // name no digit, so they leave the area and keep the overview open.
-func TestKeyOverviewOpensTheAreaOfADigitOnly(t *testing.T) {
+func TestActionOverviewOpensTheAreaOfADigitOnly(t *testing.T) {
 	open := func() *model {
 		m := testModel(t, uiprefs.IconsNone)
 		m.Update(kKey)
@@ -186,7 +186,7 @@ func TestKeyOverviewOpensTheAreaOfADigitOnly(t *testing.T) {
 		t.Errorf("the digit 3 left modal %v and area %s, want the overview closed and area %s", m.modal, m.area, m.groups[2].area.ID)
 	}
 	selectArea := func(m *model) {
-		o := m.modal.(*tui.KeyOverview)
+		o := m.modal.(*tui.ActionOverview)
 		for range 200 {
 			if a, _ := o.Selected(); a == actArea {
 				return

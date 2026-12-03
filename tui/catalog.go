@@ -40,7 +40,7 @@ const (
 	TextKeyClone    TextID = "tui.key.clone"
 	TextKeyUpdate   TextID = "tui.key.update"
 	TextKeyLock     TextID = "tui.key.lock"
-	TextKeyKeys     TextID = "tui.key.keys"
+	TextKeyActions  TextID = "tui.key.actions"
 	TextKeyUsage    TextID = "tui.key.usage"
 
 	TextPathNavColumn   TextID = "tui.pathnav.column"
@@ -149,9 +149,9 @@ const (
 	TextHelpOutlineCol TextID = "tui.help.outlinecolumn"
 	TextHelpOutlineNil TextID = "tui.help.outlineempty"
 	TextHelpSearchNone TextID = "tui.help.searchnone"
-	TextKeysTitle      TextID = "tui.keys.title"
-	TextKeysRun        TextID = "tui.keys.run"
-	TextKeysNone       TextID = "tui.keys.none"
+	TextActionsTitle   TextID = "tui.actions.title"
+	TextActionsRun     TextID = "tui.actions.run"
+	TextActionsNone    TextID = "tui.actions.none"
 	TextInfoLink       TextID = "tui.info.link"
 	TextInfoOpenLink   TextID = "tui.info.openlink"
 
@@ -285,7 +285,7 @@ const (
 	TextExplainFilter    TextID = "tui.explain.filter"
 	TextExplainReload    TextID = "tui.explain.reload"
 	TextExplainUpdate    TextID = "tui.explain.update"
-	TextExplainKeys      TextID = "tui.explain.keys"
+	TextExplainActions   TextID = "tui.explain.actions"
 	TextExplainUsage     TextID = "tui.explain.usage"
 	TextCommandUsage     TextID = "tui.command.usage"
 )
@@ -331,7 +331,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyClone:         "clone",
 			TextKeyUpdate:        "update",
 			TextKeyLock:          "lock or unlock",
-			TextKeyKeys:          "keys",
+			TextKeyActions:       "keys",
 			TextKeyUsage:         "usage line",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
@@ -352,7 +352,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainFilter:    "Shows only the entries that match what you type.",
 			TextExplainReload:    "Reads the data again from its source.",
 			TextExplainUpdate:    "Checks for a new version and installs it.",
-			TextExplainKeys:      "Lists every key of this screen with a sentence on what it does.",
+			TextExplainActions:   "Lists every key of this screen with a sentence on what it does.",
 			TextExplainUsage:     "Shows or hides the usage line under the header.",
 			TextCommandUsage:     "Shows or hides the usage line under the header.",
 
@@ -430,9 +430,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Page",
 			TextHelpOutlineNil: "No help pages.",
 			TextHelpSearchNone: "No page matches %q.",
-			TextKeysTitle:      "Keys",
-			TextKeysRun:        "run",
-			TextKeysNone:       "No keys to show.",
+			TextActionsTitle:   "Keys",
+			TextActionsRun:     "run",
+			TextActionsNone:    "No keys to show.",
 			TextInfoLink:       "Documentation:",
 			TextInfoOpenLink:   "open link",
 
@@ -609,7 +609,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyClone:         "Klonen",
 			TextKeyUpdate:        "Aktualisieren",
 			TextKeyLock:          "Sperren oder entsperren",
-			TextKeyKeys:          "Tasten",
+			TextKeyActions:       "Tasten",
 			TextKeyUsage:         "Auslastungszeile",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
@@ -630,7 +630,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainFilter:    "Zeigt nur die Einträge, die zu Ihrer Eingabe passen.",
 			TextExplainReload:    "Liest die Daten erneut aus ihrer Quelle.",
 			TextExplainUpdate:    "Sucht nach einer neuen Version und installiert sie.",
-			TextExplainKeys:      "Listet jede Taste dieses Bildschirms mit einem Satz dazu auf.",
+			TextExplainActions:   "Listet jede Taste dieses Bildschirms mit einem Satz dazu auf.",
 			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 
@@ -708,9 +708,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextHelpOutlineCol: "Seite",
 			TextHelpOutlineNil: "Keine Hilfeseiten.",
 			TextHelpSearchNone: "Keine Seite passt zu %q.",
-			TextKeysTitle:      "Tasten",
-			TextKeysRun:        "ausführen",
-			TextKeysNone:       "Keine Tasten zu zeigen.",
+			TextActionsTitle:   "Tasten",
+			TextActionsRun:     "ausführen",
+			TextActionsNone:    "Keine Tasten zu zeigen.",
 			TextInfoLink:       "Dokumentation:",
 			TextInfoOpenLink:   "Link öffnen",
 

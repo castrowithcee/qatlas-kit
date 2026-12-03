@@ -162,12 +162,12 @@ func keysRefKeymap(t *testing.T) *Keymap {
 }
 
 // The first topic ends with the line that points to the key overview, with the keys of both ways in the binding
-// in force and in the language of the help, and a click on it yields ActionKeys; no other topic has it and no key list stands in
-// the help. Without ActionKeys in the table there is no line.
-func TestFirstTopicEndsWithTheKeyOverviewRef(t *testing.T) {
+// in force and in the language of the help, and a click on it yields ActionActions; no other topic has it and no key list stands in
+// the help. Without ActionActions in the table there is no line.
+func TestFirstTopicEndsWithTheActionOverviewRef(t *testing.T) {
 	st := looks(t)["noneascii"]
 	keys := keysRefKeymap(t)
-	if err := keys.Bind(map[ActionID]string{ActionKeys: "f14", ActionKeysF4: "f6"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{ActionActions: "f14", ActionActionsF4: "f6"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
@@ -181,7 +181,7 @@ func TestFirstTopicEndsWithTheKeyOverviewRef(t *testing.T) {
 			t.Errorf("%s: the line does not follow the topic text:\n%s", tt.lang, strings.Join(rows, "\n"))
 		}
 		for _, dx := range []int{0, len(tt.want) - 1} {
-			if act, ok := h.Click(m.Handle(click(x+dx, y))); !ok || act != ActionKeys {
+			if act, ok := h.Click(m.Handle(click(x+dx, y))); !ok || act != ActionActions {
 				t.Errorf("%s: a click at +%d yields %q %v", tt.lang, dx, act, ok)
 			}
 		}
@@ -198,7 +198,7 @@ func TestFirstTopicEndsWithTheKeyOverviewRef(t *testing.T) {
 	}
 	h := newSampleHelp(t, sampleKeymap(t, CharsetUnicode), i18n.English)
 	if view, _ := h.View(st, 70, 40); strings.Contains(view, "All keys") {
-		t.Errorf("a table without ActionKeys shows the line:\n%s", view)
+		t.Errorf("a table without ActionActions shows the line:\n%s", view)
 	}
 }
 
@@ -312,7 +312,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 	}
 	h.SetTopic("start")
 	x, y = find("All keys: k/F4")
-	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionKeys {
+	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionActions {
 		t.Errorf("a click on the key overview line yields %q, %v", act, handled)
 	}
 	for _, tg := range targets {

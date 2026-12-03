@@ -37,7 +37,7 @@ func column(row, sub string) int {
 func overviewWays() []Action {
 	var ways []Action
 	for _, a := range StandardActions() {
-		if a.ID == ActionKeys || a.SecondWayOf == ActionKeys {
+		if a.ID == ActionActions || a.SecondWayOf == ActionActions {
 			ways = append(ways, a)
 		}
 	}
@@ -84,7 +84,7 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 		if x := column(row, "k keys"); x >= 0 {
 			mm := NewMouseMap(targets, true)
 			for _, dx := range []int{0, 2, 5} {
-				if got := mm.Handle(click(x+dx, spec.Height-1)); !got.Handled || got.Action != ActionKeys {
+				if got := mm.Handle(click(x+dx, spec.Height-1)); !got.Handled || got.Action != ActionActions {
 					t.Errorf("%d columns: click on the keys hint at +%d = %+v", width, dx, got)
 				}
 			}
@@ -124,12 +124,12 @@ func TestFixedKeysHintStandsOnce(t *testing.T) {
 	if got := count(f, spec); got != 1 {
 		t.Errorf("fixed hint stands %d times", got)
 	}
-	spec.Footer = append(spec.Footer, Hint{Action: ActionKeys, Label: "ex.help", Priority: 1})
+	spec.Footer = append(spec.Footer, Hint{Action: ActionActions, Label: "ex.help", Priority: 1})
 	if got := count(f, spec); got != 1 {
 		t.Errorf("a hint of the application stands %d times", got)
 	}
 	spec = wrapFooterSpec(100)
-	spec.Bar = []BarAction{{Action: ActionKeys, Label: "ex.help"}}
+	spec.Bar = []BarAction{{Action: ActionActions, Label: "ex.help"}}
 	if got := count(f, spec); got != 0 {
 		t.Errorf("an action of the bar stands %d times in the footer", got)
 	}
@@ -147,18 +147,18 @@ func TestFixedKeysHintStandsOnce(t *testing.T) {
 // click on it yields the action of the key it names.
 func TestFixedKeysHintNamesTheKeyOfTheFocus(t *testing.T) {
 	f := keysFrame(t, i18n.English)
-	moved := map[ActionID]string{ActionKeys: "!", ActionKeysF4: "f6"}
+	moved := map[ActionID]string{ActionActions: "!", ActionActionsF4: "f6"}
 	for _, tt := range []struct {
 		bind   map[ActionID]string
 		input  InputFocus
 		want   string
 		action ActionID
 	}{
-		{nil, InputNavigation, "k keys", ActionKeys},
-		{nil, InputText, "F4 keys", ActionKeysF4},
-		{moved, InputNavigation, "! keys", ActionKeys},
-		{moved, InputText, "F6 keys", ActionKeysF4},
-		{map[ActionID]string{ActionKeys: "f14"}, InputText, "F14 keys", ActionKeys},
+		{nil, InputNavigation, "k keys", ActionActions},
+		{nil, InputText, "F4 keys", ActionActionsF4},
+		{moved, InputNavigation, "! keys", ActionActions},
+		{moved, InputText, "F6 keys", ActionActionsF4},
+		{map[ActionID]string{ActionActions: "f14"}, InputText, "F14 keys", ActionActions},
 	} {
 		if err := f.keys.Bind(tt.bind); err != nil {
 			t.Fatal(err)

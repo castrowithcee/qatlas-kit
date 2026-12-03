@@ -37,7 +37,7 @@ func TestFooterLinesByKeyCommandAndSettings(t *testing.T) {
 	if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k keys") {
 		t.Errorf("the keys hint is not in the last line:\n%s", m.view)
 	}
-	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionKeys} {
+	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions} {
 		if !clickable(m, a) {
 			t.Errorf("no click target runs %s", a)
 		}

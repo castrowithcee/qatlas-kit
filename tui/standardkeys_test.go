@@ -125,25 +125,25 @@ func TestOverlayLevelsMayRepeatReservedKeys(t *testing.T) {
 
 // k opens the key overview where nothing is typed and F4 where k types a character. k is reserved for every
 // tool; the user moves either way to a free key, never to a key that stays refused.
-func TestKeyOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
+func TestActionOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 	k, err := NewKeymap(StandardActions(), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := k.Keys(ActionKeys); !slices.Equal(got, []string{"k"}) {
+	if got := k.Keys(ActionActions); !slices.Equal(got, []string{"k"}) {
 		t.Errorf("keys action = %q, want k", got)
 	}
-	if got := k.SecondWays(ActionKeys); !slices.Equal(got, []ActionID{ActionKeysF4}) || !slices.Equal(k.Keys(ActionKeysF4), []string{"f4"}) {
-		t.Errorf("second way %v on %q, want keys.f4 on f4", got, k.Keys(ActionKeysF4))
+	if got := k.SecondWays(ActionActions); !slices.Equal(got, []ActionID{ActionActionsF4}) || !slices.Equal(k.Keys(ActionActionsF4), []string{"f4"}) {
+		t.Errorf("second way %v on %q, want keys.f4 on f4", got, k.Keys(ActionActionsF4))
 	}
 	for _, tt := range []struct {
 		press InputFocus
 		key   tea.KeyPressMsg
 		want  ActionID
 	}{
-		{InputNavigation, typed('k'), ActionKeys},
-		{InputNavigation, tea.KeyPressMsg{Code: tea.KeyF4}, ActionKeysF4},
-		{InputText, tea.KeyPressMsg{Code: tea.KeyF4}, ActionKeysF4},
+		{InputNavigation, typed('k'), ActionActions},
+		{InputNavigation, tea.KeyPressMsg{Code: tea.KeyF4}, ActionActionsF4},
+		{InputText, tea.KeyPressMsg{Code: tea.KeyF4}, ActionActionsF4},
 		{InputText, typed('k'), ""},
 	} {
 		if id, _ := k.Match(tt.key, tt.press); id != tt.want {
@@ -161,10 +161,10 @@ func TestKeyOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 			t.Errorf("%s for an action of a table without the standard actions: accepted", other.DefaultKeys[0])
 		}
 	}
-	if err := k.Bind(map[ActionID]string{ActionKeys: "f14", ActionKeysF4: "f6"}); err != nil {
+	if err := k.Bind(map[ActionID]string{ActionActions: "f14", ActionActionsF4: "f6"}); err != nil {
 		t.Fatalf("both ways moved to free keys: %v", err)
 	}
-	if id, _ := k.Match(tea.KeyPressMsg{Code: tea.KeyF6}, InputText); id != ActionKeysF4 {
+	if id, _ := k.Match(tea.KeyPressMsg{Code: tea.KeyF6}, InputText); id != ActionActionsF4 {
 		t.Errorf("f6 after the move = %q", id)
 	}
 	if id, _ := k.Match(typed('k'), InputNavigation); id != "" {
@@ -174,9 +174,9 @@ func TestKeyOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 		id  ActionID
 		key string
 	}{
-		{ActionKeysF4, "f1"}, {ActionKeysF4, "f5"}, {ActionKeysF4, "f10"}, {ActionKeysF4, "f11"}, {ActionKeysF4, "f12"},
-		{ActionKeysF4, "ctrl+s"}, {ActionKeysF4, "ctrl+k"}, {ActionKeysF4, "alt+k"}, {ActionKeysF4, "j"},
-		{ActionKeysF4, "f9"}, {ActionKeys, "f1"}, {ActionKeys, "f12"}, {ActionKeys, "ctrl+k"}, {ActionKeys, "j"},
+		{ActionActionsF4, "f1"}, {ActionActionsF4, "f5"}, {ActionActionsF4, "f10"}, {ActionActionsF4, "f11"}, {ActionActionsF4, "f12"},
+		{ActionActionsF4, "ctrl+s"}, {ActionActionsF4, "ctrl+k"}, {ActionActionsF4, "alt+k"}, {ActionActionsF4, "j"},
+		{ActionActionsF4, "f9"}, {ActionActions, "f1"}, {ActionActions, "f12"}, {ActionActions, "ctrl+k"}, {ActionActions, "j"},
 	} {
 		if _, err := k.CheckBinding(refused.id, refused.key, nil); err == nil {
 			t.Errorf("%s on %s: accepted", refused.id, refused.key)
