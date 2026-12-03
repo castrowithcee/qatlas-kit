@@ -60,28 +60,25 @@ func TestHeatLayoutsKeepTheWidthInEveryLook(t *testing.T) {
 	for look, st := range looks(t) {
 		for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 			text := heatText(t, lang)
-			for _, cell := range []HeatCell{HeatCellDefault, HeatCellBraille, HeatCellSquare} {
-				spec := heatSpec()
-				spec.Cell = cell
-				for width := range 130 {
-					check := func(name string, lines []string, min int) {
-						if width < min && lines != nil {
-							t.Fatalf("%s %s %d: lines below the least width", look, name, width)
-						}
-						if width >= min && len(lines) == 0 {
-							t.Fatalf("%s %s %d: nothing drawn", look, name, width)
-						}
-						for _, l := range lines {
-							if w := ansi.StringWidth(l); w != width {
-								t.Fatalf("%s %s %d: line %q is %d cells", look, name, width, ansi.Strip(l), w)
-							}
+			spec := heatSpec()
+			for width := range 130 {
+				check := func(name string, lines []string, min int) {
+					if width < min && lines != nil {
+						t.Fatalf("%s %s %d: lines below the least width", look, name, width)
+					}
+					if width >= min && len(lines) == 0 {
+						t.Fatalf("%s %s %d: nothing drawn", look, name, width)
+					}
+					for _, l := range lines {
+						if w := ansi.StringWidth(l); w != width {
+							t.Fatalf("%s %s %d: line %q is %d cells", look, name, width, ansi.Strip(l), w)
 						}
 					}
-					check("columns", st.HeatColumns(spec, text, width), HeatColumnsMinWidth)
-					check("rows", st.HeatRows(spec, text, width), HeatRowsMinWidth)
-					if w := ansi.StringWidth(st.HeatLegend(cell, text, width)); w != width {
-						t.Fatalf("%s legend %d: %d cells", look, width, w)
-					}
+				}
+				check("columns", st.HeatColumns(spec, text, width), HeatColumnsMinWidth)
+				check("rows", st.HeatRows(spec, text, width), HeatRowsMinWidth)
+				if w := ansi.StringWidth(st.HeatLegend(text, width)); w != width {
+					t.Fatalf("%s legend %d: %d cells", look, width, w)
 				}
 			}
 		}
@@ -144,20 +141,15 @@ func TestHeatLevelsShowAsGlyphsWithoutColour(t *testing.T) {
 		"asciidark": "less .. -- == ++ ## more",
 	} {
 		st := looks(t)[look]
-		for _, cell := range []HeatCell{HeatCellBraille, HeatCellSquare} {
-			if got := strings.TrimRight(ansi.Strip(st.HeatLegend(cell, text, 40)), " "); got != want {
-				t.Errorf("%s %d: legend %q, want %q", look, cell, got, want)
-			}
+		if got := strings.TrimRight(ansi.Strip(st.HeatLegend(text, 40)), " "); got != want {
+			t.Errorf("%s: legend %q, want %q", look, got, want)
 		}
 	}
 	dark := looks(t)["dark"]
-	if got := ansi.Strip(dark.HeatLegend(HeatCellBraille, text, 40)); !strings.Contains(got, "⢀⢀ ⣀⣀ ⣤⣤ ⣶⣶ ⣿⣿") {
-		t.Errorf("braille legend %q", got)
-	}
-	if got := ansi.Strip(dark.HeatLegend(HeatCellSquare, text, 40)); !strings.Contains(got, "■■ ■■ ■■ ■■ ■■") {
+	if got := ansi.Strip(dark.HeatLegend(text, 40)); !strings.Contains(got, "■■ ■■ ■■ ■■ ■■") {
 		t.Errorf("square legend %q", got)
 	}
-	if a, b := dark.heatCell(HeatCellBraille, 1, HeatMark{}, 2), dark.heatCell(HeatCellBraille, 4, HeatMark{}, 2); a == b {
+	if a, b := dark.heatCell(1, HeatMark{}, 2), dark.heatCell(4, HeatMark{}, 2); a == b {
 		t.Error("levels 1 and 4 look alike in colour")
 	}
 	for look, st := range looks(t) {
@@ -230,12 +222,12 @@ func TestHeatNeverPanicsAndEscapesNames(t *testing.T) {
 		for _, w := range []int{-1, 0, 1, 7, 100} {
 			st.HeatColumns(spec, text, w)
 			st.HeatRows(spec, text, w)
-			st.HeatLegend(spec.Cell, text, w)
+			st.HeatLegend(text, w)
 		}
 	}
 	var out string
 	spec := HeatSpec{Days: []HeatDay{{Date: day, Value: 2}}, Today: day}
-	out = strings.Join(append(st.HeatColumns(spec, text, 40), st.HeatRows(spec, text, 60)...), "\n") + st.HeatLegend(0, text, 40)
+	out = strings.Join(append(st.HeatColumns(spec, text, 40), st.HeatRows(spec, text, 60)...), "\n") + st.HeatLegend(text, 40)
 	if strings.ContainsAny(ansi.Strip(out), "\x1b\x07\r") {
 		t.Errorf("a name reaches the terminal raw: %q", out)
 	}
@@ -249,27 +241,21 @@ func TestGoldenHeatmap(t *testing.T) {
 	de := heatText(t, i18n.German)
 	spec := heatSpec()
 	spec.MaxWeeks = 8
-	for _, tt := range []struct{ look, cell string }{
-		{"dark", "braille"}, {"dark", "square"}, {"plain16", "braille"}, {"mono", "braille"}, {"noneascii", "braille"}, {"asciidark", "square"},
-	} {
-		st := looks(t)[tt.look]
-		spec.Cell = HeatCellBraille
-		if tt.cell == "square" {
-			spec.Cell = HeatCellSquare
-		}
+	for _, look := range []string{"dark", "plain16", "mono", "noneascii", "asciidark"} {
+		st := looks(t)[look]
 		var b strings.Builder
 		b.WriteString(strings.Join(st.HeatColumns(spec, text, 40), "\n") + "\n\n")
-		b.WriteString(st.HeatLegend(spec.Cell, text, 40) + "\n\n")
+		b.WriteString(st.HeatLegend(text, 40) + "\n\n")
 		b.WriteString(strings.Join(st.HeatRows(spec, text, 50), "\n") + "\n\n")
 		b.WriteString(strings.Join(st.HeatRows(spec, text, 30), "\n") + "\n\n")
-		b.WriteString(strings.Join(st.HeatColumns(spec, de, 24), "\n") + "\n" + st.HeatLegend(spec.Cell, de, 30) + "\n")
-		checkGolden(t, "heatmap."+tt.cell+"."+tt.look+".golden", b.String())
+		b.WriteString(strings.Join(st.HeatColumns(spec, de, 24), "\n") + "\n" + st.HeatLegend(de, 30) + "\n")
+		checkGolden(t, "heatmap."+look+".golden", b.String())
 	}
 }
 
 // Every glyph of the levels and the square is one cell wide by the rules of CheckIcon.
 func TestHeatGlyphsAreOneCell(t *testing.T) {
-	glyphs := append(append([]string{"■"}, heatShade[:]...), heatBraille[:]...)
+	glyphs := append([]string{"■"}, heatShade[:]...)
 	for _, g := range glyphs {
 		if err := CheckIcon(g); err != nil || ansi.StringWidth(g) != 1 {
 			t.Errorf("glyph %q: %v, width %d", g, err, ansi.StringWidth(g))

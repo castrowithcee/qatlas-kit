@@ -100,13 +100,8 @@ const (
 	textGradLoad        tui.TextID = "demo.metrics.gradient.load"
 	textGradCategory    tui.TextID = "demo.metrics.gradient.category"
 	textChartHeading    tui.TextID = "demo.metrics.chart.heading"
-	textChartAreaHeight tui.TextID = "demo.metrics.chart.area.height"
-	textChartAreaValue  tui.TextID = "demo.metrics.chart.area.value"
-	textChartLineHeight tui.TextID = "demo.metrics.chart.line.height"
-	textChartLineValue  tui.TextID = "demo.metrics.chart.line.value"
-	textBarBraille      tui.TextID = "demo.metrics.bar.braille"
-	textBarBlock        tui.TextID = "demo.metrics.bar.block"
-	textBarPartial      tui.TextID = "demo.metrics.bar.partial"
+	textChartArea       tui.TextID = "demo.metrics.chart.area"
+	textChartLine       tui.TextID = "demo.metrics.chart.line"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -394,12 +389,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, weeks as rows",
 			textSecHeatRowsShort: "Rows",
 			textHeatHeading:      "Heatmap over days",
-			textHeatBody: "Invented values per day, shown in both forms of a day for you to compare: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
+			textHeatBody: "Invented values per day, shown as square tiles. With 256 or more colours only the colour tells the level, and the legend explains it. The level, from the empty cell " +
 				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
 				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
 				"place of the level. Days after today stay empty.",
-			textHeatBraille:   "Braille block (default)",
-			textHeatSquare:    "Square",
 			textHeatTooNarrow: "Too narrow.",
 
 			textMetricsHeading: "Metrics at a glance",
@@ -425,17 +418,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "warning",
 			textMetricCritical:  "critical",
-			textGradHeading:     "Segment variants, the colour follows the position on the whole scale",
+			textGradHeading:     "Gradients, the colour follows the position on the whole scale",
 			textGradLoad:        "load",
 			textGradCategory:    "category",
-			textChartHeading:    "Charts, provisional looks to compare: area or line, colour by height or by value",
-			textChartAreaHeight: "area, colour by height",
-			textChartAreaValue:  "area, colour by value",
-			textChartLineHeight: "line, colour by height",
-			textChartLineValue:  "line, colour by value",
-			textBarBraille:      "braille",
-			textBarBlock:        "block",
-			textBarPartial:      "partial",
+			textChartHeading:    "Charts, colour by height: an area or a line, the application's choice",
+			textChartArea:       "area",
+			textChartLine:       "line, for compact narrow charts",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -729,12 +717,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, Wochen als Zeilen",
 			textSecHeatRowsShort: "Zeilen",
 			textHeatHeading:      "Heatmap über Tage",
-			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages zum Vergleich: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
+			textHeatBody: "Erfundene Werte je Tag, als Quadrat-Kacheln. Mit 256 und mehr Farben zeigt nur die Farbe die Stufe, die Legende erklärt sie. Die Stufe, von der leeren Zelle bis zur " +
 				"stärksten, folgt den Quartilen der Tage mit Wert. Ohne Farbe, mit 16 Farben und in ASCII trägt ein Zeichen die Stufe. " +
 				"Ein Kreuz steht für einen markierten Tag und Auslassungspunkte für eine Lücke, beide anstelle der Stufe. Tage nach " +
 				"heute bleiben leer.",
-			textHeatBraille:   "Braille-Block (Standard)",
-			textHeatSquare:    "Quadrat",
 			textHeatTooNarrow: "Zu schmal.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
@@ -760,17 +746,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "Warnung",
 			textMetricCritical:  "kritisch",
-			textGradHeading:     "Segmentformen, die Farbe folgt der Position auf der ganzen Skala",
+			textGradHeading:     "Verläufe, die Farbe folgt der Position auf der ganzen Skala",
 			textGradLoad:        "Last",
 			textGradCategory:    "Kategorie",
-			textChartHeading:    "Diagramme, vorläufige Gestaltungen zum Vergleich: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
-			textChartAreaHeight: "Fläche, Farbe nach Höhe",
-			textChartAreaValue:  "Fläche, Farbe nach Wert",
-			textChartLineHeight: "Linie, Farbe nach Höhe",
-			textChartLineValue:  "Linie, Farbe nach Wert",
-			textBarBraille:      "Braille",
-			textBarBlock:        "Block",
-			textBarPartial:      "Teilfüllung",
+			textChartHeading:    "Diagramme, Farbe nach Höhe: Fläche oder Linie, Wahl der Anwendung",
+			textChartArea:       "Fläche",
+			textChartLine:       "Linie, für kompakte schmale Diagramme",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",

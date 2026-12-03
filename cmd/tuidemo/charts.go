@@ -10,7 +10,7 @@ import (
 // chartHeight is the number of lines of each chart of the demo.
 const chartHeight = 4
 
-// chartVariant is one look of a chart with the word that names it.
+// chartVariant is one fill of a chart with the word that names it.
 type chartVariant struct {
 	label tui.TextID
 	opts  tui.ChartOptions
@@ -18,10 +18,8 @@ type chartVariant struct {
 
 func chartVariants() []chartVariant {
 	return []chartVariant{
-		{textChartAreaHeight, tui.ChartOptions{}},
-		{textChartAreaValue, tui.ChartOptions{Color: tui.ChartColorValue}},
-		{textChartLineHeight, tui.ChartOptions{Fill: tui.ChartLine}},
-		{textChartLineValue, tui.ChartOptions{Fill: tui.ChartLine, Color: tui.ChartColorValue}},
+		{textChartArea, tui.ChartOptions{}},
+		{textChartLine, tui.ChartOptions{Fill: tui.ChartLine}},
 	}
 }
 
@@ -35,7 +33,7 @@ func exampleSeries(n int) []float64 {
 	return out
 }
 
-// metricCharts shows the chart variants side by side in two columns, one column where the room is narrow.
+// metricCharts shows both chart fills side by side in two columns, one column where the room is narrow.
 func (m *model) metricCharts(room tui.Rect) []string {
 	cols := 2
 	if room.Width < 2*24+2 {

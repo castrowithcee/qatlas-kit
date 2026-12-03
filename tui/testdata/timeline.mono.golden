@@ -1,27 +1,15 @@
-  prepare              █████▌[2m─────────────────────[m        [2m12 min[m
-  download packages    [2m──[m████████████[2m─────────────[m        [2m27 min[m
-  verify               [2m─────────────[m▐[2m─────────────[m          [2m24 s[m
-  install a very long… [2m───────────────[m████████▌[2m───[m [2m19 min failed[m
-[1m●[m report               [2m─────────────────────[m▐████▸       [2mrunning[m
-
   prepare              ⣿⣿⣿⣿⣿⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m        [2m12 min[m
   download packages    [2m⣀⣀[m⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m        [2m27 min[m
   verify               [2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m          [2m24 s[m
   install a very long… [2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m⣿⣿⣿⣿⣿⣿⣿⣿⣿[2m⣀⣀⣀[m [2m19 min failed[m
 [1m●[m report               [2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m⣿⣿⣿⣿⣿▸       [2mrunning[m
 
-  prepare              ▊▊▊▊▊▊[2m▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖[m        [2m12 min[m
-  download packages    [2m▖▖[m▊▊▊▊▊▊▊▊▊▊▊▊[2m▖▖▖▖▖▖▖▖▖▖▖▖▖[m        [2m27 min[m
-  verify               [2m▖▖▖▖▖▖▖▖▖▖▖▖▖[m▊[2m▖▖▖▖▖▖▖▖▖▖▖▖▖[m          [2m24 s[m
-  install a very long… [2m▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖[m▊▊▊▊▊▊▊▊▊[2m▖▖▖[m [2m19 min failed[m
-[1m●[m report               [2m▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖▖[m▊▊▊▊▊▸       [2mrunning[m
+  prepare              [2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m        [2m12 min[m
+  download packages    ⣿⣿⣿⣿⣿⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m        [2m27 min[m
+  verify               [2m⣀⣀⣀⣀⣀[m⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m          [2m24 s[m
+  install a very long… [2m⣀⣀⣀⣀⣀⣀⣀[m⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀[m [2m19 min failed[m
+[1m●[m report               [2m⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀[m⣿⣿⣿⣿⣿⣿▸[2m⣀⣀⣀⣀⣀[m       [2mrunning[m
 
-  prepare              [2m───────────────────────────[m        [2m12 min[m
-  download packages    ██████[2m─────────────────────[m        [2m27 min[m
-  verify               [2m─────[m▐[2m─────────────────────[m          [2m24 s[m
-  install a very long… [2m───────[m██████████▌[2m─────────[m [2m19 min failed[m
-[1m●[m report               [2m───────────────[m██████▸[2m─────[m       [2mrunning[m
-
-  verify    ▌[2m─────────[m    [2m24 s[m
-  install … [2m─[m██████▌[2m──[m [2m19 min…[m
-[1m●[m report    [2m──────[m███▸ [2mrunning[m
+  verify    ⣿[2m⣀⣀⣀⣀⣀⣀⣀⣀⣀[m    [2m24 s[m
+  install … [2m⣀[m⣿⣿⣿⣿⣿⣿⣿[2m⣀⣀[m [2m19 min…[m
+[1m●[m report    [2m⣀⣀⣀⣀⣀⣀[m⣿⣿⣿▸ [2mrunning[m
