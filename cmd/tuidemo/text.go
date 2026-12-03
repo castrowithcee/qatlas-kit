@@ -389,12 +389,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, weeks as rows",
 			textSecHeatRowsShort: "Rows",
 			textHeatHeading:      "Heatmap over days",
-			textHeatBody: "Invented values per day, shown in both forms of a day for you to compare: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
+			textHeatBody: "Invented values per day, shown as square tiles. With 256 or more colours only the colour tells the level, and the legend explains it. The level, from the empty cell " +
 				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
 				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
 				"place of the level. Days after today stay empty.",
-			textHeatBraille:   "Braille block (default)",
-			textHeatSquare:    "Square",
 			textHeatTooNarrow: "Too narrow.",
 
 			textMetricsHeading: "Metrics at a glance",
@@ -719,12 +717,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, Wochen als Zeilen",
 			textSecHeatRowsShort: "Zeilen",
 			textHeatHeading:      "Heatmap über Tage",
-			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages zum Vergleich: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
+			textHeatBody: "Erfundene Werte je Tag, als Quadrat-Kacheln. Mit 256 und mehr Farben zeigt nur die Farbe die Stufe, die Legende erklärt sie. Die Stufe, von der leeren Zelle bis zur " +
 				"stärksten, folgt den Quartilen der Tage mit Wert. Ohne Farbe, mit 16 Farben und in ASCII trägt ein Zeichen die Stufe. " +
 				"Ein Kreuz steht für einen markierten Tag und Auslassungspunkte für eine Lücke, beide anstelle der Stufe. Tage nach " +
 				"heute bleiben leer.",
-			textHeatBraille:   "Braille-Block (Standard)",
-			textHeatSquare:    "Quadrat",
 			textHeatTooNarrow: "Zu schmal.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",

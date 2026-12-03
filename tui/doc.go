@@ -728,9 +728,8 @@
 // it, and HeatMark.Check holds the glyph to the rules of CheckIcon at one cell. With 256 or more colours a
 // level takes the colour of the palette role Heat[level]; without colour, with 16 colours and in an ASCII
 // terminal a glyph carries it instead, "·░▒▓█" in Unicode and ".-=+#" in ASCII, so a level never rests on
-// colour alone where that cannot be told. The form of a coloured day is HeatSpec.Cell. This choice is
-// provisional: HeatCellBraille (dots that rise with the level, the default) and HeatCellSquare (a square
-// whose colour alone shows the level) stay reachable side by side until one is fixed.
+// colour alone where that cannot be told. With 256 or more colours a day is a full square tile and only its
+// colour shows the level: a level is no state, and HeatLegend explains it.
 //
 // PanelWith is Panel with a key mark and a colour of its own. PanelSpec.Key is the short text of the key the
 // application binds to focus the panel; it stands as "[key]" before the title, bold in the accent colour,
@@ -1026,8 +1025,8 @@
 //
 // Input and colour:
 //
-//   - HeatSpec.Today, Cell, MaxWeeks: the clock, the day form and the limit of weeks. Default: the latest day of
-//     Days, HeatCellDefault, as many weeks as fit.
+//   - HeatSpec.Today, MaxWeeks: the clock and the limit of weeks. Default: the latest day of Days, as many weeks
+//     as fit.
 //   - Styles.Bar level, Styles.Sparkline lo and hi, Styles.Card note and selected: the state that colours the
 //     fill, the range the heights refer to, the dimmed line and the selection mark. Default: BarNormal, no
 //     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
