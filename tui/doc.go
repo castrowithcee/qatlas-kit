@@ -692,12 +692,11 @@
 // the application supplies values, ranges, levels and words, and places the click target of a card.
 //
 // SparklineWith, Chart and CardTrend take ChartOptions; its zero value is the default and what Sparkline and
-// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). The two choices
-// of look are provisional, kept for comparison and to be settled later: Fill is ChartArea (the default, the
-// column from the bottom up to the value) or ChartLine (only the value); Color is ChartColorHeight (the default,
-// each cell takes the colour at the height of its highest dot, so a column shows every colour up to its value
-// like a LED display) or ChartColorValue (the whole column takes the colour of its value, the higher of the two
-// values in a cell). Without colour the shape alone carries the value. Braille cells are one cell wide.
+// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). Each cell takes
+// the colour at the height of its highest dot, so a column shows every colour up to its value like an LED
+// display. Fill is the choice of the application: ChartArea (the default, the column from the bottom up to the
+// value) for charts of some size, ChartLine (only the value) for compact, narrow charts. Without colour the
+// shape alone carries the value. Braille cells are one cell wide.
 //
 // A Gradient is a colour along a scale from 0 to 1, built by NewGradient from one to three GradientStops, each
 // a position on the whole scale and a PaletteRole (RoleAccent, RoleOK, RoleWarn, RoleFail, RoleBrand) that
@@ -1034,8 +1033,8 @@
 //     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
 //   - BarSpec.Level, Category, Gradient, Value: the state, the colour of the fill as a category or an own
 //     gradient, and the text drawn to the right. Default: BarNormal, the gradient of the level, no value.
-//   - ChartOptions Fill, Color and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
-//     ChartColorHeight, LoadGradient; Fill and Color are provisional. CardTrend without values: no trend line.
+//   - ChartOptions Fill and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
+//     LoadGradient. CardTrend without values: no trend line.
 //   - Styles.Timeline entries, TimelineEntry.Level, Category, Text and End: the rows, the state or category
 //     that colours a bar, the text on the right and the end, where the zero time means running. Default: no
 //     rows, BarNormal, the gradient of the level, no text, running.
