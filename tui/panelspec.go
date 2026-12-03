@@ -7,18 +7,37 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// PanelLook is how a PanelSpec with a Color shows its colour and its focus. Which look stays is not settled:
+// both are offered for comparison, and the choice is provisional.
+type PanelLook uint8
+
+const (
+	// PanelQuiet keeps the frame calm: Border, and BorderFocus with the focus. The panel colour stands only
+	// on the key mark and the title. This is the recommended look and the zero value.
+	PanelQuiet PanelLook = iota
+	// PanelTinted draws the frame in the panel colour, dampened without the focus and in full with it, and
+	// leads the bold title of the focused panel with "> ".
+	PanelTinted
+)
+
+// tintShare is the share of the panel colour that remains in the frame of a PanelTinted panel without the
+// focus, mixed into the panel fill. Colours that cannot be mixed (indexes, the 16 terminal colours) are
+// dimmed with the faint attribute instead.
+const tintShare = 0.45
+
 // PanelSpec describes a Panel with a key mark and a colour. The zero Key and Color give the Panel look.
 type PanelSpec struct {
 	Title, Note string
 	// Key is the short text of the key that focuses the panel, as the application's key table spells it. It
 	// stands as "[key]" before the title: bold in the accent colour, bold without colour. It is escaped.
 	Key string
-	// Color is the colour of the panel, such as Styles.CategoryColor or a role of the palette. It stands on the
-	// key mark and the title only, the frame stays in Border. Empty, and without colour at all, the panel has none.
+	// Color is the colour of the panel, such as Styles.CategoryColor or a role of the palette. Empty, and
+	// without colour at all, the panel has none and Look has no effect.
 	Color         Color
+	Look          PanelLook
 	Lines         []string
 	Width, Height int
-	// Focused draws the focus: the frame in BorderFocus and, without colour, the double frame.
+	// Focused draws the focus: the frame as Look says and, without colour, the double frame.
 	Focused bool
 }
 
@@ -37,13 +56,14 @@ func (s Styles) PanelWith(p PanelSpec) []string {
 		return out
 	}
 	inner, rows := width-4, height-2
-	frame, title, mark := s.panelStyles(p)
+	frame, title, mark, lead := s.panelStyles(p)
 	h, v, c := s.frameChars(p.Focused)
 	note := Escape(p.Note)
 	head := ""
 	if key := Escape(p.Key); key != "" {
 		head = "[" + key + "] "
 	}
+	head = lead + head
 	label := ""
 	if t := Escape(p.Title); t != "" || head != "" {
 		label = s.Truncate(" "+head+t+" ", inner+1)
@@ -83,8 +103,9 @@ func (s Styles) PanelWith(p PanelSpec) []string {
 	return append(out, frame.Render(c[2]+strings.Repeat(h, inner+2)+c[3]))
 }
 
-// panelStyles are the styles of the frame, the title and the key mark of a panel.
-func (s Styles) panelStyles(p PanelSpec) (frame, title, mark lipgloss.Style) {
+// panelStyles are the styles of the frame, the title and the key mark of a panel, and the focus lead that
+// stands before the key mark.
+func (s Styles) panelStyles(p PanelSpec) (frame, title, mark lipgloss.Style, lead string) {
 	frame, title, mark = s.Style(StyleBorder), s.Style(StyleTitle), s.Style(StyleActive)
 	if p.Focused {
 		frame = s.Style(StyleBorderFocus)
@@ -93,5 +114,27 @@ func (s Styles) panelStyles(p PanelSpec) (frame, title, mark lipgloss.Style) {
 		return
 	}
 	fg := lipgloss.Color(string(p.Color))
-	return frame, title.Foreground(fg), mark.Foreground(fg)
+	title, mark = title.Foreground(fg), mark.Foreground(fg)
+	if p.Look != PanelTinted {
+		return
+	}
+	if p.Focused {
+		return lipgloss.NewStyle().Foreground(fg), title, mark, "> "
+	}
+	return s.dimmed(p.Color), title, mark, ""
+}
+
+// dimmed is the foreground c at a lower strength: mixed into the panel fill where both are hex colours, else
+// faint.
+func (s Styles) dimmed(c Color) lipgloss.Style {
+	st := lipgloss.NewStyle().Foreground(lipgloss.Color(string(c)))
+	back := s.palette.Panel
+	if back == "" {
+		back = s.palette.Base
+	}
+	if fg, ok := rgbOfColor(c); ok && c.isHex() && back.isHex() {
+		bg, _ := rgbOfColor(back)
+		return st.Foreground(lipgloss.Color(string(mix(bg, fg, tintShare).hex())))
+	}
+	return st.Faint(true)
 }

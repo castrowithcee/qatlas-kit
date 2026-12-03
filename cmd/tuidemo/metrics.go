@@ -139,19 +139,43 @@ func (m *model) gradientRows() []gradientRow {
 	}
 }
 
-// metricGradients shows each ready-made gradient as a bar at 73 %, so the colour at every position and the
-// dimmed rest show.
+// barVariants are the provisional segment forms the demo shows side by side.
+var barVariants = []struct {
+	segments tui.BarSegments
+	partial  bool
+}{
+	{tui.SegmentsBraille, false}, {tui.SegmentsBraille, true}, {tui.SegmentsBlock, false}, {tui.SegmentsBlock, true},
+}
+
+// metricGradients shows each ready-made gradient as a bar at 73 % in the four segment variants, so the colour
+// at every position, the dimmed rest and the end segment with and without a partial fill show.
 func (m *model) metricGradients(room tui.Rect) []string {
 	rows := m.gradientRows()
 	labelWidth := 0
 	for _, r := range rows {
 		labelWidth = max(labelWidth, len([]rune(tui.Escape(r.label))))
 	}
-	width := min(room.Width-labelWidth-1, 30)
-	lines := []string{"", tui.Clip(m.title(textGradHeading), room.Width)}
+	count := len(barVariants)
+	width := min((room.Width-labelWidth-1-(count-1))/count, 20)
+	head := tui.Pad("", labelWidth+1)
+	for _, v := range barVariants {
+		name := m.text.Lookup(textBarBraille)
+		if v.segments == tui.SegmentsBlock {
+			name = m.text.Lookup(textBarBlock)
+		}
+		if v.partial {
+			name += ", " + m.text.Lookup(textBarPartial)
+		}
+		head += tui.Pad(m.styles.Truncate(tui.Escape(name), width), width) + " "
+	}
+	lines := []string{"", tui.Clip(m.title(textGradHeading), room.Width), tui.Clip(m.styles.Render(tui.StyleHint, head), room.Width)}
 	for _, r := range rows {
 		label := tui.Pad(m.styles.Truncate(tui.Escape(r.label), labelWidth), labelWidth)
-		lines = append(lines, tui.Clip(label+" "+m.styles.BarWith(0.73, width, tui.BarSpec{Gradient: r.g}), room.Width))
+		line := label
+		for _, v := range barVariants {
+			line += " " + m.styles.BarWith(0.73, width, tui.BarSpec{Gradient: r.g, Segments: v.segments, Partial: v.partial})
+		}
+		lines = append(lines, tui.Clip(line, room.Width))
 	}
 	return lines
 }

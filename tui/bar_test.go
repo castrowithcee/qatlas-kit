@@ -16,25 +16,29 @@ func TestBarDrawsWholeSegmentsInUnicodeAndASCII(t *testing.T) {
 		fraction float64
 		want     string
 	}{
-		{"dark", BarSpec{}, 0, "▖▖▖▖▖▖▖▖"},
-		{"dark", BarSpec{}, 0.5, "▊▊▊▊▖▖▖▖"},
-		{"dark", BarSpec{}, 1, "▊▊▊▊▊▊▊▊"},
-		{"dark", BarSpec{}, 0.6, "▊▊▊▊▊▖▖▖"},
-		{"dark", BarSpec{}, -3, "▖▖▖▖▖▖▖▖"},
-		{"dark", BarSpec{}, 7, "▊▊▊▊▊▊▊▊"},
-		{"dark", BarSpec{}, math.NaN(), "▖▖▖▖▖▖▖▖"},
-		{"dark", BarSpec{}, math.Inf(1), "▊▊▊▊▊▊▊▊"},
-		{"dark", BarSpec{}, math.Inf(-1), "▖▖▖▖▖▖▖▖"},
+		{"dark", BarSpec{}, 0, "⣀⣀⣀⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{}, 0.5, "⣿⣿⣿⣿⣀⣀⣀⣀"},
+		{"dark", BarSpec{}, 1, "⣿⣿⣿⣿⣿⣿⣿⣿"},
+		{"dark", BarSpec{}, 0.6, "⣿⣿⣿⣿⣿⣀⣀⣀"},
+		{"dark", BarSpec{}, -3, "⣀⣀⣀⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{}, 7, "⣿⣿⣿⣿⣿⣿⣿⣿"},
+		{"dark", BarSpec{}, math.NaN(), "⣀⣀⣀⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{}, math.Inf(1), "⣿⣿⣿⣿⣿⣿⣿⣿"},
+		{"dark", BarSpec{}, math.Inf(-1), "⣀⣀⣀⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{Segments: SegmentsBlock}, 0.5, "▊▊▊▊▖▖▖▖"},
+		{"dark", BarSpec{Partial: true}, 0.3125, "⣿⣿⡇⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{Partial: true, Segments: SegmentsBlock}, 0.3125, "▊▊▌▖▖▖▖▖"},
+		{"dark", BarSpec{Partial: true}, 1, "⣿⣿⣿⣿⣿⣿⣿⣿"},
 		{"noneascii", BarSpec{}, 0, "--------"},
 		{"noneascii", BarSpec{}, 1.0 / 16, "#-------"},
 		{"noneascii", BarSpec{}, 0.5, "####----"},
 		{"noneascii", BarSpec{}, 1, "########"},
 		{"noneascii", BarSpec{}, math.NaN(), "--------"},
-		{"asciidark", BarSpec{}, 0.3125, "###-----"},
+		{"asciidark", BarSpec{Segments: SegmentsBlock, Partial: true}, 0.3125, "###-----"}, // ASCII has whole cells only
 		{"asciidark", BarSpec{}, 0.25, "##------"},
 	} {
 		if got := ansi.Strip(looks(t)[tt.look].BarWith(tt.fraction, 8, tt.spec)); got != tt.want {
-			t.Errorf("%s BarWith(%v, %+v) = %q, want %q", tt.look, tt.fraction, tt.spec, got, tt.want)
+			t.Errorf("%s BarWith(%v, %+v) = %q, want %q", tt.look, tt.fraction, tt.spec.Segments, got, tt.want)
 		}
 	}
 	if got := (Styles{}).Bar(0.5, BarCritical, 4); got != "##--" {
@@ -44,17 +48,20 @@ func TestBarDrawsWholeSegmentsInUnicodeAndASCII(t *testing.T) {
 
 // The segment characters are one cell wide in every terminal, checked as the icons are.
 func TestBarSegmentsAreOneCellWide(t *testing.T) {
-	for name, f := range map[string]segmentForm{"block": barBlock, "braille": barBraille, "ascii": barASCII} {
-		for _, cell := range []string{f.full, f.empty} {
+	for i, f := range barForms {
+		for _, cell := range []string{f.full, f.half, f.empty} {
 			if err := CheckIcon(cell); err != nil {
-				t.Errorf("%s: %v", name, err)
+				t.Errorf("form %d: %v", i, err)
 			} else if w := ansi.StringWidth(cell); w != 1 {
-				t.Errorf("%s: %q is %d cells", name, cell, w)
+				t.Errorf("form %d: %q is %d cells", i, cell, w)
 			}
 		}
-		if f.full == f.empty {
-			t.Errorf("%s: segments are not told apart by character", name)
+		if f.full == f.empty || f.half == f.empty || f.full == f.half {
+			t.Errorf("form %d: segments are not told apart by character", i)
 		}
+	}
+	if barASCII.full == barASCII.empty {
+		t.Error("ASCII segments are not told apart")
 	}
 }
 
@@ -66,9 +73,9 @@ func TestBarShowsOnlyTheColoursUpToItsFraction(t *testing.T) {
 	const n = 20
 	var want strings.Builder
 	for i := 0; i < 8; i++ {
-		want.WriteString(g.Style(st, (float64(i)+0.5)/n).Render("▊"))
+		want.WriteString(g.Style(st, (float64(i)+0.5)/n).Render("⣿"))
 	}
-	want.WriteString(st.Render(StyleBorder, strings.Repeat("▖", 12)))
+	want.WriteString(st.Render(StyleBorder, strings.Repeat("⣀", 12)))
 	got := st.BarWith(0.4, n, BarSpec{Gradient: g})
 	if got != want.String() {
 		t.Errorf("bar at 40 %% = %q, want %q", got, want.String())
@@ -91,7 +98,7 @@ func TestBarChoosesTheGradient(t *testing.T) {
 	want := ""
 	g := LevelGradient(BarWarn)
 	for i := 0; i < 4; i++ {
-		want += g.Style(st, (float64(i)+0.5)/8).Render("▊")
+		want += g.Style(st, (float64(i)+0.5)/8).Render("⣿")
 	}
 	if !strings.HasPrefix(level, want) {
 		t.Errorf("Bar with a level is not drawn in its gradient: %q", level)
@@ -110,9 +117,9 @@ func TestBarValueLeadsWithTheWarningGlyphWhenCritical(t *testing.T) {
 		level BarLevel
 		want  string
 	}{
-		{"dark", BarNormal, "▊▊▊▊▖▖▖▖   50 %"},
-		{"dark", BarWarn, "▊▊▊▊▖▖▖▖   50 %"},
-		{"dark", BarCritical, "▊▊▊▊▖▖▖▖ ⚠ 50 %"},
+		{"dark", BarNormal, "⣿⣿⣿⣿⣀⣀⣀⣀   50 %"},
+		{"dark", BarWarn, "⣿⣿⣿⣿⣀⣀⣀⣀   50 %"},
+		{"dark", BarCritical, "⣿⣿⣿⣿⣀⣀⣀⣀ ⚠ 50 %"},
 		{"noneascii", BarCritical, "####---- ! 50 %"},
 		{"noneascii", BarNormal, "####----   50 %"},
 	} {
@@ -135,8 +142,8 @@ func TestBarKeepsItsWidthAtEverySize(t *testing.T) {
 			w := max(width, 0)
 			for _, f := range fractions {
 				for _, spec := range []BarSpec{
-					{}, {Level: BarCritical, Value: "97 % critical"},
-					{Category: "x", Value: "wide value that is too long"}, {Gradient: LoadGradient(), Value: "é"},
+					{}, {Segments: SegmentsBlock, Partial: true}, {Level: BarCritical, Value: "97 % critical", Partial: true},
+					{Category: "x", Value: "wide value that is too long", Segments: SegmentsBlock}, {Gradient: LoadGradient(), Value: "é"},
 				} {
 					if got := ansi.StringWidth(st.BarWith(f, width, spec)); got != w {
 						t.Errorf("%s BarWith(%v, %d, %+v): %d cells", look, f, width, spec, got)
@@ -167,11 +174,15 @@ func TestGoldenBar(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			st := looks(t)[tt.look]
 			var lines []string
-			lines = append(lines,
-				st.BarWith(0.4, 20, BarSpec{Gradient: LoadGradient()}),
-				st.BarWith(0.74, 20, BarSpec{Level: BarWarn, Value: "74 %"}),
-				st.BarWith(0.93, 24, BarSpec{Level: BarCritical, Value: "93 % critical"}),
-				st.BarWith(0.47, 20, BarSpec{Category: "example"}))
+			for _, seg := range []BarSegments{SegmentsBraille, SegmentsBlock} {
+				for _, partial := range []bool{false, true} {
+					lines = append(lines,
+						st.BarWith(0.4, 20, BarSpec{Gradient: LoadGradient(), Segments: seg, Partial: partial}),
+						st.BarWith(0.74, 20, BarSpec{Level: BarWarn, Segments: seg, Partial: partial, Value: "74 %"}),
+						st.BarWith(0.93, 24, BarSpec{Level: BarCritical, Segments: seg, Partial: partial, Value: "93 % critical"}),
+						st.BarWith(0.47, 20, BarSpec{Category: "example", Segments: seg, Partial: partial}))
+				}
+			}
 			checkGolden(t, tt.name, strings.Join(lines, "\n")+"\n")
 		})
 	}

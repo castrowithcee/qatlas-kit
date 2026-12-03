@@ -8,6 +8,17 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// TimelineForm is the character of the bars of a timeline. The choice between them is provisional: it is
+// open to compare and will be fixed to one form later.
+type TimelineForm uint8
+
+const (
+	// TimelineFull draws full blocks with half blocks at the ends, so start and end sit on half a cell.
+	TimelineFull TimelineForm = iota
+	// TimelineSegmented draws whole segments like Bar, see BarSegments.
+	TimelineSegmented
+)
+
 // TimelineEntry is one row of a timeline.
 type TimelineEntry struct {
 	// Label stands left of the bar; it may hold foreign text, which is escaped, and is shortened with the
@@ -27,8 +38,8 @@ type TimelineEntry struct {
 	Text string
 }
 
-// TimelineSpec chooses how Timeline draws. The zero value derives the scale from the entries and draws
-// braille segments.
+// TimelineSpec chooses how Timeline draws. The zero value derives the scale from the entries and draws full
+// bars.
 type TimelineSpec struct {
 	// Now is the end of the running entries, given by the application: the kit reads no clock. The zero
 	// time: the latest start or end of the entries.
@@ -36,12 +47,19 @@ type TimelineSpec struct {
 	// From and To fix the window of the scale. The zero time: the earliest start or the latest end (or Now
 	// for a running entry) of the shown entries.
 	From, To time.Time
+	// Form is the bar character (provisional). Default: TimelineFull.
+	Form TimelineForm
+	// Segments is the segment character of TimelineSegmented (provisional). Default: SegmentsBraille.
+	Segments BarSegments
 }
 
-// timelineRunning and timelineOpen are the marks; index 0 is Unicode, 1 is ASCII.
+// timelineGlyphs are the characters of the marks and the bars; index 0 is Unicode, 1 is ASCII. The fine form
+// draws full, left half and right half blocks, whole cells in ASCII.
 var (
-	timelineRunning = [2]string{"●", "*"}
-	timelineOpen    = [2]string{"▸", ">"}
+	timelineRunning  = [2]string{"●", "*"}
+	timelineOpen     = [2]string{"▸", ">"}
+	timelineFine     = [3]string{"█", "▌", "▐"}
+	timelineBarASCII = "="
 )
 
 const timelineMinBar = 4
@@ -54,12 +72,13 @@ const timelineMinBar = 4
 //
 // The scale runs from the earliest start to the latest end, a running entry counting to spec.Now, or over the
 // window of spec.From and spec.To; a bar is clipped at the window, an entry wholly outside it draws no bar.
-// Start and end sit on a whole segment; an entry shorter than that still draws one cell. The bar is the
-// colour of its Level or Category at the position of each cell on the whole scale, as BarWith does, over a
-// track in the dimmed colour that fills the rest of the row. A running entry ends in an open end glyph.
-// Without colour the running entry reads from its mark and open end, and bar and track from their
-// characters; in ASCII the bar is "#", the track "-", the mark "*" and the open end ">". The scale has no
-// axis; the application draws times itself. An empty list, or a width or height of zero, gives no lines.
+// Start and end sit on half a cell in TimelineFull and on a whole segment in TimelineSegmented and in ASCII;
+// an entry shorter than that still draws one cell. The bar is the colour of its Level or Category at the
+// position of each cell on the whole scale, as BarWith does, over a track in the dimmed colour that fills
+// the rest of the row. A running entry ends in an open end glyph. Without colour the running entry reads from
+// its mark and open end, and bar and track from their characters; in ASCII the bar is "=" (or "#" when
+// segmented), the track "-", the mark "*" and the open end ">". The scale has no axis; the application draws
+// times itself. An empty list, or a width or height of zero, gives no lines.
 func (s Styles) Timeline(entries []TimelineEntry, width, height int, spec TimelineSpec) []string {
 	if width <= 0 || height <= 0 || len(entries) == 0 {
 		return nil
@@ -96,7 +115,7 @@ func (s Styles) Timeline(entries []TimelineEntry, width, height int, spec Timeli
 		if labelWidth > 0 {
 			line += " "
 		}
-		line += s.timelineBar(e, lo, hi, now, bar)
+		line += s.timelineBar(e, spec, lo, hi, now, bar)
 		if textWidth > 0 {
 			text := s.Truncate(texts[i], textWidth)
 			line += " " + strings.Repeat(" ", textWidth-ansi.StringWidth(text)) + s.Render(StyleHint, text)
@@ -154,16 +173,24 @@ func timelineEnd(e TimelineEntry, now time.Time) time.Time {
 }
 
 // timelineBar draws the n cells of e between lo and hi.
-func (s Styles) timelineBar(e TimelineEntry, lo, hi, now time.Time, n int) string {
+func (s Styles) timelineBar(e TimelineEntry, spec TimelineSpec, lo, hi, now time.Time, n int) string {
 	if n <= 0 {
 		return ""
 	}
 	uni := s.charset == CharsetUnicode
 	form := btoi(!uni)
-	seg := barASCII
-	if uni {
-		seg = barBraille
+	full, left, right, track := timelineBarASCII, "", "", s.Glyph(GlyphRule)
+	switch {
+	case spec.Form == TimelineSegmented:
+		f := barASCII
+		if uni && int(spec.Segments) < len(barForms) {
+			f = barForms[spec.Segments]
+		}
+		full, track = f.full, f.empty
+	case uni:
+		full, left, right = timelineFine[0], timelineFine[1], timelineFine[2]
 	}
+
 	// a and b are the bar in half cells, b above a; without a start there is no bar
 	a, b := 0, 0
 	if !e.Start.IsZero() && hi.After(lo) {
@@ -187,7 +214,7 @@ func (s Styles) timelineBar(e TimelineEntry, lo, hi, now time.Time, n int) strin
 	run := 0
 	flush := func() {
 		if run > 0 {
-			out.WriteString(s.Render(StyleBorder, strings.Repeat(seg.empty, run)))
+			out.WriteString(s.Render(StyleBorder, strings.Repeat(track, run)))
 			run = 0
 		}
 	}
@@ -201,8 +228,12 @@ func (s Styles) timelineBar(e TimelineEntry, lo, hi, now time.Time, n int) strin
 			continue
 		case e.End.IsZero() && i == lastCell:
 			cell = timelineOpen[form]
+		case l && r, left == "":
+			cell = full
+		case l:
+			cell = left
 		default:
-			cell = seg.full
+			cell = right
 		}
 		flush()
 		out.WriteString(g.Style(s, (float64(i)+0.5)/float64(n)).Render(cell))

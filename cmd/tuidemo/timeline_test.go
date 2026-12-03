@@ -10,16 +10,16 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// The timeline tab shows the steps with the running step marked, in both languages and at a
+// The timeline tab shows the steps in both bar forms, with the running step marked, in both languages and at a
 // narrow and a wide size.
-func TestTimelineTabShowsTheStepsInBothLanguages(t *testing.T) {
+func TestTimelineTabShowsBothFormsInBothLanguages(t *testing.T) {
 	for _, tt := range []struct {
 		language     string
 		always, wide []string
 	}{
-		{uiprefs.LanguageEnglish, []string{"Timeline", "● Report", "running", "▸", "⣿"},
+		{uiprefs.LanguageEnglish, []string{"Timeline", "full bars", "segments", "● Report", "running", "▸", "▐", "⣿"},
 			[]string{"Prepare", "Fetch packages", "12 min", "19 min failed"}},
-		{uiprefs.LanguageGerman, []string{"Zeitleiste", "● Bericht", "läuft", "▸", "⣿"},
+		{uiprefs.LanguageGerman, []string{"Zeitleiste", "volle Balken", "Segmente", "● Bericht", "läuft", "▸", "▐", "⣿"},
 			[]string{"Vorbereiten", "Pakete laden", "12 Min.", "19 Min. fehlgeschlagen"}},
 	} {
 		for _, size := range [][2]int{{minWidth, 40}, {120, 40}} {

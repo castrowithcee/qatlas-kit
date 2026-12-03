@@ -7,11 +7,13 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The timeline tab shows invented steps of a process on one time scale.
+// The timeline tab shows invented steps of a process in both bar forms of tui.TimelineForm, one above the other.
 // The program names the instant "now" itself: the kit reads no clock.
 const (
 	textTabTimeline     tui.TextID = "demo.tab.timeline"
 	textTimelineBody    tui.TextID = "demo.timeline.body"
+	textTimelineFull    tui.TextID = "demo.timeline.full"
+	textTimelineSegment tui.TextID = "demo.timeline.segmented"
 	textTimelineMinutes tui.TextID = "demo.timeline.minutes"
 	textTimelineRunning tui.TextID = "demo.timeline.running"
 	textTimelineFailed  tui.TextID = "demo.timeline.failed"
@@ -43,13 +45,23 @@ func (m *model) timelineEntries() []tui.TimelineEntry {
 	}
 }
 
-// drawTimeline draws the timeline as many rows as the room holds.
+// drawTimeline draws the two forms, each under its name, as many rows as the room holds.
 func (m *model) drawTimeline(room tui.Rect) []string {
 	lines := []string{m.title(textTabTimeline), ""}
 	lines = append(lines, m.paragraph(textTimelineBody, room.Width)...)
 	entries := m.timelineEntries()
-	lines = append(lines, "")
-	return append(lines, m.styles.Timeline(entries, room.Width, len(entries), tui.TimelineSpec{Now: timelineStart.Add(timelineNow * time.Minute)})...)
+	spec := tui.TimelineSpec{Now: timelineStart.Add(timelineNow * time.Minute)}
+	for _, form := range []struct {
+		name tui.TextID
+		spec tui.TimelineSpec
+	}{
+		{textTimelineFull, spec},
+		{textTimelineSegment, tui.TimelineSpec{Now: spec.Now, Form: tui.TimelineSegmented}},
+	} {
+		lines = append(lines, "", tui.Clip(m.styles.Render(tui.StyleHint, tui.Escape(m.text.Lookup(form.name))), room.Width))
+		lines = append(lines, m.styles.Timeline(entries, room.Width, len(entries), form.spec)...)
+	}
+	return lines
 }
 
 func timelineCatalog() i18n.Catalogs[tui.TextID] {
@@ -58,6 +70,8 @@ func timelineCatalog() i18n.Catalogs[tui.TextID] {
 			textTabTimeline: "Timeline",
 			textTimelineBody: "Invented steps of a process on one time scale: the bar runs from start to end, the text " +
 				"right of it says the duration. A running step has a mark before its name and an open end, so it reads without colour.",
+			textTimelineFull:    "full bars, ends on half a cell",
+			textTimelineSegment: "segments, like the level bar",
 			textTimelineMinutes: "%d min",
 			textTimelineRunning: "running",
 			textTimelineFailed:  "failed",
@@ -72,6 +86,8 @@ func timelineCatalog() i18n.Catalogs[tui.TextID] {
 			textTimelineBody: "Erfundene Schritte eines Vorgangs auf einer Zeitskala: Der Balken läuft von Start bis Ende, " +
 				"der Text rechts nennt die Dauer. Ein laufender Schritt hat eine Marke vor dem Namen und ein offenes Ende, " +
 				"auch ohne Farbe erkennbar.",
+			textTimelineFull:    "volle Balken, Enden auf halber Zelle",
+			textTimelineSegment: "Segmente, wie der Stufenbalken",
 			textTimelineMinutes: "%d Min.",
 			textTimelineRunning: "läuft",
 			textTimelineFailed:  "fehlgeschlagen",

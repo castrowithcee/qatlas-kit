@@ -11,6 +11,19 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// HeatCell is the form of one day in a heatmap. The zero value is the recommended form. The choice is
+// provisional: both forms stay reachable until one is fixed.
+type HeatCell uint8
+
+const (
+	// HeatCellDefault is the recommended form, currently HeatCellBraille.
+	HeatCellDefault HeatCell = iota
+	// HeatCellBraille draws a braille block whose dots rise with the level, so form and colour say the same.
+	HeatCellBraille
+	// HeatCellSquare draws a filled square in the colour of the level; only the colour tells the levels apart.
+	HeatCellSquare
+)
+
 // Heatmap geometry. A day is heatDayCells cells wide; a week row may use twice that where the width allows.
 const (
 	heatDayCells   = 2
@@ -34,6 +47,7 @@ var (
 	heatShade = [heatLevels]string{"·", "░", "▒", "▓", "█"}
 	heatASCII = [heatLevels]string{".", "-", "=", "+", "#"}
 	// The braille glyphs fill from the bottom: 1, 2, 4, 6 and 8 dots.
+	heatBraille = [heatLevels]string{"⢀", "⣀", "⣤", "⣶", "⣿"}
 )
 
 // HeatMark replaces the level of a day with a mark of the tool, such as a day it flags. Glyph is one symbol
@@ -77,6 +91,7 @@ type HeatDay struct {
 type HeatSpec struct {
 	Days  []HeatDay
 	Today time.Time
+	Cell  HeatCell
 	// MaxWeeks limits the weeks drawn; 0 means as many as the width holds.
 	MaxWeeks int
 }
@@ -180,7 +195,7 @@ func (s Styles) heatWeeks(spec HeatSpec, fit, n int) (heatGrid, bool) {
 				g.cells[w][d] = strings.Repeat(" ", n)
 				continue
 			}
-			g.cells[w][d] = s.heatCell(level[day], byDay[day].Mark, n)
+			g.cells[w][d] = s.heatCell(spec.Cell, level[day], byDay[day].Mark, n)
 		}
 	}
 	return g, true
@@ -201,7 +216,7 @@ func maxTime(a, b time.Time) time.Time {
 }
 
 // heatCell is the mark of a level, or of the day's own mark, n cells wide.
-func (s Styles) heatCell(level int, mark HeatMark, n int) string {
+func (s Styles) heatCell(cell HeatCell, level int, mark HeatMark, n int) string {
 	if mark.set() {
 		glyph := mark.Glyph
 		if s.charset != CharsetUnicode {
@@ -214,7 +229,10 @@ func (s Styles) heatCell(level int, mark HeatMark, n int) string {
 	if s.profile > ProfileANSI16 && s.profile <= ProfileTrueColor && heat != "" {
 		glyph := heatASCII[level]
 		if s.charset == CharsetUnicode {
-			glyph = "■" // a full tile: only the colour tells the level, the legend explains it
+			glyph = heatBraille[level]
+			if cell == HeatCellSquare {
+				glyph = "■"
+			}
 		}
 		return lipgloss.NewStyle().Foreground(lipgloss.Color(string(heat))).Render(strings.Repeat(glyph, n))
 	}
@@ -308,11 +326,11 @@ func (s Styles) HeatRows(spec HeatSpec, text Translator, width int) []string {
 }
 
 // HeatLegend is the line that explains the levels from weak to strong: the empty level and the four above it,
-// each as one day, between the catalog words for less and more. It is width cells wide.
-func (s Styles) HeatLegend(text Translator, width int) string {
+// each as one day of the form of cell, between the catalog words for less and more. It is width cells wide.
+func (s Styles) HeatLegend(cell HeatCell, text Translator, width int) string {
 	marks := make([]string, heatLevels)
 	for level := range marks {
-		marks[level] = s.heatCell(level, HeatMark{}, heatDayCells)
+		marks[level] = s.heatCell(cell, level, HeatMark{}, heatDayCells)
 	}
 	less, more := Escape(text.Lookup(TextHeatLess)), Escape(text.Lookup(TextHeatMore))
 	return heatLine(s.Render(StyleHint, less)+" "+strings.Join(marks, " ")+" "+s.Render(StyleHint, more), width)

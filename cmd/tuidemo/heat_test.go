@@ -19,17 +19,17 @@ func heatShown(m *model, width int, section string) string {
 	return ansi.Strip(m.view)
 }
 
-func TestHeatTabShowsBothLayoutsInBothLanguages(t *testing.T) {
-	for _, tt := range []struct{ language, heading, less string }{
-		{uiprefs.LanguageEnglish, "Heatmap over days", "less"},
-		{uiprefs.LanguageGerman, "Heatmap über Tage", "weniger"},
+func TestHeatTabShowsBothLayoutsInBothFormsInBothLanguages(t *testing.T) {
+	for _, tt := range []struct{ language, heading, braille, square, less string }{
+		{uiprefs.LanguageEnglish, "Heatmap over days", "Braille block (default)", "Square", "less"},
+		{uiprefs.LanguageGerman, "Heatmap über Tage", "Braille-Block (Standard)", "Quadrat", "weniger"},
 	} {
 		m := testModel(t, uiprefs.IconsNone)
 		m.setLanguage(tt.language)
 		for _, section := range []string{"heatcols", "heatrows"} {
 			for _, width := range []int{70, 130} {
 				view := heatShown(m, width, section)
-				for _, want := range []string{tt.heading, tt.less, "Mo", "██"} {
+				for _, want := range []string{tt.heading, tt.braille, tt.square, tt.less, "Mo", "██"} {
 					if !strings.Contains(view, want) {
 						t.Errorf("%s %s %d: view lacks %q:\n%s", tt.language, section, width, want, view)
 					}

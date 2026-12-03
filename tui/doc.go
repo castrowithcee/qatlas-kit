@@ -669,15 +669,17 @@
 // (Styles.DimFill, StyleBorder) and in a character of their own, so filled and unfilled differ without colour.
 // Each filled segment has the colour of its position on the whole scale, (i+0.5)/n for segment i of n, never of
 // the part that is filled: a bar at 40 % of a LoadGradient shows only the colours up to 40 % of the scale. In
-// Unicode the segments are quarter blocks ("▊" over "▖", the gap is the quarter left open), in ASCII "#" over
-// "-", and the fill rounds to whole segments. Bar(fraction, level, width) draws in the gradient of the
+// ASCII the segments are whole cells of "#" over "-". Bar(fraction, level, width) draws in the gradient of the
 // BarLevel (OK, warning or failure); BarWith takes a BarSpec that picks the colour as the gradient of a Level, a
 // Category (CategoryGradient) or an own Gradient, with the precedence Gradient, Category, Level, and that draws
 // a Value to the right when it is set. The value is text of the application, escaped, in the style of the Level;
 // a BarCritical value leads with GlyphWarning (ASCII "!"), any other level with a blank of its width so a column
 // of bars keeps one length. The value is part of the width and shortened first, the bar keeping four cells.
-// The segment characters are one cell wide, checked as CheckIcon does. The level and the colour only repeat
-// what the length and the value say. Sparkline draws a series as one line in braille: a cell
+// BarSegments (provisional, to be fixed to one form) chooses the segment character: SegmentsBraille ("⣿" over
+// "⣀", the gap is the margin of the dots) or SegmentsBlock ("▊" over "▖"); Partial (provisional, Unicode only)
+// draws the end segment half filled ("⡇", "▌") when the fraction ends in its middle, otherwise the fill rounds
+// to whole segments. The segment characters are one cell wide, checked as CheckIcon does. The level and the
+// colour only repeat what the length and the value say. Sparkline draws a series as one line in braille: a cell
 // holds two values side by side and four heights (a series of n values takes n/2 cells, rounded up), between a
 // lowest and a highest value. In ASCII a cell holds one value of eight heights ("_.:-=+*#"). A NaN or infinite
 // value is a gap, drawn blank; a series longer than the line shows its last values, a shorter one leaves the
@@ -692,11 +694,12 @@
 // the application supplies values, ranges, levels and words, and places the click target of a card.
 //
 // SparklineWith, Chart and CardTrend take ChartOptions; its zero value is the default and what Sparkline and
-// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). Each cell takes
-// the colour at the height of its highest dot, so a column shows every colour up to its value like an LED
-// display. Fill is the choice of the application: ChartArea (the default, the column from the bottom up to the
-// value) for charts of some size, ChartLine (only the value) for compact, narrow charts. Without colour the
-// shape alone carries the value. Braille cells are one cell wide.
+// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). The two choices
+// of look are provisional, kept for comparison and to be settled later: Fill is ChartArea (the default, the
+// column from the bottom up to the value) or ChartLine (only the value); Color is ChartColorHeight (the default,
+// each cell takes the colour at the height of its highest dot, so a column shows every colour up to its value
+// like a LED display) or ChartColorValue (the whole column takes the colour of its value, the higher of the two
+// values in a cell). Without colour the shape alone carries the value. Braille cells are one cell wide.
 //
 // A Gradient is a colour along a scale from 0 to 1, built by NewGradient from one to three GradientStops, each
 // a position on the whole scale and a PaletteRole (RoleAccent, RoleOK, RoleWarn, RoleFail, RoleBrand) that
@@ -728,17 +731,23 @@
 // it, and HeatMark.Check holds the glyph to the rules of CheckIcon at one cell. With 256 or more colours a
 // level takes the colour of the palette role Heat[level]; without colour, with 16 colours and in an ASCII
 // terminal a glyph carries it instead, "·░▒▓█" in Unicode and ".-=+#" in ASCII, so a level never rests on
-// colour alone where that cannot be told. With 256 or more colours a day is a full square tile and only its
-// colour shows the level: a level is no state, and HeatLegend explains it.
+// colour alone where that cannot be told. The form of a coloured day is HeatSpec.Cell. This choice is
+// provisional: HeatCellBraille (dots that rise with the level, the default) and HeatCellSquare (a square
+// whose colour alone shows the level) stay reachable side by side until one is fixed.
 //
 // PanelWith is Panel with a key mark and a colour of its own. PanelSpec.Key is the short text of the key the
 // application binds to focus the panel; it stands as "[key]" before the title, bold in the accent colour,
 // or bold without colour, and is escaped like the title. PanelSpec.Color is chosen by the application, a
 // category colour or a palette role. Without a Key and a Color PanelWith draws exactly what Panel draws.
-// The frame stays calm: Border, and BorderFocus with the focus, and the panel colour stands on the key mark and
-// the title only. Without colour the focused panel has the double frame, in ASCII "#=|", and the key mark is
-// bold; a colour never carries the focus alone. The application sets the click targets of its panels, as it
-// does for Panel, and Panel itself and all its callers are unchanged.
+// With a Color the Look decides how the colour and the focus show. PanelQuiet keeps the frame in Border and,
+// with the focus, BorderFocus, and takes the panel colour for the key mark and the title only. PanelTinted
+// draws the frame in the panel colour, dampened without the focus (mixed into the panel fill, or faint where
+// the colour is an index or one of the 16 terminal colours) and in full with it, and leads the bold title of
+// the focused panel with "> ", so the focus reads from the colour, the title and the lead together. Without
+// colour both looks are the same: the focused panel has the double frame, in ASCII "#=|", and the key mark is
+// bold; a colour never carries the focus alone. The choice of look is provisional: both stay until one is
+// settled, PanelQuiet is the zero value and the recommended one. The application sets the click targets of
+// its panels, as it does for Panel, and Panel itself and all its callers are unchanged.
 //
 // Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode, "|/-\" in ASCII, and
 // the zero value draws ASCII. The application counts the steps on its own tick and redraws on it only while the
@@ -758,8 +767,11 @@
 // a bar does, over a track in the dimmed segment colour that fills the rest of the row; the colour only repeats
 // what the text says. Bar, track and glyphs differ by character in every colour profile and in ASCII, and are
 // one cell wide as CheckIcon checks. The scale has no axis: the application writes the times itself. The
-// bar is drawn in whole braille segments ("⣿" over "⣀", ASCII "#" over "-"), so start and end sit on a whole
-// segment.
+// character of the bar is provisional, TimelineForm chooses it: TimelineFull draws full blocks with half
+// blocks at both ends ("█", "▌", "▐"; ASCII "=") over a track of the rule glyph, so start and end sit on half
+// a cell; TimelineSegmented draws whole segments of BarSegments as Bar does ("⣿" over "⣀", "▊" over "▖";
+// ASCII "#" over "-") and start and end sit on a whole segment. Both stay until one is settled, TimelineFull is
+// the zero value and the recommended one, because it shows start and end to half a cell and reads as one span.
 //
 // The built-in schemes come from the iTerm2-Color-Schemes collection at a fixed commit, generated by
 // scripts/gen_tui_themes.go; their licences are in themes_builtin_licenses.txt.
@@ -1020,20 +1032,24 @@
 //
 // Input and colour:
 //
-//   - HeatSpec.Today, MaxWeeks: the clock and the limit of weeks. Default: the latest day of Days, as many weeks
-//     as fit.
+//   - HeatSpec.Today, Cell, MaxWeeks: the clock, the day form and the limit of weeks. Default: the latest day of
+//     Days, HeatCellDefault, as many weeks as fit.
 //   - Styles.Bar level, Styles.Sparkline lo and hi, Styles.Card note and selected: the state that colours the
 //     fill, the range the heights refer to, the dimmed line and the selection mark. Default: BarNormal, no
 //     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
 //   - BarSpec.Level, Category, Gradient, Value: the state, the colour of the fill as a category or an own
 //     gradient, and the text drawn to the right. Default: BarNormal, the gradient of the level, no value.
-//   - ChartOptions Fill and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
-//     LoadGradient. CardTrend without values: no trend line.
+//   - BarSpec.Segments, Partial (provisional, removed when one form is fixed): the segment character and the
+//     half filled end segment. Default: SegmentsBraille, whole segments.
+//   - ChartOptions Fill, Color and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
+//     ChartColorHeight, LoadGradient; Fill and Color are provisional. CardTrend without values: no trend line.
 //   - Styles.Timeline entries, TimelineEntry.Level, Category, Text and End: the rows, the state or category
 //     that colours a bar, the text on the right and the end, where the zero time means running. Default: no
 //     rows, BarNormal, the gradient of the level, no text, running.
 //   - TimelineSpec.Now, From, To: the end of the running entries and the window of the scale. Default: the
 //     latest start or end of the entries, and the span of the shown entries.
+//   - TimelineSpec.Form, Segments (provisional, removed when one form is fixed): the bar character and the
+//     segment character. Default: TimelineFull, SegmentsBraille.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.
