@@ -37,7 +37,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
-				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork}}},
+				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork}, {ID: "panels", Title: textTabPanels}}},
 			icons: [2]string{"▣", "\uf2d0"},
 			draw:  drawFrame,
 			actions: func(_ tui.Area, tab tui.TabID) []tui.ActionID {
@@ -50,7 +50,8 @@ func groups() []group {
 				return nil
 			},
 			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}},
-				"work": {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}}},
+				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
+				"panels": panelHints()},
 			bar: map[tui.TabID][]tui.BarAction{"work": {{Action: actWork, Label: textKeyWork, Kind: tui.ButtonPrimary},
 				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
@@ -177,6 +178,8 @@ func drawFrame(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) 
 		return m.drawMouse(room)
 	case "work":
 		return m.drawWork(room)
+	case "panels":
+		return m.drawPanels(room)
 	}
 	lines := []string{m.title(textTabsHeading), ""}
 	lines = append(lines, m.paragraph(textTabsBody, room.Width)...)

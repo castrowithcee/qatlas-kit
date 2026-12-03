@@ -54,6 +54,8 @@ type model struct {
 	clickX, clickY int
 	hit            string
 	wheel, count   int
+	// panel is the focused panel of the panels tab.
+	panel int
 
 	// The part standing over the screen, if any: a dialog, the help or an explanation. dialog and explanation
 	// hold the same part as modal where it is one of them, for what only they offer.
@@ -411,6 +413,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setUsage(!m.prefs.UsageLine)
 	case actUsageOpen:
 		m.openUsage()
+	case actPanelA, actPanelB, actPanelC:
+		m.focusPanel(action)
 	case actCount:
 		m.count++
 	case actWork:
