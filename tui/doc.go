@@ -663,29 +663,43 @@
 // a cut never splits an escape sequence and closes any style it leaves open. Escape is for data an
 // application puts into styled content.
 //
-// Metrics have three displays on Styles, each readable in every colour profile and character set, and the
-// zero value draws them in plain ASCII. Bar draws a fraction as a bar of a given width, one segment per cell
-// with a visible gap: the filled segments from the left, the unfilled ones in the dimmed segment colour
+// Metrics have these displays on Styles, each readable in every colour profile and character set, and the zero
+// value draws them in plain ASCII. Bar draws a fraction as a bar of a given width, one segment per cell with a
+// visible gap: the filled segments from the left, the unfilled ones in the dimmed segment colour
 // (Styles.DimFill, StyleBorder) and in a character of their own, so filled and unfilled differ without colour.
 // Each filled segment has the colour of its position on the whole scale, (i+0.5)/n for segment i of n, never of
 // the part that is filled: a bar at 40 % of a LoadGradient shows only the colours up to 40 % of the scale. In
 // ASCII the segments are whole cells of "#" over "-". Bar(fraction, level, width) draws in the gradient of the
-// BarLevel (OK, warning or failure); BarWith takes a BarSpec that picks the colour as the gradient of a Level,
-// a Category (CategoryGradient) or an own Gradient, with the precedence Gradient, Category, Level, and that
-// draws a Value to the right when it is set. The value is text of the application, escaped, in the style of
-// the Level; a BarCritical value leads with GlyphWarning (ASCII "!"), any other level with a blank of its
-// width so a column of bars keeps one length. The value is part of the width and shortened first, the bar
-// keeping four cells. BarSegments (provisional, to be fixed to one form) chooses the segment character:
-// SegmentsBraille ("⣿" over "⣀", the gap is the margin of the dots) or SegmentsBlock ("▊" over "▖"); Partial
-// (provisional, Unicode only) draws the end segment half filled ("⡇", "▌") when the fraction ends in its
-// middle, otherwise the fill rounds to whole segments. The segment characters are one cell wide, checked as
-// CheckIcon does. The level and the colour only repeat what the length and the value say. Sparkline draws a series as one line, one cell per value with one of eight heights (▁▂▃▄▅▆▇█, in
-// ASCII "_.:-=+*#") between a lowest and a highest value; a NaN or infinite value is a blank cell, a series
-// longer than the line shows its last values. Card draws a Panel with the title in the top edge, the value
-// highlighted and centred and an optional dimmed note below; a selected card leads its title with "> ". The
-// displays hold values to their range, never panic on NaN, an empty series or a width of zero, and always
-// fill exactly the width they are given. They know no metric, threshold or text: the application supplies
-// values, ranges, levels and words, and places the click target of a card.
+// BarLevel (OK, warning or failure); BarWith takes a BarSpec that picks the colour as the gradient of a Level, a
+// Category (CategoryGradient) or an own Gradient, with the precedence Gradient, Category, Level, and that draws
+// a Value to the right when it is set. The value is text of the application, escaped, in the style of the Level;
+// a BarCritical value leads with GlyphWarning (ASCII "!"), any other level with a blank of its width so a column
+// of bars keeps one length. The value is part of the width and shortened first, the bar keeping four cells.
+// BarSegments (provisional, to be fixed to one form) chooses the segment character: SegmentsBraille ("⣿" over
+// "⣀", the gap is the margin of the dots) or SegmentsBlock ("▊" over "▖"); Partial (provisional, Unicode only)
+// draws the end segment half filled ("⡇", "▌") when the fraction ends in its middle, otherwise the fill rounds
+// to whole segments. The segment characters are one cell wide, checked as CheckIcon does. The level and the
+// colour only repeat what the length and the value say. Sparkline draws a series as one line in braille: a cell
+// holds two values side by side and four heights (a series of n values takes n/2 cells, rounded up), between a
+// lowest and a highest value. In ASCII a cell holds one value of eight heights ("_.:-=+*#"). A NaN or infinite
+// value is a gap, drawn blank; a series longer than the line shows its last values, a shorter one leaves the
+// rest blank; values outside the range are held to it; where hi is not above lo every value draws the lowest
+// height. Chart draws the same series over several lines: in Unicode braille cells of two values by four dots,
+// so a chart of n lines has 4n heights; in ASCII one value per cell with whole cells, "#" for an area and "*"
+// for a line. It has no axes or labels, and its lines are exactly as wide and as many as asked, none for a
+// height of 0. Card draws a Panel with the title in the top edge, the value highlighted and centred and an
+// optional dimmed note below; CardWith adds a CardTrend, a sparkline between the value and the note. A selected
+// card leads its title with "> ". The displays hold values to their range, never panic on NaN, an empty series
+// or a width of zero, and always fill exactly the width they are given. They know no metric, threshold or text:
+// the application supplies values, ranges, levels and words, and places the click target of a card.
+//
+// SparklineWith, Chart and CardTrend take ChartOptions; its zero value is the default and what Sparkline and
+// Card use. Gradient is the colour along the height of the whole scale (default LoadGradient). The two choices
+// of look are provisional, kept for comparison and to be settled later: Fill is ChartArea (the default, the
+// column from the bottom up to the value) or ChartLine (only the value); Color is ChartColorHeight (the default,
+// each cell takes the colour at the height of its highest dot, so a column shows every colour up to its value
+// like a LED display) or ChartColorValue (the whole column takes the colour of its value, the higher of the two
+// values in a cell). Without colour the shape alone carries the value. Braille cells are one cell wide.
 //
 // A Gradient is a colour along a scale from 0 to 1, built by NewGradient from one to three GradientStops, each
 // a position on the whole scale and a PaletteRole (RoleAccent, RoleOK, RoleWarn, RoleFail, RoleBrand) that
@@ -1007,6 +1021,8 @@
 //     gradient, and the text drawn to the right. Default: BarNormal, the gradient of the level, no value.
 //   - BarSpec.Segments, Partial (provisional, removed when one form is fixed): the segment character and the
 //     half filled end segment. Default: SegmentsBraille, whole segments.
+//   - ChartOptions Fill, Color and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
+//     ChartColorHeight, LoadGradient; Fill and Color are provisional. CardTrend without values: no trend line.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.
