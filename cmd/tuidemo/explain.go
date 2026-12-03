@@ -6,7 +6,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// explained are the sentences of the key overview for the actions that have no sentence of the kit. The text
+// explained are the sentences of the action overview for the actions that have no sentence of the kit. The text
 // ID of an action is explainID(action); the standard actions of the table keep the kit's sentences.
 var explained = []struct {
 	action tui.ActionID
@@ -66,7 +66,7 @@ var explained = []struct {
 // standardSentences are the sentences of the kit for the table's actions that are standard ones.
 var standardSentences = map[tui.ActionID]tui.TextID{
 	actQuit: tui.TextExplainQuit, actForceQuit: tui.TextExplainForceQuit, actBack: tui.TextExplainBack,
-	tui.ActionKeys: tui.TextExplainKeys, tui.ActionKeysF4: tui.TextExplainKeys, actHelp: tui.TextExplainHelp, actHelpF9: tui.TextExplainHelp,
+	tui.ActionActions: tui.TextExplainActions, tui.ActionActionsF4: tui.TextExplainActions, actHelp: tui.TextExplainHelp, actHelpF9: tui.TextExplainHelp,
 	actCommands: tui.TextExplainCommands, actCmdF8: tui.TextExplainCommands, actMenu: tui.TextExplainMenu,
 	actInfo: tui.TextExplainInfo, actSearch: tui.TextExplainSearch, actFilter: tui.TextExplainFilter,
 	tui.ActionSave: tui.TextExplainSave, actCopy: tui.TextExplainCopy, tui.ActionReload: tui.TextExplainReload,

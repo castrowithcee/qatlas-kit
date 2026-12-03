@@ -34,10 +34,10 @@ func TestFooterLinesByKeyCommandAndSettings(t *testing.T) {
 		t.Fatalf("key H: footer rows %d, %d lines", m.prefs.FooterRows, footerRows(m))
 	}
 	rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-	if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k keys") {
+	if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k actions") {
 		t.Errorf("the keys hint is not in the last line:\n%s", m.view)
 	}
-	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionKeys} {
+	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions} {
 		if !clickable(m, a) {
 			t.Errorf("no click target runs %s", a)
 		}

@@ -151,7 +151,7 @@ func (f *frameRun) barLine(buttons []barButton, width int) (string, []Target) {
 }
 
 // footerHints are the hints of the footer without those whose action stands in the bar as a button. The
-// fixed hint of the key overview is added for the way to it that acts in the input focus, unless the
+// fixed hint of the action overview is added for the way to it that acts in the input focus, unless the
 // application gives that action itself in the footer or the bar.
 func (f *frameRun) footerHints(spec FrameSpec) []HintGroup {
 	hints := spec.Footer
@@ -168,8 +168,8 @@ func (f *frameRun) footerHints(spec FrameSpec) []HintGroup {
 			}
 		}
 	}
-	if id, ok := f.keys.wayUnder(ActionKeys, spec.Input); ok && !shown[id] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == id }) {
-		hints = append(slices.Clone(hints), Hint{Action: id, Label: TextKeyKeys, Kind: HintAlways})
+	if id, ok := f.keys.wayUnder(ActionActions, spec.Input); ok && !shown[id] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == id }) {
+		hints = append(slices.Clone(hints), Hint{Action: id, Label: TextKeyActions, Kind: HintAlways})
 	}
 	return f.keys.Hints(hints, spec.Input, f.text)
 }

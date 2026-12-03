@@ -100,7 +100,7 @@ func TestHelpSelectionCopiesTextNotKeys(t *testing.T) {
 	if want := "Plant a seed first.\n\nBeds:\n1. Choose a bed and dig a small hole for the seed."; !ok || got != want {
 		t.Errorf("%q %v, want %q", got, ok, want)
 	}
-	// The line to the key overview under the text stays out of reach.
+	// The line to the action overview under the text stays out of reach.
 	h = newSampleHelp(t, keysRefKeymap(t), i18n.English)
 	rows, m = framed(t, h.View, "noneascii", 80, 20)
 	_, ky := at(t, rows, "All keys")

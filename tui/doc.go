@@ -27,10 +27,10 @@
 // to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
 // way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
-// finds such actions. ActionKeys opens the key overview with k where nothing is typed; k is reserved for it
-// in every tool, as a letter no other binding may take. ActionKeysF4 is its second way on f4, which reaches the
+// finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
+// in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
 // overview from a text field where k types a character. A user may move both to another key, unlike f9. A
-// table without the help action or ActionKeys leaves out its second way as well. A Form or Dialog does not
+// table without the help action or ActionActions leaves out its second way as well. A Form or Dialog does not
 // handle f9. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
@@ -40,7 +40,7 @@
 // right, home and end, and a second way of an action wins over an edit. The Paste of each of these parts and
 // a suggestion a Dialog takes insert whole at the cursor, never as keys.
 //
-// The parts with state share one shape, and Dialog, Help, Explanation, Form and KeyOverview, which answer with an
+// The parts with state share one shape, and Dialog, Help, Explanation, Form and ActionOverview, which answer with an
 // ActionID, satisfy the interface Modal. NewX takes an XSpec, which holds the content and, in Keys, the actions of the
 // key table the part reads, with the Keymap and the Translator. Update reads a key press and Click the
 // MouseResult of a target the part drew; both return what the application runs. View draws with the Styles of
@@ -140,14 +140,14 @@
 // never by an empty one. The footer is one line unless FrameSpec.FooterRows is 2: then it takes a second
 // line only where the groups do not fit one, and the workspace gives up that row only while it is used. A group is
 // never split between the lines; the groups at the left fill the first line, the rest and the groups at the right
-// end stand in the second, so the fixed hint of the key overview ends the last line. Where the groups do not fit
+// end stand in the second, so the fixed hint of the action overview ends the last line. Where the groups do not fit
 // the lines there are, navigation goes first, then the position, then the normal
 // hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
 // dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
-// right end. Where the key table holds ActionKeys or a second way of it with a key that acts in the input focus,
-// the frame adds a fixed hint of the first such way, as an always-staying hint after the others: "k keys" in
-// the default table where nothing is typed and "F4 keys" in a text field, each with the key bound now. A click
-// on it or on its key yields the action of that way, which opens the key overview, so what the line cannot
+// right end. Where the key table holds ActionActions or a second way of it with a key that acts in the input focus,
+// the frame adds a fixed hint of the first such way, as an always-staying hint after the others: "k actions" in
+// the default table where nothing is typed and "F4 actions" in a text field, each with the key bound now. A click
+// on it or on its key yields the action of that way, which opens the action overview, so what the line cannot
 // name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
 // frame adds nothing, so the hint stands once.
 //
@@ -187,7 +187,7 @@
 // discards a changed form, and an open list of values or calendar closes first. A list acts as Back does
 // through Act: it clears a filter and otherwise comes back unhandled, which the application closes the modal on
 // as on the key. A click on the footer or the header behind the modal is outside as well and runs nothing.
-// A command line closes as Keys.Back does, an explanation reports Keys.Back, and so does a key overview. An explanation is the one
+// A command line closes as Keys.Back does, an explanation reports Keys.Back, and so does an action overview. An explanation is the one
 // exception to the rule on the frame: a click inside its frame beside its keys and address closes it with or
 // without the option. The View drawn in a terminal too small for an overlay has no frame and no such targets.
 //
@@ -357,13 +357,13 @@
 // as a click on that tab or section; a PathChoice that is the zero value is no choice. PathNav answers with a PathChoice, so
 // it has the shape of Modal without satisfying the interface.
 //
-// A KeyOverview lists the keys of the active page as a modal that is about keys alone. NewKeyOverview takes the
+// A ActionOverview lists the keys of the active page as a modal that is about keys alone. NewActionOverview takes the
 // view Keymap.Page returns for the page in force and lists every action of the main levels that view sees,
 // those of the page and those without a page, with at least one key in force. A row holds the keys, the short
 // name (Action.Help) and the sentence (Action.Explain) of the action, and the keys of its second ways
 // (Action.SecondWayOf) stand in the same row; an action without a sentence shows its name only. Left out are the
 // actions of other pages, the levels for answers and for the help, the action that opens the overview and the
-// actions of KeyOverviewKeys, which act inside it. The rows stand in groups: the group of the page
+// actions of ActionOverviewKeys, which act inside it. The rows stand in groups: the group of the page
 // (TextHelpKeysScreen) first, the groups the table names with Action.Group in the order of their first action,
 // the group without a page (TextHelpKeysAll) last; a group without a row does not show, and inside a group the
 // order of the table holds. Up, down, page up and down, first and last move the selection and stop at the
@@ -374,12 +374,12 @@
 // filter, and back ends it before a second back closes the overview, as do the keys of Keys.Overview and its
 // second ways, while the filter is typed those that type no character, and the key line names the one that
 // acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
-// screen with Overlay, titled TextKeysTitle, in a frame as high as every row needs and
+// screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
 // room allows, with the filter above the rows, the position under them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the footer. Keys are drawn in the footer
-// key colour and every text goes through Escape. KeyOverview.Input is the input focus of the screen: InputText
+// key colour and every text goes through Escape. ActionOverview.Input is the input focus of the screen: InputText
 // while a filter is typed.
 //
 // Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
@@ -533,9 +533,9 @@
 // topics its command line and manpage show, wrapped as the command line wraps them, with a short unindented
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
-// keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionKeys and its second
-// ways in the binding in force, "k/F4" in the default table, that points to the key overview, and a click on
-// it yields ActionKeys. A table without ActionKeys, or
+// keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionActions and its second
+// ways in the binding in force, "k/F4" in the default table, that points to the action overview, and a click on
+// it yields ActionActions. A table without ActionActions, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
 // shows its title and its text escaped, with every key placeholder spelt in the binding in force when it is
@@ -562,13 +562,13 @@
 // to ActionSearch. While the input takes text, Help.Input is InputText, so the application reads keys under
 // that focus: the help key "?" then types, and its second way, such as f9, still closes. Help.Paste inserts
 // into the input. Over topics the key does nothing and no key line names it. Outside the overview and the
-// search, back and the help key close the help. A click on the line to the key overview
-// yields ActionKeys, and the application closes the help and then runs it. An Explanation shows a title, the
+// search, back and the help key close the help. A click on the line to the action overview
+// yields ActionActions, and the application closes the help and then runs it. An Explanation shows a title, the
 // long text, a helptopics.Term and the address of the documentation, which is shown in full and, where the
 // terminal takes escapes, also linked; Back and the info key close it, its scroll keys may page and jump to
 // the ends, and the copy key hands Text to the application. Both stand over the screen like a dialog, or fill
 // the workspace with View where room is too small; an explanation also stands in a Pane beside a form or a
-// list. Every topic tab, key, line to the key overview and address is a target that does what its key does, and a
+// list. Every topic tab, key, line to the action overview and address is a target that does what its key does, and a
 // click anywhere else on an explanation over the screen closes it. Only their own keys act; every other key
 // goes back to the application.
 //
@@ -885,8 +885,8 @@
 // Key table:
 //
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
-//     short name. Default: empty, the key overview shows the short name only.
-//   - Action.Group: the catalog text that names the group of the action in the key overview. Default: empty,
+//     short name. Default: empty, the action overview shows the short name only.
+//   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,
 //     the group by page, TextHelpKeysScreen for an action with a Page and TextHelpKeysAll for one without.
 //   - Action.Rebind: lets a user replace the single default key (RebindReplace) or add one key that also works
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
@@ -945,7 +945,7 @@
 //     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
 //     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
-//     ExplanationSpec, KeyOverviewSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
+//     ExplanationSpec, ActionOverviewSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
 //     click does nothing.
 //   - DialogKeys.Up, Down, PageUp, PageDown, First, Last: scroll keys for details that do not fit. Default:
@@ -1006,9 +1006,9 @@
 //     the documentation address, the text above it and further keys. Default: none, none, TextInfoLink, no
 //     key.
 //
-// Key overview:
+// Action overview:
 //
-//   - KeyOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
+//   - ActionOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
 //     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
 //
 // Log, text and chat views:

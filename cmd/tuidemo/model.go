@@ -426,8 +426,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
 	case actHelp, actHelpF9:
 		m.openHelp()
-	case tui.ActionKeys, tui.ActionKeysF4:
-		m.openKeyOverview()
+	case tui.ActionActions, tui.ActionActionsF4:
+		m.openActionOverview()
 	case actInfo:
 		m.openExplanation()
 	case actCommands, actCmdF8:
