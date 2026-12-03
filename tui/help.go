@@ -79,7 +79,7 @@ type Help struct {
 	text  Translator
 	topic int
 	// set and pages are the loaded pages, each topic's index first; nil for topics. page is the page shown
-	// and context the page that ends with the line to the key overview.
+	// and context the page that ends with the line to the action overview.
 	set           *helppages.Set
 	pages         []helpPage
 	page, context int
@@ -381,7 +381,7 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 
 // Click handles a click on a target the help drew, as the MouseMap of its targets reports it: a topic tab
 // shows its topic as the topic keys would, a key of the key line acts as that key, and the line that points to
-// the key overview yields ActionKeys: the application closes the help, then runs the action.
+// the action overview yields ActionActions: the application closes the help, then runs the action.
 func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled {
 		return "", false
@@ -404,7 +404,7 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if slices.Contains(h.navKeys(), r.Action) {
 		return h.Act(r.Action)
 	}
-	if r.Action == ActionKeys {
+	if r.Action == ActionActions {
 		return r.Action, true
 	}
 	return "", false
@@ -463,7 +463,7 @@ type textRow struct {
 }
 
 // rows is the text of the topic shown in width cells: its lines wrapped as the command line wraps them, a
-// heading in bold, and the first topic ends with the line that points to the key overview. Over pages it is
+// heading in bold, and the first topic ends with the line that points to the action overview. Over pages it is
 // the page shown, and the context page ends with that line.
 func (h *Help) rows(width int, styles Styles) []textRow {
 	if h.pages != nil {
@@ -496,12 +496,12 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 	return rows
 }
 
-// keysRef is the line that points to the key overview, after a blank line: the text TextHelpKeysRef and the keys
-// of ActionKeys and its second ways bound now, one target over both that yields ActionKeys. Nothing where the
-// table has no ActionKeys with a key.
+// keysRef is the line that points to the action overview, after a blank line: the text TextHelpKeysRef and the keys
+// of ActionActions and its second ways bound now, one target over both that yields ActionActions. Nothing where the
+// table has no ActionActions with a key.
 func (h *Help) keysRef(width int, styles Styles) []textRow {
 	var labels []string
-	for _, id := range h.keys.ways(ActionKeys) {
+	for _, id := range h.keys.ways(ActionActions) {
 		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
 			labels = append(labels, label)
 		}
@@ -514,7 +514,7 @@ func (h *Help) keysRef(width int, styles Styles) []textRow {
 	line := styles.Render(StyleHint, label) + " " + styles.Render(StyleFooterKey, keys)
 	var targets []Target
 	if r, ok := clipRect(Rect{Width: lipgloss.Width(label) + 1 + lipgloss.Width(keys), Height: 1}, width); ok {
-		targets = append(targets, Target{Rect: r, Action: ActionKeys})
+		targets = append(targets, Target{Rect: r, Action: ActionActions})
 	}
 	return []textRow{{}, {text: Clip(line, width), targets: targets}}
 }

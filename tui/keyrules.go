@@ -359,7 +359,7 @@ func checkKeyRules(a Action, key string) (string, error) {
 		case r == '/':
 			return refuse("/ searches")
 		case (unicode.IsLetter(r) || r > 0x7f) && reservedKeys[key] != a.ID:
-			// The letter of a standard action, such as k of the key overview, is its own in every tool.
+			// The letter of a standard action, such as k of the action overview, is its own in every tool.
 			return refuse("letters belong to the screens' own keys")
 		}
 		return key, nil

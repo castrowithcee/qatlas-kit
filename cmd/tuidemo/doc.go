@@ -1,6 +1,6 @@
 // Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data: a frame
 // with product name, tabs, sub-tabs, a header with the status marks at its right and a footer of one line with key
-// hints and the fixed hint of the key overview,
+// hints and the fixed hint of the action overview,
 // a key table, mouse support, dialogs and questions, help, explanations, a command line, and live switches
 // for theme, language, icons, mouse and the form of the navigation. It is a workbench to try and compare variants
 // of the blocks, not a
@@ -26,7 +26,7 @@
 // selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, switches
-// first, and the fixed hint k keys, in a text field F4 keys, always stays and opens the key overview, which
+// first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
 // lists every key with its sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
 // for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
 //
@@ -72,7 +72,7 @@
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
 //
-// k opens the key overview wherever nothing is typed and F4 from anywhere, a text field included, where k is
+// k opens the action overview wherever nothing is typed and F4 from anywhere, a text field included, where k is
 // text; it stands over the dimmed screen or, where it does not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
 // a click or the action's own key as a click on the line to the overview in the help does; Esc, k and F4 close
@@ -146,8 +146,8 @@
 //
 // Every function can be clicked while the mouse is on: tabs, the status marks of the header (the switches among
 // them), the key hints of
-// the footer (help, commands, info, quit and the key overview among them), the fields of the Settings tab, the
-// buttons of a dialog and of the tabs, the topics of the help and its line to the key overview, the rows of the key overview,
+// the footer (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the
+// buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse switch is one of them: a click
 // on its field or on its footer hint switches the mouse off, and only the keyboard (the key M or the command
 // mouse) switches it on again, since a switched-off mouse takes no click.

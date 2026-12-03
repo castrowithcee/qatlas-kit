@@ -11,7 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-func keyOverviewCatalogs() i18n.Catalogs[TextID] {
+func actionOverviewCatalogs() i18n.Catalogs[TextID] {
 	return i18n.Catalogs[TextID]{
 		i18n.English: {
 			"k.water": "water", "k.water.s": "Gives the plant its water.", "k.prune": "prune",
@@ -30,9 +30,9 @@ func keyOverviewCatalogs() i18n.Catalogs[TextID] {
 	}
 }
 
-// keyOverviewTable is the standard table with invented actions: two pages, groups of their own, a second way, a
+// actionOverviewTable is the standard table with invented actions: two pages, groups of their own, a second way, a
 // question and the keys of the overview.
-func keyOverviewTable() []Action {
+func actionOverviewTable() []Action {
 	act := func(id ActionID, level KeyLevel, help, explain TextID, keys ...string) Action {
 		return Action{ID: id, Level: level, DefaultKeys: keys, Help: help, Explain: explain}
 	}
@@ -64,23 +64,23 @@ func keyOverviewTable() []Action {
 	return table
 }
 
-func keyOverviewKeys() KeyOverviewKeys {
-	return KeyOverviewKeys{Up: "up", Down: "down", PageUp: "pageup", PageDown: "pagedown", First: "first", Last: "last",
-		Enter: "enter", Search: ActionSearch, Back: ActionBack, Overview: ActionKeys}
+func actionOverviewKeys() ActionOverviewKeys {
+	return ActionOverviewKeys{Up: "up", Down: "down", PageUp: "pageup", PageDown: "pagedown", First: "first", Last: "last",
+		Enter: "enter", Search: ActionSearch, Back: ActionBack, Overview: ActionActions}
 }
 
-func newKeyOverview(t *testing.T, lang i18n.Lang, page string, edit ...func(*KeyOverviewSpec)) *KeyOverview {
+func newActionOverview(t *testing.T, lang i18n.Lang, page string, edit ...func(*ActionOverviewSpec)) *ActionOverview {
 	t.Helper()
-	base, err := NewKeymap(keyOverviewTable(), CharsetUnicode)
+	base, err := NewKeymap(actionOverviewTable(), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
 	keys := base.Page(page)
-	spec := KeyOverviewSpec{Keys: keyOverviewKeys()}
+	spec := ActionOverviewSpec{Keys: actionOverviewKeys()}
 	for _, e := range edit {
 		e(&spec)
 	}
-	o, err := NewKeyOverview(spec, keys, newTranslator(t, lang, keyOverviewCatalogs(), keys))
+	o, err := NewActionOverview(spec, keys, newTranslator(t, lang, actionOverviewCatalogs(), keys))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func newKeyOverview(t *testing.T, lang i18n.Lang, page string, edit ...func(*Key
 // f4Key is the key press of F4, which press does not name.
 var f4Key = tea.KeyPressMsg{Code: tea.KeyF4}
 
-func rowActions(o *KeyOverview) []ActionID {
+func rowActions(o *ActionOverview) []ActionID {
 	var ids []ActionID
 	for _, r := range o.shown() {
 		ids = append(ids, r.action)
@@ -98,37 +98,37 @@ func rowActions(o *KeyOverview) []ActionID {
 	return ids
 }
 
-func TestNewKeyOverviewRejectsWhatCannotWork(t *testing.T) {
-	base, err := NewKeymap(keyOverviewTable(), CharsetUnicode)
+func TestNewActionOverviewRejectsWhatCannotWork(t *testing.T) {
+	base, err := NewKeymap(actionOverviewTable(), CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := newTranslator(t, i18n.English, keyOverviewCatalogs(), base)
+	text := newTranslator(t, i18n.English, actionOverviewCatalogs(), base)
 	for _, tt := range []struct {
 		name string
-		edit func(*KeyOverviewKeys)
+		edit func(*ActionOverviewKeys)
 		want string
 	}{
-		{"missing key", func(k *KeyOverviewKeys) { k.Enter = "" }, "enter key is missing"},
-		{"missing overview", func(k *KeyOverviewKeys) { k.Overview = "" }, "overview key is missing"},
-		{"unknown key", func(k *KeyOverviewKeys) { k.First = "top" }, "no action of the key table"},
-		{"shared key", func(k *KeyOverviewKeys) { k.Back = "enter" }, "also the enter key"},
-		{"page action", func(k *KeyOverviewKeys) { k.Search = "water" }, "no action of the key table"},
+		{"missing key", func(k *ActionOverviewKeys) { k.Enter = "" }, "enter key is missing"},
+		{"missing overview", func(k *ActionOverviewKeys) { k.Overview = "" }, "overview key is missing"},
+		{"unknown key", func(k *ActionOverviewKeys) { k.First = "top" }, "no action of the key table"},
+		{"shared key", func(k *ActionOverviewKeys) { k.Back = "enter" }, "also the enter key"},
+		{"page action", func(k *ActionOverviewKeys) { k.Search = "water" }, "no action of the key table"},
 	} {
-		keys := keyOverviewKeys()
+		keys := actionOverviewKeys()
 		tt.edit(&keys)
-		if _, err := NewKeyOverview(KeyOverviewSpec{Keys: keys}, base.Page("beds"), text); err == nil || !strings.Contains(err.Error(), tt.want) {
+		if _, err := NewActionOverview(ActionOverviewSpec{Keys: keys}, base.Page("beds"), text); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: %v, want %q", tt.name, err, tt.want)
 		}
 	}
-	if _, err := NewKeyOverview(KeyOverviewSpec{Keys: keyOverviewKeys()}, base, nil); err == nil {
+	if _, err := NewActionOverview(ActionOverviewSpec{Keys: actionOverviewKeys()}, base, nil); err == nil {
 		t.Error("an overview without translator was accepted")
 	}
 }
 
 // Only the actions of the active page and those without a page are listed, with a key in force; the answers of
 // a question, the keys of the overview and the action that opens it are not.
-func TestKeyOverviewListsTheActionsOfThePage(t *testing.T) {
+func TestActionOverviewListsTheActionsOfThePage(t *testing.T) {
 	standard := []ActionID{ActionSave, ActionHelp, ActionCommand, ActionLock, ActionForceQuit, ActionInfo, ActionMenu, ActionQuit,
 		ActionCopy, ActionClone, ActionDelete, ActionNew, ActionEdit, ActionRename, ActionFilter, ActionReload, ActionUpdate}
 	for _, tt := range []struct {
@@ -140,13 +140,13 @@ func TestKeyOverviewListsTheActionsOfThePage(t *testing.T) {
 		{"beds", []ActionID{"mulch", "weed", "sort", "export", "report"}, []ActionID{"water", "prune", "evil"}},
 		{"", []ActionID{"export", "report"}, []ActionID{"water", "mulch", "weed", "sort"}},
 	} {
-		got := rowActions(newKeyOverview(t, i18n.English, tt.page))
+		got := rowActions(newActionOverview(t, i18n.English, tt.page))
 		for _, id := range append(slices.Clone(tt.want), standard...) {
 			if !slices.Contains(got, id) {
 				t.Errorf("page %q: %s is missing from %v", tt.page, id, got)
 			}
 		}
-		own := []ActionID{"yes", "no", "up", "down", "pageup", "pagedown", "first", "last", "enter", ActionSearch, ActionBack, ActionKeys, ActionKeysF4, ActionHelpF9}
+		own := []ActionID{"yes", "no", "up", "down", "pageup", "pagedown", "first", "last", "enter", ActionSearch, ActionBack, ActionActions, ActionActionsF4, ActionHelpF9}
 		for _, id := range append(slices.Clone(tt.not), own...) {
 			if slices.Contains(got, id) {
 				t.Errorf("page %q: %s is listed in %v", tt.page, id, got)
@@ -155,8 +155,8 @@ func TestKeyOverviewListsTheActionsOfThePage(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewSkipsAnActionWithoutAKeyInForce(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewSkipsAnActionWithoutAKeyInForce(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	o.keys.bound[o.keys.index["prune"]] = nil
 	if slices.Contains(rowActions(o), "prune") {
 		t.Error("an action without a key is listed")
@@ -165,9 +165,9 @@ func TestKeyOverviewSkipsAnActionWithoutAKeyInForce(t *testing.T) {
 
 // The group of the page comes first, groups of their own in the order of their first action, the group
 // without a page last; a group without an action does not show.
-func TestKeyOverviewOrdersTheGroups(t *testing.T) {
+func TestActionOverviewOrdersTheGroups(t *testing.T) {
 	var groups []TextID
-	for _, r := range newKeyOverview(t, i18n.English, "beds").shown() {
+	for _, r := range newActionOverview(t, i18n.English, "beds").shown() {
 		if len(groups) == 0 || groups[len(groups)-1] != r.group {
 			groups = append(groups, r.group)
 		}
@@ -176,7 +176,7 @@ func TestKeyOverviewOrdersTheGroups(t *testing.T) {
 	if want := []TextID{TextHelpKeysScreen, "k.gdata", "k.greport", TextHelpKeysAll}; !slices.Equal(groups, want) {
 		t.Errorf("groups %v, want %v", groups, want)
 	}
-	rows := newKeyOverview(t, i18n.English, "beds").shown()
+	rows := newActionOverview(t, i18n.English, "beds").shown()
 	var screen, data []ActionID
 	for _, r := range rows {
 		switch r.group {
@@ -198,14 +198,14 @@ func TestKeyOverviewOrdersTheGroups(t *testing.T) {
 		{ID: "up", Level: LevelMove, DefaultKeys: []string{"up"}, Help: TextKeyUp}, {ID: "down", Level: LevelMove, DefaultKeys: []string{"down"}, Help: TextKeyDown},
 		{ID: "enter", Level: LevelMove, DefaultKeys: []string{"enter"}, Help: TextKeyEnter},
 		{ID: ActionSearch, Level: LevelLetter, DefaultKeys: []string{"/"}, Help: TextKeySearch},
-		{ID: ActionKeys, Level: LevelGlobal, DefaultKeys: []string{"k"}, Help: TextKeyKeys}}
+		{ID: ActionActions, Level: LevelGlobal, DefaultKeys: []string{"k"}, Help: TextKeyActions}}
 	k, err := NewKeymap(plain, CharsetUnicode)
 	if err != nil {
 		t.Fatal(err)
 	}
 	view := k.Page("plants")
-	o, err := NewKeyOverview(KeyOverviewSpec{Keys: KeyOverviewKeys{Up: "up", Down: "down", Enter: "enter", Search: ActionSearch, Back: "back", Overview: ActionKeys}},
-		view, newTranslator(t, i18n.English, keyOverviewCatalogs(), view))
+	o, err := NewActionOverview(ActionOverviewSpec{Keys: ActionOverviewKeys{Up: "up", Down: "down", Enter: "enter", Search: ActionSearch, Back: "back", Overview: ActionActions}},
+		view, newTranslator(t, i18n.English, actionOverviewCatalogs(), view))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,8 +218,8 @@ func TestKeyOverviewOrdersTheGroups(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewRowHasKeysNameAndSentence(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewRowHasKeysNameAndSentence(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	out, _, ok := o.Overlay(looks(t)["noneascii"], sampleScreen(80, 40), 80, 40, Rect{Y: 2, Width: 80, Height: 38})
 	if !ok {
 		t.Fatal("no overlay")
@@ -247,7 +247,7 @@ func TestKeyOverviewRowHasKeysNameAndSentence(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewKeyOfAListedActionHandsItOver(t *testing.T) {
+func TestActionOverviewKeyOfAListedActionHandsItOver(t *testing.T) {
 	for _, tt := range []struct {
 		page, key string
 		want      ActionID
@@ -255,21 +255,21 @@ func TestKeyOverviewKeyOfAListedActionHandsItOver(t *testing.T) {
 		{"plants", "w", "water"}, {"beds", "w", "weed"}, {"plants", "ctrl+w", "water"}, {"plants", "f2", ActionSave},
 		{"plants", "f9", ActionHelp}, {"plants", "?", ActionHelp}, {"beds", "ctrl+r", "mulch"}, {"plants", "E", "export"},
 	} {
-		o := newKeyOverview(t, i18n.English, tt.page)
+		o := newActionOverview(t, i18n.English, tt.page)
 		if act, ok := o.Update(press(tt.key)); !ok || act != tt.want {
 			t.Errorf("page %q key %q: %q, %v, want %q", tt.page, tt.key, act, ok, tt.want)
 		}
 	}
 	// The key of an action of another page, of a question and a key nothing holds do nothing.
 	for _, key := range []string{"ctrl+r", "o", "y", "f13", "z"} {
-		if act, ok := newKeyOverview(t, i18n.English, "plants").Update(press(key)); ok || act != "" {
+		if act, ok := newActionOverview(t, i18n.English, "plants").Update(press(key)); ok || act != "" {
 			t.Errorf("key %q gave %q, %v", key, act, ok)
 		}
 	}
 }
 
-func TestKeyOverviewMovesAndHandsOverTheSelection(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "beds")
+func TestActionOverviewMovesAndHandsOverTheSelection(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "beds")
 	ids := rowActions(o)
 	if sel, _ := o.Selected(); sel != ids[0] {
 		t.Fatalf("starts on %s, want %s", sel, ids[0])
@@ -309,8 +309,8 @@ func TestKeyOverviewMovesAndHandsOverTheSelection(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewClickOnARowHandsItOver(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "beds")
+func TestActionOverviewClickOnARowHandsItOver(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "beds")
 	st := looks(t)["noneascii"]
 	view, targets, ok := o.Overlay(st, sampleScreen(80, 40), 80, 40, Rect{Y: 2, Width: 80, Height: 38})
 	if !ok {
@@ -323,7 +323,7 @@ func TestKeyOverviewClickOnARowHandsItOver(t *testing.T) {
 		t.Errorf("click on the row of weed: %q, %v", act, ok)
 	}
 	// The key line acts as its keys do: the enter hint hands over the selection, the close hint closes.
-	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionKeys}); !ok || act != ActionKeys {
+	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionActions}); !ok || act != ActionActions {
 		t.Errorf("click on the overview key: %q, %v", act, ok)
 	}
 	o.Act("down")
@@ -335,12 +335,12 @@ func TestKeyOverviewClickOnARowHandsItOver(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewClosesOnEscAndItsOwnKey(t *testing.T) {
+func TestActionOverviewClosesOnEscAndItsOwnKey(t *testing.T) {
 	for _, key := range []string{"esc", "k", "f4"} {
-		o := newKeyOverview(t, i18n.English, "plants")
+		o := newActionOverview(t, i18n.English, "plants")
 		want := ActionBack
 		if key != "esc" {
-			want = ActionKeys
+			want = ActionActions
 		}
 		if act, ok := o.Update(press(key)); !ok || act != want {
 			t.Errorf("%s: %q, %v, want %q", key, act, ok, want)
@@ -348,8 +348,8 @@ func TestKeyOverviewClosesOnEscAndItsOwnKey(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewFilter(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewFilter(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	all := rowActions(o)
 	// A letter is an action before the filter starts.
 	if act, _ := o.Update(press("w")); act != "water" {
@@ -371,7 +371,7 @@ func TestKeyOverviewFilter(t *testing.T) {
 	if got := rowActions(o); !slices.Equal(got, []ActionID{"water"}) {
 		t.Errorf("wat: %v", got)
 	}
-	b := newKeyOverview(t, i18n.English, "beds")
+	b := newActionOverview(t, i18n.English, "beds")
 	b.query = newTextLine("straw")
 	if got := rowActions(b); !slices.Equal(got, []ActionID{"mulch"}) {
 		t.Errorf("sentence: %v", got)
@@ -407,7 +407,7 @@ func TestKeyOverviewFilter(t *testing.T) {
 	if act, ok := o.Update(typed('k')); !ok || act != "" || o.query.String() != "k" {
 		t.Errorf("k while typing: %q, %v, %q", act, ok, o.query.String())
 	}
-	if act, ok := o.Update(f4Key); !ok || act != ActionKeys {
+	if act, ok := o.Update(f4Key); !ok || act != ActionActions {
 		t.Errorf("f4 while typing: %q, %v", act, ok)
 	}
 	// The close hint names F4 then, and a click on it closes as F4 does.
@@ -421,7 +421,7 @@ func TestKeyOverviewFilter(t *testing.T) {
 	if !slices.Equal(closeKeys, []string{"F4"}) {
 		t.Errorf("close hint while typing names %q, want F4", closeKeys)
 	}
-	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionKeysF4}); !ok || act != ActionKeys {
+	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionActionsF4}); !ok || act != ActionActions {
 		t.Errorf("click on the F4 hint: %q, %v", act, ok)
 	}
 	// A filter without a hit names the text.
@@ -432,21 +432,21 @@ func TestKeyOverviewFilter(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewClickOutside(t *testing.T) {
+func TestActionOverviewClickOutside(t *testing.T) {
 	st := looks(t)["dark"]
 	for _, on := range []bool{false, true} {
-		o := newKeyOverview(t, i18n.English, "plants", func(s *KeyOverviewSpec) { s.CloseOutside = on })
+		o := newActionOverview(t, i18n.English, "plants", func(s *ActionOverviewSpec) { s.CloseOutside = on })
 		_ = o
 	}
-	var current *KeyOverview
+	var current *ActionOverview
 	frame, m := checkOutside(t, 80, 30, func(on bool) (string, []Target, bool) {
-		current = newKeyOverview(t, i18n.English, "plants", func(s *KeyOverviewSpec) { s.CloseOutside = on })
+		current = newActionOverview(t, i18n.English, "plants", func(s *ActionOverviewSpec) { s.CloseOutside = on })
 		return current.Overlay(st, sampleScreen(80, 30), 80, 30, Rect{Y: 2, Width: 80, Height: 28})
 	})
 	if act, ok := current.Click(outsideAt(m, frame)); !ok || act != ActionBack {
 		t.Errorf("click outside: %q, %v", act, ok)
 	}
-	off := newKeyOverview(t, i18n.English, "plants")
+	off := newActionOverview(t, i18n.English, "plants")
 	if act, ok := off.Click(MouseResult{Handled: true, Zone: ZoneOutside}); ok || act != "" {
 		t.Errorf("click outside without the option: %q, %v", act, ok)
 	}
@@ -456,8 +456,8 @@ func TestKeyOverviewClickOutside(t *testing.T) {
 }
 
 // Every text goes through Escape, whatever the application's catalog holds.
-func TestKeyOverviewEscapesEveryText(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewEscapesEveryText(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	o.query = newTextLine("\x1b[31m")
 	for _, query := range []string{"", "\x1b[31m"} {
 		o.query = newTextLine(query)
@@ -481,12 +481,12 @@ func TestKeyOverviewEscapesEveryText(t *testing.T) {
 }
 
 // At 80 cells every sentence of the standard actions reads whole, in both languages.
-func TestKeyOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
-	own := keyOverviewKeys()
-	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9, ActionKeysF4}
+func TestActionOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
+	own := actionOverviewKeys()
+	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9, ActionActionsF4}
 	catalog := ModuleCatalog()
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
-		o := newKeyOverview(t, lang, "plants")
+		o := newActionOverview(t, lang, "plants")
 		out, _, ok := o.Overlay(looks(t)["noneascii"], sampleScreen(80, 60), 80, 60, Rect{Y: 2, Width: 80, Height: 58})
 		if !ok {
 			t.Fatal("no overlay")
@@ -512,8 +512,8 @@ func TestKeyOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
 }
 
 // A narrow terminal still shows every word, and where the overlay does not fit View and Hints take over.
-func TestKeyOverviewFallsBackToTheWorkspace(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewFallsBackToTheWorkspace(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	st := looks(t)["noneascii"]
 	if _, _, ok := o.Overlay(st, sampleScreen(30, 20), 30, 20, Rect{Width: 30, Height: 20}); ok {
 		t.Error("an overlay in 30 cells")
@@ -523,7 +523,7 @@ func TestKeyOverviewFallsBackToTheWorkspace(t *testing.T) {
 	}
 	view, targets := o.View(st, 40, 12)
 	rows := strings.Split(view, "\n")
-	if len(rows) != 12 || !strings.HasPrefix(rows[0], "Keys") {
+	if len(rows) != 12 || !strings.HasPrefix(rows[0], "Actions") {
 		t.Errorf("View:\n%s", view)
 	}
 	if len(targets) == 0 {
@@ -547,8 +547,8 @@ func TestKeyOverviewFallsBackToTheWorkspace(t *testing.T) {
 	}
 }
 
-func TestKeyOverviewScrollsToTheSelectionAndStaysInItsFrame(t *testing.T) {
-	o := newKeyOverview(t, i18n.English, "plants")
+func TestActionOverviewScrollsToTheSelectionAndStaysInItsFrame(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "plants")
 	st := looks(t)["noneascii"]
 	var heights []int
 	for range rowActions(o) {
@@ -583,7 +583,7 @@ func TestKeyOverviewScrollsToTheSelectionAndStaysInItsFrame(t *testing.T) {
 	}
 }
 
-func TestGoldenKeyOverview(t *testing.T) {
+func TestGoldenActionOverview(t *testing.T) {
 	for _, tt := range []struct {
 		name, look string
 		lang       i18n.Lang
@@ -591,18 +591,18 @@ func TestGoldenKeyOverview(t *testing.T) {
 		query      string
 		down       int
 	}{
-		{"keyoverview.dark.golden", "dark", i18n.English, 100, 40, "", 2},
-		{"keyoverview.plain16.golden", "plain16", i18n.English, 100, 40, "", 2},
-		{"keyoverview.mono.golden", "mono", i18n.English, 100, 40, "", 2},
-		{"keyoverview.noneascii.golden", "noneascii", i18n.English, 100, 40, "", 2},
-		{"keyoverview.de.golden", "noneascii", i18n.German, 100, 40, "", 2},
-		{"keyoverview.80.golden", "noneascii", i18n.English, 80, 44, "", 0},
-		{"keyoverview.80.de.golden", "noneascii", i18n.German, 80, 44, "", 0},
-		{"keyoverview.narrow.golden", "noneascii", i18n.English, 46, 20, "", 5},
-		{"keyoverview.filtered.golden", "noneascii", i18n.English, 100, 30, "copy", 0},
+		{"actionoverview.dark.golden", "dark", i18n.English, 100, 40, "", 2},
+		{"actionoverview.plain16.golden", "plain16", i18n.English, 100, 40, "", 2},
+		{"actionoverview.mono.golden", "mono", i18n.English, 100, 40, "", 2},
+		{"actionoverview.noneascii.golden", "noneascii", i18n.English, 100, 40, "", 2},
+		{"actionoverview.de.golden", "noneascii", i18n.German, 100, 40, "", 2},
+		{"actionoverview.80.golden", "noneascii", i18n.English, 80, 44, "", 0},
+		{"actionoverview.80.de.golden", "noneascii", i18n.German, 80, 44, "", 0},
+		{"actionoverview.narrow.golden", "noneascii", i18n.English, 46, 20, "", 5},
+		{"actionoverview.filtered.golden", "noneascii", i18n.English, 100, 30, "copy", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			o := newKeyOverview(t, tt.lang, "plants")
+			o := newActionOverview(t, tt.lang, "plants")
 			o.query = newTextLine(tt.query)
 			for range tt.down {
 				o.Act("down")

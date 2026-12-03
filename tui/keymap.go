@@ -75,9 +75,9 @@ type Action struct {
 	// unlock". It is not the sentence that explains the action, see Explain.
 	Help TextID
 	// Explain is the optional catalog text of one sentence that says what the action does. Empty means the
-	// key overview shows the short name only. It must differ from Help and Group.
+	// action overview shows the short name only. It must differ from Help and Group.
 	Explain TextID
-	// Group is the optional catalog text that names the group of the action in the key overview. Empty means
+	// Group is the optional catalog text that names the group of the action in the action overview. Empty means
 	// the group by page: TextHelpKeysScreen for an action with a Page, TextHelpKeysAll for one without. It
 	// must differ from Help and Explain.
 	Group  TextID
@@ -282,7 +282,7 @@ func (k *Keymap) firstWay(id ActionID) ActionID {
 // ways are id and its second ways.
 func (k *Keymap) ways(id ActionID) []ActionID { return append([]ActionID{id}, k.SecondWays(id)...) }
 
-// wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the key overview in a
+// wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the action overview in a
 // text field where k types a character; false where none has one.
 func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 	if k == nil {

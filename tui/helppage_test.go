@@ -266,17 +266,17 @@ func TestHelpPageLinksOnlyWhereTheProfileTakesThem(t *testing.T) {
 	}
 }
 
-// The line to the key overview ends the context page and no other page.
+// The line to the action overview ends the context page and no other page.
 func TestHelpPageKeysRefOnlyOnTheContextPage(t *testing.T) {
 	st := looks(t)["noneascii"]
 	h := newPageHelp(t, keysRefKeymap(t), i18n.English)
 	has := func() bool { return strings.Contains(pageView(h, st, 70), "All keys: k/F4") }
 	if !has() {
-		t.Error("the first page after NewHelp has no line to the key overview")
+		t.Error("the first page after NewHelp has no line to the action overview")
 	}
 	h.OpenScreen("beds")
 	if !has() || lineIndex(pageView(h, st, 70), "All keys") < lineIndex(pageView(h, st, 70), "A bed holds") {
-		t.Error("the context page does not end with the line to the key overview")
+		t.Error("the context page does not end with the line to the action overview")
 	}
 	for _, key := range []string{"right", "right", "right"} {
 		helpKeysTo(h, key)

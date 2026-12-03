@@ -48,7 +48,7 @@ func sampleActions() []Action {
 		act("toggle", LevelMove, "space"),
 		act("search", LevelMove, "/"),
 		act("area", LevelMove, "1", "2", "3", "4", "5", "6"),
-		// k opens the key overview in every tool, so up of the invented vim keys is on K.
+		// k opens the action overview in every tool, so up of the invented vim keys is on K.
 		act("vim.up", LevelVim, "K"),
 		act("vim.down", LevelVim, "j"),
 		act("vim.left", LevelVim, "h"),

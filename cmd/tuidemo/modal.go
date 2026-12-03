@@ -155,10 +155,10 @@ func (m *model) openExplanation() {
 	m.show(nil, err, 0, 0)
 }
 
-func (m *model) openKeyOverview() {
-	o, err := tui.NewKeyOverview(tui.KeyOverviewSpec{
-		Keys: tui.KeyOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
-			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionKeys},
+func (m *model) openActionOverview() {
+	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{
+		Keys: tui.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions},
 		CloseOutside: true,
 	}, m.keys, m.text)
 	if err == nil {
@@ -224,13 +224,13 @@ func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
-// takeHelpFocus follows the input focus of the help and of the key overview, which take text while their
+// takeHelpFocus follows the input focus of the help and of the action overview, which take text while their
 // search is open.
 func (m *model) takeHelpFocus() {
 	switch p := m.modal.(type) {
 	case *tui.Help:
 		m.focus = p.Input()
-	case *tui.KeyOverview:
+	case *tui.ActionOverview:
 		m.focus = p.Input()
 	}
 }
@@ -250,7 +250,7 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
 			return tea.SetClipboard(m.explanation.Text())
 		default:
-			// The line to the key overview yields its action, which runs as its key does on the screen.
+			// The line to the action overview yields its action, which runs as its key does on the screen.
 			m.closeModal()
 			return m.run(act, "")
 		}
@@ -264,8 +264,8 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 			key = ""
 		}
 		m.closeModal()
-		// The same way as the line to the key overview in the help; the keys that close it run nothing.
-		if act != actBack && act != tui.ActionKeys {
+		// The same way as the line to the action overview in the help; the keys that close it run nothing.
+		if act != actBack && act != tui.ActionActions {
 			return m.run(act, key)
 		}
 	case kindQuestion:
