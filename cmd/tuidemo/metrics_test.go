@@ -51,8 +51,8 @@ func TestOverviewMetricsTabShowsTheMeasurementInBothLanguages(t *testing.T) {
 		want     []string
 		absent   []string
 	}{
-		{uiprefs.LanguageEnglish, []string{"warning", "critical", "ok", "GPU Example GPU A", "GPU Example GPU B memory", "not available", "/example/full", "50 %", "2.0 GiB of 8.0 GiB", "In 2.0 KiB/s", "Out 512 B/s", "CPU load, recent measurements", "█"}, []string{"Swap"}},
-		{uiprefs.LanguageGerman, []string{"Warnung", "kritisch", "GPU Example GPU A", "GPU-Speicher Example GPU B", "nicht verfügbar", "/example/full", "2.0 GiB von 8.0 GiB", "Ein 2.0 KiB/s", "Aus 512 B/s", "CPU-Last, letzte Messungen", "█"}, []string{"Swap"}},
+		{uiprefs.LanguageEnglish, []string{"warning", "critical", "ok", "GPU Example GPU A", "GPU Example GPU B memory", "not available", "/example/full", "50 %", "2.0 GiB of 8.0 GiB", "In 2.0 KiB/s", "Out 512 B/s", "CPU load, recent measurements", "⣿"}, []string{"Swap"}},
+		{uiprefs.LanguageGerman, []string{"Warnung", "kritisch", "GPU Example GPU A", "GPU-Speicher Example GPU B", "nicht verfügbar", "/example/full", "2.0 GiB von 8.0 GiB", "Ein 2.0 KiB/s", "Aus 512 B/s", "CPU-Last, letzte Messungen", "⣿"}, []string{"Swap"}},
 	} {
 		m := testModel(t, uiprefs.IconsNone)
 		m.setLanguage(tt.language)
@@ -123,12 +123,12 @@ func TestOverviewMetricsTabMasksForeignNames(t *testing.T) {
 	}
 }
 
-func TestOverviewMetricsBarsShowTheReadyGradients(t *testing.T) {
+func TestOverviewMetricsBarsShowTheSegmentVariants(t *testing.T) {
 	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNone} {
 		m := testModel(t, icons)
 		m.snap, m.measured = exampleSnapshot(), true
 		shown := ansi.Strip(metricsShown(m, 100))
-		for _, w := range []string{"Gradients", "load", "category"} {
+		for _, w := range []string{"Segment variants", "load", "category", "braille", "block", "partial"} {
 			if !strings.Contains(shown, w) {
 				t.Errorf("%s: the bars lack %q:\n%s", icons, w, shown)
 			}

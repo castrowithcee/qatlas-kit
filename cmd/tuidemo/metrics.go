@@ -93,13 +93,14 @@ func (m *model) metricRows() []metricRow {
 func (m *model) metricBars(room tui.Rect) []string {
 	rows := m.metricRows()
 	na := tui.Escape(m.text.Lookup(textMetricNA))
-	labelWidth, tailWidth := 0, 0
+	labelWidth, valueWidth := 0, 0
 	for _, r := range rows {
 		labelWidth = max(labelWidth, len([]rune(tui.Escape(r.label))))
-		tailWidth = max(tailWidth, len([]rune(percentText(r.percent)+" "+m.text.Lookup(textMetricCritical))))
+		valueWidth = max(valueWidth, len([]rune(percentText(r.percent)+" "+m.text.Lookup(textMetricCritical))))
 	}
 	labelWidth = min(labelWidth, max(room.Width/3, 8)) // a long name must not push the bar out
-	width := min(room.Width-labelWidth-tailWidth-2, 30)
+	// the bar draws its value, after a warning glyph and blanks: 3 cells more than the value
+	width := min(room.Width-labelWidth-1, 30+3+valueWidth)
 	var lines []string
 	for _, r := range rows {
 		label := tui.Pad(m.styles.Truncate(tui.Escape(r.label), labelWidth), labelWidth)
@@ -114,8 +115,9 @@ func (m *model) metricBars(room tui.Rect) []string {
 		case r.percent >= levelWarn:
 			level, word = tui.BarWarn, textMetricWarn
 		}
-		tail := percentText(r.percent) + " " + tui.Escape(m.text.Lookup(word))
-		lines = append(lines, tui.Clip(label+" "+m.styles.Bar(r.percent/100, level, width)+" "+tail, room.Width))
+		value := tui.Pad(percentText(r.percent)+" "+m.text.Lookup(word), valueWidth)
+		bar := m.styles.BarWith(r.percent/100, width, tui.BarSpec{Level: level, Value: value})
+		lines = append(lines, tui.Clip(label+" "+bar, room.Width))
 	}
 	return lines
 }
@@ -137,30 +139,43 @@ func (m *model) gradientRows() []gradientRow {
 	}
 }
 
-// metricGradients shows each ready-made gradient as a strip filled to three quarters of its scale, so the
-// colour at every position and the dimmed rest show; the value beside it says the fill in words.
+// barVariants are the provisional segment forms the demo shows side by side.
+var barVariants = []struct {
+	segments tui.BarSegments
+	partial  bool
+}{
+	{tui.SegmentsBraille, false}, {tui.SegmentsBraille, true}, {tui.SegmentsBlock, false}, {tui.SegmentsBlock, true},
+}
+
+// metricGradients shows each ready-made gradient as a bar at 73 % in the four segment variants, so the colour
+// at every position, the dimmed rest and the end segment with and without a partial fill show.
 func (m *model) metricGradients(room tui.Rect) []string {
 	rows := m.gradientRows()
 	labelWidth := 0
 	for _, r := range rows {
 		labelWidth = max(labelWidth, len([]rune(tui.Escape(r.label))))
 	}
-	tail := percentText(75)
-	width := min(room.Width-labelWidth-len(tail)-2, 30)
-	glyph, track := "█", "░"
-	if m.styles.Charset() != tui.CharsetUnicode {
-		glyph, track = "#", "-"
-	}
-	lines := []string{"", tui.Clip(m.title(textGradHeading), room.Width)}
-	for _, r := range rows {
-		filled := width * 3 / 4
-		var strip strings.Builder
-		for i := 0; i < filled; i++ {
-			strip.WriteString(r.g.Style(m.styles, (float64(i)+0.5)/float64(width)).Render(glyph))
+	count := len(barVariants)
+	width := min((room.Width-labelWidth-1-(count-1))/count, 20)
+	head := tui.Pad("", labelWidth+1)
+	for _, v := range barVariants {
+		name := m.text.Lookup(textBarBraille)
+		if v.segments == tui.SegmentsBlock {
+			name = m.text.Lookup(textBarBlock)
 		}
-		strip.WriteString(m.styles.Render(tui.StyleBorder, strings.Repeat(track, max(width-filled, 0))))
+		if v.partial {
+			name += ", " + m.text.Lookup(textBarPartial)
+		}
+		head += tui.Pad(m.styles.Truncate(tui.Escape(name), width), width) + " "
+	}
+	lines := []string{"", tui.Clip(m.title(textGradHeading), room.Width), tui.Clip(m.styles.Render(tui.StyleHint, head), room.Width)}
+	for _, r := range rows {
 		label := tui.Pad(m.styles.Truncate(tui.Escape(r.label), labelWidth), labelWidth)
-		lines = append(lines, tui.Clip(label+" "+strip.String()+" "+tail, room.Width))
+		line := label
+		for _, v := range barVariants {
+			line += " " + m.styles.BarWith(0.73, width, tui.BarSpec{Gradient: r.g, Segments: v.segments, Partial: v.partial})
+		}
+		lines = append(lines, tui.Clip(line, room.Width))
 	}
 	return lines
 }

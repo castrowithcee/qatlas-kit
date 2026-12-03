@@ -104,6 +104,9 @@ const (
 	textChartAreaValue  tui.TextID = "demo.metrics.chart.area.value"
 	textChartLineHeight tui.TextID = "demo.metrics.chart.line.height"
 	textChartLineValue  tui.TextID = "demo.metrics.chart.line.value"
+	textBarBraille      tui.TextID = "demo.metrics.bar.braille"
+	textBarBlock        tui.TextID = "demo.metrics.bar.block"
+	textBarPartial      tui.TextID = "demo.metrics.bar.partial"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -408,7 +411,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "warning",
 			textMetricCritical:  "critical",
-			textGradHeading:     "Gradients, the colour follows the position on the whole scale",
+			textGradHeading:     "Segment variants, the colour follows the position on the whole scale",
 			textGradLoad:        "load",
 			textGradCategory:    "category",
 			textChartHeading:    "Charts, provisional looks to compare: area or line, colour by height or by value",
@@ -416,6 +419,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textChartAreaValue:  "area, colour by value",
 			textChartLineHeight: "line, colour by height",
 			textChartLineValue:  "line, colour by value",
+			textBarBraille:      "braille",
+			textBarBlock:        "block",
+			textBarPartial:      "partial",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -726,7 +732,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "Warnung",
 			textMetricCritical:  "kritisch",
-			textGradHeading:     "Verläufe, die Farbe folgt der Position auf der ganzen Skala",
+			textGradHeading:     "Segmentformen, die Farbe folgt der Position auf der ganzen Skala",
 			textGradLoad:        "Last",
 			textGradCategory:    "Kategorie",
 			textChartHeading:    "Diagramme, vorläufige Gestaltungen zum Vergleich: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
@@ -734,6 +740,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textChartAreaValue:  "Fläche, Farbe nach Wert",
 			textChartLineHeight: "Linie, Farbe nach Höhe",
 			textChartLineValue:  "Linie, Farbe nach Wert",
+			textBarBraille:      "Braille",
+			textBarBlock:        "Block",
+			textBarPartial:      "Teilfüllung",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",

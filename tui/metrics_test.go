@@ -8,55 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-func TestBarFillsInEighthsAndInWholeCellsInASCII(t *testing.T) {
-	for _, tt := range []struct {
-		look     string
-		fraction float64
-		want     string
-	}{
-		{"dark", 0, "░░░░░░░░"},
-		{"dark", 1.0 / 16, "▌░░░░░░░"},
-		{"dark", 1.0 / 64, "▏░░░░░░░"},
-		{"dark", 0.5, "████░░░░"},
-		{"dark", 0.55, "████▍░░░"},
-		{"dark", 1, "████████"},
-		{"dark", -3, "░░░░░░░░"},
-		{"dark", 7, "████████"},
-		{"dark", math.NaN(), "░░░░░░░░"},
-		{"dark", math.Inf(1), "████████"},
-		{"dark", math.Inf(-1), "░░░░░░░░"},
-		{"noneascii", 0, "--------"},
-		{"noneascii", 1.0 / 16, "#-------"},
-		{"noneascii", 0.5, "####----"},
-		{"noneascii", 1, "########"},
-		{"noneascii", math.NaN(), "--------"},
-		{"asciidark", 0.25, "##------"},
-	} {
-		if got := ansi.Strip(looks(t)[tt.look].Bar(tt.fraction, BarNormal, 8)); got != tt.want {
-			t.Errorf("%s Bar(%v) = %q, want %q", tt.look, tt.fraction, got, tt.want)
-		}
-	}
-	if got := (Styles{}).Bar(0.5, BarCritical, 4); got != "##--" {
-		t.Errorf("zero Styles Bar = %q, want plain ASCII", got)
-	}
-}
-
-func TestBarLevelColoursOnlyTheFill(t *testing.T) {
-	dark := looks(t)["dark"]
-	normal, warn, crit := dark.Bar(0.5, BarNormal, 8), dark.Bar(0.5, BarWarn, 8), dark.Bar(0.5, BarCritical, 8)
-	if normal == warn || warn == crit || normal == crit {
-		t.Errorf("levels look alike: %q %q %q", normal, warn, crit)
-	}
-	for _, look := range []string{"noneascii", "mono", "plain16"} {
-		st := looks(t)[look]
-		a, b := st.Bar(0.5, BarNormal, 8), st.Bar(0.5, BarCritical, 8)
-		if ansi.Strip(a) != ansi.Strip(b) {
-			t.Errorf("%s: the level changes the characters", look)
-		}
-	}
-	noColorSequence(t, "noneascii", looks(t)["noneascii"].Bar(0.5, BarCritical, 8))
-}
-
 func TestSparklineHeightsGapsAndTail(t *testing.T) {
 	nan := math.NaN()
 	for _, tt := range []struct {
@@ -174,9 +125,6 @@ func TestMetricsKeepTheirWidthAtEverySize(t *testing.T) {
 	for look, st := range looks(t) {
 		for width := -1; width <= 14; width++ {
 			w := max(width, 0)
-			if got := ansi.StringWidth(st.Bar(0.37, BarWarn, width)); got != w {
-				t.Errorf("%s Bar width %d: %d cells", look, width, got)
-			}
 			if got := ansi.StringWidth(st.Sparkline(values, 0, 9, width)); got != w {
 				t.Errorf("%s Sparkline width %d: %d cells", look, width, got)
 			}

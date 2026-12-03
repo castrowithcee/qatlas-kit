@@ -1,76 +1,21 @@
 package tui
 
 import (
-	"math"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 )
 
-// BarLevel is the state a bar shows: the application decides it, the bar only colours its fill. The level
-// carries no meaning without colour, so the value beside a bar says it in words.
+// BarLevel is the state a bar shows: the application decides it, the bar only colours it. The level carries
+// no meaning without colour, so the value beside a bar says it in words, and a critical level leads it with
+// the warning glyph.
 type BarLevel uint8
 
 const (
-	BarNormal   BarLevel = iota // the fill in the colour of OK
-	BarWarn                     // the fill in the colour of a warning
-	BarCritical                 // the fill in the colour of a failure
+	BarNormal   BarLevel = iota // the colour of OK
+	BarWarn                     // the colour of a warning
+	BarCritical                 // the colour of a failure
 )
-
-// Index 0 is the Unicode form, index 1 the ASCII form, as in glyphs.
-var (
-	barEighths = [8]string{"▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"}
-	barTrack   = [2]string{"░", "-"}
-	barFill    = "#"
-)
-
-func (s Styles) form() int {
-	if s.charset == CharsetUnicode {
-		return 0
-	}
-	return 1
-}
-
-// Bar draws fraction, 0 to 1, as a bar of exactly width cells. The fill grows from the left in eighths of a
-// cell and the rest is a dimmed track; in an ASCII terminal the fill is "#" and the track "-", rounded to
-// whole cells. fraction is held to 0 to 1, NaN counts as 0.
-func (s Styles) Bar(fraction float64, level BarLevel, width int) string {
-	if width <= 0 {
-		return ""
-	}
-	if math.IsNaN(fraction) {
-		fraction = 0
-	}
-	fraction = min(max(fraction, 0), 1)
-	fill, used := "", 0
-	if s.charset == CharsetUnicode {
-		eighths := int(math.Round(fraction * float64(width) * 8))
-		used = eighths / 8
-		fill = strings.Repeat(barEighths[7], used)
-		if part := eighths % 8; part > 0 {
-			fill += barEighths[part-1]
-			used++
-		}
-	} else {
-		used = int(math.Round(fraction * float64(width)))
-		fill = strings.Repeat(barFill, used)
-	}
-	style := StyleOK
-	switch level {
-	case BarWarn:
-		style = StyleWarn
-	case BarCritical:
-		style = StyleFail
-	}
-	out := ""
-	if fill != "" {
-		out = s.Render(style, fill)
-	}
-	if used < width {
-		out += s.Render(StyleHint, strings.Repeat(barTrack[s.form()], width-used))
-	}
-	return out
-}
 
 // Card draws a metric as a Panel of width by height cells: the title in the top edge, below it value
 // highlighted and centred, then note dimmed and centred where there is one, the block centred vertically.
