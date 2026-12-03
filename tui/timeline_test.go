@@ -31,13 +31,13 @@ func TestTimelineMapsStartAndEndOntoOneScale(t *testing.T) {
 		spec TimelineSpec
 		want []string
 	}{
-		{"noneascii", TimelineSpec{}, []string{
+		{"noneascii", TimelineSpec{Form: TimelineFull}, []string{
 			"  a ====================",
 			"  b ----====------------",
 			"  c ----------=---------",
 			"  d -------------------=",
 		}},
-		{"noneascii", TimelineSpec{Form: TimelineSegmented}, []string{
+		{"noneascii", TimelineSpec{}, []string{
 			"  a ####################",
 			"  b ----####------------",
 			"  c ----------#---------",
@@ -63,7 +63,7 @@ func TestTimelineFullBarsHaveHalfCellEnds(t *testing.T) {
 		{Label: "x", Start: tlAt(1), End: tlAt(5)},  // starts on the right half of cell 0, ends on the left half of cell 2
 		{Label: "y", Start: tlAt(0), End: tlAt(16)}, // the whole scale
 		{Label: "z", Start: tlAt(7), End: tlAt(8)},  // the left... right half of cell 3
-	}, 12, 5, TimelineSpec{}))
+	}, 12, 5, TimelineSpec{Form: TimelineFull}))
 	want := []string{"  x ▐█▌─────", "  y ████████", "  z ───▐────"}
 	for i := range want {
 		if got[i] != want[i] {
@@ -280,8 +280,8 @@ func TestGoldenTimeline(t *testing.T) {
 			var lines []string
 			for _, spec := range []TimelineSpec{
 				{Now: tlAt(60)},
-				{Now: tlAt(60), Form: TimelineSegmented},
-				{Now: tlAt(60), Form: TimelineSegmented, Segments: SegmentsBlock},
+				{Now: tlAt(60), Segments: SegmentsBlock},
+				{Now: tlAt(60), Form: TimelineFull},
 				{Now: tlAt(60), From: tlAt(20), To: tlAt(70)},
 			} {
 				lines = append(lines, st.Timeline(entries, 64, 10, spec)...)
@@ -290,5 +290,23 @@ func TestGoldenTimeline(t *testing.T) {
 			lines = append(lines, st.Timeline(entries, 30, 3, TimelineSpec{Now: tlAt(60)})...)
 			checkGolden(t, tt.name, strings.Join(lines, "\n")+"\n")
 		})
+	}
+}
+
+// The zero value of the spec draws segments in braille, and a bar draws them in blocks: SegmentsDefault is
+// resolved by the display.
+func TestTimelineZeroValueDrawsBrailleSegments(t *testing.T) {
+	st := looks(t)["mono"]
+	entries := []TimelineEntry{{Label: "x", Start: tlAt(0), End: tlAt(8)}, {Label: "w", Start: tlAt(0), End: tlAt(16)}}
+	got := tlPlain(st.Timeline(entries, 12, 5, TimelineSpec{}))
+	if want := "  x ⣿⣿⣿⣿⣀⣀⣀⣀"; got[0] != want {
+		t.Errorf("zero spec row = %q, want %q", got[0], want)
+	}
+	block := tlPlain(st.Timeline(entries, 12, 5, TimelineSpec{Segments: SegmentsBlock}))
+	if want := "  x ▊▊▊▊▖▖▖▖"; block[0] != want {
+		t.Errorf("SegmentsBlock row = %q, want %q", block[0], want)
+	}
+	if bar := ansi.Strip(st.BarWith(0.5, 8, BarSpec{})); bar != "▊▊▊▊▖▖▖▖" {
+		t.Errorf("zero bar = %q, want block segments", bar)
 	}
 }

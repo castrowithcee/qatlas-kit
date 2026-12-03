@@ -7,7 +7,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// ChartFill is how a chart draws a value. The choice between the fills is provisional.
+// ChartFill is how a chart draws a value. Both stay selectable.
 type ChartFill uint8
 
 const (
@@ -15,7 +15,7 @@ const (
 	ChartLine                  // only the dot or cell at the value
 )
 
-// ChartColor is what decides the colour of a chart cell. The choice between them is provisional.
+// ChartColor is what decides the colour of a chart cell. Both stay selectable.
 type ChartColor uint8
 
 const (
@@ -23,9 +23,8 @@ const (
 	ChartColorValue                    // the value of the cell's column, so the whole column has one colour
 )
 
-// ChartOptions picks the look of Sparkline and Chart; the zero value is the recommended one: an area, coloured
-// by height, in LoadGradient. A gradient without points also means LoadGradient. The fill and colour choices
-// are provisional.
+// ChartOptions picks the look of Sparkline and Chart; the zero value is an area, coloured by height, in
+// LoadGradient. A gradient without points also means LoadGradient. Every fill and colour stays selectable.
 type ChartOptions struct {
 	Fill     ChartFill
 	Color    ChartColor

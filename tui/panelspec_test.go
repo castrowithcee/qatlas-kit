@@ -143,3 +143,18 @@ func TestGoldenPanelWith(t *testing.T) {
 		})
 	}
 }
+
+// The zero Look is the quiet frame, exactly as PanelQuiet draws it, and the tinted frame differs.
+func TestPanelZeroLookIsQuiet(t *testing.T) {
+	st := looks(t)["dark"]
+	spec := PanelSpec{Title: "Title", Key: "a", Color: st.CategoryColor("x"), Lines: []string{"a"}, Width: 24, Height: 4, Focused: true}
+	zero := strings.Join(st.PanelWith(spec), "\n")
+	spec.Look = PanelQuiet
+	if quiet := strings.Join(st.PanelWith(spec), "\n"); quiet != zero {
+		t.Errorf("zero look %q differs from PanelQuiet %q", zero, quiet)
+	}
+	spec.Look = PanelTinted
+	if strings.Join(st.PanelWith(spec), "\n") == zero {
+		t.Error("PanelTinted looks like the zero look")
+	}
+}

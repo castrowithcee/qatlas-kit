@@ -8,15 +8,14 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// TimelineForm is the character of the bars of a timeline. The choice between them is provisional: it is
-// open to compare and will be fixed to one form later.
+// TimelineForm is the character of the bars of a timeline. Both forms stay selectable by name.
 type TimelineForm uint8
 
 const (
+	// TimelineSegmented draws whole segments like Bar, see BarSegments. It is the zero value.
+	TimelineSegmented TimelineForm = iota
 	// TimelineFull draws full blocks with half blocks at the ends, so start and end sit on half a cell.
-	TimelineFull TimelineForm = iota
-	// TimelineSegmented draws whole segments like Bar, see BarSegments.
-	TimelineSegmented
+	TimelineFull
 )
 
 // TimelineEntry is one row of a timeline.
@@ -47,9 +46,9 @@ type TimelineSpec struct {
 	// From and To fix the window of the scale. The zero time: the earliest start or the latest end (or Now
 	// for a running entry) of the shown entries.
 	From, To time.Time
-	// Form is the bar character (provisional). Default: TimelineFull.
+	// Form is the bar character. Default: TimelineSegmented.
 	Form TimelineForm
-	// Segments is the segment character of TimelineSegmented (provisional). Default: SegmentsBraille.
+	// Segments is the segment character of TimelineSegmented. Default: SegmentsBraille.
 	Segments BarSegments
 }
 
@@ -182,10 +181,7 @@ func (s Styles) timelineBar(e TimelineEntry, spec TimelineSpec, lo, hi, now time
 	full, left, right, track := timelineBarASCII, "", "", s.Glyph(GlyphRule)
 	switch {
 	case spec.Form == TimelineSegmented:
-		f := barASCII
-		if uni && int(spec.Segments) < len(barForms) {
-			f = barForms[spec.Segments]
-		}
+		f := s.segmentForm(spec.Segments, SegmentsBraille)
 		full, track = f.full, f.empty
 	case uni:
 		full, left, right = timelineFine[0], timelineFine[1], timelineFine[2]

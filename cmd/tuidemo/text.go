@@ -107,6 +107,7 @@ const (
 	textBarBraille      tui.TextID = "demo.metrics.bar.braille"
 	textBarBlock        tui.TextID = "demo.metrics.bar.block"
 	textBarPartial      tui.TextID = "demo.metrics.bar.partial"
+	textDefault         tui.TextID = "demo.default"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -394,12 +395,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, weeks as rows",
 			textSecHeatRowsShort: "Rows",
 			textHeatHeading:      "Heatmap over days",
-			textHeatBody: "Invented values per day, shown in both forms of a day for you to compare: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
+			textHeatBody: "Invented values per day, shown in both forms of a day: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
 				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
 				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
 				"place of the level. Days after today stay empty.",
-			textHeatBraille:   "Braille block (default)",
-			textHeatSquare:    "Square",
+			textHeatBraille:   "Braille block",
+			textHeatSquare:    "Square (default)",
 			textHeatTooNarrow: "Too narrow.",
 
 			textMetricsHeading: "Metrics at a glance",
@@ -428,14 +429,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Segment variants, the colour follows the position on the whole scale",
 			textGradLoad:        "load",
 			textGradCategory:    "category",
-			textChartHeading:    "Charts, provisional looks to compare: area or line, colour by height or by value",
-			textChartAreaHeight: "area, colour by height",
+			textChartHeading:    "Charts, the looks side by side: area or line, colour by height or by value",
+			textChartAreaHeight: "area, colour by height (default)",
 			textChartAreaValue:  "area, colour by value",
 			textChartLineHeight: "line, colour by height",
 			textChartLineValue:  "line, colour by value",
 			textBarBraille:      "braille",
 			textBarBlock:        "block",
 			textBarPartial:      "partial",
+			textDefault:         "(default)",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -729,12 +731,12 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSecHeatRows:      "Heatmap, Wochen als Zeilen",
 			textSecHeatRowsShort: "Zeilen",
 			textHeatHeading:      "Heatmap über Tage",
-			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages zum Vergleich: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
+			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
 				"stärksten, folgt den Quartilen der Tage mit Wert. Ohne Farbe, mit 16 Farben und in ASCII trägt ein Zeichen die Stufe. " +
 				"Ein Kreuz steht für einen markierten Tag und Auslassungspunkte für eine Lücke, beide anstelle der Stufe. Tage nach " +
 				"heute bleiben leer.",
-			textHeatBraille:   "Braille-Block (Standard)",
-			textHeatSquare:    "Quadrat",
+			textHeatBraille:   "Braille-Block",
+			textHeatSquare:    "Quadrat (Standard)",
 			textHeatTooNarrow: "Zu schmal.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
@@ -763,14 +765,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textGradHeading:     "Segmentformen, die Farbe folgt der Position auf der ganzen Skala",
 			textGradLoad:        "Last",
 			textGradCategory:    "Kategorie",
-			textChartHeading:    "Diagramme, vorläufige Gestaltungen zum Vergleich: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
-			textChartAreaHeight: "Fläche, Farbe nach Höhe",
+			textChartHeading:    "Diagramme, die Gestaltungen nebeneinander: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
+			textChartAreaHeight: "Fläche, Farbe nach Höhe (Standard)",
 			textChartAreaValue:  "Fläche, Farbe nach Wert",
 			textChartLineHeight: "Linie, Farbe nach Höhe",
 			textChartLineValue:  "Linie, Farbe nach Wert",
 			textBarBraille:      "Braille",
 			textBarBlock:        "Block",
 			textBarPartial:      "Teilfüllung",
+			textDefault:         "(Standard)",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",

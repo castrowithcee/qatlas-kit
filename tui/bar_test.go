@@ -16,25 +16,27 @@ func TestBarDrawsWholeSegmentsInUnicodeAndASCII(t *testing.T) {
 		fraction float64
 		want     string
 	}{
-		{"dark", BarSpec{}, 0, "⣀⣀⣀⣀⣀⣀⣀⣀"},
-		{"dark", BarSpec{}, 0.5, "⣿⣿⣿⣿⣀⣀⣀⣀"},
-		{"dark", BarSpec{}, 1, "⣿⣿⣿⣿⣿⣿⣿⣿"},
-		{"dark", BarSpec{}, 0.6, "⣿⣿⣿⣿⣿⣀⣀⣀"},
-		{"dark", BarSpec{}, -3, "⣀⣀⣀⣀⣀⣀⣀⣀"},
-		{"dark", BarSpec{}, 7, "⣿⣿⣿⣿⣿⣿⣿⣿"},
-		{"dark", BarSpec{}, math.NaN(), "⣀⣀⣀⣀⣀⣀⣀⣀"},
-		{"dark", BarSpec{}, math.Inf(1), "⣿⣿⣿⣿⣿⣿⣿⣿"},
-		{"dark", BarSpec{}, math.Inf(-1), "⣀⣀⣀⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{}, 0, "▖▖▖▖▖▖▖▖"}, // the zero value draws block segments
+		{"dark", BarSpec{}, 0.5, "▊▊▊▊▖▖▖▖"},
+		{"dark", BarSpec{}, 1, "▊▊▊▊▊▊▊▊"},
+		{"dark", BarSpec{}, 0.6, "▊▊▊▊▊▖▖▖"},
+		{"dark", BarSpec{}, -3, "▖▖▖▖▖▖▖▖"},
+		{"dark", BarSpec{}, 7, "▊▊▊▊▊▊▊▊"},
+		{"dark", BarSpec{}, math.NaN(), "▖▖▖▖▖▖▖▖"},
+		{"dark", BarSpec{}, math.Inf(1), "▊▊▊▊▊▊▊▊"},
+		{"dark", BarSpec{}, math.Inf(-1), "▖▖▖▖▖▖▖▖"},
+		{"dark", BarSpec{Segments: SegmentsDefault}, 0.5, "▊▊▊▊▖▖▖▖"},
 		{"dark", BarSpec{Segments: SegmentsBlock}, 0.5, "▊▊▊▊▖▖▖▖"},
-		{"dark", BarSpec{Partial: true}, 0.3125, "⣿⣿⡇⣀⣀⣀⣀⣀"},
-		{"dark", BarSpec{Partial: true, Segments: SegmentsBlock}, 0.3125, "▊▊▌▖▖▖▖▖"},
-		{"dark", BarSpec{Partial: true}, 1, "⣿⣿⣿⣿⣿⣿⣿⣿"},
+		{"dark", BarSpec{Segments: SegmentsBraille}, 0.5, "⣿⣿⣿⣿⣀⣀⣀⣀"},
+		{"dark", BarSpec{Partial: true}, 0.3125, "▊▊▌▖▖▖▖▖"},
+		{"dark", BarSpec{Partial: true, Segments: SegmentsBraille}, 0.3125, "⣿⣿⡇⣀⣀⣀⣀⣀"},
+		{"dark", BarSpec{Partial: true}, 1, "▊▊▊▊▊▊▊▊"},
 		{"noneascii", BarSpec{}, 0, "--------"},
 		{"noneascii", BarSpec{}, 1.0 / 16, "#-------"},
 		{"noneascii", BarSpec{}, 0.5, "####----"},
 		{"noneascii", BarSpec{}, 1, "########"},
 		{"noneascii", BarSpec{}, math.NaN(), "--------"},
-		{"asciidark", BarSpec{Segments: SegmentsBlock, Partial: true}, 0.3125, "###-----"}, // ASCII has whole cells only
+		{"asciidark", BarSpec{Segments: SegmentsBraille, Partial: true}, 0.3125, "###-----"}, // ASCII has whole cells only
 		{"asciidark", BarSpec{}, 0.25, "##------"},
 	} {
 		if got := ansi.Strip(looks(t)[tt.look].BarWith(tt.fraction, 8, tt.spec)); got != tt.want {
@@ -49,6 +51,9 @@ func TestBarDrawsWholeSegmentsInUnicodeAndASCII(t *testing.T) {
 // The segment characters are one cell wide in every terminal, checked as the icons are.
 func TestBarSegmentsAreOneCellWide(t *testing.T) {
 	for i, f := range barForms {
+		if SegmentsDefault == BarSegments(i) {
+			continue // the zero value has no cells of its own, see segmentForm
+		}
 		for _, cell := range []string{f.full, f.half, f.empty} {
 			if err := CheckIcon(cell); err != nil {
 				t.Errorf("form %d: %v", i, err)
@@ -73,9 +78,9 @@ func TestBarShowsOnlyTheColoursUpToItsFraction(t *testing.T) {
 	const n = 20
 	var want strings.Builder
 	for i := 0; i < 8; i++ {
-		want.WriteString(g.Style(st, (float64(i)+0.5)/n).Render("⣿"))
+		want.WriteString(g.Style(st, (float64(i)+0.5)/n).Render("▊"))
 	}
-	want.WriteString(st.Render(StyleBorder, strings.Repeat("⣀", 12)))
+	want.WriteString(st.Render(StyleBorder, strings.Repeat("▖", 12)))
 	got := st.BarWith(0.4, n, BarSpec{Gradient: g})
 	if got != want.String() {
 		t.Errorf("bar at 40 %% = %q, want %q", got, want.String())
@@ -98,7 +103,7 @@ func TestBarChoosesTheGradient(t *testing.T) {
 	want := ""
 	g := LevelGradient(BarWarn)
 	for i := 0; i < 4; i++ {
-		want += g.Style(st, (float64(i)+0.5)/8).Render("⣿")
+		want += g.Style(st, (float64(i)+0.5)/8).Render("▊")
 	}
 	if !strings.HasPrefix(level, want) {
 		t.Errorf("Bar with a level is not drawn in its gradient: %q", level)
@@ -117,9 +122,9 @@ func TestBarValueLeadsWithTheWarningGlyphWhenCritical(t *testing.T) {
 		level BarLevel
 		want  string
 	}{
-		{"dark", BarNormal, "⣿⣿⣿⣿⣀⣀⣀⣀   50 %"},
-		{"dark", BarWarn, "⣿⣿⣿⣿⣀⣀⣀⣀   50 %"},
-		{"dark", BarCritical, "⣿⣿⣿⣿⣀⣀⣀⣀ ⚠ 50 %"},
+		{"dark", BarNormal, "▊▊▊▊▖▖▖▖   50 %"},
+		{"dark", BarWarn, "▊▊▊▊▖▖▖▖   50 %"},
+		{"dark", BarCritical, "▊▊▊▊▖▖▖▖ ⚠ 50 %"},
 		{"noneascii", BarCritical, "####---- ! 50 %"},
 		{"noneascii", BarNormal, "####----   50 %"},
 	} {

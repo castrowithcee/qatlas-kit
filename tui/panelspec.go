@@ -7,13 +7,12 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// PanelLook is how a PanelSpec with a Color shows its colour and its focus. Which look stays is not settled:
-// both are offered for comparison, and the choice is provisional.
+// PanelLook is how a PanelSpec with a Color shows its colour and its focus. Both looks stay selectable.
 type PanelLook uint8
 
 const (
 	// PanelQuiet keeps the frame calm: Border, and BorderFocus with the focus. The panel colour stands only
-	// on the key mark and the title. This is the recommended look and the zero value.
+	// on the key mark and the title. This is the zero value.
 	PanelQuiet PanelLook = iota
 	// PanelTinted draws the frame in the panel colour, dampened without the focus and in full with it, and
 	// leads the bold title of the focused panel with "> ".

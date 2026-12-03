@@ -276,3 +276,17 @@ func TestHeatGlyphsAreOneCell(t *testing.T) {
 		}
 	}
 }
+
+// The zero value of HeatSpec.Cell draws the square, exactly as HeatCellSquare does, and braille stays apart.
+func TestHeatZeroCellDrawsSquares(t *testing.T) {
+	dark := looks(t)["dark"]
+	if zero, square := dark.heatCell(HeatCell(0), 3, HeatMark{}, 2), dark.heatCell(HeatCellSquare, 3, HeatMark{}, 2); zero != square {
+		t.Errorf("zero cell %q differs from the square %q", zero, square)
+	}
+	if got := ansi.Strip(dark.heatCell(HeatCell(0), 3, HeatMark{}, 2)); got != "■■" {
+		t.Errorf("zero cell = %q, want squares", got)
+	}
+	if dark.heatCell(HeatCellBraille, 3, HeatMark{}, 2) == dark.heatCell(HeatCell(0), 3, HeatMark{}, 2) {
+		t.Error("braille and the zero cell look alike")
+	}
+}

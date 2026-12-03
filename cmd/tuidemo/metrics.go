@@ -139,12 +139,12 @@ func (m *model) gradientRows() []gradientRow {
 	}
 }
 
-// barVariants are the provisional segment forms the demo shows side by side.
+// barVariants are the segment forms the demo shows side by side, the default first.
 var barVariants = []struct {
 	segments tui.BarSegments
 	partial  bool
 }{
-	{tui.SegmentsBraille, false}, {tui.SegmentsBraille, true}, {tui.SegmentsBlock, false}, {tui.SegmentsBlock, true},
+	{tui.SegmentsDefault, false}, {tui.SegmentsBlock, true}, {tui.SegmentsBraille, false}, {tui.SegmentsBraille, true},
 }
 
 // metricGradients shows each ready-made gradient as a bar at 73 % in the four segment variants, so the colour
@@ -159,12 +159,14 @@ func (m *model) metricGradients(room tui.Rect) []string {
 	width := min((room.Width-labelWidth-1-(count-1))/count, 20)
 	head := tui.Pad("", labelWidth+1)
 	for _, v := range barVariants {
-		name := m.text.Lookup(textBarBraille)
-		if v.segments == tui.SegmentsBlock {
-			name = m.text.Lookup(textBarBlock)
+		name := m.text.Lookup(textBarBlock)
+		if v.segments == tui.SegmentsBraille {
+			name = m.text.Lookup(textBarBraille)
 		}
 		if v.partial {
 			name += ", " + m.text.Lookup(textBarPartial)
+		} else if v.segments == tui.SegmentsDefault {
+			name += " " + m.text.Lookup(textDefault)
 		}
 		head += tui.Pad(m.styles.Truncate(tui.Escape(name), width), width) + " "
 	}

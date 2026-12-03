@@ -33,7 +33,7 @@
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
 // colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
 // the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the
-// focus in both columns; the digits stay with the areas. Both looks are provisional.
+// focus in both columns; the digits stay with the areas. The quiet frame is the default.
 //
 // The Metrics tab of the Overview is a tab with sections, the optional third level of the navigation:
 // Level bars (b) show a bar with its level in a word for the CPU, the memory, the swap where the host has
@@ -49,10 +49,10 @@
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
-// The Timeline tab of the Frame area shows invented steps of a process on one time scale in both forms of
-// tui.TimelineForm, one above the other: full bars with half block ends and segments like the level bar. The
-// text right of each bar gives the duration, the last step is running with its mark and open end, and the
-// program names the instant it runs to itself. Both forms are provisional.
+// The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
+// tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
+// bar and full bars with half block ends. The text right of each bar gives the duration, the last step is
+// running with its mark and open end, and the program names the instant it runs to itself.
 //
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that

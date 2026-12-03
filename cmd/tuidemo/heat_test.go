@@ -21,8 +21,8 @@ func heatShown(m *model, width int, section string) string {
 
 func TestHeatTabShowsBothLayoutsInBothFormsInBothLanguages(t *testing.T) {
 	for _, tt := range []struct{ language, heading, braille, square, less string }{
-		{uiprefs.LanguageEnglish, "Heatmap over days", "Braille block (default)", "Square", "less"},
-		{uiprefs.LanguageGerman, "Heatmap über Tage", "Braille-Block (Standard)", "Quadrat", "weniger"},
+		{uiprefs.LanguageEnglish, "Heatmap over days", "Braille block", "Square (default)", "less"},
+		{uiprefs.LanguageGerman, "Heatmap über Tage", "Braille-Block", "Quadrat (Standard)", "weniger"},
 	} {
 		m := testModel(t, uiprefs.IconsNone)
 		m.setLanguage(tt.language)

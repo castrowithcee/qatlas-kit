@@ -208,3 +208,17 @@ func TestGoldenMetrics(t *testing.T) {
 		})
 	}
 }
+
+// The zero ChartOptions is an area coloured by height, exactly as the named choices say.
+func TestChartZeroOptionsAreAreaColouredByHeight(t *testing.T) {
+	dark := looks(t)["dark"]
+	series := []float64{1, 5, 9, 4}
+	zero := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{}), "\n")
+	named := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{Fill: ChartArea, Color: ChartColorHeight}), "\n")
+	if zero != named {
+		t.Errorf("zero options %q differ from ChartArea and ChartColorHeight %q", zero, named)
+	}
+	if line := strings.Join(dark.Chart(series, 0, 10, 4, 3, ChartOptions{Fill: ChartLine}), "\n"); line == zero {
+		t.Error("ChartLine looks like the zero options")
+	}
+}

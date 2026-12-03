@@ -11,12 +11,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// HeatCell is the form of one day in a heatmap. The zero value is the recommended form. The choice is
-// provisional: both forms stay reachable until one is fixed.
+// HeatCell is the form of one day in a heatmap. The zero value is HeatCellDefault, which draws the square.
+// Both forms stay selectable by name.
 type HeatCell uint8
 
 const (
-	// HeatCellDefault is the recommended form, currently HeatCellBraille.
+	// HeatCellDefault is the form the kit prefers, currently HeatCellSquare. It is the zero value, so a
+	// spec without Cell and one with HeatCellSquare look the same.
 	HeatCellDefault HeatCell = iota
 	// HeatCellBraille draws a braille block whose dots rise with the level, so form and colour say the same.
 	HeatCellBraille
@@ -230,7 +231,7 @@ func (s Styles) heatCell(cell HeatCell, level int, mark HeatMark, n int) string 
 		glyph := heatASCII[level]
 		if s.charset == CharsetUnicode {
 			glyph = heatBraille[level]
-			if cell == HeatCellSquare {
+			if cell != HeatCellBraille {
 				glyph = "■"
 			}
 		}

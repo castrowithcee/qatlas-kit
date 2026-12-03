@@ -68,7 +68,7 @@ func (m *model) drawHeat(room tui.Rect) []string {
 	forms := []struct {
 		cell    tui.HeatCell
 		caption tui.TextID
-	}{{tui.HeatCellBraille, textHeatBraille}, {tui.HeatCellSquare, textHeatSquare}}
+	}{{tui.HeatCellDefault, textHeatSquare}, {tui.HeatCellBraille, textHeatBraille}}
 	var blocks [][]string
 	for _, f := range forms {
 		spec := tui.HeatSpec{Days: heatDays(m.now()), Today: m.now(), Cell: f.cell, MaxWeeks: 10}

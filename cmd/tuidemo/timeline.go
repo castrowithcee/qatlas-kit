@@ -7,13 +7,14 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The timeline tab shows invented steps of a process in both bar forms of tui.TimelineForm, one above the other.
+// The timeline tab shows invented steps of a process in the bar forms of tui.TimelineForm.
 // The program names the instant "now" itself: the kit reads no clock.
 const (
 	textTabTimeline     tui.TextID = "demo.tab.timeline"
 	textTimelineBody    tui.TextID = "demo.timeline.body"
 	textTimelineFull    tui.TextID = "demo.timeline.full"
 	textTimelineSegment tui.TextID = "demo.timeline.segmented"
+	textTimelineBlock   tui.TextID = "demo.timeline.block"
 	textTimelineMinutes tui.TextID = "demo.timeline.minutes"
 	textTimelineRunning tui.TextID = "demo.timeline.running"
 	textTimelineFailed  tui.TextID = "demo.timeline.failed"
@@ -55,8 +56,9 @@ func (m *model) drawTimeline(room tui.Rect) []string {
 		name tui.TextID
 		spec tui.TimelineSpec
 	}{
-		{textTimelineFull, spec},
-		{textTimelineSegment, tui.TimelineSpec{Now: spec.Now, Form: tui.TimelineSegmented}},
+		{textTimelineSegment, spec},
+		{textTimelineBlock, tui.TimelineSpec{Now: spec.Now, Segments: tui.SegmentsBlock}},
+		{textTimelineFull, tui.TimelineSpec{Now: spec.Now, Form: tui.TimelineFull}},
 	} {
 		lines = append(lines, "", tui.Clip(m.styles.Render(tui.StyleHint, tui.Escape(m.text.Lookup(form.name))), room.Width))
 		lines = append(lines, m.styles.Timeline(entries, room.Width, len(entries), form.spec)...)
@@ -71,7 +73,8 @@ func timelineCatalog() i18n.Catalogs[tui.TextID] {
 			textTimelineBody: "Invented steps of a process on one time scale: the bar runs from start to end, the text " +
 				"right of it says the duration. A running step has a mark before its name and an open end, so it reads without colour.",
 			textTimelineFull:    "full bars, ends on half a cell",
-			textTimelineSegment: "segments, like the level bar",
+			textTimelineSegment: "segments in braille (default)",
+			textTimelineBlock:   "segments in blocks, like the level bar",
 			textTimelineMinutes: "%d min",
 			textTimelineRunning: "running",
 			textTimelineFailed:  "failed",
@@ -87,7 +90,8 @@ func timelineCatalog() i18n.Catalogs[tui.TextID] {
 				"der Text rechts nennt die Dauer. Ein laufender Schritt hat eine Marke vor dem Namen und ein offenes Ende, " +
 				"auch ohne Farbe erkennbar.",
 			textTimelineFull:    "volle Balken, Enden auf halber Zelle",
-			textTimelineSegment: "Segmente, wie der Stufenbalken",
+			textTimelineSegment: "Segmente in Braille (Standard)",
+			textTimelineBlock:   "Segmente in Blöcken, wie der Stufenbalken",
 			textTimelineMinutes: "%d Min.",
 			textTimelineRunning: "läuft",
 			textTimelineFailed:  "fehlgeschlagen",

@@ -95,8 +95,8 @@ func panelsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabPanels:    "Panels",
-			textPanelsBody:   "Each panel shows the key that focuses it and a colour of its own. Press {panel.a}, {panel.b} or {panel.c}, or click a panel, to move the focus. Both looks are provisional.",
-			textPanelsQuiet:  "Quiet frame",
+			textPanelsBody:   "Each panel shows the key that focuses it and a colour of its own. Press {panel.a}, {panel.b} or {panel.c}, or click a panel, to move the focus. Both looks stay selectable.",
+			textPanelsQuiet:  "Quiet frame (default)",
 			textPanelsTinted: "Tinted frame",
 			textPanelsLine:   "Invented sample content.",
 			textPanelsNote:   "ready",
@@ -106,8 +106,8 @@ func panelsCatalog() i18n.Catalogs[tui.TextID] {
 		},
 		i18n.German: {
 			textTabPanels:    "Panels",
-			textPanelsBody:   "Jedes Panel zeigt die Taste, die es fokussiert, und eine eigene Farbe. Mit {panel.a}, {panel.b} oder {panel.c} oder einem Klick auf ein Panel wechselt der Fokus. Beide Varianten sind vorläufig.",
-			textPanelsQuiet:  "Ruhiger Rahmen",
+			textPanelsBody:   "Jedes Panel zeigt die Taste, die es fokussiert, und eine eigene Farbe. Mit {panel.a}, {panel.b} oder {panel.c} oder einem Klick auf ein Panel wechselt der Fokus. Beide Varianten bleiben wählbar.",
+			textPanelsQuiet:  "Ruhiger Rahmen (Standard)",
 			textPanelsTinted: "Getönter Rahmen",
 			textPanelsLine:   "Erfundener Beispielinhalt.",
 			textPanelsNote:   "bereit",
