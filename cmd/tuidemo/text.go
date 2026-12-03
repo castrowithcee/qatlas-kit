@@ -379,6 +379,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabTabs:    "Tabs",
 			textTabMouse:   "Mouse",
 			textTabWork:    "Work",
+			textTabHeat:    "Heatmap",
 			textTabLook:    "Look",
 			textTabInput:   "Input",
 
@@ -387,6 +388,19 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
+
+			textSecHeatCols:      "Heatmap, weeks as columns",
+			textSecHeatColsShort: "Weeks",
+			textSecHeatRows:      "Heatmap, weeks as rows",
+			textSecHeatRowsShort: "Rows",
+			textHeatHeading:      "Heatmap over days",
+			textHeatBody: "Invented values per day, shown in both forms of a day for you to compare: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
+				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
+				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
+				"place of the level. Days after today stay empty.",
+			textHeatBraille:   "Braille block (default)",
+			textHeatSquare:    "Square",
+			textHeatTooNarrow: "Too narrow.",
 
 			textMetricsHeading: "Metrics at a glance",
 			textMetricsBody: "The last measurement of this machine, one display per section of this tab: bars, a sparkline " +
@@ -700,6 +714,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabTabs:    "Reiter",
 			textTabMouse:   "Maus",
 			textTabWork:    "Arbeit",
+			textTabHeat:    "Heatmap",
 			textTabLook:    "Aussehen",
 			textTabInput:   "Eingabe",
 
@@ -708,6 +723,19 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"seiner Ziffer, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
+
+			textSecHeatCols:      "Heatmap, Wochen als Spalten",
+			textSecHeatColsShort: "Wochen",
+			textSecHeatRows:      "Heatmap, Wochen als Zeilen",
+			textSecHeatRowsShort: "Zeilen",
+			textHeatHeading:      "Heatmap über Tage",
+			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages zum Vergleich: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
+				"stärksten, folgt den Quartilen der Tage mit Wert. Ohne Farbe, mit 16 Farben und in ASCII trägt ein Zeichen die Stufe. " +
+				"Ein Kreuz steht für einen markierten Tag und Auslassungspunkte für eine Lücke, beide anstelle der Stufe. Tage nach " +
+				"heute bleiben leer.",
+			textHeatBraille:   "Braille-Block (Standard)",
+			textHeatSquare:    "Quadrat",
+			textHeatTooNarrow: "Zu schmal.",
 
 			textMetricsHeading: "Kennzahlen auf einen Blick",
 			textMetricsBody: "Die letzte Messung dieses Rechners, eine Ansicht je Abschnitt dieses Tabs: Balken, Verlaufslinie " +

@@ -718,6 +718,23 @@
 // (WCAG 1.4.11, a fill is no text) in the dark theme of this package and in the terminal theme of a dark scheme
 // whose own colours read so; a light theme is only resolved without error. Gradients hold no state.
 //
+// A heatmap shows a value per day on Styles. HeatLevels turns values into the levels 0 to 4: 0 for a value
+// that is not above zero, 1 to 4 by the quartile among the values above zero (nearest rank, a value on a
+// bound takes the lower level). HeatColumns draws the weeks as columns under seven weekday rows with the date
+// of every Monday in the header; HeatRows draws one row per week, led by the date of its Monday, with wide
+// days where the width allows and narrow ones otherwise. Both keep the newest weeks that fit (and at most
+// HeatSpec.MaxWeeks), leave a day after HeatSpec.Today and a day before the first one empty, return lines of
+// exactly the width and return nil below HeatColumnsMinWidth or HeatRowsMinWidth. HeatLegend explains the
+// levels from weak to strong. Month and weekday names come from the catalog (the calendar's texts, the month
+// cut to three characters), the legend words from TextHeatLess and TextHeatMore. A HeatDay may carry a
+// HeatMark, which replaces the level of that day: the tool names glyph, ASCII form and the role that styles
+// it, and HeatMark.Check holds the glyph to the rules of CheckIcon at one cell. With 256 or more colours a
+// level takes the colour of the palette role Heat[level]; without colour, with 16 colours and in an ASCII
+// terminal a glyph carries it instead, "·░▒▓█" in Unicode and ".-=+#" in ASCII, so a level never rests on
+// colour alone where that cannot be told. The form of a coloured day is HeatSpec.Cell. This choice is
+// provisional: HeatCellBraille (dots that rise with the level, the default) and HeatCellSquare (a square
+// whose colour alone shows the level) stay reachable side by side until one is fixed.
+//
 // PanelWith is Panel with a key mark and a colour of its own. PanelSpec.Key is the short text of the key the
 // application binds to focus the panel; it stands as "[key]" before the title, bold in the accent colour,
 // or bold without colour, and is escaped like the title. PanelSpec.Color is chosen by the application, a
@@ -995,6 +1012,8 @@
 //
 // Input and colour:
 //
+//   - HeatSpec.Today, Cell, MaxWeeks: the clock, the day form and the limit of weeks. Default: the latest day of
+//     Days, HeatCellDefault, as many weeks as fit.
 //   - Styles.Bar level, Styles.Sparkline lo and hi, Styles.Card note and selected: the state that colours the
 //     fill, the range the heights refer to, the dimmed line and the selection mark. Default: BarNormal, no
 //     range (every value draws the lowest height) when hi is not above lo, no note, not selected.
