@@ -43,7 +43,8 @@ func (m *model) drawMetrics(room tui.Rect) []string {
 	case "cards":
 		return append(lines, m.metricCards(room)...)
 	}
-	return append(lines, m.metricBars(room)...)
+	lines = append(lines, m.metricBars(room)...)
+	return append(lines, m.metricGradients(room)...)
 }
 
 // percentText is a percentage as the bars and cards show it; a value out of range is held to it.
@@ -114,6 +115,51 @@ func (m *model) metricBars(room tui.Rect) []string {
 		}
 		tail := percentText(r.percent) + " " + tui.Escape(m.text.Lookup(word))
 		lines = append(lines, tui.Clip(label+" "+m.styles.Bar(r.percent/100, level, width)+" "+tail, room.Width))
+	}
+	return lines
+}
+
+// gradientRow is one ready-made gradient with the word that names it.
+type gradientRow struct {
+	label string
+	g     tui.Gradient
+}
+
+func (m *model) gradientRows() []gradientRow {
+	row := func(id tui.TextID, g tui.Gradient) gradientRow { return gradientRow{m.text.Lookup(id), g} }
+	return []gradientRow{
+		row(textMetricOK, tui.LevelGradient(tui.BarNormal)),
+		row(textMetricWarn, tui.LevelGradient(tui.BarWarn)),
+		row(textMetricCritical, tui.LevelGradient(tui.BarCritical)),
+		row(textGradLoad, tui.LoadGradient()),
+		row(textGradCategory, tui.CategoryGradient("example")),
+	}
+}
+
+// metricGradients shows each ready-made gradient as a strip filled to three quarters of its scale, so the
+// colour at every position and the dimmed rest show; the value beside it says the fill in words.
+func (m *model) metricGradients(room tui.Rect) []string {
+	rows := m.gradientRows()
+	labelWidth := 0
+	for _, r := range rows {
+		labelWidth = max(labelWidth, len([]rune(tui.Escape(r.label))))
+	}
+	tail := percentText(75)
+	width := min(room.Width-labelWidth-len(tail)-2, 30)
+	glyph, track := "█", "░"
+	if m.styles.Charset() != tui.CharsetUnicode {
+		glyph, track = "#", "-"
+	}
+	lines := []string{"", tui.Clip(m.title(textGradHeading), room.Width)}
+	for _, r := range rows {
+		filled := width * 3 / 4
+		var strip strings.Builder
+		for i := 0; i < filled; i++ {
+			strip.WriteString(r.g.Style(m.styles, (float64(i)+0.5)/float64(width)).Render(glyph))
+		}
+		strip.WriteString(m.styles.Render(tui.StyleBorder, strings.Repeat(track, max(width-filled, 0))))
+		label := tui.Pad(m.styles.Truncate(tui.Escape(r.label), labelWidth), labelWidth)
+		lines = append(lines, tui.Clip(label+" "+strip.String()+" "+tail, room.Width))
 	}
 	return lines
 }

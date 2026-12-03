@@ -96,6 +96,9 @@ const (
 	textMetricOK        tui.TextID = "demo.metrics.ok"
 	textMetricWarn      tui.TextID = "demo.metrics.warn"
 	textMetricCritical  tui.TextID = "demo.metrics.critical"
+	textGradHeading     tui.TextID = "demo.metrics.gradient.heading"
+	textGradLoad        tui.TextID = "demo.metrics.gradient.load"
+	textGradCategory    tui.TextID = "demo.metrics.gradient.category"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -414,6 +417,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "warning",
 			textMetricCritical:  "critical",
+			textGradHeading:     "Gradients, the colour follows the position on the whole scale",
+			textGradLoad:        "load",
+			textGradCategory:    "category",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -738,6 +744,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMetricOK:        "ok",
 			textMetricWarn:      "Warnung",
 			textMetricCritical:  "kritisch",
+			textGradHeading:     "Verläufe, die Farbe folgt der Position auf der ganzen Skala",
+			textGradLoad:        "Last",
+			textGradCategory:    "Kategorie",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",
