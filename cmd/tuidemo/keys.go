@@ -133,6 +133,7 @@ func keyTable(areas int) []tui.Action {
 		act(actChatThanks, tui.LevelLetter, textChatThanks, "j"),
 		act(actChatLater, tui.LevelLetter, textChatLater, "z"),
 	}
+	table = append(table, panelKeys()...)
 	table = append(table, tui.TextViewActions()...)
 	table = append(table, doctorview.Actions()...)
 	for _, a := range tui.LogViewActions() {
