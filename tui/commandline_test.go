@@ -1043,3 +1043,69 @@ func TestTheHintsNameEnterAndBack(t *testing.T) {
 		t.Errorf("hints = %+v", groups)
 	}
 }
+
+func TestANameIsUniquePerKind(t *testing.T) {
+	area := Command{Name: "help", Aliases: []string{"h"}, Kind: CommandGo, Description: "cmd.help", Area: "help", Available: Always}
+	do := Command{Name: "help", Aliases: []string{"h"}, Kind: CommandDo, Description: "cmd.help", Action: "help", Available: func(Context) (bool, string) { return false, "not now" }}
+	keys := sampleKeymap(t, CharsetUnicode)
+	text := newTranslator(t, i18n.English, commandCatalogs(), keys)
+	build := func(cmds ...Command) error {
+		_, err := NewCommandLine(CommandLineSpec{Commands: cmds, Keys: sampleCommandKeys}, keys, text)
+		return err
+	}
+	if err := build(area, do); err != nil {
+		t.Fatalf("a go and a do command with the same name: %v", err)
+	}
+	twin := do
+	twin.Action = "other"
+	for _, cmds := range [][]Command{{do, twin}, {area, Command{Name: "x", Aliases: []string{"h"}, Kind: CommandGo, Description: "cmd.help", Action: "x", Available: Always}}} {
+		if err := build(cmds...); err == nil || !strings.Contains(err.Error(), "also a name") {
+			t.Errorf("the same kind twice: %v", err)
+		}
+	}
+	plain := Command{Name: "help", Description: "cmd.help", Action: "plain", Available: Always}
+	if err := build(area, plain); err == nil || !strings.Contains(err.Error(), "also a name") {
+		t.Errorf("a command without kind against one with: %v", err)
+	}
+	if err := build(plain, do); err == nil || !strings.Contains(err.Error(), "also a name") {
+		t.Errorf("a command with kind after one without: %v", err)
+	}
+
+	c, _ := sampleCommandLine(t, i18n.English, []Command{area, do})
+	for query, want := range map[string]string{"help": "help|help", "go help": "help", "do help": "help"} {
+		c.Reset()
+		typeInto(c, query)
+		got := c.Matches()
+		if len(got) != len(strings.Split(want, "|")) {
+			t.Errorf("%q matches %d commands", query, len(got))
+		}
+	}
+	c.Reset()
+	typeInto(c, "do help")
+	if got := c.Matches(); len(got) != 1 || got[0].Kind != CommandDo {
+		t.Errorf("do help = %+v", got)
+	}
+	typeInto(c, "")
+	updateIn(c, enterKey, Context{})
+	if c.msg != "do help: not now" {
+		t.Errorf("message %q", c.msg)
+	}
+	c.Reset()
+	typeInto(c, "go help")
+	if got := c.Matches(); len(got) != 1 || got[0].Kind != CommandGo {
+		t.Errorf("go help = %+v", got)
+	}
+	c.Reset()
+	typeInto(c, "help")
+	if got := c.Matches(); len(got) != 2 || got[0].Kind != CommandGo || got[1].Kind != CommandDo {
+		t.Errorf("bare help = %+v", got)
+	}
+
+	plain.Available = do.Available
+	p, _ := sampleCommandLine(t, i18n.English, []Command{plain})
+	typeInto(p, "help")
+	updateIn(p, enterKey, Context{})
+	if p.msg != "help: not now" {
+		t.Errorf("message without kind %q", p.msg)
+	}
+}
