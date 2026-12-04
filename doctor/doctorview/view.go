@@ -35,7 +35,7 @@ func Actions() []tui.Action {
 // available everywhere. The application adds it to its tui.CommandLineSpec and may change its name, aliases,
 // action, key position and availability; running it does what the application does for its action.
 func Command() tui.Command {
-	return tui.Command{Name: "doctor", Description: TextCommand, Action: ActionOpen, Available: tui.Always}
+	return tui.Command{Name: "doctor", Kind: tui.CommandGo, Description: TextCommand, Action: ActionOpen, Available: tui.Always}
 }
 
 // Keys are the actions of the key table the view reads.
