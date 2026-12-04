@@ -336,7 +336,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 
 // commands are what the command line runs: every tab, and the actions that have a name of their own. A
 // command names the action a key triggers, so the line is no second way to operate.
-// Names are unique across kinds, so the action that shows the help is "show help" beside the area "help".
+// The action that shows the help is "help" beside the area "help"; the kind prefix tells them apart.
 func commands(groups []group, text tui.Translator) []tui.Command {
 	var cmds []tui.Command
 	for _, g := range groups {
@@ -350,7 +350,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	}{
 		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons},
 		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"footer", actFooter, textKeyFooter}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
-		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"show help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
+		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},
 	} {
 		cmds = append(cmds, tui.Command{Name: c.name, Kind: tui.CommandDo, Description: c.text, Action: c.action, Available: tui.Always})

@@ -40,7 +40,8 @@ type Command struct {
 	Name    string
 	Aliases []string
 	// Kind is the optional prefix of the entry. With one, the names may not begin with the word go or do, and
-	// typing that word and a blank before the text limits the line to the commands of that kind.
+	// typing that word and a blank before the text limits the line to the commands of that kind. A go and a do
+	// command may share a name or alias; one without kind shares its names with no command.
 	Kind CommandKind
 	// Icon is an optional glyph that passes CheckIcon. It stands before the name in a Unicode terminal, never
 	// in its place; once any command has one, every row keeps the column so the names stay aligned.
@@ -102,11 +103,12 @@ type CommandLine struct {
 }
 
 // NewCommandLine checks spec and returns a closed, empty command line. It rejects an empty list, a name or
-// alias that is not lower-case words separated by single blanks or that two commands share, an icon that
-// fails CheckIcon, a command without description or availability, one that names neither an action nor an
-// area, a tab without its area, a key position outside the keys of a known action, two commands that do the
-// same, a kind other than go and do, a name or alias of a command with a kind that begins with the word go or
-// do, and a move key that names no action of keys.
+// alias that is not lower-case words separated by single blanks or that two commands of the same kind share
+// (a command without kind shares none with any command), an icon that fails CheckIcon, a command without
+// description or availability, one that names neither an action nor an area, a tab without its area, a key
+// position outside the keys of a known action, two commands that do the same, a kind other than go and do, a
+// name or alias of a command with a kind that begins with the word go or do, and a move key that names no
+// action of keys.
 func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*CommandLine, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the command line needs a key table and a translator")
@@ -121,7 +123,13 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 	if len(commands) == 0 {
 		errs = append(errs, errors.New("the command line holds no command"))
 	}
-	names := map[string]string{}
+	// A name is taken per kind, because the prefix tells a go and a do command apart; a command without kind has
+	// no prefix, so its name clashes with every command.
+	type owner struct {
+		kind CommandKind
+		name string
+	}
+	names := map[string][]owner{}
 	// A click finds its command by what it does, so no two commands may do the same.
 	type effect struct {
 		action ActionID
@@ -138,13 +146,20 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 			errs = append(errs, fmt.Errorf("command %q: "+format, append([]any{c.Name}, args...)...))
 		}
 		for _, n := range append([]string{c.Name}, c.Aliases...) {
-			switch other, dup := names[n]; {
+			other, dup := "", false
+			for _, o := range names[n] {
+				if o.kind == c.Kind || o.kind == CommandKindNone || c.Kind == CommandKindNone {
+					other, dup = o.name, true
+					break
+				}
+			}
+			switch {
 			case !commandName(n):
 				fail("%q is not lower-case words separated by single blanks", n)
 			case dup:
 				fail("%q is also a name of %q", n, other)
 			default:
-				names[n] = c.Name
+				names[n] = append(names[n], owner{c.Kind, c.Name})
 			}
 		}
 		if c.Kind != CommandKindNone {
@@ -377,7 +392,11 @@ func (c *CommandLine) run(matches []Command) (Command, bool) {
 	}
 	cmd := matches[min(c.cursor, len(matches)-1)]
 	if ok, reason := cmd.Available(c.ctx); !ok {
-		c.msg = cmd.Name + ": " + reason
+		name := cmd.Name
+		if cmd.Kind != CommandKindNone {
+			name = string(cmd.Kind) + " " + name
+		}
+		c.msg = name + ": " + reason
 		return Command{}, false
 	}
 	c.Reset()

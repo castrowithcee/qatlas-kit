@@ -246,7 +246,9 @@
 // matches as above. Text that begins with the word go or do and a blank limits the line to the commands of
 // that kind, which match the rest of the text in the same order; "go " alone lists every command of the kind
 // that is not hidden, and those of the other kind drop out. A command without kind behaves as before and
-// matches the whole text, even one that begins with "go ". It acts
+// matches the whole text, even one that begins with "go ". A name or alias is unique within its kind, so a go
+// and a do command may share one and the bare name matches both in list order; a command without kind shares
+// its names with no other command. It acts
 // only where Available says its trigger acts, in the Context the application sets when it opens the line;
 // anywhere else the line stays open with the typed text and the reason. The line reads keys where text is
 // typed, so a letter is always text; it edits its text as a text line does and moves the choice with the
@@ -839,8 +841,9 @@
 // TickWhileTyping only with Ticks and SearchAsTyped. A Form refuses an unknown field kind, a missing or
 // repeated ID, an ID with a control character, and path settings with an unknown kind or an empty or
 // control-character priority entry, or on a field that is no path field. A CommandLine refuses names that are not lower-case words,
-// two commands that do the same, an icon that fails CheckIcon, a kind other than go and do, and a name or
-// alias of a command with a kind whose first word is go or do. An Explanation and a DialogLine accept only
+// a name or alias that two commands of the same kind share or that a command without kind shares with any
+// other, two commands that do the same, an icon that fails CheckIcon, a kind other than go and do, and a name
+// or alias of a command with a kind whose first word is go or do. An Explanation and a DialogLine accept only
 // an absolute http or https address of printable ASCII without user information, so the address cannot end
 // the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
 // secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
