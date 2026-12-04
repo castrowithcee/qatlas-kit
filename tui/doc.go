@@ -805,9 +805,9 @@
 // Key table. NewKeymap rejects an empty table, an action without a valid placeholder ID, level, key or help
 // text, an Explain or Group text that repeats the help text, an ID or a key listed twice, and a key that two
 // actions of the main levels or of one overlay level share. Within the main levels a key belongs to one action
-// everywhere, except that an action tied to a page (Action.Page) may share it with an action of another page,
-// never with one of its own page or one without a page; only the overlay levels LevelConfirm and LevelHelp may
-// repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
+// everywhere, except that an action tied to pages (Action.Pages) may share it with an action whose pages are all
+// others, never with one that has a page in common or none; an empty or repeated page name is rejected. Only the
+// overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
 // themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
 // held by any other action of the main levels whether or not the standard action is in the table, and a
 // rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
@@ -906,14 +906,15 @@
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,
-//     the group by page, TextHelpKeysScreen for an action with a Page and TextHelpKeysAll for one without.
+//     the group by page, TextHelpKeysScreen for an action with Pages and TextHelpKeysAll for one without.
 //     It has no effect where ActionOverviewSpec.Screen or Everywhere is set.
 //   - Action.Rebind: lets a user replace the single default key (RebindReplace) or add one key that also works
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
 //     key terminals take for themselves. Default: empty, such a key is refused.
-//   - Action.Page: ties the action to one page, so it may share a key with an action of another page.
-//     Default: empty, no page; the action is visible on every page and shares a key with none.
+//   - Action.Pages: ties the action to the pages it acts on, so it may share a key with an action that has
+//     pages and no page in common. A page name is not empty and is listed once. Default: none; the action is
+//     visible on every page and shares a key with none.
 //   - Keymap.Page: the view of one page. Default: the table from NewKeymap sees the actions without a page
 //     only.
 //   - NewKeymap charset: how Label spells the arrow keys. Default: the zero value CharsetASCII.
@@ -1034,7 +1035,7 @@
 //     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
 //   - ActionOverviewSpec.Screen: the rows of "This screen", each an action with an optional sentence of its own
 //     (Explain) and an optional subsection (Section), both catalog texts. Default: empty, the overview lists
-//     the actions of the key table by Action.Page and Action.Group.
+//     the actions of the key table by Action.Pages and Action.Group.
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
 //     list is set the overview shows only the rows of the lists.
 //

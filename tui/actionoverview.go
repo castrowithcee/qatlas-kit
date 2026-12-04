@@ -271,7 +271,7 @@ func (o *ActionOverview) tableRows() []keyRow {
 		}
 		if r.group == "" {
 			r.group = TextHelpKeysAll
-			if a.Page != "" {
+			if len(a.Pages) > 0 {
 				r.group = TextHelpKeysScreen
 			}
 		}

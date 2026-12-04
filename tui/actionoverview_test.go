@@ -37,23 +37,23 @@ func actionOverviewTable() []Action {
 		return Action{ID: id, Level: level, DefaultKeys: keys, Help: help, Explain: explain}
 	}
 	water := act("water", LevelLetter, "k.water", "k.water.s", "w")
-	water.Page = "plants"
+	water.Pages = onPages("plants")
 	prune := act("prune", LevelLetter, "k.prune", "", "P")
-	prune.Page = "plants"
+	prune.Pages = onPages("plants")
 	waterAlt := act("water.alt", LevelCtrl, "k.water", "k.water.s", "ctrl+w")
-	waterAlt.SecondWayOf, waterAlt.Page = "water", "plants"
+	waterAlt.SecondWayOf, waterAlt.Pages = "water", onPages("plants")
 	mulch := act("mulch", LevelCtrl, "k.mulch", "k.mulch.s", "ctrl+r")
-	mulch.Page = "beds"
+	mulch.Pages = onPages("beds")
 	weed := act("weed", LevelLetter, "k.weed", "k.weed.s", "w")
-	weed.Page = "beds"
+	weed.Pages = onPages("beds")
 	sort := act("sort", LevelLetter, "k.sort", "k.sort.s", "o")
-	sort.Page, sort.Group = "beds", "k.gdata"
+	sort.Pages, sort.Group = onPages("beds"), "k.gdata"
 	export := act("export", LevelLetter, "k.export", "k.export.s", "E")
 	export.Group = "k.gdata"
 	report := act("report", LevelLetter, "k.report", "k.report.s", "O")
 	report.Group = "k.greport"
 	evil := act("evil", LevelLetter, "k.evil", "k.evil.s", "X")
-	evil.Page = "plants"
+	evil.Pages = onPages("plants")
 	table := append(StandardActions(),
 		water, prune, waterAlt, mulch, weed, sort, export, report, evil,
 		act("yes", LevelConfirm, "k.yes", "", "y"), act("no", LevelConfirm, "k.no", "", "n"),
@@ -193,7 +193,7 @@ func TestActionOverviewOrdersTheGroups(t *testing.T) {
 		t.Errorf("group of its own %v, want %v in the order of the table", data, want)
 	}
 	// Without groups of their own there are two, and a group with no action leaves out its heading.
-	plain := []Action{{ID: "water", Level: LevelLetter, DefaultKeys: []string{"w"}, Help: "k.water", Page: "plants"},
+	plain := []Action{{ID: "water", Level: LevelLetter, DefaultKeys: []string{"w"}, Help: "k.water", Pages: []string{"plants", "pots"}},
 		{ID: "back", Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack},
 		{ID: "up", Level: LevelMove, DefaultKeys: []string{"up"}, Help: TextKeyUp}, {ID: "down", Level: LevelMove, DefaultKeys: []string{"down"}, Help: TextKeyDown},
 		{ID: "enter", Level: LevelMove, DefaultKeys: []string{"enter"}, Help: TextKeyEnter},
