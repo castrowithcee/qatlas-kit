@@ -62,6 +62,10 @@ type Schema struct {
 	// application does not offer the setting; Prefs.UsageLine is then false and the application decides
 	// itself whether the line shows.
 	UsageLine bool
+	// ReleaseCheck offers the setting that turns the check for a newer release on or off, for an application
+	// that updates itself. False means the application does not offer the setting; Prefs.ReleaseCheck is then
+	// false.
+	ReleaseCheck bool
 	// Rewrite changes the keys of the file before any value is checked, so a value the application wrote
 	// in an earlier form can load without a warning. It gets every key of the file, also keys this package
 	// does not know and the keys section as a map[string]any, and may add, change or delete entries. A value
@@ -73,7 +77,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "footer", "keys"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "footer", "keys"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -133,6 +137,9 @@ type Prefs struct {
 	Navigation string
 	// UsageLine is whether the usage line shows; it is false where the schema does not offer it.
 	UsageLine bool
+	// ReleaseCheck is whether the application checks for a newer release; it is false where the schema does
+	// not offer it.
+	ReleaseCheck bool
 	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
 	// as 1 and Save leaves the key out for 1. Every application offers the setting.
 	FooterRows int
@@ -142,7 +149,7 @@ type Prefs struct {
 func Default(schema Schema) Prefs {
 	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
-		UsageLine: schema.UsageLine, FooterRows: 1}
+		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, FooterRows: 1}
 }
 
 // Path returns the preferences file in the folder dir of the application.
@@ -159,10 +166,12 @@ type fileForm struct {
 	// Navigation is left out while the schema offers none.
 	Navigation string `yaml:"navigation,omitempty"`
 	// Usage is left out while the schema does not offer the usage line.
-	Usage  *bool             `yaml:"usage,omitempty"`
-	Footer int               `yaml:"footer,omitempty"`
-	Keys   map[string]string `yaml:"keys,omitempty"`
-	Extra  map[string]any    `yaml:",inline"`
+	Usage *bool `yaml:"usage,omitempty"`
+	// ReleaseCheck is left out while the schema does not offer the setting.
+	ReleaseCheck *bool             `yaml:"release_check,omitempty"`
+	Footer       int               `yaml:"footer,omitempty"`
+	Keys         map[string]string `yaml:"keys,omitempty"`
+	Extra        map[string]any    `yaml:",inline"`
 }
 
 // Warning is one warning of loading, as a text of tui.ModuleCatalog and the values its format verbs take. A
@@ -242,16 +251,17 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		return prefs, nil, err
 	}
 	var raw struct {
-		Theme      *string           `yaml:"theme"`
-		Start      *string           `yaml:"start"`
-		Icons      *string           `yaml:"icons"`
-		Language   *string           `yaml:"language"`
-		Mouse      *string           `yaml:"mouse"`
-		Editor     *string           `yaml:"editor"`
-		Navigation *string           `yaml:"navigation"`
-		Usage      *string           `yaml:"usage"`
-		Footer     *string           `yaml:"footer,omitempty"`
-		Keys       map[string]string `yaml:"keys"`
+		Theme        *string           `yaml:"theme"`
+		Start        *string           `yaml:"start"`
+		Icons        *string           `yaml:"icons"`
+		Language     *string           `yaml:"language"`
+		Mouse        *string           `yaml:"mouse"`
+		Editor       *string           `yaml:"editor"`
+		Navigation   *string           `yaml:"navigation"`
+		Usage        *string           `yaml:"usage"`
+		ReleaseCheck *string           `yaml:"release_check"`
+		Footer       *string           `yaml:"footer,omitempty"`
+		Keys         map[string]string `yaml:"keys"`
 	}
 	if err = yaml.Unmarshal(data, &raw); err != nil {
 		return prefs, nil, err
@@ -290,6 +300,15 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			usage := "true"
 			choose("usage", raw.Usage, []string{"true", "false"}, &usage)
 			prefs.UsageLine = usage == "true"
+		}
+	}
+	if raw.ReleaseCheck != nil {
+		if !schema.ReleaseCheck {
+			warnings = append(warnings, Warning{ID: tui.TextPrefsReleaseNotOffered})
+		} else {
+			check := "true"
+			choose("release_check", raw.ReleaseCheck, []string{"true", "false"}, &check)
+			prefs.ReleaseCheck = check == "true"
 		}
 	}
 	if raw.Footer != nil {
@@ -388,6 +407,9 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.UsageLine && !schema.UsageLine {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
+	if prefs.ReleaseCheck && !schema.ReleaseCheck {
+		errs = append(errs, errors.New("release_check: this application does not offer the setting"))
+	}
 	if len(prefs.Keys) > 0 {
 		if schema.Keys == nil {
 			errs = append(errs, errors.New("keys: this application has no keys to rebind"))
@@ -420,6 +442,9 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 			}
 			if schema.UsageLine {
 				form.Usage = &p.UsageLine
+			}
+			if schema.ReleaseCheck {
+				form.ReleaseCheck = &p.ReleaseCheck
 			}
 			if schema.Keys != nil {
 				usable, _ := schema.Keys.Resolve(p.Keys)

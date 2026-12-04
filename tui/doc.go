@@ -374,7 +374,16 @@
 // actions of ActionOverviewKeys, which act inside it. The rows stand in groups: the group of the page
 // (TextHelpKeysScreen) first, the groups the table names with Action.Group in the order of their first action,
 // the group without a page (TextHelpKeysAll) last; a group without a row does not show, and inside a group the
-// order of the table holds. Up, down, page up and down, first and last move the selection and stop at the
+// order of the table holds. A tool that knows what acts on each screen gives the lists itself:
+// ActionOverviewSpec.Screen and Everywhere. With either of them the overview shows exactly those rows in that
+// order and no others, under TextHelpKeysScreen and TextHelpKeysAll, and Action.Group has no effect. A row of
+// Screen names an action, optionally a sentence of its own (ActionOverviewRow.Explain) that stands instead of
+// Action.Explain, and optionally a subsection (ActionOverviewRow.Section): the rows without one come first,
+// then each subsection under its own heading in the order of its first row. The heading and the sentence are
+// catalog texts and go through the translator and Escape. A section without a row does not show, and so does a
+// row whose action has no key in force. NewActionOverview rejects an action the view does not see, an action of
+// ActionOverviewKeys, a second way, whose keys stand in the row of its first action, and an action that stands
+// twice in the lists or in both. Up, down, page up and down, first and last move the selection and stop at the
 // ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
 // has closed the overview, and a second way hands over the action of its row. The search key starts a filter
@@ -898,6 +907,7 @@
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,
 //     the group by page, TextHelpKeysScreen for an action with a Page and TextHelpKeysAll for one without.
+//     It has no effect where ActionOverviewSpec.Screen or Everywhere is set.
 //   - Action.Rebind: lets a user replace the single default key (RebindReplace) or add one key that also works
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
@@ -1022,6 +1032,11 @@
 //
 //   - ActionOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
 //     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
+//   - ActionOverviewSpec.Screen: the rows of "This screen", each an action with an optional sentence of its own
+//     (Explain) and an optional subsection (Section), both catalog texts. Default: empty, the overview lists
+//     the actions of the key table by Action.Page and Action.Group.
+//   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
+//     list is set the overview shows only the rows of the lists.
 //
 // Log, text and chat views:
 //

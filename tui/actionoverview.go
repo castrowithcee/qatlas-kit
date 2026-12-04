@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -26,10 +27,25 @@ type ActionOverviewKeys struct {
 	Overview ActionID
 }
 
-// ActionOverviewSpec is the keys the action overview reads and how it closes. What it shows comes from the key
-// table: the actions of the page of the Keymap it is built with.
+// ActionOverviewRow is one row of ActionOverviewSpec.Screen.
+type ActionOverviewRow struct {
+	// Action is the action the row hands over; its second ways stand in the row.
+	Action ActionID
+	// Explain is the sentence of this row, used instead of Action.Explain. Empty keeps Action.Explain.
+	Explain TextID
+	// Section is the subsection of "This screen" the row stands in. Empty puts the row before the subsections.
+	Section TextID
+}
+
+// ActionOverviewSpec is the keys the action overview reads and how it closes. Without Screen and Everywhere, what it
+// shows comes from the key table: the actions of the page of the Keymap it is built with. With either of them
+// it shows exactly the rows of the lists.
 type ActionOverviewSpec struct {
 	Keys ActionOverviewKeys
+	// Screen are the rows of "This screen", Everywhere the actions of "Everywhere", each in the order shown.
+	// Action.Group has no effect with them.
+	Screen     []ActionOverviewRow
+	Everywhere []ActionID
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
@@ -66,12 +82,13 @@ type ActionOverview struct {
 	searching bool
 }
 
-// keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group and the
-// finished texts, escaped.
+// keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group, its
+// subsection of the group where the tool lists one, and the finished texts, escaped.
 type keyRow struct {
 	action ActionID
 	ids    []ActionID
 	group  TextID
+	sub    TextID
 	keys   string
 	name   string
 	text   string
@@ -80,7 +97,8 @@ type keyRow struct {
 
 // NewActionOverview checks spec and returns the overview on its first row. keys is the view of the active page
 // (Keymap.Page); the overview lists the actions that view sees. It rejects a missing key of Up, Down, Enter,
-// Search, Back or Overview, a key that names no action of keys or that two keys share.
+// Search, Back or Overview, a key that names no action of keys or that two keys share, and a list entry that
+// names an action keys does not see, an overview key or a second way, or that stands twice in the lists.
 func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (*ActionOverview, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the action overview needs a key table and a translator")
@@ -94,7 +112,43 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 	if err != nil {
 		return nil, err
 	}
+	if err := checkOverviewLists(spec, keys); err != nil {
+		return nil, err
+	}
 	return &ActionOverview{spec: spec, keys: keys, text: text, page: 5}, nil
+}
+
+// checkOverviewLists rejects what the lists of spec cannot show: an action keys does not know, an overview key,
+// which acts inside the overview, a second way, which shares the row of its first action, and a repeat.
+func checkOverviewLists(spec ActionOverviewSpec, keys *Keymap) error {
+	var own []ActionID
+	k := spec.Keys
+	for _, id := range []ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last, k.Enter, k.Search, k.Back, k.Overview} {
+		own = append(own, id, keys.firstWay(id))
+	}
+	var errs []error
+	seen := map[ActionID]string{}
+	check := func(list string, id ActionID) {
+		switch other, dup := seen[id]; {
+		case !keys.known(id):
+			errs = append(errs, fmt.Errorf("action overview: %s lists %q, which is no action of the key table", list, id))
+		case slices.Contains(own, id):
+			errs = append(errs, fmt.Errorf("action overview: %s lists %q, a key of the overview itself", list, id))
+		case keys.firstWay(id) != id:
+			errs = append(errs, fmt.Errorf("action overview: %s lists %q, a second way of %q", list, id, keys.firstWay(id)))
+		case dup:
+			errs = append(errs, fmt.Errorf("action overview: %q is listed twice, in %s and in %s", id, other, list))
+		default:
+			seen[id] = list
+		}
+	}
+	for _, r := range spec.Screen {
+		check("Screen", r.Action)
+	}
+	for _, id := range spec.Everywhere {
+		check("Everywhere", id)
+	}
+	return errors.Join(errs...)
 }
 
 // Input is the input focus of the overview: InputText while a filter is typed, else InputNavigation. The
@@ -118,9 +172,87 @@ func (o *ActionOverview) modalKeys() []ActionID {
 	return ids
 }
 
-// rows are the listed actions, grouped: the group of the page first, groups of their own in the order of
-// their first action, the group without a page last; inside a group in the order of the table.
+// row is the row of action a: the keys of it and its second ways, its short name and its sentence, the one of
+// the tool where explain is set. It reports false where no key is in force.
+func (o *ActionOverview) row(a Action, explain TextID) (keyRow, bool) {
+	k := o.keys
+	ids := []ActionID{a.ID}
+	for _, w := range k.SecondWays(a.ID) {
+		if k.known(w) {
+			ids = append(ids, w)
+		}
+	}
+	var labels []string
+	for _, id := range ids {
+		if label, _ := k.labelUnder(id, InputNavigation); label != "" {
+			labels = append(labels, label)
+		}
+	}
+	if len(labels) == 0 {
+		return keyRow{}, false
+	}
+	r := keyRow{action: a.ID, ids: ids, group: a.Group, keys: strings.Join(labels, "/"),
+		name: Escape(o.text.Lookup(a.Help))}
+	if explain == "" {
+		explain = a.Explain
+	}
+	if explain != "" {
+		r.text = Escape(o.text.Lookup(explain))
+	}
+	r.search = strings.ToLower(r.keys + " " + r.name + " " + r.text)
+	return r, true
+}
+
+// rows are the listed rows: those of the lists of the tool where it gave any, else those of the table.
 func (o *ActionOverview) rows() []keyRow {
+	if len(o.spec.Screen)+len(o.spec.Everywhere) > 0 {
+		return o.listedRows()
+	}
+	return o.tableRows()
+}
+
+// listedRows are exactly the rows of the lists, "This screen" first: the rows without a subsection, then the
+// subsections in the order of their first row; "Everywhere" last. A row without a key in force is left out.
+func (o *ActionOverview) listedRows() []keyRow {
+	var screen, rest, everywhere []keyRow
+	var subs []TextID
+	add := func(id ActionID, explain, sub, group TextID) (keyRow, bool) {
+		r, ok := o.row(o.keys.actions[o.keys.index[id]], explain)
+		r.group, r.sub = group, sub
+		return r, ok
+	}
+	for _, e := range o.spec.Screen {
+		r, ok := add(e.Action, e.Explain, e.Section, TextHelpKeysScreen)
+		if !ok {
+			continue
+		}
+		if e.Section == "" {
+			screen = append(screen, r)
+			continue
+		}
+		if !slices.Contains(subs, e.Section) {
+			subs = append(subs, e.Section)
+		}
+		rest = append(rest, r)
+	}
+	for _, s := range subs {
+		for _, r := range rest {
+			if r.sub == s {
+				screen = append(screen, r)
+			}
+		}
+	}
+	for _, id := range o.spec.Everywhere {
+		if r, ok := add(id, "", "", TextHelpKeysAll); ok {
+			everywhere = append(everywhere, r)
+		}
+	}
+	return append(screen, everywhere...)
+}
+
+// tableRows are the actions of the table, grouped: the group of the page first, groups of their own in the
+// order of their first action, the group without a page last; inside a group in the order of the table.
+func (o *ActionOverview) tableRows() []keyRow {
 	k := o.keys
 	own := o.modalKeys()
 	var rows []keyRow
@@ -133,33 +265,16 @@ func (o *ActionOverview) rows() []keyRow {
 			k.visible(first) && !k.actions[first].Level.overlay()) {
 			continue
 		}
-		ids := []ActionID{a.ID}
-		for _, w := range k.SecondWays(a.ID) {
-			if k.known(w) {
-				ids = append(ids, w)
-			}
-		}
-		var labels []string
-		for _, id := range ids {
-			if label, _ := k.labelUnder(id, InputNavigation); label != "" {
-				labels = append(labels, label)
-			}
-		}
-		if len(labels) == 0 {
+		r, ok := o.row(a, "")
+		if !ok {
 			continue
 		}
-		r := keyRow{action: a.ID, ids: ids, group: a.Group, keys: strings.Join(labels, "/"),
-			name: Escape(o.text.Lookup(a.Help))}
 		if r.group == "" {
 			r.group = TextHelpKeysAll
 			if a.Page != "" {
 				r.group = TextHelpKeysScreen
 			}
 		}
-		if a.Explain != "" {
-			r.text = Escape(o.text.Lookup(a.Explain))
-		}
-		r.search = strings.ToLower(r.keys + " " + r.name + " " + r.text)
 		rows = append(rows, r)
 	}
 	order := []TextID{TextHelpKeysScreen}
@@ -371,16 +486,21 @@ type keySpan struct{ from, start, to int }
 func (o *ActionOverview) build(styles Styles, width int, rows []keyRow, cols keyColumns) ([]string, []keySpan) {
 	var lines []string
 	spans := make([]keySpan, len(rows))
-	var group TextID
+	var group, sub TextID
 	for i, r := range rows {
 		from := len(lines)
 		if i == 0 || r.group != group {
 			if i > 0 {
 				lines = append(lines, "")
 			}
-			group = r.group
+			group, sub = r.group, ""
 			from = len(lines)
 			lines = append(lines, styles.Render(StyleTitle, styles.Truncate(Escape(o.text.Lookup(group)), width)))
+		}
+		if r.sub != sub {
+			// A subsection heading is dimmed and indented under the heading of its group.
+			sub = r.sub
+			lines = append(lines, "  "+styles.Render(StyleHint, styles.Truncate(Escape(o.text.Lookup(sub)), max(width-2, 0))))
 		}
 		key := styles.Render(StyleFooterKey, Pad(styles.Truncate(Escape(r.keys), cols.key), cols.key))
 		name := styles.Truncate(r.name, cols.name)
