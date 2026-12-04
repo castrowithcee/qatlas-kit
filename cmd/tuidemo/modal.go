@@ -336,10 +336,11 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 
 // commands are what the command line runs: every tab, and the actions that have a name of their own. A
 // command names the action a key triggers, so the line is no second way to operate.
+// Names are unique across kinds, so the action that shows the help is "show help" beside the area "help".
 func commands(groups []group, text tui.Translator) []tui.Command {
 	var cmds []tui.Command
 	for _, g := range groups {
-		cmds = append(cmds, tui.Command{Name: "go " + string(g.area.ID), Description: textCmdOpen,
+		cmds = append(cmds, tui.Command{Name: string(g.area.ID), Kind: tui.CommandGo, Description: textCmdOpen,
 			DescriptionArgs: []any{text.Lookup(g.area.Title)}, Area: g.area.ID, Available: tui.Always})
 	}
 	for _, c := range []struct {
@@ -349,10 +350,10 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	}{
 		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons},
 		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"footer", actFooter, textKeyFooter}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
-		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
+		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"show help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},
 	} {
-		cmds = append(cmds, tui.Command{Name: c.name, Description: c.text, Action: c.action, Available: tui.Always})
+		cmds = append(cmds, tui.Command{Name: c.name, Kind: tui.CommandDo, Description: c.text, Action: c.action, Available: tui.Always})
 	}
 	return append(cmds, doctorview.Command())
 }
