@@ -54,8 +54,8 @@
 // refuses the pages. The application hands them to tui.HelpSpec.Pages together with its own pages, for example
 // in a file system that lists both trees, and opens them with tui.Help.OpenScreen and ScreenID.
 //
-// Command gives the entry of a tui.CommandLine that opens the view, the name "doctor" for ActionOpen,
-// available everywhere; the application adds it to its CommandLineSpec, may change name, action and
+// Command gives the entry of a tui.CommandLine that opens the view, the name "doctor" of kind tui.CommandGo for
+// ActionOpen, available everywhere; the application adds it to its CommandLineSpec, may change name, kind, action and
 // availability, and opens the view when the action comes.
 //
 // # Always enforced
@@ -88,6 +88,6 @@
 //     no repair.
 //   - Keys.Repair, Confirm, Cancel: the keys of the repair and its answers, set together with Spec.Repair.
 //     Default: empty, no repair.
-//   - Command: the name, action and availability of the entry of the command line. Default: "doctor",
-//     ActionOpen without a key, available everywhere.
+//   - Command: the name, kind, action and availability of the entry of the command line. Default: "doctor",
+//     kind tui.CommandGo, ActionOpen without a key, available everywhere.
 package doctorview

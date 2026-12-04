@@ -238,7 +238,15 @@
 // the text inside a word; the empty line lists the commands that are not hidden. A command names an action the
 // application already has, which a key, a tab click or a row of its screen triggers, and where it opens one,
 // the area and tab, so Update and Click yield what the dispatcher of the application runs for that trigger:
-// the line is a register of existing actions, never a second way to operate, and a key is optional. It acts
+// the line is a register of existing actions, never a second way to operate, and a key is optional. A command
+// may carry a Kind, CommandGo for what only opens an area, sub-tab, view or form and CommandDo for what
+// triggers or switches something; the word shows as a fixed prefix in a column between icon and name, in
+// every character set, never translated like the prompt. The column shows once any command has a kind and
+// stays empty for one without, so the names stay flush. The prefix is optional when typing: the bare name
+// matches as above. Text that begins with the word go or do and a blank limits the line to the commands of
+// that kind, which match the rest of the text in the same order; "go " alone lists every command of the kind
+// that is not hidden, and those of the other kind drop out. A command without kind behaves as before and
+// matches the whole text, even one that begins with "go ". It acts
 // only where Available says its trigger acts, in the Context the application sets when it opens the line;
 // anywhere else the line stays open with the typed text and the reason. The line reads keys where text is
 // typed, so a letter is always text; it edits its text as a text line does and moves the choice with the
@@ -831,7 +839,8 @@
 // TickWhileTyping only with Ticks and SearchAsTyped. A Form refuses an unknown field kind, a missing or
 // repeated ID, an ID with a control character, and path settings with an unknown kind or an empty or
 // control-character priority entry, or on a field that is no path field. A CommandLine refuses names that are not lower-case words,
-// two commands that do the same and an icon that fails CheckIcon. An Explanation and a DialogLine accept only
+// two commands that do the same, an icon that fails CheckIcon, a kind other than go and do, and a name or
+// alias of a command with a kind whose first word is go or do. An Explanation and a DialogLine accept only
 // an absolute http or https address of printable ASCII without user information, so the address cannot end
 // the link sequence. A Dialog draws no link where redacting a masked input would change the address, so no
 // secret reaches the target of a link, and refuses a link key that is an answer, the enter key, a scroll,
@@ -1005,6 +1014,8 @@
 //   - Command.Aliases, Icon, DescriptionArgs, Key, Hidden: further names, a glyph, arguments of the
 //     description, the position of the one key to show and whether the empty line hides the command. Default:
 //     none, none, none, 0 (all keys of the action), false.
+//   - Command.Kind: CommandGo or CommandDo, the prefix of the entry, which the typed words go and do filter
+//     by. Default: CommandKindNone, no prefix, no filter, and the command matches the whole text.
 //   - HelpSpec.Pages, Lang: Markdown pages in place of Topics, exactly one of the two, and the language of
 //     the pages. Default: no pages, English.
 //   - HelpSpec.Note and HelpKeys.Next, Prev, First, Last: the fixed note and further keys. Default: no note,
