@@ -13,7 +13,7 @@ import (
 type KeyLevel string
 
 // The levels of a key table. The main levels share one key space: a key means one thing everywhere, except
-// that an action tied to a page (Action.Page) may share it with an action of another page. LevelConfirm
+// that an action tied to pages (Action.Pages) may share it with an action of another page. LevelConfirm
 // and LevelHelp are overlays whose keys may repeat a key of the main levels, because a question or the help
 // overlay shows what they mean.
 const (
@@ -78,16 +78,17 @@ type Action struct {
 	// action overview shows the short name only. It must differ from Help and Group.
 	Explain TextID
 	// Group is the optional catalog text that names the group of the action in the action overview. Empty means
-	// the group by page: TextHelpKeysScreen for an action with a Page, TextHelpKeysAll for one without. It
+	// the group by page: TextHelpKeysScreen for an action with Pages, TextHelpKeysAll for one without. It
 	// must differ from Help and Explain.
 	Group  TextID
 	Rebind Rebinding
 	// SecondWayOf names the action that does the same with keys no terminal or multiplexer takes. Only
 	// such a second way may hold a key that terminals, multiplexers or text lines take for themselves.
 	SecondWayOf ActionID
-	// Page ties the action to one page of the application, a name the application chooses; empty means no
-	// page. Two actions may share a key if both have a page and the pages differ.
-	Page string
+	// Pages ties the action to the pages of the application it acts on, names the application chooses; none
+	// means every page. A name is not empty and is listed once. Two actions may share a key if both have
+	// pages and no page is in both lists.
+	Pages []string
 }
 
 // Keymap is the key table of one TUI: every action with its level, keys and help, and the keys bound
@@ -116,18 +117,20 @@ func (k *Keymap) Page(page string) *Keymap { return &Keymap{k.keyState, page} }
 
 // visible reports whether the action at i is one this view sees.
 func (k *Keymap) visible(i int) bool {
-	p := k.actions[i].Page
-	return p == "" || p == k.page
+	p := k.actions[i].Pages
+	return len(p) == 0 || slices.Contains(p, k.page)
 }
 
 // samePlace reports whether two actions could be pressed in the same place, if they have a key in common:
-// a page keeps its keys apart from the other pages, and an action without a page meets every page.
-func samePlace(a, b Action) bool { return a.Page == "" || b.Page == "" || a.Page == b.Page }
+// a page keeps its keys apart from the other pages, and an action without pages meets every page.
+func samePlace(a, b Action) bool {
+	return len(a.Pages) == 0 || len(b.Pages) == 0 || slices.ContainsFunc(a.Pages, func(p string) bool { return slices.Contains(b.Pages, p) })
+}
 
 // NewKeymap checks the table and binds the default keys. charset selects how Label spells the arrow keys. It
 // rejects an action without a valid placeholder ID, level, key or help text, an ID or a key listed twice, a
-// key that two actions of the main levels or of one overlay level share unless both have a page and the pages
-// differ, a key that terminals, multiplexers or text lines take for themselves unless the action is the second
+// key that two actions of the main levels or of one overlay level share unless both have pages and no page
+// is in both, a key that terminals, multiplexers or text lines take for themselves unless the action is the second
 // way of another, a key of a standard action held by any other action of the main levels, an explanation or
 // group that repeats the help text, and a rebindable action whose default key breaks the rules of a binding.
 func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
@@ -138,6 +141,7 @@ func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
 	var errs []error
 	for _, a := range actions {
 		a.DefaultKeys = slices.Clone(a.DefaultKeys)
+		a.Pages = slices.Clone(a.Pages)
 		if !isPlaceholderName(string(a.ID)) {
 			errs = append(errs, fmt.Errorf("action %q: an ID starts with a-z and holds only a-z, 0-9, '.', '_' and '-'", a.ID))
 			continue
@@ -176,6 +180,14 @@ func (k *Keymap) actionErrors(a Action) []error {
 	}
 	if a.Group != "" && (a.Group == a.Help || a.Group == a.Explain) {
 		fail("the group is the help or explanation text")
+	}
+	for i, page := range a.Pages {
+		switch {
+		case page == "":
+			fail("a page name is empty; an action without pages acts on every page")
+		case slices.Contains(a.Pages[:i], page):
+			fail("page %q is listed twice", page)
+		}
 	}
 	if len(a.DefaultKeys) == 0 {
 		fail("no default key")
@@ -256,6 +268,7 @@ func (k *Keymap) Actions() []Action {
 	out := slices.Clone(k.actions)
 	for i := range out {
 		out[i].DefaultKeys = slices.Clone(out[i].DefaultKeys)
+		out[i].Pages = slices.Clone(out[i].Pages)
 	}
 	return out
 }
