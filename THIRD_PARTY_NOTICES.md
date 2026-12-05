@@ -38,6 +38,8 @@ Components derived from `qatlas-cli`, `qatlas-connect` and `qatlas-sysmin` retai
 | `qatlas-sysmin/internal/daemon/listen.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Service socket mode (`localipc/service_linux.go`) |
 | `qatlas-sysmin/internal/daemon/peer.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Root or group admission of service clients (`localipc/service_linux.go`) |
 | `qatlas-sysmin/internal/client/client.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Service user check of the server (`localipc/service_linux.go`) |
+| `qatlas-connect/internal/cli/mcp.go` | Copyright 2026 castrowithcee | AGPL-3.0 | MCP server over standard input and output: message loop, version negotiation, tool calls and cancellation (`mcpserver/server.go`, `mcpserver/protocol.go`, `mcpserver/call.go`) |
+| `qatlas-connect/internal/cli/mcp_id_scan.go` | Copyright 2026 castrowithcee | AGPL-3.0 | ID of an oversized message in fixed memory (`mcpserver/idscan.go`) |
 | `qatlas-cli/internal/vaultproc/serve.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Report words and start timeout (`background/background.go`, `background/start.go`) |
 | `qatlas-cli/internal/vaultproc/serve_unix.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Detached process start with handover and report pipes on Linux and macOS (`background/start_unix.go`, `background/child.go`) |
 | `qatlas-cli/internal/vaultproc/serve_windows.go` | Copyright 2026 castrowithcee | AGPL-3.0 | Detached process start with handover and report pipes on Windows (`background/start_windows.go`) |
