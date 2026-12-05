@@ -14,9 +14,11 @@
 //
 // Keys come from one key table per TUI. NewKeymap takes the application's actions, each with a level,
 // default keys, a help text and whether a user may replace its key or add an extra one. Keymap.Page returns
-// the view of one page, which Match, Is, Label, Hints and every part that takes a Keymap read, so a footer
-// and the help show the actions of the active page and those without a page; the application decides which
-// page is active. Screens ask the Keymap for an action, never for a key name; Match lets the overlay
+// the view of one page: Match, Is, Hints and the footer let the keys of the active page and of the actions
+// without a page act; the application decides which page is active. Naming is not acting: Label, KeyLabel, Labels,
+// the key placeholders of texts and help pages, the action of a command and the lists of the action overview name
+// an action of any page by its ID and show its own keys, even where another page holds the same key for another
+// action, so one table for the whole program serves every building block. Screens ask the Keymap for an action, never for a key name; Match lets the overlay
 // levels a screen names win over the main levels. The input focus decides what reaches the table. Bind
 // applies the user's keys, and CheckBinding and Resolve name the reason of every refusal. A Keymap satisfies
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
@@ -368,7 +370,7 @@
 // it has the shape of Modal without satisfying the interface.
 //
 // A ActionOverview lists the keys of the active page as a modal that is about keys alone. NewActionOverview takes the
-// view Keymap.Page returns for the page in force and lists every action of the main levels that view sees,
+// view Keymap.Page returns for the page in force and lists, where the tool gives no lists, every action of the main levels that view sees,
 // those of the page and those without a page, with at least one key in force. A row holds the keys, the short
 // name (Action.Help) and the sentence (Action.Explain) of the action, and the keys of its second ways
 // (Action.SecondWayOf) stand in the same row; an action without a sentence shows its name only. Left out are the
@@ -383,9 +385,11 @@
 // Action.Explain, and optionally a subsection (ActionOverviewRow.Section): the rows without one come first,
 // then each subsection under its own heading in the order of its first row. The heading and the sentence are
 // catalog texts and go through the translator and Escape. A section without a row does not show, and so does a
-// row whose action has no key in force. NewActionOverview rejects an action the view does not see, an action of
-// ActionOverviewKeys, a second way, whose keys stand in the row of its first action, and an action that stands
-// twice in the lists or in both. Up, down, page up and down, first and last move the selection and stop at the
+// row whose action has no key in force. NewActionOverview rejects an action that is in no page of the table, a second way, whose keys stand
+// in the row of its first action, and an action that stands twice in the lists or in both. A list may name an
+// action of another page and an action of ActionOverviewKeys, so a tool can explain what enter does on its
+// screen and show the keys of the overview under "Everywhere"; such a key still acts inside the overview, and
+// the row of it, chosen by enter or a click, hands over its action like any row. Up, down, page up and down, first and last move the selection and stop at the
 // ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
 // has closed the overview, and a second way hands over the action of its row. The search key starts a filter
@@ -800,7 +804,7 @@
 //
 // Catalogs. NewTranslator rejects a catalog that would draw wrong text: an empty ID, an ID under the reserved
 // prefix "tui.", a text in a language other than English without an English text, format verbs that differ
-// from the English text, and a key placeholder that names no known action. CheckCatalogs is the stricter
+// from the English text, and a key placeholder that names no action of the table, of any page. CheckCatalogs is the stricter
 // test-time contract that every text exists in English and German, none is empty and the verbs agree. An
 // action ID starts with a lowercase ASCII letter followed by lowercase ASCII letters, digits, '.', '_' or '-'.
 //
@@ -918,8 +922,8 @@
 //   - Action.Pages: ties the action to the pages it acts on, so it may share a key with an action that has
 //     pages and no page in common. A page name is not empty and is listed once. Default: none; the action is
 //     visible on every page and shares a key with none.
-//   - Keymap.Page: the view of one page. Default: the table from NewKeymap sees the actions without a page
-//     only.
+//   - Keymap.Page: the view of one page for the keys that act. Default: the table from NewKeymap sees the
+//     actions without a page only. Texts, help pages, commands and overview lists name actions of every page.
 //   - NewKeymap charset: how Label spells the arrow keys. Default: the zero value CharsetASCII.
 //   - Keymap.Match overlays: the overlay levels LevelConfirm and LevelHelp a screen names so that they win
 //     over the main levels. Default: none, only the main levels match.
@@ -1037,8 +1041,9 @@
 //   - ActionOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
 //     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
 //   - ActionOverviewSpec.Screen: the rows of "This screen", each an action with an optional sentence of its own
-//     (Explain) and an optional subsection (Section), both catalog texts. Default: empty, the overview lists
-//     the actions of the key table by Action.Pages and Action.Group.
+//     (Explain) and an optional subsection (Section), both catalog texts; an action of another page or an
+//     overview key may be listed. Default: empty, the overview lists the actions of the key table by
+//     Action.Pages and Action.Group.
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
 //     list is set the overview shows only the rows of the lists.
 //

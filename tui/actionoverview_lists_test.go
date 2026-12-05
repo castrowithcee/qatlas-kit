@@ -127,13 +127,11 @@ func TestNewActionOverviewRejectsBadLists(t *testing.T) {
 		want string
 	}{
 		{"unknown", ActionOverviewSpec{Screen: row("nope")}, "no action of the key table"},
-		{"other page", ActionOverviewSpec{Screen: row("water")}, "no action of the key table"},
 		{"unknown everywhere", ActionOverviewSpec{Everywhere: []ActionID{"nope"}}, "no action of the key table"},
 		{"both lists", ActionOverviewSpec{Screen: row("mulch"), Everywhere: []ActionID{"mulch"}}, "listed twice"},
 		{"twice", ActionOverviewSpec{Screen: []ActionOverviewRow{{Action: "mulch"}, {Action: "mulch"}}}, "listed twice"},
 		{"twice everywhere", ActionOverviewSpec{Everywhere: []ActionID{"report", "report"}}, "listed twice"},
-		{"overview key", ActionOverviewSpec{Everywhere: []ActionID{"up"}}, "key of the overview"},
-		{"second way of an overview key", ActionOverviewSpec{Everywhere: []ActionID{ActionActions}}, "key of the overview"},
+		{"second way of an overview key", ActionOverviewSpec{Everywhere: []ActionID{"water.alt"}}, "second way"},
 	} {
 		tt.spec.Keys = actionOverviewKeys()
 		if _, err := NewActionOverview(tt.spec, base.Page("beds"), text); err == nil || !strings.Contains(err.Error(), tt.want) {

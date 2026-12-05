@@ -108,8 +108,10 @@ type keyState struct {
 	charset CharsetMode
 }
 
-// Page returns a view of the same table for page: Match, Is, Label, KeyLabel, Labels, Hints and every
-// component that takes a *Keymap see the actions without a page and those of page, and no others. The view
+// Page returns a view of the same table for page: Match, Is, Hints and every component that takes a *Keymap
+// let the keys of the actions without a page and those of page act, and no others. Label, KeyLabel, Labels
+// and the parts that only name an action (the placeholders of texts and help pages, the actions of commands
+// and of the lists of the action overview) cover the whole table. The view
 // shares the table and the bound keys, so a Bind through either shows in both. Keys, Actions, Bind,
 // Resolve and CheckBinding work on the whole table in every view. Page always starts from the whole table,
 // not from the page of k.
@@ -296,12 +298,16 @@ func (k *Keymap) firstWay(id ActionID) ActionID {
 func (k *Keymap) ways(id ActionID) []ActionID { return append([]ActionID{id}, k.SecondWays(id)...) }
 
 // wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the action overview in a
-// text field where k types a character; false where none has one.
+// text field where k types a character; false where none has one. Only ways this view sees count, because the
+// result is shown as a key that acts.
 func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 	if k == nil {
 		return "", false
 	}
 	for _, w := range k.ways(id) {
+		if !k.known(w) {
+			continue
+		}
 		if label, ok := k.labelUnder(w, focus); ok && label != "" {
 			return w, true
 		}
@@ -415,7 +421,7 @@ func (k *Keymap) keysUnder(i int, focus InputFocus) []string {
 
 // Label is how a footer names the keys of an action in force where nothing is typed, joined by "/":
 // function keys capitalised, arrows as glyphs (as words in ASCII), a run of three or more digits as a
-// range, an extra key last. An unknown action has the empty label.
+// range, an extra key last. The action may belong to any page; an unknown action has the empty label.
 func (k *Keymap) Label(id ActionID) string {
 	label, _ := k.labelUnder(id, InputNavigation)
 	return label
@@ -435,9 +441,11 @@ type focusLabels struct {
 
 func (f focusLabels) KeyLabel(id ActionID) (string, bool) { return f.k.labelUnder(id, f.focus) }
 
+// labelUnder names the keys of id whatever page the view is on: an action is named by its ID, so a text, a help
+// page or a command can show the key of an action another page holds. Keys act per view; naming does not.
 func (k *Keymap) labelUnder(id ActionID, focus InputFocus) (string, bool) {
 	i, ok := k.index[id]
-	if !ok || !k.visible(i) {
+	if !ok {
 		return "", false
 	}
 	keys := k.keysUnder(i, focus)

@@ -118,7 +118,7 @@ func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 		fail("topics and pages exclude each other")
 	case spec.Pages != nil:
 		var err error
-		set, err = helppages.Load(spec.Pages, helppages.Options{Placeholder: func(name string) bool { return keys.known(ActionID(name)) }})
+		set, err = helppages.Load(spec.Pages, helppages.Options{Placeholder: func(name string) bool { return keys.named(ActionID(name)) }})
 		if err != nil {
 			fail("pages: %w", err)
 		}
@@ -502,6 +502,9 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 func (h *Help) keysRef(width int, styles Styles) []textRow {
 	var labels []string
 	for _, id := range h.keys.ways(ActionActions) {
+		if !h.keys.known(id) {
+			continue
+		}
 		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
 			labels = append(labels, label)
 		}
