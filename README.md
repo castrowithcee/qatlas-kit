@@ -35,6 +35,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes with checked peer identity.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
+- [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
 - [`projectpath`](projectpath): expands, resolves and compares paths, finds Git working tree roots, suggests completions for a typed path and searches below a start path for a name part.
