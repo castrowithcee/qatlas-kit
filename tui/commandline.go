@@ -195,7 +195,7 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 		}
 		if c.Key != 0 {
 			i, ok := keys.index[c.Action]
-			if !ok || !keys.visible(i) || c.Key < 0 || c.Key > len(keys.actions[i].DefaultKeys) {
+			if !ok || c.Key < 0 || c.Key > len(keys.actions[i].DefaultKeys) {
 				fail("key %d is no key of action %q", c.Key, c.Action)
 			}
 		}
@@ -514,7 +514,7 @@ func (c *CommandLine) keyLabel(cmd Command) string {
 	if cmd.Key == 0 {
 		return Escape(c.keys.Label(cmd.Action))
 	}
-	if !c.keys.known(cmd.Action) {
+	if !c.keys.named(cmd.Action) {
 		return ""
 	}
 	// A replaced key takes the place of the single default key, and an extra key goes after the defaults, so

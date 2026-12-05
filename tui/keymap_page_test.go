@@ -98,11 +98,14 @@ func TestPagesSplitMatchIsAndLabel(t *testing.T) {
 	if got := a.Label("a.run"); got != "F3" {
 		t.Errorf("a.Label(a.run) = %q", got)
 	}
-	if got, ok := b.KeyLabel("a.run"); got != "" || ok {
-		t.Errorf("b.KeyLabel(a.run) = %q, %v; another page's action is unknown there", got, ok)
+	if got, ok := b.KeyLabel("a.run"); got != "F3" || !ok {
+		t.Errorf("b.KeyLabel(a.run) = %q, %v; an action is named by its ID on every page", got, ok)
 	}
-	if got := k.Label("a.run"); got != "" {
+	if got := k.Label("a.run"); got != "F3" {
 		t.Errorf("register Label(a.run) = %q", got)
+	}
+	if got, ok := b.KeyLabel("nope"); got != "" || ok {
+		t.Errorf("b.KeyLabel(nope) = %q, %v", got, ok)
 	}
 	if got, ok := b.Labels(InputNavigation).KeyLabel("b.run"); !ok || got != "F14" {
 		t.Errorf("b.Labels(b.run) = %q, %v", got, ok)

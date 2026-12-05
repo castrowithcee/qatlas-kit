@@ -96,9 +96,10 @@ type keyRow struct {
 }
 
 // NewActionOverview checks spec and returns the overview on its first row. keys is the view of the active page
-// (Keymap.Page); the overview lists the actions that view sees. It rejects a missing key of Up, Down, Enter,
+// (Keymap.Page); without lists it lists the actions that view sees. It rejects a missing key of Up, Down, Enter,
 // Search, Back or Overview, a key that names no action of keys or that two keys share, and a list entry that
-// names an action keys does not see, an overview key or a second way, or that stands twice in the lists.
+// names no action of the table, a second way, or that stands twice in the lists. A list entry may be an action of
+// another page or an overview key.
 func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (*ActionOverview, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the action overview needs a key table and a translator")
@@ -118,22 +119,16 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 	return &ActionOverview{spec: spec, keys: keys, text: text, page: 5}, nil
 }
 
-// checkOverviewLists rejects what the lists of spec cannot show: an action keys does not know, an overview key,
-// which acts inside the overview, a second way, which shares the row of its first action, and a repeat.
+// checkOverviewLists rejects what the lists of spec cannot show: an action that is in no page of the table, a
+// second way, which shares the row of its first action, and a repeat. An overview key may be listed: its row shows
+// the keys with a sentence, and the key itself still acts inside the overview.
 func checkOverviewLists(spec ActionOverviewSpec, keys *Keymap) error {
-	var own []ActionID
-	k := spec.Keys
-	for _, id := range []ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last, k.Enter, k.Search, k.Back, k.Overview} {
-		own = append(own, id, keys.firstWay(id))
-	}
 	var errs []error
 	seen := map[ActionID]string{}
 	check := func(list string, id ActionID) {
 		switch other, dup := seen[id]; {
-		case !keys.known(id):
+		case !keys.named(id):
 			errs = append(errs, fmt.Errorf("action overview: %s lists %q, which is no action of the key table", list, id))
-		case slices.Contains(own, id):
-			errs = append(errs, fmt.Errorf("action overview: %s lists %q, a key of the overview itself", list, id))
 		case keys.firstWay(id) != id:
 			errs = append(errs, fmt.Errorf("action overview: %s lists %q, a second way of %q", list, id, keys.firstWay(id)))
 		case dup:
@@ -178,7 +173,8 @@ func (o *ActionOverview) row(a Action, explain TextID) (keyRow, bool) {
 	k := o.keys
 	ids := []ActionID{a.ID}
 	for _, w := range k.SecondWays(a.ID) {
-		if k.known(w) {
+		// A listed action of another page names its own second ways; a row of this view shows only the ones it sees.
+		if k.known(w) || !k.known(a.ID) {
 			ids = append(ids, w)
 		}
 	}

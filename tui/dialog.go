@@ -307,6 +307,13 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 	return d, nil
 }
 
+// named reports whether id is an action of the table on any page. A part that only names an action or shows
+// its key checks with named; one whose keys act on a screen checks with known.
+func (k *Keymap) named(id ActionID) bool {
+	_, ok := k.index[id]
+	return ok
+}
+
 // known reports whether id is an action of the table this view sees.
 func (k *Keymap) known(id ActionID) bool {
 	i, ok := k.index[id]
