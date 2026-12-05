@@ -3,14 +3,14 @@
 //
 // # Start
 //
-// After a person unlocked the vault, Start runs the application's hidden subcommand as a detached
-// background process and hands it the vault's key and document (vault.Snapshot) through an inherited pipe.
-// That subcommand calls Run. Run hardens the process with localipc.Harden before it reads anything secret,
-// reads the state and overwrites what it read, and listens on the application's localipc.Endpoint; a second
-// process for the same channel reports running and ends. SocketBase derives the socket name from the vault's
-// path. The document is held outside the Go heap and locked into memory where the system allows it
-// (Status.MemoryLocked tells), and it is overwritten when the process locks. The key's own bytes belong to
-// the age library and are only dropped.
+// After the vault was unlocked, by a person or with its machine key, Start runs the application's hidden
+// subcommand as a detached background process and hands it the vault's key and document (vault.Snapshot)
+// through an inherited pipe. That subcommand calls Run. Run hardens the process with localipc.Harden before
+// it reads anything secret, reads the state and overwrites what it read, and listens on the application's
+// localipc.Endpoint; a second process for the same channel reports running and ends. SocketBase derives the
+// socket name from the vault's path. The document is held outside the Go heap and locked into memory where
+// the system allows it (Status.MemoryLocked tells), and it is overwritten when the process locks. The key's
+// own bytes belong to the age library and are only dropped.
 //
 // # Channel
 //

@@ -1,20 +1,25 @@
-// Package vault stores an application's secrets in an age-encrypted directory unlocked by a passphrase.
+// Package vault stores an application's secrets in an age-encrypted directory unlocked by a passphrase, a
+// recovery key or a machine key.
 //
 // # Layout
 //
-// A vault is one directory. The application names its files in Files; the kit has no default names. The
-// key file holds the vault's own X25519 private key, encrypted to the passphrase with age's scrypt
-// recipient. The recipient file holds the matching public key as age text. The document file holds the
-// application's document, encrypted to that recipient. Because the recipient is public, an entry can be
-// added without the passphrase: AddPending encrypts it to the recipient into the pending directory, and
-// the next Unlock hands every pending entry to the application's MergeFunc and writes the merged
-// document before it removes the merged files. An unlocked vault merges selectively without the
-// passphrase: ReadPending reads the entries, and Update hands them with the document to the application,
-// writes the document it returns once and only then removes the entries it reports; if a removal fails,
-// Update puts everything back, because an entry left behind would merge again. Update works on an
-// unencrypted vault as well, with its plain document and no pending entries. Sealed files are further
-// documents encrypted to the recipient, such as settings. A change of passphrase rewraps only the key
-// file. Every file is a plain age file, so the age tool can decrypt it in an emergency.
+// A vault is one directory. The application names its files in Files; the kit has no default names. The key
+// file holds the vault's own X25519 private key, encrypted to the passphrase with age's scrypt recipient. The
+// key files of the recovery key and the machine key hold the same private key, each encrypted to its key, an
+// age X25519 identity, and to the vault's own recipient, so the unlocked vault reads the file before it
+// replaces it. The key file holds the bare key, as every earlier version reads it; the other two are age
+// identity files whose first line, a comment to age, carries the format number 2. The recipient file holds
+// the matching public key as age text. The document file holds the application's document, encrypted to that
+// recipient. Because the recipient is public, an entry can be added without the passphrase: AddPending
+// encrypts it to the recipient into the pending directory, and the next Unlock hands every pending entry to
+// the application's MergeFunc and writes the merged document before it removes the merged files. An unlocked
+// vault merges selectively without the passphrase: ReadPending reads the entries, and Update hands them with
+// the document to the application, writes the document it returns once and only then removes the entries it
+// reports; if a removal fails, Update puts everything back, because an entry left behind would merge again.
+// Update works on an unencrypted vault as well, with its plain document and no pending entries. Sealed files
+// are further documents encrypted to the recipient, such as settings. A change of passphrase rewraps only the
+// key file, so the recovery key and the machine key stay valid. Every file is a plain age file, so the age
+// tool can decrypt it in an emergency.
 //
 // The document is the application's: the kit requires only a JSON object whose integer member "schema"
 // is one of Options.Schemas.
@@ -23,11 +28,22 @@
 //
 // A vault is encrypted unless the application enables the unencrypted mode. Then CreateUnencrypted stores the
 // document as plain JSON, and Encrypt and Decrypt switch between the modes. Decrypt verifies the passphrase,
-// merges every pending entry and removes the sealed files with the key. From the written plain document on the
-// switch is done: a pending entry that cannot be removed stays unreadable and still counts in Status.Pending,
-// and RemovePending removes it.
+// merges every pending entry and removes the other key files and the sealed files with the key. From the
+// written plain document on the switch is done: a pending entry that cannot be removed stays unreadable and
+// still counts in Status.Pending, and RemovePending removes it.
 //
 // # Unlocking
+//
+// A vault unlocks with its passphrase (Unlock), with its recovery key (UnlockWithRecoveryKey) or with its
+// machine key (UnlockWithMachineKey), each alone. The recovery key is a person's and counts as much as the
+// passphrase: NewRecoveryKey creates one at full strength, an age X25519 identity, and returns it once for
+// the application to show; the person types it like the passphrase, also for ResetPassphrase after the
+// passphrase is forgotten. The machine key is for a service that unlocks without a person, such as after a
+// restart: NewMachineKey returns it once as an age identity file, and the application keeps it where only
+// its service reads it and passes its bytes to UnlockWithMachineKey, an explicit call that needs no
+// terminal. Where the machine key is kept and who may read it is the application's. NewRecoveryKey and
+// NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and RemoveMachineKey remove it, and
+// all four need the vault unlocked.
 //
 // ReadPassphrase reads the passphrase without echo from the controlling terminal. ReadHidden does the same
 // for a secret typed while something else may answer first: as soon as ctx ends it gives the terminal its
@@ -66,9 +82,12 @@
 // entries it reports; if a removal fails, it puts everything back, because an entry left behind would merge
 // again.
 //
-// Only a person unlocks. ReadPassphrase, ReadHidden and ReadConfirm refuse with ErrNoTerminal when no standard
-// stream is a terminal, so an agent or a CI job is never asked, and show control characters in the prompt as
-// escapes.
+// A person unlocks, or a service with a machine key created expressly for it. A vault always keeps its
+// passphrase: Create and Encrypt need one, nothing removes it or sets it empty, and a recovery key or a
+// machine key is only added to an unlocked vault, so no vault opens with a machine key alone. ReadPassphrase,
+// ReadHidden and ReadConfirm refuse with ErrNoTerminal when no standard stream is a terminal, so an agent or
+// a CI job is never asked, and show control characters in the prompt as escapes. A person types the
+// passphrase and the recovery key through them; the kit reads neither from any other stream.
 //
 // A result of Options.SwitchFilter that fails the schema check, like a filter error, writes nothing: Encrypt
 // leaves no key file and keeps the plain document, Decrypt keeps the encrypted files and the pending entries
@@ -76,16 +95,18 @@
 // would be unreadable once the key is gone. An application that means to turn such a vault into an empty
 // plain one says so itself: Unlock, Write an empty document when Document returns nil, then Decrypt.
 //
-// A wrong passphrase reports ErrWrongPassphrase, a key file that does not match the recipient file
-// ErrKeyMismatch, and a file that does not decrypt or decode ErrDamaged. A problem with the document, on
-// read or write, is a *DocumentError that names the file and tells Kind (DocumentDecrypt, DocumentDecode or
-// DocumentSchema) and, for DocumentSchema, the Version found, 0 for a JSON object without a schema; it
-// wraps ErrDamaged or ErrUnsupportedSchema.
-// A file that does not decrypt, whether the document, a sealed file or a pending entry, is a
-// *DocumentError of Kind DocumentDecrypt whose Cause is CauseWrongKey (an age file for another key),
-// CauseNotAge (not an age file, such as a plain text file) or CauseDamaged (a damaged or altered age
-// file, and any failure that cannot be told apart safely). Each cause has a fixed message of its own.
-// The library's own messages and file contents never appear in an error.
+// A wrong passphrase reports ErrWrongPassphrase, a wrong recovery key ErrWrongRecoveryKey, a wrong machine
+// key ErrWrongMachineKey, a key of a kind the vault does not have ErrNoKey, a key file that does not match
+// the recipient file ErrKeyMismatch, a key file in a newer format ErrUnsupportedKeyFormat, and a file that
+// does not decrypt or decode ErrDamaged. A key file in a newer format is never replaced or removed. A problem
+// with the document, on read or write, is a *DocumentError that names the file and tells Kind
+// (DocumentDecrypt, DocumentDecode or DocumentSchema) and, for DocumentSchema, the Version found, 0 for a
+// JSON object without a schema; it wraps ErrDamaged or ErrUnsupportedSchema. A file that does not decrypt,
+// whether the document, a sealed file or a pending entry, is a *DocumentError of Kind DocumentDecrypt whose
+// Cause is CauseWrongKey (an age file for another key), CauseNotAge (not an age file, such as a plain text
+// file) or CauseDamaged (a damaged or altered age file, and any failure that cannot be told apart safely).
+// Each cause has a fixed message of its own. The library's own messages, file contents and keys never appear
+// in an error.
 //
 // The scrypt work factor of a new key is at least DefaultWorkFactor and at most MaxWorkFactor. A lower one is
 // accepted only in test binaries.
@@ -103,6 +124,10 @@
 //
 // # Options
 //
+//   - Files.RecoveryKey: names the key file of the recovery key and enables NewRecoveryKey,
+//     UnlockWithRecoveryKey, ResetPassphrase and RemoveRecoveryKey. Default: these fail with ErrKeyDisabled.
+//   - Files.MachineKey: names the key file of the machine key and enables NewMachineKey, UnlockWithMachineKey
+//     and RemoveMachineKey. Default: these fail with ErrKeyDisabled, and no service unlocks without a person.
 //   - Files.Plain: names the file of the unencrypted mode and enables CreateUnencrypted, Encrypt and Decrypt.
 //     Default: the vault is always encrypted and these fail with ErrUnencryptedDisabled.
 //   - Files.Lock: names a lock file that every write of the document, the key or the recipient holds

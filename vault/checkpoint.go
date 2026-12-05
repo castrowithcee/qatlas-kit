@@ -11,7 +11,8 @@ import (
 // together with what this value holds, and returns restore, which puts those bytes back, also of a pending
 // entry merged or removed since, removes such a file or pending entry that was not there and returns this
 // value to the recorded state. A vault directory the checkpoint did not find is removed again once it is
-// empty. restore needs no passphrase. Sealed files are not recorded.
+// empty. restore needs no passphrase. Sealed files and the key files of the recovery key and the machine key
+// are not recorded.
 //
 // With Files.Lock restore takes the write lock and takes back what this value wrote since, and only that.
 // While nobody else wrote the document file in between, it puts the recorded document back byte for byte;
@@ -19,11 +20,11 @@ import (
 // unlocked, and without Revert restore fails with ErrConflict and writes nothing. It puts back the pending
 // entries this value merged and removes only those it added. An update exempt from checkpoints (see
 // ExemptFromCheckpoints) counts as another writer's and stays; when this value wrote nothing else, restore
-// leaves the document as it is. After a Create, CreateUnencrypted, Encrypt, Decrypt or ChangePassphrase of
-// this value it puts every recorded file back, and once such a switch and an exempt update both happened it
-// fails with ErrConflict and writes nothing, since putting the files back would take the update back. A
-// vault directory the checkpoint did not find is removed once only the lock file is left. restore then
-// takes effect once.
+// leaves the document as it is. After a Create, CreateUnencrypted, Encrypt, Decrypt, ChangePassphrase or
+// ResetPassphrase of this value it puts every recorded file back, and once such a switch and an exempt update
+// both happened it fails with ErrConflict and writes nothing, since putting the files back would take the
+// update back. A vault directory the checkpoint did not find is removed once only the lock file is left.
+// restore then takes effect once.
 func (v *Vault) Checkpoint() (restore func() error, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
