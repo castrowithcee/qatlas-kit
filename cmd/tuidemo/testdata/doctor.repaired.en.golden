@@ -1,0 +1,30 @@
+Kit workbench                             theme: terminal  language: english  icons: none  mouse: on
+   1 Overview   2 Frame   3 Settings   4 Dialogs   5 Help   6 Lists   7 Forms   8 Pickers  [9 Views]
+   Text   Log   Chat  (Doctor)                                                                      
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                   [ R check again ]
+Findings of invented checks. F repairs the marked finding after a question, R runs every check      
+again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   
+command doctor opens this tab from any area.                                                        
+                                                                                                    
+  ✗ error 0 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 2                                       
+  The repair of Garden service ran. The check now reports ok.                                       
+  SEVERITY     SUBJECT          AREA     REPAIR                                                     
+  ─────────────────────────────────────────────────                                                 
+  ⚠ warning    Free disk space  storage  available                                                  
+  ⚠ warning    Control socket   service  needs root                                                 
+  ? unchecked  Backup target    storage                                                             
+  i info       Program version  system                                                              
+  ✓ ok         System clock     system                                                              
+> ✓ ok         Garden service   service                                                             
+╭─ Garden service ────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
+│ ID: service                                                                                      │
+│ Area: service                                                                                    │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+language: english                                                                                   
+t switch theme  / search  esc back  : commands  i info  ? help  q quit  k actions                   

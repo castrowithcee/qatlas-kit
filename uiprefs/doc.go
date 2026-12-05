@@ -26,9 +26,11 @@
 // Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults
 // and a warning. A value that is not valid yields the default for that part and a warning that names it:
 // a theme or area outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a
-// language outside the languages the package knows, a mouse value that is no boolean and an editor command
-// line that is not valid UTF-8 or holds a control character. The defaults are tui.ThemeTerminal, the
-// default area of the schema, IconsUnicode, LanguageEnglish and the mouse enabled. A binding in the keys
+// language outside the languages the package knows, a mouse, usage or release_check value that is no boolean, a
+// footer value other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character.
+// The defaults are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse
+// enabled, a footer of one line, where the schema offers the usage line, the line shown and, where it offers the
+// release check, the check on. A binding in the keys
 // section that breaks a rule of the key table or collides keeps the default of its action with a warning,
 // so the loaded keys never collide.
 //
@@ -46,6 +48,10 @@
 // writer replaced the file meanwhile, Save starts over, at most three attempts in all, so the last writer
 // wins. A Prefs value with keys is valid only if the schema has a key table and the key table accepts them.
 //
+// The footer key, "footer: 1" or "footer: 2", is the most lines the footer may take. Every application offers it,
+// so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 2 and leaves it
+// out for one line, the default, and Validate and Save refuse a value outside 0 to 2.
+//
 // # Options
 //
 //   - Schema.Keys: the key table whose rebindable actions the keys section binds. Default: nil, the
@@ -56,6 +62,15 @@
 //     file with a warning.
 //   - Schema.DefaultNavigation: the form that holds without a choice, one of Schema.Navigations. Default:
 //     empty, which is valid only where no navigation is offered.
+//   - Schema.UsageLine: whether the application offers the usage line under the header. Default: false, the
+//     setting does not exist: Prefs.UsageLine stays false, Validate and Save refuse true, and Load ignores
+//     a "usage" key in the file with a warning. Offered, the default is true and Save writes "usage: true"
+//     or "usage: false".
+//   - Schema.ReleaseCheck: whether the application offers the setting that turns its check for a newer release
+//     on or off, for an application that updates itself. Default: false, the setting does not exist:
+//     Prefs.ReleaseCheck stays false, Validate and Save refuse true, and Load ignores a "release_check" key in
+//     the file with a warning. Offered, the default is true, also for a file without the key, and Save writes
+//     "release_check: true" or "release_check: false".
 //   - Schema.Rewrite: a function that gets every key of the file as a map, unknown keys and the keys section
 //     included, before any value is checked, and may change it. A value that is still invalid after it keeps
 //     the usual warning. Default: nil, the file is read as it is.

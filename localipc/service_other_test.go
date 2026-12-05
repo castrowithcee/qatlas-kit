@@ -19,6 +19,9 @@ func TestServiceUnsupported(t *testing.T) {
 	if _, err := e.Dial(context.Background()); !errors.Is(err, errors.ErrUnsupported) {
 		t.Fatalf("Dial() = %v", err)
 	}
+	if err := e.CheckDir(); !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("CheckDir() = %v", err)
+	}
 }
 
 func TestServiceCrossVersionUnsupported(t *testing.T) {

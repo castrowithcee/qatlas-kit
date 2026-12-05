@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"unicode"
@@ -10,31 +11,45 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/castrowithcee/qatlas-kit/helppages"
 	"github.com/castrowithcee/qatlas-kit/helptopics"
+	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
 // HelpKeys are the actions of the key table the help reads.
 type HelpKeys struct {
 	// Left and Right change the topic with wrap-around, and so do Next and Prev where the table has them,
-	// such as tab and shift+tab on the help level.
+	// such as tab and shift+tab on the help level. Over pages they change the page.
 	Left, Right, Next, Prev ActionID
 	// Up, Down, PageUp and PageDown scroll the text and stop at its ends; First and Last, where the table has
 	// them, jump there.
 	Up, Down, PageUp, PageDown, First, Last ActionID
-	// Back and Help close the help.
+	// Back and Help close the help, and so does a second way of either (Action.SecondWayOf), such as f9.
 	Back, Help ActionID
+	// Outline opens the overview of the pages as an outline of topics and pages, and closes it again. Over
+	// topics it does nothing. It needs Enter, which opens the page marked, and First and Last, which the
+	// outline list moves by; Left and Right fold and unfold the topics there. Back closes the overview, Help
+	// the whole help.
+	Outline, Enter ActionID
+	// Search opens the search over the text of all pages: a line of input that searches as it is typed, and
+	// under it the hits. Over topics it does nothing. It needs Enter, which opens the hit marked and
+	// scrolls to its first place in the text, and Up, Down, PageUp and PageDown, which move among the hits;
+	// Back closes only the search, a second way of the help key the whole help. While the input takes text,
+	// Help.Input is InputText: a key that types a character, such as the help key "?", types it, and the
+	// left and right keys move the cursor.
+	Search ActionID
 }
 
-// HelpSpec is what the help shows.
+// HelpSpec is what the help shows: Topics or Pages, exactly one of them.
 type HelpSpec struct {
 	// Topics are the topics the command line and the manpage show, in their order.
 	Topics []helptopics.Topic
-	// Screen are the hints of the screen the help was opened from, and Global the actions that act on every
-	// screen. The first topic ends with both lists, under the headings TextHelpKeysScreen and TextHelpKeysAll,
-	// with the keys bound now; a global action is named by its help text.
-	Screen []Hint
-	Global []ActionID
-	Keys   HelpKeys
+	// Pages are the application's Markdown help pages as package helppages loads them; a placeholder
+	// {ActionID} in them must name an action of the key table.
+	Pages fs.FS
+	// Lang is the language of the pages; a page without it shows in English. Empty is English.
+	Lang i18n.Lang
+	Keys HelpKeys
 	// Note is an optional hint of the application, shown dimmed and wrapped between the topic tabs and the
 	// text of every topic, without scrolling. It stands only where at least helpMinText text rows remain below
 	// it; otherwise it is left out whole and never cut. Empty shows none.
@@ -56,31 +71,62 @@ const helpHeadingWidth = 40
 // helpTopicRef starts the target item of a topic tab.
 const helpTopicRef = "\x00t"
 
-// Help is the open help: one topic of the application's help topics at a time, scrolled within the room
-// it has. It holds the topic and the scroll position.
+// Help is the open help: one topic of the application's help topics, or one of its pages, at a time,
+// scrolled within the room it has. It holds the topic or page and the scroll position.
 type Help struct {
-	spec   HelpSpec
-	keys   *Keymap
-	text   Translator
-	topic  int
-	scroll textScroll
+	spec  HelpSpec
+	keys  *Keymap
+	text  Translator
+	topic int
+	// set and pages are the loaded pages, each topic's index first; nil for topics. page is the page shown
+	// and context the page that ends with the line to the action overview.
+	set           *helppages.Set
+	pages         []helpPage
+	page, context int
+	// outline is the open overview of the pages, nil while a page shows.
+	outline *List
+	// search is the open search of the pages, nil while a page or the overview shows. find is what the page
+	// opened by a hit scrolls to when it is drawn first, and findRow its row, -1 until it is found.
+	search  *helpSearch
+	find    []rune
+	findRow int
+	scroll  textScroll
 	// doc is the text of the topic, for the selection with the mouse.
 	doc selDoc
 }
 
-// NewHelp checks spec and returns the help on its first topic. It rejects a help without topics, a topic
-// without name or text, a name with a blank or control character or one that two topics share, a missing
-// key of Left, Right, Up, Down, PageUp, PageDown, Back or Help, a key that names no action of keys or that two
-// help keys share, and a key list entry that names no action of keys or a global action listed twice. An
-// entry for an action that only another page sees is no error: the key lists leave it out.
+// helpPage is one page of a topic.
+type helpPage struct {
+	topic *helppages.Topic
+	page  *helppages.Page
+}
+
+// NewHelp checks spec and returns the help on its first topic or page. It rejects a help with both or neither
+// of topics and pages, pages that helppages.Load refuses or whose placeholder names no action of keys, an
+// unknown language, a topic without name or text, a name with a blank or control character or one that two
+// topics share, a missing key of Left, Right, Up, Down, PageUp, PageDown, Back or Help, and a key that names no
+// action of keys or that two help keys share.
 func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the help needs a key table and a translator")
 	}
 	var errs []error
 	fail := func(format string, args ...any) { errs = append(errs, fmt.Errorf("help: "+format, args...)) }
-	if len(spec.Topics) == 0 {
-		fail("no topic")
+	var set *helppages.Set
+	switch {
+	case spec.Pages != nil && len(spec.Topics) > 0:
+		fail("topics and pages exclude each other")
+	case spec.Pages != nil:
+		var err error
+		set, err = helppages.Load(spec.Pages, helppages.Options{Placeholder: func(name string) bool { return keys.named(ActionID(name)) }})
+		if err != nil {
+			fail("pages: %w", err)
+		}
+	case len(spec.Topics) == 0:
+		fail("no topic and no pages")
+	}
+	if l, ok := i18n.Parse(string(spec.Lang)); spec.Lang != "" && (!ok || l != spec.Lang) {
+		fail("unknown language %q", spec.Lang)
 	}
 	names := map[string]bool{}
 	for i, topic := range spec.Topics {
@@ -99,29 +145,29 @@ func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 	errs = append(errs, checkKeys("help", keys, []namedKey{
 		{"left", k.Left, true}, {"right", k.Right, true}, {"next", k.Next, false},
 		{"prev", k.Prev, false}, {"up", k.Up, true}, {"down", k.Down, true},
-		{"page up", k.PageUp, true}, {"page down", k.PageDown, true}, {"first", k.First, false},
-		{"last", k.Last, false}, {"back", k.Back, true}, {"help", k.Help, true},
+		{"page up", k.PageUp, true}, {"page down", k.PageDown, true}, {"first", k.First, k.Outline != ""},
+		{"last", k.Last, k.Outline != ""}, {"back", k.Back, true}, {"help", k.Help, true},
+		{"outline", k.Outline, false}, {"search", k.Search, false}, {"enter", k.Enter, k.Outline != "" || k.Search != ""},
 	})...)
-	for _, h := range spec.Screen {
-		if h.Action != "" && !keys.known(h.Action) && !keys.otherPage(h.Action) {
-			fail("screen key %q is no action of the key table", h.Action)
-		}
-	}
-	for i, id := range spec.Global {
-		switch {
-		case !keys.known(id) && !keys.otherPage(id):
-			fail("global key %q is no action of the key table", id)
-		case slices.Contains(spec.Global[:i], id):
-			fail("global key %q is listed twice", id)
-		}
-	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
 	spec.Topics = slices.Clone(spec.Topics)
-	spec.Screen = slices.Clone(spec.Screen)
-	spec.Global = slices.Clone(spec.Global)
-	return &Help{spec: spec, keys: keys, text: text}, nil
+	h := &Help{spec: spec, keys: keys, text: text, set: set}
+	if set != nil {
+		for _, t := range set.Topics {
+			for _, p := range append([]*helppages.Page{t.Index}, t.Pages...) {
+				h.pages = append(h.pages, helpPage{t, p})
+			}
+		}
+		if spec.Keys.Outline == "" {
+			return h, nil
+		}
+		if _, err := h.newOutline(); err != nil {
+			return nil, fmt.Errorf("help: outline: %w", err)
+		}
+	}
+	return h, nil
 }
 
 // namedKey is one key of a component's key set with the name its refusal uses.
@@ -152,12 +198,20 @@ func checkKeys(part string, keys *Keymap, set []namedKey) []error {
 	return errs
 }
 
-// Topic is the name of the topic shown.
-func (h *Help) Topic() string { return h.spec.Topics[h.topic].Name }
+// Topic is the name of the topic shown, over pages the ID of the topic of the page shown.
+func (h *Help) Topic() string {
+	if h.pages != nil {
+		return h.pages[h.page].topic.ID
+	}
+	return h.spec.Topics[h.topic].Name
+}
 
-// SetTopic shows the named topic from its top, such as the topic a command or a link asks for. It reports
-// false and keeps the topic for an unknown name.
+// SetTopic shows the named topic from its top, such as the topic a command or a link asks for, over pages
+// the index page of the topic with that ID. It reports false and keeps the topic for an unknown name.
 func (h *Help) SetTopic(name string) bool {
+	if h.pages != nil {
+		return h.SetPage(name, "index")
+	}
 	i := slices.IndexFunc(h.spec.Topics, func(t helptopics.Topic) bool { return t.Name == name })
 	if i < 0 {
 		return false
@@ -167,26 +221,113 @@ func (h *Help) SetTopic(name string) bool {
 	return true
 }
 
+// Page is the topic ID and the page name of the page shown, "index" for the page of the topic itself. Over
+// topics it is the topic name and an empty page name.
+func (h *Help) Page() (topic, name string) {
+	if h.pages == nil {
+		return h.Topic(), ""
+	}
+	p := h.pages[h.page]
+	return p.topic.ID, p.page.Name
+}
+
+// SetPage shows the named page of the topic with that ID from its top. It reports false and keeps the page
+// for an unknown one. Over topics only an empty page name is known, and SetPage is SetTopic.
+func (h *Help) SetPage(topic, name string) bool {
+	if h.pages == nil {
+		return name == "" && h.SetTopic(topic)
+	}
+	i := slices.IndexFunc(h.pages, func(p helpPage) bool { return p.topic.ID == topic && p.page.Name == name })
+	if i < 0 {
+		return false
+	}
+	h.showPage(i)
+	return true
+}
+
+// OpenScreen shows from its top the page of the first screen ID that a page carries, the most specific ID
+// first, such as dialog, form, tab, area; without one, the first page. That page then ends with the key
+// lists. It reports whether an ID had a page. Over topics it shows the first topic and reports false.
+func (h *Help) OpenScreen(ids ...string) bool {
+	if h.pages == nil {
+		h.SetTopic(h.spec.Topics[0].Name)
+		return false
+	}
+	h.context = 0
+	found := false
+	for _, id := range ids {
+		if _, p, ok := h.set.Screen(id); ok {
+			h.context = slices.IndexFunc(h.pages, func(hp helpPage) bool { return hp.page == p })
+			found = true
+			break
+		}
+	}
+	h.showPage(h.context)
+	return found
+}
+
+func (h *Help) showPage(i int) {
+	h.page, h.outline, h.search, h.find = i, nil, nil, nil
+	h.scroll.offset = 0
+}
+
+// turn shows the topic or page by steps from the one shown, with wrap-around.
+func (h *Help) turn(by int) {
+	if h.pages != nil {
+		h.showPage(wrap(h.page+by, len(h.pages)))
+		return
+	}
+	h.SetTopic(h.spec.Topics[wrap(h.topic+by, len(h.spec.Topics))].Name)
+}
+
 // Update handles a key. act is the action the application runs as that key while the help is open: Back or
 // Help, which close it. The keys that change the topic or scroll are handled inside; handled is false for
 // every other key, which the application handles or drops.
 func (h *Help) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+	focus := h.Input()
 	for _, id := range h.navKeys() {
-		if h.keys.Is(msg, id, InputNavigation) {
+		if h.keys.Is(msg, id, focus) {
 			return h.Act(id)
 		}
+	}
+	// The second way of the help or back key, such as f9, closes the help as the first way does.
+	for _, id := range []ActionID{h.spec.Keys.Help, h.spec.Keys.Back} {
+		for _, second := range h.keys.SecondWays(id) {
+			if h.keys.Is(msg, second, focus) {
+				return h.Act(id)
+			}
+		}
+	}
+	if h.search != nil {
+		handled, changed := h.search.query.edit(msg, false)
+		if changed {
+			h.research()
+		}
+		return "", handled
 	}
 	return "", false
 }
 
 func (h *Help) navKeys() []ActionID {
 	k := h.spec.Keys
+	if h.search != nil {
+		return h.searchKeys()
+	}
 	var ids []ActionID
 	for _, id := range []ActionID{k.Back, k.Help, k.Left, k.Right, k.Next, k.Prev, k.Up, k.Down,
 		k.PageUp, k.PageDown, k.First, k.Last} {
 		if id != "" {
 			ids = append(ids, id)
 		}
+	}
+	if h.pages != nil && k.Outline != "" {
+		ids = append(ids, k.Outline)
+	}
+	if h.pages != nil && k.Search != "" && h.outline == nil {
+		ids = append(ids, k.Search)
+	}
+	if h.outline != nil {
+		ids = append(ids, k.Enter)
 	}
 	return ids
 }
@@ -197,13 +338,19 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 	if id == "" {
 		return "", false
 	}
+	if h.search != nil {
+		return h.searchAct(id)
+	}
+	if h.outline != nil {
+		return h.outlineAct(id)
+	}
 	switch id {
 	case k.Back, k.Help:
 		return id, true
 	case k.Left, k.Prev:
-		h.SetTopic(h.spec.Topics[wrap(h.topic-1, len(h.spec.Topics))].Name)
+		h.turn(-1)
 	case k.Right, k.Next:
-		h.SetTopic(h.spec.Topics[wrap(h.topic+1, len(h.spec.Topics))].Name)
+		h.turn(1)
 	case k.Up:
 		h.scroll.by(-1)
 	case k.Down:
@@ -216,6 +363,16 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 		h.scroll.offset = 0
 	case k.Last:
 		h.scroll.offset = h.scroll.last
+	case k.Outline:
+		if h.pages == nil {
+			return "", false
+		}
+		h.openOutline()
+	case k.Search:
+		if h.pages == nil {
+			return "", false
+		}
+		h.openSearch()
 	default:
 		return "", false
 	}
@@ -223,8 +380,8 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 }
 
 // Click handles a click on a target the help drew, as the MouseMap of its targets reports it: a topic tab
-// shows its topic as the topic keys would, a key of the key line acts as that key, and a line of the key
-// list yields its action: the application closes the help, then runs the action.
+// shows its topic as the topic keys would, a key of the key line acts as that key, and the line that points to
+// the action overview yields ActionActions: the application closes the help, then runs the action.
 func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled {
 		return "", false
@@ -233,7 +390,13 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 		if !h.spec.CloseOutside {
 			return "", false
 		}
-		return h.spec.Keys.Back, true
+		return h.Act(h.spec.Keys.Back)
+	}
+	if h.search != nil {
+		return h.searchClick(r)
+	}
+	if h.outline != nil {
+		return h.outlineClick(r)
 	}
 	if name, ok := strings.CutPrefix(r.Item, helpTopicRef); ok {
 		return "", h.SetTopic(name)
@@ -241,24 +404,35 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if slices.Contains(h.navKeys(), r.Action) {
 		return h.Act(r.Action)
 	}
-	if r.Action != "" && h.listed(r.Action) {
+	if r.Action == ActionActions {
 		return r.Action, true
 	}
 	return "", false
 }
 
-// listed reports whether the key list names the action.
-func (h *Help) listed(id ActionID) bool {
-	return slices.Contains(h.spec.Global, id) || slices.ContainsFunc(h.spec.Screen, func(hint Hint) bool { return hint.Action == id })
-}
-
 // Wheel scrolls the text by the notches of the wheel, WheelTextLines a notch, and stops at its ends.
-func (h *Help) Wheel(steps int) { h.scroll.by(steps * WheelTextLines) }
+func (h *Help) Wheel(steps int) {
+	if h.search != nil {
+		h.search.move(steps)
+		return
+	}
+	if h.outline != nil {
+		h.outline.Wheel(steps)
+		return
+	}
+	h.scroll.by(steps * WheelTextLines)
+}
 
 // Hints are the help keys as hints of a key line. The help drawn over the screen shows them itself; where it
 // fills the workspace, the application puts them into the footer.
 func (h *Help) Hints() []Hint {
 	k := h.spec.Keys
+	if h.search != nil {
+		return h.searchHints()
+	}
+	if h.outline != nil {
+		return append(h.outline.Hints(), Hint{Action: k.Help, Label: TextHelpClose, Priority: 0, Kind: HintAlways})
+	}
 	var hints []Hint
 	add := func(label TextID, priority int, kind HintKind, ids ...ActionID) {
 		for _, id := range ids {
@@ -266,6 +440,10 @@ func (h *Help) Hints() []Hint {
 				hints = append(hints, Hint{Action: id, Label: label, Priority: priority, Kind: kind})
 			}
 		}
+	}
+	if h.pages != nil {
+		add(TextHelpOutline, 0, HintNormal, k.Outline)
+		add(TextKeySearch, 0, HintNormal, k.Search)
 	}
 	add(TextHelpTopic, 0, HintNormal, k.Left, k.Right, k.Next, k.Prev)
 	add(TextHelpScroll, 1, HintNormal, k.Up, k.Down)
@@ -285,8 +463,16 @@ type textRow struct {
 }
 
 // rows is the text of the topic shown in width cells: its lines wrapped as the command line wraps them, a
-// heading in bold, and after the first topic the key list with one target per key.
+// heading in bold, and the first topic ends with the line that points to the action overview. Over pages it is
+// the page shown, and the context page ends with that line.
 func (h *Help) rows(width int, styles Styles) []textRow {
+	if h.pages != nil {
+		rows := h.pageRows(width, styles)
+		if h.page == h.context {
+			rows = append(rows, h.keysRef(width, styles)...)
+		}
+		return rows
+	}
 	var rows []textRow
 	h.doc.reset("")
 	for _, line := range strings.Split(h.spec.Topics[h.topic].Text, "\n") {
@@ -305,36 +491,35 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 		}
 	}
 	if h.topic == 0 {
-		global := make([]Hint, len(h.spec.Global))
-		for i, id := range h.spec.Global {
-			global[i] = Hint{Action: id, Label: h.keys.actions[h.keys.index[id]].Help}
-		}
-		rows = append(rows, h.keyList(TextHelpKeysScreen, h.spec.Screen, width, styles)...)
-		rows = append(rows, h.keyList(TextHelpKeysAll, global, width, styles)...)
+		rows = append(rows, h.keysRef(width, styles)...)
 	}
 	return rows
 }
 
-// keyList is one list of keys under its heading, after a blank line, one group a line; nothing where no hint
-// has a key.
-func (h *Help) keyList(heading TextID, hints []Hint, width int, styles Styles) []textRow {
-	groups := h.keys.Hints(hints, InputNavigation, h.text)
-	if len(groups) == 0 {
+// keysRef is the line that points to the action overview, after a blank line: the text TextHelpKeysRef and the keys
+// of ActionActions and its second ways bound now, one target over both that yields ActionActions. Nothing where the
+// table has no ActionActions with a key.
+func (h *Help) keysRef(width int, styles Styles) []textRow {
+	var labels []string
+	for _, id := range h.keys.ways(ActionActions) {
+		if !h.keys.known(id) {
+			continue
+		}
+		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
+			labels = append(labels, label)
+		}
+	}
+	if len(labels) == 0 {
 		return nil
 	}
-	rows := []textRow{{}, {text: styles.Render(StyleTitle, styles.Truncate(Escape(h.text.Lookup(heading)), width))}}
-	const indent = 2
-	for _, g := range groups {
-		line, spans := styles.hintGroup(g, false)
-		var targets []Target
-		for _, sp := range spans {
-			if r, ok := clipRect(Rect{X: indent + sp.start, Width: sp.end - sp.start, Height: 1}, width); ok {
-				targets = append(targets, Target{Rect: r, Action: sp.action})
-			}
-		}
-		rows = append(rows, textRow{text: Clip(strings.Repeat(" ", indent)+line, width), targets: targets})
+	keys := Escape(strings.Join(labels, "/"))
+	label := Escape(h.text.Lookup(TextHelpKeysRef))
+	line := styles.Render(StyleHint, label) + " " + styles.Render(StyleFooterKey, keys)
+	var targets []Target
+	if r, ok := clipRect(Rect{Width: lipgloss.Width(label) + 1 + lipgloss.Width(keys), Height: 1}, width); ok {
+		targets = append(targets, Target{Rect: r, Action: ActionActions})
 	}
-	return rows
+	return []textRow{{}, {text: Clip(line, width), targets: targets}}
 }
 
 // strip is the line of topic tabs in width cells, the topic shown in brackets or filled, and a target per
@@ -413,22 +598,33 @@ func placeText(lines []string, targets []Target, rows []textRow, doc *selDoc, wi
 }
 
 // Overlay draws the help with styles over screen, the drawn screen of width by height cells: the screen
-// dimmed and the help in its frame centred in room, the part of the screen it may cover, with the topic tabs,
-// the text of the topic shown, the position where it scrolls, and the key line. The targets are the help's
-// alone. ok is false where room is too small; the application then draws View in the workspace and Hints in
-// the footer.
+// dimmed and the help in its frame centred in room, the part of the screen it may cover, with the topic tabs
+// (none over pages), the text of the topic or page shown, the position where it scrolls, and the key line.
+// The targets are the help's alone. ok is false where room is too small; the application then draws View in
+// the workspace and Hints in the footer.
 func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(helpMaxInner, room.Width-8)
-	textRoom := room.Height - 2 - 2 - 4
+	var lines []string
+	var ts []Target
+	if h.pages == nil {
+		strip, st := h.strip(max(inner, 1), styles)
+		lines, ts = []string{strip, ""}, st
+	}
+	textRoom := room.Height - 2 - 2 - 2 - len(lines)
 	if inner < dialogMinInner || textRoom < helpMinText {
 		return "", nil, false
 	}
-	strip, st := h.strip(inner, styles)
-	lines, ts := []string{strip, ""}, st
-	note := h.noteRows(styles, inner, textRoom)
-	lines, ts = place(lines, ts, note, 0)
-	lines, ts = placeText(lines, ts, h.window(h.rows(inner, styles), textRoom-len(note), inner, styles), &h.doc, inner)
-	keyLine, kt := styles.footer(h.keys.Hints(h.Hints(), InputNavigation, h.text), "", inner)
+	switch {
+	case h.search != nil:
+		lines, ts = h.placeSearch(lines, ts, inner, textRoom, styles)
+	case h.outline != nil:
+		lines, ts = h.placeOutline(lines, ts, inner, textRoom, styles)
+	default:
+		note := h.noteRows(styles, inner, textRoom)
+		lines, ts = place(lines, ts, note, 0)
+		lines, ts = placeText(lines, ts, h.window(h.rows(inner, styles), textRoom-len(note), inner, styles), &h.doc, inner)
+	}
+	keyLine, kt := styles.footer(h.keys.Hints(h.Hints(), h.Input(), h.text), "", inner)
 	lines = append(lines, "")
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine)
@@ -440,18 +636,27 @@ func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rec
 }
 
 // View draws the help with styles as the content of a workspace of width by height cells, for a terminal too
-// small to draw it over the screen: the title and the topic tabs, then the text; the keys stand in the
-// footer.
+// small to draw it over the screen: the title and the topic tabs (none over pages), then the text; the keys
+// stand in the footer.
 func (h *Help) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if height == 0 || width == 0 {
 		return finishPage(nil, nil, width, height)
 	}
-	title := styles.Render(StyleTitle, Escape(h.text.Lookup(TextHelpTitle))) + "  "
-	tw := lipgloss.Width(title)
-	strip, st := h.strip(max(width-tw, 1), styles)
-	lines, targets := []string{title + strip, ""}, OffsetTargets(st, tw, 0)
-	if height > len(lines) {
+	title := styles.Render(StyleTitle, Escape(h.text.Lookup(TextHelpTitle)))
+	lines, targets := []string{title, ""}, []Target(nil)
+	if h.pages == nil {
+		tw := lipgloss.Width(title) + 2
+		strip, st := h.strip(max(width-tw, 1), styles)
+		lines[0], targets = title+"  "+strip, OffsetTargets(st, tw, 0)
+	}
+	switch {
+	case height <= len(lines):
+	case h.search != nil:
+		lines, targets = h.placeSearch(lines, targets, width, height-len(lines), styles)
+	case h.outline != nil:
+		lines, targets = h.placeOutline(lines, targets, width, height-len(lines), styles)
+	default:
 		note := h.noteRows(styles, width, height-len(lines))
 		lines, targets = place(lines, targets, note, 0)
 		lines, targets = placeText(lines, targets, h.window(h.rows(width, styles), height-len(lines), width, styles), &h.doc, width)

@@ -60,15 +60,64 @@
 //	    secrets:
 //	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
 //
-// The build job checks out the tag, runs gofmt, go vet and go test, and runs the releasebuild command of
-// the kit version that the application's go.mod requires. The sign job runs in the protected environment
-// named by the input environment (default release), checks out nothing, receives only checksums.txt and
-// the allowed signers file, signs with the private key from the secret RELEASE_SIGNING_KEY of the calling
-// repository (passed by the caller or set in that environment), verifies the signature and uploads it as
-// the release file named by the input signature-asset. The publish job creates the GitHub release; a tag
-// with a pre-release suffix becomes a pre-release. The inputs config
-// (default release.json) and allowed-signers (default .github/release-allowed-signers) name the files in
-// the application repository.
+// The build job checks out the tagged commit, runs gofmt, go vet and go test, and runs the releasebuild
+// command of the kit version that the application's go.mod requires. The sign job runs in the protected
+// environment named by the input environment (default release), checks out nothing, receives only
+// checksums.txt and the allowed signers file, signs with the private key from the secret
+// RELEASE_SIGNING_KEY of the calling repository (passed by the caller or set in that environment),
+// verifies the signature and uploads it as the release file named by the input signature-asset. The
+// publish job creates the GitHub release; a tag with a pre-release suffix becomes a pre-release. The inputs
+// config (default release.json) and allowed-signers (default .github/release-allowed-signers) name the
+// files in the application repository.
+//
+// The inputs dry-run, version and commit select one of three modes: a release on a pushed tag leaves
+// version and commit empty, a release from a calling workflow sets both, and a dry run sets version only.
+// The workflow refuses any other combination.
+//
+// # Release from a calling workflow
+//
+// A tag created with the GITHUB_TOKEN starts no other workflow, so a workflow that sets the release tag
+// itself, for example one started by hand, publishes the release in the same run. It sets the tag in a job
+// that the call waits for with needs:, and passes the tag name as version and the full 40-character
+// lowercase SHA of the tagged commit as commit:
+//
+//	on:
+//	  workflow_dispatch:
+//	    inputs:
+//	      version:
+//	        required: true
+//	permissions: {}
+//	jobs:
+//	  tag:
+//	    runs-on: ubuntu-latest
+//	    permissions:
+//	      contents: write
+//	    outputs:
+//	      commit: ${{ steps.tag.outputs.commit }}
+//	    steps:
+//	      - id: tag
+//	        run: ... # creates the tag on the commit and writes commit=<sha> to $GITHUB_OUTPUT
+//	  release:
+//	    needs: tag
+//	    uses: castrowithcee/qatlas-kit/.github/workflows/release.yml@<commit>
+//	    permissions:
+//	      contents: write
+//	    with:
+//	      version: ${{ inputs.version }}
+//	      commit: ${{ needs.tag.outputs.commit }}
+//	      program: tool
+//	      namespace: tool-release
+//	      signature-asset: checksums.txt.example.sig
+//	    secrets:
+//	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+//
+// In a called workflow github.ref and github.sha belong to the caller, here the branch the run started on,
+// so this mode takes nothing from them. The build job refuses unless the tag refs/tags/<version> exists and
+// resolves, as a lightweight or annotated tag, to commit; it checks out commit and takes the release
+// version from version and the source date from the tagged commit. The publish job checks again that the
+// tag in the repository points to commit before it creates the release. A refusal names its reason in the
+// name of a failed step. Deployment rules of the environment are checked against the caller's ref as well:
+// a rule that allows only tags v* refuses the sign job of a run started on main and must allow that branch.
 //
 // # Dry run
 //
@@ -76,10 +125,11 @@
 // tag exists. It needs the input version, a SemVer tag name such as v1.2.3, which replaces the tag name as
 // the release version, and takes the source date from HEAD. The sign and publish jobs are skipped: a
 // skipped job neither enters the protected environment nor receives the secret, and no signature or
-// release exists afterwards. Without dry-run the workflow still refuses a ref that is not a tag and a set
-// version. The assets of a dry run are the artifact release-dist. An application starts it from a workflow
-// of its own, which grants the same permissions as for a release because the jobs of a called workflow may
-// not request more than the caller grants, whether or not they run:
+// release exists afterwards. Without dry-run the workflow still refuses a ref that is not a tag, unless
+// version and commit are set together for a release from a calling workflow. The assets of a dry run are
+// the artifact release-dist. An application starts it from a workflow of its own, which grants the same
+// permissions as for a release because the jobs of a called workflow may not request more than the caller
+// grants, whether or not they run:
 //
 //	on:
 //	  workflow_dispatch:
@@ -99,6 +149,18 @@
 //	      program: tool
 //	      namespace: tool-release
 //	      signature-asset: checksums.txt.example.sig
+//
+// # Direct update
+//
+// A release that cannot be installed over every older version names the oldest version from which it
+// updates directly: Config.OldestDirectVersion, a stable SemVer tag such as v1.2.0 that must be below the
+// version of the build. The build then writes release.DirectUpdateAsset, the fixed file direct-update.json
+// with the content {"format":1,"oldestDirect":"v1.2.0"} and a final newline, and lists it in checksums.txt,
+// so the signature covers it. The name is reserved: it must not be the signature asset or the previous
+// signature asset. Without the setting the build writes no such file and the assets are unchanged. The
+// file name and format are a permanent contract that selfupdate reads in installed programs across many
+// releases, and the format number changes only with an incompatible format. The installers do not read the
+// file.
 //
 // # Previous signature
 //

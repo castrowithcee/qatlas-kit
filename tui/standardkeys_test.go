@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
@@ -24,6 +26,9 @@ func TestStandardActionsFormAValidTableWithTextsInBothLanguages(t *testing.T) {
 			if catalog[lang][a.Help] == "" {
 				t.Errorf("%s: no text %q in %s", a.ID, a.Help, lang)
 			}
+			if a.Explain == "" || catalog[lang][a.Explain] == "" {
+				t.Errorf("%s: no explanation %q in %s", a.ID, a.Explain, lang)
+			}
 		}
 		if key := a.DefaultKeys[0]; reservedKeys[key] != a.ID {
 			t.Errorf("%s: its key %q is not reserved for it", a.ID, key)
@@ -33,7 +38,7 @@ func TestStandardActionsFormAValidTableWithTextsInBothLanguages(t *testing.T) {
 
 func TestStandardActionsAreFreshCopies(t *testing.T) {
 	a := StandardActions()
-	a[0].DefaultKeys[0] = "f9"
+	a[0].DefaultKeys[0] = "f19"
 	a[1].ID = "changed"
 	if b := StandardActions(); b[0].DefaultKeys[0] != "f2" || b[1].ID != ActionHelp {
 		t.Errorf("a caller changed the standard actions: %v", b[:2])
@@ -82,7 +87,7 @@ func TestStandardActionKeepsItsOwnKeyAndMayMoveToAFreeOne(t *testing.T) {
 	if _, err := k.CheckBinding(ActionSave, "f2", nil); err != nil {
 		t.Errorf("save on its own key: %v", err)
 	}
-	if _, err := k.CheckBinding(ActionSave, "f4", nil); err != nil {
+	if _, err := k.CheckBinding(ActionSave, "f14", nil); err != nil {
 		t.Errorf("save on a free key: %v", err)
 	}
 	if _, err := k.CheckBinding(ActionSave, "?", nil); err == nil {
@@ -115,5 +120,95 @@ func TestOverlayLevelsMayRepeatReservedKeys(t *testing.T) {
 	}
 	if !slices.Contains(k.Keys(ActionDelete), "d") {
 		t.Error("delete lost its key")
+	}
+}
+
+// k opens the action overview where nothing is typed and F4 where k types a character. k is reserved for every
+// tool; the user moves either way to a free key, never to a key that stays refused.
+func TestActionOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
+	k, err := NewKeymap(StandardActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Keys(ActionActions); !slices.Equal(got, []string{"k"}) {
+		t.Errorf("keys action = %q, want k", got)
+	}
+	if got := k.SecondWays(ActionActions); !slices.Equal(got, []ActionID{ActionActionsF4}) || !slices.Equal(k.Keys(ActionActionsF4), []string{"f4"}) {
+		t.Errorf("second way %v on %q, want keys.f4 on f4", got, k.Keys(ActionActionsF4))
+	}
+	for _, tt := range []struct {
+		press InputFocus
+		key   tea.KeyPressMsg
+		want  ActionID
+	}{
+		{InputNavigation, typed('k'), ActionActions},
+		{InputNavigation, tea.KeyPressMsg{Code: tea.KeyF4}, ActionActionsF4},
+		{InputText, tea.KeyPressMsg{Code: tea.KeyF4}, ActionActionsF4},
+		{InputText, typed('k'), ""},
+	} {
+		if id, _ := k.Match(tt.key, tt.press); id != tt.want {
+			t.Errorf("%s in focus %d = %q, want %q", tt.key, tt.press, id, tt.want)
+		}
+	}
+	for _, other := range []Action{
+		{ID: "other", Level: LevelLetter, DefaultKeys: []string{"k"}, Help: "x"},
+		{ID: "other", Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: "x"},
+	} {
+		if _, err := NewKeymap(append(StandardActions(), other), CharsetUnicode); err == nil || !strings.Contains(err.Error(), "reserved for the standard action") {
+			t.Errorf("%s for another action: %v, want a refusal", other.DefaultKeys[0], err)
+		}
+		if _, err := NewKeymap([]Action{other}, CharsetUnicode); err == nil {
+			t.Errorf("%s for an action of a table without the standard actions: accepted", other.DefaultKeys[0])
+		}
+	}
+	if err := k.Bind(map[ActionID]string{ActionActions: "f14", ActionActionsF4: "f6"}); err != nil {
+		t.Fatalf("both ways moved to free keys: %v", err)
+	}
+	if id, _ := k.Match(tea.KeyPressMsg{Code: tea.KeyF6}, InputText); id != ActionActionsF4 {
+		t.Errorf("f6 after the move = %q", id)
+	}
+	if id, _ := k.Match(typed('k'), InputNavigation); id != "" {
+		t.Errorf("k after the move = %q", id)
+	}
+	for _, refused := range []struct {
+		id  ActionID
+		key string
+	}{
+		{ActionActionsF4, "f1"}, {ActionActionsF4, "f5"}, {ActionActionsF4, "f10"}, {ActionActionsF4, "f11"}, {ActionActionsF4, "f12"},
+		{ActionActionsF4, "ctrl+s"}, {ActionActionsF4, "ctrl+k"}, {ActionActionsF4, "alt+k"}, {ActionActionsF4, "j"},
+		{ActionActionsF4, "f9"}, {ActionActions, "f1"}, {ActionActions, "f12"}, {ActionActions, "ctrl+k"}, {ActionActions, "j"},
+	} {
+		if _, err := k.CheckBinding(refused.id, refused.key, nil); err == nil {
+			t.Errorf("%s on %s: accepted", refused.id, refused.key)
+		}
+	}
+	// The second way of the help stays fixed.
+	if _, err := k.CheckBinding(ActionHelpF9, "f6", nil); err == nil {
+		t.Error("help.f9 may be moved")
+	}
+}
+
+func TestExplainAndGroupAreOptionalAndChecked(t *testing.T) {
+	base := Action{ID: "x", Level: LevelLetter, DefaultKeys: []string{"x"}, Help: "app.x"}
+	if _, err := NewKeymap([]Action{base}, CharsetUnicode); err != nil {
+		t.Fatalf("an action without sentence and group: %v", err)
+	}
+	ok := base
+	ok.Explain, ok.Group = "app.x.explain", "app.group"
+	if _, err := NewKeymap([]Action{ok}, CharsetUnicode); err != nil {
+		t.Errorf("an action with sentence and group: %v", err)
+	}
+	for name, edit := range map[string]func(*Action){
+		"explain is help": func(a *Action) { a.Explain = a.Help },
+		"group is help":   func(a *Action) { a.Group = a.Help },
+		"group is explain": func(a *Action) {
+			a.Explain, a.Group = "app.x.explain", "app.x.explain"
+		},
+	} {
+		a := base
+		edit(&a)
+		if _, err := NewKeymap([]Action{a}, CharsetUnicode); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }

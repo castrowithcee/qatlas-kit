@@ -7,7 +7,7 @@ import tea "charm.land/bubbletea/v2"
 const WheelTextLines = 3
 
 // MouseResult is what one mouse event asks for. A click names the target it hit: an action to run as its key
-// runs it, an area or tab to open as a tab click opens it, an item for the Click of the part that drew it, or
+// runs it, an area, tab or section to open as a tab click opens it, an item for the Click of the part that drew it, or
 // a bare zone to focus as tab focuses it. A notch of the wheel names the zone under the pointer, empty where
 // none is, and WheelSteps is -1 up or 1 down. Handled is false where the event does nothing.
 type MouseResult struct {
@@ -15,6 +15,7 @@ type MouseResult struct {
 	Zone       FocusZone
 	Area       AreaID
 	Tab        TabID
+	Section    NavSectionID
 	Item       string
 	WheelSteps int
 	Handled    bool
@@ -54,7 +55,7 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 		if !ok {
 			return MouseResult{}
 		}
-		return MouseResult{Action: t.Action, Zone: t.Zone, Area: t.Area, Tab: t.Tab, Item: t.Item, Handled: true}
+		return MouseResult{Action: t.Action, Zone: t.Zone, Area: t.Area, Tab: t.Tab, Section: t.Section, Item: t.Item, Handled: true}
 	case tea.MouseWheelMsg:
 		steps := 0
 		switch event.Button {
@@ -87,7 +88,9 @@ func (m *MouseMap) at(x, y int, match func(Target) bool) (Target, bool) {
 func (m *MouseMap) top(x, y int) (Target, bool) { return m.at(x, y, func(Target) bool { return true }) }
 
 // element reports whether a click on t does more than focus its zone.
-func (t Target) element() bool { return t.Action != "" || t.Area != "" || t.Tab != "" || t.Item != "" }
+func (t Target) element() bool {
+	return t.Action != "" || t.Area != "" || t.Tab != "" || t.Section != "" || t.Item != ""
+}
 
 // OffsetTargets returns targets moved by x columns and y rows, for a part drawn at that place of the screen.
 func OffsetTargets(targets []Target, x, y int) []Target {

@@ -310,7 +310,8 @@ func TestDryRunSkipsSigningAndPublishing(t *testing.T) {
 	}
 }
 
-// TestCheckInputsStepChecksDryRun runs the input check of the build job for dry runs and releases.
+// TestCheckInputsStepChecksDryRun runs the input check of the build job for the modes of dry run, release
+// on a tag and release from a calling workflow.
 func TestCheckInputsStepChecksDryRun(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the build job runs on Linux")
@@ -319,35 +320,45 @@ func TestCheckInputsStepChecksDryRun(t *testing.T) {
 		t.Skip("bash is not available")
 	}
 	script := stepScript(t, "Check inputs")
+	const sha = "0123456789abcdef0123456789abcdef01234567"
 	tests := map[string]struct {
-		dryRun, refType, version string
-		ok                       bool
+		dryRun, refType, version, commit string
+		ok                               bool
 	}{
-		"dry run on a branch":                  {"true", "branch", "v1.2.3", true},
-		"dry run with pre-release":             {"true", "branch", "v1.2.3-rc.1", true},
-		"dry run on a tag":                     {"true", "tag", "v1.2.3", true},
-		"dry run without version":              {"true", "branch", "", false},
-		"dry run on a tag without version":     {"true", "tag", "", false},
-		"dry run version without v":            {"true", "branch", "1.2.3", false},
-		"dry run version without patch":        {"true", "branch", "v1.2", false},
-		"dry run version with leading zero":    {"true", "branch", "v01.2.3", false},
-		"dry run version with empty suffix":    {"true", "branch", "v1.2.3-", false},
-		"dry run version with build metadata":  {"true", "branch", "v1.2.3+b1", false},
-		"dry run version with space":           {"true", "branch", "v1.2.3 ", false},
-		"dry run version with second line":     {"true", "branch", "v1.2.3\nx", false},
-		"dry run version with leading line":    {"true", "branch", "x\nv1.2.3", false},
-		"dry run version with path":            {"true", "branch", "v1.2.3/../x", false},
-		"release on a tag":                     {"false", "tag", "", true},
-		"release on a branch":                  {"false", "branch", "", false},
-		"release on a branch with version":     {"false", "branch", "v1.2.3", false},
-		"release on a tag with version":        {"false", "tag", "v1.2.3", false},
-		"release with unset dry run on branch": {"", "branch", "", false},
+		"dry run on a branch":                       {"true", "branch", "v1.2.3", "", true},
+		"dry run with pre-release":                  {"true", "branch", "v1.2.3-rc.1", "", true},
+		"dry run on a tag":                          {"true", "tag", "v1.2.3", "", true},
+		"dry run without version":                   {"true", "branch", "", "", false},
+		"dry run on a tag without version":          {"true", "tag", "", "", false},
+		"dry run version without v":                 {"true", "branch", "1.2.3", "", false},
+		"dry run version without patch":             {"true", "branch", "v1.2", "", false},
+		"dry run version with leading zero":         {"true", "branch", "v01.2.3", "", false},
+		"dry run version with empty suffix":         {"true", "branch", "v1.2.3-", "", false},
+		"dry run version with build metadata":       {"true", "branch", "v1.2.3+b1", "", false},
+		"dry run version with space":                {"true", "branch", "v1.2.3 ", "", false},
+		"dry run version with second line":          {"true", "branch", "v1.2.3\nx", "", false},
+		"dry run version with leading line":         {"true", "branch", "x\nv1.2.3", "", false},
+		"dry run version with path":                 {"true", "branch", "v1.2.3/../x", "", false},
+		"dry run with commit":                       {"true", "branch", "v1.2.3", sha, false},
+		"dry run with only commit":                  {"true", "branch", "", sha, false},
+		"release on a tag":                          {"false", "tag", "", "", true},
+		"release on a branch":                       {"false", "branch", "", "", false},
+		"release on a branch with version":          {"false", "branch", "v1.2.3", "", false},
+		"release on a tag with version":             {"false", "tag", "v1.2.3", "", false},
+		"release on a tag with commit":              {"false", "tag", "", sha, false},
+		"release on a branch with commit":           {"false", "branch", "", sha, false},
+		"release with unset dry run on branch":      {"", "branch", "", "", false},
+		"release from a call on a branch":           {"false", "branch", "v1.2.3", sha, true},
+		"release from a call on a tag":              {"false", "tag", "v1.2.3", sha, true},
+		"release from a call with unset dry run":    {"", "branch", "v1.2.3", sha, true},
+		"release from a call leaves format to step": {"false", "branch", "1.2", "main", true},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cmd := exec.Command("bash", "-c", script)
 			cmd.Env = append(os.Environ(), "GITHUB_REF_TYPE="+tc.refType, "GITHUB_REF_NAME=v1.2.3", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release",
-				"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version)
+				"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version,
+				"COMMIT="+tc.commit)
 			out, err := cmd.CombinedOutput()
 			if (err == nil) != tc.ok {
 				t.Errorf("err = %v, want ok = %v\n%s", err, tc.ok, out)
@@ -357,11 +368,183 @@ func TestCheckInputsStepChecksDryRun(t *testing.T) {
 	t.Run("dry run still checks the namespace", func(t *testing.T) {
 		cmd := exec.Command("bash", "-c", script)
 		cmd.Env = append(os.Environ(), "GITHUB_REF_TYPE=branch", "GITHUB_REF_NAME=main", "PROGRAM=sample-tool", "NAMESPACE=sample-tool",
-			"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN=true", "VERSION=v1.2.3")
+			"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN=true", "VERSION=v1.2.3", "COMMIT=")
 		if out, err := cmd.CombinedOutput(); err == nil {
 			t.Errorf("the script succeeded, want failure\n%s", out)
 		}
 	})
+}
+
+// TestReleaseFromCallWorkflow checks how the workflow wires the release from a calling workflow: the checks
+// guard the steps that use the inputs, and every reason of a refusal has a failing step that names it.
+func TestReleaseFromCallWorkflow(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/release.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	if !regexp.MustCompile(`(?m)^      commit:\n(        .*\n)*?        default: ''\n`).MatchString(text) {
+		t.Error("input commit must be optional with an empty default")
+	}
+	_, jobsText, _ := strings.Cut(text, "\njobs:\n")
+	build, _, _ := strings.Cut(jobsText, "\n  sign:\n")
+	_, publish, _ := strings.Cut(jobsText, "\n  publish:\n")
+	order := []string{"- name: Check inputs\n", "- name: Check release version\n", "- uses: actions/checkout@", "- name: Check release tag\n", "- name: Build release assets\n"}
+	last := -1
+	for _, step := range order {
+		i := strings.Index(build, step)
+		if i <= last {
+			t.Fatalf("the build job must run %q after the steps before it in %q", step, order)
+		}
+		last = i
+	}
+	checkout := build[strings.Index(build, "- uses: actions/checkout@"):strings.Index(build, "- name: Check release tag\n")]
+	if !strings.Contains(checkout, "          ref: ${{ inputs.commit }}\n") {
+		t.Error("the checkout must use the input commit")
+	}
+	for id, step := range map[string]string{"release-version": "Check release version", "release-tag": "Check release tag"} {
+		head, _, _ := strings.Cut(build[strings.Index(build, "- name: "+step+"\n"):], "        run: |\n")
+		if !strings.Contains(head, "        id: "+id+"\n") || !strings.Contains(head, "        if: ${{ !inputs.dry-run && inputs.commit != '' }}\n") {
+			t.Errorf("step %s must have the id %s and run only for a release from a calling workflow", step, id)
+		}
+		reasons := regexp.MustCompile(`refuse ([a-z-]+) "`).FindAllStringSubmatch(stepScript(t, step), -1)
+		if len(reasons) == 0 {
+			t.Errorf("step %s refuses for no reason", step)
+		}
+		for _, r := range reasons {
+			refused := regexp.MustCompile(`(?m)^      - name: "Refused: [^"]+"\n        if: failure\(\) && steps\.` + id + `\.outputs\.reason == '` + r[1] + `'\n        run: exit 1\n`)
+			if !refused.MatchString(build) {
+				t.Errorf("no failing step names the reason %s of step %s", r[1], step)
+			}
+		}
+	}
+	if !strings.Contains(publish, `gh release create "$release_version" dist/*`) || !strings.Contains(publish, "--verify-tag") {
+		t.Error("the publish job must create the release of the release version from an existing tag")
+	}
+}
+
+// releaseRepo creates a repository with a first commit, tagged lightweight as v1.2.3 and annotated as
+// v1.3.0-rc.1, and a second commit tagged v2.0.0, and returns it with the SHAs of both commits.
+func releaseRepo(t *testing.T, dir string) (repo, first, second string, env []string) {
+	t.Helper()
+	repo = filepath.Join(dir, "repo")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	env = append(os.Environ(), "HOME="+dir, "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull, "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@example.invalid",
+		"GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@example.invalid")
+	git := func(date string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(env, "GIT_COMMITTER_DATE="+date, "GIT_AUTHOR_DATE="+date)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("1000000000 +0000", "init", "-q")
+	git("1000000000 +0000", "commit", "-q", "--allow-empty", "-m", "first")
+	first = git("1000000000 +0000", "rev-parse", "HEAD")
+	git("1000000000 +0000", "tag", "v1.2.3")
+	git("1000000050 +0000", "tag", "-a", "-m", "rc", "v1.3.0-rc.1")
+	git("1000000100 +0000", "commit", "-q", "--allow-empty", "-m", "second")
+	second = git("1000000100 +0000", "rev-parse", "HEAD")
+	git("1000000100 +0000", "tag", "v2.0.0")
+	return repo, first, second, env
+}
+
+// runRefusingStep runs the script of a check step and returns the reason it wrote to GITHUB_OUTPUT, or ""
+// when the script succeeded.
+func runRefusingStep(t *testing.T, script, dir string, env []string) string {
+	t.Helper()
+	output := filepath.Join(t.TempDir(), "output")
+	cmd := exec.Command("bash", "-c", script)
+	cmd.Dir = dir
+	cmd.Env = append(env, "GITHUB_OUTPUT="+output)
+	out, err := cmd.CombinedOutput()
+	data, _ := os.ReadFile(output)
+	reason, _ := strings.CutPrefix(strings.TrimSpace(string(data)), "reason=")
+	if err == nil {
+		if reason != "" {
+			t.Errorf("the script succeeded with reason %q", reason)
+		}
+		return ""
+	}
+	if reason == "" || !strings.Contains(string(out), "::error::") {
+		t.Errorf("the script failed without ::error:: and reason: %v\n%s", err, out)
+	}
+	return reason
+}
+
+// TestCheckReleaseVersionStep runs the format check of version and commit for a release from a calling
+// workflow.
+func TestCheckReleaseVersionStep(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the build job runs on Linux")
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not available")
+	}
+	script := stepScript(t, "Check release version")
+	const sha = "0123456789abcdef0123456789abcdef01234567"
+	tests := map[string]struct{ version, commit, reason string }{
+		"valid":                    {"v1.2.3", sha, ""},
+		"pre-release":              {"v1.2.3-rc.1", sha, ""},
+		"version without v":        {"1.2.3", sha, "version"},
+		"version with metadata":    {"v1.2.3+b1", sha, "version"},
+		"version with second line": {"v1.2.3\nx", sha, "version"},
+		"version with path":        {"v1.2.3/../x", sha, "version"},
+		"commit is a ref":          {"v1.2.3", "main", "commit"},
+		"commit is short":          {"v1.2.3", sha[:12], "commit"},
+		"commit is uppercase":      {"v1.2.3", strings.ToUpper(sha), "commit"},
+		"commit is too long":       {"v1.2.3", sha + "0", "commit"},
+		"commit with second line":  {"v1.2.3", sha + "\n" + sha, "commit"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := runRefusingStep(t, script, t.TempDir(), append(os.Environ(), "VERSION="+tc.version, "COMMIT="+tc.commit)); got != tc.reason {
+				t.Errorf("reason = %q, want %q", got, tc.reason)
+			}
+		})
+	}
+}
+
+// TestCheckReleaseTagStep runs the tag check of a release from a calling workflow against a local repository.
+func TestCheckReleaseTagStep(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the build job runs on Linux")
+	}
+	for _, tool := range []string{"bash", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s is not available", tool)
+		}
+	}
+	script := stepScript(t, "Check release tag")
+	dir := t.TempDir()
+	repo, first, second, env := releaseRepo(t, dir)
+	checkout := exec.Command("git", "checkout", "-q", "--detach", first)
+	checkout.Dir = repo
+	checkout.Env = env
+	if out, err := checkout.CombinedOutput(); err != nil {
+		t.Fatalf("git checkout: %v\n%s", err, out)
+	}
+	tests := map[string]struct{ version, commit, reason string }{
+		"lightweight tag":               {"v1.2.3", first, ""},
+		"annotated tag":                 {"v1.3.0-rc.1", first, ""},
+		"tag is missing":                {"v9.9.9", first, "tag-missing"},
+		"tag points to another commit":  {"v1.2.3", second, "tag-commit"},
+		"annotated tag of other commit": {"v1.3.0-rc.1", second, "tag-commit"},
+		"checkout is not commit":        {"v2.0.0", second, "checkout"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := runRefusingStep(t, script, repo, append(env, "VERSION="+tc.version, "COMMIT="+tc.commit)); got != tc.reason {
+				t.Errorf("reason = %q, want %q", got, tc.reason)
+			}
+		})
+	}
 }
 
 // TestBuildStepVersionAndSourceDate runs the build script with a stand-in for the go command and checks the
@@ -386,33 +569,19 @@ func TestBuildStepVersionAndSourceDate(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(fake), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	repo := filepath.Join(dir, "repo")
-	if err := os.MkdirAll(repo, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	env := append(os.Environ(), "HOME="+dir, "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@example.invalid",
-		"GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@example.invalid")
-	git := func(date string, args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = repo
-		cmd.Env = append(env, "GIT_COMMITTER_DATE="+date, "GIT_AUTHOR_DATE="+date)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	git("1000000000 +0000", "init", "-q")
-	git("1000000000 +0000", "commit", "-q", "--allow-empty", "-m", "first")
-	git("1000000000 +0000", "tag", "v1.2.3")
-	git("1000000100 +0000", "commit", "-q", "--allow-empty", "-m", "second")
+	// HEAD is the second commit; the first carries the tags v1.2.3 and v1.3.0-rc.1.
+	repo, first, _, env := releaseRepo(t, dir)
 	tests := map[string]struct {
-		dryRun, refType, refName, version string
-		wantEpoch, wantVersion            string
+		dryRun, refType, refName, version, commit string
+		wantEpoch, wantVersion                    string
 	}{
-		"dry run uses version and HEAD":         {"true", "branch", "main", "v9.8.7", "1000000100", "v9.8.7"},
-		"release uses the tag and its commit":   {"false", "tag", "v1.2.3", "", "1000000000", "v1.2.3"},
-		"dry run on a tag still uses HEAD":      {"true", "tag", "v1.2.3", "v9.8.7-rc.1", "1000000100", "v9.8.7-rc.1"},
-		"release with unset dry run is release": {"", "tag", "v1.2.3", "", "1000000000", "v1.2.3"},
+		"dry run uses version and HEAD":                {"true", "branch", "main", "v9.8.7", "", "1000000100", "v9.8.7"},
+		"release uses the tag and its commit":          {"false", "tag", "v1.2.3", "", "", "1000000000", "v1.2.3"},
+		"dry run on a tag still uses HEAD":             {"true", "tag", "v1.2.3", "v9.8.7-rc.1", "", "1000000100", "v9.8.7-rc.1"},
+		"release with unset dry run is release":        {"", "tag", "v1.2.3", "", "", "1000000000", "v1.2.3"},
+		"release from a call uses version and its tag": {"false", "branch", "main", "v1.2.3", first, "1000000000", "v1.2.3"},
+		"release from a call with an annotated tag":    {"false", "branch", "main", "v1.3.0-rc.1", first, "1000000000", "v1.3.0-rc.1"},
+		"release from a call ignores the ref of a tag": {"false", "tag", "v2.0.0", "v1.2.3", first, "1000000000", "v1.2.3"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -422,7 +591,7 @@ func TestBuildStepVersionAndSourceDate(t *testing.T) {
 			cmd.Dir = repo
 			cmd.Env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "RECORD="+record, "GITHUB_REF_TYPE="+tc.refType, "GITHUB_REF_NAME="+tc.refName,
 				"GITHUB_SERVER_URL=https://example.invalid", "GITHUB_REPOSITORY=example/sample", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release", "SIGNATURE_ASSET=demo.sig",
-				"PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "CONFIG=release.json", "ALLOWED_SIGNERS=signers", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version)
+				"PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "CONFIG=release.json", "ALLOWED_SIGNERS=signers", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version, "COMMIT="+tc.commit)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("script: %v\n%s", err, out)
 			}
@@ -437,6 +606,90 @@ func TestBuildStepVersionAndSourceDate(t *testing.T) {
 			i := slices.Index(lines, "-version")
 			if i < 0 || i+1 >= len(lines) || lines[i+1] != tc.wantVersion {
 				t.Errorf("arguments = %v, want -version %s", lines, tc.wantVersion)
+			}
+		})
+	}
+}
+
+// TestPublishStepChecksTag runs the publish script with a stand-in for the gh command, which answers the
+// lookup of the tag and records the release it would create.
+func TestPublishStepChecksTag(t *testing.T) {
+	// The script relies on bash 4 or later for an empty array under set -u, as on the Linux runner.
+	if runtime.GOOS != "linux" {
+		t.Skip("the publish job runs on Linux")
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not available")
+	}
+	script := stepScript(t, "Publish GitHub release")
+	const (
+		sha   = "0123456789abcdef0123456789abcdef01234567"
+		other = "89abcdef0123456789abcdef0123456789abcdef"
+		obj   = "fedcba9876543210fedcba9876543210fedcba98"
+	)
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(filepath.Join(dir, "dist"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "dist", "checksums.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// REF answers the reference of the tag (empty: not found), TAG the annotated tag object it points to.
+	fake := `#!/bin/sh
+case "$1 $2" in
+"api repos/example/sample/git/ref/tags/$WANT_VERSION") [ -n "$REF" ] || exit 1; printf '%s\n' "$REF" ;;
+"api repos/example/sample/git/tags/` + obj + `") printf '%s\n' "$TAG" ;;
+"release create") shift 2; printf '%s\n' "$@" > "$RECORD" ;;
+*) echo "unexpected gh call: $*" >&2; exit 2 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		refType, refName, version, commit, ref, tag string
+		want                                        []string
+	}{
+		"release on a tag":                          {refType: "tag", refName: "v1.2.3", want: []string{"v1.2.3"}},
+		"pre-release on a tag":                      {refType: "tag", refName: "v1.2.3-rc.1", want: []string{"v1.2.3-rc.1", "--prerelease"}},
+		"release on a branch":                       {refType: "branch", refName: "main"},
+		"release from a call with lightweight tag":  {refType: "branch", refName: "main", version: "v1.2.3", commit: sha, ref: "commit " + sha, want: []string{"v1.2.3"}},
+		"release from a call with annotated tag":    {refType: "branch", refName: "main", version: "v1.2.3-rc.1", commit: sha, ref: "tag " + obj, tag: "commit " + sha, want: []string{"v1.2.3-rc.1", "--prerelease"}},
+		"release from a call ignores the tag ref":   {refType: "tag", refName: "v2.0.0", version: "v1.2.3", commit: sha, ref: "commit " + sha, want: []string{"v1.2.3"}},
+		"release from a call with moved tag":        {refType: "branch", refName: "main", version: "v1.2.3", commit: sha, ref: "commit " + other},
+		"release from a call with moved annotation": {refType: "branch", refName: "main", version: "v1.2.3", commit: sha, ref: "tag " + obj, tag: "commit " + other},
+		"release from a call with missing tag":      {refType: "branch", refName: "main", version: "v1.2.3", commit: sha},
+		"release from a call with a tree tag":       {refType: "branch", refName: "main", version: "v1.2.3", commit: sha, ref: "tag " + obj, tag: "tree " + sha},
+		"release from a call with invalid commit":   {refType: "branch", refName: "main", version: "v1.2.3", commit: "main", ref: "commit " + sha},
+		"release from a call with invalid version":  {refType: "branch", refName: "main", version: "v1.2", commit: sha, ref: "commit " + sha},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			record := filepath.Join(dir, "record")
+			os.Remove(record)
+			cmd := exec.Command("bash", "-c", script)
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "RECORD="+record, "GITHUB_REF_TYPE="+tc.refType,
+				"GITHUB_REF_NAME="+tc.refName, "GITHUB_REPOSITORY=example/sample", "GH_TOKEN=token", "VERSION="+tc.version, "COMMIT="+tc.commit,
+				"WANT_VERSION="+tc.version, "REF="+tc.ref, "TAG="+tc.tag)
+			out, err := cmd.CombinedOutput()
+			data, _ := os.ReadFile(record)
+			if tc.want == nil {
+				if err == nil || len(data) > 0 {
+					t.Fatalf("the script published, want refusal: %v\n%s", err, out)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("script: %v\n%s", err, out)
+			}
+			args := strings.Fields(string(data))
+			if len(args) == 0 || args[0] != tc.want[0] || !slices.Contains(args, "--verify-tag") || slices.Contains(args, "--prerelease") != slices.Contains(tc.want, "--prerelease") {
+				t.Errorf("gh release create %v, want tag %v with --verify-tag", args, tc.want)
 			}
 		})
 	}

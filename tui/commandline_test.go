@@ -344,10 +344,10 @@ func TestRowsShowTheKeyInForce(t *testing.T) {
 	if r := row("export config"); !strings.HasSuffix(r, "Write the configuration to a file") {
 		t.Errorf("a command without key: %q", r)
 	}
-	if err := keys.Bind(map[ActionID]string{"help": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"help": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if r := row("help"); !strings.HasSuffix(r, " F4") {
+	if r := row("help"); !strings.HasSuffix(r, " F14") {
 		t.Errorf("the rebinding does not show: %q", r)
 	}
 }
@@ -981,6 +981,52 @@ func TestTheOverlayShowsPositionAndErrors(t *testing.T) {
 	}
 }
 
+// The wheel moves the choice and stops at both ends where the arrow keys wrap round; the window and its
+// position follow, a standing message goes, and without a match the choice stays on the first place.
+func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
+	var many []Command
+	for i := range 20 {
+		many = append(many, Command{Name: fmt.Sprintf("entry %02d", i), Description: "cmd.help", Area: AreaID(fmt.Sprint("a", i)), Available: Always})
+	}
+	st := looks(t)["noneascii"]
+	c, _ := sampleCommandLine(t, i18n.English, many)
+	c.Wheel(-1)
+	if c.cursor != 0 {
+		t.Fatalf("the wheel wrapped round at the top: %d", c.cursor)
+	}
+	c.Wheel(3)
+	if c.cursor != 3 {
+		t.Fatalf("three notches moved to %d", c.cursor)
+	}
+	c.Wheel(1000)
+	view, _, _ := overlayIn(c, st, 100, 30, Context{})
+	if c.cursor != 19 || !strings.Contains(view, "9-20 of 20") {
+		t.Fatalf("the wheel at the end: choice %d\n%s", c.cursor, view)
+	}
+	c.Wheel(1)
+	if c.cursor != 19 {
+		t.Fatalf("the wheel wrapped round at the bottom: %d", c.cursor)
+	}
+	c.Wheel(-1000)
+	view, _, _ = overlayIn(c, st, 100, 30, Context{})
+	if c.cursor != 0 || !strings.Contains(view, "1-12 of 20") {
+		t.Fatalf("the wheel at the top: choice %d\n%s", c.cursor, view)
+	}
+	updateIn(c, upKey, Context{})
+	if c.cursor != 19 {
+		t.Fatalf("up no longer wraps round: %d", c.cursor)
+	}
+
+	c, _ = sampleCommandLine(t, i18n.English, sampleCommands())
+	typeInto(c, "nonsense")
+	updateIn(c, enterKey, Context{})
+	c.Wheel(2)
+	view, _ = viewIn(c, st, 70, 12, Context{})
+	if c.cursor != 0 || strings.Contains(ansi.Strip(view), "unknown command") {
+		t.Errorf("without a match: choice %d\n%s", c.cursor, view)
+	}
+}
+
 func TestTheOverlayEscapesText(t *testing.T) {
 	c, _ := sampleCommandLine(t, i18n.English, argCommand("A\x1b[31mB\a"))
 	typeInto(c, "go")
@@ -995,5 +1041,71 @@ func TestTheHintsNameEnterAndBack(t *testing.T) {
 	groups := keys.Hints(c.Hints(), InputText, c.text)
 	if len(groups) != 2 || groups[0].Keys[0].Action != "enter" || groups[1].Keys[0].Action != "back" || groups[1].Kind != HintAlways {
 		t.Errorf("hints = %+v", groups)
+	}
+}
+
+func TestANameIsUniquePerKind(t *testing.T) {
+	area := Command{Name: "help", Aliases: []string{"h"}, Kind: CommandGo, Description: "cmd.help", Area: "help", Available: Always}
+	do := Command{Name: "help", Aliases: []string{"h"}, Kind: CommandDo, Description: "cmd.help", Action: "help", Available: func(Context) (bool, string) { return false, "not now" }}
+	keys := sampleKeymap(t, CharsetUnicode)
+	text := newTranslator(t, i18n.English, commandCatalogs(), keys)
+	build := func(cmds ...Command) error {
+		_, err := NewCommandLine(CommandLineSpec{Commands: cmds, Keys: sampleCommandKeys}, keys, text)
+		return err
+	}
+	if err := build(area, do); err != nil {
+		t.Fatalf("a go and a do command with the same name: %v", err)
+	}
+	twin := do
+	twin.Action = "other"
+	for _, cmds := range [][]Command{{do, twin}, {area, Command{Name: "x", Aliases: []string{"h"}, Kind: CommandGo, Description: "cmd.help", Action: "x", Available: Always}}} {
+		if err := build(cmds...); err == nil || !strings.Contains(err.Error(), "also a name") {
+			t.Errorf("the same kind twice: %v", err)
+		}
+	}
+	plain := Command{Name: "help", Description: "cmd.help", Action: "plain", Available: Always}
+	if err := build(area, plain); err == nil || !strings.Contains(err.Error(), "also a name") {
+		t.Errorf("a command without kind against one with: %v", err)
+	}
+	if err := build(plain, do); err == nil || !strings.Contains(err.Error(), "also a name") {
+		t.Errorf("a command with kind after one without: %v", err)
+	}
+
+	c, _ := sampleCommandLine(t, i18n.English, []Command{area, do})
+	for query, want := range map[string]string{"help": "help|help", "go help": "help", "do help": "help"} {
+		c.Reset()
+		typeInto(c, query)
+		got := c.Matches()
+		if len(got) != len(strings.Split(want, "|")) {
+			t.Errorf("%q matches %d commands", query, len(got))
+		}
+	}
+	c.Reset()
+	typeInto(c, "do help")
+	if got := c.Matches(); len(got) != 1 || got[0].Kind != CommandDo {
+		t.Errorf("do help = %+v", got)
+	}
+	typeInto(c, "")
+	updateIn(c, enterKey, Context{})
+	if c.msg != "do help: not now" {
+		t.Errorf("message %q", c.msg)
+	}
+	c.Reset()
+	typeInto(c, "go help")
+	if got := c.Matches(); len(got) != 1 || got[0].Kind != CommandGo {
+		t.Errorf("go help = %+v", got)
+	}
+	c.Reset()
+	typeInto(c, "help")
+	if got := c.Matches(); len(got) != 2 || got[0].Kind != CommandGo || got[1].Kind != CommandDo {
+		t.Errorf("bare help = %+v", got)
+	}
+
+	plain.Available = do.Available
+	p, _ := sampleCommandLine(t, i18n.English, []Command{plain})
+	typeInto(p, "help")
+	updateIn(p, enterKey, Context{})
+	if p.msg != "help: not now" {
+		t.Errorf("message without kind %q", p.msg)
 	}
 }

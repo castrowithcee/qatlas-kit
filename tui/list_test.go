@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -1585,11 +1586,11 @@ func TestListModalTargetsAreTheModalsAndOffset(t *testing.T) {
 	room := Rect{X: 10, Y: 3, Width: 80, Height: 26}
 	view, targets, _ := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
 	rows, top, bottom := frameRows(view)
-	left := strings.Index(rows[top], "╭")
+	frame := overlayFrame(t, view)
 	for _, tg := range targets {
 		r := tg.Rect
-		if r.X <= left || r.X+r.Width > left+1+dialogMaxInner+2 || r.Y <= top || r.Y+r.Height > bottom {
-			t.Errorf("target %+v lies outside the frame (%d, rows %d-%d)", tg, left, top, bottom)
+		if r.X <= frame.X || r.X+r.Width > frame.X+frame.Width-1 || r.Y <= top || r.Y+r.Height > bottom {
+			t.Errorf("target %+v lies outside the frame (%+v, rows %d-%d)", tg, frame, top, bottom)
 		}
 	}
 	// Nothing outside the frame is a target, and the drawn buttons lie under their targets.
@@ -1771,6 +1772,250 @@ func TestGoldenListModal(t *testing.T) {
 			l.Act("toggle")
 			l.Select("thyme")
 			l.Act("toggle")
+			out, _, ok := l.Overlay(st, sampleScreen(tt.w, tt.h), tt.w, tt.h, Rect{Y: 2, Width: tt.w, Height: tt.h - 2})
+			if !ok {
+				t.Fatal("no modal")
+			}
+			checkGolden(t, tt.name, out+"\n")
+		})
+	}
+}
+
+// extraModal is a modal list that takes no text, so the keys of the extra hints are free, with the command
+// line and the help behind its own hints.
+func extraModal(t *testing.T, st Styles, edit func(*ListSpec)) *List {
+	t.Helper()
+	return newModalList(t, st, 5, func(s *ListSpec) {
+		s.Search, s.Keys.Search = SearchNone, ""
+		s.Extra = []Hint{{Action: "help", Label: TextKeyHelp}, {Action: "command", Label: TextKeyCommands}}
+		if edit != nil {
+			edit(s)
+		}
+	})
+}
+
+// modalKeyLine is the plain key line of the modal over a screen of width cells.
+func modalKeyLine(t *testing.T, l *List, st Styles, width int) (string, bool) {
+	t.Helper()
+	view, _, ok := l.Overlay(st, sampleScreen(width, 30), width, 30, Rect{Width: width, Height: 30})
+	if !ok {
+		return "", false
+	}
+	rows, _, bottom := frameRows(view)
+	return rows[bottom-1], true
+}
+
+func TestNewListRejectsBadExtraHints(t *testing.T) {
+	cases := []struct {
+		name  string
+		extra Hint
+		want  string
+	}{
+		{"unknown", Hint{Action: "fly", Label: TextKeyHelp}, `extra hint "fly" is no action`},
+		{"no action", Hint{Label: TextKeyHelp}, "has no action"},
+		{"list key", Hint{Action: "up", Label: TextKeyHelp}, "is also the list key up"},
+		{"enter", Hint{Action: "enter", Label: TextKeyHelp}, "is also the list key"},
+		{"back", Hint{Action: "back", Label: TextKeyHelp}, "is also the list key back"},
+		{"scroll", Hint{Action: "pagedown", Label: TextKeyHelp}, "is also the list key page down"},
+		{"button", Hint{Action: "reload", Label: TextKeyHelp}, "is also a button"},
+		{"kind", Hint{Action: "help", Label: TextKeyHelp, Kind: HintAnswer}, "normal hint"},
+		{"typing", Hint{Action: "help", Label: TextKeyHelp, WhileTyping: true}, "normal hint"},
+	}
+	keys := sampleKeymap(t, CharsetUnicode)
+	text := newTranslator(t, i18n.English, modalCatalogs(), keys)
+	base := func(extra ...Hint) ListSpec {
+		s := ListSpec{Columns: sampleColumns(), Keys: sampleListKeys(), Empty: "list.empty", Extra: extra}
+		modalSpec(&s)
+		return s
+	}
+	for _, c := range cases {
+		if _, err := NewList(base(c.extra), keys, text); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
+		}
+	}
+	// The search key is a list key of a list that searches by key.
+	s := base(Hint{Action: "search", Label: TextKeyHelp})
+	s.Search, s.Keys.Search = SearchByKey, "search"
+	if _, err := NewList(s, keys, text); err == nil || !strings.Contains(err.Error(), "is also the list key search") {
+		t.Errorf("the search key was accepted: %v", err)
+	}
+	if _, err := NewList(base(Hint{Action: "help", Label: TextKeyHelp}, Hint{Action: "help", Label: TextKeyHelp}), keys, text); err == nil || !strings.Contains(err.Error(), "listed twice") {
+		t.Errorf("a doubled extra hint: err = %v", err)
+	}
+	if _, err := NewList(base(Hint{Action: "help", Label: TextKeyHelp}, Hint{Action: "command", Label: TextKeyCommands}), keys, text); err != nil {
+		t.Errorf("valid extra hints refused: %v", err)
+	}
+}
+
+func TestListExtraHintsStandBehindTheOwnInOrder(t *testing.T) {
+	st := looks(t)["dark"]
+	l := extraModal(t, st, nil)
+	var actions []ActionID
+	for _, h := range l.Hints() {
+		actions = append(actions, h.Action)
+	}
+	want := []ActionID{"enter", "reload", "back", "toggle", "up", "down", "help", "command"}
+	if !slices.Equal(actions, want) {
+		t.Fatalf("hints %v, want %v", actions, want)
+	}
+	line, ok := modalKeyLine(t, l, st, 100)
+	if !ok {
+		t.Fatal("no modal")
+	}
+	it, ih, ic := strings.Index(line, "space"), strings.Index(line, "? help"), strings.Index(line, ": commands")
+	if it < 0 || ih < it || ic < ih {
+		t.Errorf("key line %q", line)
+	}
+}
+
+// Where the line is short, the extra hints go before the list's own normal hints.
+func TestListExtraHintsGiveWayBeforeTheOwn(t *testing.T) {
+	st := looks(t)["dark"]
+	l := extraModal(t, st, func(s *ListSpec) {
+		s.Buttons = nil
+	})
+	var shownAt, goneAt int
+	for w := 100; w >= 44; w-- {
+		line, ok := modalKeyLine(t, l, st, w)
+		if !ok {
+			t.Fatalf("no modal at %d", w)
+		}
+		help, command, own := strings.Contains(line, "help"), strings.Contains(line, "commands"), strings.Contains(line, "choose")
+		if command && !help {
+			t.Errorf("width %d dropped the first extra hint before the second: %q", w, line)
+		}
+		if help && !own {
+			t.Errorf("width %d kept an extra hint but dropped the own one: %q", w, line)
+		}
+		if help && shownAt == 0 {
+			shownAt = w
+		}
+		if !help && own && goneAt == 0 {
+			goneAt = w
+		}
+	}
+	if shownAt != 100 || goneAt == 0 {
+		t.Errorf("the extra hints did not give way: shown from %d, gone from %d", shownAt, goneAt)
+	}
+}
+
+func TestListClickOnExtraHintGivesTheActionToTheApplication(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := extraModal(t, st, nil)
+	_, targets, ok := l.Overlay(st, sampleScreen(100, 30), 100, 30, Rect{Width: 100, Height: 30})
+	if !ok {
+		t.Fatal("no modal")
+	}
+	m := NewMouseMap(targets, true)
+	found := map[ActionID]bool{}
+	for _, tg := range targets {
+		if tg.Action != "help" && tg.Action != "command" {
+			continue
+		}
+		found[tg.Action] = true
+		got := m.Handle(click(tg.Rect.X, tg.Rect.Y))
+		if got.Action != tg.Action {
+			t.Errorf("click on %q reports %q", tg.Action, got.Action)
+		}
+		if open, handled := l.Click(got); handled || open != "" {
+			t.Errorf("click on %q: open %q, handled %v", tg.Action, open, handled)
+		}
+	}
+	if len(found) != 2 {
+		t.Errorf("targets of the extra hints: %v", found)
+	}
+	// The key is left to the application and the list keeps its state.
+	before, _ := l.Selected()
+	for _, key := range []string{"?", ":"} {
+		if open, handled := l.Update(press(key)); handled || open != "" {
+			t.Errorf("update of %q: open %q, handled %v", key, open, handled)
+		}
+	}
+	if after, _ := l.Selected(); after != before || l.Query() != "" {
+		t.Error("an extra key changed the list")
+	}
+}
+
+// Text goes first: an extra hint whose keys would be typed is not shown while a filter is typed or in a list
+// that filters as typed, and one with a key that acts while typing is.
+func TestListHidesExtraHintsOnTextKeys(t *testing.T) {
+	st := looks(t)["dark"]
+	extra := func(s *ListSpec) {
+		s.Extra = []Hint{{Action: "help", Label: TextKeyHelp}, {Action: "save", Label: TextKeySave}, {Action: "command", Label: TextKeyCommands}}
+	}
+	l := newModalList(t, st, 5, extra)
+	line, _ := modalKeyLine(t, l, st, 100)
+	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "F2") {
+		t.Errorf("a list that filters as typed: %q", line)
+	}
+	l.Update(press("?"))
+	if l.Query() != "?" {
+		t.Errorf("the key did not type: %q", l.Query())
+	}
+	l = newModalList(t, st, 5, func(s *ListSpec) {
+		extra(s)
+		s.Search, s.Keys.Search = SearchByKey, "search"
+	})
+	line, _ = modalKeyLine(t, l, st, 100)
+	if !strings.Contains(line, "help") || !strings.Contains(line, "commands") {
+		t.Errorf("before the search: %q", line)
+	}
+	l.Act("search")
+	line, _ = modalKeyLine(t, l, st, 100)
+	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "F2") {
+		t.Errorf("while the filter is typed: %q", line)
+	}
+}
+
+func TestListWithoutExtraHintsIsUnchanged(t *testing.T) {
+	st := looks(t)["noneascii"]
+	plain := newModalList(t, st, 5, nil)
+	other := newModalList(t, st, 5, func(s *ListSpec) { s.Extra = []Hint{} })
+	if !slices.Equal(plain.Hints(), other.Hints()) {
+		t.Errorf("hints %+v", plain.Hints())
+	}
+	a, ta, _ := plain.Overlay(st, sampleScreen(90, 30), 90, 30, Rect{Y: 2, Width: 90, Height: 27})
+	b, tb, _ := other.Overlay(st, sampleScreen(90, 30), 90, 30, Rect{Y: 2, Width: 90, Height: 27})
+	if a != b || !slices.EqualFunc(ta, tb, func(x, y Target) bool { return reflect.DeepEqual(withoutPart(x), withoutPart(y)) }) {
+		t.Error("an empty Extra changes the drawing")
+	}
+}
+
+func TestListEscapesControlCharactersInExtraHints(t *testing.T) {
+	catalogs := modalCatalogs()
+	catalogs[i18n.English]["x.bad"] = "bad\x1b[31m\x07"
+	keys := sampleKeymap(t, CharsetUnicode)
+	spec := ListSpec{Columns: sampleColumns(), Keys: sampleListKeys(), Empty: "list.empty"}
+	modalSpec(&spec)
+	spec.Search, spec.Keys.Search = SearchNone, ""
+	spec.Extra = []Hint{{Action: "help", Label: "x.bad"}}
+	l, err := NewList(spec, keys, newTranslator(t, i18n.English, catalogs, keys))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.SetItems(samplePlants()); err != nil {
+		t.Fatal(err)
+	}
+	view, _, ok := l.Overlay(looks(t)["noneascii"], sampleScreen(100, 30), 100, 30, Rect{Width: 100, Height: 30})
+	if !ok {
+		t.Fatal("no modal")
+	}
+	if strings.ContainsAny(ansi.Strip(view), "\x1b\x07") || !strings.Contains(view, "bad") {
+		t.Errorf("control characters in the key line:\n%q", view)
+	}
+}
+
+func TestGoldenListModalWithExtraHints(t *testing.T) {
+	for _, tt := range []struct {
+		name, look string
+		w, h       int
+	}{
+		{"listmodal.extra.golden", "noneascii", 100, 24},
+		{"listmodal.extra.narrow.golden", "noneascii", 52, 22},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			st := looks(t)[tt.look]
+			l := extraModal(t, st, nil)
 			out, _, ok := l.Overlay(st, sampleScreen(tt.w, tt.h), tt.w, tt.h, Rect{Y: 2, Width: tt.w, Height: tt.h - 2})
 			if !ok {
 				t.Fatal("no modal")
@@ -2305,6 +2550,181 @@ func TestRowClickOpensAtOnceWithOption(t *testing.T) {
 	}
 }
 
+const noteText = "Bound to this host only."
+
+// noteAbove reports whether the note stands in the plain rows of view above the column titles, or above the
+// empty sentence when there are none.
+func noteAbove(t *testing.T, view, note, below string) {
+	t.Helper()
+	rows := strings.Split(ansi.Strip(view), "\n")
+	at, under := -1, -1
+	for i, r := range rows {
+		if at < 0 && strings.Contains(r, note) {
+			at = i
+		}
+		if under < 0 && strings.Contains(r, below) {
+			under = i
+		}
+	}
+	if at < 0 || under < 0 || at >= under {
+		t.Errorf("note at %d, %q at %d:\n%s", at, below, under, view)
+	}
+}
+
+func TestListNoteStandsAboveTitlesInViewAndOverlay(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := newModalList(t, st, 40, nil)
+	l.SetNote(noteText, true)
+	room := Rect{Y: 3, Width: 100, Height: 26}
+	check := func(label string) {
+		t.Helper()
+		view, _ := l.View(st, 60, 12)
+		noteAbove(t, view, noteText, "NAME")
+		ov, _, ok := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
+		if !ok {
+			t.Fatalf("%s: no overlay", label)
+		}
+		noteAbove(t, ov, noteText, "NAME")
+	}
+	check("top")
+	keysTo(l, "end")
+	check("last entry")
+	typeList(l, "plant1")
+	check("filter")
+	typeList(l, "zzz")
+	view, _ := l.View(st, 60, 12)
+	noteAbove(t, view, noteText, "NAME")
+	ov, _, ok := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
+	if !ok {
+		t.Fatal("no overlay without match")
+	}
+	noteAbove(t, ov, noteText, "NAME")
+	if !strings.Contains(ansi.Strip(ov), "zzz") {
+		t.Errorf("no sentence of the filter without match:\n%s", ov)
+	}
+}
+
+func TestListNoteStandsAboveEmptySentence(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := newModalList(t, st, 0, nil)
+	if err := l.SetItems(nil); err != nil {
+		t.Fatal(err)
+	}
+	l.SetNote(noteText, false)
+	view, _ := l.View(st, 60, 8)
+	noteAbove(t, view, noteText, "No plants yet")
+	ov, _, ok := l.Overlay(st, sampleScreen(100, 30), 100, 30, Rect{Y: 3, Width: 100, Height: 26})
+	if !ok {
+		t.Fatal("no overlay")
+	}
+	noteAbove(t, ov, noteText, "No plants yet")
+}
+
+func TestListNoteSmallestOverlayShowsItWhole(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := newModalList(t, st, 10, nil)
+	long := strings.Repeat("Bound to this host only. ", 4)
+	l.SetNote(long, true)
+	screen := sampleScreen(100, 40)
+	smallest := 0
+	for h := 1; h <= 30; h++ {
+		if _, _, ok := l.Overlay(st, screen, 100, 40, Rect{Width: 100, Height: h}); ok {
+			smallest = h
+			break
+		}
+	}
+	if smallest == 0 {
+		t.Fatal("the overlay never fits")
+	}
+	view, _, _ := l.Overlay(st, screen, 100, 40, Rect{Width: 100, Height: smallest})
+	var inFrame []string
+	for _, r := range strings.Split(ansi.Strip(view), "\n") {
+		if end := strings.LastIndex(r, "|"); end > 0 {
+			if from := strings.LastIndex(r[:end], "|"); from >= 0 && strings.Contains(r[from:end], "host") {
+				inFrame = append(inFrame, strings.TrimPrefix(strings.TrimSpace(r[from+1:end]), "!"))
+			}
+		}
+	}
+	if flat := strings.Join(strings.Fields(strings.Join(inFrame, " ")), " "); flat != strings.TrimSpace(long) {
+		t.Errorf("note not whole at height %d:\n%s", smallest, view)
+	}
+	if _, _, ok := l.Overlay(st, screen, 100, 40, Rect{Width: 100, Height: smallest - 1}); ok {
+		t.Errorf("height %d still fits", smallest-1)
+	}
+	// without the note the same room needs fewer rows
+	l.SetNote("", false)
+	if _, _, ok := l.Overlay(st, screen, 100, 40, Rect{Width: 100, Height: smallest - 1}); !ok {
+		t.Errorf("height %d does not fit without the note", smallest-1)
+	}
+}
+
+func TestListNoteKeepsFrameHeightWhileFiltering(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := newModalList(t, st, 10, nil)
+	l.SetNote(strings.Repeat("Bound to this host only. ", 3), false)
+	room := Rect{Y: 0, Width: 100, Height: 30}
+	height := func() int {
+		v, _, ok := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
+		if !ok {
+			t.Fatal("no overlay")
+		}
+		_, top, bottom := frameRows(v)
+		return bottom - top
+	}
+	before := height()
+	typeList(l, "plant0")
+	if h := height(); h != before {
+		t.Errorf("frame height %d, was %d", h, before)
+	}
+}
+
+func TestListNoteWarnAndHintStyles(t *testing.T) {
+	st := looks(t)["dark"]
+	l := filledList(t, nil)
+	l.SetNote(noteText, true)
+	view, _ := l.View(st, 60, 10)
+	sign := st.Render(StyleWarn, st.Glyph(GlyphWarning))
+	if !strings.Contains(view, sign) || !strings.Contains(view, st.Render(StyleWarn, noteText)) {
+		t.Errorf("warn note lacks sign or style:\n%s", view)
+	}
+	l.SetNote(noteText, false)
+	view, _ = l.View(st, 60, 10)
+	if strings.Contains(view, sign) || !strings.Contains(view, st.Render(StyleHint, noteText)) {
+		t.Errorf("plain note is not the hint style:\n%s", view)
+	}
+	ascii := looks(t)["noneascii"]
+	l.SetNote(noteText, true)
+	view, _ = l.View(ascii, 60, 10)
+	if !strings.Contains(ansi.Strip(view), "  ! "+noteText) {
+		t.Errorf("no ASCII warning sign:\n%s", view)
+	}
+}
+
+func TestListNoteEscapesControlCharacters(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := filledList(t, nil)
+	l.SetNote("bad \x1b[31mred\x07 text", true)
+	view, _ := l.View(st, 60, 10)
+	if strings.ContainsAny(view, "\x1b\x07") || !strings.Contains(view, Escape("bad \x1b[31mred\x07 text")) {
+		t.Errorf("control characters not escaped:\n%q", view)
+	}
+}
+
+func TestListNoteEmptyRemovesIt(t *testing.T) {
+	st := looks(t)["noneascii"]
+	l := newModalList(t, st, 10, nil)
+	room := Rect{Width: 100, Height: 26}
+	plain, _ := l.View(st, 60, 12)
+	ov, _, _ := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
+	l.SetNote(noteText, true)
+	l.SetNote("", true)
+	again, _ := l.View(st, 60, 12)
+	ov2, _, _ := l.Overlay(st, sampleScreen(100, 30), 100, 30, room)
+	if again != plain || ov2 != ov {
+		t.Error("an emptied note changes the output")
+	}
+}
+
 // entryRows are the IDs of the shown entry rows in their order.
 func entryRows(l *List) []ItemID {
 	ids := []ItemID{}
@@ -2384,5 +2804,237 @@ func TestShownIsACopy(t *testing.T) {
 	got[0] = "changed"
 	if again := l.Shown(); again[0] != "oak" || shownRows(l) != "[trees],oak,[herbs],basil,mint,thyme,[],fern" {
 		t.Errorf("a change to the result reached the list: %v, rows %s", again, shownRows(l))
+	}
+}
+
+// refOf is the target item the marked row answers to.
+func refOf(l *List) string {
+	r := l.rows[l.cursor]
+	switch {
+	case r.all:
+		return allRef
+	case r.isTick:
+		return tickRowRef + r.tick
+	case r.item < 0:
+		return groupRef + r.group
+	}
+	return string(l.items[r.item].ID)
+}
+
+// In a short list the marked row is always drawn with its target, and the head gives way in the order rule,
+// titles, note, search line, down to one line for the rows.
+func TestShortListKeepsTheSelection(t *testing.T) {
+	const note = "Mind the frost."
+	typing := func(l *List) { l.Update(press("/")) }
+	cases := []struct {
+		name   string
+		list   func() *List
+		search bool
+		note   bool
+	}{
+		{"plain", func() *List { return filledList(t, nil) }, false, false},
+		{"held filter", func() *List {
+			l := filledList(t, nil)
+			typing(l)
+			typeList(l, "a")
+			l.Update(press("enter"))
+			return l
+		}, true, false},
+		{"typing", func() *List { l := filledList(t, nil); typing(l); return l }, true, false},
+		{"as typed", func() *List { return searchedGroupList(t, Styles{}) }, true, false},
+		{"note", func() *List { l := filledList(t, nil); l.SetNote(note, false); return l }, false, true},
+		{"note and search", func() *List { l := searchedGroupList(t, Styles{}); l.SetNote(note, false); return l }, true, true},
+		{"groups", func() *List { return groupedList(t, func(s *ListSpec) {}) }, false, false},
+		{"ticks and all", func() *List {
+			l := tickList(t, func(s *ListSpec) { s.AllRow = true })
+			if err := l.SetTickRows(restingRows(nil)); err != nil {
+				t.Fatal(err)
+			}
+			return l
+		}, false, false},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			l := tt.list()
+			for h := 1; h <= 4; h++ {
+				for c := 0; c < len(l.rows); c++ {
+					l.cursor = c
+					view, targets := l.View(Styles{}, 60, h)
+					if got := strings.Count(view, "\n") + 1; got != h {
+						t.Fatalf("height %d: %d lines", h, got)
+					}
+					found := false
+					for _, tg := range targets {
+						if tg.Item == refOf(l) && tg.Rect.Y < h {
+							found = true
+						}
+					}
+					if !found {
+						t.Fatalf("height %d, row %d: no target for %q in\n%s", h, c, refOf(l), view)
+					}
+					if !strings.Contains(view, "\n>") && !strings.HasPrefix(view, ">") {
+						t.Errorf("height %d, row %d: the marked row is not drawn:\n%s", h, c, view)
+					}
+				}
+				// Every head part is one line, so the room beyond the first row goes to search, note, titles, rule in turn.
+				l.cursor = 0
+				view, _ := l.View(Styles{}, 60, h)
+				present := []bool{tt.search, tt.note, true, true}
+				tall, _ := l.View(Styles{}, 60, 30)
+				marks := []string{"-", note, "NAME", "------"}
+				if tt.search {
+					marks[0] = strings.TrimSpace(strings.SplitN(tall, "\n", 2)[0])
+				}
+				left := h - 1
+				for i, mark := range marks {
+					want := present[i] && left > 0
+					if want {
+						left--
+					}
+					if got := strings.Contains(view, mark); present[i] && got != want {
+						t.Errorf("height %d: %q drawn %v, want %v:\n%s", h, mark, got, want, view)
+					}
+				}
+			}
+		})
+	}
+}
+
+// A filter without match keeps its sentence in place of the selection at height 1 and 2, and an empty list its own.
+func TestShortListKeepsTheSentenceWithoutMatch(t *testing.T) {
+	l := filledList(t, nil)
+	l.SetFilter("zzz")
+	for h := 1; h <= 2; h++ {
+		if view, _ := l.View(Styles{}, 80, h); !strings.Contains(view, `No entry matches "zzz"; esc clears the filter.`) {
+			t.Errorf("height %d, filter without match:\n%s", h, view)
+		}
+	}
+	empty, _ := newSampleList(t, Styles{}, i18n.English, nil)
+	if view, _ := empty.View(Styles{}, 60, 1); !strings.Contains(view, "No plants yet; n adds one.") {
+		t.Errorf("height 1, empty list:\n%s", view)
+	}
+}
+
+// wideModalList is a grouped list with ticks and a row of all whose first column holds 79 cells and whose
+// free text holds 52 cells plus a mark, more than a dialog is wide.
+// modalListOf is a modal list of exactly the given columns and entries.
+func modalListOf(t *testing.T, st Styles, cols []Column, items []ListItem, edit func(*ListSpec)) *List {
+	t.Helper()
+	keys := sampleKeymap(t, st.Charset())
+	spec := ListSpec{Columns: cols, Keys: sampleListKeys(), Empty: "list.empty"}
+	modalSpec(&spec)
+	if edit != nil {
+		edit(&spec)
+	}
+	l, err := NewList(spec, keys, newTranslator(t, i18n.English, modalCatalogs(), keys))
+	if err == nil {
+		err = l.SetItems(items)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func wideModalList(t *testing.T, st Styles) (*List, []ListItem) {
+	t.Helper()
+	var items []ListItem
+	for i, g := range []string{"alpha", "alpha", "beta"} {
+		name := fmt.Sprintf("n%d", i) + strings.Repeat("n", 77)
+		items = append(items, ListItem{ID: ItemID(name), Group: g,
+			Cells: []string{name, strings.Repeat("d", 52) + "  (listed only)"}})
+	}
+	l := modalListOf(t, st, []Column{{Title: "col.name"}, {Title: "col.state", Flex: true}}, items, func(s *ListSpec) { s.AllRow = true })
+	l.SetGrouped(true)
+	return l, items
+}
+
+func modalFrame(t *testing.T, l *List, st Styles, w, h int) (Rect, string, []Target) {
+	t.Helper()
+	view, targets, ok := l.Overlay(st, sampleScreen(w, h), w, h, Rect{Width: w, Height: h})
+	if !ok {
+		t.Fatalf("no modal in %dx%d", w, h)
+	}
+	return overlayFrame(t, view), ansi.Strip(view), targets
+}
+
+func TestListModalWidthFollowsTheEntries(t *testing.T) {
+	st := looks(t)["dark"]
+	l, items := wideModalList(t, st)
+	// The need is 2 + 8 before the first column + 79 + 2 + 67 = 158 > 142, so the room less its margin rules.
+	frame, text, targets := modalFrame(t, l, st, 150, 42)
+	if frame.Width != 142+4 || frame.X != 2 {
+		t.Errorf("frame at 150x42 = %+v, want 146 wide, centred", frame)
+	}
+	rows := strings.Split(text, "\n")
+	if !strings.Contains(rows[frame.Y+2], "STATE") {
+		t.Errorf("the head misses the second column: %q", rows[frame.Y+2])
+	}
+	// The free text gets all the room right of the first column: 142 - 2 - 8 - 79 - 2 = 51 cells.
+	if want := items[0].Cells[0] + "  " + strings.Repeat("d", 50) + "…"; !strings.Contains(text, want) {
+		t.Errorf("the second column is not 51 cells wide:\n%s", text)
+	}
+	// A click on the right of the wider modal hits its row, a click beside the frame none.
+	rowY := slices.IndexFunc(rows, func(r string) bool { return strings.Contains(r, items[0].Cells[0]) })
+	if res := clickTargets(targets, frame.X+frame.Width-4, rowY); res.Item != string(items[0].ID) || !res.Handled {
+		t.Errorf("click on the right of a row = %+v", res)
+	}
+	if res := clickTargets(targets, frame.X-1, rowY); res.Handled {
+		t.Errorf("click beside the frame = %+v", res)
+	}
+
+	// Room 300: as wide as the entries need, centred: 158 + 4.
+	frame, _, _ = modalFrame(t, l, st, 300, 42)
+	if frame.Width != 158+4 || frame.X != (300-frame.Width)/2 {
+		t.Errorf("frame at 300x42 = %+v, want 162 wide, centred", frame)
+	}
+
+	// Room 100: the room less its margin, the columns give way by the old rules: the first one stays whole,
+	// the free text is left with what remains.
+	frame, text, _ = modalFrame(t, l, st, 100, 42)
+	if frame.Width != 92+4 || !strings.Contains(text, items[0].Cells[0]+"  …") {
+		t.Errorf("frame at 100x42 = %+v:\n%s", frame, text)
+	}
+
+	// A room under 44 cells draws no modal.
+	if _, _, ok := l.Overlay(st, sampleScreen(43, 42), 43, 42, Rect{Width: 43, Height: 42}); ok {
+		t.Error("a modal in a room of 43 cells")
+	}
+}
+
+func TestListModalWidthStaysWhileTheListChanges(t *testing.T) {
+	st := looks(t)["dark"]
+	l, _ := wideModalList(t, st)
+	want, _, _ := modalFrame(t, l, st, 300, 42)
+	same := func(what string) {
+		t.Helper()
+		if got, _, _ := modalFrame(t, l, st, 300, 42); got.Width != want.Width || got.X != want.X {
+			t.Errorf("%s: frame %+v, want width %d", what, got, want.Width)
+		}
+	}
+	typeList(l, "zzz")
+	same("a filter without match")
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	typeList(l, "n2")
+	same("a filter with one entry")
+	l.Update(keyOf("backspace"))
+	l.Update(keyOf("backspace"))
+	keysTo(l, "last")
+	same("scrolled")
+	l.Reset()
+	keysTo(l, "left")
+	if len(l.folded) == 0 {
+		t.Fatal("no group folded")
+	}
+	same("a folded group")
+}
+
+func TestListModalOfShortEntriesKeepsTheWidthOfDialogs(t *testing.T) {
+	st := looks(t)["dark"]
+	l := modalListOf(t, st, []Column{{Title: "col.name"}}, []ListItem{{ID: "a", Cells: []string{"basil"}}, {ID: "b", Cells: []string{"mint"}}}, nil)
+	if frame, _, _ := modalFrame(t, l, st, 150, 42); frame.Width != dialogMaxInner+4 {
+		t.Errorf("frame = %+v, want %d wide", frame, dialogMaxInner+4)
 	}
 }

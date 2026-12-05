@@ -20,12 +20,20 @@
 // Adopt takes over approvals given before, such as those an application kept in its own document, when their
 // fingerprints match their states.
 //
+// An approval can carry a Tag, an opaque string the application records with it, for instance to tell
+// which of its own objects an approval left behind under another name belongs to. The tag is outside the
+// fingerprint and never a trust anchor: Check and Compare ignore it, and the kit only compares it for
+// equality. Approvals returns it. Approve and ApproveDelegated store the tag of their Item, so an Item
+// without one removes it; Adopt takes it over, and Move and Rename keep it, Rename unless RenameItem.Tag
+// sets another.
+//
 // # Only a person approves
 //
 // Approve and Adopt add approved uses, so they need an Admin of the store's vault, and only Authorize creates
-// one. Revoke, Move, Rename and Undo add no approved use and need no Admin. Revoke removes approvals. Move
-// files an approval under another name with the same state, fingerprint and approval time; the fingerprint
-// covers the state only, so the approval holds for exactly the state it was given for. Rename carries
+// one. Revoke, Move, Copy, Rename and Undo add no approved use and need no Admin. Revoke removes
+// approvals. Move files an approval under another name with the same state, fingerprint and approval time;
+// the fingerprint covers the state only, so the approval holds for exactly the state it was given for. Copy
+// does the same and keeps the original, which stays until the application revokes it. Rename carries
 // approvals over to a state that differs only in a name, and the approvals get the fingerprint of the new
 // state and keep their approval time. Each returns an Undo that writes back the bytes it replaced. The
 // application decides whether and when to offer them, and whether to ask the person first. Checking and
@@ -57,8 +65,16 @@
 // result equals the new state it was handed, so no right is added. Lists keep their order, and only whole
 // items of the lists named in NameChange.Unordered may move. All approvals of a change are written together
 // or none is. An Undo writes back only while the file still holds the bytes that change wrote, and otherwise
-// fails with ErrModified without writing. Revoke, Move, Rename and Undo use the same lock, check value and
-// consistency checks as every other change, and a damaged file is refused.
+// fails with ErrModified without writing, unless Options.UndoOnlyOwnChange is set. Revoke, Move, Copy,
+// Rename and Undo use the same lock, check value and consistency checks as every other change, and a
+// damaged file is refused.
+//
+// Copy refuses with ErrNotApproved a name nothing is approved under, and with ErrExists a target that is
+// approved already unless its Tag is not empty and equals the tag Copy was given, and then writes nothing.
+// Copying a name onto itself only succeeds, writing nothing, when it has that tag already. Both approvals
+// carry the tag afterwards. The file is written as schema 1 unless an approval
+// carries a tag, then as schema 2, which an older kit refuses with vault.ErrUnsupportedSchema. A tag
+// in a schema 1 file is damage, and the tag is covered by the check value like every other field.
 //
 // A delegated proof must name the store's vault, have an expiry or state explicitly that it has none, not
 // have expired, and cover every state before anything is written; otherwise the call fails with
@@ -90,6 +106,20 @@
 //   - Options.PreviousMACLabels: the labels MACLabel replaced. An approvals file whose check value fails under
 //     MACLabel is accepted when it verifies under one of them, and is only ever written under MACLabel.
 //     Default: only MACLabel verifies.
+//   - Options.UndoOnlyOwnChange: makes every Undo revert, name by name, only what its own change altered
+//     and nobody else has altered since. For each name it compares the approvals before the change (with
+//     their fingerprints renewed under the current label), those the change wrote and those in the file now,
+//     each whole, tag included, with a missing name equal to a missing name. It skips a name the change did
+//     not alter or that differs from what the change wrote, and otherwise puts back the earlier approval or
+//     removes the name. The current approvals are renewed under the current label first, so that another
+//     writer's renewal of fingerprints is no foreign change. Approvals of other names stay. The Undo is a
+//     change like any other: it takes the lock, verifies the file, refuses a damaged one and seals the
+//     result. When it has nothing to revert it writes nothing and succeeds. A second call fails with
+//     ErrModified; that is known from the Undo itself, as the file cannot show it. Limit:
+//     if someone else puts a name back to exactly what the change left, for instance by approving and
+//     revoking it again, this cannot be seen and the earlier approval returns. It only concerns restoring a
+//     name; removing a copy the change made is always safe. Default: an Undo writes back the replaced file
+//     only while the file is exactly as the change left it.
 //   - NameChange.Unordered: names the lists whose items a Rename may reorder, whole item by whole item.
 //     Default: every list keeps its order.
 package approval

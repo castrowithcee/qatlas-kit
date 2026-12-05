@@ -23,7 +23,10 @@
 // the diagnostic of Err is written and Code is returned; without one the run exits silently with Code.
 //
 // Manpage generates the pages of the same tree through the application's generator and adds the help
-// topics, so help command and manpage show one text.
+// topics. A topic or command shows its short form (Topic.Text, Long) to people in the help command and
+// --help. With --agent or an explicit --output other than table, and in the manpage, it shows its complete
+// text instead (Topic.Full, the FullHelpAnnotation of the command); without one, every output shows the
+// short form as before.
 //
 // # Always enforced
 //
@@ -61,6 +64,8 @@
 //
 //   - Options.Topics: help topics, each a command that prints its text and a listed additional help topic.
 //     Default: no topic commands.
+//   - FullHelpAnnotation: an annotation holding the complete help text of a command. Default: the command
+//     has none and Long is shown everywhere.
 //   - Options.Redactor: removes known secrets from every diagnostic. Default: nil, the text is left as it is.
 //   - Options.OutputHelp: replaces OutputFlagHelp as the help of --output. Default: OutputFlagHelp.
 //   - Options.AgentHelp: replaces cli.AgentFlagHelp as the help of --agent. Default: cli.AgentFlagHelp.

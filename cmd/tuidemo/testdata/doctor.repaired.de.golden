@@ -1,0 +1,30 @@
+Kit-Werkbank                                Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
+  1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker[9 Ansichten] 
+   Text   Protokoll   Chat  (Doctor)                                                                
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                 [ R erneut prüfen ]
+Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
+erneut, / filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert      
+absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.                              
+                                                                                                    
+  ✗ Fehler 0 · ⚠ Warnung 2 · ? nicht geprüft 1 · i Info 1 · ✓ ok 2                                  
+  Die Reparatur von Gartendienst ist gelaufen. Die Prüfung meldet jetzt ok.                         
+  SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
+  ────────────────────────────────────────────────────────────                                      
+  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
+  ⚠ Warnung        Steuer-Socket         service  braucht root                                      
+  ? nicht geprüft  Sicherungsziel        storage                                                    
+  i Info           Programmversion       system                                                     
+  ✓ ok             Systemuhr             system                                                     
+> ✓ ok             Gartendienst          service                                                    
+╭─ Gartendienst ──────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
+│ ID: service                                                                                      │
+│ Bereich: service                                                                                 │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+Sprache: deutsch                                                                                    
+t Theme wechseln  / Suchen  esc Zurück  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen           

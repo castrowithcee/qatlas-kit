@@ -82,3 +82,22 @@ func TestRoffKeepsTextAsText(t *testing.T) {
 		}
 	}
 }
+
+func TestHelpTopicsUseFullText(t *testing.T) {
+	topics := []helptopics.Topic{
+		{Name: "full", Short: "S", Text: "short form", Full: "complete form"},
+		{Name: "plain", Short: "S", Text: "only text"},
+	}
+	page, err := WithHelpTopics(".SH SEE ALSO\n", "", topics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"complete form", "only text"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page misses %q", want)
+		}
+	}
+	if strings.Contains(page, "short form") {
+		t.Error("page shows the short form")
+	}
+}

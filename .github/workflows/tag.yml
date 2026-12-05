@@ -1,0 +1,86 @@
+name: Tag
+
+# Sets a lightweight version tag on the tip of main, only when the CI of exactly that commit is green.
+# It reads the existing check runs and never runs a check again. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to tag, as vX.Y.Z
+        required: true
+        type: string
+      dry_run:
+        description: Run every check but do not create the tag
+        required: true
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      tag: ${{ steps.guard.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Verify the commit may be tagged
+        id: guard
+        env:
+          VERSION: ${{ inputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: go run ./internal/tagguard
+      # The step names of a job can be read where the text of the annotation cannot, so the failing step
+      # names the reason of a refusal.
+      - name: "Refused: the version is not a valid vX.Y.Z"
+        if: failure() && steps.guard.outputs.reason == 'version'
+        run: exit 1
+      - name: "Refused: the workflow did not start on main"
+        if: failure() && steps.guard.outputs.reason == 'ref'
+        run: exit 1
+      - name: "Refused: the tag already exists"
+        if: failure() && steps.guard.outputs.reason == 'tag-exists'
+        run: exit 1
+      - name: "Refused: a required check has no status"
+        if: failure() && steps.guard.outputs.reason == 'no-status'
+        run: exit 1
+      - name: "Refused: a required check is still running"
+        if: failure() && steps.guard.outputs.reason == 'running'
+        run: exit 1
+      - name: "Refused: a required check did not succeed"
+        if: failure() && steps.guard.outputs.reason == 'failed'
+        run: exit 1
+      - name: "Refused: the tag or the checks could not be read"
+        if: failure() && steps.guard.outputs.reason == 'unreadable'
+        run: exit 1
+
+  tag:
+    name: tag
+    needs: check
+    if: ${{ !inputs.dry_run && needs.check.outputs.tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Creating the ref fails if the tag appeared since the check, so a tag is never moved.
+      - name: Create the lightweight tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"

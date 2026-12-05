@@ -35,14 +35,14 @@ func (f *Form) shownValue(i int, rows []string) (text string, masked, ok bool) {
 	focused := f.showsFocus(i)
 	value := field.line.String()
 	switch field.Kind {
-	case FieldText, FieldList, FieldReadOnly:
-		return Escape(value), false, value != "" && !(focused && field.Kind == FieldText)
+	case FieldText, FieldPath, FieldList, FieldReadOnly:
+		return Escape(value), false, value != "" && !(focused && (field.Kind == FieldText || field.Kind == FieldPath))
 	case FieldKey:
 		return Escape(value), false, value != "" && !(focused && f.capture)
 	case FieldDate:
 		return Escape(value), false, value != "" && !focused
 	case FieldChoice:
-		return Escape(f.text.Lookup(field.Choices[field.choice].Label)), false, true
+		return Escape(field.Choices[field.choice].shown(f.text)), false, true
 	case FieldMasked:
 		has := (value != "" || field.Stored) && !focused
 		return strings.TrimRight(ansi.Strip(rows[0]), " "), true, has

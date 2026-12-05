@@ -1,0 +1,24 @@
+  x Fehler 2 - ! Warnung 1              
+  ? nicht geprüft 1 - i Info 1 - + ok 1 
+  SCHWERE          GEGENSTAND    BEREICH
+  --------------------------------------
+> x Fehler         example.ser~  servic~
+  x Fehler         /etc/exampl~  files  
+  ! Warnung        /srv/example  storage
+  ? nicht geprüft  nightly bac~  storage
+  i Info           example 1.2~  system 
+  + ok             system clock  system 
+                                        
++- example.service --------- x Fehler -+
+| ID: service                          |
+| Bereich: services                    |
+| Ursache: The service is stopped.     |
+| Nächster Schritt: Start the service. |
+| Reparatur: Start the example         |
+| service.                             |
+|   - systemctl start example.service  |
+| Die Reparatur braucht root-Rechte.   |
+|                                      |
+|                                      |
+|                                      |
++--------------------------------------+

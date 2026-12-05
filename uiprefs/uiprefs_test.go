@@ -52,7 +52,7 @@ func read(t *testing.T, path string) string {
 func TestLoadMissingFileGivesDefaultsWithoutWarning(t *testing.T) {
 	s := testSchema(t)
 	got, warnings := Load(Path(t.TempDir()), s)
-	want := Prefs{Theme: tui.ThemeTerminal, Start: "home", Icons: IconsUnicode, Language: LanguageEnglish, MouseEnabled: true}
+	want := Prefs{Theme: tui.ThemeTerminal, Start: "home", Icons: IconsUnicode, Language: LanguageEnglish, MouseEnabled: true, FooterRows: 1}
 	if !reflect.DeepEqual(got, want) || len(warnings) != 0 || !reflect.DeepEqual(Default(s), want) {
 		t.Fatalf("Load() = %+v, %v; want %+v and no warning", got, warnings, want)
 	}
@@ -117,13 +117,13 @@ func TestSaveRoundTripWritesOnlyKnownKeysAndDeviations(t *testing.T) {
 	s := testSchema(t)
 	path := Path(t.TempDir())
 	write(t, path, "theme: sample dark\nextra: x\n")
-	want := Prefs{Theme: "sample light", Start: "settings", Icons: IconsNerdFont, Language: LanguageGerman,
-		Keys: map[tui.ActionID]string{"info": "f3", "save": "f4"}}
+	want := Prefs{Theme: "sample light", Start: "settings", Icons: IconsNerdFont, Language: LanguageGerman, FooterRows: 1,
+		Keys: map[tui.ActionID]string{"info": "f3", "save": "f14"}}
 	if err := Save(path, want, s); err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, path); got != "theme: sample light\nstart: settings\nicons: nerdfont\nlanguage: deutsch\nmouse: false\n"+
-		"keys:\n  info: f3\n  save: f4\n" {
+		"keys:\n  info: f3\n  save: f14\n" {
 		t.Fatalf("file = %q", got)
 	}
 	got, warnings := Load(path, s)
@@ -165,7 +165,7 @@ func TestSaveRefusesInvalidPrefsAndWritesNothing(t *testing.T) {
 	noKeys := s
 	noKeys.Keys = nil
 	p := base
-	p.Keys = map[tui.ActionID]string{"save": "f4"}
+	p.Keys = map[tui.ActionID]string{"save": "f14"}
 	if err := Save(Path(dir), p, noKeys); err == nil {
 		t.Error("Save wrote keys for an application without a key table")
 	}
@@ -227,15 +227,15 @@ func TestFileSwapIsValidAsAWhole(t *testing.T) {
 	zoom := func(id tui.ActionID, key string) tui.Action {
 		return tui.Action{ID: id, Level: tui.LevelCtrl, DefaultKeys: []string{key}, Help: "sample.zoom", Rebind: tui.RebindReplace}
 	}
-	keys, err := tui.NewKeymap(append(s.Keys.Actions(), zoom("zoom.in", "f3"), zoom("zoom.out", "f4")), tui.CharsetASCII)
+	keys, err := tui.NewKeymap(append(s.Keys.Actions(), zoom("zoom.in", "f3"), zoom("zoom.out", "f14")), tui.CharsetASCII)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.Keys = keys
 	path := Path(t.TempDir())
-	write(t, path, "keys:\n  zoom.in: f4\n  zoom.out: f3\n")
+	write(t, path, "keys:\n  zoom.in: f14\n  zoom.out: f3\n")
 	got, warnings := Load(path, s)
-	if want := map[tui.ActionID]string{"zoom.in": "f4", "zoom.out": "f3"}; !reflect.DeepEqual(got.Keys, want) || len(warnings) != 0 {
+	if want := map[tui.ActionID]string{"zoom.in": "f14", "zoom.out": "f3"}; !reflect.DeepEqual(got.Keys, want) || len(warnings) != 0 {
 		t.Fatalf("keys = %v, warnings %v; want the swap kept", got.Keys, warnings)
 	}
 	if err := Save(path, got, s); err != nil {
@@ -243,11 +243,65 @@ func TestFileSwapIsValidAsAWhole(t *testing.T) {
 	}
 }
 
+// The keys section moves both ways to the action overview of the standard table, k and f4, and refuses a key that
+// terminals take.
+func TestKeysSectionMovesBothWaysToTheActionOverview(t *testing.T) {
+	s := testSchema(t)
+	keys, err := tui.NewKeymap(tui.StandardActions(), tui.CharsetASCII)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Keys = keys
+	path := Path(t.TempDir())
+	write(t, path, "keys:\n  keys: f14\n  keys.f4: f6\n")
+	got, warnings := Load(path, s)
+	if want := map[tui.ActionID]string{tui.ActionActions: "f14", tui.ActionActionsF4: "f6"}; !reflect.DeepEqual(got.Keys, want) || len(warnings) != 0 {
+		t.Fatalf("keys = %v, warnings %v; want both moved", got.Keys, warnings)
+	}
+	if err := Save(path, got, s); err != nil {
+		t.Fatalf("the moved keys do not save: %v", err)
+	}
+	write(t, path, "keys:\n  keys.f4: f5\n  keys: j\n")
+	got, warnings = Load(path, s)
+	if got.Keys != nil || len(warnings) != 2 {
+		t.Fatalf("keys = %v, warnings %v; want both refused", got.Keys, warnings)
+	}
+}
+
+// A binding stored under the identifiers "keys" and "keys.f4" keeps working: the identifiers are what the file of a
+// user holds, so they stay as they were when the overview was called by another name.
+func TestStoredActionOverviewBindingStillApplies(t *testing.T) {
+	if tui.ActionActions != "keys" || tui.ActionActionsF4 != "keys.f4" {
+		t.Fatalf("identifiers = %q, %q; want keys, keys.f4", tui.ActionActions, tui.ActionActionsF4)
+	}
+	s := testSchema(t)
+	keys, err := tui.NewKeymap(tui.StandardActions(), tui.CharsetASCII)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Keys = keys
+	path := Path(t.TempDir())
+	write(t, path, "keys:\n  keys: f14\n  keys.f4: f6\n")
+	got, warnings := Load(path, s)
+	if len(warnings) != 0 {
+		t.Fatalf("warnings %v; want none", warnings)
+	}
+	if err := keys.Bind(got.Keys); err != nil {
+		t.Fatal(err)
+	}
+	if k := keys.Keys(tui.ActionActions); !reflect.DeepEqual(k, []string{"f14"}) {
+		t.Errorf("keys of the overview = %v; want [f14]", k)
+	}
+	if k := keys.Keys(tui.ActionActionsF4); !reflect.DeepEqual(k, []string{"f6"}) {
+		t.Errorf("keys of the second way = %v; want [f6]", k)
+	}
+}
+
 func TestKeysWithoutAKeyTableWarn(t *testing.T) {
 	s := testSchema(t)
 	s.Keys = nil
 	path := Path(t.TempDir())
-	write(t, path, "keys:\n  save: f4\n")
+	write(t, path, "keys:\n  save: f14\n")
 	got, warnings := Load(path, s)
 	if got.Keys != nil || len(warnings) != 1 {
 		t.Fatalf("Load() = %+v, %v; want no keys and one warning", got, warnings)
@@ -450,7 +504,7 @@ func TestValidateNamesEveryInvalidValue(t *testing.T) {
 	noKeys := s
 	noKeys.Keys = nil
 	p := Default(s)
-	p.Keys = map[tui.ActionID]string{"save": "f4"}
+	p.Keys = map[tui.ActionID]string{"save": "f14"}
 	if err := Validate(p, noKeys); err == nil || !strings.Contains(err.Error(), "keys") {
 		t.Errorf("keys without a key table: Validate = %v", err)
 	}

@@ -53,8 +53,30 @@ func (m *model) navForm() tui.NavForm {
 	return tui.NavTabs
 }
 
-// zones are the focus zones the open tab has: the path where the navigation is one, else the tab line and
-// the sub-tab line only where it shows, then the work area: the zones of its block, or rows where the tab
+// section is the active section of the open tab; it opens on its first, which is also what no tab with
+// sections and an unknown ID mean to the frame.
+func (m *model) section() tui.NavSectionID {
+	if s := m.tabSections(); len(s) > 0 {
+		if id, ok := m.sections[blockKey{m.area, m.tab()}]; ok && slices.ContainsFunc(s, func(x tui.NavSection) bool { return x.ID == id }) {
+			return id
+		}
+		return s[0].ID
+	}
+	return ""
+}
+
+// tabSections are the sections of the open tab, none for most.
+func (m *model) tabSections() []tui.NavSection {
+	for _, t := range m.group().area.Tabs {
+		if t.ID == m.tab() {
+			return t.Sections
+		}
+	}
+	return nil
+}
+
+// zones are the focus zones the open tab has: the path where the navigation is one, else the tab line, the
+// sub-tab line only where it shows and the section line only where the tab has sections, then the work area: the zones of its block, or rows where the tab
 // has buttons.
 func (m *model) zones() []tui.FocusZone {
 	zones := []tui.FocusZone{tui.ZonePath}
@@ -62,6 +84,9 @@ func (m *model) zones() []tui.FocusZone {
 		zones[0] = tui.ZoneTabs
 		if len(m.group().area.Tabs) > 1 {
 			zones = append(zones, tui.ZoneSubtabs)
+		}
+		if len(m.tabSections()) > 0 {
+			zones = append(zones, tui.ZoneSections)
 		}
 	}
 	if b := m.live(); b != nil {
@@ -77,7 +102,7 @@ func (m *model) top() tui.FocusZone { return m.zones()[0] }
 
 // onNavLine reports whether the focus lies on a line of the navigation, not in the work area.
 func (m *model) onNavLine() bool {
-	return m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZonePath
+	return m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZoneSections || m.zone == tui.ZonePath
 }
 
 func (m *model) openArea(id tui.AreaID) {
@@ -87,14 +112,22 @@ func (m *model) openArea(id tui.AreaID) {
 	}
 }
 
-// step moves the open tab of the focused line by one, with wrap-around; on the path it moves the focus
-// between the area and the tab section.
+// step moves the open tab or section of the focused line by one, with wrap-around; on the path it moves the
+// focus between the area and the tab section.
 func (m *model) step(by int) {
 	if m.zone == tui.ZonePath {
 		m.pathArea = by < 0
 		return
 	}
 	if !m.onNavLine() {
+		return
+	}
+	if m.zone == tui.ZoneSections {
+		for _, t := range m.group().area.Tabs {
+			if t.ID == m.tab() {
+				m.sections[blockKey{m.area, t.ID}] = tui.StepSection(t, m.section(), by)
+			}
+		}
 		return
 	}
 	if m.zone == tui.ZoneSubtabs {
@@ -128,7 +161,10 @@ func (m *model) areas() []tui.Area {
 	return areas
 }
 
-// footerHints are the key hints of the screen: the open tab's own behind the common ones, quit always. On
+// footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
+// always. The footer is one line, so at 100 columns the commands, info, help, quit and the fixed hint of the
+// action overview stay and the switches give way, ahead of them the moves; the marks of the header carry the
+// switches as click targets and the overview lists every key. On
 // a path form left and right act only on a path of two sections and tab only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
@@ -140,12 +176,13 @@ func (m *model) footerHints() []tui.Hint {
 		hints = append(hints, tui.Hint{Action: actZoneNext, Label: textHintZone, Kind: tui.HintNavigation})
 	}
 	hints = append(hints,
-		tui.Hint{Action: actTheme, Label: textKeyTheme, Priority: 2},
+		tui.Hint{Action: actTheme, Label: textKeyTheme, Priority: 3},
 		tui.Hint{Action: actThemeBack, Label: textKeyThemeBack, Priority: 3},
 		tui.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 3},
 		tui.Hint{Action: actIcons, Label: textKeyIcons, Priority: 4},
 		tui.Hint{Action: actMouse, Label: textKeyMouse, Priority: 5},
 		tui.Hint{Action: actNavigate, Label: textKeyNavigation, Priority: 5},
+		tui.Hint{Action: tui.ActionUsage, Label: tui.TextKeyUsage, Priority: 5},
 	)
 	if m.pathForm() || m.choiceForm() {
 		hints = append(hints, tui.Hint{Action: actMenu, Label: tui.TextKeyMenu, Priority: 1})
@@ -155,28 +192,41 @@ func (m *model) footerHints() []tui.Hint {
 	if b := m.inBlock(m.zone); b != nil {
 		hints = append(hints, b.hints(m.zone)...)
 	}
-	return append(hints, tui.Hint{Action: actQuit, Label: tui.TextKeyQuit, Kind: tui.HintAlways})
+	return append(hints,
+		tui.Hint{Action: actCommands, Label: tui.TextKeyCommands, Priority: 1},
+		tui.Hint{Action: actInfo, Label: tui.TextKeyInfo, Priority: 2},
+		tui.Hint{Action: actHelp, Label: tui.TextKeyHelp, Kind: tui.HintAlways},
+		tui.Hint{Action: actQuit, Label: tui.TextKeyQuit, Kind: tui.HintAlways})
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
-	status := func(id tui.TextID, value string) tui.StatusMark {
-		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}}
+	// A mark of a switch is a click target of the switch, so it stays in reach where the footer cannot name its key.
+	status := func(id tui.TextID, value string, action tui.ActionID) tui.StatusMark {
+		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
+	}
+	marks := []tui.StatusMark{
+		status(textStatusTheme, m.prefs.Theme, actTheme),
+		status(textStatusLanguage, m.prefs.Language, actLanguage),
+		status(textStatusIcons, m.prefs.Icons, actIcons),
+		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled), actMouse),
+	}
+	if m.working {
+		word := m.text.Lookup(textStatusWork)
+		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
+	}
+	var usage []tui.UsageValue
+	if m.prefs.UsageLine {
+		usage = m.usage
 	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
+		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
-		Status: []tui.StatusMark{
-			status(textStatusTheme, m.prefs.Theme),
-			status(textStatusLanguage, m.prefs.Language),
-			status(textStatusIcons, m.prefs.Icons),
-			status(textStatusMouse, m.onOff(m.prefs.MouseEnabled)),
-		},
-		HeaderKeys: []tui.Hint{{Action: actHelp, Label: tui.TextKeyHelp}, {Action: actCommands, Label: tui.TextKeyCommands},
-			{Action: actInfo, Label: tui.TextKeyInfo}, {Action: actQuit, Label: tui.TextKeyQuit}},
-		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(),
+		Status: marks,
+		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
-		Message: m.message, Footer: m.footerHints(),
+		Message: m.message, Footer: m.footerHints(), Bar: m.barActions(),
 	}
 }
 
@@ -256,7 +306,7 @@ func (m *model) drawOver(spec tui.FrameSpec, part interface {
 	if view, targets, ok := part.Overlay(m.styles, screen, m.width, m.height, tui.Rect{Width: m.width, Height: m.height}); ok {
 		return view, targets
 	}
-	spec.Footer, spec.Input, spec.HeaderKeys = part.Hints(), focus, nil
+	spec.Footer, spec.Input, spec.Bar = part.Hints(), focus, nil
 	room := m.frame.Workspace(spec)
 	body, bt := part.View(m.styles, room.Width, room.Height)
 	spec.Workspace = body

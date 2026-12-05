@@ -7,18 +7,26 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-// pageActions are invented page actions beside the sample table: "g" and f3/f4 carry a different meaning on
+// onPages turns the one page name of a test row into Pages; empty means no page.
+func onPages(page string) []string {
+	if page == "" {
+		return nil
+	}
+	return []string{page}
+}
+
+// pageActions are invented page actions beside the sample table: "g" and f3/f14 carry a different meaning on
 // each page, "w" and f6 belong to page a only.
 func pageActions() []Action {
 	act := func(id ActionID, page string, r Rebinding, keys ...string) Action {
-		return Action{ID: id, Level: LevelLetter, DefaultKeys: keys, Help: TextID("sample." + id), Rebind: r, Page: page}
+		return Action{ID: id, Level: LevelLetter, DefaultKeys: keys, Help: TextID("sample." + id), Rebind: r, Pages: onPages(page)}
 	}
 	return []Action{
 		act("a.go", "a", RebindNone, "g"),
 		act("b.go", "b", RebindNone, "g"),
 		act("a.only", "a", RebindNone, "w"),
 		act("a.run", "a", RebindReplace, "f3"),
-		act("b.run", "b", RebindReplace, "f4"),
+		act("b.run", "b", RebindReplace, "f14"),
 		act("a.six", "a", RebindReplace, "f6"),
 	}
 }
@@ -38,7 +46,7 @@ func TestSameKeyOnTwoPagesIsValid(t *testing.T) {
 
 func TestNewKeymapRejectsPageCollisions(t *testing.T) {
 	page := func(id ActionID, page string, keys ...string) Action {
-		return Action{ID: id, Level: LevelLetter, DefaultKeys: keys, Help: "sample.new", Page: page}
+		return Action{ID: id, Level: LevelLetter, DefaultKeys: keys, Help: "sample.new", Pages: onPages(page)}
 	}
 	for _, tt := range []struct {
 		name  string
@@ -90,13 +98,16 @@ func TestPagesSplitMatchIsAndLabel(t *testing.T) {
 	if got := a.Label("a.run"); got != "F3" {
 		t.Errorf("a.Label(a.run) = %q", got)
 	}
-	if got, ok := b.KeyLabel("a.run"); got != "" || ok {
-		t.Errorf("b.KeyLabel(a.run) = %q, %v; another page's action is unknown there", got, ok)
+	if got, ok := b.KeyLabel("a.run"); got != "F3" || !ok {
+		t.Errorf("b.KeyLabel(a.run) = %q, %v; an action is named by its ID on every page", got, ok)
 	}
-	if got := k.Label("a.run"); got != "" {
+	if got := k.Label("a.run"); got != "F3" {
 		t.Errorf("register Label(a.run) = %q", got)
 	}
-	if got, ok := b.Labels(InputNavigation).KeyLabel("b.run"); !ok || got != "F4" {
+	if got, ok := b.KeyLabel("nope"); got != "" || ok {
+		t.Errorf("b.KeyLabel(nope) = %q, %v", got, ok)
+	}
+	if got, ok := b.Labels(InputNavigation).KeyLabel("b.run"); !ok || got != "F14" {
 		t.Errorf("b.Labels(b.run) = %q, %v", got, ok)
 	}
 	if got := b.Label("new"); got != "n" {
@@ -140,10 +151,10 @@ func TestBindingReachesRegisterAndViews(t *testing.T) {
 		t.Errorf("Label = %q", a.Label("a.run"))
 	}
 	// A bind through the register shows in the view that was made before.
-	if err := k.Bind(map[ActionID]string{"b.run": "f9"}); err != nil {
+	if err := k.Bind(map[ActionID]string{"b.run": "f19"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := b.Label("b.run"); got != "F9" {
+	if got := b.Label("b.run"); got != "F19" {
 		t.Errorf("b.Label = %q", got)
 	}
 	if got := a.Label("a.run"); got != "F3" {
@@ -158,7 +169,7 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 		return err
 	}
 	// f4 is the key of b.run: free for a.run on another page.
-	if err := check("a.run", "f4", nil); err != nil {
+	if err := check("a.run", "f14", nil); err != nil {
 		t.Errorf("the key of another page's action was refused: %v", err)
 	}
 	if err := check("a.run", "f6", nil); err == nil || !strings.Contains(err.Error(), "a.six") {
@@ -176,7 +187,7 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 		t.Error("a rebound key of the same page was accepted")
 	}
 	// An action without a page is checked against every page.
-	if err := check("save", "f4", nil); err == nil || !strings.Contains(err.Error(), "b.run") {
+	if err := check("save", "f14", nil); err == nil || !strings.Contains(err.Error(), "b.run") {
 		t.Errorf("an action without a page against a page action: %v", err)
 	}
 	// A standard key (R, reload, is in no table here) is no key of a page action, whatever the page.
@@ -187,11 +198,11 @@ func TestRebindingIsCheckedPerPage(t *testing.T) {
 	if len(usable) != 1 || usable["b.run"] != "f7" || len(errs) != 2 {
 		t.Errorf("two entries of one page on one key: %v, %v", usable, errs)
 	}
-	usable, errs = k.Resolve(map[ActionID]string{"a.run": "f4", "b.run": "f7"})
-	if len(errs) != 0 || usable["a.run"] != "f4" || usable["b.run"] != "f7" {
+	usable, errs = k.Resolve(map[ActionID]string{"a.run": "f14", "b.run": "f7"})
+	if len(errs) != 0 || usable["a.run"] != "f14" || usable["b.run"] != "f7" {
 		t.Errorf("a swap across pages: %v, %v", usable, errs)
 	}
-	if err := k.Bind(map[ActionID]string{"a.run": "f4"}); err != nil {
+	if err := k.Bind(map[ActionID]string{"a.run": "f14"}); err != nil {
 		t.Errorf("Bind of the same key as another page's action: %v", err)
 	}
 }
@@ -218,36 +229,65 @@ func TestHintsShowOnlyTheActivePage(t *testing.T) {
 	}
 }
 
-func TestHelpAndFooterShowOnlyTheActivePage(t *testing.T) {
+func TestHelpKeyOfAnotherPageIsRefused(t *testing.T) {
 	k := pageKeymap(t)
-	st := looks(t)["noneascii"]
 	spec := sampleHelpSpec()
-	spec.Screen = []Hint{{Action: "a.go", Label: "h.new"}, {Action: "b.go", Label: "h.water"}, {Action: "new", Label: "sample.help"}}
-	spec.Global = []ActionID{"save", "b.run"}
-	for page, want := range map[string]struct{ in string }{"a": {"g new plant"}, "b": {"g water"}} {
-		view := k.Page(page)
-		// The text of a hint of another page is no error, the entry is left out.
-		h, err := NewHelp(spec, view, newTranslator(t, i18n.English, helpCatalogs(), view))
-		if err != nil {
-			t.Fatalf("page %s: %v", page, err)
-		}
-		out, _ := h.View(st, 70, 40)
-		if !strings.Contains(out, want.in) {
-			t.Errorf("page %s: %q is missing:\n%s", page, want.in, out)
-		}
-		if strings.Contains(out, "{") || page == "a" && strings.Contains(out, "g water") || page == "b" && strings.Contains(out, "F3") {
-			t.Errorf("page %s: the key list shows another page:\n%s", page, out)
-		}
-	}
-	// A key that names no action at all stays an error.
-	spec.Global = []ActionID{"fly"}
-	if _, err := NewHelp(spec, k.Page("a"), newTranslator(t, i18n.English, helpCatalogs(), k)); err == nil {
-		t.Error("an unknown global action was accepted")
-	}
-	// A navigation key of another page is no key of this one.
-	spec = sampleHelpSpec()
 	spec.Keys.Left = "a.go"
 	if _, err := NewHelp(spec, k.Page("b"), newTranslator(t, i18n.English, helpCatalogs(), k)); err == nil {
 		t.Error("a help key of another page was accepted")
+	}
+}
+
+func TestActionOnSeveralPages(t *testing.T) {
+	multi := func(id ActionID, keys string, pages ...string) Action {
+		return Action{ID: id, Level: LevelLetter, DefaultKeys: []string{keys}, Help: "sample.new", Pages: pages}
+	}
+	build := func(extra ...Action) (*Keymap, error) {
+		return NewKeymap(append(sampleActions(), extra...), CharsetUnicode)
+	}
+	if _, err := build(multi("x.ab", "f16", "a", "b"), multi("x.cd", "f16", "c", "d")); err != nil {
+		t.Errorf("disjoint page sets sharing a key: %v", err)
+	}
+	for _, tt := range []struct {
+		name  string
+		extra []Action
+		want  string
+	}{
+		{"shared page", []Action{multi("x.ab", "f16", "a", "b"), multi("x.bc", "f16", "b", "c")}, `"x.ab" and "x.bc" share the key "f16"`},
+		{"no page", []Action{multi("x.ab", "f16", "a", "b"), multi("x.all", "f16")}, `"x.ab" and "x.all" share the key "f16"`},
+		{"empty name", []Action{multi("x.e", "f16", "a", "")}, "a page name is empty"},
+		{"repeated page", []Action{multi("x.r", "f16", "a", "a")}, `page "a" is listed twice`},
+		{"reserved on every page", []Action{multi("x.s", "f2", "a", "b")}, `key "f2" is reserved for the standard action "save"`},
+	} {
+		if _, err := build(tt.extra...); err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: err = %v, want %q", tt.name, err, tt.want)
+		}
+	}
+	k, err := build(multi("x.ab", "f16", "a", "b"), multi("x.cd", "f16", "c", "d"),
+		Action{ID: "x.re", Level: LevelLetter, DefaultKeys: []string{"f15"}, Help: "sample.new", Rebind: RebindReplace, Pages: []string{"b", "c"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for page, want := range map[string]ActionID{"a": "x.ab", "b": "x.ab", "c": "x.cd", "d": "x.cd"} {
+		if got, ok := k.Page(page).Match(press("f16"), InputNavigation); !ok || got != want {
+			t.Errorf("page %s: Match(f16) = %q, %v, want %q", page, got, ok, want)
+		}
+	}
+	if _, ok := k.Page("e").Match(press("f16"), InputNavigation); ok {
+		t.Error("page e sees an action of other pages")
+	}
+	// Rebinding follows the same rule: the pages b and c meet x.ab and x.cd.
+	if _, err := k.CheckBinding("x.re", "f16", nil); err == nil {
+		t.Error("a key held on a shared page was accepted")
+	}
+	if _, err := build(multi("x.ab", "f16", "a"), Action{ID: "x.re", Level: LevelLetter, DefaultKeys: []string{"f15"}, Help: "sample.new", Rebind: RebindReplace, Pages: []string{"b", "c"}}); err != nil {
+		t.Fatal(err)
+	}
+	k2, _ := build(multi("x.ab", "f16", "a"), Action{ID: "x.re", Level: LevelLetter, DefaultKeys: []string{"f15"}, Help: "sample.new", Rebind: RebindReplace, Pages: []string{"b", "c"}})
+	if _, err := k2.CheckBinding("x.re", "f16", nil); err != nil {
+		t.Errorf("a key held only on other pages was refused: %v", err)
+	}
+	if _, err := k2.CheckBinding("x.re", "f2", nil); err == nil || !strings.Contains(err.Error(), "save") {
+		t.Errorf("a reserved key: %v", err)
 	}
 }
