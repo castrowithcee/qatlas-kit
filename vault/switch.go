@@ -50,9 +50,10 @@ func (v *Vault) Encrypt(passphrase string) error {
 }
 
 // Decrypt turns an encrypted vault into an unencrypted one. passphrase is verified fresh, every pending
-// entry must merge, and the sealed files are removed with the key. Once the plain document is written the
-// switch is done: a file that cannot be removed is reported but stops nothing, and a merged pending entry
-// left behind is not reported. It needs Files.Plain.
+// entry must merge, and the key files of the recovery key and the machine key and the sealed files are
+// removed with the key. Once the plain document is written the switch is done: a file that cannot be
+// removed is reported but stops nothing, and a merged pending entry left behind is not reported. It needs
+// Files.Plain.
 func (v *Vault) Decrypt(passphrase string) error {
 	if v.opts.Files.Plain == "" {
 		return ErrUnencryptedDisabled
@@ -109,7 +110,13 @@ func (v *Vault) Decrypt(passphrase string) error {
 	v.forget()
 	// The switch is done once the plain document is written, so no removal stops it: every encrypted file is
 	// tried, the key first, and the failures are reported together.
-	paths := []string{v.keyPath(), v.recipientPath(), v.documentPath()}
+	paths := []string{v.keyPath()}
+	for _, name := range []string{v.opts.Files.RecoveryKey, v.opts.Files.MachineKey} {
+		if name != "" {
+			paths = append(paths, v.path(name))
+		}
+	}
+	paths = append(paths, v.recipientPath(), v.documentPath())
 	for _, name := range v.opts.Files.Sealed {
 		paths = append(paths, v.path(name))
 	}
@@ -130,6 +137,11 @@ func (v *Vault) Decrypt(passphrase string) error {
 // ChangePassphrase wraps the vault key with newPassphrase after verifying oldPassphrase fresh against the
 // key file. Only the key file changes.
 func (v *Vault) ChangePassphrase(oldPassphrase, newPassphrase string) error {
+	return v.rewrapPassphrase(newPassphrase, func() (*identity, error) { return v.unwrapIdentity(oldPassphrase) })
+}
+
+// rewrapPassphrase wraps the key that unwrap recovers from the files on disk with newPassphrase.
+func (v *Vault) rewrapPassphrase(newPassphrase string, unwrap func() (*identity, error)) error {
 	if newPassphrase == "" {
 		return ErrEmptyPassphrase
 	}
@@ -143,7 +155,7 @@ func (v *Vault) ChangePassphrase(oldPassphrase, newPassphrase string) error {
 	if err := v.requireEncrypted(); err != nil {
 		return err
 	}
-	id, err := v.unwrapIdentity(oldPassphrase)
+	id, err := unwrap()
 	if err != nil {
 		return err
 	}

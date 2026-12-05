@@ -78,6 +78,10 @@ var (
 type Files struct {
 	// Key holds the private key, wrapped with the passphrase.
 	Key string
+	// RecoveryKey holds the private key encrypted to the recovery key. Empty disables the recovery key.
+	RecoveryKey string
+	// MachineKey holds the private key encrypted to the machine key. Empty disables the machine key.
+	MachineKey string
 	// Recipient holds the public recipient as age text.
 	Recipient string
 	// Document holds the document, encrypted to the recipient.
@@ -118,7 +122,8 @@ type RevertFunc func(before, after, current []byte) ([]byte, error)
 type Options struct {
 	// Dir is the vault directory itself.
 	Dir string
-	// Files names the vault files. Every name except Plain, Sealed and Lock is required.
+	// Files names the vault files. Every name except RecoveryKey, MachineKey, Plain, Sealed and Lock is
+	// required.
 	Files Files
 	// Schemas are the schema versions of the document the application accepts. The document is a JSON
 	// object whose integer member "schema" is one of them.
@@ -189,7 +194,7 @@ func (o Options) check() error {
 		return errors.New("vault: no directory")
 	}
 	names := []string{o.Files.Key, o.Files.Recipient, o.Files.Document, o.Files.Pending}
-	for _, name := range []string{o.Files.Plain, o.Files.Lock} {
+	for _, name := range []string{o.Files.RecoveryKey, o.Files.MachineKey, o.Files.Plain, o.Files.Lock} {
 		if name != "" {
 			names = append(names, name)
 		}

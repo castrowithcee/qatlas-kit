@@ -17,7 +17,8 @@ type journal struct {
 	// clean stays set while every write found the document file as the checkpoint or the previous write
 	// left it, so nobody else wrote it in between.
 	clean bool
-	// switched is set by a Create, CreateUnencrypted, Encrypt, Decrypt or ChangePassphrase of this value.
+	// switched is set by a Create, CreateUnencrypted, Encrypt, Decrypt, ChangePassphrase or ResetPassphrase of
+	// this value.
 	switched bool
 	// exempt is set by a write of this value exempt from checkpoints, which counts as another writer's.
 	exempt bool

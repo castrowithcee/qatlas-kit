@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 
 	"filippo.io/age"
 )
@@ -46,19 +47,66 @@ func unwrapKey(keyData []byte, passphrase string, recipientText []byte) (*identi
 	if err != nil {
 		return nil, ErrWrongPassphrase
 	}
-	plain, err := decryptFrom(keyData, scrypt)
+	return openKey(keyData, scrypt, ErrWrongPassphrase, recipientText)
+}
+
+// openKey decrypts a key file with secret, reports wrong when secret does not open it and binds the key to
+// the recipient file.
+func openKey(keyData []byte, secret age.Identity, wrong error, recipientText []byte) (*identity, error) {
+	plain, err := decryptFrom(keyData, secret)
 	if err != nil {
 		if errors.Is(err, age.ErrIncorrectIdentity) {
-			return nil, ErrWrongPassphrase
+			return nil, wrong
 		}
 		return nil, fmt.Errorf("cannot decrypt the vault key: %w", ErrDamaged)
 	}
 	defer clear(plain)
-	key, err := age.ParseX25519Identity(string(bytes.TrimSpace(plain)))
+	key, err := parseKeyText(plain)
+	if err != nil {
+		return nil, err
+	}
+	return bindIdentity(key, recipientText)
+}
+
+// keyFormat is the format of the key files of the recovery key and the machine key: an age identity file
+// whose first line, a comment to age, names the format. The key file of the passphrase keeps the bare key
+// that earlier versions read.
+const (
+	keyFormat       = 2
+	keyFormatPrefix = "# vault key format "
+)
+
+// wrapKeyTo encrypts the private key in keyFormat to recipient and to the vault's own recipient, so the
+// unlocked vault reads the format of a key file before it replaces it.
+func wrapKeyTo(id *identity, recipient age.Recipient) ([]byte, error) {
+	header, key := keyFormatPrefix+strconv.Itoa(keyFormat)+"\n", id.key.String()
+	// Sized up front, so no copy of the key is left behind by a growing buffer.
+	secret := make([]byte, 0, len(header)+len(key)+1)
+	secret = append(append(append(secret, header...), key...), '\n')
+	defer clear(secret)
+	return encryptTo(secret, recipient, id.recipient)
+}
+
+// parseKeyText reads the plaintext of a key file: the bare key, or the key after the line of its format.
+// A newer format is ErrUnsupportedKeyFormat.
+func parseKeyText(plain []byte) (*age.X25519Identity, error) {
+	text := bytes.TrimSpace(plain)
+	if rest, ok := bytes.CutPrefix(text, []byte(keyFormatPrefix)); ok {
+		line, key, _ := bytes.Cut(rest, []byte("\n"))
+		format, err := strconv.Atoi(string(bytes.TrimSpace(line)))
+		switch {
+		case err != nil || format < keyFormat:
+			return nil, fmt.Errorf("cannot read the vault key: %w", ErrDamaged)
+		case format > keyFormat:
+			return nil, ErrUnsupportedKeyFormat
+		}
+		text = bytes.TrimSpace(key)
+	}
+	key, err := age.ParseX25519Identity(string(text))
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the vault key: %w", ErrDamaged)
 	}
-	return bindIdentity(key, recipientText)
+	return key, nil
 }
 
 // bindIdentity pairs key with the recipient file and refuses a key that is not the recipient's.
@@ -81,9 +129,9 @@ func parseRecipient(text []byte) (*age.X25519Recipient, error) {
 	return recipient, nil
 }
 
-func encryptTo(plaintext []byte, recipient age.Recipient) ([]byte, error) {
+func encryptTo(plaintext []byte, recipients ...age.Recipient) ([]byte, error) {
 	var buf bytes.Buffer
-	w, err := age.Encrypt(&buf, recipient)
+	w, err := age.Encrypt(&buf, recipients...)
 	if err != nil {
 		return nil, fmt.Errorf("cannot encrypt vault data: %w", err)
 	}

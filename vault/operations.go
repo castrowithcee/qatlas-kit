@@ -184,6 +184,11 @@ func (v *Vault) createUndo(id *identity, wrote savedFile) func() error {
 // document until Forget. It reports how many pending entries were merged. An unlocked vault is left as it
 // is.
 func (v *Vault) Unlock(passphrase string) (merged int, err error) {
+	return v.unlock(func() (*identity, error) { return v.unwrapIdentity(passphrase) })
+}
+
+// unlock is Unlock with the key that unwrap recovers from the files on disk.
+func (v *Vault) unlock(unwrap func() (*identity, error)) (merged int, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	release, err := v.lockWrites(false)
@@ -203,7 +208,7 @@ func (v *Vault) Unlock(passphrase string) (merged int, err error) {
 	case StateUnlocked:
 		return 0, nil
 	}
-	id, err := v.unwrapIdentity(passphrase)
+	id, err := unwrap()
 	if err != nil {
 		return 0, err
 	}
