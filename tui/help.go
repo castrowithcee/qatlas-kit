@@ -49,13 +49,7 @@ type HelpSpec struct {
 	Pages fs.FS
 	// Lang is the language of the pages; a page without it shows in English. Empty is English.
 	Lang i18n.Lang
-	// Screen are the hints of the screen the help was opened from, and Global the actions that act on every
-	// screen. The first topic, or the context page of pages, ends with both lists, under the headings
-	// TextHelpKeysScreen and TextHelpKeysAll, with the keys bound now; a global action is named by its help
-	// text.
-	Screen []Hint
-	Global []ActionID
-	Keys   HelpKeys
+	Keys HelpKeys
 	// Note is an optional hint of the application, shown dimmed and wrapped between the topic tabs and the
 	// text of every topic, without scrolling. It stands only where at least helpMinText text rows remain below
 	// it; otherwise it is left out whole and never cut. Empty shows none.
@@ -85,7 +79,7 @@ type Help struct {
 	text  Translator
 	topic int
 	// set and pages are the loaded pages, each topic's index first; nil for topics. page is the page shown
-	// and context the page that ends with the key lists.
+	// and context the page that ends with the line to the action overview.
 	set           *helppages.Set
 	pages         []helpPage
 	page, context int
@@ -110,10 +104,8 @@ type helpPage struct {
 // NewHelp checks spec and returns the help on its first topic or page. It rejects a help with both or neither
 // of topics and pages, pages that helppages.Load refuses or whose placeholder names no action of keys, an
 // unknown language, a topic without name or text, a name with a blank or control character or one that two
-// topics share, a missing key of Left, Right, Up, Down, PageUp, PageDown, Back or Help, a key that names no
-// action of keys or that two help keys share, and a key list entry that names no action of keys or a global
-// action listed twice. An entry for an action that only another page sees is no error: the key lists leave it
-// out.
+// topics share, a missing key of Left, Right, Up, Down, PageUp, PageDown, Back or Help, and a key that names no
+// action of keys or that two help keys share.
 func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the help needs a key table and a translator")
@@ -126,7 +118,7 @@ func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 		fail("topics and pages exclude each other")
 	case spec.Pages != nil:
 		var err error
-		set, err = helppages.Load(spec.Pages, helppages.Options{Placeholder: func(name string) bool { return keys.known(ActionID(name)) }})
+		set, err = helppages.Load(spec.Pages, helppages.Options{Placeholder: func(name string) bool { return keys.named(ActionID(name)) }})
 		if err != nil {
 			fail("pages: %w", err)
 		}
@@ -157,25 +149,10 @@ func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 		{"last", k.Last, k.Outline != ""}, {"back", k.Back, true}, {"help", k.Help, true},
 		{"outline", k.Outline, false}, {"search", k.Search, false}, {"enter", k.Enter, k.Outline != "" || k.Search != ""},
 	})...)
-	for _, h := range spec.Screen {
-		if h.Action != "" && !keys.known(h.Action) && !keys.otherPage(h.Action) {
-			fail("screen key %q is no action of the key table", h.Action)
-		}
-	}
-	for i, id := range spec.Global {
-		switch {
-		case !keys.known(id) && !keys.otherPage(id):
-			fail("global key %q is no action of the key table", id)
-		case slices.Contains(spec.Global[:i], id):
-			fail("global key %q is listed twice", id)
-		}
-	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
 	spec.Topics = slices.Clone(spec.Topics)
-	spec.Screen = slices.Clone(spec.Screen)
-	spec.Global = slices.Clone(spec.Global)
 	h := &Help{spec: spec, keys: keys, text: text, set: set}
 	if set != nil {
 		for _, t := range set.Topics {
@@ -403,8 +380,8 @@ func (h *Help) Act(id ActionID) (act ActionID, handled bool) {
 }
 
 // Click handles a click on a target the help drew, as the MouseMap of its targets reports it: a topic tab
-// shows its topic as the topic keys would, a key of the key line acts as that key, and a line of the key
-// list yields its action: the application closes the help, then runs the action.
+// shows its topic as the topic keys would, a key of the key line acts as that key, and the line that points to
+// the action overview yields ActionActions: the application closes the help, then runs the action.
 func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled {
 		return "", false
@@ -427,15 +404,10 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 	if slices.Contains(h.navKeys(), r.Action) {
 		return h.Act(r.Action)
 	}
-	if r.Action != "" && h.listed(r.Action) {
+	if r.Action == ActionActions {
 		return r.Action, true
 	}
 	return "", false
-}
-
-// listed reports whether the key list names the action.
-func (h *Help) listed(id ActionID) bool {
-	return slices.Contains(h.spec.Global, id) || slices.ContainsFunc(h.spec.Screen, func(hint Hint) bool { return hint.Action == id })
 }
 
 // Wheel scrolls the text by the notches of the wheel, WheelTextLines a notch, and stops at its ends.
@@ -491,13 +463,13 @@ type textRow struct {
 }
 
 // rows is the text of the topic shown in width cells: its lines wrapped as the command line wraps them, a
-// heading in bold, and after the first topic the key list with one target per key. Over pages it is the
-// page shown, and the context page ends with the key list.
+// heading in bold, and the first topic ends with the line that points to the action overview. Over pages it is
+// the page shown, and the context page ends with that line.
 func (h *Help) rows(width int, styles Styles) []textRow {
 	if h.pages != nil {
 		rows := h.pageRows(width, styles)
 		if h.page == h.context {
-			rows = append(rows, h.keyLists(width, styles)...)
+			rows = append(rows, h.keysRef(width, styles)...)
 		}
 		return rows
 	}
@@ -519,41 +491,35 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 		}
 	}
 	if h.topic == 0 {
-		rows = append(rows, h.keyLists(width, styles)...)
+		rows = append(rows, h.keysRef(width, styles)...)
 	}
 	return rows
 }
 
-// keyLists are the keys of the screen and the keys that act everywhere.
-func (h *Help) keyLists(width int, styles Styles) []textRow {
-	global := make([]Hint, len(h.spec.Global))
-	for i, id := range h.spec.Global {
-		global[i] = Hint{Action: id, Label: h.keys.actions[h.keys.index[id]].Help}
+// keysRef is the line that points to the action overview, after a blank line: the text TextHelpKeysRef and the keys
+// of ActionActions and its second ways bound now, one target over both that yields ActionActions. Nothing where the
+// table has no ActionActions with a key.
+func (h *Help) keysRef(width int, styles Styles) []textRow {
+	var labels []string
+	for _, id := range h.keys.ways(ActionActions) {
+		if !h.keys.known(id) {
+			continue
+		}
+		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
+			labels = append(labels, label)
+		}
 	}
-	return append(h.keyList(TextHelpKeysScreen, h.spec.Screen, width, styles),
-		h.keyList(TextHelpKeysAll, global, width, styles)...)
-}
-
-// keyList is one list of keys under its heading, after a blank line, one group a line; nothing where no hint
-// has a key.
-func (h *Help) keyList(heading TextID, hints []Hint, width int, styles Styles) []textRow {
-	groups := h.keys.Hints(hints, InputNavigation, h.text)
-	if len(groups) == 0 {
+	if len(labels) == 0 {
 		return nil
 	}
-	rows := []textRow{{}, {text: styles.Render(StyleTitle, styles.Truncate(Escape(h.text.Lookup(heading)), width))}}
-	const indent = 2
-	for _, g := range groups {
-		line, spans := styles.hintGroup(g, false)
-		var targets []Target
-		for _, sp := range spans {
-			if r, ok := clipRect(Rect{X: indent + sp.start, Width: sp.end - sp.start, Height: 1}, width); ok {
-				targets = append(targets, Target{Rect: r, Action: sp.action})
-			}
-		}
-		rows = append(rows, textRow{text: Clip(strings.Repeat(" ", indent)+line, width), targets: targets})
+	keys := Escape(strings.Join(labels, "/"))
+	label := Escape(h.text.Lookup(TextHelpKeysRef))
+	line := styles.Render(StyleHint, label) + " " + styles.Render(StyleFooterKey, keys)
+	var targets []Target
+	if r, ok := clipRect(Rect{Width: lipgloss.Width(label) + 1 + lipgloss.Width(keys), Height: 1}, width); ok {
+		targets = append(targets, Target{Rect: r, Action: ActionActions})
 	}
-	return rows
+	return []textRow{{}, {text: Clip(line, width), targets: targets}}
 }
 
 // strip is the line of topic tabs in width cells, the topic shown in brackets or filled, and a target per

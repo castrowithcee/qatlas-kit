@@ -358,7 +358,8 @@ func checkKeyRules(a Action, key string) (string, error) {
 			return refuse("%s acts on text lines, where a printable key is typed text", a.ID)
 		case r == '/':
 			return refuse("/ searches")
-		case unicode.IsLetter(r) || r > 0x7f:
+		case (unicode.IsLetter(r) || r > 0x7f) && reservedKeys[key] != a.ID:
+			// The letter of a standard action, such as k of the action overview, is its own in every tool.
 			return refuse("letters belong to the screens' own keys")
 		}
 		return key, nil

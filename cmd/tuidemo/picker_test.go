@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -47,7 +48,7 @@ func TestPickerFilterTypesLettersNotSwitches(t *testing.T) {
 	act(t, term, "p", "Choose a bed")
 	act(t, term, "po", "Pot 3")
 	gone(t, term, "East bed")
-	expect(t, term, "terminal  english  none  on")
+	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
 }
 
 func TestFilesOpenFolderAndChooseFileByKeyAndByClick(t *testing.T) {
@@ -232,4 +233,66 @@ func TestPickerShowsTheFixedNoteWhileFiltering(t *testing.T) {
 	expect(t, term, "The watering plan stays tied to the bed you choose here.")
 	act(t, term, "\r", "Bed: Pot 3")
 	gone(t, term, "The watering plan stays")
+}
+
+func TestPickerModalIsWiderThanADialog(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.run(actArea, "8")
+	m.openPicker()
+	blank := strings.Repeat(" ", 150)
+	view, _, ok := m.picker.Overlay(m.styles, strings.Repeat(blank+"\n", 29)+blank, 150, 30, tui.Rect{Width: 150, Height: 30})
+	if !ok {
+		t.Fatal("no modal")
+	}
+	for _, row := range strings.Split(ansi.Strip(view), "\n") {
+		if strings.Contains(row, "Choose a bed") {
+			// The columns need 9 + 2 + 15 + 2 + 49 cells, the mark and the frame 6 more: a dialog is 64 wide.
+			if got := len([]rune(strings.TrimSpace(row))); got != 83 {
+				t.Errorf("the frame is %d cells wide, want 83", got)
+			}
+			return
+		}
+	}
+	t.Fatal("no frame")
+}
+
+func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
+	for _, tt := range []struct{ switchLang, body, text, filtered string }{
+		{"", pickBody, "Last watered on 2031-05-06; plants in this bed: 2", "Last watered on 2031-05-06; plants in this bed: 1"},
+		{"l", "öffnet die Liste der Beete", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 2", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 1"},
+	} {
+		term := startDemo(t, "-icons none")
+		if tt.switchLang != "" {
+			act(t, term, tt.switchLang, "1 Übersicht")
+		}
+		act(t, term, "8", tt.body)
+		act(t, term, "p", tt.text)
+		act(t, term, "po", tt.filtered) // the width stays while the filter hides rows
+		send(t, term, keyEsc)           // the first clears the filter
+		expect(t, term, tt.text)
+		send(t, term, keyEsc) // the second closes
+		gone(t, term, tt.text)
+	}
+}
+
+func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "8", pickBody)
+	act(t, term, "p", "Choose a bed")
+	expect(t, term, "F9 help") // "?" is filter text here, so the hint names its second key
+	expect(t, term, "F8 commands")
+	act(t, term, "\x1b[20~", "About the workbench") // f9
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	act(t, term, "\x1b[19~", "go overview") // f8
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	clickOn(t, term, "F9 help", "About the workbench")
+	gone(t, term, "Choose a bed")
+	act(t, term, keyEsc, pickBody)
+	act(t, term, "p", "Choose a bed")
+	clickOn(t, term, "F8 commands", "go overview")
+	gone(t, term, "Choose a bed")
 }

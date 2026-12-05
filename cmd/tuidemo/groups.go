@@ -31,32 +31,41 @@ func groups() []group {
 	return []group{
 		{
 			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
-				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample}}},
+				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()}}},
 			icons: [2]string{"⌂", "\uf015"},
 			draw:  drawOverview,
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
-				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}}},
+				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork},
+					{ID: "panels", Title: textTabPanels}, {ID: "heat", Title: textTabHeat, Sections: heatSections()},
+					{ID: "timeline", Title: textTabTimeline}}},
 			icons: [2]string{"▣", "\uf2d0"},
 			draw:  drawFrame,
 			actions: func(_ tui.Area, tab tui.TabID) []tui.ActionID {
-				if tab == "mouse" {
+				switch tab {
+				case "mouse":
 					return []tui.ActionID{actCount}
+				case "work":
+					return []tui.ActionID{actWork, actWorkStop}
 				}
 				return nil
 			},
-			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}}},
+			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}},
+				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
+				"panels": panelHints()},
+			bar: map[tui.TabID][]tui.BarAction{"work": {{Action: actWork, Label: textKeyWork, Kind: tui.ButtonPrimary},
+				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
 		{
-			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings,
+			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
 				Tabs: []tui.Tab{{ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}}},
 			icons:  [2]string{"✱", "\uf013"},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},
 		{
-			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs,
+			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
 				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion}, {ID: "input", Title: textTabInput}, {ID: "notice", Title: textTabNotice}}},
 			icons:   [2]string{"▤", "\uf27a"},
 			draw:    drawDialogs,
@@ -107,7 +116,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "views", Key: "v", Title: textAreaViews,
-				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}}},
+				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}}},
 			icons:  [2]string{"≣", "\uf0e5"},
 			draw:   drawLive,
 			blocks: viewBlocks,
@@ -125,8 +134,11 @@ func (m *model) title(id tui.TextID) string {
 }
 
 func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {
-	if tab == "sample" {
+	switch tab {
+	case "sample":
 		return m.drawSample(room), nil
+	case "metrics":
+		return m.drawMetrics(room), nil
 	}
 	lines := []string{m.title(textAboutHeading), ""}
 	lines = append(lines, m.paragraph(textAboutBody, room.Width)...)
@@ -163,8 +175,17 @@ func (m *model) drawSample(room tui.Rect) []string {
 }
 
 func drawFrame(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {
-	if tab == "mouse" {
+	switch tab {
+	case "mouse":
 		return m.drawMouse(room)
+	case "work":
+		return m.drawWork(room)
+	case "panels":
+		return m.drawPanels(room)
+	case "heat":
+		return m.drawHeat(room), nil
+	case "timeline":
+		return m.drawTimeline(room), nil
 	}
 	lines := []string{m.title(textTabsHeading), ""}
 	lines = append(lines, m.paragraph(textTabsBody, room.Width)...)

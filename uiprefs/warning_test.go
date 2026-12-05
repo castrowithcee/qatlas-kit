@@ -36,9 +36,14 @@ func TestWarningsAreTranslatable(t *testing.T) {
 			german: `%s: theme "x\ty" ist keiner von ["terminal" "sample dark" "sample light"], verwendet wird terminal`},
 		{name: "navigation", schema: testSchema(t), data: "navigation: tabs\n", id: tui.TextPrefsNavigationNotOffered,
 			want: `%s: navigation: this application does not offer the setting, using its own form`},
+		{name: "usage", schema: testSchema(t), data: "usage: true\n", id: tui.TextPrefsUsageNotOffered,
+			want: `%s: usage: this application does not offer the setting, using its own choice`},
+		{name: "releasecheck", schema: testSchema(t), data: "release_check: true\n", id: tui.TextPrefsReleaseNotOffered,
+			want:   `%s: release_check: this application does not offer the setting, ignoring the value`,
+			german: `%s: release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert`},
 		{name: "editor", schema: testSchema(t), data: "editor: \"vi\\x07\"\n", id: tui.TextPrefsEditorInvalid,
 			want: `%s: editor "vi\a" holds a control character or invalid UTF-8, using none`},
-		{name: "keysnone", schema: noKeys, data: "keys:\n  save: f4\n", id: tui.TextPrefsKeysNone,
+		{name: "keysnone", schema: noKeys, data: "keys:\n  save: f14\n", id: tui.TextPrefsKeysNone,
 			want: `%s: keys: this application has no keys to rebind, using the defaults`},
 		{name: "keyinvalid", schema: testSchema(t), data: "keys:\n  save: \"?\"\n", id: tui.TextPrefsKeyInvalid},
 		{name: "keyinvalidnoextra", schema: testSchema(t), data: "keys:\n  info: \"ctrl+l\"\n", id: tui.TextPrefsKeyInvalidNoExtra},
@@ -80,7 +85,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 		})
 	}
 	for _, id := range []tui.TextID{tui.TextPrefsSchemaInvalid, tui.TextPrefsUnreadable, tui.TextPrefsUnparsable,
-		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
+		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsUsageNotOffered, tui.TextPrefsReleaseNotOffered, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
 		tui.TextPrefsKeyInvalid, tui.TextPrefsKeyInvalidNoExtra} {
 		if !seen[id] {
 			t.Errorf("no case yields %q", id)

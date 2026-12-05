@@ -38,9 +38,18 @@ func Escape(text string) string {
 }
 
 // Status is a status mark: the status glyph in the colour of kind, then the word. The word stays without
-// colour, so the state never depends on colour alone.
+// colour, so the state never depends on colour alone. A busy mark is the exception: glyph and word stand
+// together on the busy fill, so running work stands out.
 func (s Styles) Status(kind StatusKind, word string) string {
-	return s.Render(statusStyle(kind), s.Glyph(GlyphStatus)) + " " + Escape(word)
+	return s.statusGlyph(kind, s.Glyph(GlyphStatus), word)
+}
+
+// statusGlyph is Status with another glyph, such as a frame of the wait indicator.
+func (s Styles) statusGlyph(kind StatusKind, glyph, word string) string {
+	if kind == StatusBusy {
+		return s.Render(StyleBusy, glyph+" "+Escape(word))
+	}
+	return s.Render(statusStyle(kind), glyph) + " " + Escape(word)
 }
 
 func statusStyle(kind StatusKind) TextStyle {
@@ -80,7 +89,8 @@ func (s Styles) Message(kind MessageKind, text string, width int) string {
 	case MessageResult:
 		style = StyleOK
 	case MessageBusy:
-		style = StyleHint
+		// Bold accent text, no fill: a message wraps over lines, and a fill there would shout.
+		style = StyleActive
 	}
 	var lines []string
 	for _, l := range strings.Split(text, "\n") {
@@ -110,59 +120,10 @@ func (s Styles) frameChars(focused bool) (h, v string, corners [4]string) {
 // Panel draws lines in a frame of width by height cells: the title bold in the top border, the note dimmed
 // at its right end where it fits, one cell of padding inside, the inner area in the panel colour. Every line
 // is exactly width cells and the frame stays closed at any size; content that does not fit is cut. Below 4
-// by 2 cells there is no room for a frame, and the lines are drawn without one.
+// by 2 cells there is no room for a frame, and the lines are drawn without one. PanelWith adds a key mark
+// and a colour of its own.
 func (s Styles) Panel(title, note string, lines []string, width, height int, focused bool) []string {
-	width, height = max(width, 0), max(height, 0)
-	if width < 4 || height < 2 {
-		out := make([]string, height)
-		for i := range out {
-			if i < len(lines) {
-				out[i] = Pad(Clip(lines[i], width), width)
-			} else {
-				out[i] = strings.Repeat(" ", width)
-			}
-		}
-		return out
-	}
-	inner, rows := width-4, height-2
-	frame := StyleBorder
-	if focused {
-		frame = StyleBorderFocus
-	}
-	h, v, c := s.frameChars(focused)
-	title, note = Escape(title), Escape(note)
-	label := ""
-	if title != "" {
-		label = s.Truncate(" "+title+" ", inner+1)
-	}
-	tail := ""
-	if note != "" {
-		if t := " " + note + " "; lipgloss.Width(t) <= inner+1-lipgloss.Width(label)-2 {
-			tail = t
-		}
-	}
-	rule := inner + 1 - lipgloss.Width(label) - lipgloss.Width(tail)
-	top := s.Render(frame, c[0]+h) + s.Render(StyleTitle, label)
-	if tail != "" {
-		top += s.Render(frame, strings.Repeat(h, rule-1)) + s.Render(StyleHint, tail) + s.Render(frame, h+c[1])
-	} else {
-		top += s.Render(frame, strings.Repeat(h, rule)+c[1])
-	}
-	out := []string{top}
-	body, opening := lipgloss.NewStyle(), ""
-	if bg := s.palette.Panel; bg != "" && !s.profile.Colorless() {
-		body = body.Background(lipgloss.Color(string(bg)))
-		opening = openingOf(body)
-	}
-	for i := 0; i < rows; i++ {
-		text := ""
-		if i < len(lines) {
-			text = lines[i]
-		}
-		text = keepOpen(Pad(Clip(text, inner), inner), opening)
-		out = append(out, s.Render(frame, v)+body.Render(" "+text+" ")+s.Render(frame, v))
-	}
-	return append(out, s.Render(frame, c[2]+strings.Repeat(h, inner+2)+c[3]))
+	return s.PanelWith(PanelSpec{Title: title, Note: note, Lines: lines, Width: width, Height: height, Focused: focused})
 }
 
 // TitleLine is the title line of a screen of width cells: the title at the left and, dimmed, the note at the
@@ -302,10 +263,13 @@ func (s Styles) TickBox(ticked bool) string {
 }
 
 // CategoryColor is the brand colour of a name: always the same one for the same name.
-func (s Styles) CategoryColor(name string) Color {
+func (s Styles) CategoryColor(name string) Color { return s.palette.Brand[categoryIndex(name)] }
+
+// categoryIndex is the place of name in the row of category colours.
+func categoryIndex(name string) int {
 	h := fnv.New32a()
 	h.Write([]byte(name))
-	return s.palette.Brand[h.Sum32()%uint32(len(s.palette.Brand))]
+	return int(h.Sum32() % uint32(len(Palette{}.Brand)))
 }
 
 // CategoryMark is the category glyph in the colour of name. It stands beside the name, never in its place.

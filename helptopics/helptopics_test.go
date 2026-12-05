@@ -93,3 +93,15 @@ func TestCheckTermsRejectsBrokenTerms(t *testing.T) {
 		}
 	}
 }
+
+func TestTopicComplete(t *testing.T) {
+	if got := (Topic{Text: "short", Full: "full"}).Complete(); got != "full" {
+		t.Errorf("Complete = %q", got)
+	}
+	if got := (Topic{Text: "short"}).Complete(); got != "short" {
+		t.Errorf("Complete without Full = %q", got)
+	}
+	if got := CLIFullText(Topic{Text: "short", Full: "a"}); got != "a" {
+		t.Errorf("CLIFullText = %q", got)
+	}
+}

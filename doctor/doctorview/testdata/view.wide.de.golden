@@ -1,0 +1,24 @@
+  x Fehler 2 - ! Warnung 1 - ? nicht geprüft 1 - i Info 1 - + ok 1                                  
+  SCHWERE          GEGENSTAND             BEREICH   REPARATUR                                       
+  --------------------------------------------------------------                                    
+> x Fehler         example.service        services  braucht root                                    
+  x Fehler         /etc/example/app.conf  files     verfügbar                                       
+  ! Warnung        /srv/example           storage                                                   
+  ? nicht geprüft  nightly backup         storage                                                   
+  i Info           example 1.2.3          system                                                    
+  + ok             system clock           system                                                    
+                                                                                                    
++- example.service --------------------------------------------------------------------- x Fehler -+
+| ID: service                                                                                      |
+| Bereich: services                                                                                |
+| Ursache: The service is stopped.                                                                 |
+| Nächster Schritt: Start the service.                                                             |
+| Reparatur: Start the example service.                                                            |
+|   - systemctl start example.service                                                              |
+| Die Reparatur braucht root-Rechte.                                                               |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
++--------------------------------------------------------------------------------------------------+

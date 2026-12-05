@@ -7,6 +7,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -38,9 +39,13 @@ type Transition struct {
 	Done func(ctx context.Context, h Host) (bool, error)
 	// Apply makes the transition.
 	Apply func(ctx context.Context, h Host) error
-	// Paths are the host paths that Apply may change.
+	// Paths are the host paths that Apply may change. They are backed up with their contents.
 	Paths []string
-	// Undo takes back what Apply changed outside Paths. It is optional.
+	// MetadataPaths are host paths below which Apply changes only owners and permissions. They are backed up
+	// without contents.
+	MetadataPaths []string
+	// Undo takes back what Apply changed outside Paths, including any change below MetadataPaths other than
+	// owners and permissions. It is optional.
 	Undo func(ctx context.Context, h Host) error
 }
 
@@ -98,7 +103,8 @@ func check(list []Transition, o Options) (layout, error) {
 		if t.Done == nil || t.Apply == nil {
 			return layout{}, fmt.Errorf("%w: transition %s lacks Done or Apply", ErrInvalid, t.ID)
 		}
-		for j, p := range t.Paths {
+		paths := slices.Concat(t.Paths, t.MetadataPaths)
+		for j, p := range paths {
 			if err := checkHostPath(p); err != nil {
 				return layout{}, fmt.Errorf("%w: transition %s: %v", ErrInvalid, t.ID, err)
 			}
@@ -107,7 +113,7 @@ func check(list []Transition, o Options) (layout, error) {
 					return layout{}, fmt.Errorf("%w: transition %s: path %s overlaps %s", ErrInvalid, t.ID, p, r)
 				}
 			}
-			for _, q := range t.Paths[:j] {
+			for _, q := range paths[:j] {
 				if overlap(p, q) {
 					return layout{}, fmt.Errorf("%w: transition %s: paths %s and %s overlap", ErrInvalid, t.ID, q, p)
 				}

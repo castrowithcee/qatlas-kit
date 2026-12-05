@@ -1,0 +1,24 @@
+  x Fehler 1 - ! Warnung 1 - ? nicht geprüft 1 - i Info 1 - + ok 2                                  
+  Die Reparatur von example.service ist gelaufen. Die Prüfung meldet jetzt ok.                      
+  SCHWERE          GEGENSTAND             BEREICH   REPARATUR                                       
+  -----------------------------------------------------------                                       
+  x Fehler         /etc/example/app.conf  files     verfügbar                                       
+  ! Warnung        /srv/example           storage                                                   
+  ? nicht geprüft  nightly backup         storage                                                   
+  i Info           example 1.2.3          system                                                    
+  + ok             system clock           system                                                    
+> + ok             example.service        services                                                  
+                                                                                                    
++- example.service ------------------------------------------------------------------------- + ok -+
+| ID: service                                                                                      |
+| Bereich: services                                                                                |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
++--------------------------------------------------------------------------------------------------+

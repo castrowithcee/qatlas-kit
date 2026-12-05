@@ -13,7 +13,7 @@ import (
 type KeyLevel string
 
 // The levels of a key table. The main levels share one key space: a key means one thing everywhere, except
-// that an action tied to a page (Action.Page) may share it with an action of another page. LevelConfirm
+// that an action tied to pages (Action.Pages) may share it with an action of another page. LevelConfirm
 // and LevelHelp are overlays whose keys may repeat a key of the main levels, because a question or the help
 // overlay shows what they mean.
 const (
@@ -71,15 +71,24 @@ type Action struct {
 	ID          ActionID
 	Level       KeyLevel
 	DefaultKeys []string
-	// Help is the catalog text that says what the action does.
-	Help   TextID
+	// Help is the short name of the action, a catalog text of a word or two such as "save" or "lock or
+	// unlock". It is not the sentence that explains the action, see Explain.
+	Help TextID
+	// Explain is the optional catalog text of one sentence that says what the action does. Empty means the
+	// action overview shows the short name only. It must differ from Help and Group.
+	Explain TextID
+	// Group is the optional catalog text that names the group of the action in the action overview. Empty means
+	// the group by page: TextHelpKeysScreen for an action with Pages, TextHelpKeysAll for one without. It
+	// must differ from Help and Explain.
+	Group  TextID
 	Rebind Rebinding
 	// SecondWayOf names the action that does the same with keys no terminal or multiplexer takes. Only
 	// such a second way may hold a key that terminals, multiplexers or text lines take for themselves.
 	SecondWayOf ActionID
-	// Page ties the action to one page of the application, a name the application chooses; empty means no
-	// page. Two actions may share a key if both have a page and the pages differ.
-	Page string
+	// Pages ties the action to the pages of the application it acts on, names the application chooses; none
+	// means every page. A name is not empty and is listed once. Two actions may share a key if both have
+	// pages and no page is in both lists.
+	Pages []string
 }
 
 // Keymap is the key table of one TUI: every action with its level, keys and help, and the keys bound
@@ -99,8 +108,10 @@ type keyState struct {
 	charset CharsetMode
 }
 
-// Page returns a view of the same table for page: Match, Is, Label, KeyLabel, Labels, Hints and every
-// component that takes a *Keymap see the actions without a page and those of page, and no others. The view
+// Page returns a view of the same table for page: Match, Is, Hints and every component that takes a *Keymap
+// let the keys of the actions without a page and those of page act, and no others. Label, KeyLabel, Labels
+// and the parts that only name an action (the placeholders of texts and help pages, the actions of commands
+// and of the lists of the action overview) cover the whole table. The view
 // shares the table and the bound keys, so a Bind through either shows in both. Keys, Actions, Bind,
 // Resolve and CheckBinding work on the whole table in every view. Page always starts from the whole table,
 // not from the page of k.
@@ -108,20 +119,22 @@ func (k *Keymap) Page(page string) *Keymap { return &Keymap{k.keyState, page} }
 
 // visible reports whether the action at i is one this view sees.
 func (k *Keymap) visible(i int) bool {
-	p := k.actions[i].Page
-	return p == "" || p == k.page
+	p := k.actions[i].Pages
+	return len(p) == 0 || slices.Contains(p, k.page)
 }
 
 // samePlace reports whether two actions could be pressed in the same place, if they have a key in common:
-// a page keeps its keys apart from the other pages, and an action without a page meets every page.
-func samePlace(a, b Action) bool { return a.Page == "" || b.Page == "" || a.Page == b.Page }
+// a page keeps its keys apart from the other pages, and an action without pages meets every page.
+func samePlace(a, b Action) bool {
+	return len(a.Pages) == 0 || len(b.Pages) == 0 || slices.ContainsFunc(a.Pages, func(p string) bool { return slices.Contains(b.Pages, p) })
+}
 
-// NewKeymap checks the table and binds the default keys. charset selects how Label spells the arrow
-// keys. It rejects an action without a valid placeholder ID, level, key or help text, an ID or a key
-// listed twice, a key that two actions of the main levels or of one overlay level share unless both have
-// a page and the pages differ, a key that terminals, multiplexers or text lines take for themselves unless
-// the action is the second way of another, a key of a standard action held by any other action of the main
-// levels, and a rebindable action whose default key breaks the rules of a binding.
+// NewKeymap checks the table and binds the default keys. charset selects how Label spells the arrow keys. It
+// rejects an action without a valid placeholder ID, level, key or help text, an ID or a key listed twice, a
+// key that two actions of the main levels or of one overlay level share unless both have pages and no page
+// is in both, a key that terminals, multiplexers or text lines take for themselves unless the action is the second
+// way of another, a key of a standard action held by any other action of the main levels, an explanation or
+// group that repeats the help text, and a rebindable action whose default key breaks the rules of a binding.
 func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
 	if len(actions) == 0 {
 		return nil, errors.New("the key table holds no action")
@@ -130,6 +143,7 @@ func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
 	var errs []error
 	for _, a := range actions {
 		a.DefaultKeys = slices.Clone(a.DefaultKeys)
+		a.Pages = slices.Clone(a.Pages)
 		if !isPlaceholderName(string(a.ID)) {
 			errs = append(errs, fmt.Errorf("action %q: an ID starts with a-z and holds only a-z, 0-9, '.', '_' and '-'", a.ID))
 			continue
@@ -162,6 +176,20 @@ func (k *Keymap) actionErrors(a Action) []error {
 	}
 	if a.Help == "" {
 		fail("no help text")
+	}
+	if a.Explain != "" && a.Explain == a.Help {
+		fail("the explanation is the help text; Help is the short name, Explain the sentence")
+	}
+	if a.Group != "" && (a.Group == a.Help || a.Group == a.Explain) {
+		fail("the group is the help or explanation text")
+	}
+	for i, page := range a.Pages {
+		switch {
+		case page == "":
+			fail("a page name is empty; an action without pages acts on every page")
+		case slices.Contains(a.Pages[:i], page):
+			fail("page %q is listed twice", page)
+		}
 	}
 	if len(a.DefaultKeys) == 0 {
 		fail("no default key")
@@ -242,6 +270,7 @@ func (k *Keymap) Actions() []Action {
 	out := slices.Clone(k.actions)
 	for i := range out {
 		out[i].DefaultKeys = slices.Clone(out[i].DefaultKeys)
+		out[i].Pages = slices.Clone(out[i].Pages)
 	}
 	return out
 }
@@ -255,6 +284,35 @@ func (k *Keymap) SecondWays(id ActionID) []ActionID {
 		}
 	}
 	return ids
+}
+
+// firstWay is the action a second way stands for, else id.
+func (k *Keymap) firstWay(id ActionID) ActionID {
+	if i, ok := k.index[id]; ok && k.actions[i].SecondWayOf != "" {
+		return k.actions[i].SecondWayOf
+	}
+	return id
+}
+
+// ways are id and its second ways.
+func (k *Keymap) ways(id ActionID) []ActionID { return append([]ActionID{id}, k.SecondWays(id)...) }
+
+// wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the action overview in a
+// text field where k types a character; false where none has one. Only ways this view sees count, because the
+// result is shown as a key that acts.
+func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
+	if k == nil {
+		return "", false
+	}
+	for _, w := range k.ways(id) {
+		if !k.known(w) {
+			continue
+		}
+		if label, ok := k.labelUnder(w, focus); ok && label != "" {
+			return w, true
+		}
+	}
+	return "", false
 }
 
 // Keys returns a copy of the key names bound to an action now, in binding order. An unknown action has none.
@@ -363,7 +421,7 @@ func (k *Keymap) keysUnder(i int, focus InputFocus) []string {
 
 // Label is how a footer names the keys of an action in force where nothing is typed, joined by "/":
 // function keys capitalised, arrows as glyphs (as words in ASCII), a run of three or more digits as a
-// range, an extra key last. An unknown action has the empty label.
+// range, an extra key last. The action may belong to any page; an unknown action has the empty label.
 func (k *Keymap) Label(id ActionID) string {
 	label, _ := k.labelUnder(id, InputNavigation)
 	return label
@@ -383,9 +441,11 @@ type focusLabels struct {
 
 func (f focusLabels) KeyLabel(id ActionID) (string, bool) { return f.k.labelUnder(id, f.focus) }
 
+// labelUnder names the keys of id whatever page the view is on: an action is named by its ID, so a text, a help
+// page or a command can show the key of an action another page holds. Keys act per view; naming does not.
 func (k *Keymap) labelUnder(id ActionID, focus InputFocus) (string, bool) {
 	i, ok := k.index[id]
-	if !ok || !k.visible(i) {
+	if !ok {
 		return "", false
 	}
 	keys := k.keysUnder(i, focus)

@@ -18,6 +18,19 @@ type Context struct {
 	Focus InputFocus
 }
 
+// CommandKind says what running a command does, shown as a fixed prefix before its name. The words are
+// keywords, not text: they are never translated, like the prompt.
+type CommandKind string
+
+const (
+	// CommandKindNone is a command without a kind: no prefix, and it matches the whole typed text.
+	CommandKindNone CommandKind = ""
+	// CommandGo only opens something: an area, a sub-tab, a view or a form.
+	CommandGo CommandKind = "go"
+	// CommandDo triggers something or switches it.
+	CommandDo CommandKind = "do"
+)
+
 // Command is one entry of the command line: a name for an action the application already has, which a key, a
 // tab click or a row of its screen triggers. Running it yields the command, and the application does with
 // Action, Area and Tab exactly what that trigger does, so a command is never a second way with rules of its
@@ -26,6 +39,10 @@ type Command struct {
 	// Name is lower-case words separated by single blanks; Aliases are further such names that match it.
 	Name    string
 	Aliases []string
+	// Kind is the optional prefix of the entry. With one, the names may not begin with the word go or do, and
+	// typing that word and a blank before the text limits the line to the commands of that kind. A go and a do
+	// command may share a name or alias; one without kind shares its names with no command.
+	Kind CommandKind
 	// Icon is an optional glyph that passes CheckIcon. It stands before the name in a Unicode terminal, never
 	// in its place; once any command has one, every row keeps the column so the names stay aligned.
 	Icon string
@@ -86,10 +103,12 @@ type CommandLine struct {
 }
 
 // NewCommandLine checks spec and returns a closed, empty command line. It rejects an empty list, a name or
-// alias that is not lower-case words separated by single blanks or that two commands share, an icon that
-// fails CheckIcon, a command without description or availability, one that names neither an action nor an
-// area, a tab without its area, a key position outside the keys of a known action, two commands that do the
-// same, and a move key that names no action of keys.
+// alias that is not lower-case words separated by single blanks or that two commands of the same kind share
+// (a command without kind shares none with any command), an icon that fails CheckIcon, a command without
+// description or availability, one that names neither an action nor an area, a tab without its area, a key
+// position outside the keys of a known action, two commands that do the same, a kind other than go and do, a
+// name or alias of a command with a kind that begins with the word go or do, and a move key that names no
+// action of keys.
 func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*CommandLine, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the command line needs a key table and a translator")
@@ -104,7 +123,13 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 	if len(commands) == 0 {
 		errs = append(errs, errors.New("the command line holds no command"))
 	}
-	names := map[string]string{}
+	// A name is taken per kind, because the prefix tells a go and a do command apart; a command without kind has
+	// no prefix, so its name clashes with every command.
+	type owner struct {
+		kind CommandKind
+		name string
+	}
+	names := map[string][]owner{}
 	// A click finds its command by what it does, so no two commands may do the same.
 	type effect struct {
 		action ActionID
@@ -121,13 +146,31 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 			errs = append(errs, fmt.Errorf("command %q: "+format, append([]any{c.Name}, args...)...))
 		}
 		for _, n := range append([]string{c.Name}, c.Aliases...) {
-			switch other, dup := names[n]; {
+			other, dup := "", false
+			for _, o := range names[n] {
+				if o.kind == c.Kind || o.kind == CommandKindNone || c.Kind == CommandKindNone {
+					other, dup = o.name, true
+					break
+				}
+			}
+			switch {
 			case !commandName(n):
 				fail("%q is not lower-case words separated by single blanks", n)
 			case dup:
 				fail("%q is also a name of %q", n, other)
 			default:
-				names[n] = c.Name
+				names[n] = append(names[n], owner{c.Kind, c.Name})
+			}
+		}
+		if c.Kind != CommandKindNone {
+			if c.Kind != CommandGo && c.Kind != CommandDo {
+				fail("kind %q is neither go nor do", c.Kind)
+			}
+			for _, n := range append([]string{c.Name}, c.Aliases...) {
+				// The filter takes the word off the typed text, so such a name could never match whole.
+				if w, _, _ := strings.Cut(n, " "); w == string(CommandGo) || w == string(CommandDo) {
+					fail("%q begins with the word %s, which the kinds use as prefix", n, w)
+				}
 			}
 		}
 		if c.Description == "" {
@@ -152,7 +195,7 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 		}
 		if c.Key != 0 {
 			i, ok := keys.index[c.Action]
-			if !ok || !keys.visible(i) || c.Key < 0 || c.Key > len(keys.actions[i].DefaultKeys) {
+			if !ok || c.Key < 0 || c.Key > len(keys.actions[i].DefaultKeys) {
 				fail("key %d is no key of action %q", c.Key, c.Action)
 			}
 		}
@@ -211,9 +254,18 @@ func (c *CommandLine) Paste(text string) bool {
 // Matches are the commands that match the typed text in their order: those whose name or an alias is the text
 // first, then those that begin with it, then those with a word that begins with it, then those that hold it
 // inside a word; each group keeps the order of the commands. Case does not count. The empty line lists the
-// commands that are not hidden.
+// commands that are not hidden. A text that begins with the word go or do and a blank limits the line to the
+// commands of that kind, which match the rest of the text alike and list unhidden when it is empty; the
+// commands of the other kind drop out, and a command without kind still matches the whole text.
 func (c *CommandLine) Matches() []Command {
-	query := normalizeCommand(c.line.String())
+	raw := c.line.String()
+	query := normalizeCommand(raw)
+	var kind CommandKind
+	rest := query
+	// normalizeCommand drops a trailing blank, so the word and its blank are read off the raw text.
+	if word, tail, ok := strings.Cut(strings.ToLower(strings.TrimLeftFunc(raw, unicode.IsSpace)), " "); ok && (word == string(CommandGo) || word == string(CommandDo)) {
+		kind, rest = CommandKind(word), normalizeCommand(tail)
+	}
 	if query == "" {
 		var shown []Command
 		for _, cmd := range c.commands {
@@ -225,16 +277,30 @@ func (c *CommandLine) Matches() []Command {
 	}
 	var groups [4][]Command
 	for _, cmd := range c.commands {
+		q := query
+		if cmd.Kind != CommandKindNone && kind != CommandKindNone {
+			if cmd.Kind != kind {
+				continue
+			}
+			q = rest
+		}
 		rank := len(groups)
+		if q == "" {
+			// "go " alone lists the unhidden commands of the kind.
+			if !cmd.Hidden {
+				groups[0] = append(groups[0], cmd)
+			}
+			continue
+		}
 		for _, n := range append([]string{cmd.Name}, cmd.Aliases...) {
 			switch {
-			case n == query:
+			case n == q:
 				rank = min(rank, 0)
-			case strings.HasPrefix(n, query):
+			case strings.HasPrefix(n, q):
 				rank = min(rank, 1)
-			case strings.Contains(n, " "+query):
+			case strings.Contains(n, " "+q):
 				rank = min(rank, 2)
-			case strings.Contains(n, query):
+			case strings.Contains(n, q):
 				rank = min(rank, 3)
 			}
 		}
@@ -326,7 +392,11 @@ func (c *CommandLine) run(matches []Command) (Command, bool) {
 	}
 	cmd := matches[min(c.cursor, len(matches)-1)]
 	if ok, reason := cmd.Available(c.ctx); !ok {
-		c.msg = cmd.Name + ": " + reason
+		name := cmd.Name
+		if cmd.Kind != CommandKindNone {
+			name = string(cmd.Kind) + " " + name
+		}
+		c.msg = name + ": " + reason
 		return Command{}, false
 	}
 	c.Reset()
@@ -404,7 +474,7 @@ func (c *CommandLine) content(styles Styles, inner, room int) ([]string, []Targe
 		cursor := min(c.cursor, len(matches)-1)
 		start := max(min(cursor-rows/2, len(matches)-rows), 0)
 		end := min(start+rows, len(matches))
-		keyW, nameW, iconW := 0, 0, c.iconWidth(styles)
+		keyW, nameW, iconW, kindW := 0, 0, c.iconWidth(styles), c.kindWidth()
 		for _, m := range matches[start:end] {
 			keyW = max(keyW, lipgloss.Width(c.keyLabel(m)))
 			nameW = max(nameW, lipgloss.Width(m.Name))
@@ -412,7 +482,7 @@ func (c *CommandLine) content(styles Styles, inner, room int) ([]string, []Targe
 		for i := start; i < end; i++ {
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: inner, Height: 1},
 				Zone: ZoneRows, Action: matches[i].Action, Area: matches[i].Area, Tab: matches[i].Tab})
-			lines = append(lines, c.row(styles, matches[i], i == cursor, nameW, keyW, iconW, inner))
+			lines = append(lines, c.row(styles, matches[i], i == cursor, nameW, keyW, iconW, kindW, inner))
 		}
 		if len(matches) > end-start {
 			pos := c.text.Lookup(TextListPosition, start+1, end, len(matches))
@@ -444,7 +514,7 @@ func (c *CommandLine) keyLabel(cmd Command) string {
 	if cmd.Key == 0 {
 		return Escape(c.keys.Label(cmd.Action))
 	}
-	if !c.keys.known(cmd.Action) {
+	if !c.keys.named(cmd.Action) {
 		return ""
 	}
 	// A replaced key takes the place of the single default key, and an extra key goes after the defaults, so
@@ -465,18 +535,46 @@ func (c *CommandLine) iconWidth(styles Styles) int {
 	return w
 }
 
-func (c *CommandLine) row(styles Styles, cmd Command, chosen bool, nameW, keyW, iconW, width int) string {
+// kindWidth is the width of the kind column, prefix and blank: that of the longest kind word of any command,
+// so the column does not change with the filter, or 0 where no command has a kind. Unlike the icon it stays in
+// an ASCII terminal, the words are plain letters.
+func (c *CommandLine) kindWidth() int {
+	for _, cmd := range c.commands {
+		if cmd.Kind != CommandKindNone {
+			return len(CommandGo) + 1
+		}
+	}
+	return 0
+}
+
+func (c *CommandLine) row(styles Styles, cmd Command, chosen bool, nameW, keyW, iconW, kindW, width int) string {
 	key := c.keyLabel(cmd)
 	key = strings.Repeat(" ", keyW-lipgloss.Width(key)) + key
 	avail := max(width-2-keyW-1, 1)
 	desc := Escape(c.text.Lookup(cmd.Description, cmd.DescriptionArgs...))
 	left := cmd.Name + strings.Repeat(" ", nameW-lipgloss.Width(cmd.Name)) + "  " + desc
+	icon := ""
 	if iconW > 0 {
-		left = cmd.Icon + strings.Repeat(" ", iconW-lipgloss.Width(cmd.Icon)+1) + left
+		icon = cmd.Icon + strings.Repeat(" ", iconW-lipgloss.Width(cmd.Icon)+1)
 	}
-	left = Pad(styles.Truncate(left, avail), avail)
-	if ok, _ := cmd.Available(c.ctx); !ok {
-		left = styles.Render(StyleHint, left)
+	// The prefix stands out like the key column, so it is styled apart from the part that is dimmed or cut.
+	kind := ""
+	if kindW > 0 {
+		kind = styles.Render(StyleHint, Pad(string(cmd.Kind), kindW))
 	}
-	return styles.Row(left+" "+styles.Render(StyleHint, key), width, chosen)
+	ok, _ := cmd.Available(c.ctx)
+	if kindW == 0 {
+		// Without a kind column the row is drawn as one piece, as it always was.
+		left = Pad(styles.Truncate(icon+left, avail), avail)
+		if !ok {
+			left = styles.Render(StyleHint, left)
+		}
+		return styles.Row(left+" "+styles.Render(StyleHint, key), width, chosen)
+	}
+	room := max(avail-lipgloss.Width(icon)-kindW, 1)
+	left = Pad(styles.Truncate(left, room), room)
+	if !ok {
+		icon, left = styles.Render(StyleHint, icon), styles.Render(StyleHint, left)
+	}
+	return styles.Row(icon+kind+left+" "+styles.Render(StyleHint, key), width, chosen)
 }

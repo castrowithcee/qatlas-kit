@@ -1,0 +1,40 @@
+Garden  ok                                                                                          
+  1 Plants  2 Beds                                                                                  
+  basil  r#= Actions ====================================================================#          
+  basil  r| / search…                                                                    |          
+  basil  r|                                                                              |          
+  basil  r| This screen                                                                  |          
+  basil  r|   w/ctrl+w  water           Gives the plant its water.                       |          
+  basil  r|   P         prune                                                            |          
+  basil  r| > X         bad\x1b[2Jname  worse\x1b]0;title\atext                          |          
+  basil  r|                                                                              |          
+  basil  r| Data                                                                         |          
+  basil  r|   E         export          Writes the garden to a file.                     |          
+  basil  r|                                                                              |          
+  basil  r| Reports                                                                      |          
+  basil  r|   O         report          Shows the season report.                         |          
+  basil  r|                                                                              |          
+  basil  r| Everywhere                                                                   |          
+  basil  r|   F2        save            Saves your changes.                              |          
+  basil  r|   ?/F9      help            Opens the help with topics and the keys of this  |          
+  basil  r|                             screen.                                          |          
+  basil  r|   :         commands        Opens the command line to run a command by name. |          
+  basil  r|   ctrl+l    lock or unlock  Locks the screen, or unlocks it again.           |          
+  basil  r|   ctrl+c    quit            Ends the program at once, without asking.        |          
+  basil  r|   i         info            Shows details and background of the selected     |          
+  basil  r|                             item.                                            |          
+  basil  r|   m         menu            Opens the menu of the selected item.             |          
+  basil  r|   q         quit            Quits the program.                               |          
+  basil  r|   c         copy            Copies the selected item or its text.            |          
+  basil  r|   C         clone           Creates a copy of the selected item.             |          
+  basil  r|   d         delete          Deletes the selected item, after asking.         |          
+  basil  r|   n         new             Creates a new item.                              |          
+  basil  r|   e         edit            Edits the selected item.                         |          
+  basil  r|   r         rename          Gives the selected item a new name.              |          
+  basil  r|   f         filter          Shows only the entries that match what you type. |          
+  basil  r|   R         reload          Reads the data again from its source.            |          
+  basil  r|   U         update          Checks for a new version and installs it.        |          
+  basil  r|                                                                              |          
+  basil  r| enter run  / search  esc/k close                                ↑ up  ↓ down |          
+  basil  r#==============================================================================#          
+  basil  resting                                                                                    

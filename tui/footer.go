@@ -187,10 +187,10 @@ func (it footerItem) dropOrder() (class, rank int, droppable bool) {
 	return 0, 0, false
 }
 
-// footerRows is the number of lines the footer takes at width: one where every group fits, else two. It
-// depends on the plain texts alone, so it needs no styles.
-func footerRows(groups []HintGroup, position string, width int) int {
-	if width <= 0 || footerWidth(footerItems(groups, position)) <= width {
+// footerRows is the number of lines the footer takes at width: one where every group fits, else two where max
+// allows them. It depends on the plain texts alone, so it needs no styles.
+func footerRows(groups []HintGroup, position string, width, max int) int {
+	if max < 2 || width <= 0 || footerWidth(footerItems(groups, position)) <= width {
 		return 1
 	}
 	return 2
@@ -296,7 +296,8 @@ func (s Styles) footer(groups []HintGroup, position string, width int) (string, 
 // footerLines draws the footer in exactly rows lines (1 or 2) of width cells: the key groups at the left, the
 // key of a group in the footer key style and its label dimmed, navigation and position dimmed at the right
 // end of the last line. Each key of a group is a target for its action, the label one for the first action
-// of the group; the targets count their Y from the first line.
+// of the group; the targets count their Y from the first line. What does not fit leaves in the order of
+// dropOrder, and a line too narrow for the groups that stay is cut.
 func (s Styles) footerLines(groups []HintGroup, position string, width, rows int) ([]string, []Target) {
 	items := s.fitFooter(footerItems(groups, position), width, rows)
 	parts := [][]footerItem{items}

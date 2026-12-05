@@ -15,6 +15,9 @@ type AreaID string
 // TabID is the stable, untranslated ID of a sub-tab of an area.
 type TabID string
 
+// NavSectionID is the stable, untranslated ID of a section of a sub-tab, the third level of the navigation.
+type NavSectionID string
+
 // Area is one tab of the tab line: a task the person came to do. An area with more than one tab shows
 // them as sub-tabs below the tab line; it opens on its first.
 type Area struct {
@@ -22,6 +25,9 @@ type Area struct {
 	Title TextID
 	// Icon is one glyph that passes CheckIcon and stands before the title on the tab line; empty shows none.
 	Icon string
+	// Short is a shorter form of Title for the tab line where it runs short of room; empty gives none, and
+	// the title is kept. The digit stays before it. The active tab always shows Title.
+	Short TextID
 	// Key is one ASCII letter or digit that chooses the area in the open overview of PathNav as Enter on it
 	// does; empty gives none. See CheckAreas and PathNav.CheckAreas for what is refused.
 	Key  string
@@ -32,11 +38,31 @@ type Area struct {
 type Tab struct {
 	ID    TabID
 	Title TextID
+	// Short is a shorter form of Title for the sub-tab line where it runs short of room; see Area.Short.
+	Short TextID
 	// GroupStart sets a group separator before this sub-tab. The separator is no tab and no click target;
-	// it has no effect on the first sub-tab and goes where only the active sub-tab fits.
+	// it has no effect on the first sub-tab and stands where both neighbours are shown.
 	GroupStart bool
 	// Key is one ASCII letter or digit that chooses the tab in the open overview or tab choice of PathNav as
 	// Enter on it does; empty gives none. It follows the rules of Area.Key.
+	Key string
+	// Sections are the optional third level of the navigation, below the sub-tabs: a section changes the
+	// content of the tab. There is no level below them. As soon as one tab of the areas has sections, the
+	// section line stands in the frame at every tab, empty where the active tab has none. The tab opens on
+	// its first section: a FrameSpec.ActiveSection that is none of its sections counts as the first.
+	Sections []NavSection
+}
+
+// NavSection is one section of a Tab.
+type NavSection struct {
+	ID    NavSectionID
+	Title TextID
+	// Short is a shorter form of Title for the section line where it runs short of room; see Area.Short.
+	Short TextID
+	// GroupStart sets a group separator before this section; see Tab.GroupStart.
+	GroupStart bool
+	// Key is one ASCII letter or digit that chooses the section as Enter on it does; empty gives none. It
+	// follows the rules of Area.Key and must differ from the other keys of the sections of its tab.
 	Key string
 }
 
@@ -44,13 +70,15 @@ type Tab struct {
 type Rect struct{ X, Y, Width, Height int }
 
 // Target is a part of a drawn screen a click can reach: a key that triggers Action, or a tab that opens
-// Area and, on the sub-tab line, Tab. A target with nothing but a zone is the free area of that zone.
+// Area and, on the sub-tab line, Tab and, on the section line, Section. A target with nothing but a zone is the free area of that zone.
 type Target struct {
 	Rect   Rect
 	Zone   FocusZone
 	Action ActionID
 	Area   AreaID
 	Tab    TabID
+	// Section is the section a target on the section line opens, with its Area and Tab.
+	Section NavSectionID
 	// Item names the element a click hit inside a part that draws many, such as a row of a list or a field
 	// of a filter bar. It is opaque: the part that drew the target reads it back in its Click.
 	Item string
@@ -58,9 +86,10 @@ type Target struct {
 	selection selectable
 }
 
-// StatusMark is a part of the header after the product name; the marks stand in the order of
-// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain; without a kind
-// the text stands dimmed alone.
+// StatusMark is a part of the header at its right, before the back button; the marks stand in the order of
+// FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain, except for
+// StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed
+// alone.
 type StatusMark struct {
 	Kind StatusKind
 	Text string
@@ -72,21 +101,27 @@ type StatusMark struct {
 	// NoGlyph draws the text in the colour of Kind without the status glyph, for a mark whose words carry its
 	// state alone.
 	NoGlyph bool
+	// Spin puts the wait indicator frame for Step in place of the status glyph. The application raises Step
+	// on its own tick. It has no effect without a Kind or with NoGlyph.
+	Spin bool
+	Step int
+	// Action is what a click on the drawn mark triggers; the header returns a Target over the mark's cells
+	// for it. A mark without one is not a click target.
+	Action ActionID
 }
 
 // MarkRank is the place of a status mark in the order the header fills its room: the name and the marks
-// that always stand, then the marks before keys, then the widest block at the right that fits two cells
-// apart from them (the back button with the header keys, the back button, or nothing), and last the
-// normal marks in the room left.
+// that always stand, then the marks before the back button, then the back button where it fits two cells
+// apart from them, and last the normal marks in the room left.
 type MarkRank uint8
 
 const (
-	// MarkNormal takes the room the back button and the header keys leave: the normal marks take their
-	// shorter forms together and then go, the last first, before the header keys go.
+	// MarkNormal takes the room the back button leaves: the normal marks take their shorter forms together
+	// and then go, the last first, before the back button goes.
 	MarkNormal MarkRank = iota
-	// MarkBeforeKeys takes the longest of its forms that fits before the back button and the header keys are
-	// placed, and goes only where none fits.
-	MarkBeforeKeys
+	// MarkBeforeBack takes the longest of its forms that fits before the back button is placed, and goes only
+	// where none fits.
+	MarkBeforeBack
 	// MarkAlways stands at every width: where the name and these marks do not fit, they take their shorter
 	// forms together, and then the line is cut at its end with the ellipsis, so none goes unmarked.
 	MarkAlways
@@ -103,25 +138,37 @@ type Message struct {
 type FrameSpec struct {
 	Width, Height int
 	Product       string
-	// ProductShort replaces Product where the full name, the marks that always stand and the widest block at
-	// the right do not fit side by side; empty keeps Product.
+	// ProductShort replaces Product where the full name, the marks that always stand and the back button do
+	// not fit side by side; empty keeps Product.
 	ProductShort string
 	// Icon is the logo before the product name: one glyph that passes CheckIcon; empty shows none. The frame
 	// draws no glyph that fails CheckIcon, and CheckFrame reports one.
 	Icon   string
 	Status []StatusMark
-	// Back is the back button of the header, where the way back leads a level up; nil shows none.
-	Back *Hint
-	// HeaderKeys stand dimmed at the right end of the header, such as the help and command keys.
-	HeaderKeys []Hint
-	Areas      []Area
+	// Usage is the usage line: values such as CPU and memory load in one fixed row directly below the header,
+	// in every form of the navigation, so the name never moves when the line comes or goes. Each value has a
+	// fixed width. Where the line is too narrow, every value takes its short label, then the values go by
+	// Rank, the lowest first; where the workspace would keep fewer than UsageMinWorkspace rows, the whole
+	// line goes. The line is never wrapped and draws no colour but that of UsageWarn and UsageFail. Without
+	// values there is no row. Default: empty.
+	Usage []UsageValue
+	// UsageAlign puts the usage line at the right (default) or left end of its row.
+	UsageAlign UsageAlign
+	// UsageAction is what a click on a drawn usage value triggers; the target carries the value's ID as
+	// Item. Empty makes the line no click target.
+	UsageAction ActionID
+	// Back is the back button at the right end of the header, where the way back leads a level up; nil shows none.
+	Back  *Hint
+	Areas []Area
 	// Nav is the form of the navigation; the zero value is the tab line. With NavPathLine the path line
 	// replaces the tab line and the sub-tab line, and ModeTab stands in it as its only section. With
 	// NavPathHeader the path stands in the header and no line is left for the navigation. With NavHeaderChoice
-	// the current area stands there as a choice field and only the sub-tab line is left.
+	// the current area stands there as a choice field and only the sub-tab line and the section line are left.
 	Nav        NavForm
 	ActiveArea AreaID
 	ActiveTab  TabID
+	// ActiveSection is the active section of ActiveTab; empty or unknown counts as the first section.
+	ActiveSection NavSectionID
 	// ModeTab, when set, shows the application working outside every area, such as a guided setup: no area
 	// is active, and the text stands after the areas as the active tab, without a digit and whole at every
 	// level of the tab line. It is no click target. The sub-tab line of ActiveArea stays, empty and without
@@ -145,6 +192,11 @@ type FrameSpec struct {
 	Bar []BarAction
 	// Position is the position in a list, such as "3/12", dimmed at the right end of the footer.
 	Position string
+	// FooterRows is the most lines the footer may take: 1 or 2, where less than 2 means 1. With 2 the footer
+	// takes a second line only where its groups do not fit one; no group is split between the lines, and
+	// only where two lines do not suffice hints give way. The workspace gives up the second line only while
+	// it is used. Default: one line.
+	FooterRows int
 }
 
 // Frame draws the frame every screen of one TUI stands in: header, tab line, sub-tabs, rule, workspace and
@@ -168,14 +220,14 @@ type frameRun struct {
 
 // Workspace is the room the content of spec has: the full width between the rule and the footer, less the
 // rows of the message. The action bar takes one row below the rule. The footer takes one row, or two where
-// its hints do not fit one.
+// FooterRows allows them and its hints do not fit one.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
 	// The rows of the footer and the message do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
-// drawn header keys, tabs and footer keys. The footer is always the last line or the last two; the workspace
+// drawn back button, tabs and footer keys. The footer is always the last line or the last two; the workspace
 // is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
 // bottom up.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
@@ -189,6 +241,16 @@ func (f *frameRun) workspace(spec FrameSpec) Rect {
 
 // rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer.
 func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
+	top = f.baseRows(spec)
+	if _, _, ok := f.usage(spec, max(spec.Width, 0)); ok {
+		top++ // the usage line stands below the header
+	}
+	footer = footerRows(f.footerHints(spec), spec.Position, max(spec.Width, 0), spec.FooterRows)
+	return top, max(spec.Height-top-footer, 0), footer
+}
+
+// baseRows are the rows above the workspace without the usage line.
+func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	top = 2 // header and rule
 	if len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
 		top++
@@ -196,11 +258,13 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	if _, ok := subTabs(spec); ok && spec.Nav != NavPathLine && spec.Nav != NavPathHeader {
 		top++
 	}
+	if hasSectionLine(spec) {
+		top++
+	}
 	if len(f.actionBar(spec)) > 0 {
 		top++ // the bar stands below the rule
 	}
-	footer = footerRows(f.footerHints(spec), spec.Position, max(spec.Width, 0))
-	return top, max(spec.Height-top-footer, 0), footer
+	return top
 }
 
 // messageLines are the lines of the message within room rows; a message longer than the room keeps its
@@ -229,6 +293,9 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		lines = append(lines, Pad(Clip(line, width), width))
 	}
 	add(f.header(spec, width))
+	if line, ts, ok := f.usage(spec, width); ok {
+		add(line, ts)
+	}
 	switch {
 	case spec.Nav == NavPathHeader:
 		// The path stands in the header; no row is left for a navigation line.
@@ -236,12 +303,18 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
 		}
+		if hasSectionLine(spec) {
+			add(f.sectionLine(spec, width))
+		}
 	case len(spec.Areas) > 0 && spec.Nav == NavPathLine:
 		add(f.pathLine(spec, width))
 	case len(spec.Areas) > 0:
 		add(f.tabLine(spec, width))
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
+		}
+		if hasSectionLine(spec) {
+			add(f.sectionLine(spec, width))
 		}
 	}
 	add(f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width)), nil)
@@ -304,20 +377,20 @@ const noCut = 1 << 30
 // the section and its mark.
 const pathFloor = 6
 
-// header is the header line: the product name and the status marks at the left, the back button and the
-// header keys dimmed at the right end. It stays one line and fills its room in the order MarkRank names.
+// header is the header line: the product name and the path at the left, the status marks and the back
+// button at the right end. It stays one line and fills its room in the order MarkRank names.
 func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
-	blocks := f.headerBlocks(spec)
+	back, hasBack := f.headerBlock(spec, spec.Back)
 	marks := spec.Status
 	forms := make([][]string, len(marks))
-	var always, beforeKeys, normal []int
+	var always, beforeBack, normal []int
 	for i, m := range marks {
 		forms[i] = markForms(m)
 		switch m.Rank {
 		case MarkAlways:
 			always = append(always, i)
-		case MarkBeforeKeys:
-			beforeKeys = append(beforeKeys, i)
+		case MarkBeforeBack:
+			beforeBack = append(beforeBack, i)
 		default:
 			normal = append(normal, i)
 		}
@@ -349,7 +422,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		text, _ := f.drawPathChips(spec, path, 0, width)
 		return text
 	}
-	left := func(product string) string { return f.headerLeft(product, pathText(), marks, forms, pick) }
+	// left is the line with the marks next to the name: its width is the room the parts need together.
+	left := func(product string) string { return f.headerLine(product, pathText(), marks, forms, pick) }
 	pathTargets := func(product string) []Target {
 		_, ts := f.drawPathChips(spec, path, lipgloss.Width(product)+len(headerGap), width)
 		return ts
@@ -359,8 +433,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	product := f.productName(spec.Icon, spec.Product)
 	if spec.ProductShort != "" {
 		need := lipgloss.Width(left(product))
-		if len(blocks) > 0 {
-			need += len(headerGap) + lipgloss.Width(blocks[0].text)
+		if hasBack {
+			need += len(headerGap) + lipgloss.Width(back.text)
 		}
 		if need > width {
 			product = f.productName(spec.Icon, spec.ProductShort)
@@ -386,13 +460,15 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		}
 	}
 	if !fits && len(always) == 0 && path == nil {
-		return f.styles.Render(StyleTitle, f.styles.Truncate(product, width)), nil
+		return f.styles.Render(StyleActive, f.styles.Truncate(product, width)), nil
 	}
 	if !fits {
-		return f.styles.Truncate(left(product), width), pathTargets(product)
+		// The cut ends in the ellipsis, so a mark counts as drawn only where it ends before the last cell.
+		start := lipgloss.Width(f.headerLead(product, pathText())) + len(headerGap)
+		return f.styles.Truncate(left(product), width), append(pathTargets(product), f.markTargets(marks, forms, pick, start, width-1)...)
 	}
 	used := lipgloss.Width(left(product))
-	for _, i := range beforeKeys {
+	for _, i := range beforeBack {
 		for k, form := range forms[i] {
 			if w := len(headerGap) + lipgloss.Width(f.markText(marks[i], form)); used+w <= width {
 				pick[i], used = k, used+w
@@ -400,13 +476,11 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 			}
 		}
 	}
-	var block headerBlock
 	room := width
-	for _, b := range blocks {
-		if w := lipgloss.Width(b.text); width-used-w >= len(headerGap) {
-			block, room = b, width-w-len(headerGap)
-			break
-		}
+	if w := lipgloss.Width(back.text); hasBack && width-used-w >= len(headerGap) {
+		room = width - w - len(headerGap)
+	} else {
+		back = headerBlock{}
 	}
 	// The path takes the widest form that fits with the normal marks in their shortest form; the marks take
 	// the longest forms that fit with that path. Where none fits, the path stays at the section alone.
@@ -432,43 +506,28 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	for n := len(normal) - 1; n >= 0 && lipgloss.Width(left(product)) > room; n-- {
 		pick[normal[n]] = -1
 	}
-	line := left(product)
-	ts := pathTargets(product)
-	if block.text == "" {
+	lead := f.headerLead(product, pathText())
+	marksText := f.headerMarks(marks, forms, pick)
+	// The marks end at the back button, or at the last cell without one.
+	end := width
+	if back.text != "" {
+		end = width - lipgloss.Width(back.text) - len(headerGap)
+	}
+	start := end - lipgloss.Width(marksText)
+	line := lead
+	if marksText != "" {
+		line += strings.Repeat(" ", start-lipgloss.Width(lead)) + marksText
+	}
+	ts := append(pathTargets(product), f.markTargets(marks, forms, pick, start, width)...)
+	if back.text == "" {
 		return line, ts
 	}
-	x := width - lipgloss.Width(block.text)
-	for _, t := range block.targets {
+	x := width - lipgloss.Width(back.text)
+	for _, t := range back.targets {
 		t.Rect.X += x
 		ts = append(ts, t)
 	}
-	return line + strings.Repeat(" ", x-lipgloss.Width(line)) + block.styled, ts
-}
-
-// headerBlocks are the blocks the right end of the header can show, widest first: the back button with the
-// header keys, the back button alone, or the header keys alone where there is no back button.
-func (f *frameRun) headerBlocks(spec FrameSpec) []headerBlock {
-	back, hasBack := f.headerBlock(spec, spec.Back)
-	var keys headerBlock
-	for _, h := range spec.HeaderKeys {
-		b, ok := f.headerBlock(spec, &h)
-		switch {
-		case !ok:
-		case keys.text == "":
-			keys = b
-		default:
-			keys = keys.join(b)
-		}
-	}
-	switch {
-	case hasBack && keys.text != "":
-		return []headerBlock{back.join(keys), back}
-	case hasBack:
-		return []headerBlock{back}
-	case keys.text != "":
-		return []headerBlock{keys}
-	}
-	return nil
+	return line + strings.Repeat(" ", width-lipgloss.Width(back.text)-lipgloss.Width(line)) + back.styled, ts
 }
 
 func (f *frameRun) productName(icon, name string) string {
@@ -499,22 +558,10 @@ func formDepth(forms [][]string, idx []int) int {
 	return depth
 }
 
-// headerBlock is a block at the right end of the header with the targets of its keys, counted from its
-// start.
+// headerBlock is the back button at the right end of the header with its targets, counted from its start.
 type headerBlock struct {
 	text, styled string
 	targets      []Target
-}
-
-func (b headerBlock) join(o headerBlock) headerBlock {
-	shift := lipgloss.Width(b.text) + len(headerGap)
-	out := headerBlock{text: b.text + headerGap + o.text, styled: b.styled + headerGap + o.styled}
-	out.targets = append(out.targets, b.targets...)
-	for _, t := range o.targets {
-		t.Rect.X += shift
-		out.targets = append(out.targets, t)
-	}
-	return out
 }
 
 // headerBlock draws a hint as "[keys] label", dimmed; false where no key of it acts.
@@ -538,12 +585,18 @@ func (f *frameRun) headerBlock(spec FrameSpec, h *Hint) (headerBlock, bool) {
 	}, true
 }
 
-// headerLeft is the name, the path where there is one, and every mark pick draws, in the order of the marks.
-func (f *frameRun) headerLeft(product, path string, marks []StatusMark, forms [][]string, pick []int) string {
-	parts := []string{f.styles.Render(StyleTitle, product)}
+// headerLead is the name and the path where there is one.
+func (f *frameRun) headerLead(product, path string) string {
+	lead := f.styles.Render(StyleActive, product)
 	if path != "" {
-		parts = append(parts, path)
+		lead += headerGap + path
 	}
+	return lead
+}
+
+// headerMarks is every mark pick draws, in the order of the marks.
+func (f *frameRun) headerMarks(marks []StatusMark, forms [][]string, pick []int) string {
+	var parts []string
 	for i, m := range marks {
 		if pick[i] >= 0 {
 			parts = append(parts, f.markText(m, forms[i][pick[i]]))
@@ -552,12 +605,42 @@ func (f *frameRun) headerLeft(product, path string, marks []StatusMark, forms []
 	return strings.Join(parts, headerGap)
 }
 
+// headerLine is the lead and the marks side by side, two cells apart.
+func (f *frameRun) headerLine(product, path string, marks []StatusMark, forms [][]string, pick []int) string {
+	line := f.headerLead(product, path)
+	if m := f.headerMarks(marks, forms, pick); m != "" {
+		line += headerGap + m
+	}
+	return line
+}
+
+// markTargets are the click targets of the marks with an action that headerMarks draws entirely within
+// limit cells, when its first cell is start.
+func (f *frameRun) markTargets(marks []StatusMark, forms [][]string, pick []int, start, limit int) []Target {
+	var ts []Target
+	x := start
+	for i, m := range marks {
+		if pick[i] < 0 {
+			continue
+		}
+		w := lipgloss.Width(f.markText(m, forms[i][pick[i]]))
+		if m.Action != "" && w > 0 && x+w <= limit {
+			ts = append(ts, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: m.Action})
+		}
+		x += w + len(headerGap)
+	}
+	return ts
+}
+
 func (f *frameRun) markText(m StatusMark, text string) string {
 	switch {
 	case m.Kind == "":
 		return f.styles.Render(StyleHint, Escape(text))
 	case m.NoGlyph:
 		return f.styles.Render(statusStyle(m.Kind), Escape(text))
+	}
+	if m.Spin {
+		return f.styles.statusGlyph(m.Kind, f.styles.Spinner(m.Step), text)
 	}
 	return f.styles.Status(m.Kind, text)
 }
@@ -576,7 +659,7 @@ func (f *frameRun) icon(glyph string) string {
 // holds the areas to CheckAreas, as the names of the path come from them. Applications run it in their tests
 // or at start, with CheckAreas.
 func CheckFrame(spec FrameSpec) error {
-	var errs []error
+	errs := checkUsage(spec.Usage)
 	switch spec.Nav {
 	case NavTabs:
 		errs = append(errs, checkAreaIcons(spec.Areas)...)
@@ -605,89 +688,28 @@ func (f *frameRun) focusMark(focused bool) string {
 
 // tabLine is the tab line: every area as "digit title", the active one as an accent fill, in brackets
 // without colour, and the others dimmed; the mode tab follows them as the active one. Where the line does
-// not fit, the gaps around the inactive tabs close, then the inactive tabs shrink to their digit; the active
-// tab stays whole.
+// not fit, drawTabRow shortens it: the icons go, the padding goes, inactive tabs take their short form, then
+// a window around the active tab stands with counters for the hidden ones. The digit stays before every name.
 func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
-	focused := spec.Focus == ZoneTabs
-	mark := f.focusMark(focused)
-	plain := f.styles.profile.Colorless()
-	active := -1
-	mode := ""
-	if spec.ModeTab != "" {
-		mode = Escape(lookup(f.text, spec.ModeTab))
-	}
-	names := make([]string, len(spec.Areas))
-	iconNames := make([]string, len(spec.Areas))
-	anyIcon := false
+	row := tabRow{active: -1, focused: spec.Focus == ZoneTabs, zone: ZoneTabs}
 	for i, a := range spec.Areas {
-		title := Escape(lookup(f.text, a.Title))
-		names[i] = strconv.Itoa(i+1) + " " + title
-		iconNames[i] = names[i]
+		digit := strconv.Itoa(i+1) + " "
+		c := tabCell{label: digit + Escape(lookup(f.text, a.Title)), area: a.ID}
+		if a.Short != "" {
+			c.short = digit + Escape(lookup(f.text, a.Short))
+		}
 		if icon := f.icon(a.Icon); icon != "" {
-			iconNames[i] = strconv.Itoa(i+1) + " " + icon + " " + title
-			anyIcon = true
+			c.icon = digit + icon + " " + Escape(lookup(f.text, a.Title))
 		}
-		if a.ID == spec.ActiveArea && mode == "" {
-			active = i
+		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
+			row.active = i
 		}
+		row.cells = append(row.cells, c)
 	}
-	variant := func(level int, icons bool) []string {
-		words := make([]string, len(names), len(names)+1)
-		for i, name := range names {
-			if icons {
-				name = iconNames[i]
-			}
-			switch {
-			case i == active && plain:
-				words[i] = "[" + name + "]"
-			case i == active || level == 0:
-				words[i] = " " + name + " "
-			case level == 1:
-				words[i] = name
-			default:
-				words[i] = strconv.Itoa(i + 1)
-			}
-		}
-		if mode != "" {
-			// The mode tab is the active one and is never shortened.
-			if plain {
-				return append(words, "["+mode+"]")
-			}
-			return append(words, " "+mode+" ")
-		}
-		return words
+	if spec.ModeTab != "" {
+		row.cells = append(row.cells, tabCell{label: Escape(lookup(f.text, spec.ModeTab)), mode: true})
 	}
-	// The icons go before any other cut; the digit-only level never holds one.
-	fits := func(words []string) bool { return 2+lipgloss.Width(strings.Join(words, " ")) <= width }
-	words := variant(0, anyIcon)
-	if anyIcon && !fits(words) {
-		words = variant(0, false)
-	}
-	for level := 1; level <= 2 && !fits(words); level++ {
-		words = variant(level, false)
-	}
-	var b strings.Builder
-	b.WriteString(mark)
-	var targets []Target
-	x := 2
-	for i, w := range words {
-		if i > 0 {
-			b.WriteString(" ")
-			x++
-		}
-		style := f.styles.Style(StyleHint)
-		if i == active || i == len(spec.Areas) {
-			style = f.activeTab(plain)
-		}
-		b.WriteString(style.Render(w))
-		cells := lipgloss.Width(w)
-		// The mode tab, after the areas, is no target.
-		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && i < len(spec.Areas) {
-			targets = append(targets, Target{Rect: r, Zone: ZoneTabs, Area: spec.Areas[i].ID})
-		}
-		x += cells
-	}
-	return b.String(), targets
+	return f.drawTabRow(row, width)
 }
 
 // activeTab is the style of the active tab: the accent fill, bold without colour, where the brackets mark it.
@@ -713,39 +735,28 @@ func subTabs(spec FrameSpec) (Area, bool) {
 	return Area{}, false
 }
 
-// subTabLine is the sub-tab line of area: its tabs as a tab strip, the active one as a selection fill and an
-// accent fill while the line has the focus, with a separator before each tab that starts a group. A line too
-// narrow for every tab shows the active one alone, without a separator. With a mode tab the line stays empty.
+// subTabLine is the sub-tab line of area, shortened like the tab line. The active tab is accent text,
+// underlined and without a fill, bold while the line has the focus; a separator stands before each tab that
+// starts a group where both neighbours are shown. With a mode tab the line stays empty.
 func (f *frameRun) subTabLine(spec FrameSpec, area Area, width int) (string, []Target) {
 	if spec.ModeTab != "" {
 		return "", nil
 	}
-	focused := spec.Focus == ZoneSubtabs
-	var words []string
-	var ids []TabID
-	active := -1
+	row := tabRow{active: -1, focused: spec.Focus == ZoneSubtabs, sub: true, zone: ZoneSubtabs, area: area.ID}
 	for i, t := range area.Tabs {
 		if i > 0 && t.GroupStart {
-			// A separator has no ID and no target.
-			words, ids = append(words, f.styles.Glyph(GlyphTabSeparator)), append(ids, "")
+			row.cells = append(row.cells, tabCell{sep: true})
 		}
 		if t.ID == spec.ActiveTab {
-			active = len(words)
+			row.active = len(row.cells)
 		}
-		words, ids = append(words, lookup(f.text, t.Title)), append(ids, t.ID)
-	}
-	strip, spans := f.styles.TabStrip(words, active, focused)
-	if 2+lipgloss.Width(strip) > width && active >= 0 {
-		words, ids = words[active:active+1], ids[active:active+1]
-		strip, spans = f.styles.TabStrip(words, 0, focused)
-	}
-	var targets []Target
-	for i, sp := range spans {
-		if r, ok := clipRect(Rect{X: 2 + sp.Start, Width: sp.End - sp.Start, Height: 1}, width); ok && ids[i] != "" {
-			targets = append(targets, Target{Rect: r, Zone: ZoneSubtabs, Area: area.ID, Tab: ids[i]})
+		c := tabCell{label: Escape(lookup(f.text, t.Title)), area: area.ID, tab: t.ID}
+		if t.Short != "" {
+			c.short = Escape(lookup(f.text, t.Short))
 		}
+		row.cells = append(row.cells, c)
 	}
-	return f.focusMark(focused) + strip, targets
+	return f.drawTabRow(row, width)
 }
 
 // clipRect cuts r at the right edge of a line of width cells; false where nothing of it is left.

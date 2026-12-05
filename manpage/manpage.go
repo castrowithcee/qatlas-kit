@@ -62,7 +62,7 @@ func WithHelpTopics(page, intro string, topics []helptopics.Topic) (string, erro
 			b.WriteString(roff(line) + "\n")
 		}
 		b.WriteString(".PP\n.nf\n")
-		for _, line := range strings.Split(helptopics.Wrap(topic.Text, 72), "\n") {
+		for _, line := range strings.Split(helptopics.Wrap(topic.Complete(), 72), "\n") {
 			b.WriteString(roff(line) + "\n")
 		}
 		b.WriteString(".fi\n\n")

@@ -1,0 +1,30 @@
+Kit-Werkbank                                Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
+  1 Übersicht 2 Rahmen 3 Einstellungen 4 Dialoge 5 Hilfe 6 Listen 7 Formulare 8 Picker[9 Ansichten] 
+   Text   Protokoll   Chat  (Doctor)                                                                
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                [ R erneut prüfen ] [ F reparieren ]
+Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
+erneut, / filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert      
+absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.                              
+                                                                                                    
+  ✗ Fehler 0 · ⚠ Warnung 2 · ? nicht geprüft 1 · i Info 1 · ✓ ok 2                                  
+  Die Reparatur von Steuer-Socket ist fehlgeschlagen: der Ausführer der Demo lehnt diese Reparatur  
+  ab (erfunden). Die Prüfung meldet jetzt Warnung.                                                  
+  SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
+  ────────────────────────────────────────────────────────────                                      
+  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
+> ⚠ Warnung        Steuer-Socket         service  braucht root                                      
+  ? nicht geprüft  Sicherungsziel        storage                                                    
+  i Info           Programmversion       system                                                     
+  ✓ ok             Systemuhr             system                                                     
+╭─ Steuer-Socket ────────────────────────────────────────────────────────────────────── ⚠ Warnung ─╮
+│ ID: socket                                                                                       │
+│ Bereich: service                                                                                 │
+│ Ursache: Der Socket ctl.sock kann von jedem Benutzer gelesen werden.                             │
+│ Nächster Schritt: Den Socket auf seine Gruppe beschränken.                                       │
+│ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.                                       │
+│   - chmod 660 /run/example-garden/ctl.sock                                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+Sprache: deutsch                                                                                    
+t Theme wechseln  / Suchen  esc Zurück  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen           

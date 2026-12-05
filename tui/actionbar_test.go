@@ -66,11 +66,11 @@ func TestActionBarKeepsTheOrderOfTheApplication(t *testing.T) {
 func TestActionBarActionsLeaveTheFooter(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := barSpec(100)
-	spec.Footer = append(spec.Footer, Hint{Action: "new", Label: "ex.new", Priority: 5}, Hint{Action: "remove", Label: "ex.remove", Priority: 5})
+	spec.Footer = append(spec.Footer, Hint{Action: "new", Label: "ex.new", Priority: 5}, Hint{Action: "remove", Label: "ex.remove", Priority: 1})
 	if foot := footerOf(f, spec); strings.Contains(foot, "save") || strings.Contains(foot, "New") || strings.Contains(foot, "Remove") {
 		t.Errorf("an action of the bar stands in the footer:\n%s", foot)
 	}
-	spec.Width = 21 // the bar keeps save and new, remove at the left goes to the footer
+	spec.Width = 30 // the bar keeps save and new, remove at the left goes to the footer
 	foot := footerOf(f, spec)
 	if strings.Contains(foot, "save") || strings.Contains(foot, "New") || !strings.Contains(foot, "Remove") {
 		t.Errorf("the footer of a cut bar:\n%s", foot)

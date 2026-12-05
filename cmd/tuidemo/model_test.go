@@ -9,8 +9,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -217,6 +219,7 @@ func modalOpeners() map[string]func(*model) {
 	return map[string]func(*model){
 		"question": (*model).openQuestion, "input": (*model).openInput, "notice": (*model).openNotice,
 		"help": (*model).openHelp, "explanation": (*model).openExplanation, "picker": (*model).openPicker, "suggest": (*model).openSuggest,
+		"keys": (*model).openActionOverview,
 	}
 }
 
@@ -237,8 +240,8 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 			for y := range size[1] {
 				for x := range size[0] {
 					res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
-					// The key list of the help is part of the help: a click on it runs the action of its key.
-					own := m.kind == kindHelp || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
+					// The line to the action overview is part of the help: a click on it runs the action of the overview.
+					own := m.kind == kindHelp || m.kind == kindKeys || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
 					}
@@ -250,6 +253,9 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 
 func TestKeysStayInThePartOverTheScreen(t *testing.T) {
 	for name, open := range modalOpeners() {
+		if name == "keys" {
+			continue // the overview runs the action of a key it lists, see TestActionOverviewRunsTheActionByKeyEnterAndClick
+		}
 		m := testModel(t, uiprefs.IconsNone)
 		open(m)
 		before := m.prefs
@@ -346,13 +352,13 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 	for range 30 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
-	if !strings.Contains(m.view, "12-23 of 23") {
+	if !strings.Contains(m.view, "17-28 of 28") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
 	for range 30 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
-	if !strings.Contains(m.view, "1-12 of 23") {
+	if !strings.Contains(m.view, "1-12 of 28") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
 	if !m.cmdOpen || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
@@ -437,8 +443,8 @@ func TestEachTabHintsItsOwnActionsOnly(t *testing.T) {
 			}
 		}
 	}
-	if len(own) != 6 {
-		t.Errorf("%d tab actions, want ask, rename, notice, count, pick and suggest", len(own))
+	if len(own) != 11 {
+		t.Errorf("%d tab actions, want ask, rename, notice, count, work start and stop, pick, suggest and the three panels", len(own))
 	}
 }
 
@@ -636,6 +642,7 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 
 func TestAFooterHintOfABlockMovesTheBlock(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: 300, Height: 30}) // wide enough for every footer hint on its one line
 	m.openArea("lists")
 	m.zone = tui.ZoneRows
 	m.refresh()
@@ -740,5 +747,44 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 	press(m, 'm')
 	if !m.pathnav.Open() {
 		t.Error("m opens no overview")
+	}
+}
+
+// In a narrow terminal the counters of hidden tabs are click targets that open the list of the areas, and
+// the choice made there opens that area. The sub-tab lines of the demo fit at its smallest width, so the
+// counters of that line are covered by the tests of the kit.
+func TestCounterOfHiddenAreasOpensTheListByClick(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: 30})
+	m.openArea("dialogs")
+	m.refresh()
+	for _, side := range []string{"‹", "›"} {
+		rows := strings.Split(ansi.Strip(m.view), "\n")
+		x := strings.Index(rows[1], side)
+		if x >= 0 {
+			x = utf8.RuneCountInString(rows[1][:x])
+		}
+		if x < 0 {
+			t.Fatalf("no counter %s in the tab line:\n%s", side, strings.Join(rows[:4], "\n"))
+		}
+		if side == "›" {
+			x-- // the cell before the closing mark is the number
+		}
+		m.click(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: 1})
+		if !m.pathnav.Open() {
+			t.Fatalf("the counter %s opened no list: %q", side, rows[1])
+		}
+		m.refresh()
+		if view := ansi.Strip(m.view); !strings.Contains(view, "Overview") || !strings.Contains(view, "Pickers") {
+			t.Errorf("the list lacks the areas:\n%s", view)
+		}
+		m.pathnav.Close()
+		m.refresh()
+	}
+	m.click(tea.MouseClickMsg{Button: tea.MouseLeft, X: 2, Y: 1})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.pathnav.Open() || m.area == "dialogs" || m.zone != tui.ZoneTabs {
+		t.Errorf("the choice did not open the next area on the tab line: area %q, zone %q, open %v", m.area, m.zone, m.pathnav.Open())
 	}
 }

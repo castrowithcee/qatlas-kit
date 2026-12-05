@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -438,5 +439,72 @@ func TestRunReportsEachTransition(t *testing.T) {
 		"transition present: taken back\n"
 	if out.String() != want {
 		t.Fatalf("report:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+func TestFailedRunRestoresMetadataPathsInPlace(t *testing.T) {
+	root, _, _ := backupFixture(t)
+	o := markerOptions(root)
+	// A run with nothing to do creates the log directory and the lock file, which stay.
+	mustRun(t, nil, o)
+	var out bytes.Buffer
+	o.Report = &out
+	app := filepath.Join(root, "etc", "app")
+	before := treeState(t, root, join(root, o.Backups))
+	tr := withMetadata(step("owners"), hp("etc", "app"), hp("etc", "app.env"), hp("srv", "new"))
+	tr.Apply = func(_ context.Context, h Host) error {
+		conf, err := h.Path(hp("etc", "app", "conf"))
+		if err == nil {
+			err = os.Chmod(conf, 0o444)
+		}
+		if err == nil {
+			err = h.MkdirAll(hp("etc", "app", "added", "inner"), 0o755)
+		}
+		if err == nil {
+			err = h.RemoveAll(hp("etc", "app", "sub"))
+		}
+		if err == nil {
+			err = h.RemoveAll(hp("etc", "app.env"))
+		}
+		if err == nil {
+			err = h.MkdirAll(hp("srv", "new"), 0o755)
+		}
+		if err != nil {
+			return err
+		}
+		return errBoom
+	}
+	err := Run(context.Background(), []Transition{tr}, o)
+	re := runError(t, err)
+	if !re.RolledBack || !errors.Is(err, errBoom) {
+		t.Fatalf("got %#v, want a complete rollback", re)
+	}
+	created := []string{hp("etc", "app", "added"), hp("srv", "new")}
+	removed := []string{hp("etc", "app", "sub"), hp("etc", "app.env")}
+	if !reflect.DeepEqual(re.Created, created) || !reflect.DeepEqual(re.Removed, removed) {
+		t.Fatalf("created %v and removed %v, want %v and %v", re.Created, re.Removed, created, removed)
+	}
+	for _, p := range created {
+		if line := "transition owners: created during the run, kept: " + p + "\n"; !strings.Contains(out.String(), line) {
+			t.Errorf("report lacks %q:\n%s", line, out.String())
+		}
+	}
+	for _, p := range removed {
+		if line := "transition owners: removed during the run, not restored: " + p + "\n"; !strings.Contains(out.String(), line) {
+			t.Errorf("report lacks %q:\n%s", line, out.String())
+		}
+	}
+	for _, p := range append(created, removed...) {
+		if !strings.Contains(err.Error(), p) {
+			t.Errorf("error %q does not name %s", err, p)
+		}
+	}
+	rel := func(p string) string { r, _ := filepath.Rel(root, filepath.Join(app, p)); return r }
+	after := treeState(t, root, join(root, o.Backups))
+	assertSameTree(t, without(before, rel("sub"), filepath.Join("etc", "app.env")),
+		without(after, rel("added"), filepath.Join("srv", "new")))
+	names, err := os.ReadDir(filepath.Join(join(root, o.Backups), "1", "1"))
+	if err != nil || len(names) != 1 || names[0].Name() != manifestName {
+		t.Fatalf("backup holds %v (%v), want only the manifest", names, err)
 	}
 }

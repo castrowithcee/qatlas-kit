@@ -1,6 +1,9 @@
 package main
 
 import (
+	"maps"
+
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -10,29 +13,34 @@ import (
 const (
 	textProduct tui.TextID = "demo.product"
 
-	textKeyArea         tui.TextID = "demo.key.area"
-	textKeyZone         tui.TextID = "demo.key.zone"
-	textKeyTheme        tui.TextID = "demo.key.theme"
-	textKeyLanguage     tui.TextID = "demo.key.language"
-	textKeyThemeBack    tui.TextID = "demo.key.theme.back"
-	textThemeTerminal   tui.TextID = "demo.theme.terminal"
-	textThemeDark       tui.TextID = "demo.theme.demo-dark"
-	textThemeLight      tui.TextID = "demo.theme.demo-light"
-	textIconsUnicode    tui.TextID = "demo.icons.unicode"
-	textIconsNerdFont   tui.TextID = "demo.icons.nerdfont"
-	textIconsNone       tui.TextID = "demo.icons.none"
-	textLanguageEnglish tui.TextID = "demo.language.english"
-	textLanguageGerman  tui.TextID = "demo.language.deutsch"
-	textLanguageSystem  tui.TextID = "demo.language.system"
-	textKeyIcons        tui.TextID = "demo.key.icons"
-	textKeyMouse        tui.TextID = "demo.key.mouse"
-	textKeyCount        tui.TextID = "demo.key.count"
-	textKeyNavigation   tui.TextID = "demo.key.navigation"
-	textSettingNav      tui.TextID = "demo.setting.navigation"
-	textNavTabs         tui.TextID = "demo.navigation.tabs"
-	textNavPathLine     tui.TextID = "demo.navigation.pathline"
-	textNavHeader       tui.TextID = "demo.navigation.header"
-	textNavChoice       tui.TextID = "demo.navigation.choice"
+	textKeyArea           tui.TextID = "demo.key.area"
+	textKeyZone           tui.TextID = "demo.key.zone"
+	textKeyTheme          tui.TextID = "demo.key.theme"
+	textKeyLanguage       tui.TextID = "demo.key.language"
+	textKeyThemeBack      tui.TextID = "demo.key.theme.back"
+	textThemeTerminal     tui.TextID = "demo.theme.terminal"
+	textThemeDark         tui.TextID = "demo.theme.demo-dark"
+	textThemeLight        tui.TextID = "demo.theme.demo-light"
+	textIconsUnicode      tui.TextID = "demo.icons.unicode"
+	textIconsNerdFont     tui.TextID = "demo.icons.nerdfont"
+	textIconsNone         tui.TextID = "demo.icons.none"
+	textLanguageEnglish   tui.TextID = "demo.language.english"
+	textLanguageGerman    tui.TextID = "demo.language.deutsch"
+	textLanguageSystem    tui.TextID = "demo.language.system"
+	textKeyIcons          tui.TextID = "demo.key.icons"
+	textKeyMouse          tui.TextID = "demo.key.mouse"
+	textKeyCount          tui.TextID = "demo.key.count"
+	textKeyNavigation     tui.TextID = "demo.key.navigation"
+	textSettingNav        tui.TextID = "demo.setting.navigation"
+	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
+	textUsageLeft         tui.TextID = "demo.usage.left"
+	textUsageRight        tui.TextID = "demo.usage.right"
+	textKeyFooter         tui.TextID = "demo.key.footer"
+	textSettingFooter     tui.TextID = "demo.setting.footer"
+	textNavTabs           tui.TextID = "demo.navigation.tabs"
+	textNavPathLine       tui.TextID = "demo.navigation.pathline"
+	textNavHeader         tui.TextID = "demo.navigation.header"
+	textNavChoice         tui.TextID = "demo.navigation.choice"
 
 	textHintStep tui.TextID = "demo.hint.step"
 	textHintZone tui.TextID = "demo.hint.zone"
@@ -42,12 +50,19 @@ const (
 	textAreaFrame    tui.TextID = "demo.area.frame"
 	textAreaSettings tui.TextID = "demo.area.settings"
 
-	textTabAbout  tui.TextID = "demo.tab.about"
-	textTabSample tui.TextID = "demo.tab.sample"
-	textTabTabs   tui.TextID = "demo.tab.tabs"
-	textTabMouse  tui.TextID = "demo.tab.mouse"
-	textTabLook   tui.TextID = "demo.tab.look"
-	textTabInput  tui.TextID = "demo.tab.input"
+	// The short forms the tab lines take as room runs out.
+	textAreaSettingsShort tui.TextID = "demo.area.settings.short"
+	textAreaDialogsShort  tui.TextID = "demo.area.dialogs.short"
+	textTabSampleShort    tui.TextID = "demo.tab.sample.short"
+
+	textTabAbout   tui.TextID = "demo.tab.about"
+	textTabSample  tui.TextID = "demo.tab.sample"
+	textTabMetrics tui.TextID = "demo.tab.metrics"
+	textTabTabs    tui.TextID = "demo.tab.tabs"
+	textTabMouse   tui.TextID = "demo.tab.mouse"
+	textTabWork    tui.TextID = "demo.tab.work"
+	textTabLook    tui.TextID = "demo.tab.look"
+	textTabInput   tui.TextID = "demo.tab.input"
 
 	textAboutHeading tui.TextID = "demo.about.heading"
 	textAboutBody    tui.TextID = "demo.about.body"
@@ -58,6 +73,41 @@ const (
 	textSampleName  tui.TextID = "demo.sample.name"
 	textSampleBed   tui.TextID = "demo.sample.bed"
 	textSampleDate  tui.TextID = "demo.sample.date"
+
+	textMetricsHeading  tui.TextID = "demo.metrics.heading"
+	textMetricsBody     tui.TextID = "demo.metrics.body"
+	textMetricsTrend    tui.TextID = "demo.metrics.trend"
+	textSecBars         tui.TextID = "demo.section.bars"
+	textSecTrend        tui.TextID = "demo.section.trend"
+	textSecTrendShort   tui.TextID = "demo.section.trend.short"
+	textSecCards        tui.TextID = "demo.section.cards"
+	textMetricCPU       tui.TextID = "demo.metrics.cpu"
+	textMetricMemory    tui.TextID = "demo.metrics.memory"
+	textMetricDisk      tui.TextID = "demo.metrics.disk"
+	textMetricSwap      tui.TextID = "demo.metrics.swap"
+	textMetricGPU       tui.TextID = "demo.metrics.gpu"
+	textMetricGPUMemory tui.TextID = "demo.metrics.gpu.memory"
+	textMetricNet       tui.TextID = "demo.metrics.net"
+	textMetricNetIn     tui.TextID = "demo.metrics.net.in"
+	textMetricNetOut    tui.TextID = "demo.metrics.net.out"
+	textMetricOf        tui.TextID = "demo.metrics.of"
+	textMetricNA        tui.TextID = "demo.metrics.na"
+	textMetricWaiting   tui.TextID = "demo.metrics.waiting"
+	textMetricOK        tui.TextID = "demo.metrics.ok"
+	textMetricWarn      tui.TextID = "demo.metrics.warn"
+	textMetricCritical  tui.TextID = "demo.metrics.critical"
+	textGradHeading     tui.TextID = "demo.metrics.gradient.heading"
+	textGradLoad        tui.TextID = "demo.metrics.gradient.load"
+	textGradCategory    tui.TextID = "demo.metrics.gradient.category"
+	textChartHeading    tui.TextID = "demo.metrics.chart.heading"
+	textChartAreaHeight tui.TextID = "demo.metrics.chart.area.height"
+	textChartAreaValue  tui.TextID = "demo.metrics.chart.area.value"
+	textChartLineHeight tui.TextID = "demo.metrics.chart.line.height"
+	textChartLineValue  tui.TextID = "demo.metrics.chart.line.value"
+	textBarBraille      tui.TextID = "demo.metrics.bar.braille"
+	textBarBlock        tui.TextID = "demo.metrics.bar.block"
+	textBarPartial      tui.TextID = "demo.metrics.bar.partial"
+	textDefault         tui.TextID = "demo.default"
 
 	textTabsHeading tui.TextID = "demo.tabs.heading"
 	textTabsBody    tui.TextID = "demo.tabs.body"
@@ -78,6 +128,13 @@ const (
 	textStatusLanguage tui.TextID = "demo.status.language"
 	textStatusIcons    tui.TextID = "demo.status.icons"
 	textStatusMouse    tui.TextID = "demo.status.mouse"
+	textStatusWork     tui.TextID = "demo.status.work"
+
+	textWorkBody    tui.TextID = "demo.work.body"
+	textWorkStarted tui.TextID = "demo.work.started"
+	textWorkStopped tui.TextID = "demo.work.stopped"
+	textKeyWork     tui.TextID = "demo.key.work"
+	textKeyWorkStop tui.TextID = "demo.key.workstop"
 
 	textKeyAsk    tui.TextID = "demo.key.ask"
 	textKeyNotice tui.TextID = "demo.key.notice"
@@ -115,6 +172,8 @@ const (
 	textNoticeTitle   tui.TextID = "demo.notice.title"
 	textNoticeLineOne tui.TextID = "demo.notice.lineone"
 	textNoticeLineTwo tui.TextID = "demo.notice.linetwo"
+	textNoticeLink    tui.TextID = "demo.notice.link"
+	textLinkOpened    tui.TextID = "demo.notice.linkopened"
 
 	textHelpNote tui.TextID = "demo.help.note"
 
@@ -214,6 +273,10 @@ const (
 	textPickDone  tui.TextID = "demo.pick.done"
 	textPickNote  tui.TextID = "demo.pick.note"
 
+	textPickPlants tui.TextID = "demo.pick.plants"
+	textPickAbout  tui.TextID = "demo.pick.about"
+	textPickBedRow tui.TextID = "demo.pick.bedrow"
+
 	textFileRoot      tui.TextID = "demo.file.root"
 	textFileTake      tui.TextID = "demo.file.take"
 	textFileClear     tui.TextID = "demo.file.clear"
@@ -255,54 +318,126 @@ const (
 
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
+	cat := baseCatalog()
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog()} {
+		for lang, texts := range extra {
+			maps.Copy(cat[lang], texts)
+		}
+	}
+	return cat
+}
+
+func baseCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textProduct: "Kit workbench",
 
-			textKeyArea:         "open area",
-			textKeyZone:         "move focus",
-			textKeyTheme:        "switch theme",
-			textKeyThemeBack:    "switch theme back",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "system",
-			textKeyLanguage:     "switch language",
-			textKeyIcons:        "switch icons",
-			textKeyMouse:        "switch mouse",
-			textKeyCount:        "count",
-			textKeyNavigation:   "switch navigation",
-			textSettingNav:      "navigation",
-			textNavTabs:         "tabs",
-			textNavPathLine:     "path line",
-			textNavHeader:       "path in header",
-			textNavChoice:       "choice in header",
+			textKeyArea:           "open area",
+			textKeyZone:           "move focus",
+			textKeyTheme:          "switch theme",
+			textKeyThemeBack:      "switch theme back",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "system",
+			textKeyLanguage:       "switch language",
+			textKeyIcons:          "switch icons",
+			textKeyMouse:          "switch mouse",
+			textKeyCount:          "count",
+			textKeyNavigation:     "switch navigation",
+			textSettingNav:        "navigation",
+			textSettingUsageAlign: "usage side",
+			textUsageLeft:         "left",
+			textUsageRight:        "right",
+			textKeyFooter:         "switch footer",
+			textSettingFooter:     "footer",
+			"demo.footer.1":       "one line",
+			"demo.footer.2":       "two lines",
+			textNavTabs:           "tabs",
+			textNavPathLine:       "path line",
+			textNavHeader:         "path in header",
+			textNavChoice:         "choice in header",
 
 			textHintStep: "step",
 			textHintZone: "focus",
 			textHintOpen: "open",
 
-			textAreaOverview: "Overview",
-			textAreaFrame:    "Frame",
-			textAreaSettings: "Settings",
+			textAreaOverview:      "Overview",
+			textAreaFrame:         "Frame",
+			textAreaSettings:      "Settings",
+			textAreaSettingsShort: "Set",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Sample",
 
-			textTabAbout:  "About",
-			textTabSample: "Sample data",
-			textTabTabs:   "Tabs",
-			textTabMouse:  "Mouse",
-			textTabLook:   "Look",
-			textTabInput:  "Input",
+			textTabAbout:   "About",
+			textTabSample:  "Sample data",
+			textTabMetrics: "Metrics",
+			textTabTabs:    "Tabs",
+			textTabMouse:   "Mouse",
+			textTabWork:    "Work",
+			textTabHeat:    "Heatmap",
+			textTabLook:    "Look",
+			textTabInput:   "Input",
 
 			textAboutHeading: "Terminal building blocks at work",
 			textAboutBody: "Every tab shows one group of blocks with invented data. Open a tab with its digit, " +
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
 			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
+
+			textSecHeatCols:      "Heatmap, weeks as columns",
+			textSecHeatColsShort: "Weeks",
+			textSecHeatRows:      "Heatmap, weeks as rows",
+			textSecHeatRowsShort: "Rows",
+			textHeatHeading:      "Heatmap over days",
+			textHeatBody: "Invented values per day, shown in both forms of a day: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
+				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
+				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
+				"place of the level. Days after today stay empty.",
+			textHeatBraille:   "Braille block",
+			textHeatSquare:    "Square (default)",
+			textHeatTooNarrow: "Too narrow.",
+
+			textMetricsHeading: "Metrics at a glance",
+			textMetricsBody: "The last measurement of this machine, one display per section of this tab: bars, a sparkline " +
+				"of the CPU and cards, with one per graphics card. The level of a bar shows in the word beside it, never in colour alone.",
+			textMetricsTrend:    "CPU load, recent measurements",
+			textSecBars:         "Level bars",
+			textSecTrend:        "Load trend",
+			textSecTrendShort:   "Trend",
+			textSecCards:        "Cards",
+			textMetricCPU:       "CPU",
+			textMetricMemory:    "Memory",
+			textMetricDisk:      "Disk",
+			textMetricSwap:      "Swap",
+			textMetricGPU:       "GPU %s",
+			textMetricGPUMemory: "GPU %s memory",
+			textMetricNet:       "Network",
+			textMetricNetIn:     "In %s/s",
+			textMetricNetOut:    "Out %s/s",
+			textMetricOf:        "%s of %s",
+			textMetricNA:        "not available",
+			textMetricWaiting:   "measuring ...",
+			textMetricOK:        "ok",
+			textMetricWarn:      "warning",
+			textMetricCritical:  "critical",
+			textGradHeading:     "Segment variants, the colour follows the position on the whole scale",
+			textGradLoad:        "load",
+			textGradCategory:    "category",
+			textChartHeading:    "Charts, the looks side by side: area or line, colour by height or by value",
+			textChartAreaHeight: "area, colour by height (default)",
+			textChartAreaValue:  "area, colour by value",
+			textChartLineHeight: "line, colour by height",
+			textChartLineValue:  "line, colour by value",
+			textBarBraille:      "braille",
+			textBarBlock:        "block",
+			textBarPartial:      "partial",
+			textDefault:         "(default)",
 
 			textSampleTitle: "Garden journal",
 			textSampleNote:  "invented data",
@@ -312,7 +447,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Tabs and sub-tabs",
 			textTabsBody: "The tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
-				"tab. Both can be clicked. A narrow terminal shortens the inactive tabs to their digit.",
+				"tab. Both can be clicked. A narrow terminal first gives the inactive tabs their short form, then shows a " +
+				"window around the open one; the counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
 
 			textMouseHeading: "Mouse probe",
@@ -330,6 +466,13 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textStatusLanguage: "language: %s",
 			textStatusIcons:    "icons: %s",
 			textStatusMouse:    "mouse: %s",
+			textStatusWork:     "working",
+
+			textWorkBody:    "Start the work with {work.start} or its button: the header shows a busy mark with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
+			textWorkStarted: "Work started",
+			textWorkStopped: "Work stopped",
+			textKeyWork:     "start work",
+			textKeyWorkStop: "stop work",
 
 			textKeyAsk:    "ask question",
 			textKeyNotice: "show notice",
@@ -368,6 +511,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textNoticeTitle:   "Notice",
 			textNoticeLineOne: "This is a calm message without a question.",
 			textNoticeLineTwo: "Nothing was changed.",
+			textNoticeLink:    "More about the garden journal:",
+			textLinkOpened:    "The application would now open %s",
 
 			textHelpNote: "Invented help pages.",
 
@@ -473,6 +618,10 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textPickDone:  "Bed %s chosen",
 			textPickNote:  "The watering plan stays tied to the bed you choose here.",
 
+			textPickPlants: "Plants",
+			textPickAbout:  "About",
+			textPickBedRow: "Last watered on %s; plants in this bed: %d",
+
 			textFileRoot:      "sample folder",
 			textFileTake:      "choose file",
 			textFileClear:     "clear chosen file",
@@ -519,50 +668,112 @@ func catalog() i18n.Catalogs[tui.TextID] {
 		i18n.German: {
 			textProduct: "Kit-Werkbank",
 
-			textKeyArea:         "Bereich öffnen",
-			textKeyZone:         "Fokus wechseln",
-			textKeyTheme:        "Theme wechseln",
-			textKeyThemeBack:    "Theme zurück wechseln",
-			textThemeTerminal:   "terminal",
-			textThemeDark:       "demo-dark",
-			textThemeLight:      "demo-light",
-			textIconsUnicode:    "unicode",
-			textIconsNerdFont:   "nerdfont",
-			textIconsNone:       "none",
-			textLanguageEnglish: "english",
-			textLanguageGerman:  "deutsch",
-			textLanguageSystem:  "System",
-			textKeyLanguage:     "Sprache wechseln",
-			textKeyIcons:        "Icons wechseln",
-			textKeyMouse:        "Maus umschalten",
-			textKeyCount:        "zählen",
-			textKeyNavigation:   "Navigation wechseln",
-			textSettingNav:      "Navigation",
-			textNavTabs:         "Reiter",
-			textNavPathLine:     "Pfadzeile",
-			textNavHeader:       "Pfad in der Kopfzeile",
-			textNavChoice:       "Auswahl in der Kopfzeile",
+			textKeyArea:           "Bereich öffnen",
+			textKeyZone:           "Fokus wechseln",
+			textKeyTheme:          "Theme wechseln",
+			textKeyThemeBack:      "Theme zurück wechseln",
+			textThemeTerminal:     "terminal",
+			textThemeDark:         "demo-dark",
+			textThemeLight:        "demo-light",
+			textIconsUnicode:      "unicode",
+			textIconsNerdFont:     "nerdfont",
+			textIconsNone:         "none",
+			textLanguageEnglish:   "english",
+			textLanguageGerman:    "deutsch",
+			textLanguageSystem:    "System",
+			textKeyLanguage:       "Sprache wechseln",
+			textKeyIcons:          "Icons wechseln",
+			textKeyMouse:          "Maus umschalten",
+			textKeyCount:          "zählen",
+			textKeyNavigation:     "Navigation wechseln",
+			textSettingNav:        "Navigation",
+			textSettingUsageAlign: "Seite der Auslastungszeile",
+			textUsageLeft:         "links",
+			textUsageRight:        "rechts",
+			textKeyFooter:         "Fußzeile umschalten",
+			textSettingFooter:     "Fußzeile",
+			"demo.footer.1":       "eine Zeile",
+			"demo.footer.2":       "zwei Zeilen",
+			textNavTabs:           "Reiter",
+			textNavPathLine:       "Pfadzeile",
+			textNavHeader:         "Pfad in der Kopfzeile",
+			textNavChoice:         "Auswahl in der Kopfzeile",
 
 			textHintStep: "wechseln",
 			textHintZone: "Fokus",
 			textHintOpen: "öffnen",
 
-			textAreaOverview: "Übersicht",
-			textAreaFrame:    "Rahmen",
-			textAreaSettings: "Einstellungen",
+			textAreaOverview:      "Übersicht",
+			textAreaFrame:         "Rahmen",
+			textAreaSettings:      "Einstellungen",
+			textAreaSettingsShort: "Einst",
+			textAreaDialogsShort:  "Dlg",
+			textTabSampleShort:    "Daten",
 
-			textTabAbout:  "Info",
-			textTabSample: "Beispieldaten",
-			textTabTabs:   "Reiter",
-			textTabMouse:  "Maus",
-			textTabLook:   "Aussehen",
-			textTabInput:  "Eingabe",
+			textTabAbout:   "Info",
+			textTabSample:  "Beispieldaten",
+			textTabMetrics: "Kennzahlen",
+			textTabTabs:    "Reiter",
+			textTabMouse:   "Maus",
+			textTabWork:    "Arbeit",
+			textTabHeat:    "Heatmap",
+			textTabLook:    "Aussehen",
+			textTabInput:   "Eingabe",
 
 			textAboutHeading: "Terminal-Bausteine im Betrieb",
 			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne einen Reiter mit " +
 				"seiner Ziffer, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
 			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
+
+			textSecHeatCols:      "Heatmap, Wochen als Spalten",
+			textSecHeatColsShort: "Wochen",
+			textSecHeatRows:      "Heatmap, Wochen als Zeilen",
+			textSecHeatRowsShort: "Zeilen",
+			textHeatHeading:      "Heatmap über Tage",
+			textHeatBody: "Erfundene Werte je Tag, in beiden Formen eines Tages: im Braille-Block steigen die Punkte mit der Stufe, im Quadrat zeigt nur die Farbe sie. Die Stufe, von der leeren Zelle bis zur " +
+				"stärksten, folgt den Quartilen der Tage mit Wert. Ohne Farbe, mit 16 Farben und in ASCII trägt ein Zeichen die Stufe. " +
+				"Ein Kreuz steht für einen markierten Tag und Auslassungspunkte für eine Lücke, beide anstelle der Stufe. Tage nach " +
+				"heute bleiben leer.",
+			textHeatBraille:   "Braille-Block",
+			textHeatSquare:    "Quadrat (Standard)",
+			textHeatTooNarrow: "Zu schmal.",
+
+			textMetricsHeading: "Kennzahlen auf einen Blick",
+			textMetricsBody: "Die letzte Messung dieses Rechners, eine Ansicht je Abschnitt dieses Tabs: Balken, Verlaufslinie " +
+				"der CPU und Karten, je Grafikkarte eine. Die Stufe eines Balkens steht im Wort daneben, nie nur in der Farbe.",
+			textMetricsTrend:    "CPU-Last, letzte Messungen",
+			textSecBars:         "Füllstände",
+			textSecTrend:        "Lastverlauf",
+			textSecTrendShort:   "Verlauf",
+			textSecCards:        "Karten",
+			textMetricCPU:       "CPU",
+			textMetricMemory:    "Speicher",
+			textMetricDisk:      "Platte",
+			textMetricSwap:      "Swap",
+			textMetricGPU:       "GPU %s",
+			textMetricGPUMemory: "GPU-Speicher %s",
+			textMetricNet:       "Netzwerk",
+			textMetricNetIn:     "Ein %s/s",
+			textMetricNetOut:    "Aus %s/s",
+			textMetricOf:        "%s von %s",
+			textMetricNA:        "nicht verfügbar",
+			textMetricWaiting:   "Messung läuft ...",
+			textMetricOK:        "ok",
+			textMetricWarn:      "Warnung",
+			textMetricCritical:  "kritisch",
+			textGradHeading:     "Segmentformen, die Farbe folgt der Position auf der ganzen Skala",
+			textGradLoad:        "Last",
+			textGradCategory:    "Kategorie",
+			textChartHeading:    "Diagramme, die Gestaltungen nebeneinander: Fläche oder Linie, Farbe nach Höhe oder nach Wert",
+			textChartAreaHeight: "Fläche, Farbe nach Höhe (Standard)",
+			textChartAreaValue:  "Fläche, Farbe nach Wert",
+			textChartLineHeight: "Linie, Farbe nach Höhe",
+			textChartLineValue:  "Linie, Farbe nach Wert",
+			textBarBraille:      "Braille",
+			textBarBlock:        "Block",
+			textBarPartial:      "Teilfüllung",
+			textDefault:         "(Standard)",
 
 			textSampleTitle: "Gartentagebuch",
 			textSampleNote:  "erfundene Daten",
@@ -572,7 +783,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 
 			textTabsHeading: "Reiter und Unterreiter",
 			textTabsBody: "Die Reiterzeile hält je Gruppe von Bausteinen einen Reiter, die Zeile darunter die Unterreiter " +
-				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal kürzt die inaktiven Reiter auf ihre Ziffer.",
+				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal gibt den inaktiven Reitern zuerst ihre Kurzform und zeigt dann einen " +
+				"Ausschnitt um den offenen. Die Zähler an dessen Seiten (\u2039+n und +n\u203a) öffnen die Liste der übrigen.",
 			textTabsFocus: "Fokus: %s",
 
 			textMouseHeading: "Maus-Sonde",
@@ -590,6 +802,13 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textStatusLanguage: "Sprache: %s",
 			textStatusIcons:    "Icons: %s",
 			textStatusMouse:    "Maus: %s",
+			textStatusWork:     "arbeitet",
+
+			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Der Kopf zeigt eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
+			textWorkStarted: "Arbeit gestartet",
+			textWorkStopped: "Arbeit angehalten",
+			textKeyWork:     "Arbeit starten",
+			textKeyWorkStop: "Arbeit anhalten",
 
 			textKeyAsk:    "Frage stellen",
 			textKeyNotice: "Hinweis zeigen",
@@ -628,6 +847,8 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textNoticeTitle:   "Hinweis",
 			textNoticeLineOne: "Das ist eine ruhige Meldung ohne Frage.",
 			textNoticeLineTwo: "Es wurde nichts geändert.",
+			textNoticeLink:    "Mehr zum Gartentagebuch:",
+			textLinkOpened:    "Die Anwendung würde jetzt %s öffnen",
 
 			textHelpNote: "Erfundene Hilfeseiten.",
 
@@ -732,6 +953,10 @@ func catalog() i18n.Catalogs[tui.TextID] {
 			textPickBed:   "Beet: %s",
 			textPickDone:  "Beet %s gewählt",
 			textPickNote:  "Der Gießplan bleibt an das Beet gebunden, das du hier wählst.",
+
+			textPickPlants: "Pflanzen",
+			textPickAbout:  "Hinweis",
+			textPickBedRow: "Zuletzt gegossen am %s; Pflanzen im Beet: %d",
 
 			textFileRoot:      "Beispielordner",
 			textFileTake:      "Datei wählen",

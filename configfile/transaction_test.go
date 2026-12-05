@@ -229,3 +229,103 @@ func TestUpdateWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestConcurrentFirstAccessToMissingDirectories(t *testing.T) {
+	for _, shared := range []bool{true, false} {
+		name := "same directory"
+		if !shared {
+			name = "shared missing parent"
+		}
+		t.Run(name, func(t *testing.T) {
+			for round := 0; round < 40; round++ {
+				root := filepath.Join(t.TempDir(), "state", "app")
+				const workers = 8
+				errs := make(chan error, workers)
+				start := make(chan struct{})
+				var wg sync.WaitGroup
+				for i := 0; i < workers; i++ {
+					dir := root
+					if !shared {
+						dir = filepath.Join(root, "sub"+strconv.Itoa(i))
+					}
+					store := numberStore(t, filepath.Join(dir, "settings"))
+					wg.Add(1)
+					go func() {
+						defer wg.Done()
+						<-start
+						_, rev, err := store.LoadVersioned()
+						if err != nil && !errors.Is(err, os.ErrNotExist) {
+							errs <- err
+							return
+						}
+						if _, err := store.SaveIfUnchanged(1, rev); err != nil && !errors.Is(err, ErrConflict) {
+							errs <- err
+						}
+					}()
+				}
+				close(start)
+				wg.Wait()
+				close(errs)
+				for err := range errs {
+					t.Fatalf("round %d: %v", round, err)
+				}
+			}
+		})
+	}
+}
+
+func TestMkdirMissingToleratesOnlyRealDirectories(t *testing.T) {
+	root := t.TempDir()
+	// The paths already exist, as if another access had created them after the scan.
+	dir := filepath.Join(root, "dir")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := mkdirMissing([]string{filepath.Join(dir, "child"), dir}); err != nil {
+		t.Fatalf("existing directory: %v", err)
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o755 {
+		t.Fatalf("existing directory mode = %v; want unchanged 0755", info.Mode().Perm())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "child")); err != nil {
+		t.Fatalf("missing child was not created: %v", err)
+	}
+
+	file := filepath.Join(root, "file")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := mkdirMissing([]string{file}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("file in place of directory = %v; want exists error", err)
+	}
+}
+
+func TestMkdirMissingRejectsSymlink(t *testing.T) {
+	root := t.TempDir()
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := mkdirMissing([]string{link}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("symlink in place of directory = %v; want exists error", err)
+	}
+}
+
+func TestResolvedTargetDanglingDirectorySymlinkStaysError(t *testing.T) {
+	root := t.TempDir()
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(filepath.Join(root, "gone"), link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	store := numberStore(t, filepath.Join(link, "settings"))
+	if _, _, err := store.LoadVersioned(); err == nil || !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("dangling directory symlink = %v; want not-exist error", err)
+	}
+	if _, err := store.SaveIfUnchanged(1, RevisionAbsent); err == nil {
+		t.Fatal("save through dangling directory symlink succeeded")
+	}
+}

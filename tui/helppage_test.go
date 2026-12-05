@@ -45,7 +45,7 @@ func samplePageSpec() HelpSpec {
 func newPageHelp(t *testing.T, keys *Keymap, lang i18n.Lang) *Help {
 	t.Helper()
 	if keys == nil {
-		keys = sampleKeymap(t, CharsetUnicode)
+		keys = keysRefKeymap(t)
 	}
 	spec := samplePageSpec()
 	spec.Lang = lang
@@ -189,10 +189,10 @@ func TestHelpPagePlaceholderFollowsTheBinding(t *testing.T) {
 	if view := pageView(h, st, 80); !strings.Contains(view, "then press F2 to keep") {
 		t.Errorf("the placeholder is not resolved:\n%s", view)
 	}
-	if err := keys.Bind(map[ActionID]string{"save": "f4"}); err != nil {
+	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if view := pageView(h, st, 80); !strings.Contains(view, "then press F4 to keep") || strings.Contains(view, "F2 to keep") {
+	if view := pageView(h, st, 80); !strings.Contains(view, "then press F14 to keep") || strings.Contains(view, "F2 to keep") {
 		t.Errorf("the placeholder does not follow the binding:\n%s", view)
 	}
 }
@@ -266,25 +266,22 @@ func TestHelpPageLinksOnlyWhereTheProfileTakesThem(t *testing.T) {
 	}
 }
 
-// The key lists end the context page and no other page.
-func TestHelpPageKeyListsOnlyOnTheContextPage(t *testing.T) {
+// The line to the action overview ends the context page and no other page.
+func TestHelpPageKeysRefOnlyOnTheContextPage(t *testing.T) {
 	st := looks(t)["noneascii"]
-	h := newPageHelp(t, nil, i18n.English)
-	has := func() bool {
-		v := pageView(h, st, 70)
-		return strings.Contains(v, "This screen") && strings.Contains(v, "F2 save")
-	}
+	h := newPageHelp(t, keysRefKeymap(t), i18n.English)
+	has := func() bool { return strings.Contains(pageView(h, st, 70), "All keys: k/F4") }
 	if !has() {
-		t.Error("the first page after NewHelp has no key lists")
+		t.Error("the first page after NewHelp has no line to the action overview")
 	}
 	h.OpenScreen("beds")
-	if !has() || lineIndex(pageView(h, st, 70), "This screen") < lineIndex(pageView(h, st, 70), "A bed holds") {
-		t.Error("the context page does not end with the key lists")
+	if !has() || lineIndex(pageView(h, st, 70), "All keys") < lineIndex(pageView(h, st, 70), "A bed holds") {
+		t.Error("the context page does not end with the line to the action overview")
 	}
 	for _, key := range []string{"right", "right", "right"} {
 		helpKeysTo(h, key)
 		if has() {
-			t.Errorf("after %s the page %v lists the keys", key, h.pages[h.page].page.Name)
+			t.Errorf("after %s the page %v has the line", key, h.pages[h.page].page.Name)
 		}
 	}
 }

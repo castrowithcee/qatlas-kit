@@ -8,6 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
+	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -42,6 +44,7 @@ type model struct {
 	width, height int
 	area          tui.AreaID
 	tabs          map[tui.AreaID]tui.TabID
+	sections      map[blockKey]tui.NavSectionID
 	zone          tui.FocusZone
 	// item is the button of the open tab that has the focus while zone is the work area.
 	item    int
@@ -51,6 +54,8 @@ type model struct {
 	clickX, clickY int
 	hit            string
 	wheel, count   int
+	// panel is the focused panel of the panels tab.
+	panel int
 
 	// The part standing over the screen, if any: a dialog, the help or an explanation. dialog and explanation
 	// hold the same part as modal where it is one of them, for what only they offer.
@@ -81,6 +86,23 @@ type model struct {
 	// The text the mouse selects in the text and log views.
 	sel  tui.TextSelection
 	view string
+
+	// working is the pretend work whose busy mark the header shows; spinStep counts its ticks and gen tells a
+	// tick of the current run from a late one of an earlier run.
+	working       bool
+	spinStep, gen int
+
+	// The measurement: sample measures, snap is the last result (valid once measured), cpuHist the CPU
+	// percentages since the start, usage the values of the usage line, usageOn tells that the tick chain of
+	// run usageGen is going.
+	sample     sampler
+	snap       hostmetrics.Snapshot
+	measured   bool
+	cpuHist    []float64
+	usage      []tui.UsageValue
+	usageAlign tui.UsageAlign
+	usageOn    bool
+	usageGen   int
 }
 
 func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.CharsetMode, root string, now func() time.Time) (*model, error) {
@@ -105,7 +127,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 		return nil, err
 	}
 	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now,
-		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}}
+		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
 	}
@@ -166,21 +188,25 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor)
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd())
 	}
-	return nil
+	return m.usageCmd()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.usageCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {
+	// The result of a run or a repair belongs to the doctor view, whichever tab is open.
+	if b := m.doctor(); b != nil && b.view.Handle(msg) {
+		return nil
+	}
 	switch msg := msg.(type) {
 	case tui.InputBatch:
 		var cmds []tea.Cmd
@@ -188,6 +214,12 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			cmds = append(cmds, m.handle(one))
 		}
 		return tea.Batch(cmds...)
+	case workTick:
+		return m.tickWork(msg)
+	case usageTick:
+		return m.tickUsage(msg)
+	case usageSampled:
+		return m.takeUsage(msg)
 	case searchDone:
 		msg.block.answer(msg)
 	case tea.WindowSizeMsg:
@@ -289,6 +321,9 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 	case m.pathForm() && res.Zone == tui.ZonePath && res.Area != "":
 		m.zone, m.pathArea = tui.ZonePath, res.Tab == ""
 		m.pathnav.OpenClick(m.frameSpec(), res)
+	case res.Item == tui.ItemTabsMore:
+		m.zone = res.Zone
+		m.pathnav.OpenClick(m.frameSpec(), res)
 	case m.choiceForm() && res.Zone == tui.ZoneTabs && res.Area != "":
 		m.zone = tui.ZoneTabs
 		m.pathnav.OpenAreas(m.frameSpec())
@@ -296,6 +331,9 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 		m.openArea(res.Area)
 		if res.Tab != "" {
 			m.tabs[res.Area] = res.Tab
+		}
+		if res.Section != "" {
+			m.sections[blockKey{res.Area, res.Tab}] = res.Section
 		}
 		m.zone = res.Zone
 	case slices.Contains(m.zones(), res.Zone):
@@ -306,8 +344,12 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 
 func hitName(res tui.MouseResult) string {
 	switch {
+	case res.Item == tui.ItemTabsMore:
+		return string(res.Zone) + "/more"
 	case res.Action != "":
 		return string(res.Action)
+	case res.Section != "":
+		return fmt.Sprintf("%s/%s/%s", res.Area, res.Tab, res.Section)
 	case res.Tab != "":
 		return fmt.Sprintf("%s/%s", res.Area, res.Tab)
 	case res.Area != "":
@@ -365,17 +407,33 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
+	case actFooter:
+		m.setFooterRows(3 - max(m.prefs.FooterRows, 1))
+	case tui.ActionUsage:
+		m.setUsage(!m.prefs.UsageLine)
+	case actUsageOpen:
+		m.openUsage()
+	case actPanelA, actPanelB, actPanelC:
+		m.focusPanel(action)
 	case actCount:
 		m.count++
+	case actWork:
+		return m.startWork()
+	case actWorkStop:
+		m.stopWork()
 	case actBack:
 		// Back goes up from a block to the line above it; a block that needs it took the key before.
 		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
 	case actHelp, actHelpF9:
 		m.openHelp()
+	case tui.ActionActions, tui.ActionActionsF4:
+		m.openActionOverview()
 	case actInfo:
 		m.openExplanation()
-	case actCommands:
+	case actCommands, actCmdF8:
 		m.openCommandLine()
+	case doctorview.ActionOpen:
+		return m.openDoctor()
 	case actAsk:
 		m.openQuestion()
 	case actRename:

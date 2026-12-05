@@ -19,8 +19,9 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
-- [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, shows the details of a health check, reads their CPU and memory use, streams their logs, starts, stops and restarts them and waits until they are healthy.
+- [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, shows the details of a health check, reads their CPU and memory use, streams their logs and events, starts, stops and restarts them and waits until they are healthy.
 - [`doctor`](doctor): registers checks of a host, reports findings with cause and next step as text or JSON, and repairs them only after a plan and a confirmation, with a Cobra command to attach.
+- [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding only after a confirmation, through an executor the application supplies.
 - [`doctor/syscheck`](doctor/syscheck): general checks of a system service for `doctor`: the installed unit, its state at systemd, the tmpfiles rule, owner, group and mode of paths, the channel directory, a running program that was replaced and the operator's group, with repairs where they are plain.
 - [`exteditor`](exteditor): hands a text to the user's editor on a private copy and returns the checked change, also as root for a target user.
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
@@ -28,11 +29,13 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and splits their text into blocks a user interface can draw.
 - [`helptopics`](helptopics): shares plain-text help topics and terms between CLI, TUI and manpage.
 - [`highlight`](highlight): turns a text and its file name into the sections a text view draws in its syntax roles, for YAML, env files, JSON, INI, TOML, shell and Dockerfile.
+- [`hostmetrics`](hostmetrics): measures CPU, memory, swap, file systems, network traffic and GPUs of the host, with every value marked available or not and without cgo. Linux and Windows deliver all of them, macOS all but the CPU.
 - [`httpx`](httpx): provides a client without redirects, bound cursors, status classes and bounded reading of answers.
 - [`i18n`](i18n): holds the language choice of an application and the lookup of its texts.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes with checked peer identity.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
+- [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
 - [`projectpath`](projectpath): expands, resolves and compares paths, finds Git working tree roots, suggests completions for a typed path and searches below a start path for a name part.
@@ -48,6 +51,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice`](sysservice): lays out a systemd system service for a program, checks its unit file and restarts the service after a self-update.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, help and explanations of a terminal user interface.
+- [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.
 - [`uiprefs`](uiprefs): loads and saves the device-local preferences of a terminal user interface.
 - [`vault`](vault): stores secrets in an age-encrypted directory unlocked by a passphrase.
 - [`vaultproc`](vaultproc): keeps an unlocked vault in a hardened background process and hands it to the program an update installs.
