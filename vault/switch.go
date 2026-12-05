@@ -130,6 +130,11 @@ func (v *Vault) Decrypt(passphrase string) error {
 // ChangePassphrase wraps the vault key with newPassphrase after verifying oldPassphrase fresh against the
 // key file. Only the key file changes.
 func (v *Vault) ChangePassphrase(oldPassphrase, newPassphrase string) error {
+	return v.rewrapPassphrase(newPassphrase, func() (*identity, error) { return v.unwrapIdentity(oldPassphrase) })
+}
+
+// rewrapPassphrase wraps the key that unwrap recovers from the files on disk with newPassphrase.
+func (v *Vault) rewrapPassphrase(newPassphrase string, unwrap func() (*identity, error)) error {
 	if newPassphrase == "" {
 		return ErrEmptyPassphrase
 	}
@@ -143,7 +148,7 @@ func (v *Vault) ChangePassphrase(oldPassphrase, newPassphrase string) error {
 	if err := v.requireEncrypted(); err != nil {
 		return err
 	}
-	id, err := v.unwrapIdentity(oldPassphrase)
+	id, err := unwrap()
 	if err != nil {
 		return err
 	}

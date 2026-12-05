@@ -46,10 +46,16 @@ func unwrapKey(keyData []byte, passphrase string, recipientText []byte) (*identi
 	if err != nil {
 		return nil, ErrWrongPassphrase
 	}
-	plain, err := decryptFrom(keyData, scrypt)
+	return openKey(keyData, scrypt, ErrWrongPassphrase, recipientText)
+}
+
+// openKey decrypts a key file with secret, reports wrong when secret does not open it and binds the key to
+// the recipient file.
+func openKey(keyData []byte, secret age.Identity, wrong error, recipientText []byte) (*identity, error) {
+	plain, err := decryptFrom(keyData, secret)
 	if err != nil {
 		if errors.Is(err, age.ErrIncorrectIdentity) {
-			return nil, ErrWrongPassphrase
+			return nil, wrong
 		}
 		return nil, fmt.Errorf("cannot decrypt the vault key: %w", ErrDamaged)
 	}
@@ -81,9 +87,9 @@ func parseRecipient(text []byte) (*age.X25519Recipient, error) {
 	return recipient, nil
 }
 
-func encryptTo(plaintext []byte, recipient age.Recipient) ([]byte, error) {
+func encryptTo(plaintext []byte, recipients ...age.Recipient) ([]byte, error) {
 	var buf bytes.Buffer
-	w, err := age.Encrypt(&buf, recipient)
+	w, err := age.Encrypt(&buf, recipients...)
 	if err != nil {
 		return nil, fmt.Errorf("cannot encrypt vault data: %w", err)
 	}
