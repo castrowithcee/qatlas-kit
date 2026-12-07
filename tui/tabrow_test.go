@@ -41,14 +41,14 @@ func TestTabRowsShortenInOrder(t *testing.T) {
 		width    int
 		tab, sub string
 	}{
-		{70, "1 Overview   2 Items  [3 Settings]  4 Advanced   5 Tools", ">  General  | (Advanced)  Tools   Items"},
-		{58, "1 Overview 2 Items[3 Settings]4 Advanced 5 Tools", ">  General  | (Advanced)  Tools   Items"},
-		{49, "1 Ovw 2 Items[3 Settings]4 Adv 5 Tools", ">  General  | (Advanced)  Tools   Items"},
-		{37, "1 Ovw 2 Items[3 Settings]4 Adv +1>", "> General |(Advanced)Tools Items"},
-		{28, "<+1 2 Items[3 Settings]+2>", "> General |(Advanced)+2>"},
-		{22, "<+2[3 Settings]+2>", "> <+1(Advanced)+2>"},
-		{16, "[3 Settings]+4>", ">(Advanced)+3>"},
-		{13, "[3 Settings]", ">(Advanced)"},
+		{70, "Overview   Items  [Settings]  Advanced   Tools", ">  General  | (Advanced)  Tools   Items"},
+		{49, "Overview Items[Settings]Advanced Tools", ">  General  | (Advanced)  Tools   Items"},
+		{39, "Ovw Items[Settings]Adv Tools", "> General |(Advanced)Tools Items"},
+		{29, "Ovw Items[Settings]Adv +1>", "> General |(Advanced)+2>"},
+		{23, "<+2[Settings]Adv +1>", "> <+1(Advanced)+2>"},
+		{21, "<+2[Settings]+2>", "> <+1(Advanced)+2>"},
+		{17, "[Settings]+4>", ">(Advanced)+3>"},
+		{13, "[Settings]", ">(Advanced)"},
 	} {
 		rows := plainRows(first(f.Render(rowSpec(c.width, "c", ZoneSubtabs))))
 		if got := strings.TrimSpace(rows[1]); got != c.tab {
@@ -63,23 +63,23 @@ func TestTabRowsShortenInOrder(t *testing.T) {
 		active AreaID
 		want   string
 	}{
-		{"a", ">[1 Overview]2 Items 3 Set +2>"},
-		{"e", "> <+2 3 Set 4 Adv[5 Tools]"},
+		{"a", ">[Overview]Items Set +2>"},
+		{"e", "> <+2 Set Adv[Tools]"},
 	} {
-		if got := strings.TrimSpace(plainRows(first(f.Render(rowSpec(32, c.active, ZoneTabs))))[1]); got != c.want {
+		if got := strings.TrimSpace(plainRows(first(f.Render(rowSpec(25, c.active, ZoneTabs))))[1]); got != c.want {
 			t.Errorf("active %s: %q, want %q", c.active, got, c.want)
 		}
 	}
 }
 
 var (
-	tabWord  = regexp.MustCompile(`^\d [^\s\d]`)
+	tabWord  = regexp.MustCompile(`^\S`)
 	moreLeft = regexp.MustCompile(`^[‹<]\+(\d+)$`)
 	moreRght = regexp.MustCompile(`^\+(\d+)[›>]$`)
 )
 
 // At every width, for both rows and every look: the line keeps its width, the active tab stays whole, each
-// shown area keeps its digit before a name, and the tabs a counter names plus those shown are all of them.
+// shown area keeps a name, and the tabs a counter names plus those shown are all of them.
 func TestTabRowsKeepTheirInvariants(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
@@ -115,10 +115,10 @@ func TestTabRowsKeepTheirInvariants(t *testing.T) {
 					}
 					shown[tg.Rect.Y]++
 					if tg.Zone == ZoneTabs && width >= 14 && !tabWord.MatchString(text) {
-						t.Errorf("%s %s %d: area tab without digit and name: %q", look, active, width, text)
+						t.Errorf("%s %s %d: area tab without a name: %q", look, active, width, text)
 					}
 				}
-				if width >= 14 && !strings.Contains(rows[1], "3 Settings") && active == "c" {
+				if width >= 14 && !strings.Contains(rows[1], "Settings") && active == "c" {
 					t.Errorf("%s %s %d: the active tab is cut: %q", look, active, width, rows[1])
 				}
 				if width >= 12 && active == "c" && !strings.Contains(rows[2], "Advanced") {
@@ -139,7 +139,7 @@ func TestTabRowsKeepTheirInvariants(t *testing.T) {
 // as the clicks of the path line: the areas for the tab line, the tabs of the active area for the sub-tab line.
 func TestTabCountersOpenTheChoiceOfTheirLevel(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := rowSpec(28, "c", ZoneTabs)
+	spec := rowSpec(23, "c", ZoneTabs)
 	out, targets := f.Render(spec)
 	rows := plainRows(out)
 	m := NewMouseMap(targets, true)
@@ -149,8 +149,8 @@ func TestTabCountersOpenTheChoiceOfTheirLevel(t *testing.T) {
 		word string
 		want string
 	}{
-		{ZoneTabs, 1, "<+1", "Overview"},
-		{ZoneTabs, 1, "+2>", "Overview"},
+		{ZoneTabs, 1, "<+2", "Overview"},
+		{ZoneTabs, 1, "+1>", "Overview"},
 		{ZoneSubtabs, 2, "+2>", "General"},
 	} {
 		x := strings.Index(rows[c.row], c.word)
@@ -218,7 +218,7 @@ func TestTabLevelsDifferWithoutColour(t *testing.T) {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
 		for _, focus := range []FocusZone{ZoneTabs, ZoneSubtabs, ZoneRows} {
 			rows := plainRows(first(f.Render(rowSpec(80, "c", focus))))
-			if !strings.Contains(rows[1], "[3 Settings]") || strings.ContainsAny(rows[2], "[]") || !strings.Contains(rows[2], "(Advanced)") {
+			if !strings.Contains(rows[1], "[Settings]") || strings.ContainsAny(rows[2], "[]") || !strings.Contains(rows[2], "(Advanced)") {
 				t.Errorf("%s %s: levels\n%s\n%s", look, focus, rows[1], rows[2])
 			}
 			if (focus == ZoneTabs) != strings.HasPrefix(rows[1], ">") || (focus == ZoneSubtabs) != strings.HasPrefix(rows[2], ">") {
@@ -264,7 +264,7 @@ func TestSubTabIsUnderlinedTextNotAFill(t *testing.T) {
 		if !sub["4"] || fill(sub) || sub["1"] != (focus == ZoneSubtabs) {
 			t.Errorf("%s: active sub-tab attributes %v", focus, sub)
 		}
-		if tab := paramsBefore(raw[1], "3 Settings"); !fill(tab) {
+		if tab := paramsBefore(raw[1], "Settings"); !fill(tab) {
 			t.Errorf("%s: active tab without a fill: %v", focus, tab)
 		}
 		cells = append(cells, ansi.Strip(raw[2]))

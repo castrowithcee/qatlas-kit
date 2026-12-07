@@ -46,7 +46,7 @@ func TestListsFilterBarByKeyAndByClick(t *testing.T) {
 
 func TestListsGroupsFoldByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "6 Lists", "types a filter")
+	clickOn(t, term, "Lists", "types a filter")
 	clickOn(t, term, "Groups", "East bed (2)")
 	expect(t, term, "Basil")
 	clickOn(t, term, "East bed (2)", "▸")
@@ -124,7 +124,7 @@ func equalZones(a, b []tui.FocusZone) bool {
 
 func TestListsGroupedOpensEntryAtOneClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "6 Lists", "types a filter")
+	clickOn(t, term, "Lists", "types a filter")
 	clickOn(t, term, "Groups", "East bed (2)")
 	clickOn(t, term, "Fennel", ">     Fennel") // the first click takes the focus and marks, it never opens
 	gone(t, term, "Opened")

@@ -35,7 +35,7 @@ func TestPickerOpensChoosesAndClosesByKey(t *testing.T) {
 
 func TestPickerOpensAndChoosesByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "8 Pickers", pickBody)
+	clickOn(t, term, "Pickers", pickBody)
 	clickOn(t, term, "[ choose bed ]", "Choose a bed")
 	clickOn(t, term, "South bed", "> South bed") // a click marks the row, the next one on it takes it
 	clickOn(t, term, "South bed", "Bed: South bed")
@@ -263,7 +263,7 @@ func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
 	} {
 		term := startDemo(t, "-icons none")
 		if tt.switchLang != "" {
-			act(t, term, tt.switchLang, "1 Übersicht")
+			act(t, term, tt.switchLang, "Übersicht")
 		}
 		act(t, term, "8", tt.body)
 		act(t, term, "p", tt.text)

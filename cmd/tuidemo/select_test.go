@@ -26,7 +26,7 @@ func copiedBy(t *testing.T, term *ptytest.Terminal, from, to string) string {
 // the list opens at one click; a click without motion acts as before.
 func TestListsDragNeitherMarksNorOpens(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "6 Lists", "types a filter")
+	clickOn(t, term, "Lists", "types a filter")
 	clickOn(t, term, "Groups", "East bed (2)")
 	clickOn(t, term, "Fennel", ">     Fennel")
 	if got := copiedBy(t, term, "Mint", "Mint"); got != "Mint" {

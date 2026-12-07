@@ -52,7 +52,7 @@
 //
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
 // header with the product name at the left and the status marks and back button at the right; the tab line
-// with one tab per Area as its digit and title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
+// with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
 // cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
 // where FrameSpec.FooterRows allows them. Workspace gives the room the content has, less the footer rows, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
@@ -65,9 +65,8 @@
 // around the active tab stays: the active tab always whole, its neighbours as far as there is room, taking
 // turns left and right. The tabs outside the window are counted, "‹+n" at the left and "+n›" at the right
 // ("<+n" and "+n>" in ASCII), and where even the active tab with both counters does not fit they share one at
-// the right, and at last none. The digit stays before every area name; there is no level that shows digits
-// alone. A tab takes the same cells active or not within one step. Each counter is a click target over its
-// cells with Item ItemTabsMore and the zone of its line; PathNav.OpenClick takes the MouseResult as it takes a
+// the right, and at last none. A tab takes the same cells active or not within one step. Each counter is a
+// click target over its cells with Item ItemTabsMore and the zone of its line; PathNav.OpenClick takes the MouseResult as it takes a
 // click on the path line and opens the choice of the areas for ZoneTabs and the choice of the tabs of the
 // active area for ZoneSubtabs. A Tab with GroupStart has a separator before it on the sub-tab line, which is no
 // tab and no target and stands where both neighbours are shown. The two lines differ at a glance: the active

@@ -114,7 +114,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 	switch {
 	case !strings.HasPrefix(rows[0], "example") || !strings.HasSuffix(rows[0], "session off  [esc] back"):
 		t.Errorf("header: %q", rows[0])
-	case !strings.Contains(rows[1], "1 Overview") || !strings.Contains(rows[1], "[3 Settings]"):
+	case !strings.Contains(rows[1], "Overview") || !strings.Contains(rows[1], "[Settings]"):
 		t.Errorf("tab line: %q", rows[1])
 	case !strings.Contains(rows[2], "General") || !strings.Contains(rows[2], "Advanced"):
 		t.Errorf("sub-tab line: %q", rows[2])
@@ -634,7 +634,7 @@ func TestFrameWithoutColor(t *testing.T) {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
 		out, _ := f.Render(sampleSpec(80, 8))
 		noColorSequence(t, look, out)
-		if !strings.Contains(plainRows(out)[1], "[3 Settings]") || !strings.Contains(plainRows(out)[2], "(General)") {
+		if !strings.Contains(plainRows(out)[1], "[Settings]") || !strings.Contains(plainRows(out)[2], "(General)") {
 			t.Errorf("%s: active tabs without brackets:\n%s", look, out)
 		}
 	}
@@ -679,7 +679,7 @@ func TestGermanFrame(t *testing.T) {
 		{Action: "left", Label: "ex.move", Kind: HintNavigation},
 	}
 	rows := plainRows(first(f.Render(spec)))
-	if !strings.Contains(rows[1], "1 Übersicht") || !strings.HasSuffix(rows[0], "[esc] zurück") || !strings.Contains(rows[len(rows)-1], "down/1-6 öffnen") {
+	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "[esc] zurück") || !strings.Contains(rows[len(rows)-1], "down/1-6 öffnen") {
 		t.Errorf("German frame:\n%s", strings.Join(rows, "\n"))
 	}
 }
@@ -775,16 +775,11 @@ func TestCheckAreasRejectsWhatTheTabLineCannotDraw(t *testing.T) {
 	if err := CheckAreas(sampleAreas()); err != nil {
 		t.Fatalf("sample areas: %v", err)
 	}
-	many := make([]Area, 10)
-	for i := range many {
-		many[i] = Area{ID: AreaID("a" + string(rune('0'+i))), Title: "ex.items"}
-	}
 	for name, c := range map[string]struct {
 		areas []Area
 		want  string
 	}{
 		"none":         {nil, "no area"},
-		"ten":          {many, "at most 9"},
 		"empty ID":     {[]Area{{Title: "ex.items"}}, "has no ID"},
 		"repeated ID":  {[]Area{{ID: "a", Title: "ex.items"}, {ID: "a", Title: "ex.items"}}, "listed twice"},
 		"no title":     {[]Area{{ID: "a"}}, "has no title"},
@@ -795,6 +790,27 @@ func TestCheckAreasRejectsWhatTheTabLineCannotDraw(t *testing.T) {
 		err := CheckAreas(c.areas)
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v, want %q", name, err, c.want)
+		}
+	}
+}
+
+// Ten and eleven areas are accepted, also by the frame check of the path forms.
+func TestCheckAreasAcceptsMoreThanNine(t *testing.T) {
+	for _, n := range []int{10, 11} {
+		many := make([]Area, n)
+		for i := range many {
+			many[i] = Area{ID: AreaID("a" + string(rune('a'+i))), Title: "ex.items"}
+		}
+		if err := CheckAreas(many); err != nil {
+			t.Errorf("%d areas: %v", n, err)
+		}
+		spec := sampleSpec(80, 9)
+		spec.Areas, spec.ActiveArea, spec.ActiveTab = many, "aa", ""
+		for _, nav := range []NavForm{NavPathLine, NavPathHeader, NavHeaderChoice} {
+			spec.Nav = nav
+			if err := CheckFrame(spec); err != nil {
+				t.Errorf("%d areas, nav %d: %v", n, nav, err)
+			}
 		}
 	}
 }
@@ -856,7 +872,7 @@ func TestFrameDrawsIconsBesideNames(t *testing.T) {
 	if !strings.HasPrefix(rows[0], iconNerd+" example") {
 		t.Errorf("header: %q", rows[0])
 	}
-	for _, want := range []string{"1 " + iconHome + " Overview", "[2 " + iconNerd2 + " Items]", "3 ✓ Settings"} {
+	for _, want := range []string{iconHome + " Overview", "[" + iconNerd2 + " Items]", "✓ Settings"} {
 		if !strings.Contains(rows[1], want) {
 			t.Errorf("tab line %q lacks %q", rows[1], want)
 		}
@@ -885,7 +901,7 @@ func TestFrameWithoutUTF8DrawsNoIcon(t *testing.T) {
 	}
 }
 
-// The tab line gives up its icons before it gives up anything else, and the digit-only level holds none.
+// The tab line gives up its icons before it gives up anything else, and no level shows icons alone.
 func TestNarrowTabLineDropsIconsFirst(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
 	for _, c := range []struct {
@@ -893,11 +909,10 @@ func TestNarrowTabLineDropsIconsFirst(t *testing.T) {
 		want   []string
 		absent []string
 	}{
-		{80, []string{" 1 " + iconHome + " Overview ", "[2 " + iconNerd2 + " Items]", " 3 ✓ Settings "}, nil},
-		// Without icons the tab line still fits with its gaps.
-		{40, []string{" 1 Overview ", "[2 Items]", " 3 Settings "}, []string{iconHome, iconNerd2, "✓"}},
-		{34, []string{"1 Overview", "[2 Items]", "3 Settings"}, []string{iconHome, iconNerd2, "✓"}},
-		{20, []string{"[2 Items]", "+1"}, []string{iconHome, iconNerd2, "✓", "Overview"}},
+		{80, []string{" " + iconHome + " Overview ", "[" + iconNerd2 + " Items]", " ✓ Settings "}, nil},
+		{34, []string{"Overview", "[Items]", "Settings"}, []string{iconHome, iconNerd2, "✓"}},
+		{20, []string{"Overview", "[Items]", "+1"}, []string{iconHome, iconNerd2, "✓"}},
+		{14, []string{"[Items]", "+"}, []string{iconHome, iconNerd2, "✓", "Overview"}},
 	} {
 		line := plainRows(first(f.Render(iconSpec(c.width))))[1]
 		for _, w := range c.want {
@@ -1100,7 +1115,7 @@ func TestModeTabStandsAfterTheAreas(t *testing.T) {
 					t.Errorf("%s %s %d: hidden areas have no counter: %v", look, area, width, seen)
 				}
 				if width == 80 {
-					for _, want := range []string{" 1 Overview ", " 2 Settings "} {
+					for _, want := range []string{" Overview ", " Settings "} {
 						if st.Charset() == CharsetUnicode && !strings.Contains(rows[1], want) {
 							t.Errorf("%s %s: %q lacks %q", look, area, rows[1], want)
 						}
