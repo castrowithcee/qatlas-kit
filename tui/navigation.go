@@ -157,9 +157,6 @@ func StepSection(tab Tab, active NavSectionID, step int) NavSectionID {
 
 func wrap(i, n int) int { return ((i % n) + n) % n }
 
-// maxAreas is the number of areas a digit can name on the tab line.
-const maxAreas = 9
-
 // checkAreaIcons reports the icons of areas that fail CheckIcon.
 func checkAreaIcons(areas []Area) []error {
 	var errs []error
@@ -174,18 +171,15 @@ func checkAreaIcons(areas []Area) []error {
 	return errs
 }
 
-// CheckAreas reports every area that the tab line cannot draw as one digit and a name: none at all, more
-// than nine, an empty or repeated area ID, an empty title, an icon that fails CheckIcon, and a sub-tab with an
-// empty or repeated ID or an empty title, and a short form that repeats its title, and a section with an empty or repeated ID in its tab, an empty
-// title, a key that is no ASCII letter or digit or repeats the key of another section of its tab, and a short
-// form that repeats its title. Applications run it in their tests or at start.
+// CheckAreas reports every area that the tab line cannot draw as a name: none at all, an empty or repeated
+// area ID, an empty title, an icon that fails CheckIcon, and a sub-tab with an empty or repeated ID or an
+// empty title, and a short form that repeats its title, and a section with an empty or repeated ID in its
+// tab, an empty title, a key that is no ASCII letter or digit or repeats the key of another section of its
+// tab, and a short form that repeats its title. Applications run it in their tests or at start.
 func CheckAreas(areas []Area) error {
 	var errs []error
 	if len(areas) == 0 {
 		errs = append(errs, errors.New("the tab line holds no area"))
-	}
-	if len(areas) > maxAreas {
-		errs = append(errs, fmt.Errorf("%d areas; a digit names at most %d", len(areas), maxAreas))
 	}
 	errs = append(errs, checkAreaIcons(areas)...)
 	errs = append(errs, checkAreaKeys(areas, nil, false)...)

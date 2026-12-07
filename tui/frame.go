@@ -3,7 +3,6 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -26,7 +25,7 @@ type Area struct {
 	// Icon is one glyph that passes CheckIcon and stands before the title on the tab line; empty shows none.
 	Icon string
 	// Short is a shorter form of Title for the tab line where it runs short of room; empty gives none, and
-	// the title is kept. The digit stays before it. The active tab always shows Title.
+	// the title is kept. The active tab always shows Title.
 	Short TextID
 	// Key is one ASCII letter or digit that chooses the area in the open overview of PathNav as Enter on it
 	// does; empty gives none. See CheckAreas and PathNav.CheckAreas for what is refused.
@@ -170,7 +169,7 @@ type FrameSpec struct {
 	// ActiveSection is the active section of ActiveTab; empty or unknown counts as the first section.
 	ActiveSection NavSectionID
 	// ModeTab, when set, shows the application working outside every area, such as a guided setup: no area
-	// is active, and the text stands after the areas as the active tab, without a digit and whole at every
+	// is active, and the text stands after the areas as the active tab, whole at every
 	// level of the tab line. It is no click target. The sub-tab line of ActiveArea stays, empty and without
 	// targets, so the workspace keeps its height.
 	ModeTab TextID
@@ -686,20 +685,19 @@ func (f *frameRun) focusMark(focused bool) string {
 	return "  "
 }
 
-// tabLine is the tab line: every area as "digit title", the active one as an accent fill, in brackets
+// tabLine is the tab line: every area as its title, the active one as an accent fill, in brackets
 // without colour, and the others dimmed; the mode tab follows them as the active one. Where the line does
 // not fit, drawTabRow shortens it: the icons go, the padding goes, inactive tabs take their short form, then
-// a window around the active tab stands with counters for the hidden ones. The digit stays before every name.
+// a window around the active tab stands with counters for the hidden ones.
 func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
 	row := tabRow{active: -1, focused: spec.Focus == ZoneTabs, zone: ZoneTabs}
 	for i, a := range spec.Areas {
-		digit := strconv.Itoa(i+1) + " "
-		c := tabCell{label: digit + Escape(lookup(f.text, a.Title)), area: a.ID}
+		c := tabCell{label: Escape(lookup(f.text, a.Title)), area: a.ID}
 		if a.Short != "" {
-			c.short = digit + Escape(lookup(f.text, a.Short))
+			c.short = Escape(lookup(f.text, a.Short))
 		}
 		if icon := f.icon(a.Icon); icon != "" {
-			c.icon = digit + icon + " " + Escape(lookup(f.text, a.Title))
+			c.icon = icon + " " + Escape(lookup(f.text, a.Title))
 		}
 		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
 			row.active = i

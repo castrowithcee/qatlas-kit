@@ -52,7 +52,7 @@ type Command struct {
 	DescriptionArgs []any
 	Action          ActionID
 	// Key is the position, counted from 1, of the one key of Action that does the same, for an action whose
-	// keys each do another thing, such as one digit per area; 0 shows all keys of Action.
+	// keys each do another thing, such as one letter per area; 0 shows all keys of Action.
 	Key  int
 	Area AreaID
 	Tab  TabID

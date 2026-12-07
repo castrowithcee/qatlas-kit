@@ -210,7 +210,6 @@ func TestCheckBindingRejectsWithReason(t *testing.T) {
 		{"help", "space", "space and control"},
 		{"info", "space", "space and control"},
 		{"info", "3", "already the key of area"},
-		{"help", "9", "digits"},
 		{"info", "f5", "terminals take"},
 		{"lock", "f10", "terminals take"},
 		{"lock", "f1", "reserved by IDEs and terminal applications"},
@@ -252,7 +251,7 @@ func TestCheckBindingRejectsWithReason(t *testing.T) {
 func TestCheckBindingAccepts(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
 	for _, c := range [][2]string{{"info", "F3"}, {"info", ""}, {"save", "f14"}, {"help", "ctrl+x"}, {"command", "Ctrl+X"},
-		{"save", "f13"}, {"save", "f20"}, {"help", "!"}, {"save", "f2"}, {"lock", "ctrl+x"}} {
+		{"save", "f13"}, {"save", "f20"}, {"help", "!"}, {"help", "9"}, {"save", "f2"}, {"lock", "ctrl+x"}} {
 		if _, err := k.CheckBinding(ActionID(c[0]), c[1], nil); err != nil {
 			t.Errorf("CheckBinding(%s, %q) = %v, want it accepted", c[0], c[1], err)
 		}

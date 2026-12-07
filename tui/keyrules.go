@@ -350,8 +350,6 @@ func checkKeyRules(a Action, key string) (string, error) {
 	if runes := []rune(key); len(runes) == 1 {
 		r := runes[0]
 		switch {
-		case r >= '0' && r <= '9':
-			return refuse("digits choose an area")
 		case r < ' ' || r == 0x7f || unicode.IsSpace(r):
 			return refuse("space and control characters are no binding")
 		case worksWhileTyping(a):

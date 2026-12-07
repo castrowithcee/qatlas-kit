@@ -79,7 +79,7 @@ func send(t *testing.T, term *ptytest.Terminal, input string) {
 
 func TestStartShowsFrameAndQuitsCleanly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	for _, want := range []string{"Kit workbench", "1 Overview", "2 Frame", "3 Settings", "About", "Sample data", "quit"} {
+	for _, want := range []string{"Kit workbench", "Overview", "Frame", "Settings", "About", "Sample data", "quit"} {
 		expect(t, term, want)
 	}
 	send(t, term, "q")
@@ -152,7 +152,7 @@ func TestTabsSwitchByKey(t *testing.T) {
 	act(t, term, "\t", "(Tabs)") // the focus moves to the sub-tab line
 	act(t, term, "\x1b[C", probeBody)
 	act(t, term, "\x1b[D", tabsBody)
-	act(t, term, "\x1b[Z", ">  1 Overview") // shift+tab gives the focus back to the tab line
+	act(t, term, "\x1b[Z", ">  Overview") // shift+tab gives the focus back to the tab line
 	act(t, term, "\x1b[C", lookBody)
 	act(t, term, "\x1b[D", tabsBody)
 	act(t, term, "1", aboutBody)
@@ -160,10 +160,10 @@ func TestTabsSwitchByKey(t *testing.T) {
 
 func TestTabsSwitchByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickOn(t, term, "2 Frame", tabsBody)
-	clickOn(t, term, "3 Settings", lookBody)
+	clickOn(t, term, "Frame", tabsBody)
+	clickOn(t, term, "Settings", lookBody)
 	clickOn(t, term, "Input", "Language and mouse change at once")
-	clickOn(t, term, "1 Overview", aboutBody)
+	clickOn(t, term, "Overview", aboutBody)
 	clickOn(t, term, "Sample data", "PLANT    BED")
 }
 
@@ -185,11 +185,11 @@ func TestThemeSwitchByKeyAndByClick(t *testing.T) {
 
 func TestLanguageSwitchByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "l", "1 Übersicht")
+	act(t, term, "l", "Übersicht")
 	expect(t, term, "Sprache: deutsch")
 	expect(t, term, "Terminal-Bausteine im Betrieb")
 	clickOn(t, term, "Sprache: deutsch", "language: english")
-	expect(t, term, "1 Overview")
+	expect(t, term, "Overview")
 }
 
 func TestCtrlCQuitsCleanly(t *testing.T) {
@@ -219,7 +219,7 @@ func TestQuestionAnsweredByKeyAndByClick(t *testing.T) {
 	act(t, term, "a", "Reset the counter?")
 	act(t, term, "\r", "Cancelled") // enter gives the default, which is no and never the destroying answer
 	gone(t, term, "Reset the counter?")
-	act(t, term, "\x1b[C\x1b[C\x1b[C", "4 Dialogs")
+	act(t, term, "\x1b[C\x1b[C\x1b[C", "Dialogs")
 	act(t, term, "4", "A question over the screen")
 	clickOn(t, term, "[ ask question ]", "Reset the counter?")
 	clickOn(t, term, "[ yes ]", "Counter reset")
@@ -230,22 +230,22 @@ func TestQuestionBlocksTheBackground(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "a", "Reset the counter?")
 	send(t, term, "t") // a key of the screen behind goes nowhere
-	column, row := find(t, term, "3 Settings")
+	column, row := find(t, term, "Settings")
 	send(t, term, click(column+1, row)) // nor does a click on a tab
 	act(t, term, "n", "Cancelled")
 	gone(t, term, "Reset the counter?")
-	expect(t, term, "[1 Overview]")
+	expect(t, term, "[Overview]")
 	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
 }
 
 func TestInputDialogKeepsAnEmptyNameAndTakesANewOne(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "\x1b[C\x1b[C\x1b[C", "4 Dialogs")
+	act(t, term, "\x1b[C\x1b[C\x1b[C", "Dialogs")
 	act(t, term, "r", "Name of the garden journal:")
 	act(t, term, "\x15\r", "The name must not be empty.") // ctrl+u empties the field, enter is refused
 	act(t, term, "Rose bed\r", "Journal renamed to Rose bed")
 	gone(t, term, "Name of the garden journal:")
-	act(t, term, "1", "[1 Overview]")
+	act(t, term, "1", "[Overview]")
 	clickOn(t, term, "Sample data", "Rose bed")
 	act(t, term, "r", "Name of the garden journal:")
 	act(t, term, "\x1b", "Cancelled")
@@ -255,11 +255,11 @@ func TestInputDialogKeepsAnEmptyNameAndTakesANewOne(t *testing.T) {
 func TestClickBesideAPopupClosesItAsEscDoes(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "r", "Name of the garden journal:")
-	column, row := find(t, term, "3 Settings")
+	column, row := find(t, term, "Settings")
 	send(t, term, click(column+1, row)) // beside the dialog: back, and the tab behind stays unread
 	expect(t, term, "Cancelled")
 	gone(t, term, "Name of the garden journal:")
-	expect(t, term, "[1 Overview]")
+	expect(t, term, "[Overview]")
 
 	act(t, term, "a", "Reset the counter?")
 	send(t, term, click(column+1, row)) // a destroying question ignores it
@@ -271,7 +271,7 @@ func TestClickBesideAPopupClosesItAsEscDoes(t *testing.T) {
 	act(t, term, "o", "This is a calm message without a question.")
 	send(t, term, click(column+1, row))
 	gone(t, term, "This is a calm message")
-	expect(t, term, "[1 Overview]")
+	expect(t, term, "[Overview]")
 }
 
 func TestNoticeClosesByKey(t *testing.T) {
@@ -322,7 +322,7 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	clickOn(t, term, "go frame", "Tabs and sub-tabs")
 	gone(t, term, "search or run a command")
 	act(t, term, ":", "go overview")
-	act(t, term, "\x1b", "[2 Frame]")
+	act(t, term, "\x1b", "[Frame]")
 	gone(t, term, "search or run a command")
 	clickKey(t, term, ": commands", "go overview")
 	clickOnly(t, term, "esc back")
@@ -429,19 +429,19 @@ func TestNavigationSwitchesByCommandAndKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	command(t, term, "navigation", "navigation: pathline")
 	expect(t, term, "Overview ▾")
-	gone(t, term, "1 Overview")
+	gone(t, term, "[Overview]")
 	command(t, term, "navigation", "navigation: header")
 	command(t, term, "navigation", "navigation: choice")
 	expect(t, term, "Overview ▾")
 	command(t, term, "navigation", "navigation: tabs")
-	expect(t, term, "1 Overview")
+	expect(t, term, "[Overview]")
 	act(t, term, "N", "navigation: pathline")
-	gone(t, term, "1 Overview")
+	gone(t, term, "[Overview]")
 	act(t, term, "N", "navigation: header")
 	act(t, term, "N", "navigation: choice")
-	gone(t, term, "1 Overview")
+	gone(t, term, "[Overview]")
 	act(t, term, "N", "navigation: tabs")
-	expect(t, term, "1 Overview")
+	expect(t, term, "[Overview]")
 }
 
 // The choice field names the area in the header and opens the list of the areas by enter and by click; a choice
@@ -450,7 +450,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	term := startDemo(t, "-icons none -navigation choice")
 	expect(t, term, "Overview ▾")
 	expect(t, term, "About")
-	gone(t, term, "1 Overview")
+	gone(t, term, "[Overview]")
 	hintsOf(t, term, "m menu")
 	act(t, term, "\r", "All areas") // enter on the field
 	act(t, term, "s", lookBody)     // the key of an area chooses it at once
@@ -478,7 +478,7 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 	act(t, term, "N", "║ path in header")
 	act(t, term, "\x1b[D", "navigation: pathline")
 	act(t, term, "\x1b[D", "navigation: tabs")
-	expect(t, term, "[3 Settings]")
+	expect(t, term, "[Settings]")
 }
 
 func TestTabFormIgnoresThePathKeys(t *testing.T) {
