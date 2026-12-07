@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -24,6 +25,14 @@ const (
 	MaxSubject = 200
 	MaxText    = 4000
 	MaxJSON    = 1 << 20
+)
+
+// Limits of an email, which has no chat service in the way. MaxEmailText bounds the text of an email in
+// UTF-16 code units and is cut like MaxText. MaxHTML bounds the HTML part in bytes; HTML is refused above
+// it and never cut, because a cut would leave broken markup.
+const (
+	MaxEmailText = 100000
+	MaxHTML      = 1 << 20
 )
 
 const (
@@ -46,6 +55,12 @@ type Message struct {
 	Subject string
 	// Text is the body of an email and the rest of a chat message.
 	Text string
+	// HTML is a finished HTML version of the message. Only SMTP sends it, as the second part of a
+	// multipart/alternative email after the text; every other channel ignores it. The kit escapes nothing:
+	// the application escapes every value it puts into the HTML. The HTML is cleaned of control
+	// characters, has the secrets known to the kit replaced like the text, and is refused above MaxHTML.
+	// It is optional.
+	HTML string
 	// JSON is the body a webhook posts. A webhook refuses a message without it.
 	JSON []byte
 }
@@ -157,8 +172,8 @@ func (e *Error) Unwrap() error { return e.cause }
 
 // prepared is a message after cleaning and redaction.
 type prepared struct {
-	event, subject, text string
-	json                 []byte
+	event, subject, text, html string
+	json                       []byte
 }
 
 // Send delivers m over ch, repeating a failure that may pass with growing waits. It returns nil or an
@@ -183,7 +198,7 @@ func (s *Sender) send(ctx context.Context, ch Channel, m Message,
 	if err := ch.check(); err != nil {
 		return redacted(err, redactText)
 	}
-	p, err := prepare(m, redactText)
+	p, err := prepare(m, redactText, textLimit(ch))
 	if err != nil {
 		return err
 	}
@@ -255,15 +270,31 @@ func contextError(err error) *Error {
 	return &Error{Code: output.CodeRuntime, Message: "the send was cancelled", cause: err}
 }
 
-func prepare(m Message, redactText func(string) string) (prepared, error) {
+// textLimit is the longest text ch takes: its own limit if it has one, else MaxText.
+func textLimit(ch Channel) int {
+	if l, ok := ch.(interface{ textLimit() int }); ok {
+		return l.textLimit()
+	}
+	return MaxText
+}
+
+func prepare(m Message, redactText func(string) string, limit int) (prepared, error) {
 	// Redact before cutting, so a cut can never leave part of a secret behind.
 	p := prepared{
 		event:   clean(redactText(m.Event), MaxSubject, false),
 		subject: clean(redactText(m.Subject), MaxSubject, false),
-		text:    clean(redactText(m.Text), MaxText, true),
+		text:    clean(redactText(m.Text), limit, true),
 	}
 	if p.subject == "" && p.text == "" {
 		return prepared{}, &Error{Code: output.CodeInvalidRequest, Message: "the message has neither a subject nor a text"}
+	}
+	if len(m.HTML) > MaxHTML {
+		return prepared{}, &Error{Code: output.CodeInvalidRequest, Message: "the HTML version of the message is too large"}
+	}
+	// No cut: the size is checked on the result, after redaction.
+	p.html = clean(redactText(m.HTML), math.MaxInt, true)
+	if len(p.html) > MaxHTML {
+		return prepared{}, &Error{Code: output.CodeInvalidRequest, Message: "the HTML version of the message is too large"}
 	}
 	if m.JSON != nil {
 		if len(m.JSON) > MaxJSON {
