@@ -55,6 +55,14 @@
 // server without STARTTLS. Certificates are always verified: a TLS configuration that skips verification
 // is refused, and TLS below 1.2 is never used.
 //
+// An email has its own limits: a text up to MaxEmailText, cut like the text of a chat message. A Message
+// may also carry HTML, which only SMTP sends: the email is then multipart/alternative with the text first
+// and the HTML after it, both quoted-printable in UTF-8, and without HTML it is plain text as before. The
+// kit escapes nothing, so the application escapes every value it puts into the HTML. The HTML is cleaned
+// of control characters and has the secrets the kit knows replaced like the text, but a secret that is
+// written differently in the HTML, for example with character references, is not found. It is refused
+// above MaxHTML and never cut, because a cut would break the markup.
+//
 // Every failure is an *Error with a shared error code of the output package. Its message, its Original and
 // what OnFailure receives are redacted with the credentials of the channel and the application's
 // Redactor, and never contain an address that carries a credential.

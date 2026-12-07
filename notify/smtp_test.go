@@ -12,9 +12,13 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
+	"net/mail"
 	"strings"
 	"sync"
 	"testing"
@@ -344,5 +348,85 @@ func TestSMTPRefusesInvalidSettings(t *testing.T) {
 				t.Errorf("code = %s", code)
 			}
 		})
+	}
+}
+
+func TestSMTPSendsMultipartAlternativeWithHTML(t *testing.T) {
+	srv := startSMTP(t, false, true, "PLAIN LOGIN")
+	secret := invented("mail-pass")
+	msg := Message{Subject: "Report", Text: "plain ä " + secret, HTML: "<p>Grüße <b>ä</b> " + secret + "</p>\n" + strings.Repeat("x", 300)}
+	if err := srv.sender(t, nil).Send(context.Background(), srv.channel(StartTLS), msg); err != nil {
+		t.Fatal(err)
+	}
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	m, err := mail.ReadMessage(strings.NewReader(srv.data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mediaType, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/alternative" || params["boundary"] == "" {
+		t.Fatalf("content type %q: %v", m.Header.Get("Content-Type"), err)
+	}
+	reader := multipart.NewReader(m.Body, params["boundary"])
+	var types, bodies []string
+	for {
+		part, err := reader.NextRawPart()
+		if err != nil {
+			break
+		}
+		if part.Header.Get("Content-Transfer-Encoding") != "quoted-printable" {
+			t.Errorf("encoding %q", part.Header.Get("Content-Transfer-Encoding"))
+		}
+		body, _ := io.ReadAll(quotedprintable.NewReader(part))
+		types = append(types, part.Header.Get("Content-Type"))
+		bodies = append(bodies, string(body))
+	}
+	if len(types) != 2 || types[0] != `text/plain; charset="utf-8"` || types[1] != `text/html; charset="utf-8"` {
+		t.Fatalf("parts %q", types)
+	}
+	if !strings.HasPrefix(bodies[0], "plain ä ") || !strings.HasPrefix(bodies[1], "<p>Grüße <b>ä</b> ") {
+		t.Errorf("bodies %q", bodies)
+	}
+	if strings.Contains(srv.data, secret) {
+		t.Errorf("a secret was sent: %q", srv.data)
+	}
+	for _, l := range strings.Split(srv.data, "\n") {
+		if len(l) > 76+1 && !strings.HasPrefix(l, "Content-") {
+			t.Errorf("line of %d characters: %q", len(l), l)
+		}
+	}
+}
+
+func TestSMTPWithoutHTMLStaysPlainText(t *testing.T) {
+	srv := startSMTP(t, false, true, "PLAIN")
+	if err := srv.sender(t, nil).Send(context.Background(), srv.channel(StartTLS), Message{Text: "hello"}); err != nil {
+		t.Fatal(err)
+	}
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	if !strings.Contains(srv.data, "Content-Type: text/plain; charset=\"utf-8\"\n") || strings.Contains(srv.data, "multipart") {
+		t.Errorf("data = %q", srv.data)
+	}
+}
+
+func TestEmailLimitsDifferFromChatLimits(t *testing.T) {
+	long := strings.Repeat("a", MaxText+500)
+	mailText := func(ch Channel) string {
+		p, err := prepare(Message{Text: long}, func(s string) string { return s }, textLimit(ch))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.text
+	}
+	if n := len(mailText(SMTP{})); n != MaxText+500 {
+		t.Errorf("email text is %d long", n)
+	}
+	if n := len(mailText(Slack{})); n != MaxText {
+		t.Errorf("chat text is %d long", n)
+	}
+	_, err := prepare(Message{Text: "x", HTML: strings.Repeat("a", MaxHTML+1)}, func(s string) string { return s }, MaxEmailText)
+	if err == nil {
+		t.Error("an oversized HTML version was accepted")
 	}
 }

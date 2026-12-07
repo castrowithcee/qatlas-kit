@@ -5,7 +5,9 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"io"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
@@ -29,8 +31,10 @@ const (
 	ImplicitTLS
 )
 
-// SMTP sends the message as a plain text email. User and Password are the credential; without a user no
-// login is sent. The login uses PLAIN or, where the server offers only that, LOGIN.
+// SMTP sends the message as an email: plain text, or multipart/alternative with the text first and the HTML
+// after it when the message carries HTML. An email takes a text up to MaxEmailText instead of MaxText. User
+// and Password are the credential; without a user no login is sent. The login uses PLAIN or, where the
+// server offers only that, LOGIN.
 type SMTP struct {
 	Host string
 	// Port is zero for 587 with StartTLS and 465 with ImplicitTLS.
@@ -45,6 +49,7 @@ type SMTP struct {
 func (c SMTP) kind() string      { return "smtp" }
 func (c SMTP) secrets() []string { return []string{c.Password, c.User} }
 func (c SMTP) limitKey() string  { return c.Host + "\x00" + c.User }
+func (c SMTP) textLimit() int    { return MaxEmailText }
 
 func (c SMTP) check() error {
 	if c.Host == "" || strings.ContainsAny(c.Host, " /\r\n") {
@@ -227,11 +232,32 @@ func emailOf(from *mail.Address, to []*mail.Address, m prepared, now time.Time) 
 	header("Subject", mime.QEncoding.Encode("utf-8", m.subject))
 	header("Date", now.Format(time.RFC1123Z))
 	header("MIME-Version", "1.0")
-	header("Content-Type", `text/plain; charset="utf-8"`)
-	header("Content-Transfer-Encoding", "quoted-printable")
+	if m.html == "" {
+		header("Content-Type", `text/plain; charset="utf-8"`)
+		header("Content-Transfer-Encoding", "quoted-printable")
+		b.WriteString("\r\n")
+		writeQuotedPrintable(&b, m.text)
+		return b.Bytes()
+	}
+	// The boundary is random and made of letters and digits only, so neither the content nor a header
+	// can break it.
+	parts := multipart.NewWriter(&b)
+	header("Content-Type", mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": parts.Boundary()}))
 	b.WriteString("\r\n")
-	body := quotedprintable.NewWriter(&b)
-	_, _ = body.Write([]byte(strings.ReplaceAll(m.text, "\n", "\r\n")))
-	_ = body.Close()
+	for _, part := range [][2]string{{"plain", m.text}, {"html", m.html}} {
+		w, _ := parts.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {"text/" + part[0] + `; charset="utf-8"`},
+			"Content-Transfer-Encoding": {"quoted-printable"},
+		})
+		writeQuotedPrintable(w, part[1])
+	}
+	_ = parts.Close()
 	return b.Bytes()
+}
+
+// writeQuotedPrintable writes s with CRLF line ends and lines of at most 76 characters.
+func writeQuotedPrintable(w io.Writer, s string) {
+	body := quotedprintable.NewWriter(w)
+	_, _ = body.Write([]byte(strings.ReplaceAll(s, "\n", "\r\n")))
+	_ = body.Close()
 }
