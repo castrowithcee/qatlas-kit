@@ -1,0 +1,74 @@
+package tui
+
+import "slices"
+
+// Rebuild replaces the fields, sections, buttons, title, lead, keys and CloseOutside of the form with spec,
+// which it checks as NewForm does; for an error the form stays as it was. The key table and the translator
+// stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
+// the text typed into it with its cursor, which Rebuild never hands back and never takes from spec; its
+// Stored comes from spec. Every other kept field takes the value of spec. Changed still compares with the
+// values of the first opening, new fields with their value in spec. The problems of kept fields stay, those
+// of removed ones go. The focus stays on the field with its ID if that takes input, else it goes to the next
+// field that takes input from the old place, else to the first; a focused button stays where spec has a
+// button with its action. An open list of values, the calendar and the wait for a key end, advanced sections
+// the person opened stay open if they remain. A request of a path field not yet taken is dropped, the
+// numbering goes on so a late answer to it is stale.
+func (f *Form) Rebuild(spec FormSpec) error {
+	if err := checkSpec(spec, f.table); err != nil {
+		return err
+	}
+	fresh := newFields(spec)
+	kept := map[FieldID]bool{}
+	for i := range fresh {
+		n := &fresh[i]
+		j := f.index(n.ID)
+		if j < 0 || f.fields[j].Kind != n.Kind {
+			continue
+		}
+		o := &f.fields[j]
+		kept[n.ID] = true
+		n.initial, n.refused = o.initial, o.refused
+		if n.Kind.secret() {
+			n.line, n.cursor = o.line, o.cursor
+		}
+	}
+	oldID, oldAt, oldButton := f.fields[f.focus].ID, f.focus, ActionID("")
+	if f.btn >= 0 {
+		oldButton = f.buttons[f.btn].Action
+	}
+
+	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
+	f.title, f.lead, f.outside = spec.Title, spec.Lead, spec.CloseOutside
+	f.fields, f.docs, f.load = fresh, nil, nil
+	for id := range f.problems {
+		if !kept[id] {
+			delete(f.problems, id)
+		}
+	}
+	for id := range f.pinned {
+		if _, ok := f.section(id); !ok {
+			delete(f.pinned, id)
+		}
+	}
+	f.wirePaths()
+	f.focus, f.btn = -1, -1
+	f.open, f.capture, f.cal = false, false, false
+	if !f.Focus(oldID) {
+		at := f.firstTaking()
+		for i := oldAt; i < len(f.fields); i++ {
+			if f.takes(i) {
+				at = i
+				break
+			}
+		}
+		f.setFocus(at)
+	}
+	if oldButton != "" {
+		for j, b := range f.buttons {
+			if b.Action == oldButton {
+				f.btn, f.load = j, nil
+			}
+		}
+	}
+	return nil
+}
