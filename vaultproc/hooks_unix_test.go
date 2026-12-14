@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 func TestOnLockSocketGone(t *testing.T) {
@@ -109,7 +109,7 @@ func TestHooksOnFailedHandover(t *testing.T) {
 		"unsupported":       {change: func(h *handoverSetup) { h.cfg.Handover = nil }, reason: HandoverUnsupported},
 		"archive too large": {change: func(h *handoverSetup) { h.cfg.Handover.MaxFileSize = 16 }, reason: HandoverTooLarge},
 		"declined": {change: func(h *handoverSetup) {
-			h.cfg.Handover.HandsOver = func(*age.X25519Identity) bool { return false }
+			h.cfg.Handover.HandsOver = func(*vault.Key) bool { return false }
 		}, lock: LockHandoverDeclined, reason: HandoverDeclined},
 		"program unchanged": {run: func(t *testing.T, h *handoverSetup) error {
 			_, err := prepare(t, h).Commit(ctx)

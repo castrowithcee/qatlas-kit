@@ -141,9 +141,9 @@ func overwrite(t *testing.T, v *Vault, path string, data []byte) {
 	}
 }
 
-func foreignIdentity(t *testing.T) *age.X25519Identity {
+func foreignIdentity(t *testing.T) *Key {
 	t.Helper()
-	key, err := age.GenerateX25519Identity()
+	key, err := GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestDocumentSchemaIsEnforced(t *testing.T) {
 	}
 
 	// A document of a foreign schema on disk is refused, not read.
-	recipient, _ := age.ParseX25519Recipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
+	recipient, _ := ParseRecipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
 	overwrite(t, v, v.documentPath(), encryptFor(t, recipient, []byte(`{"schema":2,"values":{}}`)))
 	if _, err := locked.Unlock(testPassphrase); !errors.Is(err, ErrUnsupportedSchema) {
 		t.Fatalf("Unlock() of schema 2 error = %v, want ErrUnsupportedSchema", err)

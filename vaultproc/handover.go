@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"filippo.io/age"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/castrowithcee/qatlas-kit/background"
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/release"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // The largest release metadata a prepare reads, and the kit's limit for the release archive it reads and
@@ -45,7 +45,7 @@ type HandoverConfig struct {
 	SuccessorArgs []string
 	// HandsOver reads, with the vault's key, whether the user chose that an update hands the vault over.
 	// It is asked at every prepare; false, or a setting it cannot trust, locks the process. Required.
-	HandsOver func(key *age.X25519Identity) bool
+	HandsOver func(key *vault.Key) bool
 	// MaxFileSize, when positive, is the largest release archive the process reads and the largest program
 	// it hashes, in bytes. Zero means the kit's limit of 256 MiB. It can only tighten that limit: a negative
 	// value or one above it is invalid. A file over the limit locks the process with HandoverTooLarge.

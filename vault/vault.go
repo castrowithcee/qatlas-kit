@@ -10,8 +10,6 @@ import (
 	"sync"
 	"testing"
 	"weak"
-
-	"filippo.io/age"
 )
 
 // Work factors of the scrypt wrapping of the vault key, as the base-2 logarithm of the scrypt cost.
@@ -303,7 +301,7 @@ func (v *Vault) forget() {
 }
 
 // Identity returns the private key of the unlocked vault. It is as secret as the document.
-func (v *Vault) Identity() (*age.X25519Identity, error) {
+func (v *Vault) Identity() (*Key, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if !v.unlocked {

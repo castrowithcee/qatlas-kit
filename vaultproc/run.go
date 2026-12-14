@@ -13,8 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"filippo.io/age"
-
 	"github.com/castrowithcee/qatlas-kit/background"
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/vault"
@@ -99,7 +97,7 @@ type RunOptions struct {
 	// time of a successor's predecessor, which it cannot extend. With Configure the embedded Config is not
 	// checked before the state was read, so it may be incomplete. The hook runs after localipc.Harden and
 	// its error is reported without its text. It must not keep the key or change it.
-	Configure func(key *age.X25519Identity, base Config, earlier *localipc.Endpoint) (Config, *localipc.Endpoint, error)
+	Configure func(key *vault.Key, base Config, earlier *localipc.Endpoint) (Config, *localipc.Endpoint, error)
 }
 
 func (o RunOptions) validate() error {

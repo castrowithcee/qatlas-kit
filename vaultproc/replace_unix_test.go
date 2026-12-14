@@ -7,11 +7,11 @@ import (
 	"errors"
 	"testing"
 
-	"filippo.io/age"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 func TestReplacementResultOfRefusedHandover(t *testing.T) {
-	h := newHandover(t, func(h *handoverSetup) { h.cfg.Handover.HandsOver = func(*age.X25519Identity) bool { return false } })
+	h := newHandover(t, func(h *handoverSetup) { h.cfg.Handover.HandsOver = func(*vault.Key) bool { return false } })
 	replacement := NewReplacement(h.client)
 	if err := replacement.BeforeReplace(context.Background(), h.files); err != nil {
 		t.Fatal(err)
