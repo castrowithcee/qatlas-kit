@@ -9,8 +9,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-
-	"filippo.io/age"
 )
 
 const pendingSuffix = ".age"
@@ -47,7 +45,7 @@ func (v *Vault) AddPending(payload []byte) (name string, err error) {
 	if err != nil {
 		return "", err
 	}
-	var recipient *age.X25519Recipient
+	var recipient *Recipient
 	switch state {
 	case StateAbsent:
 		return "", ErrAbsent

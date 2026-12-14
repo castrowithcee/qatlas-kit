@@ -4,14 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
-
-	"filippo.io/age"
 )
 
 // Snapshot is what an unlocked vault holds, for handing it to a process that keeps it open. Both fields
 // are as secret as the vault itself.
 type Snapshot struct {
-	Identity *age.X25519Identity
+	Identity *Key
 	// Document is a copy of the document, nil while the vault has no document file.
 	Document []byte
 }
@@ -29,7 +27,7 @@ func (v *Vault) Snapshot() (Snapshot, error) {
 // OpenWithIdentity returns the vault opts describes, unlocked with key, its own private key, without the
 // passphrase. key must belong to the recipient file. The document is read as it is on disk; pending
 // entries stay pending until the next Unlock.
-func OpenWithIdentity(opts Options, key *age.X25519Identity) (*Vault, error) {
+func OpenWithIdentity(opts Options, key *Key) (*Vault, error) {
 	if key == nil {
 		return nil, ErrLocked
 	}
@@ -76,12 +74,12 @@ func AllowMissingRecipient() SealedReadOption {
 // under the same permission check as every other vault file. The plaintext goes only to the caller, who
 // clears it; see ReadSealed for what the content may be trusted for. ReadSealedWithIdentityOptions takes
 // options.
-func ReadSealedWithIdentity(opts Options, key *age.X25519Identity, name string) ([]byte, error) {
+func ReadSealedWithIdentity(opts Options, key *Key, name string) ([]byte, error) {
 	return ReadSealedWithIdentityOptions(opts, key, name)
 }
 
 // ReadSealedWithIdentityOptions is ReadSealedWithIdentity with options; without any it behaves the same.
-func ReadSealedWithIdentityOptions(opts Options, key *age.X25519Identity, name string, options ...SealedReadOption) ([]byte, error) {
+func ReadSealedWithIdentityOptions(opts Options, key *Key, name string, options ...SealedReadOption) ([]byte, error) {
 	var cfg sealedReadConfig
 	for _, option := range options {
 		option(&cfg)

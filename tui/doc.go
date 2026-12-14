@@ -482,8 +482,14 @@
 // lines. Paste replaces the whole value, typed characters are appended, enter adds a line break instead of
 // going on, and backspace or delete clears the field; tab, the save key and a click work as in any field. Each
 // problem stands under its field until that field changes, a problem without a field above the form, and a
-// section with a problem carries a mark and opens. An advanced section stays closed and dimmed while it holds
-// nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
+// section with a problem carries a mark and opens. SetWarnings hands a form warnings, each a FormWarning with a
+// field and a finished text: a warning stands under its field after hint and problems, at every focus and also
+// on a read-only field, led by the warning glyph (ASCII "!") in the warning style, wrapped and never cut, and
+// stays until the next SetWarnings, through a change of the field and SetProblems. It moves no focus, does not
+// count as a change and does not block the save key. A warning without a known field stands above the form.
+// A section with a warning stays open and, where none of its fields has a problem, carries the warning glyph.
+// A secret typed into a masked field is left out of every text.
+// An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
 // stand around it, with "…" above and below where fields are left out. Each section has its own label column,

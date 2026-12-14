@@ -3,23 +3,28 @@
 //
 // # Layout
 //
-// A vault is one directory. The application names its files in Files; the kit has no default names. The key
-// file holds the vault's own X25519 private key, encrypted to the passphrase with age's scrypt recipient. The
-// key files of the recovery key and the machine key hold the same private key, each encrypted to its key, an
-// age X25519 identity, and to the vault's own recipient, so the unlocked vault reads the file before it
-// replaces it. The key file holds the bare key, as every earlier version reads it; the other two are age
-// identity files whose first line, a comment to age, carries the format number 2. The recipient file holds
-// the matching public key as age text. The document file holds the application's document, encrypted to that
-// recipient. Because the recipient is public, an entry can be added without the passphrase: AddPending
-// encrypts it to the recipient into the pending directory, and the next Unlock hands every pending entry to
-// the application's MergeFunc and writes the merged document before it removes the merged files. An unlocked
-// vault merges selectively without the passphrase: ReadPending reads the entries, and Update hands them with
-// the document to the application, writes the document it returns once and only then removes the entries it
-// reports; if a removal fails, Update puts everything back, because an entry left behind would merge again.
-// Update works on an unencrypted vault as well, with its plain document and no pending entries. Sealed files
-// are further documents encrypted to the recipient, such as settings. A change of passphrase rewraps only the
-// key file, so the recovery key and the machine key stay valid. Every file is a plain age file, so the age
-// tool can decrypt it in an emergency.
+// A vault is one directory. The application names its files in Files; the kit has no default names. The
+// vault's own private key is a Key: every vault this version creates, with Create, CreateWithUndo or Encrypt,
+// has a hybrid post-quantum key (ML-KEM-768 with X25519, AGE-SECRET-KEY-PQ-1), and a vault an earlier version
+// created keeps its X25519 key (AGE-SECRET-KEY-1) and works on unchanged, its files byte for byte in their
+// earlier format. The key file holds the private key, encrypted to the passphrase with age's scrypt
+// recipient. The key files of the recovery key and the machine key hold the same private key, each encrypted
+// to its key, an age identity of the vault key's kind, and to the vault's own recipient, so the unlocked
+// vault reads the file before it replaces it. Every key file of a hybrid vault is an age identity file whose
+// first line, a comment to age, carries the format number 3, which earlier versions refuse as newer. In an
+// X25519 vault the key file holds the bare key, as every earlier version reads it, also after a change or
+// reset of the passphrase, and the other two carry the format number 2. The recipient file holds the matching
+// public key as age text, age1pq1 for a hybrid key and age1 for an X25519 key. The document file holds the
+// application's document, encrypted to that recipient. Because the recipient is public, an entry can be added
+// without the passphrase: AddPending encrypts it to the recipient into the pending directory, and the next
+// Unlock hands every pending entry to the application's MergeFunc and writes the merged document before it
+// removes the merged files. An unlocked vault merges selectively without the passphrase: ReadPending reads
+// the entries, and Update hands them with the document to the application, writes the document it returns
+// once and only then removes the entries it reports; if a removal fails, Update puts everything back, because
+// an entry left behind would merge again. Update works on an unencrypted vault as well, with its plain
+// document and no pending entries. Sealed files are further documents encrypted to the recipient, such as
+// settings. A change of passphrase rewraps only the key file, so the recovery key and the machine key stay
+// valid. Every file is a plain age file, so the age tool can decrypt it in an emergency.
 //
 // The document is the application's: the kit requires only a JSON object whose integer member "schema"
 // is one of Options.Schemas.
@@ -35,22 +40,25 @@
 // # Unlocking
 //
 // A vault unlocks with its passphrase (Unlock), with its recovery key (UnlockWithRecoveryKey) or with its
-// machine key (UnlockWithMachineKey), each alone. The recovery key is a person's and counts as much as the
-// passphrase: NewRecoveryKey creates one at full strength, an age X25519 identity, and returns it once for
-// the application to show; the person types it like the passphrase, also for ResetPassphrase after the
-// passphrase is forgotten. The machine key is for a service that unlocks without a person, such as after a
-// restart: NewMachineKey returns it once as an age identity file, and the application keeps it where only
-// its service reads it and passes its bytes to UnlockWithMachineKey, an explicit call that needs no
-// terminal. Where the machine key is kept and who may read it is the application's. NewRecoveryKey and
-// NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and RemoveMachineKey remove it, and
-// all four need the vault unlocked.
+// machine key (UnlockWithMachineKey), each alone. Both keys are age identities of the vault key's kind,
+// hybrid for a hybrid vault and X25519 for an X25519 vault, because age encrypts no file to both kinds
+// together. The recovery key is a person's and counts as much as the passphrase: NewRecoveryKey creates one
+// at full strength and returns it once for the application to show; the person types it like the passphrase,
+// also for ResetPassphrase after the passphrase is forgotten. The machine key is for a service that unlocks
+// without a person, such as after a restart: NewMachineKey returns it once as an age identity file, and the
+// application keeps it where only its service reads it and passes its bytes to UnlockWithMachineKey, an
+// explicit call that needs no terminal. Where the machine key is kept and who may read it is the
+// application's. NewRecoveryKey and NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and
+// RemoveMachineKey remove it, and all four need the vault unlocked.
 //
 // ReadPassphrase reads the passphrase without echo from the controlling terminal. ReadHidden does the same
 // for a secret typed while something else may answer first: as soon as ctx ends it gives the terminal its
 // echo back and returns ctx.Err(). ReadConfirm asks a yes-or-no question. A Vault holds the
 // key and the decrypted document in memory until Forget; the undo of CreateWithUndo holds the key beyond
 // Forget until it has taken effect or the application lets it go. Snapshot hands the key and the document
-// to a process that keeps the vault open, and OpenWithIdentity reopens it from the key alone.
+// to a process that keeps the vault open, and OpenWithIdentity reopens it from the key alone. Key.Text and
+// ParseKey carry a key of either kind between programs, which tell its kind by its prefix; formatting a Key
+// shows nothing of it.
 // ReadSealedWithIdentity reads one sealed file with the key alone and never touches the document, so a
 // damaged document does not stop it. Checkpoint records the vault files and pending entries and returns a
 // function that restores them without the passphrase, also an entry merged since. Update and WriteWithUndo
