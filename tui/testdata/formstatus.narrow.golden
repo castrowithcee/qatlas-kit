@@ -1,0 +1,24 @@
+General                     
+         #=================#
+> name   | basil_          |
+         |      unresolved |
+         #=================#
+         A short name of the
+         plant.             
+         +-----------------+
+  kind   | herb          v |
+         +-----------------+
+         +-----------------+
+  origin | greenhous fixed |
+         | e (set by       |
+         | the             |
+         | nursery)        |
+         +-----------------+
+Care                        
+               +-----------+
+  watering     |  [ ] Mond |
+               |  [x] Wedn |
+               |  [ ] Frid |
+               +-----------+
+  ~                         
+                            

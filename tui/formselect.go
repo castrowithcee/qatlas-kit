@@ -9,6 +9,11 @@ import (
 // valueLines draws the value of field i in width cells and returns the targets of its tick boxes, counted
 // from the top left of the value, and of the selection of what it shows.
 func (f *Form) valueLines(i, width int, styles Styles) ([]string, []Target) {
+	return f.withStatus(i, width, styles, func(w int) ([]string, []Target) { return f.selectableRows(i, w, styles) })
+}
+
+// selectableRows is valueLines without the status.
+func (f *Form) selectableRows(i, width int, styles Styles) ([]string, []Target) {
 	rows, targets := f.valueRows(i, width, styles)
 	text, masked, ok := f.shownValue(i, rows)
 	if !ok {

@@ -506,6 +506,16 @@
 // action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
 // is dropped and an answer to an earlier request stays stale.
 //
+// FormField.Status (FormStatus: Text and Style, one of StyleText, StyleHint, StyleOK, StyleWarn, StyleFail) shows
+// a short status of the application at the right end of the first line of the value of a text, masked, path or
+// read-only field, one cell apart, with or without the focus and framed or not. Text is finished text, drawn
+// escaped, and the empty one draws nothing. The value gets the width that is left and is never cut, and a
+// masked field still shows no content. Where less than the narrowest value is left beside the status, it stands
+// in a line of its own under the value, right-aligned, and is cut with "…" only where even the column is too
+// narrow; the extra line counts for the fit and the size hint. NewForm refuses a status on another kind, with
+// another style or with a control character, and SetStatus changes it under the same rules while value, focus,
+// problems and an open list stay. A click on the status acts as one on the field.
+//
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;
 // an empty field has the zero time. DateField.Min and Max bound it, both allowed, and a date without time
@@ -1041,6 +1051,8 @@
 //     to false.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
+//   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or
+//     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as
