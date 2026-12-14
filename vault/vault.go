@@ -159,6 +159,9 @@ type Status struct {
 	Dir   string
 	// Pending is the number of pending entries.
 	Pending int
+	// Key, RecoveryKey and MachineKey tell whether the vault key, the recovery key and the machine key are
+	// current (hybrid), stale (X25519) or absent. They are absent for an absent or unencrypted vault.
+	Key, RecoveryKey, MachineKey KeyKind
 }
 
 // Vault is one vault directory. A Vault is safe for concurrent use.
@@ -279,7 +282,9 @@ func (v *Vault) state() (State, error) {
 	return StateAbsent, nil
 }
 
-// Status reports the state and the number of pending entries without a passphrase.
+// Status reports the state, the number of pending entries and the kinds of the keys without a passphrase. It
+// reads the recipient file and the plain headers of the key files, and fails with ErrDamaged for a header
+// that is unknown or mixes key kinds.
 func (v *Vault) Status() (Status, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -291,7 +296,14 @@ func (v *Vault) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	return Status{State: state, Dir: v.opts.Dir, Pending: len(names)}, nil
+	st := Status{State: state, Dir: v.opts.Dir, Pending: len(names),
+		Key: KeyAbsent, RecoveryKey: KeyAbsent, MachineKey: KeyAbsent}
+	if state == StateLocked || state == StateUnlocked {
+		if st.Key, st.RecoveryKey, st.MachineKey, err = v.keyKinds(); err != nil {
+			return Status{}, err
+		}
+	}
+	return st, nil
 }
 
 // Forget drops the key and document this value holds, so the vault is locked again. It touches no file.

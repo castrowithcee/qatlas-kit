@@ -236,6 +236,8 @@ const (
 	textFormName             tui.TextID = "demo.form.name"
 	textFormNameHint         tui.TextID = "demo.form.name.hint"
 	textFormNote             tui.TextID = "demo.form.note"
+	textFormNoteOK           tui.TextID = "demo.form.note.ok"
+	textFormNoteMissing      tui.TextID = "demo.form.note.missing"
 	textFormPlace            tui.TextID = "demo.form.place"
 	textFormPlaceEast        tui.TextID = "demo.form.place.east"
 	textFormPlaceSouth       tui.TextID = "demo.form.place.south"
@@ -252,6 +254,7 @@ const (
 	textFormHarvestHint      tui.TextID = "demo.form.harvest.hint"
 	textFormNeedName         tui.TextID = "demo.form.need.name"
 	textFormNeedNameNext     tui.TextID = "demo.form.need.name.next"
+	textFormNoNote           tui.TextID = "demo.form.no.note"
 	textFormNeedDay          tui.TextID = "demo.form.need.day"
 	textFormNeedDayNext      tui.TextID = "demo.form.need.day.next"
 	textFormHarvestEarly     tui.TextID = "demo.form.harvest.early"
@@ -590,6 +593,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Required, for example Herb corner.",
 			textFormNote:             "Note",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "missing",
 			textFormPlace:            "Place",
 			textFormPlaceEast:        "East side",
 			textFormPlaceSouth:       "South side",
@@ -606,6 +611,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormHarvestHint:      "Optional, as YYYY-MM-DD HH:MM, after the planting day.",
 			textFormNeedName:         "The name is empty.",
 			textFormNeedNameNext:     "Type a name for the bed.",
+			textFormNoNote:           "Without a note the bed is hard to tell from the others. You can still save.",
 			textFormNeedDay:          "The planting day is empty.",
 			textFormNeedDayNext:      "Type a day or pick one in the calendar.",
 			textFormHarvestEarly:     "The harvest is before the planting day.",
@@ -940,6 +946,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Pflicht, zum Beispiel Kräuterecke.",
 			textFormNote:             "Notiz",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "fehlt",
 			textFormPlace:            "Lage",
 			textFormPlaceEast:        "Ostseite",
 			textFormPlaceSouth:       "Südseite",
@@ -956,6 +964,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormHarvestHint:      "Optional, als JJJJ-MM-TT HH:MM, nach dem Pflanztag.",
 			textFormNeedName:         "Der Name ist leer.",
 			textFormNeedNameNext:     "Gib dem Beet einen Namen.",
+			textFormNoNote:           "Ohne Notiz ist das Beet schwer von den anderen zu unterscheiden. Du kannst trotzdem speichern.",
 			textFormNeedDay:          "Der Pflanztag ist leer.",
 			textFormNeedDayNext:      "Tippe einen Tag oder wähle ihn im Kalender.",
 			textFormHarvestEarly:     "Die Ernte liegt vor dem Pflanztag.",

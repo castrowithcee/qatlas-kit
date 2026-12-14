@@ -144,7 +144,8 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
-// reports FormKeys.Info as a click. A read-only field takes no More.
+// reports FormKeys.Info as a click. A read-only field takes no More. Status is a short text at the right end
+// of the value of a text, masked, path or read-only field; the default shows none.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -157,6 +158,7 @@ type FormField struct {
 	Date    DateField
 	Path    PathSpec
 	More    bool
+	Status  FormStatus
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -175,6 +177,14 @@ type FormProblem struct {
 	Field    FieldID
 	Cause    string
 	NextStep string
+}
+
+// FormWarning is a warning that is no error: it stands under Field for as long as the application keeps it,
+// whatever the focus and whatever the person types, and never blocks a save. Text is finished text of the
+// application. A warning with an empty or unknown Field stands above the form.
+type FormWarning struct {
+	Field FieldID
+	Text  string
 }
 
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
@@ -265,6 +275,8 @@ type Form struct {
 	pinned    map[SectionID]bool
 	problems  map[FieldID][]FormProblem
 	other     []FormProblem
+	warnings  map[FieldID][]FormWarning
+	warnOther []FormWarning
 	open      bool
 	pick      int
 	// cal says that the calendar of the focused date field is open, on the day calDay.
@@ -289,7 +301,8 @@ type Form struct {
 // wrong order or a value outside them, a form that mixes fields with and without section, and a key that
 // names no action of the key table or that two form keys share, and a button without label, with an action that
 // is no action of the key table or that another button has, or with a key that moves in the form (every form
-// key but save and back). The fields stand in the order of their sections.
+// key but save and back), and a status on a field of another kind, with another style or with a control
+// character. The fields stand in the order of their sections.
 func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
@@ -397,6 +410,7 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("field %q: a read-only field never has the focus, so it takes no More", f.ID))
 		}
 		errs = append(errs, fieldErrors(f, f.Value)...)
+		errs = append(errs, statusErrors(f, f.Status)...)
 		takes = takes || f.Kind != FieldReadOnly
 	}
 	for _, s := range spec.Sections {
@@ -588,7 +602,7 @@ func (f *Form) closed(id SectionID) bool {
 	}
 	for i := range f.fields {
 		field := &f.fields[i]
-		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || field.issue != dateOK) {
+		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || len(f.warnings[field.ID]) > 0 || field.issue != dateOK) {
 			return false
 		}
 	}
@@ -787,6 +801,20 @@ func (f *Form) SetProblems(problems []FormProblem) {
 	}
 	if first >= 0 {
 		f.setFocus(first)
+	}
+}
+
+// SetWarnings replaces all warnings. A warning stands under its field until the application changes it: a
+// change of the field, SetProblems, the focus and the save key leave it alone. A section with a warning stays
+// open.
+func (f *Form) SetWarnings(warnings []FormWarning) {
+	f.warnings, f.warnOther = map[FieldID][]FormWarning{}, nil
+	for _, w := range warnings {
+		if f.index(w.Field) < 0 {
+			f.warnOther = append(f.warnOther, w)
+			continue
+		}
+		f.warnings[w.Field] = append(f.warnings[w.Field], w)
 	}
 }
 
