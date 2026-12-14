@@ -41,7 +41,7 @@ func sampleToday() time.Time { return time.Date(2031, 5, 6, 12, 0, 0, 0, time.Lo
 func formKeys() tui.FormKeys {
 	return tui.FormKeys{Up: actUp, Down: actDown, Next: actZoneNext, Prev: actZonePrev, PageUp: actPageUp, PageDown: actPageDown,
 		Left: actLeft, Right: actRight, First: actFirst, Last: actLast, Enter: actEnter, Toggle: actToggle,
-		Save: tui.ActionSave, Back: actBack}
+		Save: tui.ActionSave, Back: actBack, Info: actInfo}
 }
 
 func formButtons() []tui.FormButton {
@@ -51,7 +51,7 @@ func formButtons() []tui.FormButton {
 func formBlocks(m *model) (map[tui.TabID]block, error) {
 	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
-			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint},
+			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
 			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
 				{ID: "east", Label: textFormPlaceEast}, {ID: "south", Label: textFormPlaceSouth}, {ID: "north", Label: textFormPlaceNorth}}},
@@ -162,6 +162,10 @@ func (b *formBlock) key(m *model, msg tea.KeyPressMsg) bool {
 
 func (b *formBlock) click(m *model, res tui.MouseResult) {
 	act, _ := b.form.Click(res)
+	if act == actInfo {
+		m.openExplanation() // the form only reports the action, as for the key
+		return
+	}
 	b.done(m, act)
 }
 
