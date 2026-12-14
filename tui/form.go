@@ -297,6 +297,23 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
 	}
+	if err := checkSpec(spec, keys); err != nil {
+		return nil, err
+	}
+	k := spec.Keys
+	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
+		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+	f.fields = newFields(spec)
+	f.wirePaths()
+	f.focus = f.firstTaking()
+	if l := f.pathLine(); l != nil {
+		l.refresh()
+	}
+	return f, nil
+}
+
+// checkSpec is the check of NewForm and Rebuild: it joins every reason spec is no form under keys.
+func checkSpec(spec FormSpec, keys *Keymap) error {
 	var errs []error
 	k := spec.Keys
 	named := []struct {
@@ -394,27 +411,27 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if len(spec.Fields) > 0 && !takes {
 		errs = append(errs, errors.New("no field of the form takes input"))
 	}
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
+	return errors.Join(errs...)
+}
+
+// newFields are the fields of spec in the order of their sections, each holding its value as the first one.
+func newFields(spec FormSpec) []formField {
+	order := map[SectionID]int{}
+	for i, s := range spec.Sections {
+		order[s.ID] = i
 	}
-	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
-		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	fields := slices.Clone(spec.Fields)
 	slices.SortStableFunc(fields, func(a, b FormField) int { return order[a.Section] - order[b.Section] })
+	var out []formField
 	for _, field := range fields {
 		field.Choices = slices.Clone(field.Choices)
 		field.Path.Priority = slices.Clone(field.Path.Priority)
 		ff := formField{FormField: field}
 		ff.set(field.Value)
 		ff.initial = ff.value()
-		f.fields = append(f.fields, ff)
+		out = append(out, ff)
 	}
-	f.wirePaths()
-	f.focus = f.firstTaking()
-	if l := f.pathLine(); l != nil {
-		l.refresh()
-	}
-	return f, nil
+	return out
 }
 
 // fieldErrors are the reasons v cannot be the value of f.
