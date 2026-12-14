@@ -659,9 +659,25 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 			b.lines = append(b.lines, indent+r)
 		}
 	}
-	if focused && field.Hint != "" && field.Kind != FieldReadOnly {
-		for _, l := range Wrap(Escape(f.text.Lookup(field.Hint)), max(width-len(indent), 1)) {
+	sign := strings.TrimSpace(styles.Glyph(GlyphInfo))
+	showSign := focused && field.More && f.keys.Info != "" && !f.explained
+	if focused && (field.Hint != "" || showSign) && field.Kind != FieldReadOnly {
+		text := ""
+		if field.Hint != "" {
+			text = Escape(f.text.Lookup(field.Hint))
+		}
+		if showSign {
+			// The sign wraps with the hint as one more word, so it is never cut.
+			text = strings.TrimSpace(text + styles.Glyph(GlyphInfo))
+		}
+		lines := Wrap(text, max(width-len(indent), 1))
+		for j, l := range lines {
 			b.lines = append(b.lines, indent+styles.Render(StyleHint, l))
+			if showSign && j == len(lines)-1 {
+				w := lipgloss.Width(sign)
+				b.targets = append(b.targets, Target{Rect: Rect{X: len(indent) + lipgloss.Width(l) - w, Y: len(b.lines) - 1, Width: w, Height: 1},
+					Zone: ZoneForm, Action: f.keys.Info, Item: formInfoRef + string(field.ID)})
+			}
 		}
 	}
 	for _, p := range f.problems[field.ID] {

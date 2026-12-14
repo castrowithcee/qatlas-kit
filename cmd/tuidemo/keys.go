@@ -53,6 +53,8 @@ const (
 	actFilter   tui.ActionID = tui.ActionFilter
 	actToggle   tui.ActionID = "toggle"
 	actReset    tui.ActionID = "reset"
+	actAddCode  tui.ActionID = "code.add"
+	actDropCode tui.ActionID = "code.drop"
 	actPick     tui.ActionID = "pick"
 	actSuggest  tui.ActionID = "suggest"
 	actTake     tui.ActionID = "take"
@@ -113,6 +115,8 @@ func keyTable(areas int) []tui.Action {
 		act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"),
 		act(tui.ActionSave, tui.LevelGlobal, tui.TextKeySave, "f2"),
 		act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"),
+		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
+		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"),
 		act(actPick, tui.LevelLetter, textKeyPick, "p"),
 		act(actSuggest, tui.LevelLetter, textKeySuggest, "s"),
 		act(actTake, tui.LevelLetter, textFileTake, "g"),

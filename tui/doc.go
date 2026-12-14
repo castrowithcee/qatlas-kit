@@ -464,7 +464,15 @@
 // Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
 // sentences under the title, wrapped and never cut. It stays in view at every focus, in View as in the modal,
-// counts for ok, and SetLead changes it and keeps values, focus and open list. Stored says that a masked field
+// counts for ok, and SetLead changes it and keeps values, focus and open list.
+// FormField.More says that the info action of the application explains the field beyond its hint. With
+// FormKeys.Info set, the hint of the focused field then ends in the sign GlyphInfo (" (i)"), alone in the hint
+// line where the field has no hint, wrapped with the hint and never cut, drawn like the hint; it stays away
+// while the form lacks the focus or Form.SetExplained(true) says an explanation stands beside the form. A
+// click on the sign reports FormKeys.Info as the key would and changes nothing in the form. The form never
+// reads the info key itself, and NewForm refuses More on a read-only field and an Info that is no action of
+// the key table or is another form key or a button action.
+// Stored says that a masked field
 // has a secret, which an empty field keeps. FieldMaskedBlock is the same for a secret of several lines, such
 // as a private key: its value is text with "\n" line breaks and it shows a placeholder with the number of
 // lines. Paste replaces the whole value, typed characters are appended, enter adds a line break instead of
@@ -478,6 +486,15 @@
 // in which a longer label wraps. Only where even the focused field does not fit does the form ask for a larger
 // terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
 // box the toggle key, on a section a jump to its first field.
+// Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
+// form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
+// keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
+// Stored comes from the spec; every other kept field takes the value of the spec. A field of another kind is
+// new and keeps nothing. Changed still compares with the values of the first opening. The problems of kept
+// fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
+// input from the old place, else to the first; a focused button stays if the new spec has a button with its
+// action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
+// is dropped and an answer to an earlier request stays stale.
 //
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;
@@ -1018,6 +1035,9 @@
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - Form.SetFocused, List.SetFocused, FileBrowser.SetFocused: draw without any sign of focus while the focus
 //     lies elsewhere. Default: focused.
+//   - FormField.More, FormKeys.Info, Form.SetExplained: draw the info sign at the hint of the focused field
+//     and make it a click target for the info action, unless an explanation stands beside the form. Default:
+//     false, empty, false: no sign.
 //   - Command.Aliases, Icon, DescriptionArgs, Key, Hidden: further names, a glyph, arguments of the
 //     description, the position of the one key to show and whether the empty line hides the command. Default:
 //     none, none, none, 0 (all keys of the action), false.

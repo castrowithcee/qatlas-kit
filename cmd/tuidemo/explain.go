@@ -40,6 +40,8 @@ var explained = []struct {
 	{actLast, "Jumps to the last entry.", "Springt zum letzten Eintrag."},
 	{actToggle, "Ticks or unticks the selected entry.", "Setzt oder entfernt das Häkchen am gewählten Eintrag."},
 	{actReset, "Resets the form to its saved values.", "Setzt das Formular auf die gespeicherten Werte zurück."},
+	{actAddCode, "Adds a code field to the form and keeps what was typed.", "Fügt dem Formular ein Codefeld hinzu und behält das Getippte."},
+	{actDropCode, "Removes the last code field and keeps the others.", "Entfernt das letzte Codefeld und behält die übrigen."},
 	{actPick, "Opens the list of beds to pick one.", "Öffnet die Liste der Beete zur Auswahl."},
 	{actSuggest, "Opens a dialog that suggests paths as you type.", "Öffnet einen Dialog, der beim Tippen Pfade vorschlägt."},
 	{actTake, "Takes the chosen file.", "Übernimmt die gewählte Datei."},

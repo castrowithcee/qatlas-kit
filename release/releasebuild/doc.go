@@ -37,6 +37,11 @@
 // sysservice.ValidateUnit once, before anything is built, and Files must not use its archive path or any
 // directory on it.
 //
+// Service.PostInstall optionally names the arguments of a step that install.sh runs as root with the
+// installed program after it has started the service, on a fresh install and on an update. The arguments are
+// checked before anything is built: a list must not be empty and each argument is non-empty printable ASCII.
+// What the step does is up to the application.
+//
 // The command github.com/castrowithcee/qatlas-kit/cmd/releasebuild runs Build for the module in the
 // current directory.
 //

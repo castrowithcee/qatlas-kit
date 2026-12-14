@@ -756,3 +756,76 @@ func TestSystemUninstallKeepsSymlinks(t *testing.T) {
 		})
 	}
 }
+
+// postInstallProgram logs each argument it gets as the program installed by the release, then exits with
+// status.
+func postInstallProgram(status int) string {
+	return "#!/bin/sh\nfor a; do echo \"post-install arg=<$a>\" >>\"$STUB_LOG\"; done\necho post-install-output\nexit " + strconv.Itoa(status) + "\n"
+}
+
+func TestSystemPostInstall(t *testing.T) {
+	e := newSysEnv(t, installer.Service{Groups: serviceGroups, PostInstall: []string{"setup", "it's here"}})
+	e.publish("v1.0.0", postInstallProgram(0), nil, false)
+
+	want := []string{"systemctl daemon-reload", "systemctl enable --now " + testProgram, "post-install arg=<setup>", "post-install arg=<it's here>"}
+	out := e.mustRun()
+	if got := e.calls(); !slices.Equal(got[len(got)-len(want):], want) || slices.Contains(got[:len(got)-len(want)], want[2]) {
+		t.Errorf("fresh install calls:\n%s", strings.Join(got, "\n"))
+	}
+	if !strings.Contains(out, "post-install-output") || !strings.Contains(out, "Installed Sample Tool v1.0.0") {
+		t.Errorf("output lacks the program output or the report:\n%s", out)
+	}
+
+	before := len(e.calls())
+	e.publish("v1.0.1", postInstallProgram(0), nil, false)
+	e.mustRun("v1.0.1")
+	want = []string{"systemctl daemon-reload", "systemctl enable " + testProgram, "systemctl restart " + testProgram, "post-install arg=<setup>", "post-install arg=<it's here>"}
+	if got := e.calls()[before:]; !slices.Equal(got[len(got)-len(want):], want) || strings.Count(strings.Join(got, "\n"), "arg=<setup>") != 1 {
+		t.Errorf("update calls:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+func TestSystemPostInstallFailure(t *testing.T) {
+	e := newSysEnv(t, installer.Service{Groups: serviceGroups, PostInstall: []string{"setup", "it's here"}})
+	e.publish("v1.0.0", postInstallProgram(3), nil, false)
+
+	out, err := e.run(false)
+	if err == nil {
+		t.Fatalf("install.sh succeeded although the post-install step failed:\n%s", out)
+	}
+	for _, want := range []string{
+		"post-install-output", "installed, but the post-install step failed",
+		`repeat it as root with: '/usr/local/bin/` + testProgram + `' 'setup' 'it'\''s here'`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Installed Sample Tool") {
+		t.Errorf("output reports success:\n%s", out)
+	}
+	e.checkInstalled("v1.0.0", postInstallProgram(3))
+	if !slices.Contains(e.calls(), "systemctl enable --now "+testProgram) {
+		t.Errorf("service was not started:\n%s", strings.Join(e.calls(), "\n"))
+	}
+}
+
+func TestSystemPostInstallSkippedWhenServiceFails(t *testing.T) {
+	e := newSysEnv(t, installer.Service{Groups: serviceGroups, PostInstall: []string{"setup"}})
+	writeFile(t, filepath.Join(e.stubs, "systemctl"), "#!/bin/sh\necho \"systemctl $*\" >>\"$STUB_LOG\"\n[ \"$1\" != enable ]\n", 0o755)
+	e.publish("v1.0.0", postInstallProgram(0), nil, false)
+	if out, err := e.run(false); err == nil {
+		t.Fatalf("install.sh succeeded although the service did not start:\n%s", out)
+	}
+	if strings.Contains(strings.Join(e.calls(), "\n"), "post-install") {
+		t.Errorf("post-install step ran:\n%s", strings.Join(e.calls(), "\n"))
+	}
+}
+
+func TestSystemWithoutPostInstallRunsNothing(t *testing.T) {
+	e := newSysEnv(t, installer.Service{Groups: serviceGroups})
+	e.publish("v1.0.0", postInstallProgram(0), nil, false)
+	if out := e.mustRun(); strings.Contains(out, "post-install-output") || strings.Contains(strings.Join(e.calls(), "\n"), "post-install") {
+		t.Errorf("program was run:\n%s", out)
+	}
+}
