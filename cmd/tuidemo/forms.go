@@ -53,7 +53,7 @@ func formButtons() []tui.FormButton {
 
 func formBlocks(m *model) (map[tui.TabID]block, error) {
 	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
-		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
+		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Fields: []tui.FormField{
 			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
 			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
