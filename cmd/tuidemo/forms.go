@@ -80,6 +80,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
 		}}, m.keys, m.text)
 	}}
+	fields.before = func(m *model, b *formBlock) { b.warnNote(m) }
 	// Forms in which no field takes input: with a button, and without one and with more rows than fit.
 	static := &formBlock{note: textNoteFormStatic, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormStaticTitle, Keys: formKeys(), Buttons: formButtons()[1:], Fields: []tui.FormField{
@@ -161,6 +162,16 @@ func checkDates(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, s
 		return []tui.FormProblem{problem(m, fieldHarvest, textFormHarvestEarly, textFormHarvestEarlyNext)}, ""
 	}
 	return nil, m.text.Lookup(textFormDatesSaved, planted.Format("2006-01-02"))
+}
+
+// warnNote warns that a bed without a note is easy to confuse; unlike a problem it neither blocks the save nor
+// moves the focus, and it stays until a note is typed.
+func (b *formBlock) warnNote(m *model) {
+	var warnings []tui.FormWarning
+	if b.form.Values()[fieldNote].Text == "" {
+		warnings = []tui.FormWarning{{Field: fieldNote, Text: m.text.Lookup(textFormNoNote)}}
+	}
+	b.form.SetWarnings(warnings)
 }
 
 // done runs what the form reported: the check on the save action, a fresh form on reset.

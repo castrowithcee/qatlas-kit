@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"filippo.io/age"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // MaxState bounds the state a vault process reads from its handover.
@@ -15,7 +15,7 @@ const MaxState = 16 << 20
 // Identity and Document are as secret as the vault itself.
 type State struct {
 	// Identity is the vault's own key; it answers every client's challenge.
-	Identity *age.X25519Identity
+	Identity *vault.Key
 	// Document is the application's decrypted document, as vault.Snapshot holds it.
 	Document []byte
 	// UnlockedAt is when the vault was unlocked. Zero means now. A successor keeps its predecessor's.
@@ -42,7 +42,7 @@ func encodeState(s State) ([]byte, error) {
 	if s.Identity == nil {
 		return nil, errors.New("the vault process state has no key")
 	}
-	w := wireState{V: ProtocolVersion, Identity: []byte(s.Identity.String()), Document: s.Document,
+	w := wireState{V: ProtocolVersion, Identity: []byte(s.Identity.Text()), Document: s.Document,
 		UnlockedAt: s.UnlockedAt, MaxUnlock: s.MaxUnlock}
 	defer clear(w.Identity)
 	if !s.LocksAt.IsZero() {
@@ -65,7 +65,7 @@ func decodeState(data []byte) (State, error) {
 		clear(w.Document)
 		return State{}, errors.New("the vault process state cannot be read")
 	}
-	id, err := age.ParseX25519Identity(string(w.Identity))
+	id, err := vault.ParseKey(string(w.Identity))
 	if err != nil {
 		clear(w.Document)
 		return State{}, errors.New("the vault key handed over cannot be read")

@@ -11,8 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
-
 	"github.com/castrowithcee/qatlas-kit/background"
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/vault"
@@ -62,7 +60,7 @@ func TestVaultProcessHelper(t *testing.T) {
 			opts.Successor, opts.DecodeEarlier = false, nil
 		}
 		withEarlier := args[0] != "successor-foreign"
-		opts.Configure = func(key *age.X25519Identity, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+		opts.Configure = func(key *vault.Key, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 			if !processHardened() {
 				return Config{}, nil, errors.New("not hardened")
 			}
@@ -80,7 +78,7 @@ func TestVaultProcessHelper(t *testing.T) {
 	case "successor-bad-config":
 		opts.Config = Config{Endpoint: e}
 		opts.DecodeEarlier = decodeForeign
-		opts.Configure = func(*age.X25519Identity, Config, *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+		opts.Configure = func(*vault.Key, Config, *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 			return Config{}, nil, errors.New("example-secret settings failed")
 		}
 	}
@@ -122,7 +120,7 @@ func parseForeign(data []byte) (State, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return State{}, errors.New("example-secret cannot be read")
 	}
-	id, err := age.ParseX25519Identity(f.Identity)
+	id, err := vault.ParseKey(f.Identity)
 	if err != nil {
 		return State{}, errors.New("example-secret key cannot be read")
 	}
@@ -174,6 +172,23 @@ func TestStartRunAndLock(t *testing.T) {
 	}
 	if _, err := Start(ctx, client, helperCommand("serve", e), vault.Snapshot{}, background.Options{}); !errors.Is(err, vault.ErrLocked) {
 		t.Fatalf("Start without a key = %v", err)
+	}
+}
+
+// A vault created by an earlier version hands its X25519 key to the process like a hybrid one.
+func TestStartHoldsAnX25519Key(t *testing.T) {
+	e := testEndpoint(t)
+	id := newX25519Key(t)
+	client := &Client{Endpoint: e, Recipient: id.Recipient().String(), Version: 1, ProofLabel: testLabel}
+	ctx := context.Background()
+	snap := vault.Snapshot{Identity: id, Document: []byte(testDocument)}
+	if _, err := Start(ctx, client, helperCommand("serve", e), snap, background.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = client.Lock(context.Background()) })
+	var got string
+	if err := client.Call(ctx, "get", nil, &got); err != nil || got != testDocument {
+		t.Fatalf("get = %q, %v", got, err)
 	}
 }
 

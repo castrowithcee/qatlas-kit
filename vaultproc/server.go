@@ -10,9 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"filippo.io/age"
-
 	"github.com/castrowithcee/qatlas-kit/localipc"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // watchInterval is how often a server checks that its socket is still its own and its program in place.
@@ -103,7 +102,7 @@ type Held struct{ s *Server }
 
 // Identity returns the vault's key, for example to derive a key with vault.DeriveKey or to reopen the
 // vault with vault.OpenWithIdentity.
-func (h *Held) Identity() *age.X25519Identity { return h.s.key }
+func (h *Held) Identity() *vault.Key { return h.s.key }
 
 // Document returns the held document. The bytes are the process's own copy: the handler reads them and
 // must neither change nor keep them.
@@ -132,7 +131,7 @@ type Server struct {
 	beforeAccept func()
 
 	mu       sync.Mutex
-	key      *age.X25519Identity
+	key      *vault.Key
 	doc      *lockedBytes
 	locked   bool
 	unlocked time.Time

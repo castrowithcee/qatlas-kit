@@ -87,7 +87,8 @@ func noKeyIn(t *testing.T, err error, keys ...string) {
 	}
 	for _, key := range keys {
 		// The data part of the key, past its fixed prefix.
-		if body := strings.TrimSpace(key)[len("AGE-SECRET-KEY-1"):]; strings.Contains(text, body[:16]) {
+		body := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(key), hybridKeyPrefix), x25519KeyPrefix)
+		if strings.Contains(text, body[:16]) {
 			t.Fatalf("error %q tells a key", err)
 		}
 	}
@@ -95,8 +96,8 @@ func noKeyIn(t *testing.T, err error, keys ...string) {
 
 func TestEveryKeyUnlocksAlone(t *testing.T) {
 	v, recoveryKey, machineKey := withKeys(t, map[string]string{"example": "value"})
-	if !strings.HasPrefix(recoveryKey, "AGE-SECRET-KEY-1") || !bytes.HasPrefix(machineKey, []byte("AGE-SECRET-KEY-1")) {
-		t.Fatal("the keys are not age X25519 identities")
+	if !strings.HasPrefix(recoveryKey, "AGE-SECRET-KEY-PQ-1") || !bytes.HasPrefix(machineKey, []byte("AGE-SECRET-KEY-PQ-1")) {
+		t.Fatal("the keys are not hybrid age identities")
 	}
 	if recoveryKey == strings.TrimSpace(string(machineKey)) {
 		t.Fatal("the recovery key and the machine key are the same")
@@ -118,7 +119,7 @@ func TestEveryKeyUnlocksAlone(t *testing.T) {
 func TestKeyFilesArePlainAgeFiles(t *testing.T) {
 	v, recoveryKey, machineKey := withKeys(t, map[string]string{"example": "value"})
 	vaultKey, _ := v.Identity()
-	recovery, err := age.ParseX25519Identity(recoveryKey)
+	recovery, err := ParseKey(recoveryKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +134,7 @@ func TestKeyFilesArePlainAgeFiles(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s does not decrypt with its key: %v", name, err)
 		}
-		if !bytes.HasPrefix(plain, []byte("# vault key format 2\n")) {
+		if !bytes.HasPrefix(plain, []byte("# vault key format 3\n")) {
 			t.Fatalf("%s does not start with its format line", name)
 		}
 		ids, err := age.ParseIdentities(bytes.NewReader(plain))
@@ -143,7 +144,7 @@ func TestKeyFilesArePlainAgeFiles(t *testing.T) {
 		if _, err := decryptFrom(readBytes(t, filepath.Join(v.Dir(), "secrets.age")), ids[0]); err != nil {
 			t.Fatalf("the key in %s does not decrypt the document: %v", name, err)
 		}
-		if ids[0].(*age.X25519Identity).String() != vaultKey.String() {
+		if ids[0].(*age.HybridIdentity).String() != vaultKey.Text() {
 			t.Fatalf("%s holds another key", name)
 		}
 	}
@@ -296,8 +297,8 @@ func TestKeysAreOptIn(t *testing.T) {
 func TestWrongKeysAreRefusedWithoutTheirContent(t *testing.T) {
 	v, recoveryKey, machineKey := withKeys(t, nil)
 	vaultKey, _ := v.Identity()
-	foreign := foreignIdentity(t).String()
-	secrets := []string{recoveryKey, string(machineKey), vaultKey.String(), foreign}
+	foreign := foreignIdentity(t).Text()
+	secrets := []string{recoveryKey, string(machineKey), vaultKey.Text(), foreign}
 	for name, test := range map[string]struct {
 		unlock func(*Vault) (int, error)
 		want   error
@@ -387,13 +388,13 @@ func TestDecryptRemovesTheKeyFiles(t *testing.T) {
 func TestAKeyFileOfANewerFormatIsKept(t *testing.T) {
 	v, _, machineKey := withKeys(t, nil)
 	vaultKey, _ := v.Identity()
-	machine, err := age.ParseIdentities(bytes.NewReader(machineKey))
+	machine, err := ParseKey(strings.TrimSpace(string(machineKey)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(v.Dir(), machineName)
-	newer, err := encryptTo([]byte("# vault key format 3\n"+vaultKey.String()+"\n"),
-		machine[0].(*age.X25519Identity).Recipient(), vaultKey.Recipient())
+	newer, err := encryptTo([]byte("# vault key format 4\n"+vaultKey.Text()+"\n"),
+		machine.Recipient(), vaultKey.Recipient())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,15 +412,16 @@ func TestAKeyFileOfANewerFormatIsKept(t *testing.T) {
 		t.Fatal("the key file of a newer format was changed")
 	}
 
-	// A format line that does not read is damage, not a newer format.
-	damaged, err := encryptTo([]byte("# vault key format x\n"+vaultKey.String()+"\n"),
-		machine[0].(*age.X25519Identity).Recipient())
-	if err != nil {
-		t.Fatal(err)
-	}
-	overwrite(t, v, path, damaged)
-	if _, err := newVault(t, v.opts).UnlockWithMachineKey(machineKey); !errors.Is(err, ErrDamaged) {
-		t.Fatalf("UnlockWithMachineKey() of a damaged format line = %v, want ErrDamaged", err)
+	// A format line that does not read, or that names the other kind of key, is damage, not a newer format.
+	for _, line := range []string{"# vault key format x\n", "# vault key format 2\n", ""} {
+		damaged, err := encryptTo([]byte(line+vaultKey.Text()+"\n"), machine.Recipient())
+		if err != nil {
+			t.Fatal(err)
+		}
+		overwrite(t, v, path, damaged)
+		if _, err := newVault(t, v.opts).UnlockWithMachineKey(machineKey); !errors.Is(err, ErrDamaged) {
+			t.Fatalf("UnlockWithMachineKey() with format line %q = %v, want ErrDamaged", line, err)
+		}
 	}
 
 	// The key file of the passphrase in a newer format neither unlocks nor changes.
@@ -428,7 +430,7 @@ func TestAKeyFileOfANewerFormatIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	scrypt.SetWorkFactor(4)
-	newerKey, err := encryptTo([]byte("# vault key format 3\n"+vaultKey.String()+"\n"), scrypt)
+	newerKey, err := encryptTo([]byte("# vault key format 4\n"+vaultKey.Text()+"\n"), scrypt)
 	if err != nil {
 		t.Fatal(err)
 	}
