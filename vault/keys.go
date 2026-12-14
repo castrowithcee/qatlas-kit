@@ -117,10 +117,10 @@ func (v *Vault) unwrapWith(name string, key age.Identity, wrong error) (*identit
 	if err != nil {
 		return nil, fmt.Errorf("cannot read %s: %w", v.recipientPath(), err)
 	}
-	return openKey(keyData, key, wrong, recipientText)
+	return v.openKey(keyData, key, wrong, recipientText)
 }
 
-// newKey writes the key file name for a fresh key of the vault key's kind and returns its age text: age
+// newKey writes the key file name for a fresh key of the recipient's kind and returns its age text: age
 // refuses to encrypt a file to a hybrid and an X25519 recipient together.
 func (v *Vault) newKey(name string) (string, error) {
 	if name == "" {
@@ -136,7 +136,7 @@ func (v *Vault) newKey(name string) (string, error) {
 	if err := v.checkReplaceable(name); err != nil {
 		return "", err
 	}
-	key, err := generateKey(v.identity.key.hybrid())
+	key, err := generateKey(v.identity.own().hybrid())
 	if err != nil {
 		return "", err
 	}
