@@ -233,3 +233,24 @@ func TestReadOnlyFormSurvivesEveryInput(t *testing.T) {
 		}
 	}
 }
+
+func TestRebuildIntoAndOutOfAFormWithoutInput(t *testing.T) {
+	ro := FormField{ID: "ro", Kind: FieldReadOnly, Label: "f.origin", Value: FormValue{Text: "greenhouse"}}
+	f := openForm(t, rebuildSpec(ro))
+	readOnly := FormSpec{Keys: sampleFormKeys, Fields: []FormField{ro}}
+	if err := f.Rebuild(readOnly); err != nil {
+		t.Fatal(err)
+	}
+	if f.Focused() != "" || f.Input() != InputNavigation {
+		t.Fatalf("focus %q, input %v: want no field focused", f.Focused(), f.Input())
+	}
+	f.Act(sampleFormKeys.Down)
+	f.Paste("x")
+	f.View(looks(t)["noneascii"], 60, 10)
+	if err := f.Rebuild(rebuildSpec(ro)); err != nil {
+		t.Fatal(err)
+	}
+	if f.Focused() != "name" {
+		t.Fatalf("focus %q after the input field came back, want name", f.Focused())
+	}
+}
