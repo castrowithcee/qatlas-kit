@@ -72,6 +72,14 @@ func TestFormButtonsClick(t *testing.T) {
 	clickOn(t, term, "Save", "Added bed Rose")
 }
 
+func TestFormInfoSignOpensTheExplanation(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	act(t, term, "\t\t", "> Name")
+	column, row := find(t, term, "(i)")
+	act(t, term, click(column, row), "Garden journal")
+}
+
 func TestFormTakesTheFocusByTabAndTypesLettersNotSwitches(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.run(actArea, "7")
