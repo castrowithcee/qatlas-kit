@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -277,5 +279,29 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 	ask(t, m, form, fieldFolder, root+"*ab")
 	if ctx.Err() == nil {
 		t.Error("the new request did not cancel the running one")
+	}
+}
+
+func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	// The folder hint wraps over several lines below a field that stands under a section title.
+	form, err := tui.NewForm(tui.FormSpec{Keys: formKeys(), Sections: []tui.FormSection{{ID: "paths", Title: textFormPathsTitle}},
+		Fields: []tui.FormField{{ID: fieldFolder, Section: "paths", Kind: tui.FieldText, Label: textFormFolder, Hint: textFormFolderHint}}}, m.keys, m.text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	form.SetFocused(true)
+	need := regexp.MustCompile(`Need (\d+)x(\d+)`)
+	view, _ := form.View(m.styles, 40, 4)
+	got := need.FindStringSubmatch(view)
+	if got == nil {
+		t.Fatalf("a form of four lines does not ask for more:\n%s", view)
+	}
+	h, _ := strconv.Atoi(got[2])
+	if view, _ = form.View(m.styles, 40, h); need.MatchString(view) {
+		t.Errorf("the form asks at the height %d it reported:\n%s", h, view)
+	}
+	if view, _ = form.View(m.styles, 40, h-1); !need.MatchString(view) {
+		t.Errorf("the form draws one line below the height %d it reported:\n%s", h, view)
 	}
 }

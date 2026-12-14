@@ -145,37 +145,43 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 
 // fieldsView is View of the fields alone; ok is false where it asks for a larger terminal.
 func (f *Form) fieldsView(styles Styles, width, height int) (view string, targets []Target, ok bool) {
-	try := func(lay formLayout, strict bool) (string, []Target, layoutResult) {
-		d, res := f.draw(lay, width, height, strict, styles)
-		if res != layoutDrawn {
-			return "", nil, res
-		}
-		view, targets := f.finish(d.lines, d.targets, d.row, d.top, d.x, width, height, styles)
-		return view, targets, res
+	d, ok := f.pickLayout(styles, width, height)
+	if !ok {
+		return f.sizeHint(width, height, styles), nil, false
+	}
+	view, targets = f.finish(d.lines, d.targets, d.row, d.top, d.x, width, height, styles)
+	return view, targets, true
+}
+
+// pickLayout draws the fields in the first layout that holds the width and the height; ok is false where none
+// does.
+func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) {
+	try := func(lay formLayout, strict bool) (formDrawing, layoutResult) {
+		return f.draw(lay, width, height, strict, styles)
 	}
 	if len(f.sections) >= 2 && width >= formListMinWidth {
-		if view, targets, res := try(formLayout{list: true, boxed: true}, true); res == layoutDrawn {
-			return view, targets, true
+		if d, res := try(formLayout{list: true, boxed: true}, true); res == layoutDrawn {
+			return d, true
 		} else if res == layoutNarrow {
-			if view, targets, res := try(formLayout{list: true}, true); res == layoutDrawn {
-				return view, targets, true
+			if d, res := try(formLayout{list: true}, true); res == layoutDrawn {
+				return d, true
 			}
 		}
 	}
-	view, targets, res := try(formLayout{boxed: true, headings: true}, true)
+	d, res := try(formLayout{boxed: true, headings: true}, true)
 	if res == layoutDrawn {
-		return view, targets, true
+		return d, true
 	}
 	// The frames and headings give way to the width alone; where the height is short, the form asks for more.
 	if res == layoutNarrow {
-		if view, targets, res = try(formLayout{headings: true}, true); res == layoutDrawn {
-			return view, targets, true
+		if d, res = try(formLayout{headings: true}, true); res == layoutDrawn {
+			return d, true
 		}
-		if view, targets, res = try(formLayout{}, false); res == layoutDrawn {
-			return view, targets, true
+		if d, res = try(formLayout{}, false); res == layoutDrawn {
+			return d, true
 		}
 	}
-	return f.sizeHint(width, height, styles), nil, false
+	return formDrawing{}, false
 }
 
 // finish cuts the lines to the screen, draws the open list of values below the focused field and adds the
@@ -399,17 +405,28 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 	return d, true
 }
 
-// sizeHint asks for a terminal large enough for the focused field.
+// maxHintHeight bounds the search of sizeHint for the height a form needs.
+const maxHintHeight = 1 << 12
+
+// sizeHint asks for a terminal large enough for the focused field. The height is the least the layouts of
+// the form draw in, found by drawing them, so every line they add to the field counts.
 func (f *Form) sizeHint(width, height int, styles Styles) string {
+	needW := 2 + min(f.labelWidth(f.fields[f.focus].Section), minLabelColumn) + 1 + minFlatValue
 	needH := 1
-	if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
-		for _, b := range blocks {
-			if b.field == f.focus {
-				needH = len(b.lines)
+	if f.btn < 0 {
+		needH = f.neededHeight(max(width, needW), styles)
+	}
+	if needH == 0 {
+		// No height draws the form even at needW, as when another section's labels need more width.
+		needH = 1
+		if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
+			for _, b := range blocks {
+				if b.field == f.focus {
+					needH = len(b.lines)
+				}
 			}
 		}
 	}
-	needW := 2 + min(f.labelWidth(f.fields[f.focus].Section), minLabelColumn) + 1 + minFlatValue
 	lines := []string{
 		styles.Render(StyleTitle, Escape(f.text.Lookup(TextResizeTitle))),
 		Escape(f.text.Lookup(TextResizeNeed, needW, needH)),
@@ -424,6 +441,37 @@ func (f *Form) sizeHint(width, height int, styles Styles) string {
 		out[i] = Pad(Clip(line, width), width)
 	}
 	return strings.Join(out, "\n")
+}
+
+// neededHeight is the least height the fields draw in at width, 0 where none up to maxHintHeight does. Drawing
+// scrolls the line of a field to its cursor, so the offsets are put back.
+func (f *Form) neededHeight(width int, styles Styles) int {
+	offsets := make([]int, len(f.fields))
+	for i := range f.fields {
+		offsets[i] = f.fields[i].line.offset
+	}
+	defer func() {
+		for i := range f.fields {
+			f.fields[i].line.offset = offsets[i]
+		}
+	}()
+	fits := func(h int) bool { _, ok := f.pickLayout(styles, width, h); return ok }
+	hi := 1
+	for !fits(hi) {
+		if hi *= 2; hi > maxHintHeight {
+			return 0
+		}
+	}
+	// A height that draws is always followed by one that does, so the least is found by halving.
+	lo := hi/2 + 1
+	for lo < hi {
+		if mid := (lo + hi) / 2; fits(mid) {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	return hi
 }
 
 // otherProblems are the lines of the problems that stand under no field.
