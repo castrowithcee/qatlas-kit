@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"filippo.io/age"
 )
 
 // dropExtra is a filter that removes the member "extra" and so keeps what the application allows.
@@ -183,7 +181,7 @@ func TestEmptyDocumentOption(t *testing.T) {
 	}
 
 	// Encrypted document that holds 0 bytes: Unlock, OpenWithIdentity, undo.
-	recipient, _ := age.ParseX25519Recipient(strings.TrimSpace(string(readBytes(t, v.recipientPath()))))
+	recipient, _ := ParseRecipient(strings.TrimSpace(string(readBytes(t, v.recipientPath()))))
 	emptyFile := encryptFor(t, recipient, nil)
 	overwrite(t, v, v.documentPath(), emptyFile)
 	locked := newVault(t, opts)
@@ -256,7 +254,7 @@ func TestEmptyDocumentWithoutOptionIsDamaged(t *testing.T) {
 	}
 	// A decrypted document of 0 bytes is damaged without the option, too.
 	v, locked := created(t, nil)
-	recipient, _ := age.ParseX25519Recipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
+	recipient, _ := ParseRecipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
 	overwrite(t, v, v.documentPath(), encryptFor(t, recipient, nil))
 	if _, err := locked.Unlock(testPassphrase); !errors.Is(err, ErrDamaged) {
 		t.Errorf("Unlock() of an empty document error = %v, want ErrDamaged", err)
@@ -275,7 +273,7 @@ func TestInvalidEmptyDocumentFailsNew(t *testing.T) {
 
 func TestDocumentErrorKinds(t *testing.T) {
 	v, locked := created(t, nil)
-	recipient, _ := age.ParseX25519Recipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
+	recipient, _ := ParseRecipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
 
 	check := func(name string, err error, kind DocumentErrorKind, version int, sentinel error) {
 		t.Helper()
@@ -363,7 +361,7 @@ func TestDocumentWithoutSchemaIsVersionZero(t *testing.T) {
 		if err := v.Create(testPassphrase, encodeDoc(t, nil)); err != nil {
 			t.Fatal(err)
 		}
-		recipient, _ := age.ParseX25519Recipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
+		recipient, _ := ParseRecipient(strings.TrimSpace(string(readBytes(t, locked.recipientPath()))))
 		run := func(doc string, schemaErr bool) {
 			name := "read"
 			if withEmpty {

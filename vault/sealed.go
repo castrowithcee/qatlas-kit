@@ -8,8 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-
-	"filippo.io/age"
 )
 
 // ErrMACMismatch reports a check value that was not computed with the vault key and label.
@@ -67,14 +65,14 @@ func (v *Vault) checkSealed(name string) error {
 // DeriveKey derives a 32-byte key for label from the vault key: HKDF-SHA256 with the key's age text as
 // input key material, no salt and label as context. Each use takes its own label, so no derived key can
 // stand in for another. The caller clears the result.
-func DeriveKey(key *age.X25519Identity, label string) ([]byte, error) {
+func DeriveKey(key *Key, label string) ([]byte, error) {
 	if key == nil {
 		return nil, ErrLocked
 	}
 	if label == "" {
 		return nil, errors.New("vault: a key label must not be empty")
 	}
-	secret := []byte(key.String())
+	secret := []byte(key.Text())
 	defer clear(secret)
 	derived, err := hkdf.Key(sha256.New, secret, nil, label, sha256.Size)
 	if err != nil {
@@ -84,7 +82,7 @@ func DeriveKey(key *age.X25519Identity, label string) ([]byte, error) {
 }
 
 // MAC returns the lowercase hex HMAC-SHA256 of data, keyed with DeriveKey(key, label).
-func MAC(key *age.X25519Identity, label string, data []byte) (string, error) {
+func MAC(key *Key, label string, data []byte) (string, error) {
 	derived, err := DeriveKey(key, label)
 	if err != nil {
 		return "", err
@@ -96,7 +94,7 @@ func MAC(key *age.X25519Identity, label string, data []byte) (string, error) {
 }
 
 // VerifyMAC checks mac against MAC(key, label, data) in constant time and reports ErrMACMismatch.
-func VerifyMAC(key *age.X25519Identity, label string, data []byte, mac string) error {
+func VerifyMAC(key *Key, label string, data []byte, mac string) error {
 	want, err := MAC(key, label, data)
 	if err != nil {
 		return err
