@@ -213,6 +213,8 @@ const (
 	textTabFormFields tui.TextID = "demo.tab.form.fields"
 	textTabFormDates  tui.TextID = "demo.tab.form.dates"
 	textTabFormPaths  tui.TextID = "demo.tab.form.paths"
+	textTabFormStatic tui.TextID = "demo.tab.form.static"
+	textTabFormLong   tui.TextID = "demo.tab.form.long"
 	textTabFormCodes  tui.TextID = "demo.tab.form.codes"
 	textKeyReset      tui.TextID = "demo.key.reset"
 	textKeyAddCode    tui.TextID = "demo.key.code.add"
@@ -221,11 +223,16 @@ const (
 	textNoteFormFields tui.TextID = "demo.note.form.fields"
 	textNoteFormDates  tui.TextID = "demo.note.form.dates"
 	textNoteFormPaths  tui.TextID = "demo.note.form.paths"
+	textNoteFormStatic tui.TextID = "demo.note.form.static"
+	textNoteFormLong   tui.TextID = "demo.note.form.long"
 	textNoteFormCodes  tui.TextID = "demo.note.form.codes"
 
 	textFormBedTitle         tui.TextID = "demo.form.bed.title"
 	textFormDatesTitle       tui.TextID = "demo.form.dates.title"
 	textFormPathsTitle       tui.TextID = "demo.form.paths.title"
+	textFormStaticTitle      tui.TextID = "demo.form.static.title"
+	textFormLongTitle        tui.TextID = "demo.form.long.title"
+	textFormRow              tui.TextID = "demo.form.row"
 	textFormFolder           tui.TextID = "demo.form.folder"
 	textFormFolderHint       tui.TextID = "demo.form.folder.hint"
 	textFormFile             tui.TextID = "demo.form.file"
@@ -236,6 +243,8 @@ const (
 	textFormName             tui.TextID = "demo.form.name"
 	textFormNameHint         tui.TextID = "demo.form.name.hint"
 	textFormNote             tui.TextID = "demo.form.note"
+	textFormNoteOK           tui.TextID = "demo.form.note.ok"
+	textFormNoteMissing      tui.TextID = "demo.form.note.missing"
 	textFormPlace            tui.TextID = "demo.form.place"
 	textFormPlaceEast        tui.TextID = "demo.form.place.east"
 	textFormPlaceSouth       tui.TextID = "demo.form.place.south"
@@ -252,6 +261,7 @@ const (
 	textFormHarvestHint      tui.TextID = "demo.form.harvest.hint"
 	textFormNeedName         tui.TextID = "demo.form.need.name"
 	textFormNeedNameNext     tui.TextID = "demo.form.need.name.next"
+	textFormNoNote           tui.TextID = "demo.form.no.note"
 	textFormNeedDay          tui.TextID = "demo.form.need.day"
 	textFormNeedDayNext      tui.TextID = "demo.form.need.day.next"
 	textFormHarvestEarly     tui.TextID = "demo.form.harvest.early"
@@ -568,6 +578,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabFormFields: "Fields",
 			textTabFormDates:  "Dates",
 			textTabFormPaths:  "Paths",
+			textTabFormStatic: "Read-only",
+			textTabFormLong:   "Long",
 			textKeyReset:      "reset",
 
 			textNoteFormFields: "A bed to add: {enter} goes on, opens the values of a choice, and {toggle} ticks an extra. {save} checks the form " +
@@ -576,10 +588,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{page.up} and {page.down} a month, {first} goes to today. The planting day is required; a harvest has a time.",
 			textNoteFormPaths: "Type a path: the entries of the level show below the field, the known folders first. {up} and {down} mark an entry, " +
 				"{zone.next} takes it, and with a * the field searches over several levels. The entries come from the folders of this machine.",
+			textNoteFormStatic: "No field takes input: the focus lies on the button, and {zone.next} cycles over the buttons.",
+			textNoteFormLong:   "No field takes input and no button: nothing has the focus, and {up}, {down}, {page.up}, {page.down} and the wheel scroll the rows.",
 
 			textFormBedTitle:         "Add a bed",
 			textFormDatesTitle:       "Planting dates",
 			textFormPathsTitle:       "Garden paths",
+			textFormStaticTitle:      "Bed summary",
+			textFormLongTitle:        "Bed list",
+			textFormRow:              "Bed",
 			textFormFolder:           "Folder",
 			textFormFolderHint:       "Type a path: the entries of the level show below. Add * to search, as in ~/*notes.",
 			textFormFile:             "File",
@@ -590,6 +607,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Required, for example Herb corner.",
 			textFormNote:             "Note",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "missing",
 			textFormPlace:            "Place",
 			textFormPlaceEast:        "East side",
 			textFormPlaceSouth:       "South side",
@@ -606,6 +625,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormHarvestHint:      "Optional, as YYYY-MM-DD HH:MM, after the planting day.",
 			textFormNeedName:         "The name is empty.",
 			textFormNeedNameNext:     "Type a name for the bed.",
+			textFormNoNote:           "Without a note the bed is hard to tell from the others. You can still save.",
 			textFormNeedDay:          "The planting day is empty.",
 			textFormNeedDayNext:      "Type a day or pick one in the calendar.",
 			textFormHarvestEarly:     "The harvest is before the planting day.",
@@ -918,6 +938,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabFormFields: "Felder",
 			textTabFormDates:  "Datum",
 			textTabFormPaths:  "Pfade",
+			textTabFormStatic: "Nur lesen",
+			textTabFormLong:   "Lang",
 			textKeyReset:      "zurücksetzen",
 
 			textNoteFormFields: "Ein Beet anlegen: {enter} geht weiter und öffnet die Werte eines Wahlfelds, {toggle} kreuzt ein Extra an. " +
@@ -926,10 +948,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{page.up} und {page.down} einen Monat, {first} geht zu heute. Der Pflanztag ist Pflicht; die Ernte hat eine Uhrzeit.",
 			textNoteFormPaths: "Einen Pfad tippen: unter dem Feld stehen die Einträge der Ebene, zuerst die bekannten Ordner. {up} und {down} markieren einen Eintrag, " +
 				"{zone.next} übernimmt ihn, und mit einem * sucht das Feld über mehrere Ebenen. Die Einträge stammen aus den Ordnern dieses Rechners.",
+			textNoteFormStatic: "Kein Feld nimmt Eingabe: der Fokus liegt auf dem Knopf, und {zone.next} läuft über die Knöpfe.",
+			textNoteFormLong:   "Kein Feld nimmt Eingabe und es gibt keinen Knopf: nichts hat den Fokus, und {up}, {down}, {page.up}, {page.down} und das Rad scrollen die Zeilen.",
 
 			textFormBedTitle:         "Beet anlegen",
 			textFormDatesTitle:       "Pflanzdaten",
 			textFormPathsTitle:       "Gartenpfade",
+			textFormStaticTitle:      "Beet-Übersicht",
+			textFormLongTitle:        "Beetliste",
+			textFormRow:              "Beet",
 			textFormFolder:           "Ordner",
 			textFormFolderHint:       "Pfad tippen: darunter stehen die Einträge der Ebene. Mit * wird gesucht, etwa ~/*notizen.",
 			textFormFile:             "Datei",
@@ -940,6 +967,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Pflicht, zum Beispiel Kräuterecke.",
 			textFormNote:             "Notiz",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "fehlt",
 			textFormPlace:            "Lage",
 			textFormPlaceEast:        "Ostseite",
 			textFormPlaceSouth:       "Südseite",
@@ -956,6 +985,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormHarvestHint:      "Optional, als JJJJ-MM-TT HH:MM, nach dem Pflanztag.",
 			textFormNeedName:         "Der Name ist leer.",
 			textFormNeedNameNext:     "Gib dem Beet einen Namen.",
+			textFormNoNote:           "Ohne Notiz ist das Beet schwer von den anderen zu unterscheiden. Du kannst trotzdem speichern.",
 			textFormNeedDay:          "Der Pflanztag ist leer.",
 			textFormNeedDayNext:      "Tippe einen Tag oder wähle ihn im Kalender.",
 			textFormHarvestEarly:     "Die Ernte liegt vor dem Pflanztag.",

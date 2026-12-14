@@ -478,14 +478,25 @@
 // lines. Paste replaces the whole value, typed characters are appended, enter adds a line break instead of
 // going on, and backspace or delete clears the field; tab, the save key and a click work as in any field. Each
 // problem stands under its field until that field changes, a problem without a field above the form, and a
-// section with a problem carries a mark and opens. An advanced section stays closed and dimmed while it holds
-// nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
+// section with a problem carries a mark and opens. SetWarnings hands a form warnings, each a FormWarning with a
+// field and a finished text: a warning stands under its field after hint and problems, at every focus and also
+// on a read-only field, led by the warning glyph (ASCII "!") in the warning style, wrapped and never cut, and
+// stays until the next SetWarnings, through a change of the field and SetProblems. It moves no focus, does not
+// count as a change and does not block the save key. A warning without a known field stands above the form.
+// A section with a warning stays open and, where none of its fields has a problem, carries the warning glyph.
+// A secret typed into a masked field is left out of every text.
+// An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
 // stand around it, with "…" above and below where fields are left out. Each section has its own label column,
 // in which a longer label wraps. Only where even the focused field does not fit does the form ask for a larger
 // terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
-// box the toggle key, on a section a jump to its first field.
+// box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
+// read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
+// without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
+// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
+// below, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
+// no save key, and the form asks for a larger terminal only where not even one field fits.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -495,6 +506,16 @@
 // input from the old place, else to the first; a focused button stays if the new spec has a button with its
 // action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
 // is dropped and an answer to an earlier request stays stale.
+//
+// FormField.Status (FormStatus: Text and Style, one of StyleText, StyleHint, StyleOK, StyleWarn, StyleFail) shows
+// a short status of the application at the right end of the first line of the value of a text, masked, path or
+// read-only field, one cell apart, with or without the focus and framed or not. Text is finished text, drawn
+// escaped, and the empty one draws nothing. The value gets the width that is left and is never cut, and a
+// masked field still shows no content. Where less than the narrowest value is left beside the status, it stands
+// in a line of its own under the value, right-aligned, and is cut with "…" only where even the column is too
+// narrow; the extra line counts for the fit and the size hint. NewForm refuses a status on another kind, with
+// another style or with a control character, and SetStatus changes it under the same rules while value, focus,
+// problems and an open list stay. A click on the status acts as one on the field.
 //
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;
@@ -1031,6 +1052,8 @@
 //     to false.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
+//   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or
+//     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - Form.SetFocused, List.SetFocused, FileBrowser.SetFocused: draw without any sign of focus while the focus

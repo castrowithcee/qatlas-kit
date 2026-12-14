@@ -33,6 +33,25 @@ func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
 	act(t, term, keyF2, "Added bed Fern bed with 1 extras")
 }
 
+func TestFormNoteStatusFollowsTheText(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	act(t, term, "\t\t\t", "> Note") // the sub-tab line, the name, the note
+	act(t, term, "x", "ok")
+	act(t, term, "\x7f", "missing")
+}
+
+func TestFormWarnsAboutAMissingNoteUntilItIsTyped(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	act(t, term, "\t\t", "> Name")
+	act(t, term, "\t", "Without a note the bed is hard to tell") // standing under the focused note field
+	act(t, term, "\t", "Without a note the bed is hard to tell") // and still there without its focus
+	act(t, term, "\x1b[Z", "> Note")
+	act(t, term, "Shade", "Shade")
+	gone(t, term, "Without a note the bed is hard to tell")
+}
+
 func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "7", "A bed to add")
@@ -278,6 +297,16 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 	if ctx.Err() == nil {
 		t.Error("the new request did not cancel the running one")
 	}
+}
+
+func TestFormsWithoutInputShowAButtonAndScroll(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	clickOn(t, term, "Read-only", "Herb corner")
+	clickOn(t, term, "Long", "Bed 1")
+	gone(t, term, "Bed 30")
+	act(t, term, "\t", "Bed 1")                          // from the sub-tab line into the form
+	act(t, term, strings.Repeat("\x1b[6~", 8), "Bed 30") // page down scrolls to the last row
 }
 
 func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {

@@ -104,9 +104,6 @@ func TestNewFormRejectsBrokenSpecs(t *testing.T) {
 		want string
 	}{
 		{"no field", func(s *FormSpec) { s.Fields, s.Sections = nil, nil }, "no field"},
-		{"only read-only", func(s *FormSpec) {
-			s.Fields, s.Sections = []FormField{{ID: "a", Kind: FieldReadOnly, Label: "f.origin"}}, nil
-		}, "takes input"},
 		{"empty ID", field(0, func(f *FormField) { f.ID = "" }), "an ID is not empty"},
 		{"control ID", field(0, func(f *FormField) { f.ID = "a\x00b" }), "an ID is not empty"},
 		{"twice", field(1, func(f *FormField) { f.ID = "name" }), "listed twice"},

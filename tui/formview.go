@@ -153,7 +153,7 @@ func (f *Form) fieldsView(styles Styles, width, height int) (view string, target
 		view, targets := f.finish(d.lines, d.targets, d.row, d.top, d.x, width, height, styles)
 		return view, targets, res
 	}
-	if len(f.sections) >= 2 && width >= formListMinWidth {
+	if len(f.sections) >= 2 && width >= formListMinWidth && f.focus >= 0 {
 		if view, targets, res := try(formLayout{list: true, boxed: true}, true); res == layoutDrawn {
 			return view, targets, true
 		} else if res == layoutNarrow {
@@ -363,7 +363,25 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 		return n
 	}
 	start, end := 0, len(blocks)
-	if body(0, len(blocks)) > height {
+	if f.focus < 0 && body(0, len(blocks)) > height {
+		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
+		last := len(blocks) - 1
+		for last > 0 && size(last-1, len(blocks)) <= height {
+			last--
+		}
+		f.maxScroll = last
+		start = max(min(f.scroll, last), 0)
+		end = start + 1
+		if body(start, end) > height || strict && size(start, end) > height {
+			return formDrawing{}, false
+		}
+		for end < len(blocks) && size(start, end+1) <= height {
+			end++
+		}
+		f.scroll, f.page = start, end-start
+	} else if f.focus < 0 {
+		f.maxScroll, f.scroll, f.page = 0, 0, len(blocks)
+	} else if body(0, len(blocks)) > height {
 		start, end = at, at+1
 		if body(start, end) > height || strict && size(start, end) > height {
 			return formDrawing{}, false
@@ -401,15 +419,23 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 
 // sizeHint asks for a terminal large enough for the focused field.
 func (f *Form) sizeHint(width, height int, styles Styles) string {
-	needH := 1
+	needH, label := 1, 0
+	if f.focus < 0 {
+		// Without a focused field the tallest one has to fit.
+		for i := range f.fields {
+			label = max(label, f.labelWidth(f.fields[i].Section))
+		}
+	} else {
+		label = f.labelWidth(f.fields[f.focus].Section)
+	}
 	if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
 		for _, b := range blocks {
-			if b.field == f.focus {
-				needH = len(b.lines)
+			if b.field == f.focus || f.focus < 0 {
+				needH = max(needH, len(b.lines))
 			}
 		}
 	}
-	needW := 2 + min(f.labelWidth(f.fields[f.focus].Section), minLabelColumn) + 1 + minFlatValue
+	needW := 2 + min(label, minLabelColumn) + 1 + minFlatValue
 	lines := []string{
 		styles.Render(StyleTitle, Escape(f.text.Lookup(TextResizeTitle))),
 		Escape(f.text.Lookup(TextResizeNeed, needW, needH)),
@@ -431,6 +457,19 @@ func (f *Form) otherProblems(width int, styles Styles) []string {
 	var lines []string
 	for _, p := range f.other {
 		lines = append(lines, f.problemLines(p, width, "", styles)...)
+	}
+	for _, w := range f.warnOther {
+		lines = append(lines, f.warningLines(w, width, "", styles)...)
+	}
+	return lines
+}
+
+// warningLines is a warning in the style of a warning, led by the warning glyph, which tells it from a problem
+// without colour.
+func (f *Form) warningLines(w FormWarning, width int, indent string, styles Styles) []string {
+	var lines []string
+	for _, l := range Wrap(styles.Glyph(GlyphWarning)+" "+Escape(f.redact(w.Text)), max(width-len(indent), 1)) {
+		lines = append(lines, indent+styles.Render(StyleWarn, l))
 	}
 	return lines
 }
@@ -481,18 +520,28 @@ func (f *Form) labelWidth(section SectionID) int {
 	return w
 }
 
-// sectionTitle is the title of a section with the marks of a closed section and of one with a problem.
+// sectionTitle is the title of a section with the marks of a closed section, of one with a problem and, where
+// no field has a problem, of one with a warning.
 func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 	closed := f.closed(s.ID)
 	text := Escape(f.text.Lookup(s.Title))
 	if closed {
 		text += " " + Escape(f.text.Lookup(TextFormSectionClosed))
 	}
+	warned := false
 	for i := range f.fields {
-		if f.fields[i].Section == s.ID && (len(f.problems[f.fields[i].ID]) > 0 || f.dateShown(i)) {
+		if f.fields[i].Section != s.ID {
+			continue
+		}
+		if len(f.problems[f.fields[i].ID]) > 0 || f.dateShown(i) {
 			text += " " + problemMark
+			warned = false
 			break
 		}
+		warned = warned || len(f.warnings[f.fields[i].ID]) > 0
+	}
+	if warned {
+		text += " " + styles.Glyph(GlyphWarning)
 	}
 	return text, closed
 }
@@ -685,6 +734,9 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 	}
 	if p, ok := f.dateProblem(i); ok {
 		b.lines = append(b.lines, f.problemLines(p, width, indent, styles)...)
+	}
+	for _, w := range f.warnings[field.ID] {
+		b.lines = append(b.lines, f.warningLines(w, width, indent, styles)...)
 	}
 	return b
 }

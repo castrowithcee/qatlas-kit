@@ -144,7 +144,8 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
-// reports FormKeys.Info as a click. A read-only field takes no More.
+// reports FormKeys.Info as a click. A read-only field takes no More. Status is a short text at the right end
+// of the value of a text, masked, path or read-only field; the default shows none.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -157,6 +158,7 @@ type FormField struct {
 	Date    DateField
 	Path    PathSpec
 	More    bool
+	Status  FormStatus
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -175,6 +177,14 @@ type FormProblem struct {
 	Field    FieldID
 	Cause    string
 	NextStep string
+}
+
+// FormWarning is a warning that is no error: it stands under Field for as long as the application keeps it,
+// whatever the focus and whatever the person types, and never blocks a save. Text is finished text of the
+// application. A warning with an empty or unknown Field stands above the form.
+type FormWarning struct {
+	Field FieldID
+	Text  string
 }
 
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
@@ -257,14 +267,21 @@ type Form struct {
 
 	// focus is the field with the focus, or the one the focus left for a button; btn is the focused button,
 	// -1 while a field has the focus.
-	focus   int
-	btn     int
-	focused bool
+	// focus is -1 where no field takes input; scroll is then the first block shown, maxScroll the last one it may
+	// have and page the number of blocks shown, as the last drawing found them.
+	focus     int
+	btn       int
+	scroll    int
+	maxScroll int
+	page      int
+	focused   bool
 	// explained says that the application shows an explanation beside the form, so no info sign is drawn.
 	explained bool
 	pinned    map[SectionID]bool
 	problems  map[FieldID][]FormProblem
 	other     []FormProblem
+	warnings  map[FieldID][]FormWarning
+	warnOther []FormWarning
 	open      bool
 	pick      int
 	// cal says that the calendar of the focused date field is open, on the day calDay.
@@ -280,8 +297,9 @@ type Form struct {
 	docs []selDoc
 }
 
-// NewForm checks spec and returns the form with the focus on its first field that takes input. It rejects a
-// form without a field that takes input, a field or section without ID or title, an ID with a control
+// NewForm checks spec and returns the form with the focus on its first field that takes input. Where no
+// field takes input, the focus is on the first button, or nowhere without buttons, and the fields scroll. It
+// rejects a form without a field, a field or section without ID or title, an ID with a control
 // character or listed twice, an unknown kind, a label-less field, a value that does not fit its kind, a text
 // with a control character, a masked field handed a value, a choice field without choices or with a value
 // that is none of them, choices on another kind, a section that holds no field or that a field names without
@@ -289,7 +307,8 @@ type Form struct {
 // wrong order or a value outside them, a form that mixes fields with and without section, and a key that
 // names no action of the key table or that two form keys share, and a button without label, with an action that
 // is no action of the key table or that another button has, or with a key that moves in the form (every form
-// key but save and back). The fields stand in the order of their sections.
+// key but save and back), and a status on a field of another kind, with another style or with a control
+// character. The fields stand in the order of their sections.
 func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
@@ -303,6 +322,13 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	f.fields = newFields(spec)
 	f.wirePaths()
 	f.focus = f.firstTaking()
+	if f.focus < 0 {
+		// Nothing takes input: the first button has the focus, and the fields scroll.
+		f.maxScroll = len(f.fields)
+		if len(f.buttons) > 0 {
+			f.btn = 0
+		}
+	}
 	if l := f.pathLine(); l != nil {
 		l.refresh()
 	}
@@ -374,7 +400,6 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 	}
 	seen := map[FieldID]bool{}
 	filled := map[SectionID]bool{}
-	takes := false
 	for _, f := range spec.Fields {
 		switch {
 		case badID(string(f.ID)):
@@ -397,15 +422,12 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("field %q: a read-only field never has the focus, so it takes no More", f.ID))
 		}
 		errs = append(errs, fieldErrors(f, f.Value)...)
-		takes = takes || f.Kind != FieldReadOnly
+		errs = append(errs, statusErrors(f, f.Status)...)
 	}
 	for _, s := range spec.Sections {
 		if !filled[s.ID] {
 			errs = append(errs, fmt.Errorf("section %q holds no field", s.ID))
 		}
-	}
-	if len(spec.Fields) > 0 && !takes {
-		errs = append(errs, errors.New("no field of the form takes input"))
 	}
 	return errors.Join(errs...)
 }
@@ -588,7 +610,7 @@ func (f *Form) closed(id SectionID) bool {
 	}
 	for i := range f.fields {
 		field := &f.fields[i]
-		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || field.issue != dateOK) {
+		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || len(f.warnings[field.ID]) > 0 || field.issue != dateOK) {
 			return false
 		}
 	}
@@ -611,7 +633,7 @@ func (f *Form) firstTaking() int {
 			return i
 		}
 	}
-	return 0
+	return -1
 }
 
 // step moves the focus to the next field that takes input in direction by and reports whether there is one.
@@ -695,8 +717,13 @@ func (f *Form) FocusedButton() (ActionID, bool) {
 	return f.buttons[f.btn].Action, true
 }
 
-// Focused is the ID of the field with the focus.
-func (f *Form) Focused() FieldID { return f.fields[f.focus].ID }
+// Focused is the ID of the field with the focus, empty where no field takes input.
+func (f *Form) Focused() FieldID {
+	if f.focus < 0 {
+		return ""
+	}
+	return f.fields[f.focus].ID
+}
 
 // Focus gives the focus to the field id and opens its section; false for a field that cannot take it.
 func (f *Form) Focus(id FieldID) bool {
@@ -717,7 +744,7 @@ func (f *Form) Input() InputFocus {
 	switch {
 	case f.capture:
 		return InputKeyCapture
-	case !f.open && !f.cal && f.btn < 0 && (f.fields[f.focus].Kind.typed() || f.fields[f.focus].Kind == FieldMaskedBlock):
+	case !f.open && !f.cal && f.btn < 0 && f.focus >= 0 && (f.fields[f.focus].Kind.typed() || f.fields[f.focus].Kind == FieldMaskedBlock):
 		return InputText
 	}
 	return InputNavigation
@@ -787,6 +814,20 @@ func (f *Form) SetProblems(problems []FormProblem) {
 	}
 	if first >= 0 {
 		f.setFocus(first)
+	}
+}
+
+// SetWarnings replaces all warnings. A warning stands under its field until the application changes it: a
+// change of the field, SetProblems, the focus and the save key leave it alone. A section with a warning stays
+// open.
+func (f *Form) SetWarnings(warnings []FormWarning) {
+	f.warnings, f.warnOther = map[FieldID][]FormWarning{}, nil
+	for _, w := range warnings {
+		if f.index(w.Field) < 0 {
+			f.warnOther = append(f.warnOther, w)
+			continue
+		}
+		f.warnings[w.Field] = append(f.warnings[w.Field], w)
 	}
 }
 
@@ -890,6 +931,9 @@ func (f *Form) addToBlock(text string, replace bool) bool {
 // Paste puts pasted text into the focused text or masked field at its cursor, cleaned as a text line cleans
 // it. In a block field it replaces the whole value, or is refused whole, and reports true for both.
 func (f *Form) Paste(text string) bool {
+	if f.focus < 0 {
+		return false
+	}
 	field := &f.fields[f.focus]
 	if field.Kind == FieldMaskedBlock {
 		if f.btn >= 0 || f.open || f.cal || f.capture {
@@ -912,6 +956,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	k := f.keys
 	if id == "" {
 		return "", false
+	}
+	if f.focus < 0 {
+		return f.actReadOnly(id)
 	}
 	field := &f.fields[f.focus]
 	if f.cal {
@@ -1035,6 +1082,48 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		return "", false
 	}
 	return "", true
+}
+
+// actReadOnly is Act for a form in which no field takes input: up, down, page up and page down scroll the
+// fields, up at the top is left to the application, and the buttons act as they do beside fields.
+func (f *Form) actReadOnly(id ActionID) (ActionID, bool) {
+	k := f.keys
+	if f.btn >= 0 && id == k.Enter {
+		id = f.buttons[f.btn].Action
+	}
+	switch id {
+	case k.Up:
+		return "", f.scrollBy(-1)
+	case k.Down:
+		return "", f.scrollBy(1)
+	case k.PageUp:
+		return "", f.scrollBy(-max(f.page, 1))
+	case k.PageDown:
+		return "", f.scrollBy(max(f.page, 1))
+	case k.Prev:
+		f.wrap(-1)
+		return "", true
+	case k.Next:
+		f.wrap(1)
+		return "", true
+	case k.Back:
+		return k.Back, false
+	}
+	for _, b := range f.buttons {
+		if b.Action == id {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+// scrollBy moves the first shown field by n and stops at the ends; it is false only for a move up at the top.
+func (f *Form) scrollBy(n int) bool {
+	if n < 0 && f.scroll == 0 {
+		return false
+	}
+	f.scroll = max(min(f.scroll+n, f.maxScroll), 0)
+	return true
 }
 
 // choose gives the focused choice field its value j and closes the list.
@@ -1168,6 +1257,10 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 // Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
 // the ends.
 func (f *Form) Wheel(steps int) {
+	if f.focus < 0 {
+		f.scrollBy(steps)
+		return
+	}
 	if f.open {
 		f.pick = WheelStep(f.pick, len(f.fields[f.focus].Choices), steps)
 		return
@@ -1214,6 +1307,9 @@ func (f *Form) Hints() []Hint {
 		return []Hint{{Action: k.Enter, Label: TextKeyChoose}, {Action: k.Back, Label: TextKeyBack},
 			{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, {Action: k.Down, Label: TextKeyDown, Kind: HintNavigation}}
 	}
+	if f.focus < 0 {
+		return f.hintsReadOnly(nav)
+	}
 	if f.canComplete() {
 		nav[0].Label = TextKeyComplete
 	}
@@ -1225,6 +1321,22 @@ func (f *Form) Hints() []Hint {
 	}
 	hints = append(hints, Hint{Action: k.Save, Label: TextKeySave, Kind: HintAlways})
 	return append(hints, nav...)
+}
+
+// hintsReadOnly are the hints of a form in which no field takes input: the focused button, no save, the moves
+// of the scrolling where there is something to scroll, and tab where there are buttons.
+func (f *Form) hintsReadOnly(nav []Hint) []Hint {
+	var hints []Hint
+	if f.btn >= 0 {
+		hints = append(hints, Hint{Action: f.keys.Enter, Label: f.buttons[f.btn].Label})
+	}
+	if f.maxScroll > 0 {
+		hints = append(hints, Hint{Action: f.keys.Up, Label: TextKeyUp, Kind: HintNavigation}, Hint{Action: f.keys.Down, Label: TextKeyDown, Kind: HintNavigation})
+	}
+	if len(f.buttons) > 0 {
+		hints = append(hints, nav...)
+	}
+	return hints
 }
 
 // fieldHints is what enter or toggle does in the focused field.
