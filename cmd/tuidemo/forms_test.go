@@ -299,6 +299,16 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 	}
 }
 
+func TestFormsWithoutInputShowAButtonAndScroll(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	clickOn(t, term, "Read-only", "Herb corner")
+	clickOn(t, term, "Long", "Bed 1")
+	gone(t, term, "Bed 30")
+	act(t, term, "\t", "Bed 1")                          // from the sub-tab line into the form
+	act(t, term, strings.Repeat("\x1b[6~", 8), "Bed 30") // page down scrolls to the last row
+}
+
 func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	blocks, err := formBlocks(m)

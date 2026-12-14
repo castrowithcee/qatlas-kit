@@ -32,7 +32,10 @@ func (f *Form) Rebuild(spec FormSpec) error {
 			n.line, n.cursor = o.line, o.cursor
 		}
 	}
-	oldID, oldAt, oldButton := f.fields[f.focus].ID, f.focus, ActionID("")
+	oldID, oldAt, oldButton := FieldID(""), max(f.focus, 0), ActionID("")
+	if f.focus >= 0 {
+		oldID = f.fields[f.focus].ID
+	}
 	if f.btn >= 0 {
 		oldButton = f.buttons[f.btn].Action
 	}
@@ -53,8 +56,13 @@ func (f *Form) Rebuild(spec FormSpec) error {
 	f.wirePaths()
 	f.focus, f.btn = -1, -1
 	f.open, f.capture, f.cal = false, false, false
-	if !f.Focus(oldID) {
-		at := f.firstTaking()
+	if at := f.firstTaking(); at < 0 {
+		// Nothing takes input any more: the first button has the focus, and the fields scroll from the top.
+		f.scroll, f.maxScroll = 0, len(f.fields)
+		if len(f.buttons) > 0 {
+			f.btn = 0
+		}
+	} else if !f.Focus(oldID) {
 		for i := oldAt; i < len(f.fields); i++ {
 			if f.takes(i) {
 				at = i
