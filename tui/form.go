@@ -142,7 +142,9 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // FormField is one field of a form. Section names the section it stands in; Hint is the dimmed line under
 // the focused field, and the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
-// field only, Path to a path field.
+// field only, Path to a path field. More says that the info key of the application explains more than Hint
+// does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
+// reports FormKeys.Info as a click. A read-only field takes no More.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -154,6 +156,7 @@ type FormField struct {
 	Stored  bool
 	Date    DateField
 	Path    PathSpec
+	More    bool
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -177,9 +180,13 @@ type FormProblem struct {
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
 // PageUp and PageDown between the sections, Left and Right through a value or a text, First and Last to
 // the ends of a text, Enter opens a choice, a list or a key and otherwise goes on, Toggle ticks a value,
-// Save saves from any field, and Back closes an open list of values or ends taking a key.
+// Save saves from any field, and Back closes an open list of values or ends taking a key. Info is optional:
+// it is the action of the application that explains the focused field, which the form never reads as a key.
+// Set, it must be an action of the key table that no other form key and no button has, and it lets the
+// sign of a field with More report it as a click. Left empty, the form draws no sign.
 type FormKeys struct {
 	Up, Down, Next, Prev, PageUp, PageDown, Left, Right, First, Last, Enter, Toggle, Save, Back ActionID
+	Info                                                                                        ActionID
 }
 
 // FormButton is a button below the fields of a form. Action is the action of the key table it stands for: its
@@ -217,6 +224,8 @@ const (
 	formButtonRef  = "\x00B"
 	// formCalendarRef is the symbol of a date field that opens its calendar.
 	formCalendarRef = "\x00C"
+	// formInfoRef is the sign of a field with More; it reports FormKeys.Info.
+	formInfoRef = "\x00I"
 )
 
 // formField is a field with what the form holds for it while it is edited.
@@ -248,14 +257,16 @@ type Form struct {
 
 	// focus is the field with the focus, or the one the focus left for a button; btn is the focused button,
 	// -1 while a field has the focus.
-	focus    int
-	btn      int
-	focused  bool
-	pinned   map[SectionID]bool
-	problems map[FieldID][]FormProblem
-	other    []FormProblem
-	open     bool
-	pick     int
+	focus   int
+	btn     int
+	focused bool
+	// explained says that the application shows an explanation beside the form, so no info sign is drawn.
+	explained bool
+	pinned    map[SectionID]bool
+	problems  map[FieldID][]FormProblem
+	other     []FormProblem
+	open      bool
+	pick      int
 	// cal says that the calendar of the focused date field is open, on the day calDay.
 	cal     bool
 	calDay  time.Time
@@ -291,6 +302,12 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	}{{"up", k.Up}, {"down", k.Down}, {"next", k.Next}, {"prev", k.Prev}, {"page up", k.PageUp},
 		{"page down", k.PageDown}, {"left", k.Left}, {"right", k.Right}, {"first", k.First}, {"last", k.Last},
 		{"enter", k.Enter}, {"toggle", k.Toggle}, {"save", k.Save}, {"back", k.Back}}
+	if k.Info != "" {
+		named = append(named, struct {
+			name string
+			id   ActionID
+		}{"info", k.Info})
+	}
 	used := map[ActionID]string{}
 	for _, n := range named {
 		if !keys.known(n.id) {
@@ -327,6 +344,9 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 		case pressed[b.Action]:
 			errs = append(errs, fmt.Errorf("button %d: action %q is on another button", i, b.Action))
 		}
+		if k.Info != "" && b.Action == k.Info {
+			errs = append(errs, fmt.Errorf("button %d: %q is the info key of the form", i, b.Action))
+		}
 		pressed[b.Action] = true
 		if b.Label == "" {
 			errs = append(errs, fmt.Errorf("button %d has no label", i))
@@ -355,6 +375,9 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 		filled[f.Section] = true
 		if f.Label == "" {
 			errs = append(errs, fmt.Errorf("field %q has no label", f.ID))
+		}
+		if f.More && f.Kind == FieldReadOnly {
+			errs = append(errs, fmt.Errorf("field %q: a read-only field never has the focus, so it takes no More", f.ID))
 		}
 		errs = append(errs, fieldErrors(f, f.Value)...)
 		takes = takes || f.Kind != FieldReadOnly
@@ -639,6 +662,10 @@ func (f *Form) fieldFocused(i int) bool { return i == f.focus && f.btn < 0 }
 // Overlay always draws the focus. A new form has the focus. The application sets it when the focus enters or
 // leaves the form.
 func (f *Form) SetFocused(on bool) { f.focused = on }
+
+// SetExplained says that the application shows an explanation of the focused field beside the form. While it
+// is on, the form draws no info sign. The default is off.
+func (f *Form) SetExplained(on bool) { f.explained = on }
 
 // showsFocus reports whether View draws field i as focused.
 func (f *Form) showsFocus(i int) bool { return f.focused && f.fieldFocused(i) }
@@ -1039,7 +1066,8 @@ func (f *Form) enterSection(id SectionID) bool {
 // box ticks its value, one on a value of the open list takes it, and one on a section goes to its first field.
 // The calendar symbol of a date field gives the field the focus and opens its calendar, as enter does; a click
 // on a day or a button of the open calendar does what its key does, and one anywhere else does nothing. A
-// click on a button of the form gives its action, as its key does, and leaves the focus where it is.
+// click on a button of the form gives its action, as its key does, and leaves the focus where it is. The info
+// sign gives FormKeys.Info and changes nothing in the form.
 func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled || f.capture {
 		return "", false
@@ -1054,6 +1082,8 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		return f.calendarClick(r)
 	}
 	switch {
+	case strings.HasPrefix(r.Item, formInfoRef):
+		return f.keys.Info, f.keys.Info != ""
 	case strings.HasPrefix(r.Item, formFieldRef):
 		i := f.index(FieldID(strings.TrimPrefix(r.Item, formFieldRef)))
 		if i < 0 || !f.takes(i) {
