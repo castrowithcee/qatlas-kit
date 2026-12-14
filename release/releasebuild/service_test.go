@@ -120,6 +120,13 @@ func TestBuildRejectsInvalidService(t *testing.T) {
 		"files below the unit entry": func(t *testing.T, m *module, c *releasebuild.Config) {
 			c.Files = append(c.Files, releasebuild.File{Source: "LICENSE", Path: sysservice.UnitEntry(program) + "/inner"})
 		},
+		"empty post-install list": func(t *testing.T, m *module, c *releasebuild.Config) { c.Service.PostInstall = []string{} },
+		"empty post-install argument": func(t *testing.T, m *module, c *releasebuild.Config) {
+			c.Service.PostInstall = []string{"setup", ""}
+		},
+		"post-install argument with a newline": func(t *testing.T, m *module, c *releasebuild.Config) {
+			c.Service.PostInstall = []string{"a\nb"}
+		},
 		"empty service": func(t *testing.T, m *module, c *releasebuild.Config) { c.Service = &releasebuild.Service{} },
 	}
 	for name, mutate := range tests {
@@ -144,5 +151,19 @@ func TestBuildNamesServiceUnitOnViolation(t *testing.T) {
 	_, err := releasebuild.Build(context.Background(), c, m.options(t))
 	if err == nil || !strings.Contains(err.Error(), "tool.service") {
 		t.Errorf("error = %v, want one that names the unit file", err)
+	}
+}
+
+func TestBuildPassesPostInstallToInstaller(t *testing.T) {
+	m := newModule(t)
+	c := serviceConfig(t, m)
+	c.Service.PostInstall = []string{"setup", "--name", "it's here"}
+	o := m.options(t)
+	if _, err := releasebuild.Build(context.Background(), c, o); err != nil {
+		t.Fatal(err)
+	}
+	want := `"$root$program_path" 'setup' '--name' 'it'\''s here' ||`
+	if got := string(readAssets(t, o.Output)["install.sh"]); !strings.Contains(got, want) {
+		t.Errorf("install.sh lacks %q", want)
 	}
 }
