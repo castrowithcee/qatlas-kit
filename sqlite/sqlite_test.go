@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -387,6 +388,88 @@ func TestConcurrentOpenMigratesOnce(t *testing.T) {
 				t.Fatalf("backups = %v, want %d", names, wantBackups)
 			}
 		})
+	}
+}
+
+func TestConcurrentFirstOpenInMissingDirectories(t *testing.T) {
+	for _, shared := range []bool{true, false} {
+		name := "same directory"
+		if !shared {
+			name = "shared missing parent"
+		}
+		t.Run(name, func(t *testing.T) {
+			for round := 0; round < 20; round++ {
+				root := filepath.Join(t.TempDir(), "state", "app")
+				const workers = 8
+				dbs := make([]*DB, workers)
+				errs := make([]error, workers)
+				var wg sync.WaitGroup
+				start := make(chan struct{})
+				for i := range workers {
+					path := filepath.Join(root, "d"+strconv.Itoa(i)+".db")
+					if !shared {
+						path = filepath.Join(root, "sub"+strconv.Itoa(i), "d.db")
+					}
+					wg.Add(1)
+					go func() {
+						defer wg.Done()
+						<-start
+						dbs[i], errs[i] = Open(path, Options{Migrations: migrations(v1...)})
+					}()
+				}
+				close(start)
+				wg.Wait()
+				for i := range workers {
+					if dbs[i] != nil {
+						_ = dbs[i].Close()
+					}
+				}
+				for i := range workers {
+					if errs[i] != nil {
+						t.Fatalf("round %d, worker %d: %v", round, i, errs[i])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestMkdirMissingToleratesOnlyRealDirectories(t *testing.T) {
+	root := t.TempDir()
+	// The path already exists, as if another process had created it after the scan.
+	dir := filepath.Join(root, "dir")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := mkdirMissing([]string{filepath.Join(dir, "child"), dir}); err != nil {
+		t.Fatalf("existing directory: %v", err)
+	}
+	if runtime.GOOS != "windows" {
+		for p, want := range map[string]os.FileMode{dir: 0o755, filepath.Join(dir, "child"): 0o700} {
+			info, err := os.Stat(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Mode().Perm() != want {
+				t.Errorf("%s mode = %v, want %v", p, info.Mode().Perm(), want)
+			}
+		}
+	}
+
+	file := filepath.Join(root, "file")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := mkdirMissing([]string{file}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("file in place of directory = %v, want exists error", err)
+	}
+
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(root, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := mkdirMissing([]string{link}); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("symlink in place of directory = %v, want exists error", err)
 	}
 }
 
