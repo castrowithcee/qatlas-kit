@@ -142,7 +142,8 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // FormField is one field of a form. Section names the section it stands in; Hint is the dimmed line under
 // the focused field, and the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
-// field only, Path to a path field.
+// field only, Path to a path field. Status is a short text at the right end of the value of a text, masked,
+// path or read-only field; the default shows none.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -154,6 +155,7 @@ type FormField struct {
 	Stored  bool
 	Date    DateField
 	Path    PathSpec
+	Status  FormStatus
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -278,7 +280,8 @@ type Form struct {
 // wrong order or a value outside them, a form that mixes fields with and without section, and a key that
 // names no action of the key table or that two form keys share, and a button without label, with an action that
 // is no action of the key table or that another button has, or with a key that moves in the form (every form
-// key but save and back). The fields stand in the order of their sections.
+// key but save and back), and a status on a field of another kind, with another style or with a control
+// character. The fields stand in the order of their sections.
 func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
@@ -357,6 +360,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 			errs = append(errs, fmt.Errorf("field %q has no label", f.ID))
 		}
 		errs = append(errs, fieldErrors(f, f.Value)...)
+		errs = append(errs, statusErrors(f, f.Status)...)
 		takes = takes || f.Kind != FieldReadOnly
 	}
 	for _, s := range spec.Sections {

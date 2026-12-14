@@ -49,7 +49,7 @@ func formButtons() []tui.FormButton {
 }
 
 func formBlocks(m *model) (map[tui.TabID]block, error) {
-	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
+	fields := &formBlock{note: textNoteFormFields, check: checkBed, before: syncNoteStatus, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
 			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
@@ -84,6 +84,16 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 		}
 	}
 	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths}, nil
+}
+
+// syncNoteStatus shows beside the note whether it holds a text; it runs at every drawing, so the status follows
+// what is typed.
+func syncNoteStatus(m *model, b *formBlock) {
+	status := tui.FormStatus{Text: m.text.Lookup(textFormNoteMissing), Style: tui.StyleWarn}
+	if strings.TrimSpace(b.form.Values()[fieldNote].Text) != "" {
+		status = tui.FormStatus{Text: m.text.Lookup(textFormNoteOK), Style: tui.StyleOK}
+	}
+	_ = b.form.SetStatus(fieldNote, status)
 }
 
 func problem(m *model, field tui.FieldID, cause, next tui.TextID) tui.FormProblem {

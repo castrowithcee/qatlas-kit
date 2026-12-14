@@ -232,6 +232,8 @@ const (
 	textFormName             tui.TextID = "demo.form.name"
 	textFormNameHint         tui.TextID = "demo.form.name.hint"
 	textFormNote             tui.TextID = "demo.form.note"
+	textFormNoteOK           tui.TextID = "demo.form.note.ok"
+	textFormNoteMissing      tui.TextID = "demo.form.note.missing"
 	textFormPlace            tui.TextID = "demo.form.place"
 	textFormPlaceEast        tui.TextID = "demo.form.place.east"
 	textFormPlaceSouth       tui.TextID = "demo.form.place.south"
@@ -577,6 +579,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Required, for example Herb corner.",
 			textFormNote:             "Note",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "missing",
 			textFormPlace:            "Place",
 			textFormPlaceEast:        "East side",
 			textFormPlaceSouth:       "South side",
@@ -913,6 +917,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormName:             "Name",
 			textFormNameHint:         "Pflicht, zum Beispiel Kräuterecke.",
 			textFormNote:             "Notiz",
+			textFormNoteOK:           "ok",
+			textFormNoteMissing:      "fehlt",
 			textFormPlace:            "Lage",
 			textFormPlaceEast:        "Ostseite",
 			textFormPlaceSouth:       "Südseite",
