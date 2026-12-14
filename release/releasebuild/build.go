@@ -292,7 +292,7 @@ func prepare(c Config, o Options) (*plan, error) {
 		Namespace: o.Namespace, SignatureAsset: o.SignatureAsset, TrustedKeys: keys, Targets: c.Targets, NextStep: c.Installer.NextStep,
 	}
 	if s := c.Service; s != nil {
-		params.Service = &installer.Service{Groups: slices.Clone(s.Groups), AddInstallingUser: s.AddInstallingUser, WritableConfig: s.WritableConfig}
+		params.Service = &installer.Service{Groups: slices.Clone(s.Groups), AddInstallingUser: s.AddInstallingUser, WritableConfig: s.WritableConfig, PostInstall: slices.Clone(s.PostInstall)}
 	}
 	p.installers = map[string][]byte{}
 	if slices.ContainsFunc(p.targets, func(t target) bool { return t.goos != "windows" }) {

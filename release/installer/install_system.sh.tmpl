@@ -35,6 +35,9 @@ add_installing_user={{if .AddInstallingUser}}1{{end}}
 writable_config={{if .WritableConfig}}1{{end}}
 next_step={{sh .NextStep}}
 unit_entry={{sh .UnitEntry}}
+{{- if .PostInstall}}
+post_install_command={{sh .PostInstallCommand}}
+{{- end}}
 program_path={{sh .Paths.Program}}
 unit_path={{sh .Paths.Unit}}
 config_path={{sh .Paths.Config}}
@@ -303,6 +306,14 @@ start_service() {
 	fi
 }
 
+{{if .PostInstall -}}
+# post_install runs the installed program as root; the installation stays in place when it fails.
+post_install() {
+	"$root$program_path"{{range .PostInstall}} {{sh .}}{{end}} ||
+		fail "$display $version and the service $program are installed, but the post-install step failed; repeat it as root with: $post_install_command"
+}
+
+{{end -}}
 report() {
 	printf '\nInstalled %s %s as the service %s.service\n' "$display" "$version" "$program"
 	printf '  program: %s\n  unit:    %s\n  config:  %s\n  state:   %s\n  user:    %s\n' \
@@ -353,6 +364,9 @@ main() {
 	ensure_config
 	install_files
 	start_service
+{{- if .PostInstall}}
+	post_install
+{{- end}}
 	report
 }
 

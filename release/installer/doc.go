@@ -32,10 +32,15 @@
 // bin/<program> and the unit at [sysservice.UnitEntry] as regular files. Only then does it create the
 // group and user <program> if missing, add missing supplementary groups, create /etc/<program> if missing,
 // replace unit, manpages, documents and program in this order and enable and start, or on an update
-// restart, the service. A fresh install, one without the installed unit, adds SUDO_USER to the group
-// <program> if AddInstallingUser is set; an update changes no membership of a person. The script never
-// touches /etc/systemd/system: it warns when a unit there hides the installed one and leaves drop-ins
-// alone.
+// restart, the service. If [Service.PostInstall] is set, the script then runs the installed program as root
+// with exactly those arguments, each passed as its own quoted word and never evaluated by a shell, on a fresh
+// install and on an update, and shows its output. A failing step leaves program and unit installed and the
+// service started, but the script prints that the installation is in place and the post-install step failed,
+// names the command to repeat it and exits non-zero without the report. Each argument must be non-empty
+// printable ASCII and the list must not be empty. A fresh install, one without the installed unit, adds
+// SUDO_USER to the group <program> if AddInstallingUser is set; an update changes no membership of a person.
+// The script never touches /etc/systemd/system: it warns when a unit there hides the installed one and leaves
+// drop-ins alone.
 //
 // With --uninstall instead of a version, the script downloads and verifies nothing. Before any change it
 // checks root, Linux, a running systemd, the commands it needs and a regular unit file; without one it
