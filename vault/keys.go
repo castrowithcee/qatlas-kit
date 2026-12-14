@@ -54,7 +54,7 @@ func (v *Vault) UnlockWithRecoveryKey(recoveryKey string) (merged int, err error
 	if v.opts.Files.RecoveryKey == "" {
 		return 0, ErrKeyDisabled
 	}
-	return v.unlock(func() (*identity, error) { return v.unwrapRecoveryKey(recoveryKey) })
+	return v.unlock(func() (*identity, error) { return v.unwrapRecoveryKey(recoveryKey) }, "")
 }
 
 // UnlockWithMachineKey is Unlock with machineKey, the age identity file NewMachineKey returned, instead of
@@ -69,7 +69,7 @@ func (v *Vault) UnlockWithMachineKey(machineKey []byte) (merged int, err error) 
 			return nil, err
 		}
 		return v.unwrapWith(v.opts.Files.MachineKey, key, ErrWrongMachineKey)
-	})
+	}, "")
 }
 
 // ResetPassphrase wraps the vault key with newPassphrase after verifying recoveryKey fresh against its key
@@ -117,7 +117,11 @@ func (v *Vault) unwrapWith(name string, key age.Identity, wrong error) (*identit
 	if err != nil {
 		return nil, fmt.Errorf("cannot read %s: %w", v.recipientPath(), err)
 	}
-	return v.openKey(keyData, key, wrong, recipientText)
+	opened, err := openKey(keyData, key, wrong)
+	if err != nil {
+		return nil, err
+	}
+	return v.bindIdentity(opened, recipientText)
 }
 
 // newKey writes the key file name for a fresh key of the recipient's kind and returns its age text: age
@@ -147,6 +151,7 @@ func (v *Vault) newKey(name string) (string, error) {
 	if err := v.write(v.path(name), data); err != nil {
 		return "", err
 	}
+	v.dropBridge(v.identity)
 	return key.Text(), nil
 }
 
@@ -164,7 +169,11 @@ func (v *Vault) removeKey(name string) error {
 	if err := v.checkReplaceable(name); err != nil {
 		return err
 	}
-	return v.removeAll(v.path(name))
+	if err := v.removeAll(v.path(name)); err != nil {
+		return err
+	}
+	v.dropBridge(v.identity)
+	return nil
 }
 
 // checkReplaceable refuses unless this value is unlocked and the key file name is missing or in a format

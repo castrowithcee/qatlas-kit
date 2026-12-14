@@ -164,9 +164,7 @@ func TestPendingEntriesMergeWithTheMachineKey(t *testing.T) {
 }
 
 func TestExistingVaultTakesFurtherKeys(t *testing.T) {
-	existing := copyExisting(t, "encrypted")
-	keyFile := readBytes(t, existing.keyPath())
-	opts := existing.opts
+	opts := copyExisting(t, "encrypted").opts
 	opts.Files.RecoveryKey, opts.Files.MachineKey = recoveryName, machineName
 	v := newVault(t, opts)
 	if merged, err := v.Unlock(existingPassphrase); err != nil || merged != 1 {
@@ -174,9 +172,9 @@ func TestExistingVaultTakesFurtherKeys(t *testing.T) {
 	}
 	recoveryKey, machineKey := newRecoveryKey(t, v), newMachineKey(t, v)
 	unlockEach(t, opts, existingPassphrase, recoveryKey, machineKey)
-	// The key file stays as earlier versions read it.
-	if !bytes.Equal(readBytes(t, v.keyPath()), keyFile) {
-		t.Fatal("adding keys changed the key file")
+	// The unlock moved the vault to a hybrid key, so the new keys are hybrid.
+	if !strings.HasPrefix(recoveryKey, hybridKeyPrefix) || !bytes.HasPrefix(machineKey, []byte(hybridKeyPrefix)) {
+		t.Fatal("a new key of a moved vault is not hybrid")
 	}
 }
 

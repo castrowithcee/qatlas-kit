@@ -325,6 +325,30 @@ func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
 	}
 }
 
+// A bed form shown without the focus takes the first click as the focus only; with it the next click acts.
+func TestFormClickWithoutFocusOnlyFocusesInTheDemo(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.run(actArea, "7")
+	form := m.live().(*formBlock).form
+	form.SetFocused(false)
+	pick := func(item func(tui.MouseResult) bool) {
+		t.Helper()
+		m.refresh()
+		if !clickWhere(m, item) {
+			t.Fatal("no click target")
+		}
+	}
+	pick(func(r tui.MouseResult) bool { return r.Handled && strings.Contains(r.Item, string(fieldPlace)) })
+	if form.Focused() != fieldPlace || form.Open() {
+		t.Fatalf("focus %q, open %v: want the place field focused and closed", form.Focused(), form.Open())
+	}
+	form.SetFocused(true)
+	pick(func(r tui.MouseResult) bool { return r.Handled && strings.Contains(r.Item, string(fieldPlace)) })
+	if !form.Open() {
+		t.Fatal("a click with the focus did not open the list")
+	}
+}
+
 func TestFormsWithoutInputShowAButtonAndScroll(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "7", "A bed to add")

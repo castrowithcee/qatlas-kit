@@ -54,7 +54,9 @@
 // Because anyone who can write the vault directory can encrypt to its public recipient, the approvals file
 // carries a check value keyed from the vault key with the application's MACLabel (see vault.MAC). A file
 // whose check value does not match, that does not decode, or whose fingerprints do not match their states is
-// refused, never read in part. Every change locks the file named by Options.LockName, so changes of several
+// refused, never read in part. A file sealed before the vault moved to a hybrid key verifies with the vault's
+// previous key (see vault.AllowPreviousKey), so the approvals stay valid; every change seals the file with
+// the current key. Every change locks the file named by Options.LockName, so changes of several
 // processes follow one another instead of undoing each other. Every label is non-empty.
 //
 // Approve refuses with ErrChanged a state that differs from the fingerprint it was shown with, and then

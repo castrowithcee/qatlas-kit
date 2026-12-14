@@ -165,7 +165,18 @@ func (v *Vault) rewrapPassphrase(newPassphrase string, unwrap func() (*identity,
 		return err
 	}
 	v.noteSwitch()
-	return v.write(v.keyPath(), keyData)
+	if err := v.write(v.keyPath(), keyData); err != nil {
+		return err
+	}
+	if !id.own().hybrid() {
+		return nil
+	}
+	id = &identity{key: id.key, recipient: id.recipient, hybridKeyFile: true}
+	if v.unlocked && v.identity.recipient.String() == id.recipient.String() {
+		v.identity = &identity{key: v.identity.key, recipient: v.identity.recipient, hybridKeyFile: true}
+	}
+	v.dropBridge(id)
+	return nil
 }
 
 // VerifyPassphrase checks passphrase against the key and recipient files without any other effect.

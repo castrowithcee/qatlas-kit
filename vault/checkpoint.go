@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"weak"
 )
 
 // Checkpoint records the document, the plain document, the key, the recipient and the pending entries
@@ -76,8 +78,11 @@ func (v *Vault) Checkpoint() (restore func() error, err error) {
 			return nil, fmt.Errorf("cannot read %s: %w", path, err)
 		}
 	}
-
+	// Without Files.Lock no journal tells that the checkpoint is open, so this does while restore holds it.
+	open := &checkpoint{}
+	v.unjournaled = append(v.unjournaled, weak.Make(open))
 	return func() error {
+		defer runtime.KeepAlive(open)
 		v.mu.Lock()
 		defer v.mu.Unlock()
 		var failed []error
