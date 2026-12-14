@@ -339,7 +339,8 @@ func TestNewApprovalsRefusesBadOptions(t *testing.T) {
 func TestApprovalChannelWithAuthorize(t *testing.T) {
 	v, err := vault.New(vault.Options{
 		Dir: filepath.Join(t.TempDir(), "vault"),
-		Files: vault.Files{Key: "key.age", Recipient: "recipient", Document: "secrets.age", Pending: "pending",
+		Files: vault.Files{Key: "key.age", Bridge: "bridge.age", PreviousKey: "previous.age", Recipient: "recipient",
+			Document: "secrets.age", Pending: "pending",
 			Plain: "secrets.json", Sealed: []string{"approvals.age"}},
 		Schemas: []int{1}, WorkFactor: 4,
 	})

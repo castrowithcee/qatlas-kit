@@ -50,10 +50,10 @@ func (v *Vault) Encrypt(passphrase string) error {
 }
 
 // Decrypt turns an encrypted vault into an unencrypted one. passphrase is verified fresh, every pending
-// entry must merge, and the key files of the recovery key and the machine key and the sealed files are
-// removed with the key. Once the plain document is written the switch is done: a file that cannot be
-// removed is reported but stops nothing, and a merged pending entry left behind is not reported. It needs
-// Files.Plain.
+// entry must merge, and the key files of the recovery key and the machine key, the bridge and previous key
+// files and the sealed files are removed with the key. Once the plain document is written the switch is
+// done: a file that cannot be removed is reported but stops nothing, and a merged pending entry left behind
+// is not reported. It needs Files.Plain.
 func (v *Vault) Decrypt(passphrase string) error {
 	if v.opts.Files.Plain == "" {
 		return ErrUnencryptedDisabled
@@ -116,7 +116,8 @@ func (v *Vault) Decrypt(passphrase string) error {
 			paths = append(paths, v.path(name))
 		}
 	}
-	paths = append(paths, v.recipientPath(), v.documentPath())
+	paths = append(paths, v.path(v.opts.Files.Bridge), v.path(v.opts.Files.PreviousKey), v.recipientPath(),
+		v.documentPath())
 	for _, name := range v.opts.Files.Sealed {
 		paths = append(paths, v.path(name))
 	}
