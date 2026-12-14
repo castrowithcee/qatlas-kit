@@ -3,12 +3,13 @@ package main
 import (
 	"strconv"
 	"strings"
+	"testing"
 	"unicode/utf8"
 )
 
 // screen replays the output of the program on a grid of columns by rows cells and returns the lines as a
 // person sees them. A screen is drawn as the difference to the last one, so the raw output holds only the
-// changed cells. It knows the few sequences the renderer writes (cursor moves, erase, delete, insert, line insert and delete, reverse index, scroll regions, repeat and backspace); any
+// changed cells. It knows the few sequences the renderer writes (cursor moves, tabs, erase, delete, insert, line insert and delete, reverse index, scroll regions, repeat and backspace); any
 // other sequence, such as colours and modes, changes no cell. Every character takes one cell, which holds
 // for the ASCII text and the one-cell icons of the program.
 func screen(output string, columns, rows int) []string {
@@ -38,6 +39,14 @@ func screen(output string, columns, rows int) []string {
 			copy(grid[top+1:bottom+1], grid[top:bottom])
 			grid[top] = make([]rune, columns)
 			clear(top, 0, columns)
+		}
+	}
+	// Tab stops sit every 8 columns, the terminal default; a tab never leaves the last column.
+	tab := func(forward bool) {
+		if forward {
+			col = min((col/8+1)*8, columns-1)
+		} else {
+			col = max((col-1)/8*8, 0)
 		}
 	}
 	put := func(r rune) {
@@ -147,6 +156,10 @@ func screen(output string, columns, rows int) []string {
 				for k := 0; k < arg(0, 1); k++ {
 					put(last)
 				}
+			case 'I', 'Z':
+				for k := 0; k < arg(0, 1); k++ {
+					tab(final == 'I')
+				}
 			}
 			row, col = max(row, 0), max(col, 0)
 		case b == '\x1b' && i+1 < len(output) && output[i+1] == 'M':
@@ -170,6 +183,9 @@ func screen(output string, columns, rows int) []string {
 			i++
 		case b == '\b':
 			col, i = max(col-1, 0), i+1
+		case b == '\t':
+			tab(true)
+			i++
 		case b < 0x20:
 			i++
 		default:
@@ -183,4 +199,20 @@ func screen(output string, columns, rows int) []string {
 		lines[r] = strings.TrimRight(string(grid[r]), " ")
 	}
 	return lines
+}
+
+func TestScreenMovesToTabStops(t *testing.T) {
+	for _, c := range []struct {
+		name, output, want string
+	}{
+		{"tab", "ab\tc\td", "ab      c       d"},
+		{"tab on a stop", "abcdefgh\tx", "abcdefgh        x"},
+		{"forward tabs", "a\x1b[2Ix", "a               x"},
+		{"backward tabs", "abcdefghijk\x1b[Zx\x1b[2Zy", "ybcdefghxjk"},
+		{"last column", "\t\t\t\tx", "                   x"},
+	} {
+		if got := screen(c.output, 20, 1)[0]; got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
 }
