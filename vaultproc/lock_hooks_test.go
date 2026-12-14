@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"filippo.io/age"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // hookLog records what the hooks of a server are told. The channels are buffered, so a hook never waits.
@@ -231,7 +231,7 @@ func TestHandoverFileLimitCanOnlyTighten(t *testing.T) {
 	} {
 		cfg := testConfig(t)
 		cfg.Handover = &HandoverConfig{Namespace: "example-release", TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-			HandsOver: func(*age.X25519Identity) bool { return true }, MaxFileSize: test.limit}
+			HandsOver: func(*vault.Key) bool { return true }, MaxFileSize: test.limit}
 		if err := cfg.validate(); (err == nil) != test.ok {
 			t.Errorf("MaxFileSize %d: validate() = %v, want ok = %v", test.limit, err, test.ok)
 		}

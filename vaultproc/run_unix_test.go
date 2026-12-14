@@ -10,22 +10,27 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/castrowithcee/qatlas-kit/background"
 	"github.com/castrowithcee/qatlas-kit/localipc"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // TestSuccessorProcessTakesOver starts a real successor process from this test binary and hands it the
 // channel, as a commit does once the program checks out.
 func TestSuccessorProcessTakesOver(t *testing.T) {
+	for name, id := range map[string]*vault.Key{"hybrid": newIdentity(t), "X25519": newX25519Key(t)} {
+		t.Run(name, func(t *testing.T) { successorProcessTakesOver(t, id) })
+	}
+}
+
+func successorProcessTakesOver(t *testing.T, id *vault.Key) {
 	cfg := testConfig(t)
 	_, key := testRelease(t, newProgramBody)
 	cfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-		SuccessorArgs: helperArgs("successor", cfg.Endpoint), HandsOver: func(*age.X25519Identity) bool { return true }}
+		SuccessorArgs: helperArgs("successor", cfg.Endpoint), HandsOver: func(*vault.Key) bool { return true }}
 	t.Setenv("VAULT_PROCESS_HELPER", "1")
-	id := newIdentity(t)
 	server, err := NewServer(cfg, State{Identity: id, Document: []byte(testDocument)}, false)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +87,7 @@ func TestSuccessorProcessTakesOverFromEarlierEndpoint(t *testing.T) {
 	earlierCfg.Endpoint = earlierEndpoint(cfg.Endpoint)
 	earlierCfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key},
 		ProgramName: "tool", SuccessorArgs: helperArgs("successor-earlier", cfg.Endpoint),
-		HandsOver: func(*age.X25519Identity) bool { return true }}
+		HandsOver: func(*vault.Key) bool { return true }}
 	t.Setenv("VAULT_PROCESS_HELPER", "1")
 	id := newIdentity(t)
 	server, err := NewServer(earlierCfg, State{Identity: id, Document: []byte(testDocument)}, false)
@@ -152,7 +157,7 @@ func TestSuccessorProcessReadsEarlierFormat(t *testing.T) {
 	defer l.Close()
 	id := newIdentity(t)
 	locksAt := time.Now().Add(10 * time.Minute).Round(time.Second)
-	data := encodeForeign(t, foreignState{Identity: id.String(), Document: testDocument, LocksAt: locksAt,
+	data := encodeForeign(t, foreignState{Identity: id.Text(), Document: testDocument, LocksAt: locksAt,
 		UnlockedAt: time.Now().Add(-time.Minute), MaxUnlock: int64(time.Hour)})
 	ctx, cancel := context.WithTimeout(context.Background(), HandoverTimeout)
 	defer cancel()
@@ -199,10 +204,10 @@ func TestSuccessorProcessRefusesBadEarlierState(t *testing.T) {
 		data []byte
 	}{
 		"not a state":      {"successor-foreign", []byte("example-secret")},
-		"no lock time":     {"successor-foreign", encodeForeign(t, foreignState{Identity: id.String(), Document: "example-secret"})},
-		"negative maximum": {"successor-foreign", encodeForeign(t, foreignState{Identity: id.String(), LocksAt: later, MaxUnlock: -1})},
+		"no lock time":     {"successor-foreign", encodeForeign(t, foreignState{Identity: id.Text(), Document: "example-secret"})},
+		"negative maximum": {"successor-foreign", encodeForeign(t, foreignState{Identity: id.Text(), LocksAt: later, MaxUnlock: -1})},
 		"no key":           {"successor-foreign", encodeForeign(t, foreignState{LocksAt: later, Document: "example-secret"})},
-		"settings fail":    {"successor-bad-config", encodeForeign(t, foreignState{Identity: id.String(), LocksAt: later})},
+		"settings fail":    {"successor-bad-config", encodeForeign(t, foreignState{Identity: id.Text(), LocksAt: later})},
 	} {
 		e := testEndpoint(t)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -231,7 +236,7 @@ func TestSuccessorProcessTakesEarlierFromConfigure(t *testing.T) {
 	}
 	defer earlier.Close()
 	id := newIdentity(t)
-	data := encodeForeign(t, foreignState{Identity: id.String(), Document: testDocument,
+	data := encodeForeign(t, foreignState{Identity: id.Text(), Document: testDocument,
 		LocksAt: time.Now().Add(10 * time.Minute)})
 	ctx, cancel := context.WithTimeout(context.Background(), HandoverTimeout)
 	defer cancel()
@@ -275,7 +280,7 @@ func TestEarlierFromConfigureNeedsSuccessor(t *testing.T) {
 	}
 }
 
-func kitStateBytes(t *testing.T, id *age.X25519Identity) []byte {
+func kitStateBytes(t *testing.T, id *vault.Key) []byte {
 	t.Helper()
 	data, err := encodeState(State{Identity: id, Document: []byte(testDocument)})
 	if err != nil {
