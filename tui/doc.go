@@ -491,6 +491,15 @@
 // InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
 // below, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
 // no save key, and the form asks for a larger terminal only where not even one field fits.
+// Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
+// form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
+// keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
+// Stored comes from the spec; every other kept field takes the value of the spec. A field of another kind is
+// new and keeps nothing. Changed still compares with the values of the first opening. The problems of kept
+// fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
+// input from the old place, else to the first; a focused button stays if the new spec has a button with its
+// action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
+// is dropped and an answer to an earlier request stays stale.
 //
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;

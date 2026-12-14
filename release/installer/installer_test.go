@@ -307,3 +307,50 @@ func rejections(t *testing.T) map[string]struct {
 		}, "exactly once"},
 	}
 }
+
+func TestServicePostInstall(t *testing.T) {
+	signer := releasetest.NewSigner(t)
+	render := func(postInstall []string) (string, error) {
+		p := testParams(t, signer, "linux/amd64")
+		p.Service = &installer.Service{Groups: []string{"sample-data"}, PostInstall: postInstall}
+		out, err := installer.Shell(p)
+		return string(out), err
+	}
+	without, err := render(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(without, "post_install") {
+		t.Error("script without PostInstall mentions the post-install step")
+	}
+
+	out, err := render([]string{"setup", "--name", "it's here", "a b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"post_install_command='",
+		`"$root$program_path" 'setup' '--name' 'it'\''s here' 'a b' ||`,
+		"\tstart_service\n\tpost_install\n\treport\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("script lacks %q", want)
+		}
+	}
+
+	for name, args := range map[string][]string{
+		"empty list":       {},
+		"empty argument":   {"setup", ""},
+		"newline":          {"a\nb"},
+		"tab":              {"a\tb"},
+		"escape":           {"\x1b[0m"},
+		"non-ASCII":        {"caf\u00e9"},
+		"delete character": {"a\x7f"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if out, err := render(args); err == nil {
+				t.Errorf("Shell accepted post-install arguments %q:\n%s", args, out)
+			}
+		})
+	}
+}
