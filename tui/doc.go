@@ -459,8 +459,12 @@
 // SetFocused(false) draws the form without any sign of its focus: no marker, accent, frame, cursor or hint at
 // the focused field, no mark at its section and no focused button, so only one focus shows. It only draws: the
 // focused field or button, open lists and what is typed stay, and keys, clicks and paste act as before, as the
-// application hands them on. A new form has the focus, and Overlay always draws it. Overlay draws the form as
-// a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
+// application hands them on. A click that Click reports as handled or with an action is the cue for the
+// application to give the form the focus, which the form never takes itself. With FormSpec.ClickFocuses a
+// click while SetFocused(false) holds only moves the focus to the field, button or section clicked, opens
+// nothing, ticks nothing and gives no action, and the application then hands the form the focus. A click on
+// a section closes an open list of values. A new form has the focus, and Overlay always draws it.
+// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
 // Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
 // sentences under the title, wrapped and never cut. It stays in view at every focus, in View as in the modal,
@@ -1024,6 +1028,8 @@
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
+//   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as
+//     with the focus otherwise. Default: false.
 //   - Form.SetFocused, List.SetFocused, FileBrowser.SetFocused: draw without any sign of focus while the focus
 //     lies elsewhere. Default: focused.
 //   - FormField.More, FormKeys.Info, Form.SetExplained: draw the info sign at the hint of the focused field

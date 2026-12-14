@@ -213,6 +213,10 @@ type FormSpec struct {
 	// handled false, so the application asks before it discards a changed form, and it closes an open list of
 	// values or calendar first. The default leaves such a click to do nothing.
 	CloseOutside bool
+	// ClickFocuses makes a click on the form, while SetFocused(false) holds, only give it the focus: the
+	// field, button or section clicked takes it, and nothing opens, ticks or reports an action. The default
+	// lets such a click act as it does with the focus. A click outside with CloseOutside acts as ever.
+	ClickFocuses bool
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -271,8 +275,8 @@ type Form struct {
 	cal     bool
 	calDay  time.Time
 	capture bool
-	// outside is FormSpec.CloseOutside.
-	outside bool
+	// outside is FormSpec.CloseOutside, clickFocuses FormSpec.ClickFocuses.
+	outside, clickFocuses bool
 	// tokens numbers the requests of the path fields, load is the one the application has not taken yet.
 	tokens uint64
 	load   *PathLoad
@@ -394,7 +398,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 		return nil, err
 	}
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
-		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses, btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	fields := slices.Clone(spec.Fields)
 	slices.SortStableFunc(fields, func(a, b FormField) int { return order[a.Section] - order[b.Section] })
 	for _, field := range fields {
@@ -658,7 +662,9 @@ func (f *Form) fieldFocused(i int) bool { return i == f.focus && f.btn < 0 }
 // SetFocused says whether the form has the focus. Without it View draws no sign of the focus: no marker,
 // accent, frame, cursor or hint at the focused field, no mark at its section and no focus on a button, so
 // only one focus shows on screen. The focused field or button stays, as do an open list of values, the calendar and what is typed,
-// and the form takes keys, clicks and paste as before; the application decides what it hands the form.
+// and the form takes keys, clicks and paste as before, unless FormSpec.ClickFocuses is set, where a click
+// then only gives the form the focus. A click or key the form reports as handled, or with an action, is
+// the application's cue to give the form the focus; the form never does it itself.
 // Overlay always draws the focus. A new form has the focus. The application sets it when the focus enters or
 // leaves the form.
 func (f *Form) SetFocused(on bool) { f.focused = on }
@@ -1051,6 +1057,7 @@ func (f *Form) jumpSection(by int) bool {
 // enterSection opens the section id and gives the focus to its first field that takes input.
 func (f *Form) enterSection(id SectionID) bool {
 	f.pinned[id] = true
+	f.open = false // setFocus closes the list only on a move, and the first field may have the focus already
 	for i := range f.fields {
 		if f.fields[i].Section == id && f.fields[i].Kind != FieldReadOnly {
 			f.setFocus(i)
@@ -1067,7 +1074,11 @@ func (f *Form) enterSection(id SectionID) bool {
 // The calendar symbol of a date field gives the field the focus and opens its calendar, as enter does; a click
 // on a day or a button of the open calendar does what its key does, and one anywhere else does nothing. A
 // click on a button of the form gives its action, as its key does, and leaves the focus where it is. The info
-// sign gives FormKeys.Info and changes nothing in the form.
+// sign gives FormKeys.Info and changes nothing in the form. A click on a section closes an open list of
+// values. While the form lacks the focus a click acts as with it, which handled or an action tells the
+// application to give the form the focus; with FormSpec.ClickFocuses it only moves the focus to the field,
+// button or first field of the section clicked and reports ("", true), the info sign and the open list or
+// calendar included.
 func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 	if !r.Handled || f.capture {
 		return "", false
@@ -1077,6 +1088,9 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 			return "", false
 		}
 		return f.Act(f.keys.Back)
+	}
+	if f.clickFocuses && !f.focused {
+		return "", f.clickFocus(r.Item)
 	}
 	if f.cal {
 		return f.calendarClick(r)
@@ -1146,6 +1160,43 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		}
 	}
 	return "", false
+}
+
+// clickFocus is a click on item while the form lacks the focus and ClickFocuses is set: it moves the focus and
+// does nothing else. A target of the open list or calendar, or the info sign, is the form's own, so it is
+// handled with the focus left where it is.
+func (f *Form) clickFocus(item string) bool {
+	field := func(prefix string) bool {
+		id, _, _ := strings.Cut(strings.TrimPrefix(item, prefix), "\x00")
+		i := f.index(FieldID(id))
+		if i >= 0 && f.takes(i) {
+			f.setFocus(i)
+			return true
+		}
+		return false
+	}
+	switch {
+	case strings.HasPrefix(item, formFieldRef):
+		return field(formFieldRef)
+	case strings.HasPrefix(item, formTickRef):
+		return field(formTickRef)
+	case strings.HasPrefix(item, formCalendarRef):
+		return field(formCalendarRef)
+	case strings.HasPrefix(item, formButtonRef):
+		j, err := strconv.Atoi(strings.TrimPrefix(item, formButtonRef))
+		if err != nil || j < 0 || j >= len(f.buttons) {
+			return false
+		}
+		f.open, f.capture, f.cal, f.btn = false, false, false, j
+		return true
+	case strings.HasPrefix(item, formSectionRef):
+		id := SectionID(strings.TrimPrefix(item, formSectionRef))
+		_, ok := f.section(id)
+		return ok && f.enterSection(id)
+	case strings.HasPrefix(item, formInfoRef), strings.HasPrefix(item, formOptionRef), strings.HasPrefix(item, formPathRef):
+		return true
+	}
+	return false
 }
 
 // Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
