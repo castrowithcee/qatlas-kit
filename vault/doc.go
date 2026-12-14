@@ -29,6 +29,13 @@
 // The document is the application's: the kit requires only a JSON object whose integer member "schema"
 // is one of Options.Schemas.
 //
+// Status reports without a passphrase whether the vault key, the recovery key and the machine key are
+// current (hybrid), stale (X25519) or absent, as KeyCurrent, KeyStale and KeyAbsent. The vault key's kind is
+// the prefix of the recipient file, that of the other two the recipient stanzas in the plain header of their
+// files, and a key a vault does not name or does not have is absent, as every key of an absent or
+// unencrypted vault. A header that is no age header, has an unknown stanza or mixes both kinds is ErrDamaged.
+// A stale key still unlocks the vault.
+//
 // # Modes
 //
 // A vault is encrypted unless the application enables the unencrypted mode. Then CreateUnencrypted stores the
