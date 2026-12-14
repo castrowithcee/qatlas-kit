@@ -80,7 +80,10 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
 		}}, m.keys, m.text)
 	}}
-	fields.before = func(m *model, b *formBlock) { b.warnNote(m) }
+	fields.before = func(m *model, b *formBlock) {
+		b.warnNote(m)
+		syncNoteStatus(m, b)
+	}
 	// Forms in which no field takes input: with a button, and without one and with more rows than fit.
 	static := &formBlock{note: textNoteFormStatic, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormStaticTitle, Keys: formKeys(), Buttons: formButtons()[1:], Fields: []tui.FormField{
@@ -137,6 +140,16 @@ func (b *formBlock) resize(m *model, by int) {
 	} else if err := b.form.Rebuild(codesSpec(n)); err == nil {
 		b.codes = n
 	}
+}
+
+// syncNoteStatus shows beside the note whether it holds a text; it runs at every drawing, so the status follows
+// what is typed.
+func syncNoteStatus(m *model, b *formBlock) {
+	status := tui.FormStatus{Text: m.text.Lookup(textFormNoteMissing), Style: tui.StyleWarn}
+	if strings.TrimSpace(b.form.Values()[fieldNote].Text) != "" {
+		status = tui.FormStatus{Text: m.text.Lookup(textFormNoteOK), Style: tui.StyleOK}
+	}
+	_ = b.form.SetStatus(fieldNote, status)
 }
 
 func problem(m *model, field tui.FieldID, cause, next tui.TextID) tui.FormProblem {
