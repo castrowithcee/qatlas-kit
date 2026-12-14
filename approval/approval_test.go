@@ -30,7 +30,8 @@ type testState struct {
 func vaultOptions(dir string) vault.Options {
 	return vault.Options{
 		Dir: dir,
-		Files: vault.Files{Key: "key.age", Recipient: "recipient", Document: "secrets.age", Pending: "pending",
+		Files: vault.Files{Key: "key.age", Bridge: "bridge.age", PreviousKey: "previous.age", Recipient: "recipient",
+			Document: "secrets.age", Pending: "pending",
 			Plain: "secrets.json", Sealed: []string{testFile}},
 		Schemas:    []int{1},
 		WorkFactor: 4,

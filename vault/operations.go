@@ -236,7 +236,7 @@ func (v *Vault) unwrapIdentity(passphrase string) (*identity, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot read %s: %w", v.recipientPath(), err)
 	}
-	return unwrapKey(keyData, passphrase, recipientText)
+	return v.unwrapKey(keyData, passphrase, recipientText)
 }
 
 // loadDocument decrypts the document file; a missing file is a nil document.

@@ -80,7 +80,8 @@ func testMerge(document []byte, pending []Pending) ([]byte, []string, error) {
 func testOptions(dir string) Options {
 	return Options{
 		Dir: dir,
-		Files: Files{Key: "key.age", Recipient: "recipient", Document: "secrets.age", Pending: "pending",
+		Files: Files{Key: "key.age", Bridge: "bridge.age", PreviousKey: "previous.age", Recipient: "recipient",
+			Document: "secrets.age", Pending: "pending",
 			Plain: "secrets.json", Sealed: []string{sealedName}},
 		Schemas:    []int{1},
 		Merge:      testMerge,
@@ -171,6 +172,9 @@ func TestOptionsAreChecked(t *testing.T) {
 		"no directory":         func(o *Options) { o.Dir = "" },
 		"no key file":          func(o *Options) { o.Files.Key = "" },
 		"no recipient file":    func(o *Options) { o.Files.Recipient = "" },
+		"no bridge file":       func(o *Options) { o.Files.Bridge = "" },
+		"no previous key file": func(o *Options) { o.Files.PreviousKey = "" },
+		"bridge as previous":   func(o *Options) { o.Files.PreviousKey = "bridge.age" },
 		"no document file":     func(o *Options) { o.Files.Document = "" },
 		"no pending directory": func(o *Options) { o.Files.Pending = "" },
 		"slash in a name":      func(o *Options) { o.Files.Document = "sub/secrets.age" },

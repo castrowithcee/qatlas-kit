@@ -566,7 +566,11 @@ func challengeIsSolvedOnlyWithTheKey(t *testing.T, id *vault.Key) {
 
 func TestStateRoundTripAndRefusals(t *testing.T) {
 	at := time.Now().Add(time.Minute).Round(0)
-	for _, id := range []*vault.Key{newIdentity(t), newX25519Key(t)} {
+	withPrevious, err := vault.ParseKey(newIdentity(t).Text() + "\n" + newX25519Key(t).Text())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []*vault.Key{newIdentity(t), newX25519Key(t), withPrevious} {
 		data, err := encodeState(State{Identity: id, Document: []byte(testDocument), UnlockedAt: at.Add(-time.Hour),
 			LocksAt: at, MaxUnlock: 2 * time.Hour})
 		if err != nil {
@@ -576,7 +580,8 @@ func TestStateRoundTripAndRefusals(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if state.Identity.Text() != id.Text() || string(state.Document) != testDocument || !state.LocksAt.Equal(at) ||
+		if state.Identity.Text() != id.Text() || (state.Identity.Previous() == nil) != (id.Previous() == nil) ||
+			string(state.Document) != testDocument || !state.LocksAt.Equal(at) ||
 			state.MaxUnlock != 2*time.Hour {
 			t.Fatalf("decoded state differs: %+v", state)
 		}

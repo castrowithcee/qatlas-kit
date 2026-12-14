@@ -495,7 +495,12 @@
 // stand around it, with "…" above and below where fields are left out. Each section has its own label column,
 // in which a longer label wraps. Only where even the focused field does not fit does the form ask for a larger
 // terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
-// box the toggle key, on a section a jump to its first field.
+// box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
+// read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
+// without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
+// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
+// below, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
+// no save key, and the form asks for a larger terminal only where not even one field fits.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
