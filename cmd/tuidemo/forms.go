@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -77,13 +78,28 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
 		}}, m.keys, m.text)
 	}}
-	for _, b := range []*formBlock{fields, dates, paths} {
+	// Forms in which no field takes input: with a button, and without one and with more rows than fit.
+	static := &formBlock{note: textNoteFormStatic, build: func() (*tui.Form, error) {
+		return tui.NewForm(tui.FormSpec{Title: textFormStaticTitle, Keys: formKeys(), Buttons: formButtons()[1:], Fields: []tui.FormField{
+			{ID: fieldName, Kind: tui.FieldReadOnly, Label: textFormName, Value: tui.FormValue{Text: "Herb corner"}},
+			{ID: fieldPlace, Kind: tui.FieldReadOnly, Label: textFormPlace, Value: tui.FormValue{Text: "East side"}},
+		}}, m.keys, m.text)
+	}}
+	long := &formBlock{note: textNoteFormLong, build: func() (*tui.Form, error) {
+		spec := tui.FormSpec{Title: textFormLongTitle, Keys: formKeys()}
+		for i := 1; i <= 30; i++ {
+			spec.Fields = append(spec.Fields, tui.FormField{ID: tui.FieldID("row" + strconv.Itoa(i)), Kind: tui.FieldReadOnly,
+				Label: textFormRow, Value: tui.FormValue{Text: "Bed " + strconv.Itoa(i)}})
+		}
+		return tui.NewForm(spec, m.keys, m.text)
+	}}
+	for _, b := range []*formBlock{fields, dates, paths, static, long} {
 		var err error
 		if b.form, err = b.build(); err != nil {
 			return nil, err
 		}
 	}
-	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths}, nil
+	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths, "static": static, "long": long}, nil
 }
 
 func problem(m *model, field tui.FieldID, cause, next tui.TextID) tui.FormProblem {

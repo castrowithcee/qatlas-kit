@@ -160,7 +160,7 @@ func (f *Form) pathNotice(r PathResult) string {
 
 // pathLine is the line of the focused path field, nil while another field or a button has the focus.
 func (f *Form) pathLine() *suggestLine {
-	if f.btn >= 0 || f.fields[f.focus].Kind != FieldPath {
+	if f.btn >= 0 || f.focus < 0 || f.fields[f.focus].Kind != FieldPath {
 		return nil
 	}
 	return &f.fields[f.focus].line
