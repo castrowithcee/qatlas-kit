@@ -213,11 +213,15 @@ const (
 	textTabFormFields tui.TextID = "demo.tab.form.fields"
 	textTabFormDates  tui.TextID = "demo.tab.form.dates"
 	textTabFormPaths  tui.TextID = "demo.tab.form.paths"
+	textTabFormCodes  tui.TextID = "demo.tab.form.codes"
 	textKeyReset      tui.TextID = "demo.key.reset"
+	textKeyAddCode    tui.TextID = "demo.key.code.add"
+	textKeyDropCode   tui.TextID = "demo.key.code.drop"
 
 	textNoteFormFields tui.TextID = "demo.note.form.fields"
 	textNoteFormDates  tui.TextID = "demo.note.form.dates"
 	textNoteFormPaths  tui.TextID = "demo.note.form.paths"
+	textNoteFormCodes  tui.TextID = "demo.note.form.codes"
 
 	textFormBedTitle         tui.TextID = "demo.form.bed.title"
 	textFormDatesTitle       tui.TextID = "demo.form.dates.title"
@@ -256,6 +260,15 @@ const (
 	textFormDatesSaved       tui.TextID = "demo.form.dates.saved"
 	textFormRefused          tui.TextID = "demo.form.refused"
 	textFormCleared          tui.TextID = "demo.form.cleared"
+	textFormCodesTitle       tui.TextID = "demo.form.codes.title"
+	textFormCodesSaved       tui.TextID = "demo.form.codes.saved"
+	textFormCodesLimit       tui.TextID = "demo.form.codes.limit"
+	textFormAddCode          tui.TextID = "demo.form.code.add"
+	textFormCode1            tui.TextID = "demo.form.code.1"
+	textFormCode2            tui.TextID = "demo.form.code.2"
+	textFormCode3            tui.TextID = "demo.form.code.3"
+	textFormCode4            tui.TextID = "demo.form.code.4"
+	textFormDropCode         tui.TextID = "demo.form.code.drop"
 
 	textAreaPickers     tui.TextID = "demo.area.pickers"
 	textTabPickChoose   tui.TextID = "demo.tab.pick.choose"
@@ -601,6 +614,20 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormDatesSaved:       "Planting on %s saved",
 			textFormRefused:          "Not saved: see the form",
 			textFormCleared:          "Form cleared",
+			textTabFormCodes:         "Codes",
+			textKeyAddCode:           "add code",
+			textKeyDropCode:          "remove code",
+			textNoteFormCodes: "Type invented codes, then {code.add} adds a field and {code.drop} removes the last one. The form is built anew each time, " +
+				"yet what is typed into the other fields stays; it is masked and the workbench never reads it back.",
+			textFormCodesTitle: "Shed codes",
+			textFormCodesSaved: "Saved %d codes",
+			textFormCodesLimit: "The form holds between one and four codes",
+			textFormAddCode:    "Add code",
+			textFormCode1:      "Code 1",
+			textFormCode2:      "Code 2",
+			textFormCode3:      "Code 3",
+			textFormCode4:      "Code 4",
+			textFormDropCode:   "Remove code",
 
 			textAreaPickers:     "Pickers",
 			textTabPickChoose:   "Choice",
@@ -937,6 +964,20 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormDatesSaved:       "Pflanzung am %s gespeichert",
 			textFormRefused:          "Nicht gespeichert: siehe Formular",
 			textFormCleared:          "Formular geleert",
+			textTabFormCodes:         "Codes",
+			textKeyAddCode:           "Code hinzufügen",
+			textKeyDropCode:          "Code entfernen",
+			textNoteFormCodes: "Erfundene Codes tippen, dann fügt {code.add} ein Feld hinzu und {code.drop} entfernt das letzte. Das Formular wird jedes Mal neu gebaut, " +
+				"doch Getipptes in den anderen Feldern bleibt; es ist maskiert und die Werkbank liest es nie zurück.",
+			textFormCodesTitle: "Schuppencodes",
+			textFormCodesSaved: "%d Codes gespeichert",
+			textFormCodesLimit: "Das Formular hält ein bis vier Codes",
+			textFormAddCode:    "Code hinzufügen",
+			textFormCode1:      "Code 1",
+			textFormCode2:      "Code 2",
+			textFormCode3:      "Code 3",
+			textFormCode4:      "Code 4",
+			textFormDropCode:   "Code entfernen",
 
 			textAreaPickers:     "Picker",
 			textTabPickChoose:   "Auswahl",

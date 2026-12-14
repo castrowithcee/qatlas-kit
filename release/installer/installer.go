@@ -45,6 +45,10 @@ type Service struct {
 	Groups            []string // supplementary groups of the service user
 	AddInstallingUser bool     // a fresh install adds SUDO_USER to the group <program>
 	WritableConfig    bool     // /etc/<program> is owned by the service user
+	// PostInstall, if not nil, is the argument list of a step that runs the installed program as root after
+	// the service has started, on a fresh install and on an update. Each argument is non-empty printable
+	// ASCII; an empty list is an error.
+	PostInstall []string
 }
 
 var (
@@ -60,7 +64,7 @@ var (
 	powerShellTemplate = template.Must(template.New("install.ps1").Option("missingkey=error").Funcs(quoting).Parse(powerShellSource))
 
 	quoting = template.FuncMap{
-		"sh":   func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" },
+		"sh":   shellQuote,
 		"ps":   func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" },
 		"join": strings.Join,
 	}
@@ -78,6 +82,8 @@ type values struct {
 	// System service variant only.
 	Groups                            []string
 	AddInstallingUser, WritableConfig bool
+	PostInstall                       []string
+	PostInstallCommand                string // PostInstall as a copyable command line
 	Paths                             sysservice.Paths
 	UnitEntry                         string
 }
@@ -112,6 +118,8 @@ func PowerShell(p Params) ([]byte, error) {
 	}
 	return render(powerShellTemplate, v)
 }
+
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 func render(t *template.Template, v values) ([]byte, error) {
 	var out bytes.Buffer
@@ -197,6 +205,19 @@ func (v *values) service(program string, s *Service, targets []string) error {
 		if target != "linux/amd64" && target != "linux/arm64" {
 			return fmt.Errorf("a system service supports only linux/amd64 and linux/arm64 targets, not %q", target)
 		}
+	}
+	if s.PostInstall != nil {
+		if len(s.PostInstall) == 0 {
+			return errors.New("post-install arguments must not be an empty list")
+		}
+		command := []string{shellQuote(sysservice.InstallPaths(program).Program)}
+		for _, arg := range s.PostInstall {
+			if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+				return fmt.Errorf("post-install argument %q must be non-empty printable ASCII", arg)
+			}
+			command = append(command, shellQuote(arg))
+		}
+		v.PostInstall, v.PostInstallCommand = slices.Clone(s.PostInstall), strings.Join(command, " ")
 	}
 	v.Groups = slices.Clone(s.Groups)
 	v.AddInstallingUser, v.WritableConfig = s.AddInstallingUser, s.WritableConfig
