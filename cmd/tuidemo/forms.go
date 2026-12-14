@@ -31,6 +31,8 @@ type formBlock struct {
 	// before runs at every drawing and after at every key, click and action, for a form whose values the
 	// workbench keeps in step with its own state; see settingsBlocks.
 	before, after func(m *model, b *formBlock)
+	// codes is the number of code fields of the codes form.
+	codes int
 	// cancel ends the path search the form last started, see takeLoad.
 	cancel context.CancelFunc
 }
@@ -77,13 +79,47 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
 		}}, m.keys, m.text)
 	}}
-	for _, b := range []*formBlock{fields, dates, paths} {
+	codes := &formBlock{note: textNoteFormCodes, check: checkCodes, codes: 2}
+	codes.build = func() (*tui.Form, error) { return tui.NewForm(codesSpec(codes.codes), m.keys, m.text) }
+	for _, b := range []*formBlock{fields, dates, paths, codes} {
 		var err error
 		if b.form, err = b.build(); err != nil {
 			return nil, err
 		}
 	}
-	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths}, nil
+	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths, "codes": codes}, nil
+}
+
+var codeLabels = [...]tui.TextID{textFormCode1, textFormCode2, textFormCode3, textFormCode4}
+
+// codesSpec is the codes form with n masked code fields after the name.
+func codesSpec(n int) tui.FormSpec {
+	fields := []tui.FormField{{ID: fieldName, Kind: tui.FieldText, Label: textFormName}}
+	for i := range n {
+		fields = append(fields, tui.FormField{ID: tui.FieldID("code" + string(rune('1'+i))), Kind: tui.FieldMasked, Label: codeLabels[i]})
+	}
+	buttons := append(formButtons()[:1:1], tui.FormButton{Action: actAddCode, Label: textFormAddCode}, tui.FormButton{Action: actDropCode, Label: textFormDropCode})
+	return tui.FormSpec{Title: textFormCodesTitle, Keys: formKeys(), Buttons: buttons, Fields: fields}
+}
+
+// checkCodes counts the codes typed; it reads no code, only whether one is there.
+func checkCodes(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, string) {
+	n := 0
+	for id, val := range v {
+		if id != fieldName && val.Text != "" {
+			n++
+		}
+	}
+	return nil, m.text.Lookup(textFormCodesSaved, n)
+}
+
+// resize adds or removes the last code field with Rebuild, which keeps the codes typed into the others.
+func (b *formBlock) resize(m *model, by int) {
+	if n := b.codes + by; n < 1 || n > len(codeLabels) {
+		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormCodesLimit)}
+	} else if err := b.form.Rebuild(codesSpec(n)); err == nil {
+		b.codes = n
+	}
 }
 
 func problem(m *model, field tui.FieldID, cause, next tui.TextID) tui.FormProblem {
@@ -120,6 +156,10 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		return
 	}
 	switch act {
+	case actAddCode:
+		b.resize(m, 1)
+	case actDropCode:
+		b.resize(m, -1)
 	case tui.ActionSave:
 		problems, saved := b.check(m, b.form.Values())
 		b.form.SetProblems(problems)
