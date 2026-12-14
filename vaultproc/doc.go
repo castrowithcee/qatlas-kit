@@ -37,7 +37,9 @@
 // from a process that serves the earlier one and runs its own handover; it serves nothing before that process
 // handed over. A successor started by an earlier version of the application receives that version's state
 // format. The state carries the key as its age text (vault.Key.Text), and the successor tells its kind by the
-// prefix, so ProtocolVersion stays 1 and a process holding an X25519 key hands it over like a hybrid one.
+// prefix, so ProtocolVersion stays 1 and a process holding an X25519 key hands it over like a hybrid one. A key
+// with a previous key (vault.Key.Previous) carries it on a second line, which a successor of an earlier
+// version refuses rather than drop it.
 // After an install without a handover, the application can find and end a process that still serves the
 // earlier endpoint with localipc's Endpoint.Holder and EndHolder. A handover reports its result as a
 // HandoverResult, with a HandoverReason when none happened. A client reads each refusal as a *HandoverError,

@@ -62,9 +62,9 @@ func (v *Vault) checkSealed(name string) error {
 	return nil
 }
 
-// DeriveKey derives a 32-byte key for label from the vault key: HKDF-SHA256 with the key's age text as
-// input key material, no salt and label as context. Each use takes its own label, so no derived key can
-// stand in for another. The caller clears the result.
+// DeriveKey derives a 32-byte key for label from the vault key: HKDF-SHA256 with the key's age text,
+// without its previous key, as input key material, no salt and label as context. Each use takes its own
+// label, so no derived key can stand in for another. The caller clears the result.
 func DeriveKey(key *Key, label string) ([]byte, error) {
 	if key == nil {
 		return nil, ErrLocked
@@ -72,7 +72,7 @@ func DeriveKey(key *Key, label string) ([]byte, error) {
 	if label == "" {
 		return nil, errors.New("vault: a key label must not be empty")
 	}
-	secret := []byte(key.Text())
+	secret := []byte(key.text())
 	defer clear(secret)
 	derived, err := hkdf.Key(sha256.New, secret, nil, label, sha256.Size)
 	if err != nil {

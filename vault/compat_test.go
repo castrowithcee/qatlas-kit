@@ -85,7 +85,8 @@ func mergeExisting(document []byte, pending []Pending) ([]byte, []string, error)
 func existingOptions(dir string) Options {
 	return Options{
 		Dir: dir,
-		Files: Files{Key: "key.age", Recipient: "recipient", Document: "secrets.age", Pending: "pending",
+		Files: Files{Key: "key.age", Bridge: "bridge.age", PreviousKey: "previous.age", Recipient: "recipient",
+			Document: "secrets.age", Pending: "pending",
 			Plain: "secrets.json", Sealed: []string{"settings.age", "tokens.age"}},
 		Schemas: []int{1},
 		Merge:   mergeExisting,
