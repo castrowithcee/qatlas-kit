@@ -179,6 +179,14 @@ type FormProblem struct {
 	NextStep string
 }
 
+// FormWarning is a warning that is no error: it stands under Field for as long as the application keeps it,
+// whatever the focus and whatever the person types, and never blocks a save. Text is finished text of the
+// application. A warning with an empty or unknown Field stands above the form.
+type FormWarning struct {
+	Field FieldID
+	Text  string
+}
+
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
 // PageUp and PageDown between the sections, Left and Right through a value or a text, First and Last to
 // the ends of a text, Enter opens a choice, a list or a key and otherwise goes on, Toggle ticks a value,
@@ -267,6 +275,8 @@ type Form struct {
 	pinned    map[SectionID]bool
 	problems  map[FieldID][]FormProblem
 	other     []FormProblem
+	warnings  map[FieldID][]FormWarning
+	warnOther []FormWarning
 	open      bool
 	pick      int
 	// cal says that the calendar of the focused date field is open, on the day calDay.
@@ -592,7 +602,7 @@ func (f *Form) closed(id SectionID) bool {
 	}
 	for i := range f.fields {
 		field := &f.fields[i]
-		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || field.issue != dateOK) {
+		if field.Section == id && (i == f.focus || field.hasValue() || len(f.problems[field.ID]) > 0 || len(f.warnings[field.ID]) > 0 || field.issue != dateOK) {
 			return false
 		}
 	}
@@ -791,6 +801,20 @@ func (f *Form) SetProblems(problems []FormProblem) {
 	}
 	if first >= 0 {
 		f.setFocus(first)
+	}
+}
+
+// SetWarnings replaces all warnings. A warning stands under its field until the application changes it: a
+// change of the field, SetProblems, the focus and the save key leave it alone. A section with a warning stays
+// open.
+func (f *Form) SetWarnings(warnings []FormWarning) {
+	f.warnings, f.warnOther = map[FieldID][]FormWarning{}, nil
+	for _, w := range warnings {
+		if f.index(w.Field) < 0 {
+			f.warnOther = append(f.warnOther, w)
+			continue
+		}
+		f.warnings[w.Field] = append(f.warnings[w.Field], w)
 	}
 }
 

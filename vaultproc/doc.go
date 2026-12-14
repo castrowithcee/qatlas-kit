@@ -5,12 +5,13 @@
 //
 // After the vault was unlocked, by a person or with its machine key, Start runs the application's hidden
 // subcommand as a detached background process and hands it the vault's key and document (vault.Snapshot)
-// through an inherited pipe. That subcommand calls Run. Run hardens the process with localipc.Harden before
-// it reads anything secret, reads the state and overwrites what it read, and listens on the application's
-// localipc.Endpoint; a second process for the same channel reports running and ends. SocketBase derives the
-// socket name from the vault's path. The document is held outside the Go heap and locked into memory where
-// the system allows it (Status.MemoryLocked tells), and it is overwritten when the process locks. The key's
-// own bytes belong to the age library and are only dropped.
+// through an inherited pipe. The key is a vault.Key of either kind: hybrid for a vault this version of the
+// kit created, X25519 for one an earlier version created. That subcommand calls Run. Run hardens the process
+// with localipc.Harden before it reads anything secret, reads the state and overwrites what it read, and
+// listens on the application's localipc.Endpoint; a second process for the same channel reports running and
+// ends. SocketBase derives the socket name from the vault's path. The document is held outside the Go heap
+// and locked into memory where the system allows it (Status.MemoryLocked tells), and it is overwritten when
+// the process locks. The key's own bytes belong to the age library and are only dropped.
 //
 // # Channel
 //
@@ -27,18 +28,20 @@
 //
 // # Handover
 //
-// On Linux and macOS an update can hand the vault over to the program it installs. NewReplacement returns
-// the hooks for selfupdate.Client.BeforeReplace and AfterReplace. Before the program is replaced, the
-// process reads the release files itself, verifies them (HandoverConfig) and asks the user's setting whether
-// to hand over; once the program is replaced, it checks that the program at its own path is the one of the
-// release, starts it with HandoverConfig.SuccessorArgs, hands it its state through a pipe and then moves the
-// channel to it with localipc.HandOver. Where the application changed its endpoint, a successor takes the
-// vault over from a process that serves the earlier one and runs its own handover; it serves nothing before
-// that process handed over. A successor started by an earlier version of the application receives that
-// version's state format. After an install without a handover, the application can find and end a process
-// that still serves the earlier endpoint with localipc's Endpoint.Holder and EndHolder. A handover reports
-// its result as a HandoverResult, with a HandoverReason when none happened. A client reads each refusal as a
-// *HandoverError, and ReplacementResult.Reason names the reason of every OutcomeLocked.
+// On Linux and macOS an update can hand the vault over to the program it installs. NewReplacement returns the
+// hooks for selfupdate.Client.BeforeReplace and AfterReplace. Before the program is replaced, the process
+// reads the release files itself, verifies them (HandoverConfig) and asks the user's setting whether to hand
+// over; once the program is replaced, it checks that the program at its own path is the one of the release,
+// starts it with HandoverConfig.SuccessorArgs, hands it its state through a pipe and then moves the channel
+// to it with localipc.HandOver. Where the application changed its endpoint, a successor takes the vault over
+// from a process that serves the earlier one and runs its own handover; it serves nothing before that process
+// handed over. A successor started by an earlier version of the application receives that version's state
+// format. The state carries the key as its age text (vault.Key.Text), and the successor tells its kind by the
+// prefix, so ProtocolVersion stays 1 and a process holding an X25519 key hands it over like a hybrid one.
+// After an install without a handover, the application can find and end a process that still serves the
+// earlier endpoint with localipc's Endpoint.Holder and EndHolder. A handover reports its result as a
+// HandoverResult, with a HandoverReason when none happened. A client reads each refusal as a *HandoverError,
+// and ReplacementResult.Reason names the reason of every OutcomeLocked.
 //
 // # Always enforced
 //

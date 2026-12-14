@@ -28,11 +28,7 @@ var (
 // for the application to show. A person types it like the passphrase, for UnlockWithRecoveryKey or
 // ResetPassphrase. It needs Files.RecoveryKey.
 func (v *Vault) NewRecoveryKey() (recoveryKey string, err error) {
-	key, err := v.newKey(v.opts.Files.RecoveryKey)
-	if err != nil {
-		return "", err
-	}
-	return key.String(), nil
+	return v.newKey(v.opts.Files.RecoveryKey)
 }
 
 // NewMachineKey gives the unlocked vault a new machine key, replacing the one it had, and returns it once
@@ -43,7 +39,7 @@ func (v *Vault) NewMachineKey() (machineKey []byte, err error) {
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte(key.String()), '\n'), nil
+	return append([]byte(key), '\n'), nil
 }
 
 // RemoveRecoveryKey removes the recovery key of the unlocked vault. A vault without one is left as it is.
@@ -86,25 +82,25 @@ func (v *Vault) ResetPassphrase(recoveryKey, newPassphrase string) error {
 }
 
 func (v *Vault) unwrapRecoveryKey(recoveryKey string) (*identity, error) {
-	key, err := age.ParseX25519Identity(strings.ToUpper(strings.Join(strings.Fields(recoveryKey), "")))
+	key, err := ParseKey(strings.ToUpper(strings.Join(strings.Fields(recoveryKey), "")))
 	if err != nil {
 		return nil, ErrWrongRecoveryKey
 	}
 	return v.unwrapWith(v.opts.Files.RecoveryKey, key, ErrWrongRecoveryKey)
 }
 
-// parseMachineKey reads an age identity file that holds exactly one X25519 identity. Its content never
-// reaches an error.
-func parseMachineKey(machineKey []byte) (*age.X25519Identity, error) {
+// parseMachineKey reads an age identity file that holds exactly one hybrid or X25519 identity. Its content
+// never reaches an error.
+func parseMachineKey(machineKey []byte) (age.Identity, error) {
 	ids, err := age.ParseIdentities(bytes.NewReader(machineKey))
 	if err != nil || len(ids) != 1 {
 		return nil, ErrWrongMachineKey
 	}
-	key, ok := ids[0].(*age.X25519Identity)
-	if !ok {
-		return nil, ErrWrongMachineKey
+	switch ids[0].(type) {
+	case *age.HybridIdentity, *age.X25519Identity:
+		return ids[0], nil
 	}
-	return key, nil
+	return nil, ErrWrongMachineKey
 }
 
 // unwrapWith reads the key file name and the recipient file fresh and opens the key file with key.
@@ -124,33 +120,34 @@ func (v *Vault) unwrapWith(name string, key age.Identity, wrong error) (*identit
 	return openKey(keyData, key, wrong, recipientText)
 }
 
-// newKey writes the key file name for a fresh key and returns that key.
-func (v *Vault) newKey(name string) (*age.X25519Identity, error) {
+// newKey writes the key file name for a fresh key of the vault key's kind and returns its age text: age
+// refuses to encrypt a file to a hybrid and an X25519 recipient together.
+func (v *Vault) newKey(name string) (string, error) {
 	if name == "" {
-		return nil, ErrKeyDisabled
+		return "", ErrKeyDisabled
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	release, err := v.lockWrites(false)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	defer release()
 	if err := v.checkReplaceable(name); err != nil {
-		return nil, err
+		return "", err
 	}
-	key, err := age.GenerateX25519Identity()
+	key, err := generateKey(v.identity.key.hybrid())
 	if err != nil {
-		return nil, fmt.Errorf("cannot generate a vault key: %w", err)
+		return "", err
 	}
 	data, err := wrapKeyTo(v.identity, key.Recipient())
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if err := v.write(v.path(name), data); err != nil {
-		return nil, err
+		return "", err
 	}
-	return key, nil
+	return key.Text(), nil
 }
 
 func (v *Vault) removeKey(name string) error {
