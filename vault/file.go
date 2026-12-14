@@ -49,7 +49,11 @@ func (v *Vault) readFile(path string) ([]byte, error) {
 
 // write replaces path atomically with a private file, creating its directory privately if needed. A
 // symbolic link at path is followed, so its target is replaced and the link stays.
-func (v *Vault) write(path string, data []byte) error {
+func (v *Vault) write(path string, data []byte) error { return v.writeFile(path, data, false) }
+
+// writeFile is write and, with exclusive, writes only a file that does not exist: it fails with an error that
+// wraps fs.ErrExist when path exists, also when another process creates it at the same moment.
+func (v *Vault) writeFile(path string, data []byte, exclusive bool) error {
 	target := path
 	if resolved, err := filepath.EvalSymlinks(target); err == nil {
 		target = resolved
@@ -84,6 +88,14 @@ func (v *Vault) write(path string, data []byte) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("cannot write %s: %w", name, err)
+	}
+	if exclusive {
+		// A hard link fails when its name exists, so of two processes that create the file one fails. The
+		// temporary name is removed afterwards.
+		if err := v.retry(func() error { return v.link(name, target) }); err != nil {
+			return fmt.Errorf("cannot create %s: %w", target, err)
+		}
+		return nil
 	}
 	if err := v.retry(func() error { return v.rename(name, target) }); err != nil {
 		return fmt.Errorf("cannot replace %s: %w", target, err)

@@ -162,6 +162,9 @@ type Status struct {
 	// Key, RecoveryKey and MachineKey tell whether the vault key, the recovery key and the machine key are
 	// current (hybrid), stale (X25519) or absent. They are absent for an absent or unencrypted vault.
 	Key, RecoveryKey, MachineKey KeyKind
+	// Bridge tells that the bridge file of a vault moving to a hybrid key is still there, because a key file
+	// holds the X25519 key. Until it is gone, the vault is only as safe as that key.
+	Bridge bool
 }
 
 // Vault is one vault directory. A Vault is safe for concurrent use.
@@ -172,6 +175,8 @@ type Vault struct {
 	rename func(oldpath, newpath string) error
 	// remove deletes a pending entry an Update merged; a test replaces it to simulate a failed removal.
 	remove func(path string) error
+	// link creates a file that must not exist; a test replaces it to simulate an interrupted or lost create.
+	link func(oldpath, newpath string) error
 
 	mu       sync.Mutex
 	unlocked bool
@@ -179,6 +184,9 @@ type Vault struct {
 	doc      []byte
 	// journals are the open checkpoints with Files.Lock; each lives as long as its restore.
 	journals []weak.Pointer[journal]
+	// unjournaled are the open checkpoints without Files.Lock, which keep no journal; each lives as long as its
+	// restore.
+	unjournaled []weak.Pointer[checkpoint]
 }
 
 // New checks opts and returns the vault it describes. The vault does not have to exist.
@@ -192,7 +200,7 @@ func New(opts Options) (*Vault, error) {
 	if opts.WorkFactor == 0 {
 		opts.WorkFactor = DefaultWorkFactor
 	}
-	return &Vault{opts: opts, rename: os.Rename, remove: os.Remove}, nil
+	return &Vault{opts: opts, rename: os.Rename, remove: os.Remove, link: os.Link}, nil
 }
 
 func (o Options) check() error {
@@ -302,6 +310,9 @@ func (v *Vault) Status() (Status, error) {
 		if st.Key, st.RecoveryKey, st.MachineKey, err = v.keyKinds(); err != nil {
 			return Status{}, err
 		}
+	}
+	if st.Bridge, err = v.fileExists(v.path(v.opts.Files.Bridge)); err != nil {
+		return Status{}, err
 	}
 	return st, nil
 }

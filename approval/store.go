@@ -440,14 +440,14 @@ func (s *Store) authorized(admin Admin) error {
 }
 
 // verifyMAC verifies mac under the current label and, only when that reports a mismatch, under each
-// previous one. Any other error is final.
+// previous one, each with the vault key and its previous key. Any other error is final.
 func (s *Store) verifyMAC(key *vault.Key, data []byte, mac string) error {
-	err := vault.VerifyMAC(key, s.opts.MACLabel, data, mac)
+	err := vault.VerifyMACWithOptions(key, s.opts.MACLabel, data, mac, vault.AllowPreviousKey())
 	for _, label := range s.opts.PreviousMACLabels {
 		if !errors.Is(err, vault.ErrMACMismatch) {
 			break
 		}
-		err = vault.VerifyMAC(key, label, data, mac)
+		err = vault.VerifyMACWithOptions(key, label, data, mac, vault.AllowPreviousKey())
 	}
 	return err
 }

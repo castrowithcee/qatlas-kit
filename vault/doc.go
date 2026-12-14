@@ -6,8 +6,8 @@
 // A vault is one directory. The application names its files in Files; the kit has no default names. The
 // vault's own private key is a Key: every vault this version creates, with Create, CreateWithUndo or Encrypt,
 // has a hybrid post-quantum key (ML-KEM-768 with X25519, AGE-SECRET-KEY-PQ-1), and a vault an earlier version
-// created keeps its X25519 key (AGE-SECRET-KEY-1) and works on unchanged, its files byte for byte in their
-// earlier format. The key file holds the private key, encrypted to the passphrase with age's scrypt
+// created has an X25519 key (AGE-SECRET-KEY-1) until an unlock moves it to a hybrid key (see Unlocking). The
+// key file holds the private key, encrypted to the passphrase with age's scrypt
 // recipient. The key files of the recovery key and the machine key hold the same private key, each encrypted
 // to its key, an age identity of the vault key's kind, and to the vault's own recipient, so the unlocked
 // vault reads the file before it replaces it. Every key file of a hybrid vault is an age identity file whose
@@ -69,15 +69,37 @@
 // Every way of unlocking opens a vault in each state of its move from its X25519 key X to a hybrid key H: a
 // key file that holds X leads through the bridge file to H, H leads through the previous key file to X, and
 // once both are known the document, the sealed files and the pending entries decrypt with either key,
-// whichever they were encrypted to. Anyone can encrypt to the public recipient of X, so the bridge counts only
-// once the previous key file opens with H to X itself. No state outside the move opens: a key file that holds
-// X beside a recipient file of H without a bridge file is ErrKeyMismatch, a bridge file whose previous key
-// file is missing or does not lead back ErrDamaged. While the recipient is still X, a bridge file or a
-// previous key file alone, as an interrupted start of the move leaves it, opens with X alone. Following both
-// files reads them and writes nothing. The vault's Key is then H with X as Key.Previous, which the application
-// uses for what it derived from X: DeriveKey, MAC and VerifyMAC use H alone. Key.Text carries X on a second
-// line, so Snapshot, OpenWithIdentity, ReadSealedWithIdentity and a process handover keep it. Key files and
-// new recovery and machine keys follow the recipient file: they hold X while it is X's.
+// whichever they were encrypted to. A previous key file that H opens must hold X itself, or it is ErrDamaged.
+// While the recipient is still X, a bridge file that no previous key file confirms, as an interrupted start
+// leaves it, leads to its H as well, and a previous key file alone opens with X alone. Anyone who can write
+// the directory can encrypt a key of their own to the recipient of X, but the vault does not protect against
+// such an attacker (see Always enforced), so the bridge file alone suffices there. Once the recipient is H,
+// a key file that holds X without a bridge file is ErrKeyMismatch, and with one that no previous key file
+// confirms ErrDamaged. Following both files reads them and writes nothing. The vault's Key is then H with X as
+// Key.Previous, which the application uses for what it derived from X: DeriveKey, MAC and VerifyMAC use H
+// alone, and VerifyMACWithOptions with AllowPreviousKey also accepts a check value of X, for content sealed
+// before the move until the application seals it anew. Key.Text carries X on a second line, so Snapshot,
+// OpenWithIdentity, ReadSealedWithIdentity and a process handover keep it. Key files and new recovery and
+// machine keys follow the recipient file: they hold X while it is X's.
+//
+// Every unlock moves a vault with an X25519 key X to a hybrid key H, one atomic write per step under the same
+// locks as every other write: it creates the bridge file or takes H from it, writes the previous key file,
+// encrypts each sealed file and then the document to H, writes the recipient of H and, only with the
+// passphrase, the key file in format 3. The recovery and machine key files stay as they are and keep
+// unlocking. Each step leaves a state every key opens, and the next unlock goes on from the first step not
+// done, with the same H; a step that fails ends the move but not the unlock. Only one process can create the
+// bridge file, as a hard link, so a vault gets one H also when two processes without Files.Lock unlock it at
+// once: the other takes H from the bridge file. A file system without hard links keeps X.
+//
+// The bridge file goes once no key file holds X: on an unlock with the passphrase, or on ChangePassphrase,
+// ResetPassphrase, NewRecoveryKey, NewMachineKey, RemoveRecoveryKey or RemoveMachineKey once the key file
+// holds H, as this value knows from the passphrase, and the recovery and machine key files hold H or are
+// missing. New recovery and machine keys of a moved vault are hybrid. A service that unlocks with its machine
+// key leaves the bridge file until a person enters the passphrase and both keys are renewed or removed. Until
+// it is gone, H is only as safe as X; Status.Bridge tells. The previous key file stays. No vault moves and no
+// bridge file goes while a Checkpoint of the value is open, since its restore puts back the key, recipient
+// and document files but not the others. OpenWithIdentity and ReadSealedWithIdentity never move a vault. An
+// earlier version does not read a moved vault.
 //
 // ReadPassphrase reads the passphrase without echo from the controlling terminal. ReadHidden does the same
 // for a secret typed while something else may answer first: as soon as ctx ends it gives the terminal its

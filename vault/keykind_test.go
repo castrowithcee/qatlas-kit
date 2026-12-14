@@ -36,12 +36,14 @@ func TestStatusKeyKinds(t *testing.T) {
 		opts.WorkFactor = 4
 		v = newVault(t, opts)
 		wantKinds(t, v, KeyStale, KeyAbsent, KeyAbsent)
-		if _, err := v.Unlock(existingPassphrase); err != nil {
+		// An X25519 vault with recovery and machine keys, as an earlier version wrote it.
+		tr := newTransition(t, 1)
+		wantKinds(t, newVault(t, tr.opts), KeyStale, KeyStale, KeyStale)
+		// Unlocking with the machine key moves the vault key; the key files stay X25519.
+		if _, err := newVault(t, tr.opts).UnlockWithMachineKey(tr.machine); err != nil {
 			t.Fatal(err)
 		}
-		newRecoveryKey(t, v)
-		newMachineKey(t, v)
-		wantKinds(t, newVault(t, opts), KeyStale, KeyStale, KeyStale)
+		wantKinds(t, newVault(t, tr.opts), KeyCurrent, KeyStale, KeyStale)
 	})
 
 	t.Run("keys not named or missing", func(t *testing.T) {
