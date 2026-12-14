@@ -72,6 +72,12 @@ type Service struct {
 	AddInstallingUser bool `json:"addInstallingUser"`
 	// WritableConfig makes the configuration directory writable for the service user.
 	WritableConfig bool `json:"writableConfig"`
+	// PostInstall, if set, is the argument list of a step that install.sh runs as root with the installed
+	// program after it has started the service, on a fresh install and on an update. The arguments are
+	// passed one by one, never through a shell. Each is non-empty printable ASCII, and an empty list is an
+	// error. If the step fails, install.sh reports the installation and the command to repeat, and exits
+	// with a non-zero status.
+	PostInstall []string `json:"postInstall"`
 }
 
 // File copies Source, relative to the module directory, to Path inside each archive.
@@ -224,6 +230,14 @@ func (c Config) service(program string) error {
 	for _, t := range c.Targets {
 		if t != "linux/amd64" && t != "linux/arm64" {
 			return fmt.Errorf("service allows only linux/amd64 and linux/arm64 targets, not %q", t)
+		}
+	}
+	if s.PostInstall != nil && len(s.PostInstall) == 0 {
+		return errors.New("service postInstall must not be an empty list")
+	}
+	for _, arg := range s.PostInstall {
+		if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+			return fmt.Errorf("service postInstall argument %q must be non-empty printable ASCII", arg)
 		}
 	}
 	entry := sysservice.UnitEntry(program)

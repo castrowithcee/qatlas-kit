@@ -14,6 +14,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`auditlog`](auditlog): appends entries to daily files linked by a signed hash chain and verifies, reads and aggregates them.
 - [`background`](background): starts a detached background process and waits for its report.
 - [`cli`](cli): maps errors to exit codes and diagnostics and checks the confirmation of commands.
+- [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
 - [`cmd/releasebuild`](cmd/releasebuild): runs `release/releasebuild` for the module in the current directory.
 - [`cmd/tuidemo`](cmd/tuidemo): shows the terminal building blocks at work with invented data, started with `go run ./cmd/tuidemo`.
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.

@@ -128,7 +128,12 @@ func TestHybridRecipientRefusesAClassicOne(t *testing.T) {
 func TestParseKeyRefusesWithoutTheText(t *testing.T) {
 	key, _ := GenerateKey()
 	text := key.Text()
-	for _, bad := range []string{"", "example", text[:40], strings.ToLower(text), " " + text, text[:30] + "Q" + text[31:],
+	// A different character at the same place, so the key is damaged whatever it was.
+	swapped := "Q"
+	if text[30] == 'Q' {
+		swapped = "P"
+	}
+	for _, bad := range []string{"", "example", text[:40], strings.ToLower(text), " " + text, text[:30] + swapped + text[31:],
 		"AGE-SECRET-KEY-1" + text[len(hybridKeyPrefix):]} {
 		_, err := ParseKey(bad)
 		if err == nil {

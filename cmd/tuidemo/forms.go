@@ -31,6 +31,8 @@ type formBlock struct {
 	// before runs at every drawing and after at every key, click and action, for a form whose values the
 	// workbench keeps in step with its own state; see settingsBlocks.
 	before, after func(m *model, b *formBlock)
+	// codes is the number of code fields of the codes form.
+	codes int
 	// cancel ends the path search the form last started, see takeLoad.
 	cancel context.CancelFunc
 }
@@ -41,7 +43,7 @@ func sampleToday() time.Time { return time.Date(2031, 5, 6, 12, 0, 0, 0, time.Lo
 func formKeys() tui.FormKeys {
 	return tui.FormKeys{Up: actUp, Down: actDown, Next: actZoneNext, Prev: actZonePrev, PageUp: actPageUp, PageDown: actPageDown,
 		Left: actLeft, Right: actRight, First: actFirst, Last: actLast, Enter: actEnter, Toggle: actToggle,
-		Save: tui.ActionSave, Back: actBack}
+		Save: tui.ActionSave, Back: actBack, Info: actInfo}
 }
 
 func formButtons() []tui.FormButton {
@@ -51,7 +53,7 @@ func formButtons() []tui.FormButton {
 func formBlocks(m *model) (map[tui.TabID]block, error) {
 	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
-			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint},
+			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
 			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
 				{ID: "east", Label: textFormPlaceEast}, {ID: "south", Label: textFormPlaceSouth}, {ID: "north", Label: textFormPlaceNorth}}},
@@ -77,13 +79,47 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
 		}}, m.keys, m.text)
 	}}
-	for _, b := range []*formBlock{fields, dates, paths} {
+	codes := &formBlock{note: textNoteFormCodes, check: checkCodes, codes: 2}
+	codes.build = func() (*tui.Form, error) { return tui.NewForm(codesSpec(codes.codes), m.keys, m.text) }
+	for _, b := range []*formBlock{fields, dates, paths, codes} {
 		var err error
 		if b.form, err = b.build(); err != nil {
 			return nil, err
 		}
 	}
-	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths}, nil
+	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths, "codes": codes}, nil
+}
+
+var codeLabels = [...]tui.TextID{textFormCode1, textFormCode2, textFormCode3, textFormCode4}
+
+// codesSpec is the codes form with n masked code fields after the name.
+func codesSpec(n int) tui.FormSpec {
+	fields := []tui.FormField{{ID: fieldName, Kind: tui.FieldText, Label: textFormName}}
+	for i := range n {
+		fields = append(fields, tui.FormField{ID: tui.FieldID("code" + string(rune('1'+i))), Kind: tui.FieldMasked, Label: codeLabels[i]})
+	}
+	buttons := append(formButtons()[:1:1], tui.FormButton{Action: actAddCode, Label: textFormAddCode}, tui.FormButton{Action: actDropCode, Label: textFormDropCode})
+	return tui.FormSpec{Title: textFormCodesTitle, Keys: formKeys(), Buttons: buttons, Fields: fields}
+}
+
+// checkCodes counts the codes typed; it reads no code, only whether one is there.
+func checkCodes(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, string) {
+	n := 0
+	for id, val := range v {
+		if id != fieldName && val.Text != "" {
+			n++
+		}
+	}
+	return nil, m.text.Lookup(textFormCodesSaved, n)
+}
+
+// resize adds or removes the last code field with Rebuild, which keeps the codes typed into the others.
+func (b *formBlock) resize(m *model, by int) {
+	if n := b.codes + by; n < 1 || n > len(codeLabels) {
+		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormCodesLimit)}
+	} else if err := b.form.Rebuild(codesSpec(n)); err == nil {
+		b.codes = n
+	}
 }
 
 func problem(m *model, field tui.FieldID, cause, next tui.TextID) tui.FormProblem {
@@ -120,6 +156,10 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		return
 	}
 	switch act {
+	case actAddCode:
+		b.resize(m, 1)
+	case actDropCode:
+		b.resize(m, -1)
 	case tui.ActionSave:
 		problems, saved := b.check(m, b.form.Values())
 		b.form.SetProblems(problems)
@@ -151,6 +191,10 @@ func (b *formBlock) key(m *model, msg tea.KeyPressMsg) bool {
 
 func (b *formBlock) click(m *model, res tui.MouseResult) {
 	act, _ := b.form.Click(res)
+	if act == actInfo {
+		m.openExplanation() // the form only reports the action, as for the key
+		return
+	}
 	b.done(m, act)
 }
 

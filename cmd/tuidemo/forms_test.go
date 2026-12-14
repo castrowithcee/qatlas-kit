@@ -64,6 +64,14 @@ func TestFormButtonsClick(t *testing.T) {
 	clickOn(t, term, "Save", "Added bed Rose")
 }
 
+func TestFormInfoSignOpensTheExplanation(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	act(t, term, "\t\t", "> Name")
+	column, row := find(t, term, "(i)")
+	act(t, term, click(column, row), "Garden journal")
+}
+
 func TestFormTakesTheFocusByTabAndTypesLettersNotSwitches(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.run(actArea, "7")
@@ -269,5 +277,36 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 	ask(t, m, form, fieldFolder, root+"*ab")
 	if ctx.Err() == nil {
 		t.Error("the new request did not cancel the running one")
+	}
+}
+
+func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	blocks, err := formBlocks(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := blocks["codes"].(*formBlock)
+	b.form.Focus("code1")
+	b.paste("s3cret-example")
+	b.form.Focus("code2")
+	b.paste("other-example")
+	b.done(m, actAddCode)
+	v := b.form.Values()
+	if len(v) != 4 || v["code1"].Text != "s3cret-example" || v["code2"].Text != "other-example" || v["code3"].Text != "" {
+		t.Fatalf("values after adding a code: %+v", v)
+	}
+	b.done(m, actDropCode)
+	b.done(m, actDropCode)
+	if v = b.form.Values(); len(v) != 2 || v["code1"].Text != "s3cret-example" {
+		t.Fatalf("values after removing two codes: %+v", v)
+	}
+	b.done(m, actDropCode) // the last field stays
+	if len(b.form.Values()) != 2 || m.message == nil || m.message.Kind != tui.MessageWarning {
+		t.Fatalf("the form dropped below one code: %+v", b.form.Values())
+	}
+	view, _ := b.form.View(m.styles, 100, 40)
+	if strings.Contains(view, "s3cret-example") {
+		t.Fatal("a typed code is on screen")
 	}
 }
