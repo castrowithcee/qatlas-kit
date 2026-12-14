@@ -144,7 +144,8 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
-// reports FormKeys.Info as a click. A read-only field takes no More.
+// reports FormKeys.Info as a click. A read-only field takes no More. Status is a short text at the right end
+// of the value of a text, masked, path or read-only field; the default shows none.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -157,6 +158,7 @@ type FormField struct {
 	Date    DateField
 	Path    PathSpec
 	More    bool
+	Status  FormStatus
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -299,7 +301,8 @@ type Form struct {
 // wrong order or a value outside them, a form that mixes fields with and without section, and a key that
 // names no action of the key table or that two form keys share, and a button without label, with an action that
 // is no action of the key table or that another button has, or with a key that moves in the form (every form
-// key but save and back). The fields stand in the order of their sections.
+// key but save and back), and a status on a field of another kind, with another style or with a control
+// character. The fields stand in the order of their sections.
 func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
@@ -407,6 +410,7 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("field %q: a read-only field never has the focus, so it takes no More", f.ID))
 		}
 		errs = append(errs, fieldErrors(f, f.Value)...)
+		errs = append(errs, statusErrors(f, f.Status)...)
 		takes = takes || f.Kind != FieldReadOnly
 	}
 	for _, s := range spec.Sections {

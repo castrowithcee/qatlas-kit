@@ -33,6 +33,14 @@ func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
 	act(t, term, keyF2, "Added bed Fern bed with 1 extras")
 }
 
+func TestFormNoteStatusFollowsTheText(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "7", "A bed to add")
+	act(t, term, "\t\t\t", "> Note") // the sub-tab line, the name, the note
+	act(t, term, "x", "ok")
+	act(t, term, "\x7f", "missing")
+}
+
 func TestFormWarnsAboutAMissingNoteUntilItIsTyped(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "7", "A bed to add")
