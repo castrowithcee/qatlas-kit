@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
 	"golang.org/x/crypto/ssh"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/release/releasetest"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 const (
@@ -97,7 +97,7 @@ func newHandover(t *testing.T, change func(*handoverSetup)) *handoverSetup {
 		successor: make(chan *Server, 1)}
 	h.cfg.MaxUnlock = 2 * time.Hour
 	h.cfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-		HandsOver: func(*age.X25519Identity) bool { return true }}
+		HandsOver: func(*vault.Key) bool { return true }}
 	if err := os.WriteFile(h.program, []byte("old program"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestHandoverRefusalsLock(t *testing.T) {
 		"archive path":  {change: func(h *handoverSetup) { h.files.ArchiveName = "../" + testArchive }},
 		"rollback":      {change: func(h *handoverSetup) { h.files.Rollback = true }},
 		"no handover":   {change: func(h *handoverSetup) { h.cfg.Handover = nil }},
-		"setting locks": {change: func(h *handoverSetup) { h.cfg.Handover.HandsOver = func(*age.X25519Identity) bool { return false } }, run: func(t *testing.T, h *handoverSetup) error {
+		"setting locks": {change: func(h *handoverSetup) { h.cfg.Handover.HandsOver = func(*vault.Key) bool { return false } }, run: func(t *testing.T, h *handoverSetup) error {
 			handover, err := h.client.PrepareHandover(ctx, h.files)
 			if handover != nil || err != nil {
 				t.Fatalf("PrepareHandover = %v, %v; want the lock the setting asks for", handover, err)
