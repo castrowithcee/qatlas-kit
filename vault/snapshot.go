@@ -25,8 +25,9 @@ func (v *Vault) Snapshot() (Snapshot, error) {
 }
 
 // OpenWithIdentity returns the vault opts describes, unlocked with key, its own private key, without the
-// passphrase. key must belong to the recipient file. The document is read as it is on disk; pending
-// entries stay pending until the next Unlock.
+// passphrase. key must belong to the recipient file, also through the bridge or previous key file of a vault
+// that moves to a hybrid key, as Unlock follows them. The document is read as it is on disk; pending entries
+// stay pending until the next Unlock.
 func OpenWithIdentity(opts Options, key *Key) (*Vault, error) {
 	if key == nil {
 		return nil, ErrLocked
@@ -42,7 +43,7 @@ func OpenWithIdentity(opts Options, key *Key) (*Vault, error) {
 		}
 		return nil, fmt.Errorf("cannot read %s: %w", v.recipientPath(), err)
 	}
-	id, err := bindIdentity(key, text)
+	id, err := v.bindIdentity(key, text)
 	if err != nil {
 		return nil, err
 	}
@@ -70,10 +71,10 @@ func AllowMissingRecipient() SealedReadOption {
 
 // ReadSealedWithIdentity decrypts the sealed file name, one of opts.Files.Sealed, with key, the vault's
 // own private key, without the passphrase and without reading the document, so a damaged document does not
-// stop it. key must belong to the recipient file; a missing recipient file is ErrAbsent. The files are read
-// under the same permission check as every other vault file. The plaintext goes only to the caller, who
-// clears it; see ReadSealed for what the content may be trusted for. ReadSealedWithIdentityOptions takes
-// options.
+// stop it. key must belong to the recipient file as for OpenWithIdentity; a missing recipient file is
+// ErrAbsent. The files are read under the same permission check as every other vault file. The plaintext
+// goes only to the caller, who clears it; see ReadSealed for what the content may be trusted for.
+// ReadSealedWithIdentityOptions takes options.
 func ReadSealedWithIdentity(opts Options, key *Key, name string) ([]byte, error) {
 	return ReadSealedWithIdentityOptions(opts, key, name)
 }
@@ -97,9 +98,11 @@ func ReadSealedWithIdentityOptions(opts Options, key *Key, name string, options 
 	text, err := v.readFile(v.recipientPath())
 	switch {
 	case err == nil:
-		if _, err := bindIdentity(key, text); err != nil {
+		id, err := v.bindIdentity(key, text)
+		if err != nil {
 			return nil, err
 		}
+		key = id.key
 	case isNotExist(err) && cfg.withoutRecipient:
 	case isNotExist(err):
 		return nil, ErrAbsent

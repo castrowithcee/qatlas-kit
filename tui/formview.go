@@ -159,7 +159,7 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 	try := func(lay formLayout, strict bool) (formDrawing, layoutResult) {
 		return f.draw(lay, width, height, strict, styles)
 	}
-	if len(f.sections) >= 2 && width >= formListMinWidth {
+	if len(f.sections) >= 2 && width >= formListMinWidth && f.focus >= 0 {
 		if d, res := try(formLayout{list: true, boxed: true}, true); res == layoutDrawn {
 			return d, true
 		} else if res == layoutNarrow {
@@ -369,7 +369,25 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 		return n
 	}
 	start, end := 0, len(blocks)
-	if body(0, len(blocks)) > height {
+	if f.focus < 0 && body(0, len(blocks)) > height {
+		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
+		last := len(blocks) - 1
+		for last > 0 && size(last-1, len(blocks)) <= height {
+			last--
+		}
+		f.maxScroll = last
+		start = max(min(f.scroll, last), 0)
+		end = start + 1
+		if body(start, end) > height || strict && size(start, end) > height {
+			return formDrawing{}, false
+		}
+		for end < len(blocks) && size(start, end+1) <= height {
+			end++
+		}
+		f.scroll, f.page = start, end-start
+	} else if f.focus < 0 {
+		f.maxScroll, f.scroll, f.page = 0, 0, len(blocks)
+	} else if body(0, len(blocks)) > height {
 		start, end = at, at+1
 		if body(start, end) > height || strict && size(start, end) > height {
 			return formDrawing{}, false
@@ -411,18 +429,28 @@ const maxHintHeight = 1 << 12
 // sizeHint asks for a terminal large enough for the focused field. The height is the least the layouts of
 // the form draw in, found by drawing them, so every line they add to the field counts.
 func (f *Form) sizeHint(width, height int, styles Styles) string {
-	needW := 2 + min(f.labelWidth(f.fields[f.focus].Section), minLabelColumn) + 1 + minFlatValue
-	needH := 1
-	if f.btn < 0 {
+	label := 0
+	if f.focus < 0 {
+		// Without a focused field the tallest one has to fit.
+		for i := range f.fields {
+			label = max(label, f.labelWidth(f.fields[i].Section))
+		}
+	} else {
+		label = f.labelWidth(f.fields[f.focus].Section)
+	}
+	needW := 2 + min(label, minLabelColumn) + 1 + minFlatValue
+	needH := 0
+	if f.btn < 0 && f.focus >= 0 {
 		needH = f.neededHeight(max(width, needW), styles)
 	}
 	if needH == 0 {
-		// No height draws the form even at needW, as when another section's labels need more width.
+		// No height draws the form even at needW, as when another section's labels need more width, or no
+		// field has the focus.
 		needH = 1
 		if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
 			for _, b := range blocks {
-				if b.field == f.focus {
-					needH = len(b.lines)
+				if b.field == f.focus || f.focus < 0 {
+					needH = max(needH, len(b.lines))
 				}
 			}
 		}

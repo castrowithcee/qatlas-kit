@@ -14,8 +14,8 @@ import (
 func TestStartHoldsAVaultUnlockedWithItsMachineKey(t *testing.T) {
 	opts := vault.Options{
 		Dir: filepath.Join(t.TempDir(), "vault"),
-		Files: vault.Files{Key: "key.age", MachineKey: "machine.age", Recipient: "recipient",
-			Document: "secrets.age", Pending: "pending"},
+		Files: vault.Files{Key: "key.age", MachineKey: "machine.age", Bridge: "bridge.age", PreviousKey: "previous.age",
+			Recipient: "recipient", Document: "secrets.age", Pending: "pending"},
 		Schemas:    []int{1},
 		WorkFactor: 4,
 	}

@@ -80,6 +80,11 @@ type Files struct {
 	RecoveryKey string
 	// MachineKey holds the private key encrypted to the machine key. Empty disables the machine key.
 	MachineKey string
+	// Bridge holds the hybrid key of a vault that moves from its X25519 key to a hybrid one, encrypted to the
+	// X25519 key, while a key file still holds that key.
+	Bridge string
+	// PreviousKey holds the X25519 key of a vault that moved to a hybrid key, encrypted to the hybrid key.
+	PreviousKey string
 	// Recipient holds the public recipient as age text.
 	Recipient string
 	// Document holds the document, encrypted to the recipient.
@@ -154,6 +159,9 @@ type Status struct {
 	Dir   string
 	// Pending is the number of pending entries.
 	Pending int
+	// Key, RecoveryKey and MachineKey tell whether the vault key, the recovery key and the machine key are
+	// current (hybrid), stale (X25519) or absent. They are absent for an absent or unencrypted vault.
+	Key, RecoveryKey, MachineKey KeyKind
 }
 
 // Vault is one vault directory. A Vault is safe for concurrent use.
@@ -191,7 +199,8 @@ func (o Options) check() error {
 	if o.Dir == "" {
 		return errors.New("vault: no directory")
 	}
-	names := []string{o.Files.Key, o.Files.Recipient, o.Files.Document, o.Files.Pending}
+	names := []string{o.Files.Key, o.Files.Bridge, o.Files.PreviousKey, o.Files.Recipient, o.Files.Document,
+		o.Files.Pending}
 	for _, name := range []string{o.Files.RecoveryKey, o.Files.MachineKey, o.Files.Plain, o.Files.Lock} {
 		if name != "" {
 			names = append(names, name)
@@ -273,7 +282,9 @@ func (v *Vault) state() (State, error) {
 	return StateAbsent, nil
 }
 
-// Status reports the state and the number of pending entries without a passphrase.
+// Status reports the state, the number of pending entries and the kinds of the keys without a passphrase. It
+// reads the recipient file and the plain headers of the key files, and fails with ErrDamaged for a header
+// that is unknown or mixes key kinds.
 func (v *Vault) Status() (Status, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -285,7 +296,14 @@ func (v *Vault) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	return Status{State: state, Dir: v.opts.Dir, Pending: len(names)}, nil
+	st := Status{State: state, Dir: v.opts.Dir, Pending: len(names),
+		Key: KeyAbsent, RecoveryKey: KeyAbsent, MachineKey: KeyAbsent}
+	if state == StateLocked || state == StateUnlocked {
+		if st.Key, st.RecoveryKey, st.MachineKey, err = v.keyKinds(); err != nil {
+			return Status{}, err
+		}
+	}
+	return st, nil
 }
 
 // Forget drops the key and document this value holds, so the vault is locked again. It touches no file.

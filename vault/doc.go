@@ -26,16 +26,31 @@
 // settings. A change of passphrase rewraps only the key file, so the recovery key and the machine key stay
 // valid. Every file is a plain age file, so the age tool can decrypt it in an emergency.
 //
+// An X25519 vault can move to a hybrid key in steps, each of which leaves it readable, and two key files that
+// the application names in Files, both required, carry it across: the bridge file (Files.Bridge) holds the
+// hybrid key encrypted to the X25519 key, so a key file that still holds the X25519 key leads to the hybrid
+// one, and the previous key file (Files.PreviousKey) holds the X25519 key encrypted to the hybrid key, for
+// what was encrypted to it or derived from it. Both are age identity files in the format of the key files, 3
+// for the bridge and 2 for the previous key. The bridge file is needed only while a key file holds the X25519
+// key; the previous key file stays.
+//
 // The document is the application's: the kit requires only a JSON object whose integer member "schema"
 // is one of Options.Schemas.
+//
+// Status reports without a passphrase whether the vault key, the recovery key and the machine key are
+// current (hybrid), stale (X25519) or absent, as KeyCurrent, KeyStale and KeyAbsent. The vault key's kind is
+// the prefix of the recipient file, that of the other two the recipient stanzas in the plain header of their
+// files, and a key a vault does not name or does not have is absent, as every key of an absent or
+// unencrypted vault. A header that is no age header, has an unknown stanza or mixes both kinds is ErrDamaged.
+// A stale key still unlocks the vault.
 //
 // # Modes
 //
 // A vault is encrypted unless the application enables the unencrypted mode. Then CreateUnencrypted stores the
 // document as plain JSON, and Encrypt and Decrypt switch between the modes. Decrypt verifies the passphrase,
-// merges every pending entry and removes the other key files and the sealed files with the key. From the
-// written plain document on the switch is done: a pending entry that cannot be removed stays unreadable and
-// still counts in Status.Pending, and RemovePending removes it.
+// merges every pending entry and removes the other key files, the bridge and previous key files and the
+// sealed files with the key. From the written plain document on the switch is done: a pending entry that
+// cannot be removed stays unreadable and still counts in Status.Pending, and RemovePending removes it.
 //
 // # Unlocking
 //
@@ -50,6 +65,19 @@
 // explicit call that needs no terminal. Where the machine key is kept and who may read it is the
 // application's. NewRecoveryKey and NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and
 // RemoveMachineKey remove it, and all four need the vault unlocked.
+//
+// Every way of unlocking opens a vault in each state of its move from its X25519 key X to a hybrid key H: a
+// key file that holds X leads through the bridge file to H, H leads through the previous key file to X, and
+// once both are known the document, the sealed files and the pending entries decrypt with either key,
+// whichever they were encrypted to. Anyone can encrypt to the public recipient of X, so the bridge counts only
+// once the previous key file opens with H to X itself. No state outside the move opens: a key file that holds
+// X beside a recipient file of H without a bridge file is ErrKeyMismatch, a bridge file whose previous key
+// file is missing or does not lead back ErrDamaged. While the recipient is still X, a bridge file or a
+// previous key file alone, as an interrupted start of the move leaves it, opens with X alone. Following both
+// files reads them and writes nothing. The vault's Key is then H with X as Key.Previous, which the application
+// uses for what it derived from X: DeriveKey, MAC and VerifyMAC use H alone. Key.Text carries X on a second
+// line, so Snapshot, OpenWithIdentity, ReadSealedWithIdentity and a process handover keep it. Key files and
+// new recovery and machine keys follow the recipient file: they hold X while it is X's.
 //
 // ReadPassphrase reads the passphrase without echo from the controlling terminal. ReadHidden does the same
 // for a secret typed while something else may answer first: as soon as ctx ends it gives the terminal its
