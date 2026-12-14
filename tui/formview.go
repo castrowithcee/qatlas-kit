@@ -432,6 +432,19 @@ func (f *Form) otherProblems(width int, styles Styles) []string {
 	for _, p := range f.other {
 		lines = append(lines, f.problemLines(p, width, "", styles)...)
 	}
+	for _, w := range f.warnOther {
+		lines = append(lines, f.warningLines(w, width, "", styles)...)
+	}
+	return lines
+}
+
+// warningLines is a warning in the style of a warning, led by the warning glyph, which tells it from a problem
+// without colour.
+func (f *Form) warningLines(w FormWarning, width int, indent string, styles Styles) []string {
+	var lines []string
+	for _, l := range Wrap(styles.Glyph(GlyphWarning)+" "+Escape(f.redact(w.Text)), max(width-len(indent), 1)) {
+		lines = append(lines, indent+styles.Render(StyleWarn, l))
+	}
 	return lines
 }
 
@@ -481,18 +494,28 @@ func (f *Form) labelWidth(section SectionID) int {
 	return w
 }
 
-// sectionTitle is the title of a section with the marks of a closed section and of one with a problem.
+// sectionTitle is the title of a section with the marks of a closed section, of one with a problem and, where
+// no field has a problem, of one with a warning.
 func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 	closed := f.closed(s.ID)
 	text := Escape(f.text.Lookup(s.Title))
 	if closed {
 		text += " " + Escape(f.text.Lookup(TextFormSectionClosed))
 	}
+	warned := false
 	for i := range f.fields {
-		if f.fields[i].Section == s.ID && (len(f.problems[f.fields[i].ID]) > 0 || f.dateShown(i)) {
+		if f.fields[i].Section != s.ID {
+			continue
+		}
+		if len(f.problems[f.fields[i].ID]) > 0 || f.dateShown(i) {
 			text += " " + problemMark
+			warned = false
 			break
 		}
+		warned = warned || len(f.warnings[f.fields[i].ID]) > 0
+	}
+	if warned {
+		text += " " + styles.Glyph(GlyphWarning)
 	}
 	return text, closed
 }
@@ -669,6 +692,9 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 	}
 	if p, ok := f.dateProblem(i); ok {
 		b.lines = append(b.lines, f.problemLines(p, width, indent, styles)...)
+	}
+	for _, w := range f.warnings[field.ID] {
+		b.lines = append(b.lines, f.warningLines(w, width, indent, styles)...)
 	}
 	return b
 }
