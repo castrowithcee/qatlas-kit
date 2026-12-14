@@ -80,6 +80,11 @@ type Files struct {
 	RecoveryKey string
 	// MachineKey holds the private key encrypted to the machine key. Empty disables the machine key.
 	MachineKey string
+	// Bridge holds the hybrid key of a vault that moves from its X25519 key to a hybrid one, encrypted to the
+	// X25519 key, while a key file still holds that key.
+	Bridge string
+	// PreviousKey holds the X25519 key of a vault that moved to a hybrid key, encrypted to the hybrid key.
+	PreviousKey string
 	// Recipient holds the public recipient as age text.
 	Recipient string
 	// Document holds the document, encrypted to the recipient.
@@ -191,7 +196,8 @@ func (o Options) check() error {
 	if o.Dir == "" {
 		return errors.New("vault: no directory")
 	}
-	names := []string{o.Files.Key, o.Files.Recipient, o.Files.Document, o.Files.Pending}
+	names := []string{o.Files.Key, o.Files.Bridge, o.Files.PreviousKey, o.Files.Recipient, o.Files.Document,
+		o.Files.Pending}
 	for _, name := range []string{o.Files.RecoveryKey, o.Files.MachineKey, o.Files.Plain, o.Files.Lock} {
 		if name != "" {
 			names = append(names, name)

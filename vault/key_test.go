@@ -2,6 +2,7 @@ package vault
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -236,5 +237,64 @@ func TestExistingX25519VaultStaysX25519(t *testing.T) {
 	}
 	if key := decryptText(t, v.keyPath(), scryptIdentity(t, "example reset passphrase")); !strings.HasPrefix(key, x25519KeyPrefix) {
 		t.Fatal("ResetPassphrase() does not keep the bare X25519 key")
+	}
+}
+
+func TestKeyWithPrevious(t *testing.T) {
+	hybrid, _ := generateKey(true)
+	earlier, _ := generateKey(false)
+	key := hybrid.withPrevious(earlier)
+
+	parsed, err := ParseKey(key.Text())
+	if err != nil || parsed.Text() != key.Text() || parsed.Previous() == nil ||
+		parsed.Previous().Text() != earlier.Text() || parsed.Recipient().String() != hybrid.Recipient().String() {
+		t.Fatalf("ParseKey(Text()) does not return the key with its previous key: %v", err)
+	}
+	if hybrid.Previous() != nil || earlier.Previous() != nil {
+		t.Fatal("a single key has a previous key")
+	}
+	// The key decrypts files of both keys, and its derived keys stay its own.
+	for _, recipient := range []age.Recipient{hybrid.Recipient(), earlier.Recipient()} {
+		if got := decryptText(t, writeTemp(t, encryptFor(t, recipient, []byte("example"))), parsed); got != "example" {
+			t.Fatalf("the key decrypts %q", got)
+		}
+	}
+	if a, _ := MAC(parsed, "example label", nil); a != mustMAC(t, hybrid) || a == mustMAC(t, earlier) {
+		t.Fatal("the previous key changes the derived keys")
+	}
+
+	text, second := hybrid.Text(), earlier.Text()
+	for _, bad := range []string{second + "\n" + text, text + "\n" + text, second + "\n" + second,
+		text + "\n" + second + "\n", text + "\n" + second + "\n" + second, text + "\n", text + "\r\n" + second} {
+		_, err := ParseKey(bad)
+		if err == nil {
+			t.Fatal("ParseKey() of a key with a damaged previous key error = nil")
+		}
+		noKeyIn(t, err, text, second)
+	}
+	body := strings.TrimPrefix(second, x25519KeyPrefix)[:16]
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s"} {
+		if out := strings.ToUpper(fmt.Sprintf(verb, *key)); strings.Contains(out, "AGE-SECRET-KEY") ||
+			strings.Contains(out, body) {
+			t.Fatalf("%s shows the previous key", verb)
+		}
+	}
+}
+
+func mustMAC(t *testing.T, key *Key) string {
+	t.Helper()
+	mac, err := MAC(key, "example label", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return mac
+}
+
+func TestKeyFileRefusesAPreviousKey(t *testing.T) {
+	hybrid, _ := generateKey(true)
+	earlier, _ := generateKey(false)
+	plain := []byte("# vault key format 3\n" + hybrid.withPrevious(earlier).Text() + "\n")
+	if _, err := parseKeyText(plain); !errors.Is(err, ErrDamaged) {
+		t.Fatalf("parseKeyText() of a key file with two keys error = %v, want ErrDamaged", err)
 	}
 }
