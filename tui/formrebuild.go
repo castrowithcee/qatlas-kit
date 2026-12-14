@@ -2,9 +2,9 @@ package tui
 
 import "slices"
 
-// Rebuild replaces the fields, sections, buttons, title, lead, keys and CloseOutside of the form with spec,
-// which it checks as NewForm does; for an error the form stays as it was. The key table and the translator
-// stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
+// Rebuild replaces the fields, sections, buttons, title, lead, keys, CloseOutside and ClickFocuses of the
+// form with spec, which it checks as NewForm does; for an error the form stays as it was. The key table and
+// the translator stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
 // the text typed into it with its cursor, which Rebuild never hands back and never takes from spec; its
 // Stored comes from spec. Every other kept field takes the value of spec. Changed still compares with the
 // values of the first opening, new fields with their value in spec. The problems of kept fields stay, those
@@ -38,7 +38,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 	}
 
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
-	f.title, f.lead, f.outside = spec.Title, spec.Lead, spec.CloseOutside
+	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
 	f.fields, f.docs, f.load = fresh, nil, nil
 	for id := range f.problems {
 		if !kept[id] {

@@ -98,3 +98,15 @@ func TestFormClickFocusesNothingElseWithFocusOrOutside(t *testing.T) {
 		t.Errorf("button with focus gave %q %v", act, ok)
 	}
 }
+
+func TestRebuildTakesClickFocuses(t *testing.T) {
+	f := openForm(t, rebuildSpec())
+	spec := rebuildSpec()
+	spec.ClickFocuses = true
+	if err := f.Rebuild(spec); err != nil {
+		t.Fatal(err)
+	}
+	if !f.clickFocuses {
+		t.Fatal("Rebuild kept the old ClickFocuses")
+	}
+}
