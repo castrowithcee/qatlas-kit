@@ -16,17 +16,32 @@ import (
 	"filippo.io/age"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 const testDocument = `{"schema":1,"note":"example-value"}`
 
-func newIdentity(t *testing.T) *age.X25519Identity {
+func newIdentity(t *testing.T) *vault.Key {
+	t.Helper()
+	id, err := vault.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// newX25519Key returns a key of the kind a vault created by an earlier version holds.
+func newX25519Key(t *testing.T) *vault.Key {
 	t.Helper()
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return id
+	key, err := vault.ParseKey(id.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
 }
 
 // testHandlers read and replace the document; only get touches.
@@ -80,7 +95,7 @@ func serve(t *testing.T, cfg Config, state State) running {
 	return serveWith(t, server, cfg, state.Identity, false)
 }
 
-func serveWith(t *testing.T, server *Server, cfg Config, id *age.X25519Identity, successor bool) running {
+func serveWith(t *testing.T, server *Server, cfg Config, id *vault.Key, successor bool) running {
 	t.Helper()
 	l, err := cfg.Endpoint.ListenWith(localipc.ListenOptions{Successor: successor, Refused: server.Refused})
 	if err != nil {
@@ -183,7 +198,7 @@ func TestConfigIsChecked(t *testing.T) {
 		"bad name":         func(c *Config) { c.Handlers["Get"] = c.Handlers["get"] },
 		"nil handler":      func(c *Config) { c.Handlers["none"] = nil },
 		"handover without keys": func(c *Config) {
-			c.Handover = &HandoverConfig{Namespace: "example", ProgramName: "tool", HandsOver: func(*age.X25519Identity) bool { return true }}
+			c.Handover = &HandoverConfig{Namespace: "example", ProgramName: "tool", HandsOver: func(*vault.Key) bool { return true }}
 		},
 	} {
 		cfg := testConfig(t)
@@ -515,7 +530,12 @@ func TestMessagesNeverEchoInput(t *testing.T) {
 }
 
 func TestChallengeIsSolvedOnlyWithTheKey(t *testing.T) {
-	id := newIdentity(t)
+	for name, id := range map[string]*vault.Key{"hybrid": newIdentity(t), "X25519": newX25519Key(t)} {
+		t.Run(name, func(t *testing.T) { challengeIsSolvedOnlyWithTheKey(t, id) })
+	}
+}
+
+func challengeIsSolvedOnlyWithTheKey(t *testing.T, id *vault.Key) {
 	nonce, challenge, err := newChallenge(id.Recipient())
 	if err != nil {
 		t.Fatal(err)
@@ -524,8 +544,10 @@ func TestChallengeIsSolvedOnlyWithTheKey(t *testing.T) {
 	if !ok || !checkProof(testLabel, nonce, proof) || bytes.Contains(proof, nonce) {
 		t.Fatal("the key holder cannot prove itself")
 	}
-	if _, ok := solveChallenge(testLabel, newIdentity(t), challenge); ok {
-		t.Fatal("another key solved the challenge")
+	for _, other := range []*vault.Key{newIdentity(t), newX25519Key(t)} {
+		if _, ok := solveChallenge(testLabel, other, challenge); ok {
+			t.Fatal("another key solved the challenge")
+		}
 	}
 	if _, ok := solveChallenge(testLabel, id, nil); ok {
 		t.Fatal("an empty challenge was solved")
@@ -543,20 +565,21 @@ func TestChallengeIsSolvedOnlyWithTheKey(t *testing.T) {
 }
 
 func TestStateRoundTripAndRefusals(t *testing.T) {
-	id := newIdentity(t)
 	at := time.Now().Add(time.Minute).Round(0)
-	data, err := encodeState(State{Identity: id, Document: []byte(testDocument), UnlockedAt: at.Add(-time.Hour),
-		LocksAt: at, MaxUnlock: 2 * time.Hour})
-	if err != nil {
-		t.Fatal(err)
-	}
-	state, err := decodeState(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if state.Identity.String() != id.String() || string(state.Document) != testDocument || !state.LocksAt.Equal(at) ||
-		state.MaxUnlock != 2*time.Hour {
-		t.Fatalf("decoded state differs: %+v", state)
+	for _, id := range []*vault.Key{newIdentity(t), newX25519Key(t)} {
+		data, err := encodeState(State{Identity: id, Document: []byte(testDocument), UnlockedAt: at.Add(-time.Hour),
+			LocksAt: at, MaxUnlock: 2 * time.Hour})
+		if err != nil {
+			t.Fatal(err)
+		}
+		state, err := decodeState(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if state.Identity.Text() != id.Text() || string(state.Document) != testDocument || !state.LocksAt.Equal(at) ||
+			state.MaxUnlock != 2*time.Hour {
+			t.Fatalf("decoded state differs: %+v", state)
+		}
 	}
 	for name, data := range map[string]string{
 		"not json":         `{"identity":"example-secret"`,

@@ -15,8 +15,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"filippo.io/age"
-
 	"github.com/castrowithcee/qatlas-kit/filelock"
 	"github.com/castrowithcee/qatlas-kit/vault"
 )
@@ -443,7 +441,7 @@ func (s *Store) authorized(admin Admin) error {
 
 // verifyMAC verifies mac under the current label and, only when that reports a mismatch, under each
 // previous one. Any other error is final.
-func (s *Store) verifyMAC(key *age.X25519Identity, data []byte, mac string) error {
+func (s *Store) verifyMAC(key *vault.Key, data []byte, mac string) error {
 	err := vault.VerifyMAC(key, s.opts.MACLabel, data, mac)
 	for _, label := range s.opts.PreviousMACLabels {
 		if !errors.Is(err, vault.ErrMACMismatch) {

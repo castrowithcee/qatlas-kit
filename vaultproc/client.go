@@ -17,6 +17,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 // The pause and the overall limit within which a call asks again when the process answers replaced: a
@@ -190,7 +191,7 @@ func (c *Client) recipient() (age.Recipient, error) {
 	if text == "" {
 		return nil, ErrNoRecipient
 	}
-	recipient, err := age.ParseX25519Recipient(text)
+	recipient, err := vault.ParseRecipient(text)
 	if err != nil {
 		return nil, errors.New("vaultproc: the vault recipient cannot be read; the vault process is not asked")
 	}

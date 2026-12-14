@@ -9,9 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"filippo.io/age"
-
 	"github.com/castrowithcee/qatlas-kit/localipc"
+	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
 func allZero(b []byte) bool { return len(bytes.Trim(b, "\x00")) == 0 }
@@ -48,7 +47,7 @@ func TestKitFormatDoesNotCallDecodeEarlier(t *testing.T) {
 func TestForeignFormatNeedsTheHookAndSuccessor(t *testing.T) {
 	id := newIdentity(t)
 	foreign := func() []byte {
-		return encodeForeign(t, foreignState{Identity: id.String(), Document: testDocument, LocksAt: time.Now().Add(time.Minute)})
+		return encodeForeign(t, foreignState{Identity: id.Text(), Document: testDocument, LocksAt: time.Now().Add(time.Minute)})
 	}
 	opts := successorOptions(t)
 	if _, _, _, err := opts.open(foreign()); err == nil {
@@ -80,7 +79,7 @@ func TestBytesAreOverwrittenAfterTheHook(t *testing.T) {
 		st.Document = data[:5] // aliases the bytes the kit clears; NewServer must have copied it by then
 		return st, err
 	}
-	data := encodeForeign(t, foreignState{Identity: id.String(), Document: testDocument, LocksAt: time.Now().Add(time.Minute)})
+	data := encodeForeign(t, foreignState{Identity: id.Text(), Document: testDocument, LocksAt: time.Now().Add(time.Minute)})
 	server, _, _, err := opts.open(data)
 	if err != nil {
 		t.Fatal(err)
@@ -123,8 +122,8 @@ func TestConfigureFormsTheConfigFromTheKey(t *testing.T) {
 	if err := opts.validate(); err == nil {
 		t.Fatal("an incomplete Config passed without Configure")
 	}
-	var got *age.X25519Identity
-	opts.Configure = func(key *age.X25519Identity, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+	var got *vault.Key
+	opts.Configure = func(key *vault.Key, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 		got = key
 		base.Version, base.ProofLabel, base.IdleTimeout, base.Handlers = 1, testLabel, 7*time.Minute, testHandlers()
 		return base, nil, nil
@@ -137,7 +136,7 @@ func TestConfigureFormsTheConfigFromTheKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer server.wipe()
-	if got == nil || got.String() != id.String() || cfg.IdleTimeout != 7*time.Minute || server.cfg.IdleTimeout != 7*time.Minute {
+	if got == nil || got.Text() != id.Text() || cfg.IdleTimeout != 7*time.Minute || server.cfg.IdleTimeout != 7*time.Minute {
 		t.Fatalf("Configure got %v, config %+v", got, cfg)
 	}
 }
@@ -153,7 +152,7 @@ func TestConfigureResultIsValidatedInFull(t *testing.T) {
 		"nil handler":      func(c *Config) { c.Handlers["none"] = nil },
 	} {
 		opts := RunOptions{Config: testConfig(t)}
-		opts.Configure = func(_ *age.X25519Identity, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+		opts.Configure = func(_ *vault.Key, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 			base.Handlers = testHandlers()
 			change(&base)
 			return base, nil, nil
@@ -164,7 +163,7 @@ func TestConfigureResultIsValidatedInFull(t *testing.T) {
 		}
 	}
 	opts := RunOptions{Config: testConfig(t)}
-	opts.Configure = func(*age.X25519Identity, Config, *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+	opts.Configure = func(*vault.Key, Config, *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 		return Config{}, nil, errors.New("example-secret failed")
 	}
 	if _, _, _, err := opts.open(kitState(t, State{Identity: id})); err == nil || strings.Contains(err.Error(), "example-secret") {
@@ -175,7 +174,7 @@ func TestConfigureResultIsValidatedInFull(t *testing.T) {
 func TestConfigureCannotExtendAnUnlock(t *testing.T) {
 	id := newIdentity(t)
 	opts := successorOptions(t)
-	opts.Configure = func(_ *age.X25519Identity, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+	opts.Configure = func(_ *vault.Key, base Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 		base.IdleTimeout, base.MaxUnlock = 10*time.Hour, 10*time.Hour
 		return base, nil, nil
 	}
@@ -206,7 +205,7 @@ func TestConfigureProvidesEarlier(t *testing.T) {
 	opts := successorOptions(t)
 	opts.Earlier = &e // replaced by what Configure returns
 	var base *localipc.Endpoint
-	opts.Configure = func(_ *age.X25519Identity, cfg Config, was *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+	opts.Configure = func(_ *vault.Key, cfg Config, was *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 		base = was
 		return cfg, &earlier, nil
 	}
@@ -218,7 +217,7 @@ func TestConfigureProvidesEarlier(t *testing.T) {
 	if base != &e || got != &earlier {
 		t.Errorf("Configure saw %p and returned %p; want %p and %p", base, got, &e, &earlier)
 	}
-	opts.Configure = func(_ *age.X25519Identity, cfg Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
+	opts.Configure = func(_ *vault.Key, cfg Config, _ *localipc.Endpoint) (Config, *localipc.Endpoint, error) {
 		return cfg, nil, nil
 	}
 	server, _, got, err = opts.open(kitState(t, State{Identity: id, LocksAt: time.Now().Add(time.Minute)}))

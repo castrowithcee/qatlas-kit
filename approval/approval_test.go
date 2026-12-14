@@ -48,6 +48,10 @@ func encryptedVault(t *testing.T) (*vault.Vault, vault.Options) {
 	if err := v.Create(testPassphrase, []byte(`{"schema":1}`)); err != nil {
 		t.Fatal(err)
 	}
+	// Every store test writes and checks its seals with the hybrid key of a new vault.
+	if key, err := v.Identity(); err != nil || !strings.HasPrefix(key.Text(), "AGE-SECRET-KEY-PQ-1") {
+		t.Fatal("a new vault has no hybrid key")
+	}
 	return v, opts
 }
 
