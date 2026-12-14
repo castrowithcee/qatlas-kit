@@ -279,3 +279,34 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 		t.Error("the new request did not cancel the running one")
 	}
 }
+
+func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	blocks, err := formBlocks(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := blocks["codes"].(*formBlock)
+	b.form.Focus("code1")
+	b.paste("s3cret-example")
+	b.form.Focus("code2")
+	b.paste("other-example")
+	b.done(m, actAddCode)
+	v := b.form.Values()
+	if len(v) != 4 || v["code1"].Text != "s3cret-example" || v["code2"].Text != "other-example" || v["code3"].Text != "" {
+		t.Fatalf("values after adding a code: %+v", v)
+	}
+	b.done(m, actDropCode)
+	b.done(m, actDropCode)
+	if v = b.form.Values(); len(v) != 2 || v["code1"].Text != "s3cret-example" {
+		t.Fatalf("values after removing two codes: %+v", v)
+	}
+	b.done(m, actDropCode) // the last field stays
+	if len(b.form.Values()) != 2 || m.message == nil || m.message.Kind != tui.MessageWarning {
+		t.Fatalf("the form dropped below one code: %+v", b.form.Values())
+	}
+	view, _ := b.form.View(m.styles, 100, 40)
+	if strings.Contains(view, "s3cret-example") {
+		t.Fatal("a typed code is on screen")
+	}
+}
