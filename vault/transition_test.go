@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"filippo.io/age"
@@ -139,6 +140,18 @@ func (tr *transition) wantKeys(t *testing.T, state int, key *Key) {
 	}
 }
 
+// wantMoved fails unless key is the one a vault in state holds once an unlock moved it: a hybrid key with the
+// X25519 key as its previous key, the vault's own hybrid key in every state after the first.
+func (tr *transition) wantMoved(t *testing.T, state int, key *Key) {
+	t.Helper()
+	if !key.hybrid() || key.Previous() == nil || key.Previous().Text() != tr.earlier.String() {
+		t.Fatalf("state %d: the key is not a hybrid key with the X25519 key as its previous key", state)
+	}
+	if state > 1 && key.text() != tr.hybrid.String() {
+		t.Fatalf("state %d: the move chose another hybrid key", state)
+	}
+}
+
 func TestTransitionStatesUnlock(t *testing.T) {
 	for state := 1; state <= 6; state++ {
 		for way, unlock := range map[string]func(*Vault, *transition) (int, error){
@@ -163,7 +176,7 @@ func TestTransitionStatesUnlock(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tr.wantKeys(t, state, snap.Identity)
+			tr.wantMoved(t, state, snap.Identity)
 
 			// The key survives its text, as a process hands it over, and reopens the vault.
 			key, err := ParseKey(snap.Identity.Text())
@@ -294,9 +307,10 @@ func removeFile(t *testing.T, opts Options, name string) {
 	}
 }
 
-func TestTransitionInterruptedStartOpensWithTheX25519Key(t *testing.T) {
+func TestTransitionInterruptedStartOpens(t *testing.T) {
 	// An interrupted start leaves the bridge or the previous key file alone while the recipient is still the
-	// X25519 key and every file is still encrypted to it.
+	// X25519 key and every file is still encrypted to it. A bridge file alone leads to its hybrid key, and an
+	// unlock goes on with that key; after a previous key file alone it starts anew.
 	for _, alone := range []string{"bridge", "previous key"} {
 		for way, open := range map[string]func(*transition) (*Vault, error){
 			"passphrase": func(tr *transition) (*Vault, error) {
@@ -333,7 +347,14 @@ func TestTransitionInterruptedStartOpensWithTheX25519Key(t *testing.T) {
 				t.Fatalf("%s alone, %s: open error = %v", alone, way, err)
 			}
 			key, _ := v.Identity()
-			tr.wantKeys(t, 1, key)
+			switch {
+			case alone == "bridge":
+				tr.wantKeys(t, 2, key)
+			case way == "identity":
+				tr.wantKeys(t, 1, key)
+			default:
+				tr.wantMoved(t, 1, key)
+			}
 			if got, err := v.ReadSealed(sealedName); err != nil || string(got) != "example settings" {
 				t.Fatalf("%s alone, %s: ReadSealed() = %q, %v", alone, way, got, err)
 			}
@@ -362,9 +383,14 @@ func TestTransitionDecryptRemovesBridgeAndPreviousKey(t *testing.T) {
 
 func TestTransitionWritesKeepTheRecipientsKey(t *testing.T) {
 	// In state 3 the recipient is still the X25519 key, so a new recovery key and a passphrase change wrap
-	// that key and leave a state that opens as before.
+	// that key and leave a state that opens as before. The open checkpoint keeps the unlock from moving on.
 	tr := newTransition(t, 3)
 	v := newVault(t, tr.opts)
+	restore, err := v.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runtime.KeepAlive(restore)
 	if _, err := v.Unlock(testPassphrase); err != nil {
 		t.Fatal(err)
 	}

@@ -182,13 +182,14 @@ func (v *Vault) createUndo(id *identity, wrote savedFile) func() error {
 
 // Unlock opens a locked vault with passphrase, merges its pending entries and holds the key and the
 // document until Forget. It reports how many pending entries were merged. An unlocked vault is left as it
-// is.
+// is. A vault with an X25519 key moves to a hybrid key on the way, as the package documentation describes.
 func (v *Vault) Unlock(passphrase string) (merged int, err error) {
-	return v.unlock(func() (*identity, error) { return v.unwrapIdentity(passphrase) })
+	return v.unlock(func() (*identity, error) { return v.unwrapIdentity(passphrase) }, passphrase)
 }
 
-// unlock is Unlock with the key that unwrap recovers from the files on disk.
-func (v *Vault) unlock(unwrap func() (*identity, error)) (merged int, err error) {
+// unlock is Unlock with the key that unwrap recovers from the files on disk; passphrase is the one unwrap
+// verified, or empty.
+func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (merged int, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	release, err := v.lockWrites(false)
@@ -221,7 +222,7 @@ func (v *Vault) unlock(unwrap func() (*identity, error)) (merged int, err error)
 		clear(doc)
 		return 0, err
 	}
-	v.unlocked, v.identity, v.doc = true, id, next
+	v.unlocked, v.identity, v.doc = true, v.moveToHybrid(id, next, passphrase), next
 	return merged, nil
 }
 

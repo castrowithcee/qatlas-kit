@@ -159,6 +159,9 @@ type Status struct {
 	Dir   string
 	// Pending is the number of pending entries.
 	Pending int
+	// Bridge tells that the bridge file of a vault moving to a hybrid key is still there, because a key file
+	// holds the X25519 key. Until it is gone, the vault is only as safe as that key.
+	Bridge bool
 }
 
 // Vault is one vault directory. A Vault is safe for concurrent use.
@@ -169,6 +172,8 @@ type Vault struct {
 	rename func(oldpath, newpath string) error
 	// remove deletes a pending entry an Update merged; a test replaces it to simulate a failed removal.
 	remove func(path string) error
+	// link creates a file that must not exist; a test replaces it to simulate an interrupted or lost create.
+	link func(oldpath, newpath string) error
 
 	mu       sync.Mutex
 	unlocked bool
@@ -176,6 +181,9 @@ type Vault struct {
 	doc      []byte
 	// journals are the open checkpoints with Files.Lock; each lives as long as its restore.
 	journals []weak.Pointer[journal]
+	// unjournaled are the open checkpoints without Files.Lock, which keep no journal; each lives as long as its
+	// restore.
+	unjournaled []weak.Pointer[checkpoint]
 }
 
 // New checks opts and returns the vault it describes. The vault does not have to exist.
@@ -189,7 +197,7 @@ func New(opts Options) (*Vault, error) {
 	if opts.WorkFactor == 0 {
 		opts.WorkFactor = DefaultWorkFactor
 	}
-	return &Vault{opts: opts, rename: os.Rename, remove: os.Remove}, nil
+	return &Vault{opts: opts, rename: os.Rename, remove: os.Remove, link: os.Link}, nil
 }
 
 func (o Options) check() error {
@@ -291,7 +299,11 @@ func (v *Vault) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	return Status{State: state, Dir: v.opts.Dir, Pending: len(names)}, nil
+	bridge, err := v.fileExists(v.path(v.opts.Files.Bridge))
+	if err != nil {
+		return Status{}, err
+	}
+	return Status{State: state, Dir: v.opts.Dir, Pending: len(names), Bridge: bridge}, nil
 }
 
 // Forget drops the key and document this value holds, so the vault is locked again. It touches no file.

@@ -197,12 +197,16 @@ func TestEncryptMakesAHybridVault(t *testing.T) {
 	wantStanzas(t, hybridStanza, v.documentPath())
 }
 
-func TestExistingX25519VaultStaysX25519(t *testing.T) {
+func TestX25519VaultStaysWhileACheckpointIsOpen(t *testing.T) {
 	opts := copyExisting(t, "encrypted").opts
 	opts.Files.RecoveryKey, opts.Files.MachineKey = recoveryName, machineName
 	opts.WorkFactor = 4
 	v := newVault(t, opts)
 	recipient := readBytes(t, v.recipientPath())
+	restore, err := v.Checkpoint()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := v.Unlock(existingPassphrase); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +238,11 @@ func TestExistingX25519VaultStaysX25519(t *testing.T) {
 	}
 	wantStanzas(t, x25519Stanza, v.documentPath(), v.path("settings.age"), v.pendingPath(),
 		v.path(recoveryName), v.path(machineName))
-	unlockEach(t, opts, testPassphrase, recoveryKey, machineKey)
+	for _, name := range []string{opts.Files.Bridge, opts.Files.PreviousKey} {
+		if exists, err := fileExists(v.path(name)); err != nil || exists {
+			t.Fatalf("%s exists while a checkpoint is open: %v", name, err)
+		}
+	}
 
 	// A reset with the recovery key keeps the bare key as well.
 	if err := newVault(t, opts).ResetPassphrase(recoveryKey, "example reset passphrase"); err != nil {
@@ -242,6 +250,14 @@ func TestExistingX25519VaultStaysX25519(t *testing.T) {
 	}
 	if key := decryptText(t, v.keyPath(), scryptIdentity(t, "example reset passphrase")); !strings.HasPrefix(key, x25519KeyPrefix) {
 		t.Fatal("ResetPassphrase() does not keep the bare X25519 key")
+	}
+
+	// The restore puts the recorded files back, and the vault opens with the earlier passphrase.
+	if err := restore(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newVault(t, opts).Unlock(existingPassphrase); err != nil {
+		t.Fatalf("Unlock() after the restore error = %v", err)
 	}
 }
 

@@ -94,7 +94,37 @@ func MAC(key *Key, label string, data []byte) (string, error) {
 }
 
 // VerifyMAC checks mac against MAC(key, label, data) in constant time and reports ErrMACMismatch.
+// VerifyMACWithOptions takes options.
 func VerifyMAC(key *Key, label string, data []byte, mac string) error {
+	return VerifyMACWithOptions(key, label, data, mac)
+}
+
+// MACOption changes how VerifyMACWithOptions verifies. Passing no option is the safe choice.
+type MACOption func(*macConfig)
+
+type macConfig struct{ previous bool }
+
+// AllowPreviousKey lets VerifyMACWithOptions accept a check value computed with the key's previous key
+// when the key's own does not match, for content written before the vault moved to a hybrid key. Such a
+// check value is only as safe as the X25519 key, so the application writes new ones with MAC and the key.
+func AllowPreviousKey() MACOption {
+	return func(c *macConfig) { c.previous = true }
+}
+
+// VerifyMACWithOptions is VerifyMAC with options; without any it behaves the same.
+func VerifyMACWithOptions(key *Key, label string, data []byte, mac string, options ...MACOption) error {
+	var cfg macConfig
+	for _, option := range options {
+		option(&cfg)
+	}
+	err := verifyMAC(key, label, data, mac)
+	if errors.Is(err, ErrMACMismatch) && cfg.previous && key.previous != nil {
+		return verifyMAC(key.previous, label, data, mac)
+	}
+	return err
+}
+
+func verifyMAC(key *Key, label string, data []byte, mac string) error {
 	want, err := MAC(key, label, data)
 	if err != nil {
 		return err

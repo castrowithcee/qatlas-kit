@@ -2,17 +2,20 @@ package vault
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
 
 // The vaults in testdata/existing were written by an existing application that predates this package,
 // with invented values and its own file names and label, at the default work factor. Opening them with
-// those names and that label proves the format needs no migration.
+// those names and that label proves the format needs no migration by the application: the encrypted one
+// moves to a hybrid key on its first unlock.
 const (
 	existingPassphrase    = "example passphrase"
 	existingSettingsLabel = "example vault settings v1"
@@ -159,9 +162,27 @@ func TestExistingEncryptedVaultOpens(t *testing.T) {
 	}
 	signed := fmt.Sprintf("%d\n%s\n%d\n%d\n%d\n%d", settings.Schema, settings.UpdateHandover, settings.IdleTimeoutNS,
 		settings.AdminTimeoutNS, settings.RetentionDays, settings.MaxUnlockNS)
+	// The unlock moved the vault to a hybrid key, and the check value of the settings, computed with the
+	// X25519 key, verifies through the previous key alone.
 	id, _ := v.Identity()
-	if err := VerifyMAC(id, existingSettingsLabel, []byte(signed), settings.MAC); err != nil {
-		t.Fatalf("VerifyMAC() of the existing settings error = %v", err)
+	if !id.hybrid() || id.Previous() == nil {
+		t.Fatal("the existing vault did not move to a hybrid key")
+	}
+	if err := VerifyMACWithOptions(id, existingSettingsLabel, []byte(signed), settings.MAC, AllowPreviousKey()); err != nil {
+		t.Fatalf("VerifyMACWithOptions() of the existing settings error = %v", err)
+	}
+	if err := VerifyMAC(id, existingSettingsLabel, []byte(signed), settings.MAC); !errors.Is(err, ErrMACMismatch) {
+		t.Fatalf("VerifyMAC() of the existing settings with the hybrid key error = %v, want ErrMACMismatch", err)
+	}
+	if !strings.HasPrefix(string(readBytes(t, v.recipientPath())), "age1pq1") {
+		t.Fatal("the recipient file holds no hybrid recipient")
+	}
+	wantStanzas(t, hybridStanza, v.documentPath(), v.path("settings.age"))
+	if !strings.HasPrefix(decryptText(t, v.keyPath(), scryptIdentity(t, existingPassphrase)), "# vault key format 3\n") {
+		t.Fatal("the key file does not hold the hybrid key")
+	}
+	if st, err := v.Status(); err != nil || st.Bridge {
+		t.Fatalf("Status() = %+v, %v, want no bridge file without other key files", st, err)
 	}
 	if time.Duration(settings.IdleTimeoutNS) != 2*time.Hour || settings.RetentionDays != 30 {
 		t.Fatalf("settings = %+v", settings)

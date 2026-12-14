@@ -18,6 +18,8 @@ import (
 type identity struct {
 	key       *Key
 	recipient *Recipient
+	// hybridKeyFile tells that the passphrase's key file holds the hybrid key, as this value read or wrote it.
+	hybridKeyFile bool
 }
 
 // own returns the key of the recipient, which key files hold and new keys of the vault match.
@@ -58,12 +60,21 @@ func (v *Vault) unwrapKey(keyData []byte, passphrase string, recipientText []byt
 	if err != nil {
 		return nil, ErrWrongPassphrase
 	}
-	return v.openKey(keyData, scrypt, ErrWrongPassphrase, recipientText)
+	key, err := openKey(keyData, scrypt, ErrWrongPassphrase)
+	if err != nil {
+		return nil, err
+	}
+	id, err := v.bindIdentity(key, recipientText)
+	if err != nil {
+		return nil, err
+	}
+	id.hybridKeyFile = key.hybrid()
+	return id, nil
 }
 
-// openKey decrypts a key file with secret, reports wrong when secret does not open it and binds the key to
-// the recipient file.
-func (v *Vault) openKey(keyData []byte, secret age.Identity, wrong error, recipientText []byte) (*identity, error) {
+// openKey decrypts a key file with secret, reports wrong when secret does not open it and returns the key it
+// holds.
+func openKey(keyData []byte, secret age.Identity, wrong error) (*Key, error) {
 	plain, err := decryptFrom(keyData, secret)
 	if err != nil {
 		if errors.Is(err, age.ErrIncorrectIdentity) {
@@ -72,11 +83,7 @@ func (v *Vault) openKey(keyData []byte, secret age.Identity, wrong error, recipi
 		return nil, fmt.Errorf("cannot decrypt the vault key: %w", ErrDamaged)
 	}
 	defer clear(plain)
-	key, err := parseKeyText(plain)
-	if err != nil {
-		return nil, err
-	}
-	return v.bindIdentity(key, recipientText)
+	return parseKeyText(plain)
 }
 
 // A key file other than the passphrase's of an X25519 vault is an age identity file whose first line, a
@@ -148,13 +155,14 @@ func (v *Vault) bindIdentity(key *Key, recipientText []byte) (*identity, error) 
 		hybrid, earlier = nil, key
 	}
 	if hybrid == nil {
-		hybrid, err = v.bridgeKey(earlier)
-		// An interrupted start of the move leaves a bridge alone while nothing is encrypted to its key yet.
-		if errors.Is(err, errBridgeAlone) && earlier.recipient.String() == recipient.String() {
-			err = nil
-		}
-		if err != nil {
+		var confirmed bool
+		if hybrid, confirmed, err = v.bridgeKey(earlier); err != nil {
 			return nil, err
+		}
+		// A bridge file alone is an interrupted start, while the recipient is still X's: the move writes the
+		// previous key file before it encrypts anything to H.
+		if hybrid != nil && !confirmed && earlier.recipient.String() != recipient.String() {
+			return nil, fmt.Errorf("%s: %w", v.path(v.opts.Files.Bridge), errBridgeAlone)
 		}
 	} else if earlier == nil {
 		if earlier, err = v.openKeyFile(v.opts.Files.PreviousKey, hybrid, false); err != nil {
@@ -177,29 +185,35 @@ func (v *Vault) bindIdentity(key *Key, recipientText []byte) (*identity, error) 
 	return &identity{key: hybrid.withPrevious(earlier), recipient: recipient}, nil
 }
 
-// errBridgeAlone reports a bridge file without the previous key file that confirms it.
+// errBridgeAlone reports a bridge file that no previous key file confirms beside a recipient file of the
+// hybrid key.
 var errBridgeAlone = fmt.Errorf("no previous key file confirms the bridge: %w", ErrDamaged)
 
 // bridgeKey returns the hybrid key the bridge file holds for the X25519 key earlier, or nil without a bridge
-// file. Anyone can encrypt to the earlier recipient, so the hybrid key counts only once the previous key file
-// opens with it to earlier itself; without a previous key file it is errBridgeAlone.
-func (v *Vault) bridgeKey(earlier *Key) (*Key, error) {
-	hybrid, err := v.openKeyFile(v.opts.Files.Bridge, earlier, true)
+// file, and whether the previous key file confirms it. A previous key file that the hybrid key opens must
+// hold earlier itself, or it is ErrDamaged; one it does not open belongs to an earlier start and confirms
+// nothing. Anyone can encrypt to the earlier recipient, so an unconfirmed bridge file is no proof; the vault
+// does not protect against a deliberate attacker with the user's rights.
+func (v *Vault) bridgeKey(earlier *Key) (hybrid *Key, confirmed bool, err error) {
+	hybrid, err = v.openKeyFile(v.opts.Files.Bridge, earlier, true)
 	if err != nil || hybrid == nil {
-		return nil, err
+		return nil, false, err
 	}
 	back, err := v.openKeyFile(v.opts.Files.PreviousKey, hybrid, false)
+	if errors.Is(err, ErrKeyMismatch) {
+		return hybrid, false, nil
+	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if back == nil {
-		return nil, fmt.Errorf("%s: %w", v.path(v.opts.Files.Bridge), errBridgeAlone)
+		return hybrid, false, nil
 	}
 	if subtle.ConstantTimeCompare([]byte(back.text()), []byte(earlier.text())) != 1 {
-		return nil, fmt.Errorf("%s does not lead back from %s: %w", v.path(v.opts.Files.PreviousKey),
+		return nil, false, fmt.Errorf("%s does not lead back from %s: %w", v.path(v.opts.Files.PreviousKey),
 			v.path(v.opts.Files.Bridge), ErrDamaged)
 	}
-	return hybrid, nil
+	return hybrid, true, nil
 }
 
 // openKeyFile decrypts the bridge or previous key file name with key and returns the key it holds, which must
