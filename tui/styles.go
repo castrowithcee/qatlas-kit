@@ -66,6 +66,8 @@ const (
 	StyleSyntaxNumber
 	StyleSyntaxComment
 	StyleSyntaxKeyword
+	StyleSyntaxType
+	StyleSyntaxFunction
 	// StyleBusy is work that runs: bold ground colour on the accent colour, bold reverse without that pair or
 	// with attributes only. Without colour the glyph and the word carry the state.
 	StyleBusy
@@ -125,6 +127,10 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 		return fg(plain, p.syntaxColor(p.SyntaxComment))
 	case StyleSyntaxKeyword:
 		return fg(plain, p.syntaxColor(p.SyntaxKeyword))
+	case StyleSyntaxType:
+		return fg(plain, p.syntaxColor(p.SyntaxType))
+	case StyleSyntaxFunction:
+		return fg(plain, p.syntaxColor(p.SyntaxFunction))
 	case StyleBusy:
 		if p.Base == "" || p.Accent == "" {
 			return bold.Reverse(true)

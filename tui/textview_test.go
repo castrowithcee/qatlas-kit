@@ -226,18 +226,19 @@ func TestTextViewEscapingCannotBeSwitchedOff(t *testing.T) {
 }
 
 func TestTextViewDrawsRolesInTheSyntaxColors(t *testing.T) {
-	text := "name = \"sample\" # a comment\nport = 8080\nif ready"
+	text := "name = \"sample\" # a comment\nport = 8080\nif ready\nint max("
 	spans := [][]TextSpan{
 		{mark(text, 0, "name", TextRoleKey, false), mark(text, 0, `"sample"`, TextRoleString, false), mark(text, 0, "# a comment", TextRoleComment, false)},
 		{mark(text, 1, "8080", TextRoleNumber, false)},
 		{mark(text, 2, "if", TextRoleKeyword, false)},
+		{mark(text, 3, "int", TextRoleType, false), mark(text, 3, "max", TextRoleFunction, false)},
 	}
 	v := newText(t, TextViewSpec{}, i18n.English)
 	v.SetText(text, spans)
 	st := looks(t)["dark"]
 	out, _ := v.View(st, 60, 6)
 	for style, word := range map[TextStyle]string{StyleSyntaxKey: "name", StyleSyntaxString: `"sample"`, StyleSyntaxComment: "# a comment",
-		StyleSyntaxNumber: "8080", StyleSyntaxKeyword: "if"} {
+		StyleSyntaxNumber: "8080", StyleSyntaxKeyword: "if", StyleSyntaxType: "int", StyleSyntaxFunction: "max"} {
 		if want := st.Render(style, word); !strings.Contains(out, want) {
 			t.Errorf("%q is not drawn as %q in %q", word, want, out)
 		}
@@ -256,12 +257,14 @@ func TestTextViewDrawsRolesInTheSyntaxColors(t *testing.T) {
 	// An application theme without syntax roles draws them in the text colour.
 	p := DarkTheme("x").Profiles[ProfileTrueColor]
 	p.SyntaxKey, p.SyntaxString, p.SyntaxNumber, p.SyntaxComment, p.SyntaxKeyword = "", "", "", "", ""
+	p.SyntaxType, p.SyntaxFunction = "", ""
 	set, err := NewThemeSet([]Theme{{Name: "bare", Profiles: map[ColorProfile]Palette{ProfileTrueColor: p}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	bare, _ := set.Resolve("bare", ProfileTrueColor, CharsetUnicode, nil)
-	for _, s := range []TextStyle{StyleSyntaxKey, StyleSyntaxString, StyleSyntaxNumber, StyleSyntaxComment, StyleSyntaxKeyword} {
+	for _, s := range []TextStyle{StyleSyntaxKey, StyleSyntaxString, StyleSyntaxNumber, StyleSyntaxComment, StyleSyntaxKeyword,
+		StyleSyntaxType, StyleSyntaxFunction} {
 		if bare.Render(s, "x") != bare.Render(StyleText, "x") {
 			t.Errorf("style %d without a role is not the text style", s)
 		}
