@@ -282,3 +282,14 @@ with the module.
 | Component | Copyright | License | Role |
 | --- | --- | --- | --- |
 | [`github.com/charlievieth/fastwalk`](https://pkg.go.dev/github.com/charlievieth/fastwalk) | Copyright (c) 2022 Charlie Vieth | MIT | Parallel directory walk of a search |
+
+## Syntax highlighting
+
+The `highlight/code` package links the lexers of chroma and the regular expression engine they use. Only an
+application that imports this package contains them. Each keeps its own license; the license texts ship with
+the modules.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`github.com/alecthomas/chroma/v2`](https://pkg.go.dev/github.com/alecthomas/chroma/v2) | Copyright (C) 2017 Alec Thomas | MIT | Lexers of the programming languages |
+| [`github.com/dlclark/regexp2/v2`](https://pkg.go.dev/github.com/dlclark/regexp2/v2) | Copyright (c) Doug Clark | MIT | Regular expressions of the lexers |
