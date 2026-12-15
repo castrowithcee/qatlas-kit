@@ -22,10 +22,10 @@ const (
 // problemMark leads the line of a problem, so the line reads as an error without colour.
 const problemMark = "[!]"
 
-// formLayout is one way to draw a form: the sections as a list beside the fields, framed fields, and the
-// headings of the sections between the fields.
+// formLayout is one way to draw a form: the sections as a list beside the fields, framed fields, the
+// headings of the sections between the fields, and only the section of the focused field.
 type formLayout struct {
-	list, boxed, headings bool
+	list, boxed, headings, focused bool
 }
 
 // layoutResult says why a layout was not drawn: the width does not hold it, or the focused field does not fit
@@ -181,6 +181,13 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 			return d, true
 		}
 	}
+	// Where another open section needs more width than the focused one, only the focused section stands with
+	// its heading; the others come when the focus moves there.
+	if res == layoutNarrow && f.focus >= 0 {
+		if d, res = try(formLayout{headings: true, focused: true}, true); res == layoutDrawn {
+			return d, true
+		}
+	}
 	return formDrawing{}, false
 }
 
@@ -283,7 +290,11 @@ func (f *Form) draw(lay formLayout, width, height int, strict bool, styles Style
 func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, strict bool, styles Styles) (formDrawing, layoutResult) {
 	top := len(problems)
 	if !lay.list {
-		blocks, ok := f.blocks(width, lay.boxed, lay.headings, "", styles)
+		var only SectionID
+		if lay.focused {
+			only = f.fields[f.focus].Section
+		}
+		blocks, ok := f.blocks(width, lay.boxed, lay.headings, only, styles)
 		if !ok {
 			return formDrawing{}, layoutNarrow
 		}
@@ -444,8 +455,7 @@ func (f *Form) sizeHint(width, height int, styles Styles) string {
 		needH = f.neededHeight(max(width, needW), styles)
 	}
 	if needH == 0 {
-		// No height draws the form even at needW, as when another section's labels need more width, or no
-		// field has the focus.
+		// No field has the focus, or a button has it: the height is that of the tallest field in question.
 		needH = 1
 		if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
 			for _, b := range blocks {
