@@ -1,10 +1,12 @@
-// Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data: a frame
-// with product name, tabs, sub-tabs, a header with the status marks at its right and a footer of one line with key
-// hints and the fixed hint of the action overview,
-// a key table, mouse support, dialogs and questions, help, explanations, a command line, and live switches
-// for theme, language, icons, mouse and the form of the navigation. It is a workbench to try and compare variants
-// of the blocks, not a
-// program to install; start it from a checkout of the module:
+// Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data. It is not a
+// template for an application: its layout, areas, header and switches exist only to compare variants. Read
+// AGENTS.md in the root of the module before building on the kit.
+//
+// The demo has a frame with product name, tabs, sub-tabs, a header with the status marks at its right and a footer
+// of one line with key hints and the fixed hint of the action overview, a key table, mouse support, dialogs and
+// questions, help, explanations, a command line, and live switches for theme, language, icons, mouse and the form
+// of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
+// it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
 //
