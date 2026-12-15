@@ -52,6 +52,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice`](sysservice): lays out a systemd system service for a program, checks its unit file and restarts the service after a self-update.
 - [`sysservice/launchd`](sysservice/launchd): installs, checks, starts, stops, restarts and removes a program as a launchd daemon on macOS with its own hidden account, and restarts it after a self-update.
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.
+- [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, help and explanations of a terminal user interface.
 - [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.
