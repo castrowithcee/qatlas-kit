@@ -261,7 +261,7 @@ func (m *model) refresh() {
 		targets = append(targets, body...)
 	}
 	covered := m.cmdOpen || m.modal != nil || m.pathnav.Open()
-	m.view, m.img.shown = m.placeImages(m.styles.Paint(view, m.width, m.height), covered)
+	m.view, m.img.shown = m.placeIcons(m.styles.Paint(view, m.width, m.height), covered)
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled)
 }
 

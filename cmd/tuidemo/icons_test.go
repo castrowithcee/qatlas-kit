@@ -47,10 +47,17 @@ func hasPlaceholder(view string) bool {
 
 func TestEveryMotifHasItsPicturesGlyphsAndOriginals(t *testing.T) {
 	for i, x := range motifs {
-		for _, glyph := range []string{x.unicode, x.nerd, string(iconMark + markIndex(i, true)), tileLines(i, true)[tileRows-1][:4]} {
+		marks := []string{string(rune(glyphMark + i)), string(rune(iconMark + i)), tileLines(i)[tileRows-1][:4]}
+		if x.brand == "" || x.nerd != "" {
+			marks = append(marks, x.nerd)
+		}
+		for _, glyph := range marks {
 			if err := tui.CheckIcon(glyph); err != nil {
 				t.Errorf("%s: %v", x.id, err)
 			}
+		}
+		if (x.mono == "") == (x.color == "") || (x.color == "") != (x.colorDark == "") {
+			t.Errorf("%s has not exactly one kind of picture", x.id)
 		}
 		for _, file := range []string{x.mono, x.color, x.colorDark} {
 			if file == "" {
@@ -118,10 +125,6 @@ func TestIconStageForEveryCombination(t *testing.T) {
 						name := fmt.Sprintf("%v, tmux %s, images %v, icons %s, charset %v", protocol, mux, on, icons, charset)
 						if got := m.stage(); got != want {
 							t.Errorf("%s: stage %d, want %d", name, got, want)
-						}
-						tiles := want == stageImage || on && charset == tui.CharsetUnicode && protocol == tea.ImageProtocolHalfBlocks
-						if m.tiles() != tiles {
-							t.Errorf("%s: tiles %v, want %v", name, m.tiles(), tiles)
 						}
 					}
 				}
@@ -230,40 +233,44 @@ func TestSwitchingImagesActsAtOnceAndNamesTheStage(t *testing.T) {
 	}
 }
 
-func TestHalfBlocksNeverDrawAnIconInALine(t *testing.T) {
-	m := imageModel(t, tea.ImageProtocolHalfBlocks)
-	showIcons(m, sectionLogos)
-	if len(m.img.shown) == 0 {
-		t.Fatal("no tile shows")
-	}
-	for _, im := range m.img.shown {
-		if im.Height != tileRows {
-			t.Errorf("an image of %d rows", im.Height)
-		}
-	}
-}
-
-func TestLogosCompareSmallAndLargeInOneColourAndInColour(t *testing.T) {
-	m := imageModel(t, tea.ImageProtocolKitty)
-	showIcons(m, sectionLogos)
-	small, large, colored := 0, 0, 0
-	for _, im := range m.img.shown {
-		if im.Y < 5 {
-			continue
-		}
-		if im.Height == tileRows {
-			large++
-		} else {
-			small++
-		}
-		for key, pic := range m.img.made {
-			if pic == im.Image && strings.HasPrefix(key.file, "dashboard-icons/") {
-				colored++
+// The logos have the colours of their brand; Make is black or white and Infomaniak takes the colour of the text.
+func TestLogosShowInTheirOwnColours(t *testing.T) {
+	white, black := color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}, color.NRGBA{A: 0xff}
+	for theme, want := range map[string]struct {
+		github string
+		make   color.NRGBA
+	}{"demo-dark": {"dashboard-icons/github-light", white}, "demo-light": {"dashboard-icons/github", black}} {
+		m := imageModel(t, tea.ImageProtocolKitty)
+		m.setTheme(theme)
+		showIcons(m, sectionLogos)
+		small, large, keys := 0, 0, map[string]pictureKey{}
+		for _, im := range m.img.shown {
+			for key, pic := range m.img.made {
+				if pic != im.Image || strings.HasPrefix(key.file, "tabler/") {
+					continue
+				}
+				keys[key.file] = key
+				if im.Height == tileRows {
+					large++
+				} else {
+					small++
+				}
 			}
 		}
-	}
-	if small != 16 || large != 16 || colored != 14 { // nine logos, seven of them in colour
-		t.Errorf("%d small, %d large, %d coloured:\n%s", small, large, colored, ansi.Strip(m.view))
+		if small != 9 || large != 9 {
+			t.Errorf("%s: %d small and %d large logos:\n%s", theme, small, large, ansi.Strip(m.view))
+		}
+		for _, size := range []string{"-64.png", "-128.png"} {
+			if _, ok := keys[want.github+size]; !ok {
+				t.Errorf("%s: GitHub does not show as %s", theme, want.github+size)
+			}
+			if got := keys["simple-icons/make"+size].tint; got != want.make {
+				t.Errorf("%s: Make has the colour %v, want %v", theme, got, want.make)
+			}
+			if got := keys["simple-icons/infomaniak"+size].tint; got.A == 0 {
+				t.Errorf("%s: Infomaniak has no colour", theme)
+			}
+		}
 	}
 }
 

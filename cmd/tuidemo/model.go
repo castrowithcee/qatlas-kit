@@ -42,6 +42,8 @@ type model struct {
 	term   *tui.TerminalColors
 
 	img images
+	// symbols is the symbol set in force.
+	symbols int
 
 	width, height int
 	area          tui.AreaID
@@ -426,6 +428,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 	case actIcons:
 		sets := []string{uiprefs.IconsUnicode, uiprefs.IconsNerdFont, uiprefs.IconsNone}
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
+	case actSymbols:
+		m.setSymbols((m.symbols + 1) % symbolSets)
 	case actImages:
 		m.setImages(!m.img.on)
 	case actMouse:

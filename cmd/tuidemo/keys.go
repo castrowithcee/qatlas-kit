@@ -20,6 +20,7 @@ const (
 	actThemeBack tui.ActionID = "set.theme.back"
 	actLanguage  tui.ActionID = "set.language"
 	actIcons     tui.ActionID = "set.icons"
+	actSymbols   tui.ActionID = "set.symbols"
 	actImages    tui.ActionID = "set.images"
 	actMouse     tui.ActionID = "set.mouse"
 	actFooter    tui.ActionID = "set.footer"
@@ -104,6 +105,7 @@ func keyTable(areas int) []tui.Action {
 		act(actThemeBack, tui.LevelLetter, textKeyThemeBack, "T"),
 		act(actLanguage, tui.LevelLetter, textKeyLanguage, "l"),
 		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
+		act(actSymbols, tui.LevelLetter, textKeySymbols, "Y"),
 		act(actImages, tui.LevelLetter, textKeyImages, "S"),
 		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
 		tui.UsageAction(tui.LevelLetter, usageKey),

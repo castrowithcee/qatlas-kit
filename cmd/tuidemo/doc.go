@@ -54,16 +54,22 @@
 // form the terminal has: as images, where they are switched on and the terminal draws real ones (Kitty, iTerm2
 // or Sixel), else in the icon set of the icons switch, a Nerd Font glyph, a plain symbol or none. A Nerd Font
 // cannot be detected, so it shows only where the icon set asks for it, and an ASCII terminal shows no icon.
-// Half blocks do not count as images in the height of a line. Inside tmux, Sixel counts only once tmux names the
+// Half blocks never count as images. Inside tmux, Sixel counts only once tmux names the
 // feature sixel for the terminal behind it, asked again at every change of the size. The mark of the images in
 // the header names the form in force. A narrow tab line leaves its icons out first, in every form. The text holds
-// a placeholder for each image and icons.go puts the image where the placeholder is left in the finished screen,
-// in the colour of the text there, so nothing that stands over the screen is covered.
+// a placeholder for each icon and icons.go puts the icon where the placeholder is left in the finished screen,
+// so nothing that stands over the screen is covered: an image in the colour of the text there, a symbol or a
+// glyph in the palette role of its meaning, except on a fill such as the open tab.
+//
+// The symbols come in three sets to compare, outline, boxes and solid; the key Y, the command symbols and the
+// button above the list step through them for the whole program. Every symbol is one cell wide everywhere and has
+// no emoji form.
 //
 // The Icons tab names the form, the method of the terminal and the size of a cell. Its section All icons (n)
-// lists every icon with its name and source, Logos (g) compares the logos of services in the colour of the text
-// and in the colours of their brand, in the height of a line and as tiles of 8 by 4 cells, which half blocks may
-// draw too; up and down scroll the logos where they do not fit. The pictures and their originals are in icons/.
+// lists every icon with its name and source. Logos (g) shows the logos of services in the colours of their brand,
+// in the height of a line and as tiles of 8 by 4 cells; Infomaniak and Make have one colour only. Without images
+// the name stands alone, with a Nerd Font behind its glyph where the font has one.
+// Up and down scroll the logos where they do not fit. The pictures and their originals are in icons/.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
