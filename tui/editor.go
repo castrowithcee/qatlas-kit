@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -24,11 +25,22 @@ const (
 	ActionEditorSelectAll ActionID = "editor.selectall"
 	ActionEditorWrap      ActionID = "editor.wrap"
 	ActionEditorNumbers   ActionID = "editor.numbers"
+
+	ActionEditorFind        ActionID = "editor.find"
+	ActionEditorFindF       ActionID = "editor.find.f"
+	ActionEditorNextMatch   ActionID = "editor.nextmatch"
+	ActionEditorPrevMatch   ActionID = "editor.prevmatch"
+	ActionEditorMatchCase   ActionID = "editor.matchcase"
+	ActionEditorRegexp      ActionID = "editor.regexp"
+	ActionEditorInSelection ActionID = "editor.inselection"
+	ActionEditorReplace     ActionID = "editor.replace"
+	ActionEditorReplaceAll  ActionID = "editor.replaceall"
 )
 
 // EditorActions are the actions only an editor needs, with their default keys, for an application to add to
-// its table; EditorKeys then names them. ActionEditorUndoZ, ctrl+z, is the second way of ActionEditorUndo, so a
-// table that leaves out the first leaves out both. A user may give each of the others one more key.
+// its table; EditorKeys then names them. ActionEditorUndoZ, ctrl+z, is the second way of ActionEditorUndo and
+// ActionEditorFindF, ctrl+f, that of ActionEditorFind, so a table that leaves out the first leaves out both. A
+// user may give each of the others one more key.
 func EditorActions() []Action {
 	act := func(id ActionID, key string, help, explain TextID) Action {
 		return Action{ID: id, Level: LevelCtrl, DefaultKeys: []string{key}, Help: help, Explain: explain, Rebind: RebindExtra}
@@ -42,6 +54,15 @@ func EditorActions() []Action {
 		act(ActionEditorSelectAll, "alt+a", TextEditorSelectAll, TextExplainEditorSelectAll),
 		act(ActionEditorWrap, "alt+w", TextLogWrap, TextExplainEditorWrap),
 		act(ActionEditorNumbers, "alt+r", TextViewNumbers, TextExplainEditorNumbers),
+		act(ActionEditorFind, "alt+s", TextKeySearch, TextExplainEditorFind),
+		{ID: ActionEditorFindF, Level: LevelCtrl, DefaultKeys: []string{"ctrl+f"}, Help: TextKeySearch, Explain: TextExplainEditorFind, SecondWayOf: ActionEditorFind},
+		act(ActionEditorNextMatch, "alt+g", TextLogNextMatch, TextExplainEditorNextMatch),
+		act(ActionEditorPrevMatch, "alt+u", TextLogPrevMatch, TextExplainEditorPrevMatch),
+		act(ActionEditorMatchCase, "alt+t", TextEditorMatchCase, TextExplainEditorMatchCase),
+		act(ActionEditorRegexp, "alt+e", TextEditorRegexp, TextExplainEditorRegexp),
+		act(ActionEditorInSelection, "alt+v", TextEditorInSelection, TextExplainEditorInSelection),
+		act(ActionEditorReplace, "alt+x", TextEditorReplace, TextExplainEditorReplace),
+		act(ActionEditorReplaceAll, "alt+y", TextEditorReplaceAll, TextExplainEditorReplaceAll),
 	}
 }
 
@@ -57,6 +78,10 @@ type EditorKeys struct {
 	// Save asks the application to save, such as ActionSave. It is optional; without it the editor has no such
 	// button.
 	Save ActionID
+	// Find opens the search, and Back, the application's action on esc, closes it. NextMatch and PrevMatch jump
+	// between the matches, MatchCase, Regexp and InSelection switch how and where it looks, and Replace and
+	// ReplaceAll put the replacement in. They come together; without Find the editor has no search.
+	Find, Back, NextMatch, PrevMatch, MatchCase, Regexp, InSelection, Replace, ReplaceAll ActionID
 }
 
 // EditorSpec is what an editor holds and the keys it reads.
@@ -108,6 +133,7 @@ type Editor struct {
 	blurred  bool
 
 	colors editorColors
+	search editorSearch
 
 	// top is the first shown row: its line and the bytes from there to the row. follow brings the cursor into
 	// view at the next drawing, which the wheel does not ask for.
@@ -129,9 +155,11 @@ type Editor struct {
 	firstButton, nextButton int
 
 	// What the last drawing found.
-	body, room, num int
-	plain           bool
-	block           editorBlock
+	body, room int
+	// num and mark are the columns of the line numbers and of the marks of the matches.
+	num, mark int
+	plain     bool
+	block     editorBlock
 }
 
 // NewEditor checks spec and returns an editor with an empty text. It rejects a negative or too large limit or
@@ -150,10 +178,14 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 		errs = append(errs, fmt.Errorf("editor: the indent %q holds more than tabs and spaces", spec.Indent))
 	}
 	k := spec.Keys
+	search := k.Find != ""
 	errs = append(errs, checkKeys("editor", keys, []namedKey{
 		{"undo", k.Undo, true}, {"redo", k.Redo, true}, {"copy", k.Copy, true}, {"cut", k.Cut, true},
 		{"select all", k.SelectAll, true}, {"indent", k.Indent, true}, {"outdent", k.Outdent, true},
 		{"wrap", k.Wrap, true}, {"numbers", k.Numbers, true}, {"save", k.Save, false},
+		{"find", k.Find, false}, {"back", k.Back, search}, {"next match", k.NextMatch, search}, {"previous match", k.PrevMatch, search},
+		{"match case", k.MatchCase, search}, {"regular expression", k.Regexp, search}, {"in selection", k.InSelection, search},
+		{"replace", k.Replace, search}, {"replace all", k.ReplaceAll, search},
 	})...)
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -179,6 +211,8 @@ func (e *Editor) Load(text string) error {
 	e.colors.lines = nil
 	e.topLine, e.topByte, e.leftLine, e.leftByte, e.shift = 0, 0, 0, 0, 0
 	e.goal, e.dragging, e.follow = editorGoal{}, false, true
+	e.search.inSelection = false
+	e.search.changed()
 	return nil
 }
 
@@ -210,25 +244,30 @@ func (e *Editor) LineNumbers() bool { return e.numbers }
 // SetFocused says whether the editor has the focus; without it no cursor is drawn. It starts with the focus.
 func (e *Editor) SetFocused(on bool) { e.blurred = !on }
 
-// Input is the input focus the editor reads keys in: text, or navigation while it is read-only.
+// Input is the input focus the editor reads keys in: text, or navigation while it is read-only and no field of
+// the search has the focus.
 func (e *Editor) Input() InputFocus {
-	if e.readOnly {
+	if e.readOnly && e.field() == editorInText {
 		return InputNavigation
 	}
 	return InputText
 }
 
 // Update handles a key while the editor has the focus. handled is false for a key the editor leaves to the
-// application, such as back, which leads out of the editor since tab indents, and in a read-only editor every
-// key that would change the text.
+// application, such as back without an open search, which leads out of the editor since tab indents, and in a
+// read-only editor every key that would change the text.
 func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool) {
 	k := e.spec.Keys
-	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save} {
+	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save,
+		k.Find, k.Back, k.NextMatch, k.PrevMatch, k.MatchCase, k.Regexp, k.InSelection, k.Replace, k.ReplaceAll} {
 		for _, way := range e.keys.ways(id) {
 			if id != "" && e.keys.Is(msg, way, e.Input()) {
 				return e.Act(id)
 			}
 		}
+	}
+	if e.field() != editorInText {
+		return e.fieldKey(msg)
 	}
 	if key, ok := editorKeyOf(msg); ok {
 		switch {
@@ -246,11 +285,18 @@ func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool)
 	return EditorResult{}, false
 }
 
-// Paste puts pasted text in place of the selection, as one step. Its line breaks become those of the text,
-// and nothing else in it changes. Over the limit it is refused whole with ErrEditorTooLarge.
+// Paste puts pasted text in place of the selection, as one step, or into the field of the search that has the
+// focus. In the text its line breaks become those of the text, and nothing else in it changes. Over the
+// limit it is refused whole with ErrEditorTooLarge.
 func (e *Editor) Paste(text string) (result EditorResult, handled bool) {
 	if text == "" {
 		return EditorResult{}, false
+	}
+	if line := e.fieldLine(); line != nil {
+		if line.insert(text) {
+			e.fieldChanged()
+		}
+		return EditorResult{}, true
 	}
 	return e.edit(func() error { return e.m.insert(text) })
 }
@@ -261,10 +307,8 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 	if id == "" {
 		return EditorResult{}, false
 	}
-	for _, second := range e.keys.SecondWays(k.Undo) {
-		if id == second {
-			id = k.Undo
-		}
+	if slices.Contains([]ActionID{k.Undo, k.Find}, e.keys.firstWay(id)) {
+		id = e.keys.firstWay(id)
 	}
 	switch id {
 	case k.Undo:
@@ -287,9 +331,14 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 	case k.SelectAll:
 		e.goal = editorGoal{}
 		e.m.choose(0, e.m.text.size)
-	case k.Indent:
-		return e.edit(e.indent)
-	case k.Outdent:
+	case k.Indent, k.Outdent:
+		switch {
+		case e.field() != editorInText:
+			e.otherField()
+			return EditorResult{}, true
+		case id == k.Indent:
+			return e.edit(e.indent)
+		}
 		return e.edit(e.outdent)
 	case k.Wrap:
 		e.wrap = !e.wrap
@@ -300,19 +349,27 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 	case k.Save:
 		return EditorResult{Save: true}, true
 	default:
-		return EditorResult{}, false
+		return e.searchAct(id)
 	}
 	return EditorResult{}, true
 }
 
-// Click handles a click on a button of the status row, as the MouseMap of the targets of View reports it: it
-// does what its key does, and the sign for the buttons that do not fit shows the next ones. Mouse handles the clicks on the text.
+// Click handles a click on a button of the status row or a field of the search, as the MouseMap of the targets
+// of View reports it: a button does what its key does, the sign for the buttons that do not fit shows the next
+// ones, and a field takes the focus. Mouse handles the clicks on the text.
 func (e *Editor) Click(r MouseResult) (result EditorResult, handled bool) {
 	if !r.Handled {
 		return EditorResult{}, false
 	}
-	if r.Item == editorMoreButtons {
+	switch r.Item {
+	case editorMoreButtons:
 		e.firstButton = e.nextButton
+		return EditorResult{}, true
+	case editorFindItem:
+		e.search.field = editorInFind
+		return EditorResult{}, true
+	case editorReplaceItem:
+		e.search.field = editorInReplace
 		return EditorResult{}, true
 	}
 	return e.Act(r.Action)
@@ -326,6 +383,7 @@ func (e *Editor) edit(change func() error) (EditorResult, bool) {
 	was := e.m.revision()
 	e.goal, e.dragging, e.follow = editorGoal{}, false, true
 	e.colors.splices = 0
+	e.search.seek, e.search.note = editorSeek{}, ""
 	err := change()
 	return EditorResult{Changed: e.m.revision() != was, Err: err}, true
 }
@@ -366,7 +424,7 @@ func (e *Editor) indent() error {
 			all = append(all, editorReplacement{start, start, e.spec.Indent})
 		}
 	})
-	return e.m.replaceAll(all)
+	return e.m.replaceAll(slices.Values(all))
 }
 
 // outdent takes one indent, a tab or as many spaces as either is wide, from the start of every line of the
@@ -389,7 +447,7 @@ func (e *Editor) outdent() error {
 			all = append(all, editorReplacement{start, start + n, ""})
 		}
 	})
-	return e.m.replaceAll(all)
+	return e.m.replaceAll(slices.Values(all))
 }
 
 // eachSelectedLine calls f with the start and the first bytes of every line of selectedLines, in one pass over
@@ -433,6 +491,7 @@ func (e *Editor) target(move editorMove) int {
 // moveCursor runs a key that moves the cursor.
 func (e *Editor) moveCursor(key editorKey) {
 	e.dragging, e.follow = false, true
+	e.search.seek, e.search.note = editorSeek{}, ""
 	page := max(e.body-1, 1)
 	switch key.move {
 	case moveUp:
@@ -467,7 +526,10 @@ func (e *Editor) moveCursor(key editorKey) {
 // Hints are the keys of the editor for a key line.
 func (e *Editor) Hints() []Hint {
 	k := e.spec.Keys
-	var hints []Hint
+	hints := e.searchHints()
+	if e.field() != editorInText {
+		return hints
+	}
 	if k.Save != "" {
 		hints = append(hints, Hint{Action: k.Save, Label: TextKeySave})
 	}

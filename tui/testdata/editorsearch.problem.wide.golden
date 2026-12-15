@@ -1,0 +1,10 @@
+  1 # service settings                                                                                                  
+  2 name: demo                                                                                                          
+  3 port: 8080                                                                                                          
+  4 backup port: 8081                                                                                                   
+  5 notes: "a rather long note about the port that does not fit into a narrow view"                                     
+  6                                                                                                                     
+                                                                                                                        
+search  (port_                                                                                       ! a ( is not closed
+replace                                                                                                                 
+[ alt+g next match ]  [ alt+u previous match ]  [ alt+x replace ]  [ alt+y replace all ]  [ +10 > ]     line 1, column 1

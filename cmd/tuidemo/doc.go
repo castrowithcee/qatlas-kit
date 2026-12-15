@@ -120,8 +120,8 @@
 // a system that lets the program create no links goes without both.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
 // workbench uncovers only after a question (V, answered by y or n); an editor of the same configuration with
-// undo, selection, copying and syntax colours, which F2 saves in the memory of the program only and where tab
-// indents, so Esc leads out of it; a log of invented lines over time with
+// undo, selection, copying, search and replace (alt+s) and syntax colours, which F2 saves in the memory of the
+// program only and where tab indents, so Esc closes the search and then leads out of it; a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (P) with a calendar for a range; and a chat
 // whose field takes several lines (enter breaks the line, tab leads to the send button, where enter sends) and
 // whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built

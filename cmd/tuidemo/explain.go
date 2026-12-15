@@ -90,6 +90,11 @@ var standardSentences = map[tui.ActionID]tui.TextID{
 	tui.ActionEditorUndo: tui.TextExplainEditorUndo, tui.ActionEditorUndoZ: tui.TextExplainEditorUndo, tui.ActionEditorRedo: tui.TextExplainEditorRedo,
 	tui.ActionEditorCopy: tui.TextExplainEditorCopy, tui.ActionEditorCut: tui.TextExplainEditorCut, tui.ActionEditorSelectAll: tui.TextExplainEditorSelectAll,
 	tui.ActionEditorWrap: tui.TextExplainEditorWrap, tui.ActionEditorNumbers: tui.TextExplainEditorNumbers,
+	tui.ActionEditorFind: tui.TextExplainEditorFind, tui.ActionEditorFindF: tui.TextExplainEditorFind,
+	tui.ActionEditorNextMatch: tui.TextExplainEditorNextMatch, tui.ActionEditorPrevMatch: tui.TextExplainEditorPrevMatch,
+	tui.ActionEditorMatchCase: tui.TextExplainEditorMatchCase, tui.ActionEditorRegexp: tui.TextExplainEditorRegexp,
+	tui.ActionEditorInSelection: tui.TextExplainEditorInSelection,
+	tui.ActionEditorReplace:     tui.TextExplainEditorReplace, tui.ActionEditorReplaceAll: tui.TextExplainEditorReplaceAll,
 }
 
 func explainID(action tui.ActionID) tui.TextID { return tui.TextID("demo.explain." + string(action)) }

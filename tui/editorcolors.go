@@ -27,17 +27,28 @@ type editorColored struct {
 	lines    [][]textRun
 }
 
-// Recolor returns the command that runs EditorSpec.Highlight over the text as it is now, and nil while one
-// runs or the colours are up to date. The application calls it after every message, hands the command to the
-// runtime and its message to Handle. Until then the text keeps the colours it had.
+// Recolor returns the command for the work that takes the whole text: it runs EditorSpec.Highlight and, in a
+// large text, the search. It is nil while that work runs or nothing is due. The application calls it after every
+// message, hands the command to the runtime and its message to Handle. Until then the text keeps the colours it
+// had.
 func (e *Editor) Recolor() tea.Cmd {
+	colors, search := e.recolor(), e.searchAll()
+	switch {
+	case colors == nil:
+		return search
+	case search == nil:
+		return colors
+	}
+	return tea.Batch(colors, search)
+}
+
+func (e *Editor) recolor() tea.Cmd {
 	revision := e.m.revision()
 	if e.spec.Highlight == nil || e.colors.running || e.colors.revision == revision {
 		return nil
 	}
 	e.colors.running = true
-	// The chunks never change, so the command reads its own table of them beside the typing.
-	text := &chunkText{chunks: slices.Clone(e.m.text.chunks), size: e.m.text.size}
+	text := e.m.text.frozen()
 	highlight := e.spec.Highlight
 	return func() tea.Msg {
 		s := text.String()
@@ -45,9 +56,13 @@ func (e *Editor) Recolor() tea.Cmd {
 	}
 }
 
-// Handle takes the message of a command of Recolor and reports whether msg was one of this editor. Colours of
-// a text that was edited meanwhile are dropped; the next Recolor asks again.
+// Handle takes the message of a command of Recolor and reports whether msg was one of this editor. The result
+// for a text that was edited meanwhile is dropped; the next Recolor asks again.
 func (e *Editor) Handle(msg tea.Msg) bool {
+	if m, ok := msg.(editorFound); ok && m.editor == e {
+		e.found(m)
+		return true
+	}
 	m, ok := msg.(editorColored)
 	if !ok || m.editor != e {
 		return false
@@ -80,8 +95,9 @@ func colorRuns(text string, spans [][]TextSpan) [][]textRun {
 	return out
 }
 
-// swapping moves the colours along before the text takes a replacement.
+// swapping moves the colours and the matches along before the text takes a replacement.
 func (e *Editor) swapping(at int, removed, inserted string) {
+	e.search.swap(at, len(removed), len(inserted), e.m.text.size)
 	// Undo may lead back to the coloured text, but what was deleted on the way came back plain.
 	e.colors.revision = 0
 	if len(e.colors.lines) > 0 {

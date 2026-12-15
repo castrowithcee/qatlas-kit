@@ -146,8 +146,8 @@ func TestEditorReplaceAll(t *testing.T) {
 	m := loadedEditor(t, before)
 	m.choose(4, len(before)) // the selection starts inside the second match of "cab"
 	end := 8 + len(far)
-	all := []editorReplacement{{0, 2, "x"}, {3, 6, "longer\n"}, {end, end + 2, ""}}
-	if err := m.replaceAll(all); err != nil {
+	all := []editorReplacement{{0, 2, "x"}, {3, 6, "longer\r\n"}, {end, end + 2, ""}}
+	if err := m.replaceAll(slices.Values(all)); err != nil {
 		t.Fatal(err)
 	}
 	after := "x longer\r\n\r\n" + far + "\xff"
@@ -167,7 +167,7 @@ func TestEditorReplaceAll(t *testing.T) {
 		t.Error("redo gives another text")
 	}
 	for _, bad := range [][]editorReplacement{{{3, 5, ""}, {4, 6, ""}}, {{3, 4, ""}, {0, 1, ""}}, {{0, m.text.size + 1, ""}}, {{-1, 0, ""}}, {{2, 1, ""}}} {
-		if m.replaceAll(bad) == nil || m.text.String() != after {
+		if m.replaceAll(slices.Values(bad)) == nil || m.text.String() != after {
 			t.Errorf("%v is taken", bad)
 		}
 	}
@@ -258,7 +258,7 @@ func TestEditorLimit(t *testing.T) {
 	for name, edit := range map[string]func() error{
 		"insert":  func() error { return m.insert("abc") },
 		"typed":   func() error { return m.typed("abc") },
-		"replace": func() error { return m.replaceAll([]editorReplacement{{0, 1, "ab"}}) },
+		"replace": func() error { return m.replaceAll(slices.Values([]editorReplacement{{0, 1, "ab"}})) },
 	} {
 		if err := edit(); !errors.Is(err, ErrEditorTooLarge) || m.text.String() != "12345" || m.sel != was || len(m.steps) != 1 || m.modified() {
 			t.Errorf("%s over the limit: %v, the text is %q", name, err, m.text)
@@ -383,7 +383,7 @@ func TestEditorRoundTrip(t *testing.T) {
 					}
 					want.WriteString(text[end:])
 					from, to = 0, len(text)
-					edited(want.String(), m.replaceAll(all))
+					edited(want.String(), m.replaceAll(slices.Values(all)))
 				case 11:
 					_, saved = m.snapshot()
 					m.markSaved(saved)
@@ -515,7 +515,7 @@ func BenchmarkEditorWhole(b *testing.B) {
 	b.Run("replace", func(b *testing.B) {
 		m := loadedEditor(b, text)
 		for b.Loop() {
-			if err := m.replaceAll(all); err != nil {
+			if err := m.replaceAll(slices.Values(all)); err != nil {
 				b.Fatal(err)
 			}
 			m.undo()

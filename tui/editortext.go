@@ -67,6 +67,12 @@ func runeCut(s string, n int) int {
 	return n
 }
 
+// frozen is the text as it is now for a command that reads it beside the typing. The chunks never change, so a
+// table of its own is enough.
+func (t *chunkText) frozen() *chunkText {
+	return &chunkText{chunks: slices.Clone(t.chunks), size: t.size, breaks: t.breaks}
+}
+
 func (t *chunkText) String() string { return t.slice(0, t.size) }
 
 // find is the chunk that holds the byte at off and the place in it; the end of the text is past the last one.
@@ -208,16 +214,19 @@ func (t *chunkText) runesBefore(off int) int {
 }
 
 // cluster is the grapheme cluster that off lies inside; where off is a boundary, both ends are off.
-func (t *chunkText) cluster(off int) (from, to int) {
+func (t *chunkText) cluster(off int) (from, to int) { return clusterAt(t.size, t.slice, off) }
+
+// clusterAt is cluster in a text of size bytes that slice reads.
+func clusterAt(size int, slice func(from, to int) string, off int) (from, to int) {
 	if off <= 0 {
 		return 0, 0
 	}
-	if off >= t.size {
-		return t.size, t.size
+	if off >= size {
+		return size, size
 	}
 	base := max(off-textClusterWindow, 0)
-	s := t.slice(base, min(off+textClusterWindow, t.size))
-	if base+len(s) < t.size {
+	s := slice(base, min(off+textClusterWindow, size))
+	if base+len(s) < size {
 		s = s[:runeCut(s, len(s)-1)]
 	}
 	// The search starts at a boundary that needs no context, so a long line is not read from its start.

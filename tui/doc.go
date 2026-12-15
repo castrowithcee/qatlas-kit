@@ -712,7 +712,8 @@
 // with the map of the frame on screen before Handle: a press puts the cursor, shift and a press or dragging
 // select, and dragging past an edge scrolls. Every action is also a button of the last row; where not all
 // fit, a sign counts the others and shows the next ones. A TextSelection leaves the text of an editor alone,
-// so both take the same events. Tab indents, so Back, which the editor never takes, is the way out by key.
+// so both take the same events. Tab indents, so Back, which the editor takes only to close its search, is the way
+// out by key.
 //
 // A new line takes the line break most lines of the loaded text have and the white space its line starts with;
 // pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
@@ -722,6 +723,19 @@
 // text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew after each 8 KiB, and without
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
+//
+// With EditorKeys.Find an Editor searches and replaces in two fields above the last row. Find opens them, with a
+// selection within one line as the search text, and returns to them from the text; Indent changes the field, enter
+// jumps to the next match or replaces, and Back closes them. Case is ignored, the umlauts included, until
+// MatchCase. A match lies within one line and never takes its line break, so "^" and "$" are the ends of a line;
+// Regexp takes the syntax of package regexp, and a search text that is none names its fault beside the field. A
+// match that would split a character as it is drawn, such as a letter from its combining mark, is none. InSelection
+// keeps to the text selected when it was switched on, which grows and shrinks with its edits, while "^", "$" and
+// "\b" still see what stands around it. In a regular expression the replacement takes groups as "$1", "${1}",
+// "$name" and "${name}" and "$$" for "$"; otherwise it stands for itself. Replace puts it in place of the current
+// match and goes on behind it, and ReplaceAll replaces the matches of the text as it was, in one undo step. Edits
+// keep the matches up to date. In a text of more than 32 KiB the command of Recolor finds them, and a jump waits
+// for it; the rows on screen show theirs at once.
 //
 // A Chat shows the messages an application hands it, oldest first, each with a stable ID, sender, time, status
 // and details, above a field to write the next one. The selection follows the ID, and the newest message while
@@ -942,7 +956,7 @@
 // with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
 // before them. A word ends where letters, digits and underscores meet other characters. Paste changes nothing but
 // the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
-// and its input focus is InputNavigation.
+// and its input focus is InputNavigation but for the field of its search.
 //
 // Specs. Every NewX checks its XSpec against the Keymap and the Translator and refuses what cannot work: a
 // missing key or one that names no action of the key table, two keys that name one action, a missing text or
@@ -996,17 +1010,20 @@
 // keeps at most TextViewMaxLines lines of at most TextViewMaxLineRunes characters, a longer line is cut with
 // a visible mark and a negative limit is refused. A LogView buffer holds at most LogViewMaxLines lines, each
 // at most LogViewMaxLineRunes characters, and a longer line is cut with a visible mark. A LogFilter count
-// goes from 1 to LogFilterMaxCount. An Editor holds at most EditorMaxBytes; a larger text is not loaded and an
-// edit past the limit is refused whole, both with ErrEditorTooLarge, and nothing is ever cut. Its undo history
-// holds at most 32 MiB, or one step where that alone is larger. A Chat draft holds at most ChatMaxDraftBytes.
-// A Dialog shows at most five suggestions, a CommandLine at most twelve rows at once.
+// goes from 1 to LogFilterMaxCount. An Editor holds at most EditorMaxBytes; a larger text is not loaded and
+// an edit past the limit, the replacement of every match too, is refused whole, both with ErrEditorTooLarge,
+// and nothing is ever cut. The matches of its search take three bits for each byte of the text, however many
+// there are. Its undo history holds at most 32 MiB, or one step where that alone is larger. A Chat draft
+// holds at most ChatMaxDraftBytes. A Dialog shows at most five suggestions, a CommandLine at most twelve rows
+// at once.
 //
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
 // brackets, a bar button its bold key and reversed label and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
-// selection as brackets where there are no attributes, and every glyph has an ASCII form for a terminal
+// selection as brackets where there are no attributes and marks every row with a match of its search, and every
+// glyph has an ASCII form for a terminal
 // without UTF-8. NewThemeSet rejects an invalid or repeated theme name, a theme with both or neither of
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
@@ -1198,6 +1215,8 @@
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
+//   - EditorKeys.Find, Back, NextMatch, PrevMatch, MatchCase, Regexp, InSelection, Replace, ReplaceAll: the search,
+//     all of them with Find. Default: empty, no search.
 //   - Editor.SetReadOnly, SetFocused: refuses every change, and whether the cursor is drawn. Default: false, true.
 //   - ChatSpec.Actions, Now: quick replies and the clock. Default: none, time.Now.
 //   - FileBrowserSpec.Actions, RootLabel, FileBrowserKeys.Reload: the actions on the marked entry, which

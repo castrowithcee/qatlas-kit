@@ -1,0 +1,10 @@
+  1 # service settings                  
+  2 name: demo                          
+* 3 port: 18080                         
+* 4 backup port: 18081                  
+  5 notes: "a rather long note about th~
+  6                                     
+                                        
+search  (port): (\d+)         2 replaced
+replace $1: 1$2_                        
+[ alt+g next match ]  [ +13 > ]    * 1:1
