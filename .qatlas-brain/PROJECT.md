@@ -1,8 +1,9 @@
 ---
 description: >
   What the kit is and is not, why its demo is no template, which keys and places are fixed in every terminal
-  interface built on it, which keys are suggested, what an application chooses and shapes itself, and what to
-  settle before building one.
+  interface built on it, which keys are suggested, how its help is built, what an application chooses and shapes
+  itself, what to settle before building one, with the default that holds without an answer, and what to check
+  before showing it.
 type: policy
 edit: locked
 ---
@@ -89,6 +90,24 @@ something else.
 `tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
 its own pages.
 
+## Help
+
+The kit brings the display, the search, the overview and the placeholders for keys. The content and its coverage
+are yours.
+
+- The help of the terminal interface describes the terminal interface only. Help on commands lives in
+  `help <topic>` and the man page: short for people in the first, complete for agents and reference in the second.
+- Every screen has a page: area, sub-tab, a state of its own, dialog and form. `?` opens the page of the current
+  screen, `f9` does so from a text field, dialog or form as well. Closing returns without losing any input.
+- The start page says what the application is for, which areas it has, how to move between them, and names `:`,
+  `k` and `?`.
+- A page says what one does there and what each answer causes, in at most about 40 lines and in every language of
+  the application. Keys appear as placeholders only. There is no list of all keys, `k` shows them.
+- Details stay out of the terminal interface: the last line of a page points to the topic or man page.
+- New screens and dialogs come together with their help, and a test of the application checks that none lacks it.
+
+## Free to choose
+
 Everything from here on is a choice of the application.
 
 No application needs every block. Pick from the package list in [README.md](../README.md); the options of a
@@ -104,10 +123,13 @@ What sets your application apart from the demo and from other applications. The 
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
 - **The header** shows only states its user must react to, such as locked, running or failed, and nothing when
-  there is none. "Scale offline" appears when the scale stops reporting and goes when it is back. Logo and name
-  are your own.
-- **An action of your own** gets a free letter from its name and keeps it on every page. "Weigh" is `w`
-  wherever a hive can be weighed.
+  there is none. "Scale offline" appears when the scale stops reporting and goes when it is back. Each state names
+  its next step. The header is one line; paths and the version belong on the overview. Logo and name are your own.
+- **An action of your own** gets the first free key in this order and keeps it on every page: the standard action
+  that fits, the suggested key, the first letter of its name in lower case, then in upper case, the first letter of
+  the next word in lower case, then in upper case, `ctrl` with the first letter, a character that speaks for
+  itself, another letter of the name. Upper case stands for rare or far-reaching actions. "Weigh" is `w` wherever a
+  hive can be weighed.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   an action bar, a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 - **Empty states and errors** name the next step. "No hives yet. Press n to add the first one." instead of
@@ -115,12 +137,35 @@ What sets your application apart from the demo and from other applications. The 
 
 ## Settle before building
 
-Go through these questions with the person you build for. Do not answer them from the demo, and do not fill a
-gap silently: propose an answer and have it confirmed.
+Go through these questions with the person you build for: propose an answer and have it confirmed. Do not answer
+them from the demo, and do not fill a gap silently. **Where an answer is missing, the default is mandatory.** Only
+the person deviates from a default or a suggested key, never the agent on its own, and the project records the
+deviation with its reason.
 
 1. Who is the application for, and what does this person do most often?
+   *Default:* derive it from the assignment and mark it as an assumption.
 2. Which areas are there, in which order? What is the start page? Is there an overview, and what does it show?
-3. Which pages lie below the areas? Which form does the navigation have? Do digit keys open the areas?
+   *Default:* the overview first, as the start page, showing what matters now; then one area per task or thing;
+   settings last.
+3. Which pages lie below the areas? Which form does the navigation have? Do digit keys open the areas? Better not:
+   the digits shift with every new area.
+   *Default:* the tab line, no digit keys.
 4. Which states does the header show?
+   *Default:* logo and name, and only states the user must react to.
 5. Which actions does each page have, and on which keys? Which commands does `:` offer?
+   *Default:* the fixed keys, then the suggested keys, then the order for an action of your own.
 6. Which settings belong to the device, to the application and to a single object, and where does each live?
+   *Default:* one page with the fields of `uiprefs.Settings`.
+7. What does the help cover?
+   *Default:* the structure under "Help".
+
+Before the first code, the answers are in the documentation of the project, each confirmed or marked as an
+assumption, with the keys as one table per page.
+
+## Before you show it
+
+- No area, switch or key of the demo is left.
+- Theme, language, mouse and icons change on the settings page only.
+- Every fixed key works, and all keys are as recorded.
+- Every screen has its help page.
+- What you built without an answer is named to the person as a list of assumptions.
