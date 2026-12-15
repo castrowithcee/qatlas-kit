@@ -109,7 +109,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "views", Key: "v", Title: textAreaViews,
-				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}}},
+				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}, {ID: "docs", Title: textTabViewDocs}}},
 			draw:   drawLive,
 			blocks: viewBlocks,
 		},

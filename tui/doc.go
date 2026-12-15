@@ -116,7 +116,7 @@
 // PathNav.OpenAreas for enter and for a click on the field. A screen with a path form reports ZonePath instead
 // of ZoneTabs and ZoneSubtabs. The focus zones have a fixed order that CycleZone walks with wrap-around, as
 // StepArea and StepTab do for the tabs, and StepSection for the sections. ZoneSections follows ZoneSubtabs and
-// stands before ZonePath and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
+// stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
@@ -351,6 +351,21 @@
 // ListSpec.Search can also be SearchNone, a list without filter and without search key, for a short choice
 // such as a menu, and ListSpec.Outline draws grouped entries as an outline: the groups stand in the order of
 // SetGroups and a group row shows its fold glyph and title only.
+//
+// DocTabs is the line of the open documents of an application, whose tabs come, change, move and go, unlike the
+// fixed areas of the frame. The application hands it the tabs with Set, each with a stable ID, a title, the folders
+// above it, a short origin, an icon and whether it has unsaved changes, and draws it through FrameSpec.DocTabs
+// in place of the tab line or with View in the workspace. It changes no tab itself: Update, Act, Click, Wheel
+// and Drag answer with a DocTabRequest to open, close or move a tab, and the application decides, for example
+// after a question about unsaved changes, and calls Set again. After names the tab to open once one is closed.
+// A click on a tab opens it, one on its close sign or with the middle button closes it, the wheel steps through
+// the tabs, and Drag, which reads every mouse event beside the MouseMap, moves the held tab. Tabs of one title
+// show the folder that tells them apart, or their origin where only that differs. Where the line runs short the
+// origins go, then the icons, then titles are cut in their middle, and then a window that always holds the active
+// tab stands between counters of the hidden ones; the window moves only as far as the active tab needs. A counter,
+// or the sign at the end while no tab is hidden, opens the choice of all tabs: a List over the screen that filters
+// as typed, where the first click marks a tab for the buttons that close and move it and the second opens it.
+// While ChoiceOpen is true the application gives the line every key and click and draws Overlay.
 //
 // A PathNav holds the overlays the path line opens, each a List in a modal with SearchNone and Outline,
 // centred over the screen like any Overlay, the current place marked. The overview lists every
@@ -911,7 +926,7 @@
 // every control or otherwise unprintable character as its Go escape, and widgets and parts escape every plain
 // text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
 // lines, sources and search text of a LogView, every character of a TextView, every text of a Chat message, a
-// FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav. A part that takes
+// FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav, the texts of a DocTabs. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
 // unmasked. A masked field or dialog input never shows what is typed, not in its row, a target or a problem,
 // and is never handed a stored secret. FieldMaskedBlock shows a placeholder with the number of lines, never the
@@ -938,7 +953,8 @@
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
-// mouse acts on a press of the left button and on the wheel only, and a MouseMap holds the targets of one
+// mouse acts on a press of the left button and on the wheel, and on a press of the middle button only where a
+// target names an element for it (Target.Middle), and a MouseMap holds the targets of one
 // drawn frame, so a target no longer on screen cannot act; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
 // destructive question never answers it.
@@ -981,6 +997,10 @@
 //     text of the mode tab, the back button and the message line. Default: empty or nil, each is left out.
 //   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader or NavHeaderChoice.
 //     Default: NavTabs, the tab line with sub-tabs.
+//   - FrameSpec.DocTabs: the line of open documents in place of the tab line, or one line more above the rule in
+//     the forms without a tab line. Default: nil, no such line.
+//   - Target.Middle: the element a press of the middle button on the target names. Default: empty, that button
+//     does nothing.
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
@@ -1016,7 +1036,7 @@
 //     to the application for opening, as a key and a click target with a hint. Default: none, empty; without
 //     the action the address is only text and a terminal hyperlink.
 //   - DialogSpec.CloseOutside, and the same option of HelpSpec, FormSpec, ListSpec, CommandLineSpec,
-//     ExplanationSpec, ActionOverviewSpec and PathNavKeys: a click outside the frame of the open modal gives the named answer of
+//     ExplanationSpec, ActionOverviewSpec, PathNavKeys and DocTabsKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
 //     click does nothing.
 //   - DialogKeys.Up, Down, PageUp, PageDown, First, Last: scroll keys for details that do not fit. Default:
@@ -1046,6 +1066,8 @@
 //   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
 //     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
+//   - DocTab.Path, Origin, Icon, Changed: the folders that tell equal titles apart, the short origin, the glyph of
+//     the kind and the mark of unsaved changes. Default: empty or false, each is left out.
 //   - Area.Key, Tab.Key: a key of its own for an entry of the path overview and the choice. Default: none, no
 //     key column shows.
 //   - FilterBarKeys.PageUp, PageDown and FilterBarSpec.List: page keys of the value list and the list the bar

@@ -25,7 +25,11 @@ func viewBlocks(m *model) (map[tui.TabID]block, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[tui.TabID]block{"text": text, "log": log, "chat": chat, "doctor": doctor}, nil
+	docs, err := newDocsBlock(m)
+	if err != nil {
+		return nil, err
+	}
+	return map[tui.TabID]block{"docs": docs, "text": text, "log": log, "chat": chat, "doctor": doctor}, nil
 }
 
 // note draws the explanation above a block where the room allows it, and returns the lines.

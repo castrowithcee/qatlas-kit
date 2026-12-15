@@ -321,6 +321,13 @@ const (
 	textNoteViewLog  tui.TextID = "demo.note.view.log"
 	textNoteViewChat tui.TextID = "demo.note.view.chat"
 
+	textTabViewDocs         tui.TextID = "demo.tab.view.docs"
+	textNoteViewDocs        tui.TextID = "demo.note.view.docs"
+	textDocCloseTitle       tui.TextID = "demo.doc.close.title"
+	textDocCloseQuestion    tui.TextID = "demo.doc.close.question"
+	textDocCloseConsequence tui.TextID = "demo.doc.close.consequence"
+	textDocReset            tui.TextID = "demo.doc.reset"
+
 	textRevealTitle       tui.TextID = "demo.reveal.title"
 	textRevealQuestion    tui.TextID = "demo.reveal.question"
 	textRevealConsequence tui.TextID = "demo.reveal.consequence"
@@ -695,6 +702,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteViewChat: "Messages above a field for several lines: {enter} adds a line break, {zone.next} leads to the send button, " +
 				"where {enter} sends; {chat.thanks} and {chat.later} answer the selected message, {enter} on a message unfolds its details.",
 
+			textTabViewDocs: "Documents",
+			textNoteViewDocs: "Tabs of open documents that come and go: {doc.prev} and {doc.next} or the wheel switch, {doc.left}, {doc.right} or a drag move, " +
+				"{doc.close}, the close sign or the middle button close. {doc.choose} or the counter at the edge opens a filtered choice of all.",
+			textDocCloseTitle:       "Close document",
+			textDocCloseQuestion:    "Close %s without saving?",
+			textDocCloseConsequence: "The unsaved changes are lost.",
+			textDocReset:            "reopen all",
+
 			textRevealTitle:       "Show the secret",
 			textRevealQuestion:    "Show the masked secret?",
 			textRevealConsequence: "It stays on the screen until you hide it again.",
@@ -1054,6 +1069,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{log.time} zeigt die Zeitspalte. {log.filter} öffnet den Zeitraum: alle, die letzten n Einheiten oder ein Bereich mit Datum und Kalender.",
 			textNoteViewChat: "Nachrichten über einem Feld für mehrere Zeilen: {enter} macht einen Zeilenumbruch, {zone.next} führt zur Sendetaste, " +
 				"dort sendet {enter}; {chat.thanks} und {chat.later} antworten auf die markierte Nachricht, {enter} auf einer Nachricht klappt ihre Details auf.",
+
+			textTabViewDocs: "Dokumente",
+			textNoteViewDocs: "Tabs geöffneter Dokumente, die kommen und gehen: {doc.prev} und {doc.next} oder das Rad wechseln, {doc.left}, {doc.right} oder Ziehen verschieben, " +
+				"{doc.close}, das Schließzeichen oder die mittlere Maustaste schließen. {doc.choose} oder der Zähler am Rand öffnet eine Auswahl aller mit Filter.",
+			textDocCloseTitle:       "Dokument schließen",
+			textDocCloseQuestion:    "%s ohne Speichern schließen?",
+			textDocCloseConsequence: "Die ungespeicherten Änderungen gehen verloren.",
+			textDocReset:            "alle wieder öffnen",
 
 			textRevealTitle:       "Geheimnis zeigen",
 			textRevealQuestion:    "Das maskierte Geheimnis zeigen?",
