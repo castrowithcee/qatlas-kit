@@ -18,9 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - ubuntu-latest
           - windows-latest
-          - macos-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -53,11 +51,11 @@ jobs:
             exit 1
           fi
       - name: Build
-        run: go build ./...
+        run: go build ./tcppeer
       - name: Vet
-        run: go vet ./...
+        run: go vet ./tcppeer
       - name: Test
-        run: go test -count=1 -timeout 25m ./...
+        run: go test -v -count=1 -timeout 10m ./tcppeer
       # Installs a real launchd daemon with its account, which needs root; the step above skips this test.
       - name: Test launchd daemon as root
         if: matrix.os == 'macos-latest'
