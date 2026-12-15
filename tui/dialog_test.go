@@ -2010,3 +2010,15 @@ func TestGoldenDialogAddress(t *testing.T) {
 		})
 	}
 }
+
+// A box over characters two cells wide keeps its columns wherever its edges cut one in half.
+func TestOverlayKeepsItsColumnsOverWideCharacters(t *testing.T) {
+	for left := range 4 {
+		for boxWidth := 1; boxWidth <= 3; boxWidth++ {
+			got := ansi.Strip(overlay("a世界世界b", []string{strings.Repeat("#", boxWidth)}, 10, 1, 0, left, Styles{}))
+			if at := ansi.StringWidth(got[:strings.Index(got, "#")]); at != left || ansi.StringWidth(got) != 10 || !strings.HasSuffix(got, "b") {
+				t.Errorf("a box of %d at %d: %q", boxWidth, left, got)
+			}
+		}
+	}
+}

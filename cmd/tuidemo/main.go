@@ -44,6 +44,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	flags.StringVar(&prefs.Navigation, "navigation", prefs.Navigation, "start navigation: tabs, pathline, header or choice")
 	flags.BoolVar(&prefs.MouseEnabled, "mouse", prefs.MouseEnabled, "start with the mouse on")
 	flags.BoolVar(&prefs.UsageLine, "usage", prefs.UsageLine, "start with the usage line shown")
+	pictures := flags.Bool("images", true, "start with icons drawn as images where the terminal can")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
@@ -59,6 +60,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	if err != nil {
 		return err
 	}
+	m.img.on, m.img.features = *pictures, tmuxFeatures(environ)
 	// A platform without a source leaves the line without values, which the frame does not draw.
 	if s, err := hostmetrics.New(hostmetrics.Options{}); err == nil {
 		m.sample = s.Sample

@@ -41,6 +41,8 @@ type model struct {
 	fg, bg tui.Color
 	term   *tui.TerminalColors
 
+	img images
+
 	width, height int
 	area          tui.AreaID
 	tabs          map[tui.AreaID]tui.TabID
@@ -126,7 +128,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err != nil {
 		return nil, err
 	}
-	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now,
+	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, img: images{on: true},
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
@@ -179,6 +181,7 @@ func (m *model) rebuildText() error {
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
 func (m *model) restyle() {
 	var known bool
+	m.img.made = nil // the pictures carry the colours of the theme
 	m.styles, known = m.themes.Resolve(m.prefs.Theme, m.profile, m.charset, m.term)
 	if !known {
 		m.prefs.Theme = tui.ThemeTerminal
@@ -188,9 +191,9 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd())
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, tea.RequestImageSupport, m.usageCmd())
 	}
-	return m.usageCmd()
+	return tea.Batch(tea.RequestImageSupport, m.usageCmd())
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -224,6 +227,11 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		msg.block.answer(msg)
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		return m.askImages()
+	case tea.ImageSupportMsg:
+		return m.takeImageSupport(msg)
+	case tmuxAnswered:
+		m.takeTmux(msg)
 	case pathAnswer:
 		m.takePath(msg)
 	case tea.ForegroundColorMsg:
@@ -408,6 +416,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 	case actIcons:
 		sets := []string{uiprefs.IconsUnicode, uiprefs.IconsNerdFont, uiprefs.IconsNone}
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
+	case actImages:
+		m.setImages(!m.img.on)
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
 	case actFooter:
