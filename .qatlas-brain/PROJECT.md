@@ -48,7 +48,8 @@ finds their way in the next.
   others, but never put another action on their keys.
 - Theme, language, mouse and icons are changed on a settings page and nowhere else: no key of their own, no
   place in the header. Where the page lives is your choice, as a main area or as a page beside the settings of
-  your domain. Package `uiprefs` loads and saves the values.
+  your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
+  with their texts.
 - The footer shows only actions of the current page and the fixed keys.
 
 Everything below is a choice of the application.
