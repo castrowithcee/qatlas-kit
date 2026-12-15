@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
@@ -23,6 +25,26 @@ func sampleRows() []sampleRow {
 		{"Parsley", "South bed", "2031-05-06"},
 		{"Fennel", "North bed", "2031-04-28"},
 	}
+}
+
+// sampleDocs are invented open documents: more than a narrow line shows, some of one name, some changed.
+func sampleDocs() []tui.DocTab {
+	doc := func(origin, icon, path string, changed bool) tui.DocTab {
+		parts := strings.Split(path, "/")
+		n := len(parts) - 1
+		return tui.DocTab{ID: tui.DocTabID(origin + ":" + path), Title: parts[n], Path: parts[:n], Origin: origin, Icon: icon, Changed: changed}
+	}
+	out := []tui.DocTab{
+		doc("shed", "≣", "beds/east/plan.txt", false),
+		doc("shed", "≣", "beds/south/plan.txt", true),
+		doc("shed", "▣", "beds", false),
+		doc("greenhouse", "≣", "seeds/basil.txt", false),
+		doc("greenhouse", "≣", "seeds/a-very-long-name-of-a-seed-list-2031.txt", true),
+	}
+	for i := range 7 {
+		out = append(out, doc("barn", "≣", fmt.Sprintf("journal/week-%02d.txt", i+1), false))
+	}
+	return out
 }
 
 // sampleFile is one invented file of the sample folder the Picker tabs show; Path uses "/" below the folder.

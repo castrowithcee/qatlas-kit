@@ -60,6 +60,13 @@ const (
 	actTake     tui.ActionID = "take"
 	actClear    tui.ActionID = "clear"
 
+	actDocPrev   tui.ActionID = "doc.prev"
+	actDocNext   tui.ActionID = "doc.next"
+	actDocLeft   tui.ActionID = "doc.left"
+	actDocRight  tui.ActionID = "doc.right"
+	actDocClose  tui.ActionID = "doc.close"
+	actDocChoose tui.ActionID = "doc.choose"
+
 	// The quick replies of the chat; the other actions of the views are the kit's own, see tui.LogViewActions.
 	actChatThanks tui.ActionID = "chat.thanks"
 	actChatLater  tui.ActionID = "chat.later"
@@ -117,6 +124,13 @@ func keyTable(areas int) []tui.Action {
 		act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"),
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
 		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"),
+		// The keys of the document tabs type no text, so they act in a document and in the choice as well.
+		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
+		act(actDocNext, tui.LevelGlobal, tui.TextDocTabsNext, "ctrl+pgdown"),
+		act(actDocLeft, tui.LevelGlobal, tui.TextDocTabsMoveLeft, "alt+shift+left"),
+		act(actDocRight, tui.LevelGlobal, tui.TextDocTabsMoveRight, "alt+shift+right"),
+		act(actDocClose, tui.LevelGlobal, tui.TextDocTabsClose, "ctrl+]"),
+		act(actDocChoose, tui.LevelGlobal, tui.TextDocTabsAll, "f3"),
 		act(actPick, tui.LevelLetter, textKeyPick, "p"),
 		act(actSuggest, tui.LevelLetter, textKeySuggest, "s"),
 		act(actTake, tui.LevelLetter, textFileTake, "g"),

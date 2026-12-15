@@ -35,8 +35,8 @@ func NewMouseMap(targets []Target, enabled bool) *MouseMap {
 	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled}
 }
 
-// Handle reads one mouse event. Only a press of the left button and the wheel act; motion, release and the
-// other buttons do nothing. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
+// Handle reads one mouse event. Only a press of the left button and the wheel act, and a press of the
+// middle button on a target that sets Target.Middle; motion, release and the other buttons do nothing. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
 // every target that names an action, area or tab, so a click on an element inside a zone reaches the element.
 func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	if m == nil || !m.enabled {
@@ -45,6 +45,12 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:
+		if event.Button == tea.MouseMiddle {
+			if t, ok := m.at(event.X, event.Y, Target.element); ok && t.Middle != "" {
+				return MouseResult{Zone: t.Zone, Item: t.Middle, Handled: true}
+			}
+			return MouseResult{}
+		}
 		if event.Button != tea.MouseLeft {
 			return MouseResult{}
 		}
