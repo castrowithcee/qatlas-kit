@@ -349,10 +349,34 @@ func TestStreamResumesAfterLastEventID(t *testing.T) {
 }
 
 func TestStreamOutlivesServerTimeoutsWithHeartbeat(t *testing.T) {
+	forEachProtocol(t, func(l *streamLimits) {
+		l.heartbeat, l.write = 20*time.Millisecond, 60*time.Millisecond
+	}, func(t *testing.T, e *eventStream, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event) {
+		testHeartbeat(t, s, client, base, host, subscribed, events, 300*time.Millisecond, 3)
+	})
+}
+
+// A heartbeat longer than the write limit must not end the stream: the limit holds only while a write is
+// under way, not between two writes.
+func TestStreamOutlivesWriteLimitBetweenHeartbeats(t *testing.T) {
+	forEachProtocol(t, func(l *streamLimits) {
+		l.heartbeat, l.write = 300*time.Millisecond, 100*time.Millisecond
+	}, func(t *testing.T, e *eventStream, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event) {
+		testHeartbeat(t, s, client, base, host, subscribed, events, time.Second, 2)
+	})
+}
+
+// streamTest runs against the stream e of a server reached at base, with host as the Host header if it is not empty.
+type streamTest func(t *testing.T, e *eventStream, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event)
+
+// forEachProtocol runs test against a stream with the limits adjust sets, once over HTTP/1.1 on loopback and
+// once over HTTP/2 with TLS on the network.
+func forEachProtocol(t *testing.T, adjust func(*streamLimits), test streamTest) {
 	t.Run("HTTP/1.1 on loopback", func(t *testing.T) {
 		subscribed, events := make(chan string, 1), make(chan Event)
-		s := newServer(t, Options{Login: LoginOff, Routes: []Route{{Pattern: "GET /events", Handler: beating(subscribed, events)}}})
-		testHeartbeat(t, s, http.DefaultClient, s.URL(), "", subscribed, events)
+		h := stream(hold(subscribed, events), adjust)
+		s := newServer(t, Options{Login: LoginOff, Routes: []Route{{Pattern: "GET /events", Handler: h}}})
+		test(t, h, s, http.DefaultClient, s.URL(), "", subscribed, events)
 	})
 	t.Run("HTTP/2 over TLS", func(t *testing.T) {
 		ts := httptest.NewUnstartedServer(nil)
@@ -361,24 +385,18 @@ func TestStreamOutlivesServerTimeoutsWithHeartbeat(t *testing.T) {
 		cert, client := ts.TLS.Certificates[0], ts.Client()
 		ts.Close()
 		subscribed, events := make(chan string, 1), make(chan Event)
+		h := stream(hold(subscribed, events), adjust)
 		s := newServer(t, Options{Sessions: allowAll{},
 			Network: &Network{Addr: "127.0.0.1:0", TLS: &tls.Config{Certificates: []tls.Certificate{cert}},
 				Origins: []string{"https://tool.example.test"}},
-			Routes: []Route{{Pattern: "GET /events", Handler: beating(subscribed, events)}}})
-		testHeartbeat(t, s, client, "https://"+s.listeners[0].Addr().String(), "tool.example.test", subscribed, events)
+			Routes: []Route{{Pattern: "GET /events", Handler: h}}})
+		test(t, h, s, client, "https://"+s.listeners[0].Addr().String(), "tool.example.test", subscribed, events)
 	})
 }
 
-func beating(subscribed chan<- string, events <-chan Event) http.Handler {
-	return stream(hold(subscribed, events), func(l *streamLimits) {
-		l.heartbeat, l.write = 20*time.Millisecond, 60*time.Millisecond
-	})
-}
-
-// testHeartbeat keeps a stream open well past the read and write timeouts of the server and the write
-// limit of the stream.
-func testHeartbeat(t *testing.T, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event) {
-	s.server.ReadTimeout, s.server.WriteTimeout = 100*time.Millisecond, 100*time.Millisecond
+// runStream runs the server and opens the stream.
+func runStream(t *testing.T, s *Server, client *http.Client, base, host string) *http.Response {
+	t.Helper()
 	run(t, s)
 	req, _ := http.NewRequest(http.MethodGet, base+"/events", nil)
 	if host != "" {
@@ -388,24 +406,32 @@ func testHeartbeat(t *testing.T, s *Server, client *http.Client, base, host stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	t.Cleanup(func() { resp.Body.Close() })
 	if resp.StatusCode != http.StatusOK || (host != "" && resp.ProtoMajor != 2) {
 		t.Fatalf("status %d over %s", resp.StatusCode, resp.Proto)
 	}
+	return resp
+}
+
+// testHeartbeat keeps a stream open for window, well past the read and write timeouts of the server and the
+// write limit of the stream, expects at least beats heartbeats and then a late event.
+func testHeartbeat(t *testing.T, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event, window time.Duration, beats int) {
+	s.server.ReadTimeout, s.server.WriteTimeout = 100*time.Millisecond, 100*time.Millisecond
+	resp := runStream(t, s, client, base, host)
 	<-subscribed
 	lines := bufio.NewScanner(resp.Body)
-	beats := 0
+	got := 0
 	start := time.Now()
-	for time.Since(start) < 300*time.Millisecond {
+	for time.Since(start) < window {
 		if !lines.Scan() {
 			t.Fatalf("stream ended after %v: %v", time.Since(start), lines.Err())
 		}
 		if lines.Text() == ":" {
-			beats++
+			got++
 		}
 	}
-	if beats < 3 {
-		t.Fatalf("%d heartbeats in %v", beats, time.Since(start))
+	if got < beats {
+		t.Fatalf("%d heartbeats in %v", got, time.Since(start))
 	}
 	events <- Event{Data: "late"}
 	for lines.Scan() {
@@ -414,6 +440,35 @@ func testHeartbeat(t *testing.T, s *Server, client *http.Client, base, host stri
 		}
 	}
 	t.Fatalf("event lost: %v", lines.Err())
+}
+
+// A client that stops reading must still end the stream through the write limit.
+func TestStreamEndsWhenClientStopsReading(t *testing.T) {
+	forEachProtocol(t, func(l *streamLimits) {
+		l.heartbeat, l.write = time.Hour, 100*time.Millisecond
+	}, func(t *testing.T, e *eventStream, s *Server, client *http.Client, base, host string, subscribed <-chan string, events chan<- Event) {
+		// Without short server timeouts, only the write limit of the stream can end it.
+		runStream(t, s, client, base, host)
+		<-subscribed
+		// The body is never read: the buffers of the connection fill up until a write blocks past its limit.
+		stop := make(chan struct{})
+		defer close(stop)
+		go func() {
+			data := strings.Repeat("x", 60<<10)
+			for {
+				select {
+				case events <- Event{Data: data}:
+				case <-stop:
+					return
+				}
+			}
+		}()
+		for start := time.Now(); e.open.Load() != 0; time.Sleep(10 * time.Millisecond) {
+			if time.Since(start) > 20*time.Second {
+				t.Fatal("stream still open while the client does not read")
+			}
+		}
+	})
 }
 
 func TestStreamEndsAfterItsDuration(t *testing.T) {
