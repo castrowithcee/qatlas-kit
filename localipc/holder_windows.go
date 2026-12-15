@@ -76,13 +76,9 @@ func endHolder(ctx context.Context, e Endpoint) (int, error) {
 // owner of this process's token, which an elevated token sets to the
 // administrators group for every object it creates.
 func checkPipeOwner(h windows.Handle) error {
-	sd, err := windows.GetSecurityInfo(h, windows.SE_KERNEL_OBJECT, windows.OWNER_SECURITY_INFORMATION)
+	owner, err := pipeOwner(h)
 	if err != nil {
-		return refusal(RefusedUnidentified, "the pipe's owner cannot be read")
-	}
-	owner, _, err := sd.Owner()
-	if err != nil || owner == nil {
-		return refusal(RefusedUnidentified, "the pipe's owner cannot be read")
+		return err
 	}
 	user, err := currentUserSID()
 	if err != nil {
@@ -95,6 +91,18 @@ func checkPipeOwner(h windows.Handle) error {
 		return nil
 	}
 	return refusal(RefusedNotPrivate, "the pipe has another owner")
+}
+
+func pipeOwner(h windows.Handle) (*windows.SID, error) {
+	sd, err := windows.GetSecurityInfo(h, windows.SE_KERNEL_OBJECT, windows.OWNER_SECURITY_INFORMATION)
+	if err != nil {
+		return nil, refusal(RefusedUnidentified, "the pipe's owner cannot be read")
+	}
+	owner, _, err := sd.Owner()
+	if err != nil || owner == nil {
+		return nil, refusal(RefusedUnidentified, "the pipe's owner cannot be read")
+	}
+	return owner, nil
 }
 
 func defaultOwner() (*windows.SID, error) {
