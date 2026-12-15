@@ -274,6 +274,9 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if click, ok := m.sel.Replay(); ok {
 			msg = click
 		}
+		if b, ok := m.live().(*docsBlock); ok && !m.cmdOpen && m.modal == nil && !m.pathnav.Open() {
+			b.run(m, b.line.Drag(m.mouse, msg))
+		}
 		switch {
 		case m.cmdOpen:
 			return m.commandClick(msg)

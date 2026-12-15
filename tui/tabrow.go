@@ -116,10 +116,15 @@ func (f *frameRun) drawTabRow(r tabRow, width int) (string, []Target) {
 		}
 		out, _ = segs(st, lo, hi, mode)
 	}
+	return joinSegs(out, width)
+}
+
+// joinSegs is the drawn row of segs with their targets, cut at width cells.
+func joinSegs(segs []rowSeg, width int) (string, []Target) {
 	var b strings.Builder
 	var targets []Target
 	x := 0
-	for _, s := range out {
+	for _, s := range segs {
 		b.WriteString(s.out)
 		if s.tgt != nil {
 			t := *s.tgt

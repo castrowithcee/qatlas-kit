@@ -81,6 +81,9 @@ type Target struct {
 	// Item names the element a click hit inside a part that draws many, such as a row of a list or a field
 	// of a filter bar. It is opaque: the part that drew the target reads it back in its Click.
 	Item string
+	// Middle is the Item a press of the middle button on the target reports; empty, the default, leaves that
+	// button without effect.
+	Middle string
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
 }
@@ -174,6 +177,11 @@ type FrameSpec struct {
 	// targets, so the workspace keeps its height.
 	ModeTab TextID
 	Focus   FocusZone
+	// DocTabs is a line of open documents that takes the place of the tab line of NavTabs and of the path line
+	// of NavPathLine, so the application offers another way to its areas. With NavPathHeader and
+	// NavHeaderChoice, or without areas, it adds a line. The sub-tab line and the section line of the navigation
+	// form stay above it, so the documents stand directly over the rule. It has the focus mark while Focus is ZoneDocTabs. Default: nil, no such line.
+	DocTabs *DocTabs
 	// PathFocusArea puts the focus of ZonePath on the area section of the path line instead of the last one,
 	// the section of the current place.
 	PathFocusArea bool
@@ -251,7 +259,7 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 // baseRows are the rows above the workspace without the usage line.
 func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	top = 2 // header and rule
-	if len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
+	if spec.DocTabs != nil || len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
 		top++
 	}
 	if _, ok := subTabs(spec); ok && spec.Nav != NavPathLine && spec.Nav != NavPathHeader {
@@ -295,6 +303,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	if line, ts, ok := f.usage(spec, width); ok {
 		add(line, ts)
 	}
+	docs := spec.DocTabs != nil
 	switch {
 	case spec.Nav == NavPathHeader:
 		// The path stands in the header; no row is left for a navigation line.
@@ -306,15 +315,22 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 			add(f.sectionLine(spec, width))
 		}
 	case len(spec.Areas) > 0 && spec.Nav == NavPathLine:
-		add(f.pathLine(spec, width))
+		if !docs {
+			add(f.pathLine(spec, width))
+		}
 	case len(spec.Areas) > 0:
-		add(f.tabLine(spec, width))
+		if !docs {
+			add(f.tabLine(spec, width))
+		}
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
 		}
 		if hasSectionLine(spec) {
 			add(f.sectionLine(spec, width))
 		}
+	}
+	if docs {
+		add(spec.DocTabs.View(f.styles, width, spec.Focus == ZoneDocTabs))
 	}
 	add(f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width)), nil)
 	if bar := f.actionBar(spec); len(bar) > 0 {

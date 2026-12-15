@@ -1,0 +1,18 @@
+1 tabs, 60 columns
+  [bed-01-plan.txt - shed * x]  v                           
+1 tabs, 80 columns
+  [bed-01-plan.txt - shed * x]  v                                               
+1 tabs, 160 columns
+  [bed-01-plan.txt - shed * x]  v                                                                                                                               
+5 tabs, 60 columns
+> <+1  notes.txt x  [bed-03-plan.txt x] +2>                 
+5 tabs, 80 columns
+>  bed-01-plan.txt * x   notes.txt x  [bed-03-plan.txt x] +2>                   
+5 tabs, 160 columns
+>  bed-01-plan.txt - shed * x   notes.txt - shed x  [bed-03-plan.txt - shed x]  bed-04-plan.txt - shed * x   bed-05-plan.txt - shed x   v                       
+40 tabs, 60 columns
+  <+18  bed-19-plan.txt * x  [bed-20-plan.txt x] +20>       
+40 tabs, 80 columns
+  <+17  notes.txt bed18/~ x   bed-19-plan.txt * x  [bed-20-plan.txt x] +20>     
+40 tabs, 160 columns
+  <+13  notes.txt bed14/~ x   bed-15-plan.txt x   bed-16-plan.txt * x   bed-17-plan.txt x   notes.txt bed18/~ x   bed-19-plan.txt * x  [bed-20-plan.txt x] +20> 
