@@ -17,9 +17,12 @@ var procGetExtendedTcpTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("
 const (
 	tcpTableOwnerModuleAll = 8
 
-	// States of MIB_TCP_STATE in which the peer has not ended its sending side.
-	// A process that ends leaves them, so a row in one of them has a live owner.
+	// States of MIB_TCP_STATE in which the peer is connected. In the FIN_WAIT
+	// states it has ended its sending side or closed the socket; such a row can
+	// outlive its process and still hold its process ID.
 	rowEstablished = 5
+	rowFinWait1    = 6
+	rowFinWait2    = 7
 	rowCloseWait   = 8
 
 	// sioTCPInfo is SIO_TCP_INFO; its answer is a TCP_INFO_v0 of 88 bytes that
@@ -62,7 +65,7 @@ func userID(conn *net.TCPConn, local, peer netip.AddrPort) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, found.pid)
+	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, found.pid)
 	if err != nil {
 		return "", unidentified("its process cannot be opened: %w", err)
 	}
@@ -82,6 +85,9 @@ func userID(conn *net.TCPConn, local, peer netip.AddrPort) (string, error) {
 	if again.pid != found.pid || again.created != found.created {
 		return "", unidentified("its process changed")
 	}
+	if err := checkRunning(process); err != nil {
+		return "", err
+	}
 	if err := checkConnected(conn); err != nil {
 		return "", err
 	}
@@ -96,6 +102,19 @@ func checkCreated(process windows.Handle, socketCreated int64) error {
 		return unidentified("the age of its process cannot be read: %w", err)
 	}
 	if int64(created.HighDateTime)<<32|int64(created.LowDateTime) > socketCreated {
+		return unidentified("its process has ended")
+	}
+	return nil
+}
+
+// checkRunning refuses a process that has ended. Such a process can still be
+// opened as long as anyone holds a handle to it.
+func checkRunning(process windows.Handle) error {
+	event, err := windows.WaitForSingleObject(process, 0)
+	if err != nil {
+		return unidentified("whether its process runs cannot be read: %w", err)
+	}
+	if event != uint32(windows.WAIT_TIMEOUT) {
 		return unidentified("its process has ended")
 	}
 	return nil
@@ -165,7 +184,9 @@ func ownerOf(sockets []socket, local, peer netip.AddrPort) (socket, error) {
 		if s.local != peer || s.remote != local {
 			continue
 		}
-		if s.state != rowEstablished && s.state != rowCloseWait {
+		switch s.state {
+		case rowEstablished, rowFinWait1, rowFinWait2, rowCloseWait:
+		default:
 			return socket{}, unidentified("its socket is closed or not connected")
 		}
 		if s.pid == 0 || s.created <= 0 {
