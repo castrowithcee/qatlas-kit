@@ -1,7 +1,7 @@
 ---
 title: Icons and images
 order: 3
-keywords: [icons, images, logos, nerd font, symbols]
+keywords: [icons, images, logos, nerd font, symbols, animations]
 screens: [overview/icons]
 ---
 # Icons and images
@@ -17,5 +17,7 @@ The header names the form in force.
 The symbols come in three sets, `outline`, `boxes` and `solid`. {set.symbols} steps through them for the whole program.
 
 The `Logos` section shows logos in the colours of their brand where the terminal draws images. Elsewhere the name stands alone, with a Nerd Font behind its glyph where the font has one.
+
+The `Animations` section compares signs of running work. They move only while the section is open.
 
 Inside tmux, Sixel images need a terminal with Sixel that tmux knows as such.

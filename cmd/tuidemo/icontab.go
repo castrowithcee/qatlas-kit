@@ -32,6 +32,7 @@ const (
 	textIconsSource   tui.TextID = "demo.icons.source"
 	textIconsEmpty    tui.TextID = "demo.icons.empty"
 	textLogosBody     tui.TextID = "demo.logos.body"
+	textSecAnimations tui.TextID = "demo.section.animations"
 
 	textKeySymbols     tui.TextID = "demo.key.symbols"
 	textSettingSymbols tui.TextID = "demo.setting.symbols"
@@ -48,17 +49,20 @@ const (
 )
 
 const (
-	sectionMotifs tui.NavSectionID = "motifs"
-	sectionLogos  tui.NavSectionID = "logos"
+	sectionMotifs     tui.NavSectionID = "motifs"
+	sectionLogos      tui.NavSectionID = "logos"
+	sectionAnimations tui.NavSectionID = "animations"
 )
 
-// iconSections are the sections of the Icons tab: every icon with its name, the logos side
+// iconSections are the sections of the Icons tab: every icon with its name, the logos and the animations side
 // by side.
 func iconSections() []tui.NavSection {
-	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"}}
+	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
+		{ID: sectionAnimations, Title: textSecAnimations, Key: "u"}}
 }
 
-// iconsBlock shows the motifs in a list, or the logos as cards that scroll where they do not fit.
+// iconsBlock shows the motifs in a list, or the logos or the animations as cards that scroll where they do not
+// fit.
 type iconsBlock struct {
 	model *model
 	list  *tui.List
@@ -202,6 +206,9 @@ func (m *model) iconsState() string {
 }
 
 func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
+	if m.section() == sectionAnimations {
+		return b.drawCards(append(m.paragraph(textAnimationsBody, room.Width), ""), m.animationCards(), animationWidth, room)
+	}
 	lines := tui.Wrap(m.iconsState(), room.Width)
 	if b.cards() {
 		lines = append(lines, "")
@@ -319,6 +326,7 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textIconSearch:     "Search",
 			textIconWarning:    "Warning",
 			textIconSuccess:    "Success",
+			textSecAnimations:  "Animations",
 			textKeySymbols:     "switch symbol set",
 			textSettingSymbols: "symbol set",
 			textSymbolsState:   "Symbol set: %s (%d of %d).",
@@ -352,6 +360,7 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textIconSearch:     "Suche",
 			textIconWarning:    "Warnung",
 			textIconSuccess:    "Erfolg",
+			textSecAnimations:  "Animationen",
 			textKeySymbols:     "Zeichensatz wechseln",
 			textSettingSymbols: "Zeichensatz",
 			textSymbolsState:   "Zeichensatz: %s (%d von %d).",

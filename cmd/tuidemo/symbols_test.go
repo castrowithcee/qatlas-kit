@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -59,7 +60,7 @@ func checkSteady(t *testing.T, name, symbol string) {
 	}
 }
 
-func TestEverySymbolIsOneCellAndNoEmoji(t *testing.T) {
+func TestEverySymbolAndFrameIsOneCellAndNoEmoji(t *testing.T) {
 	for _, x := range motifs {
 		for set, symbol := range x.symbols {
 			if x.brand != "" {
@@ -71,12 +72,25 @@ func TestEverySymbolIsOneCellAndNoEmoji(t *testing.T) {
 			checkSteady(t, x.id+" of "+string(symbolSetNames[set]), symbol)
 		}
 	}
+	for _, a := range animations {
+		for _, frame := range a.frames {
+			checkSteady(t, string(a.name), frame)
+		}
+	}
 }
 
 // symbolModel is the program in a terminal that draws no images.
 func symbolModel(t *testing.T) *model {
 	t.Helper()
 	return imageModel(t, tea.ImageProtocolHalfBlocks)
+}
+
+func openIcons(m *model, section tui.NavSectionID) tea.Cmd {
+	m.openArea("overview")
+	m.tabs["overview"] = "icons"
+	m.sections[blockKey{"overview", "icons"}] = section
+	_, cmd := m.Update(nil)
+	return cmd
 }
 
 func TestSymbolsSwitchInTheColoursOfTheirRoles(t *testing.T) {
@@ -144,6 +158,53 @@ func TestLogosWithoutImagesAreNoBlockGraphics(t *testing.T) {
 			}
 			if !strings.Contains(plain, want) {
 				t.Errorf("%s: %q does not show", icons, want)
+			}
+		}
+	}
+}
+
+func TestAnimationsTickOnlyWhileTheyAreOpen(t *testing.T) {
+	m := symbolModel(t)
+	if m.animating {
+		t.Fatal("the animations run at the start")
+	}
+	if cmd := openIcons(m, sectionMotifs); cmd != nil || m.animating {
+		t.Fatal("the list of the icons starts the ticks")
+	}
+	if cmd := openIcons(m, sectionAnimations); cmd == nil || !m.animating {
+		t.Fatal("the open section starts no tick")
+	}
+	before := m.view
+	tick := animationTick{m.animGen}
+	for range 2 {
+		if _, cmd := m.Update(tick); cmd == nil {
+			t.Fatal("a tick asks for no next one")
+		}
+	}
+	if m.view == before || m.animStep != 2 {
+		t.Error("the ticks move nothing")
+	}
+	m.openArea("settings")
+	if _, cmd := m.Update(nil); cmd != nil || m.animating {
+		t.Error("the closed tab asks for a tick")
+	}
+	openIcons(m, sectionAnimations)
+	if _, cmd := m.Update(tick); cmd != nil || m.animStep != 2 {
+		t.Error("a tick of the earlier run still counts")
+	}
+	if animationEvery < 50*time.Millisecond {
+		t.Error("the ticks redraw the screen too often")
+	}
+}
+
+func TestAnimationsInASCIIAreTheWaitIndicatorOfTheKit(t *testing.T) {
+	m := symbolModel(t)
+	m.charset = tui.CharsetASCII
+	m.restyle()
+	for m.animStep = range 20 {
+		for _, a := range animations {
+			if frame := m.frameOf(a); len(frame) != 1 || !strings.Contains("|/-\\", frame) {
+				t.Errorf("%s: %q", a.name, frame)
 			}
 		}
 	}

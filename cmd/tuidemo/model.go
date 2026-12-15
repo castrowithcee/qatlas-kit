@@ -44,6 +44,9 @@ type model struct {
 	img images
 	// symbols is the symbol set in force.
 	symbols int
+	// animStep counts the ticks of the animations, animating tells that run animGen of them is going.
+	animating         bool
+	animStep, animGen int
 
 	width, height int
 	area          tui.AreaID
@@ -203,7 +206,7 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
@@ -226,6 +229,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case workTick:
 		return m.tickWork(msg)
+	case animationTick:
+		return m.tickAnimation(msg)
 	case usageTick:
 		return m.tickUsage(msg)
 	case usageSampled:

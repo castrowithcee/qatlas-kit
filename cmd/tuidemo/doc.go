@@ -68,8 +68,11 @@
 // The Icons tab names the form, the method of the terminal and the size of a cell. Its section All icons (n)
 // lists every icon with its name and source. Logos (g) shows the logos of services in the colours of their brand,
 // in the height of a line and as tiles of 8 by 4 cells; Infomaniak and Make have one colour only. Without images
-// the name stands alone, with a Nerd Font behind its glyph where the font has one.
-// Up and down scroll the logos where they do not fit. The pictures and their originals are in icons/.
+// the name stands alone, with a Nerd Font behind its glyph where the font has one. Animations (u) compares signs
+// of running work side by side, the wait indicator of the kit among them, and a gradient that runs over a word. The
+// program owns their tick of 100 ms, which ends when the section is left; an ASCII terminal shows the wait indicator
+// for all. Up and down scroll the logos and the animations where they do not fit. The pictures and their originals
+// are in icons/.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
