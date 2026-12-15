@@ -443,3 +443,165 @@ func TestVerifyMACWithThePreviousKey(t *testing.T) {
 		t.Fatalf("VerifyMAC() with the previous key's check value error = %v, want ErrMACMismatch", err)
 	}
 }
+
+func wantFromX25519(t *testing.T, v *Vault, want bool) {
+	t.Helper()
+	if got := v.UnlockedFromX25519(); got != want {
+		t.Fatalf("UnlockedFromX25519() = %v, want %v", got, want)
+	}
+}
+
+func TestUnlockedFromX25519IsReportedOnce(t *testing.T) {
+	for name, unlock := range map[string]func(*Vault, string) (int, error){
+		"Unlock": (*Vault).Unlock, "UnlockVerified": (*Vault).UnlockVerified,
+	} {
+		t.Run(name, func(t *testing.T) {
+			tr := newTransition(t, 1)
+			v := newVault(t, tr.opts)
+			wantFromX25519(t, v, false)
+			if _, err := unlock(v, "not the passphrase"); !errors.Is(err, ErrWrongPassphrase) {
+				t.Fatalf("unlock error = %v", err)
+			}
+			wantFromX25519(t, v, false)
+			if _, err := unlock(v, testPassphrase); err != nil {
+				t.Fatal(err)
+			}
+			wantFromX25519(t, v, true)
+			// Neither another unlock nor a new passphrase changes how this value was opened.
+			if _, err := unlock(v, testPassphrase); err != nil {
+				t.Fatal(err)
+			}
+			if err := v.ChangePassphrase(testPassphrase, testPassphrase); err != nil {
+				t.Fatal(err)
+			}
+			wantFromX25519(t, v, true)
+			v.Forget()
+			wantFromX25519(t, v, false)
+			if _, err := unlock(v, testPassphrase); err != nil {
+				t.Fatal(err)
+			}
+			wantFromX25519(t, v, false)
+		})
+	}
+}
+
+func TestUnlockedFromX25519IsRepeatedUntilTheKeyFileMoved(t *testing.T) {
+	for _, target := range []string{"previous key file", "recipient file", "key file"} {
+		t.Run(target, func(t *testing.T) {
+			tr := newTransition(t, 1)
+			v := newVault(t, tr.opts)
+			v.rename = failRename(map[string]string{"previous key file": tr.opts.Files.PreviousKey,
+				"recipient file": tr.opts.Files.Recipient, "key file": tr.opts.Files.Key}[target])
+			for range 2 {
+				if _, err := v.Unlock(testPassphrase); err != nil {
+					t.Fatal(err)
+				}
+				wantFromX25519(t, v, true)
+				v.Forget()
+			}
+			v.rename = os.Rename
+			for _, want := range []bool{true, false} {
+				if _, err := v.Unlock(testPassphrase); err != nil {
+					t.Fatal(err)
+				}
+				wantFromX25519(t, v, want)
+				v.Forget()
+			}
+		})
+	}
+}
+
+// Whoever can write the directory can replace every file that needs no secret. A vault that then no longer
+// opens reports nothing either.
+func TestUnlockedFromX25519IgnoresFilesWithoutASecret(t *testing.T) {
+	tr := newTransition(t, 1)
+	files := []string{tr.opts.Files.Recipient, tr.opts.Files.Bridge, tr.opts.Files.PreviousKey}
+	old := map[string][]byte{tr.opts.Files.Recipient: readBytes(t, filepath.Join(tr.opts.Dir, tr.opts.Files.Recipient))}
+	v := newVault(t, tr.opts)
+	v.rename = failRename(tr.opts.Files.Recipient)
+	if _, err := v.Unlock(testPassphrase); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files[1:] {
+		old[name] = readBytes(t, v.path(name))
+	}
+	v.Forget()
+	v.rename = os.Rename
+	if _, err := v.Unlock(testPassphrase); err != nil {
+		t.Fatal(err)
+	}
+	v.Forget()
+	moved := map[string][]byte{}
+	for _, name := range files {
+		moved[name] = readBytes(t, v.path(name))
+	}
+
+	const keep, remove, restore = 0, 1, 2
+	opened := 0
+	for combination := range 27 {
+		for i, name := range files {
+			switch combination / []int{1, 3, 9}[i] % 3 {
+			case keep:
+				overwrite(t, v, v.path(name), moved[name])
+			case remove:
+				if err := os.Remove(v.path(name)); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			case restore:
+				overwrite(t, v, v.path(name), old[name])
+			}
+		}
+		next := newVault(t, tr.opts)
+		if _, err := next.Unlock(testPassphrase); err == nil {
+			opened++
+		}
+		wantFromX25519(t, next, false)
+	}
+	if opened == 0 {
+		t.Fatal("no combination opened the vault")
+	}
+}
+
+func TestUnlockedFromX25519IsFalseForEveryOtherWay(t *testing.T) {
+	for name, open := range map[string]func(*testing.T, *transition) (*Vault, error){
+		"recovery key": func(t *testing.T, tr *transition) (*Vault, error) {
+			v := newVault(t, tr.opts)
+			_, err := v.UnlockWithRecoveryKey(tr.recovery)
+			return v, err
+		},
+		"machine key, then the passphrase on the unlocked vault": func(t *testing.T, tr *transition) (*Vault, error) {
+			v := newVault(t, tr.opts)
+			if _, err := v.UnlockWithMachineKey(tr.machine); err != nil {
+				return nil, err
+			}
+			_, err := v.UnlockVerified(testPassphrase)
+			return v, err
+		},
+		"OpenWithIdentity": func(t *testing.T, tr *transition) (*Vault, error) {
+			key, err := ParseKey(tr.earlier.String())
+			if err != nil {
+				return nil, err
+			}
+			return OpenWithIdentity(tr.opts, key)
+		},
+		"Create": func(t *testing.T, _ *transition) (*Vault, error) {
+			v := newVault(t, testOptions(filepath.Join(t.TempDir(), "vault")))
+			return v, v.Create(testPassphrase, encodeDoc(t, nil))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			v, err := open(t, newTransition(t, 1))
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantState(t, v, StateUnlocked)
+			wantFromX25519(t, v, false)
+		})
+	}
+	unlocked, locked := created(t, nil)
+	wantFromX25519(t, unlocked, false)
+	if _, err := locked.Unlock(testPassphrase); err != nil {
+		t.Fatal(err)
+	}
+	wantFromX25519(t, locked, false)
+}
