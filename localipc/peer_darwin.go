@@ -71,13 +71,21 @@ func checkPeer(conn net.Conn, program bool) (int, error) {
 }
 
 func peerCred(conn net.Conn) (uint32, int, error) {
+	cred, pid, err := peerXucred(conn)
+	if err != nil {
+		return 0, 0, err
+	}
+	return cred.Uid, pid, nil
+}
+
+func peerXucred(conn net.Conn) (*unix.Xucred, int, error) {
 	unixConn, ok := conn.(*net.UnixConn)
 	if !ok {
-		return 0, 0, refusal(RefusedUnidentified, "not a Unix socket connection")
+		return nil, 0, refusal(RefusedUnidentified, "not a Unix socket connection")
 	}
 	raw, err := unixConn.SyscallConn()
 	if err != nil {
-		return 0, 0, refusal(RefusedUnidentified, "cannot inspect peer: %v", err)
+		return nil, 0, refusal(RefusedUnidentified, "cannot inspect peer: %v", err)
 	}
 	var cred *unix.Xucred
 	var pid int
@@ -88,12 +96,12 @@ func peerCred(conn net.Conn) (uint32, int, error) {
 			pid, credErr = unix.GetsockoptInt(int(fd), unix.SOL_LOCAL, unix.LOCAL_PEERPID)
 		}
 	}); err != nil {
-		return 0, 0, refusal(RefusedUnidentified, "cannot inspect peer: %v", err)
+		return nil, 0, refusal(RefusedUnidentified, "cannot inspect peer: %v", err)
 	}
 	if credErr != nil || cred == nil || cred.Version != 0 {
-		return 0, 0, refusal(RefusedUnidentified, "peer credentials cannot be read: %v", credErr)
+		return nil, 0, refusal(RefusedUnidentified, "peer credentials cannot be read: %v", credErr)
 	}
-	return cred.Uid, pid, nil
+	return cred, pid, nil
 }
 
 func checkUser(pid int, uid uint32) error {

@@ -40,8 +40,8 @@
 // its path became a link or, for the channel directory, stopped being a directory after the plan was shown,
 // and offers nothing for a link, a missing path or a name that is not a plain account name. An invalid
 // specification, an unknown account or an unreadable state is a finding of severity error, never a pass. Where
-// the platform cannot answer (owner and mode outside Unix, the channel outside Linux, the executable of
-// another user's process without root) the finding is unchecked with a reason.
+// the platform cannot answer (owner and mode outside Unix, the channel directory outside Linux and macOS, the
+// executable of another user's process without root) the finding is unchecked with a reason.
 //
 // # Options
 //

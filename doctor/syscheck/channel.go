@@ -35,7 +35,7 @@ func (s ChannelSpec) run() ([]doctor.Finding, error) {
 	}
 	if errors.Is(err, errors.ErrUnsupported) {
 		return []doctor.Finding{{Severity: doctor.SeverityUnchecked, Subject: e.Dir,
-			Reason: "the service channel exists on Linux only"}}, nil
+			Reason: "the service channel has no directory on this system"}}, nil
 	}
 	f := doctor.Finding{Severity: doctor.SeverityError, Subject: e.Dir, Cause: err.Error()}
 	var re *localipc.RefusalError

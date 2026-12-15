@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux && !darwin && !windows
 
 package localipc
 
@@ -14,3 +14,5 @@ func listenService(ServiceEndpoint, ListenOptions) (net.Listener, error) { retur
 func dialService(context.Context, ServiceEndpoint) (net.Conn, error) { return nil, ErrUnsupported }
 
 func checkServiceEndpointDir(ServiceEndpoint) error { return ErrUnsupported }
+
+func peerOf(net.Conn) (Peer, error) { return Peer{}, ErrUnsupported }

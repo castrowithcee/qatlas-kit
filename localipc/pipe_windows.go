@@ -74,6 +74,13 @@ func listen(e Endpoint, opts ListenOptions) (net.Listener, error) {
 	if err != nil {
 		return nil, err
 	}
+	return servePipe(path, sa, verify, opts.Refused)
+}
+
+// servePipe creates the first instance of the pipe, so a pipe of that name
+// that another process created first is refused as ErrRunning.
+func servePipe(path string, sa *windows.SecurityAttributes, verify func(net.Conn) (int, error),
+	refused func(net.Conn, error)) (net.Listener, error) {
 	first, err := createPipe(path, true, sa)
 	if err != nil {
 		if errors.Is(err, windows.ERROR_ACCESS_DENIED) || errors.Is(err, windows.ERROR_PIPE_BUSY) {
@@ -86,7 +93,7 @@ func listen(e Endpoint, opts ListenOptions) (net.Listener, error) {
 		_ = windows.CloseHandle(first)
 		return nil, fmt.Errorf("cannot create the local pipe %s: %w", path, err)
 	}
-	l := &pipeListener{path: path, sa: sa, next: first, closing: closing, verify: verify, refused: opts.Refused}
+	l := &pipeListener{path: path, sa: sa, next: first, closing: closing, verify: verify, refused: refused}
 	return l, nil
 }
 
@@ -218,6 +225,12 @@ func dial(ctx context.Context, e Endpoint) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
+	return openPipe(ctx, path, windows.GENERIC_READ|windows.GENERIC_WRITE)
+}
+
+// openPipe opens the client end of a local pipe with the given access. It
+// grants the server only identification, enough to read the client's token.
+func openPipe(ctx context.Context, path string, access uint32) (net.Conn, error) {
 	limit := time.Now().Add(dialWait)
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {
@@ -230,7 +243,7 @@ func dial(ctx context.Context, e Endpoint) (net.Conn, error) {
 		if !time.Now().Before(limit) {
 			return nil, os.ErrDeadlineExceeded
 		}
-		h, err := windows.CreateFile(name, windows.GENERIC_READ|windows.GENERIC_WRITE, 0, nil, windows.OPEN_EXISTING,
+		h, err := windows.CreateFile(name, access, 0, nil, windows.OPEN_EXISTING,
 			windows.FILE_FLAG_OVERLAPPED|windows.SECURITY_SQOS_PRESENT|windows.SECURITY_IDENTIFICATION, 0)
 		if err == nil {
 			if kind, err := windows.GetFileType(h); err != nil || kind != windows.FILE_TYPE_PIPE {
