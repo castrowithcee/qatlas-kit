@@ -43,6 +43,16 @@ const (
 	TextKeyActions  TextID = "tui.key.actions"
 	TextKeyUsage    TextID = "tui.key.usage"
 
+	TextKeyTest       TextID = "tui.key.test"
+	TextKeyStart      TextID = "tui.key.start"
+	TextKeyStop       TextID = "tui.key.stop"
+	TextKeyRestart    TextID = "tui.key.restart"
+	TextKeyLogs       TextID = "tui.key.logs"
+	TextKeyApprove    TextID = "tui.key.approve"
+	TextKeyApproveAll TextID = "tui.key.approveall"
+	TextKeyReject     TextID = "tui.key.reject"
+	TextKeyCancel     TextID = "tui.key.cancel"
+
 	TextPathNavColumn   TextID = "tui.pathnav.column"
 	TextPathNavKey      TextID = "tui.pathnav.key"
 	TextPathNavOverview TextID = "tui.pathnav.overview"
@@ -393,6 +403,17 @@ const (
 	TextExplainActions   TextID = "tui.explain.actions"
 	TextExplainUsage     TextID = "tui.explain.usage"
 
+	// The sentences of the suggested actions, one per action.
+	TextExplainTest       TextID = "tui.explain.test"
+	TextExplainStart      TextID = "tui.explain.start"
+	TextExplainStop       TextID = "tui.explain.stop"
+	TextExplainRestart    TextID = "tui.explain.restart"
+	TextExplainLogs       TextID = "tui.explain.logs"
+	TextExplainApprove    TextID = "tui.explain.approve"
+	TextExplainApproveAll TextID = "tui.explain.approveall"
+	TextExplainReject     TextID = "tui.explain.reject"
+	TextExplainCancel     TextID = "tui.explain.cancel"
+
 	TextExplainEditorUndo        TextID = "tui.explain.editor.undo"
 	TextExplainEditorRedo        TextID = "tui.explain.editor.redo"
 	TextExplainEditorCopy        TextID = "tui.explain.editor.copy"
@@ -477,6 +498,25 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainActions:   "Lists every action of this screen with its key and a sentence on what it does.",
 			TextExplainUsage:     "Shows or hides the usage line under the header.",
 			TextCommandUsage:     "Shows or hides the usage line under the header.",
+
+			TextKeyTest:           "test",
+			TextKeyStart:          "start",
+			TextKeyStop:           "stop",
+			TextKeyRestart:        "restart",
+			TextKeyLogs:           "logs",
+			TextKeyApprove:        "approve",
+			TextKeyApproveAll:     "approve all",
+			TextKeyReject:         "reject",
+			TextKeyCancel:         "cancel",
+			TextExplainTest:       "Tries out the selected connection, channel or setting.",
+			TextExplainStart:      "Starts the selected item.",
+			TextExplainStop:       "Stops the selected item.",
+			TextExplainRestart:    "Stops the selected item and starts it again.",
+			TextExplainLogs:       "Opens the output or log of the selected item.",
+			TextExplainApprove:    "Approves or accepts the selected item.",
+			TextExplainApproveAll: "Approves everything that is open at once, after asking.",
+			TextExplainReject:     "Rejects the selected proposal.",
+			TextExplainCancel:     "Cancels the running operation.",
 
 			TextCancelled:      "Cancelled",
 			TextCopyHandedOver: "Handed to the terminal for the clipboard; the terminal does not confirm it",
@@ -875,6 +915,25 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainActions:   "Listet jede Aktion dieses Bildschirms mit ihrer Taste und einem Satz dazu auf.",
 			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
 			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
+
+			TextKeyTest:           "Testen",
+			TextKeyStart:          "Starten",
+			TextKeyStop:           "Stoppen",
+			TextKeyRestart:        "Neu starten",
+			TextKeyLogs:           "Logs",
+			TextKeyApprove:        "Freigeben",
+			TextKeyApproveAll:     "Alle freigeben",
+			TextKeyReject:         "Ablehnen",
+			TextKeyCancel:         "Abbrechen",
+			TextExplainTest:       "Probiert die gewählte Verbindung, den Kanal oder die Einstellung aus.",
+			TextExplainStart:      "Startet den gewählten Eintrag.",
+			TextExplainStop:       "Stoppt den gewählten Eintrag.",
+			TextExplainRestart:    "Stoppt den gewählten Eintrag und startet ihn wieder.",
+			TextExplainLogs:       "Öffnet die Ausgabe oder das Protokoll zum gewählten Eintrag.",
+			TextExplainApprove:    "Gibt den gewählten Eintrag frei oder nimmt ihn an.",
+			TextExplainApproveAll: "Gibt alles Offene auf einmal frei, nach einer Rückfrage.",
+			TextExplainReject:     "Lehnt den gewählten Vorschlag ab.",
+			TextExplainCancel:     "Bricht den laufenden Vorgang ab.",
 
 			TextCancelled:      "Abgebrochen",
 			TextCopyHandedOver: "An das Terminal für die Zwischenablage übergeben; das Terminal bestätigt es nicht",

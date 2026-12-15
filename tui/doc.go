@@ -39,6 +39,12 @@
 // handle f9. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
+// SuggestedActions returns common actions such as test, start, logs and approve on the keys suggested for them, so
+// that they sit in the same place in every application; one call names the ones the application has and the pages
+// each acts on. The keys are not reserved: the application may move an action or put another one on its key.
+// Reject and cancel share x, and test shares t with the time column of LogViewActions; a table that holds both of
+// such a pair ties each to its own pages (Action.Pages), or NewKeymap reports the shared key.
+//
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
 // set of keys. A screen asks its own actions first, so a Form, a LogView and a List keep theirs for left,
@@ -1067,6 +1073,8 @@
 //     over the main levels. Default: none, only the main levels match.
 //   - StandardActions: the actions every tool shares. Default: not in the table until the application
 //     appends them.
+//   - SuggestedActions: common actions on suggested keys, the application's to change. Default: not in the table
+//     until the application appends them.
 //   - NewTranslator keys: resolves the key placeholders of the texts. Default: nil, a text with a placeholder
 //     is rejected as naming an unknown action.
 //
