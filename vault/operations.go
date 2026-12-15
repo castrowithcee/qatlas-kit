@@ -204,6 +204,18 @@ func (v *Vault) UnlockVerified(passphrase string) (merged int, err error) {
 	return 0, v.VerifyPassphrase(passphrase)
 }
 
+// UnlockedFromX25519 tells whether the passphrase unlocked this value with a key file that held the X25519 key
+// until then, so this unlock was the one to move the key file to a hybrid key. It is false while the vault is
+// locked and after every other way of opening it: a recovery or machine key, OpenWithIdentity, Create and
+// Encrypt. The answer rests only on what the passphrase decrypted, unlike Status, whose files anyone who can
+// write the directory can replace without a secret. It is true again on the next unlock if the key file could
+// not be moved.
+func (v *Vault) UnlockedFromX25519() bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.unlocked && v.identity.openedX25519
+}
+
 // unlock is Unlock with the key that unwrap recovers from the files on disk; passphrase is the one unwrap
 // verified, or empty.
 func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (merged int, err error) {
@@ -239,7 +251,10 @@ func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (mer
 		clear(doc)
 		return 0, err
 	}
-	v.unlocked, v.identity, v.doc = true, v.moveToHybrid(id, next, passphrase), next
+	openedX25519 := passphrase != "" && !id.hybridKeyFile
+	id = v.moveToHybrid(id, next, passphrase)
+	id.openedX25519 = openedX25519
+	v.unlocked, v.identity, v.doc = true, id, next
 	return merged, nil
 }
 
