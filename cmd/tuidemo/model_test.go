@@ -352,13 +352,13 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 	for range 30 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
-	if !strings.Contains(m.view, "17-28 of 28") {
+	if !strings.Contains(m.view, "18-29 of 29") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
 	for range 30 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
-	if !strings.Contains(m.view, "1-12 of 28") {
+	if !strings.Contains(m.view, "1-12 of 29") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
 	if !m.cmdOpen || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
@@ -462,6 +462,7 @@ func TestOnlyTabsWithButtonsOrABlockHaveAWorkZone(t *testing.T) {
 			m.area, m.tabs[g.area.ID] = g.area.ID, tab.ID
 			work := slices.DeleteFunc(m.zones(), func(z tui.FocusZone) bool { return z == tui.ZoneTabs || z == tui.ZoneSubtabs })
 			if b := m.live(); b != nil {
+				work = slices.DeleteFunc(work, func(z tui.FocusZone) bool { return z == tui.ZoneSections })
 				if len(m.actions()) > 0 || !slices.Equal(work, b.zones()) {
 					t.Errorf("%s/%s: work zones %v, buttons %d, want the block's %v only", g.area.ID, tab.ID, work, len(m.actions()), b.zones())
 				}
@@ -622,17 +623,21 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 					t.Errorf("%s: %s leads to %s, not into the block", name, how, m.zone)
 				}
 			}
-			into("down from the tab lines", tea.KeyDown, tea.KeyDown)
-			for i := 0; i < 50 && m.zone != tui.ZoneSubtabs; i++ {
+			down, above := []rune{tea.KeyDown, tea.KeyDown}, tui.ZoneSubtabs
+			if len(m.tabSections()) > 0 {
+				down, above = append(down, tea.KeyDown), tui.ZoneSections
+			}
+			into("down from the tab lines", down...)
+			for i := 0; i < 50 && m.zone != above; i++ {
 				press(m, tea.KeyUp)
 			}
-			if up := m.zone == tui.ZoneSubtabs; up == keepsUp[blockKey{g.area.ID, tab.ID}] {
+			if up := m.zone == above; up == keepsUp[blockKey{g.area.ID, tab.ID}] {
 				t.Errorf("%s: up from the top leads to %s", name, m.zone)
 			}
-			m.zone = tui.ZoneSubtabs
+			m.zone = above
 			into("enter on the sub-tab line", tea.KeyEnter)
 			press(m, tea.KeyEscape)
-			if m.zone != tui.ZoneSubtabs {
+			if m.zone != above {
 				t.Errorf("%s: esc leads to %s", name, m.zone)
 			}
 			into("tab on the sub-tab line", tea.KeyTab)

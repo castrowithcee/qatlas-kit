@@ -21,6 +21,7 @@ var explained = []struct {
 	{actThemeBack, "Switches to the previous theme.", "Wechselt zum vorigen Theme."},
 	{actLanguage, "Switches between English and German.", "Wechselt zwischen Englisch und Deutsch."},
 	{actIcons, "Steps through the icon sets.", "Schaltet durch die Symbolsätze."},
+	{actImages, "Switches between icons drawn as images, where the terminal can, and the icon set.", "Wechselt zwischen Icons als Bild, wo das Terminal das kann, und dem Symbolsatz."},
 	{tui.ActionUsage, "Shows or hides the usage line under the header, which measures this machine every two seconds.", "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus. Sie misst diesen Rechner alle zwei Sekunden."},
 	{actFooter, "Switches the footer between one line and up to two lines, where the hints do not fit one.", "Schaltet die Fußzeile zwischen einer Zeile und bis zu zwei Zeilen um, wo die Hinweise nicht in eine passen."},
 	{actMouse, "Switches mouse support on or off.", "Schaltet die Mausunterstützung ein oder aus."},

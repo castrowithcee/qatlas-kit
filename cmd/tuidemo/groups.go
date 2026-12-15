@@ -10,8 +10,6 @@ import (
 // order of the tab line; a new group is one more entry, the frame and the key table follow.
 type group struct {
 	area tui.Area
-	// icons are the glyphs of the tab for the unicode and the nerdfont icon set.
-	icons [2]string
 	// draw returns the lines and the click targets of the open tab, relative to the workspace.
 	draw func(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target)
 	// actions are the buttons of a tab in the order of the focus, as the actions their clicks run.
@@ -31,17 +29,17 @@ func groups() []group {
 	return []group{
 		{
 			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
-				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()}}},
-			icons: [2]string{"⌂", "\uf015"},
-			draw:  drawOverview,
+				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()},
+					{ID: "icons", Title: textTabIcons, Sections: iconSections()}}},
+			draw:   drawOverview,
+			blocks: iconBlocks,
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
 				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork},
 					{ID: "panels", Title: textTabPanels}, {ID: "heat", Title: textTabHeat, Sections: heatSections()},
 					{ID: "timeline", Title: textTabTimeline}}},
-			icons: [2]string{"▣", "\uf2d0"},
-			draw:  drawFrame,
+			draw: drawFrame,
 			actions: func(_ tui.Area, tab tui.TabID) []tui.ActionID {
 				switch tab {
 				case "mouse":
@@ -60,14 +58,12 @@ func groups() []group {
 		{
 			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
 				Tabs: []tui.Tab{{ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}}},
-			icons:  [2]string{"✱", "\uf013"},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},
 		{
 			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
 				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion}, {ID: "input", Title: textTabInput}, {ID: "notice", Title: textTabNotice}}},
-			icons:   [2]string{"▤", "\uf27a"},
 			draw:    drawDialogs,
 			actions: openerAction,
 			hints: map[tui.TabID][]tui.Hint{
@@ -84,14 +80,12 @@ func groups() []group {
 		{
 			area: tui.Area{ID: "help", Key: "h", Title: textAreaHelp,
 				Tabs: []tui.Tab{{ID: "help", Title: textTabHelp}, {ID: "explain", Title: textTabExplain}, {ID: "commands", Title: textTabCommands}}},
-			icons:   [2]string{"◈", "\uf059"},
 			draw:    drawHelp,
 			actions: openerAction,
 		},
 		{
 			area: tui.Area{ID: "lists", Key: "l", Title: textAreaLists,
 				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}}},
-			icons:  [2]string{"☰", "\uf0ca"},
 			draw:   drawLive,
 			blocks: listBlocks,
 		},
@@ -99,14 +93,12 @@ func groups() []group {
 			area: tui.Area{ID: "forms", Key: "r", Title: textAreaForms,
 				Tabs: []tui.Tab{{ID: "fields", Title: textTabFormFields}, {ID: "dates", Title: textTabFormDates}, {ID: "paths", Title: textTabFormPaths},
 					{ID: "codes", Title: textTabFormCodes}, {ID: "static", Title: textTabFormStatic}, {ID: "long", Title: textTabFormLong}}},
-			icons:  [2]string{"✎", "\uf044"},
 			draw:   drawLive,
 			blocks: formBlocks,
 		},
 		{
 			area: tui.Area{ID: "pickers", Key: "p", Title: textAreaPickers,
 				Tabs: []tui.Tab{{ID: "choose", Title: textTabPickChoose}, {ID: "files", Title: textTabPickFiles}, {ID: "suggest", Title: textTabPickSuggest}}},
-			icons:   [2]string{"◉", "\uf07b"},
 			draw:    drawPicker,
 			actions: pickAction,
 			hints: map[tui.TabID][]tui.Hint{
@@ -118,7 +110,6 @@ func groups() []group {
 		{
 			area: tui.Area{ID: "views", Key: "v", Title: textAreaViews,
 				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}}},
-			icons:  [2]string{"≣", "\uf0e5"},
 			draw:   drawLive,
 			blocks: viewBlocks,
 		},
@@ -140,6 +131,8 @@ func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Targe
 		return m.drawSample(room), nil
 	case "metrics":
 		return m.drawMetrics(room), nil
+	case "icons":
+		return m.live().draw(m, room)
 	}
 	lines := []string{m.title(textAboutHeading), ""}
 	lines = append(lines, m.paragraph(textAboutBody, room.Width)...)

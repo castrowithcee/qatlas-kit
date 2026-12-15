@@ -235,7 +235,7 @@ func TestQuestionBlocksTheBackground(t *testing.T) {
 	act(t, term, "n", "Cancelled")
 	gone(t, term, "Reset the counter?")
 	expect(t, term, "[Overview]")
-	expect(t, term, "theme: terminal  language: english  icons: none  mouse: on")
+	expect(t, term, "theme: terminal  language: english  icons: none  images: on (no icon)  mouse: on")
 }
 
 func TestInputDialogKeepsAnEmptyNameAndTakesANewOne(t *testing.T) {
@@ -508,8 +508,8 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				act(t, term, "\x1b", "Garden journal")
 				gone(t, term, "All areas")
 			}
-			act(t, term, "m", "All areas")                            // m opens the overview from anywhere
-			act(t, term, strings.Repeat("\x1b[B", 7)+"\r", probeBody) // the three sections of Metrics are rows too
+			act(t, term, "m", "All areas")                             // m opens the overview from anywhere
+			act(t, term, strings.Repeat("\x1b[B", 10)+"\r", probeBody) // the sections of Metrics and Icons are rows too
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)
@@ -567,7 +567,7 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			column, row := find(t, term, "t switch theme")
 			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
-			expect(t, term, "theme: terminal")
+			expect(t, term, map[string]string{"pathline": "theme: terminal", "header": " terminal  english"}[form])
 		})
 	}
 }

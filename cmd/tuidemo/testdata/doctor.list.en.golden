@@ -1,4 +1,4 @@
-Kit workbench                             theme: terminal  language: english  icons: none  mouse: on
+Kit workbench       theme: terminal  language: english  icons: none  images: on (no icon)  mouse: on
    Overview   Frame   Settings   Dialogs   Help   Lists   Forms   Pickers  [Views]                  
    Text   Log   Chat  (Doctor)                                                                      
                                                                                                     

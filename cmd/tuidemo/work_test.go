@@ -96,7 +96,7 @@ func TestTickOfAnEarlierRunIsIgnored(t *testing.T) {
 
 func TestIdleWorkbenchHasNoTick(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	if m.Init() != nil {
+	if !onlyAsksForImages(m.Init()) {
 		t.Error("the program starts a tick before any work")
 	}
 	if _, cmd := m.Update(workTick{m.gen}); cmd != nil {
