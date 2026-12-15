@@ -1,0 +1,73 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+)
+
+func TestViewsEditorByKeyAndClick(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "9", "Text")
+	clickOn(t, term, "Editor", "line 1, column 1")
+	// A click on the text gives the editor the focus, so letters are text and no switches.
+	x, y := find(t, term, "server:")
+	act(t, term, click(x+6, y), "line 2, column 7")
+	act(t, term, "tq", "servertq:")
+	expect(t, term, "modified")
+	act(t, term, "\x1bz", "server:") // alt+z
+	gone(t, term, "modified")
+	act(t, term, "\t", "server  :")
+	act(t, term, "\x1a", "server:") // ctrl+z
+	// A drag selects, and the key of copying hands the text to the clipboard, not the release.
+	x, y = find(t, term, "port: 8443")
+	act(t, term, drag(x, y, x+4, y), "line 4, column 7")
+	if got := clipboard(t, term.Output()); len(got) != 0 {
+		t.Fatalf("the drag copied %q", got)
+	}
+	send(t, term, "\x1bc")
+	waitClipboard(t, term, 0)
+	if got := clipboard(t, term.Output()); len(got) != 1 || got[0] != "port" {
+		t.Errorf("copied %q", got)
+	}
+	act(t, term, "\x18", "  : 8443") // ctrl+x
+	waitClipboard(t, term, 1)
+	act(t, term, keyF2, "Saved in memory")
+	gone(t, term, "modified")
+	act(t, term, "\x1b[200~gate\x1b[201~", "gate: 8443")
+	clickOn(t, term, "[ alt+z", "  : 8443")
+	act(t, term, "\x1bw", "wrap lines on")
+	clickOn(t, term, "wrap lines on", "wrap lines off")
+	clickOn(t, term, " ›", "outdent") // the buttons that do not fit
+	act(t, term, "\x1b", "q quit")    // esc leads to the sub-tab line, where letters are keys again
+	act(t, term, "t", "theme: demo-dark")
+}
+
+func TestViewsEditorColoursSavesAndKeepsTheSavedText(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("views")
+	m.tabs["views"], m.zone = "editor", tui.ZoneRows
+	e := m.editor().editor
+	cmd := e.Recolor()
+	if cmd != nil {
+		t.Fatal("the start of the program did not ask for the colours")
+	}
+	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	m.setLanguage(uiprefs.LanguageGerman)
+	if text, _ := m.editor().editor.Snapshot(); text != sampleConfig {
+		t.Error("a switch of the language kept a text that was not saved")
+	}
+	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	if m.editor().editor.Modified() || m.message == nil || !strings.Contains(m.message.Text, "gesichert") {
+		t.Errorf("not saved: %+v", m.message)
+	}
+	m.setLanguage(uiprefs.LanguageEnglish)
+	if text, _ := m.editor().editor.Snapshot(); text != "x"+sampleConfig {
+		t.Error("the saved text is lost")
+	}
+}

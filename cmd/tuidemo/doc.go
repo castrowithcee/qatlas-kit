@@ -22,8 +22,8 @@
 // click on a counter opens the list of the areas or of the tabs of the open area. On the buttons,
 // down and up move between them and enter triggers the focused one as a click would. A live block reads the
 // keys first while it has the focus, so a letter typed into its filter is no switch; up from its top leads
-// back to the sub-tab line, except in the text, the log and the chat of the Views tab, where up scrolls or
-// selects. Esc leads back from the buttons and from every block, once the block has nothing of its own left
+// back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
+// scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, switches
 // first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
@@ -95,7 +95,9 @@
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
-// workbench uncovers only after a question (V, answered by y or n); a log of invented lines over time with
+// workbench uncovers only after a question (V, answered by y or n); an editor of the same configuration with
+// undo, selection, copying and syntax colours, which F2 saves in the memory of the program only and where tab
+// indents, so Esc leads out of it; a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (P) with a calendar for a range; and a chat
 // whose field takes several lines (enter breaks the line, tab leads to the send button, where enter sends) and
 // whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built

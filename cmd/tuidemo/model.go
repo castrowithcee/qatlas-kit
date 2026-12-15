@@ -71,6 +71,8 @@ type model struct {
 	// hold what the picker and the suggestion dialog took.
 	root      string
 	bed, path string
+	// edited is the text the editor saved last, nil before it was first opened.
+	edited *string
 
 	cmdline *tui.CommandLine
 	cmdOpen bool
@@ -196,7 +198,7 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.usageCmd())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
@@ -205,6 +207,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *model) handle(msg tea.Msg) tea.Cmd {
 	// The result of a run or a repair belongs to the doctor view, whichever tab is open.
 	if b := m.doctor(); b != nil && b.view.Handle(msg) {
+		return nil
+	}
+	if b := m.editor(); b != nil && b.editor.Handle(msg) {
 		return nil
 	}
 	switch msg := msg.(type) {
@@ -296,6 +301,9 @@ func (m *model) takeTerminalColors() {
 
 // click runs what the mouse hit exactly as the key or the tab click would.
 func (m *model) click(msg tea.MouseMsg) tea.Cmd {
+	if m.editorMouse(msg) {
+		return nil
+	}
 	res := m.mouse.Handle(msg)
 	if !res.Handled {
 		return nil
