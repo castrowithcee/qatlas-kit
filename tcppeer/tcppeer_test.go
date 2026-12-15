@@ -11,13 +11,13 @@ import (
 	"net/netip"
 	"os"
 	"os/user"
-	"runtime"
 	"testing"
 	"time"
 )
 
 var (
 	helperDial = flag.String("tcppeer.dial", "", "connect to this address and wait for its end instead of testing")
+	helperEnd  = flag.Bool("tcppeer.end", false, "end the sending side and the process right after connecting")
 	helperUser = flag.Int("tcppeer.uid", 0, "user ID to connect as on Unix")
 )
 
@@ -40,6 +40,9 @@ func runHelper(addr string, uid int) error {
 	conn, err := net.Dial("tcp", addr)
 	if err != nil {
 		return err
+	}
+	if *helperEnd {
+		return conn.(*net.TCPConn).CloseWrite()
 	}
 	_, _ = io.Copy(io.Discard, conn)
 	return conn.Close()
@@ -135,10 +138,6 @@ func TestHalfClosedPeer(t *testing.T) {
 	}
 	if _, err := server.Read(make([]byte, 1)); err != io.EOF {
 		t.Fatalf("Read() = %v", err)
-	}
-	if runtime.GOOS == "windows" {
-		requireError(t, server, ErrUnidentified)
-		return
 	}
 	requireUser(t, server, ownUser(t))
 }
