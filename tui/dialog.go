@@ -987,7 +987,14 @@ func overlay(screen string, box []string, width, height, top, left int, styles S
 			rows[i] = dim(ansi.Cut(plain, 0, width))
 			continue
 		}
-		rows[i] = dim(ansi.Cut(plain, 0, left)) + box[i-top] + dim(ansi.Cut(plain, left+boxWidth, width))
+		// A character two cells wide that the edge of the box cuts in half leaves a space, so the box stays in line.
+		right := max(width-left-boxWidth, 0)
+		rest := ansi.Cut(plain, left+boxWidth, width)
+		if ansi.StringWidth(rest) > right {
+			rest = ansi.Cut(plain, left+boxWidth+1, width)
+		}
+		rest = strings.Repeat(" ", max(right-ansi.StringWidth(rest), 0)) + rest
+		rows[i] = dim(Pad(ansi.Cut(plain, 0, left), left)) + box[i-top] + dim(rest)
 	}
 	return strings.Join(rows, "\n")
 }

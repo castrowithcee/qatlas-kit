@@ -1,6 +1,6 @@
-Kit-Werkbank  Theme: terminal  Sprache: deutsch  Icons: none  Maus: an
+Kit-Werkbank               terminal  deutsch  none  an (kein Icon)  an
 >[Übersicht]Rahmen Einst Dlg Hilfe Listen Formulare Picker Ansichten  
-  (Info)  Beispieldaten   Kennzahlen                                  
+  (Info)  Beispieldaten   Kennzahlen   Icons                          
                                                                       
 ──────────────────────────────────────────────────────────────────────
 Terminal-Bausteine im Betrieb                                         
@@ -10,7 +10,7 @@ Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten.
 Fokus zwischen den Reiterzeilen mit tab. Alles geht auch per Klick,   
 solange die Maus an ist.                                              
                                                                       
-Schalter: t Theme, l Sprache, I Icons, M Maus, q Beenden.             
+Schalter: t Theme, l Sprache, I Icons, S Bilder, M Maus, q Beenden.   
                                                                       
                                                                       
                                                                       

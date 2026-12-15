@@ -188,6 +188,7 @@ const (
 	GlyphCalendar                   // the symbol of a date field that opens its calendar
 	GlyphPathSeparator              // between the sections of the path line
 	GlyphRule                       // the horizontal line under column titles
+	GlyphClose                      // closes a tab
 	glyphCount
 )
 
@@ -214,6 +215,7 @@ var glyphs = [glyphCount][2]string{
 	GlyphCalendar:      {"▦", "[#]"},
 	GlyphPathSeparator: {"›", ">"},
 	GlyphRule:          {"─", "-"},
+	GlyphClose:         {"×", "x"},
 }
 
 // Glyph is the form of g in the character set of the styles.

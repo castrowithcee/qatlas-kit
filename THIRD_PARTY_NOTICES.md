@@ -293,3 +293,19 @@ the modules.
 | --- | --- | --- | --- |
 | [`github.com/alecthomas/chroma/v2`](https://pkg.go.dev/github.com/alecthomas/chroma/v2) | Copyright (C) 2017 Alec Thomas | MIT | Lexers of the programming languages |
 | [`github.com/dlclark/regexp2/v2`](https://pkg.go.dev/github.com/dlclark/regexp2/v2) | Copyright (c) Doug Clark | MIT | Regular expressions of the lexers |
+
+## Icons of the workbench
+
+`cmd/tuidemo` embeds pictures made from SVG files of three collections. The unchanged originals and the license
+of each collection are in `cmd/tuidemo/icons/svg`; the PNG files in `cmd/tuidemo/icons/png` are scaled from
+them, those of Tabler Icons and Simple Icons reduced to their opacity.
+
+| Source | Version | Copyright | License | Included |
+| --- | --- | --- | --- | --- |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) | `v3.59.0`, variant `filled` | Copyright (c) 2020-2026 Paweł Kuna | MIT | Icons of the areas and general icons |
+| [Simple Icons](https://github.com/simple-icons/simple-icons) | `16.41.0` | Simple Icons contributors | CC0-1.0 | Logos in one colour |
+| [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) | commit `a3b1928ca23eb004d33577c7473474aeb0d58bef` | Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs | Apache-2.0 | Logos in colour |
+
+The names and logos of GitHub, Telegram, Todoist, n8n, BookStack, Matomo, Infomaniak, Make and Google Analytics
+are trademarks of their owners. The licenses above grant no right to them. The workbench shows them only to name
+the service; this implies no affiliation with the owners and no endorsement by them.
