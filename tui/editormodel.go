@@ -74,12 +74,14 @@ const (
 )
 
 // editorModel is the text of an editor with its cursor, selection and history, without any drawing.
-// Every change of the text goes through commit, undo or redo.
+// Every change of the text but load goes through swap.
 type editorModel struct {
 	text      *chunkText
 	sel       editorSelection
 	limit     int
 	lineBreak string
+	// swapping hears of every replacement right before the text takes it.
+	swapping func(at int, removed, inserted string)
 
 	steps     []editorStep
 	applied   int // steps before this one are in the text, the others were taken back
@@ -356,7 +358,7 @@ func (m *editorModel) undo() bool {
 	step := m.steps[m.applied]
 	// The edits before an edit are already taken back, so it lies at its old offset again.
 	for _, e := range step.edits {
-		m.text.replace(e.at, e.at+len(e.inserted), e.removed)
+		m.swap(e.at, e.inserted, e.removed)
 	}
 	m.sel = step.before
 	return true
@@ -378,7 +380,13 @@ func (m *editorModel) redo() bool {
 // redoEdits goes from the last edit to the first, so the offsets of those to come stay valid.
 func (m *editorModel) redoEdits(edits []editorEdit) {
 	for i := len(edits) - 1; i >= 0; i-- {
-		e := edits[i]
-		m.text.replace(e.at, e.at+len(e.removed), e.inserted)
+		m.swap(edits[i].at, edits[i].removed, edits[i].inserted)
 	}
+}
+
+func (m *editorModel) swap(at int, removed, inserted string) {
+	if m.swapping != nil {
+		m.swapping(at, removed, inserted)
+	}
+	m.text.replace(at, at+len(removed), inserted)
 }

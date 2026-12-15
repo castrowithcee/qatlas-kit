@@ -689,6 +689,25 @@
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
 //
+// An Editor edits a text of many lines and gives back every byte it did not edit. The application loads the
+// text with Load, takes it with Snapshot and says with MarkSaved which revision it saved; the editor reads
+// and writes nothing. Update, Act, Click and Paste return an EditorResult: whether the text changed, a text
+// for the clipboard, which is the selected bytes and never their drawing, the wish to save, or the error that
+// refused a change. EditorActions are its actions. The application gives every mouse event to Editor.Mouse
+// with the map of the frame on screen before Handle: a press puts the cursor, shift and a press or dragging
+// select, and dragging past an edge scrolls. Every action is also a button of the last row; where not all
+// fit, a sign counts the others and shows the next ones. A TextSelection leaves the text of an editor alone,
+// so both take the same events. Tab indents, so Back, which the editor never takes, is the way out by key.
+//
+// A new line takes the line break most lines of the loaded text have and the white space its line starts with;
+// pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
+// Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
+// message the application runs the command of Recolor, which colours the whole text beside the typing, and gives
+// its message to Handle. Until then the colours stay at their text, at most one command runs, and a result for a
+// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew after each 8 KiB, and without
+// wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
+// the same in a text of one line.
+//
 // A Chat shows the messages an application hands it, oldest first, each with a stable ID, sender, time, status
 // and details, above a field to write the next one. The selection follows the ID, and the newest message while
 // it is selected; a status names its state by a glyph and a word. Enter unfolds the details of the selected
@@ -877,6 +896,12 @@
 // tabs inside become one space, and other control characters, invalid UTF-8 and direction marks such as
 // U+202E are dropped, in a masked field too.
 //
+// An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
+// with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
+// before them. A word ends where letters, digits and underscores meet other characters. Paste changes nothing but
+// the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
+// and its input focus is InputNavigation.
+//
 // Specs. Every NewX checks its XSpec against the Keymap and the Translator and refuses what cannot work: a
 // missing key or one that names no action of the key table, two keys that name one action, a missing text or
 // label, and the further rules the doc comment of the constructor lists. Among them a Dialog needs a question,
@@ -910,7 +935,7 @@
 // Escaping and secrets. Control characters and escape sequences never reach the terminal as such: Escape writes
 // every control or otherwise unprintable character as its Go escape, and widgets and parts escape every plain
 // text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
-// lines, sources and search text of a LogView, every character of a TextView, every text of a Chat message, a
+// lines, sources and search text of a LogView, every character of a TextView and an Editor, every text of a Chat message, a
 // FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
 // unmasked. A masked field or dialog input never shows what is typed, not in its row, a target or a problem,
@@ -926,19 +951,23 @@
 // keeps at most TextViewMaxLines lines of at most TextViewMaxLineRunes characters, a longer line is cut with
 // a visible mark and a negative limit is refused. A LogView buffer holds at most LogViewMaxLines lines, each
 // at most LogViewMaxLineRunes characters, and a longer line is cut with a visible mark. A LogFilter count
-// goes from 1 to LogFilterMaxCount. A Chat draft holds at most ChatMaxDraftBytes. A Dialog shows at most five
-// suggestions, a CommandLine at most twelve rows at once.
+// goes from 1 to LogFilterMaxCount. An Editor holds at most EditorMaxBytes; a larger text is not loaded and an
+// edit past the limit is refused whole, both with ErrEditorTooLarge, and nothing is ever cut. Its undo history
+// holds at most 32 MiB, or one step where that alone is larger. A Chat draft holds at most ChatMaxDraftBytes.
+// A Dialog shows at most five suggestions, a CommandLine at most twelve rows at once.
 //
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
 // brackets, a bar button its bold key and reversed label and a focused frame its double line without colour, a
-// message status names its state by a glyph and a word, and every glyph has an ASCII form for a terminal
+// message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
+// selection as brackets where there are no attributes, and every glyph has an ASCII form for a terminal
 // without UTF-8. NewThemeSet rejects an invalid or repeated theme name, a theme with both or neither of
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
-// mouse acts on a press of the left button and on the wheel only, and a MouseMap holds the targets of one
+// mouse acts on a press of the left button and on the wheel only, beside the dragging of a TextSelection and an
+// Editor, and a MouseMap holds the targets of one
 // drawn frame, so a target no longer on screen cannot act; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
 // destructive question never answers it.
@@ -1097,7 +1126,7 @@
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
 //     list is set the overview shows only the rows of the lists.
 //
-// Log, text and chat views:
+// Log, text and chat views, editor:
 //
 //   - LogViewSpec.Lines: the size of the ring buffer. Default: LogViewDefaultLines.
 //   - LogViewSpec.Wrap, Timestamps: the start state of the two switches. Default: false each.
@@ -1110,6 +1139,14 @@
 //   - TextViewSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
 //   - TextViewKeys.First, Last, Reveal: jump to the ends and ask to uncover masked sections. Default: empty,
 //     no key; the application calls SetRevealed.
+//   - EditorSpec.MaxBytes: the largest text in bytes, up to EditorMaxBytes. Default: EditorDefaultBytes.
+//   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
+//     inserts. Default: EditorDefaultTabWidth, one tab.
+//   - EditorSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
+//     effect in an editor. Default: nil, plain text.
+//   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
+//   - Editor.SetReadOnly, SetFocused: refuses every change, and whether the cursor is drawn. Default: false, true.
 //   - ChatSpec.Actions, Now: quick replies and the clock. Default: none, time.Now.
 //   - FileBrowserSpec.Actions, RootLabel, FileBrowserKeys.Reload: the actions on the marked entry, which
 //     BarActions gives to the action bar, the label of the root and the reload key. Default: none, TextFileRoot, none.

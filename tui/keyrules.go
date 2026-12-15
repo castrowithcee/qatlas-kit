@@ -115,6 +115,89 @@ func lineEditOf(msg tea.KeyPressMsg) (lineEdit, bool) {
 	return op, ok
 }
 
+// editorMove is where a key takes the cursor of an editor.
+type editorMove int
+
+const (
+	moveLeft editorMove = iota + 1
+	moveRight
+	moveWordLeft
+	moveWordRight
+	moveUp
+	moveDown
+	movePageUp
+	movePageDown
+	moveLineStart
+	moveLineEnd
+	moveTextStart
+	moveTextEnd
+)
+
+// editorKey is what a fixed key does in an editor: it moves the cursor, and with extend selects on the way,
+// deletes up to where the move leads, or breaks the line.
+type editorKey struct {
+	move                    editorMove
+	extend, delete, newLine bool
+}
+
+// editorKeys is the fixed table of the keys of an editor: those of a text line and the ones a text of many
+// lines adds. The editor reads the actions of its key table first.
+var editorKeys = func() map[string]editorKey {
+	m := map[string]editorKey{}
+	for k, move := range map[string]editorMove{
+		"left": moveLeft, "right": moveRight, "ctrl+left": moveWordLeft, "ctrl+right": moveWordRight,
+		"up": moveUp, "down": moveDown, "pgup": movePageUp, "pgdown": movePageDown,
+		"home": moveLineStart, "end": moveLineEnd, "ctrl+home": moveTextStart, "ctrl+end": moveTextEnd,
+	} {
+		m[k] = editorKey{move: move}
+		shifted := "shift+" + k
+		if rest, ok := strings.CutPrefix(k, "ctrl+"); ok {
+			shifted = "ctrl+shift+" + rest
+		}
+		m[shifted] = editorKey{move: move, extend: true}
+	}
+	for k, op := range lineEdits {
+		switch op {
+		case editLeft:
+			m[k] = editorKey{move: moveLeft}
+		case editRight:
+			m[k] = editorKey{move: moveRight}
+		case editWordLeft:
+			m[k] = editorKey{move: moveWordLeft}
+		case editWordRight:
+			m[k] = editorKey{move: moveWordRight}
+		case editStart:
+			m[k] = editorKey{move: moveLineStart}
+		case editEnd:
+			m[k] = editorKey{move: moveLineEnd}
+		case editDeleteLeft:
+			m[k] = editorKey{move: moveLeft, delete: true}
+		case editDeleteRight:
+			m[k] = editorKey{move: moveRight, delete: true}
+		case editDeleteWordLeft:
+			m[k] = editorKey{move: moveWordLeft, delete: true}
+		case editDeleteWordRight:
+			m[k] = editorKey{move: moveWordRight, delete: true}
+		case editDeleteToStart:
+			m[k] = editorKey{move: moveLineStart, delete: true}
+		case editDeleteToEnd:
+			m[k] = editorKey{move: moveLineEnd, delete: true}
+		}
+	}
+	m["shift+backspace"] = editorKey{move: moveLeft, delete: true}
+	m["ctrl+backspace"] = editorKey{move: moveWordLeft, delete: true}
+	m["ctrl+delete"] = editorKey{move: moveWordRight, delete: true}
+	m["enter"] = editorKey{newLine: true}
+	m["shift+enter"] = editorKey{newLine: true}
+	return m
+}()
+
+// editorKeyOf returns what a key press does in an editor, if it is one of its fixed keys.
+func editorKeyOf(msg tea.KeyPressMsg) (editorKey, bool) {
+	k, ok := editorKeys[KeyName(msg)]
+	return k, ok
+}
+
 // fixedKeys keep their meaning on every screen, so no binding may take them.
 var fixedKeys = map[string]string{
 	"ctrl+c":    "ctrl+c quits",
