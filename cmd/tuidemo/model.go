@@ -10,7 +10,6 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/hostmetrics"
-	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -140,22 +139,9 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	return m, nil
 }
 
-// withThemeNames gives every theme without a text of its own its name as the label of its choice in the
-// settings form, in every language; the built-in themes of the kit are many and carry no translation.
-func withThemeNames(cat i18n.Catalogs[tui.TextID], names []string) i18n.Catalogs[tui.TextID] {
-	for _, texts := range cat {
-		for _, name := range names {
-			if id := tui.TextID("demo.theme." + name); texts[id] == "" {
-				texts[id] = name
-			}
-		}
-	}
-	return cat
-}
-
 // rebuildText builds the translator and the frame again for the language in force.
 func (m *model) rebuildText() error {
-	text, err := tui.NewTranslator(uiprefs.Language(m.prefs.Language), withThemeNames(catalog(), m.themes.Names()), m.keys)
+	text, err := tui.NewTranslator(uiprefs.Language(m.prefs.Language), catalog(), m.keys)
 	if err != nil {
 		return err
 	}
@@ -508,7 +494,7 @@ func (m *model) setNavigation(form string) {
 	if onLine {
 		m.zone = m.top()
 	}
-	m.changed(textSettingNav, m.prefs.Navigation)
+	m.changed(tui.TextSettingNavigation, m.prefs.Navigation)
 }
 
 func (m *model) setMouse(on bool) {

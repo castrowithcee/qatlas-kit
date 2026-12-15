@@ -32,6 +32,8 @@ type formBlock struct {
 	// before runs at every drawing and after at every key, click and action, for a form whose values the
 	// workbench keeps in step with its own state; see settingsBlocks.
 	before, after func(m *model, b *formBlock)
+	// leave makes esc on changed values ask first, see openLeave.
+	leave bool
 	// codes is the number of code fields of the codes form.
 	codes int
 	// cancel ends the path search the form last started, see takeLoad.
@@ -225,8 +227,20 @@ func (b *formBlock) hints(tui.FocusZone) []tui.Hint     { return b.form.Hints() 
 
 func (b *formBlock) key(m *model, msg tea.KeyPressMsg) bool {
 	act, handled := b.form.Update(msg)
+	if b.asksLeave(m, act) {
+		return true
+	}
 	b.done(m, act)
 	return handled
+}
+
+// asksLeave opens the question where esc would leave changed values, and reports whether it did.
+func (b *formBlock) asksLeave(m *model, act tui.ActionID) bool {
+	if !b.leave || act != actBack || !b.form.Changed() {
+		return false
+	}
+	m.openLeave()
+	return true
 }
 
 func (b *formBlock) click(m *model, res tui.MouseResult) {
@@ -245,6 +259,9 @@ func (b *formBlock) act(m *model, action tui.ActionID) bool {
 		return false
 	}
 	act, handled := b.form.Act(action)
+	if b.asksLeave(m, act) {
+		return true
+	}
 	b.done(m, act)
 	return handled
 }

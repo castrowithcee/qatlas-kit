@@ -73,8 +73,12 @@
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: b or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, B or the stop button stops it. Both also run from the
-// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings tab is a form of choice fields
-// for five switches (Look: theme, icons and navigation, Input: language and mouse): left and right step through the
+// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings tab takes its
+// fields from uiprefs.Settings. Kit page (u) is the settings page a tool gets, with the usage side as a field of the
+// program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
+// save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
+// before it drops changed values. Look (theme, icons, navigation, usage line and footer) and Input (language and
+// mouse) show some of the same fields as switches: left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a switch sets elsewhere; a switch of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
@@ -150,7 +154,7 @@
 // sub-tab line, and m opens the overview from anywhere nothing is typed; on the tab lines m does nothing. A
 // click on a section opens the same, a click on a place of an overlay chooses it as a click on that tab would, a
 // click on an area with tabs folds it, and esc closes the overlay. Each area has a letter of its own in the
-// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Settings have a and i: in the open
+// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Settings have a, i and u: in the open
 // overlay the key does what enter does on that row, folding an area and choosing a tab. Nothing behind an
 // overlay takes a key or a click. The digits still open the tabs. The choice field shows only the current area
 // in the header, after the product name, with its icon, and keeps the sub-tab line below the header; it has the

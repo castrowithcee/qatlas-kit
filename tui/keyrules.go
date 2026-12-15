@@ -259,6 +259,9 @@ type BindingError struct {
 	// Key is the key as normalised, empty for a missing key.
 	Key    string
 	Reason string
+	// Owner is the action that holds the key or that the key is reserved for, where that is the reason; it
+	// need not be in the key table. Empty for every other reason.
+	Owner ActionID
 }
 
 func (e *BindingError) Error() string {
@@ -282,7 +285,7 @@ func (k *Keymap) CheckBinding(id ActionID, key string, others map[ActionID]strin
 	key = normalizeKey(key)
 	if a.Rebind != RebindNone && key != "" && fixedKeys[key] == "" {
 		if owner := k.owner(id, key, others); owner != "" {
-			return "", &BindingError{Action: id, Key: key, Reason: fmt.Sprintf("already the key of %s", owner)}
+			return "", &BindingError{Action: id, Key: key, Reason: fmt.Sprintf("already the key of %s", owner), Owner: owner}
 		}
 	}
 	return k.checkAlone(a, key)
@@ -329,7 +332,7 @@ func (k *Keymap) Resolve(overrides map[ActionID]string) (map[ActionID]string, []
 			others := maps.Clone(usable)
 			delete(others, a.ID)
 			if owner := k.owner(a.ID, key, others); owner != "" {
-				dropped = append(dropped, &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("already the key of %s", owner)})
+				dropped = append(dropped, &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("already the key of %s", owner), Owner: owner})
 			}
 		}
 		if len(dropped) == 0 {
@@ -355,11 +358,11 @@ func (k *Keymap) checkAlone(a Action, key string) (string, error) {
 	key = normalizeKey(key)
 	if key != "" && fixedKeys[key] == "" {
 		if owner, ok := reservedKeys[key]; ok && owner != a.ID {
-			return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("is reserved for the standard action %s", owner)}
+			return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("is reserved for the standard action %s", owner), Owner: owner}
 		}
 		for _, b := range k.actions {
 			if (b.Rebind == RebindNone || b.ID == a.ID && b.Rebind == RebindExtra) && samePlace(a, b) && slices.Contains(b.DefaultKeys, key) {
-				return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("already the key of %s", b.ID)}
+				return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("already the key of %s", b.ID), Owner: b.ID}
 			}
 		}
 	}

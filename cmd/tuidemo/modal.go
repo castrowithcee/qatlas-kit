@@ -28,6 +28,7 @@ const (
 	kindKeys
 	kindDocChoice
 	kindDocClose
+	kindLeave
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -308,6 +309,8 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 		m.closeModal()
 	case kindDocClose:
 		m.closeDoc(act)
+	case kindLeave:
+		m.left(act)
 	case kindDoctor:
 		// The view took the answer; a confirmed repair runs by the command it returned, any other answer ends it.
 		if b := m.doctor(); b != nil && !b.view.Busy() {

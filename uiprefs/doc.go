@@ -15,6 +15,22 @@
 // file before any value is checked, and Schema.WriteKeys, fixed extra keys such as a format marker that every
 // save writes so that an earlier version still reads the file.
 //
+// Settings makes the same values the fields of a tui.Form, with labels, hints and values in English and German from
+// tui.ModuleCatalog, so a settings page needs no texts of its own for them. Place, title, buttons and keys of the
+// page are the application's, and an application may build its page without it:
+//
+//	page := uiprefs.Settings{Schema: schema, Areas: areas, Section: "general", KeySection: "keys"}
+//	fields, err := page.Fields(prefs)                  // reorder them, drop some, insert your own
+//	form, err := tui.NewForm(tui.FormSpec{Fields: fields, Sections: sections, Buttons: buttons, Keys: keys}, keymap, text)
+//	// on the save key:
+//	next, problems := page.Take(prefs, form.Values(), text)
+//	form.SetProblems(problems)                         // with a problem, save nothing
+//	err = uiprefs.Save(path, next, schema)
+//
+// The application puts the saved values in force; the start view holds from the next start, as its hint says. A key
+// field shows the key in force, and entering the default key of its action takes the binding back. While one waits
+// for a key (tui.Form.Capturing), the application switches the mouse off.
+//
 // # Always enforced
 //
 // An invalid Schema is refused by Load, Validate and Save: the themes must include tui.ThemeTerminal, theme and
@@ -52,6 +68,11 @@
 // so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 2 and leaves it
 // out for one line, the default, and Validate and Save refuse a value outside 0 to 2.
 //
+// Settings.Fields gives no field for a setting the schema does not offer and refuses an invalid schema.
+// Settings.Take accepts what Save accepts and nothing else: a value outside the schema, an editor command line Save
+// refuses or a key that breaks a rule of the key table or collides is a problem at its field, and then every value
+// stays as it was. It changes only values that have a field in the form and ignores the fields of the application.
+//
 // # Options
 //
 //   - Schema.Keys: the key table whose rebindable actions the keys section binds. Default: nil, the
@@ -76,4 +97,8 @@
 //     the usual warning. Default: nil, the file is read as it is.
 //   - Schema.WriteKeys: extra keys with fixed values that Save writes next to the keys of this package. Load
 //     ignores them. Default: empty, a save writes only the keys of this package.
+//   - Settings.Areas: the areas whose titles label the start views. Default: empty, a start view shows its ID.
+//   - Settings.Editor: the field of the external editor. Default: false, no field.
+//   - Settings.Section, Settings.KeySection: the sections of the form the common fields and the key fields stand
+//     in. Default: empty, for a form without sections.
 package uiprefs
