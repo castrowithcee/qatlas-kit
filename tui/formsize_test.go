@@ -69,10 +69,6 @@ func TestFormSizeHintIsTheSmallestSizeThatDraws(t *testing.T) {
 						if !asks {
 							return
 						}
-						if f.neededHeight(max(width, needW), Styles{}) == 0 {
-							// The width asked for is that of the focused section; another section's labels may need more.
-							t.Skip("no height draws at the width asked for")
-						}
 						// At the height asked for, the form draws in the width asked for, and one line less asks again.
 						if _, _, asks := formNeed(f, max(width, needW), needH); asks {
 							t.Errorf("asks at %dx%d, which it reported", max(width, needW), needH)

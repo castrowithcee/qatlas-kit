@@ -493,7 +493,9 @@
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
 // stand around it, with "…" above and below where fields are left out. Each section has its own label column,
-// in which a longer label wraps. Only where even the focused field does not fit does the form ask for a larger
+// in which a longer label wraps. Where the width holds the section of the focused field but not another open
+// one, only the focused section stands, under its heading, and another one follows when the focus moves there.
+// Only where even the focused field does not fit does the form ask for a larger
 // terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
