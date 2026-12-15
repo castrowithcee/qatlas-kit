@@ -1,6 +1,9 @@
 // Package tui provides the neutral mechanics of a terminal user interface. Applications supply their own
 // areas, actions, data and texts; this package holds no application content and no package state.
 //
+// The program cmd/tuidemo illustrates the building blocks and is not a template for an application. AGENTS.md in
+// the root of the module leads to what is fixed in every application and what each one shapes itself.
+//
 // Every text of a TUI lives in a catalog of stable, untranslated TextID keys per language, built on the
 // i18n package. ModuleCatalog holds the general texts of this package under the reserved "tui." prefix;
 // an application adds its own catalog under other IDs. NewTranslator merges both for one language. A
