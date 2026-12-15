@@ -262,7 +262,8 @@ func (m *model) refresh() {
 	}
 	covered := m.cmdOpen || m.modal != nil || m.pathnav.Open()
 	m.view, m.img.shown = m.placeIcons(m.styles.Paint(view, m.width, m.height), covered)
-	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled)
+	// A key field that waits for a key takes no click, see tui.Form.Input.
+	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture)
 }
 
 // belowWorkspace keeps the targets under the workspace, the footer's: while a part fills the workspace, the

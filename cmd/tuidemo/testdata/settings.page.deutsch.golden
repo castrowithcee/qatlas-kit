@@ -1,0 +1,50 @@
+Kit-Werkbank        Theme: terminal  Sprache: deutsch  Icons: none  Bilder: an (kein Icon)  Maus: an
+   Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
+   Aussehen   Eingabe  (Kit-Seite)                                                                  
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Die Einstellungsseite des Kits mit einem eigenen Feld dieses Programms, der Seite der               
+Auslastungszeile. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die            
+Startansicht wirkt hier nicht.                                                                      
+                                                                                                    
+╭───────────────╮ ╔════════════════════════════════════════════════════════════════════════════════╗
+│ > 1 Allgemein │ ║ Allgemein                                                                      ║
+│   2 Tasten    │ ║                                                                                ║
+╰───────────────╯ ║                              ╔═══════════════════════════════════════════════╗ ║
+                  ║ > Theme                      ║ terminal                                    ▾ ║ ║
+                  ║                              ╚═══════════════════════════════════════════════╝ ║
+                  ║                              Die Farben der Oberfläche; terminal übernimmt die ║
+                  ║                              Ihres Terminals.                                  ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Sprache                    │ Deutsch                                     ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Startansicht               │ Übersicht                                   ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Navigation                 │ Reiter                                      ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Symbole                    │ keine                                       ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Maus                       │ an                                          ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Auslastungszeile           │ an                                          ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Seite der Auslastungszeile │ rechts                                      ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Fußzeile                   │ eine Zeile                                  ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ╚════════════════════════════════════════════════════════════════════════════════╝
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[ F2 Speichern ]  [ ctrl+r Zurücksetzen ]                                                           
+t Theme wechseln  enter Auswählen  F2 Speichern  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen  

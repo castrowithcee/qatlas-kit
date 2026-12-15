@@ -66,6 +66,10 @@
 // application's. NewRecoveryKey and NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and
 // RemoveMachineKey remove it, and all four need the vault unlocked.
 //
+// Unlock leaves an unlocked vault as it is without checking the passphrase, so its success proves nothing
+// about the passphrase. An application that takes the passphrase as proof of a person calls UnlockVerified,
+// which checks it in every case, or VerifyPassphrase.
+//
 // Every way of unlocking opens a vault in each state of its move from its X25519 key X to a hybrid key H: a
 // key file that holds X leads through the bridge file to H, H leads through the previous key file to X, and
 // once both are known the document, the sealed files and the pending entries decrypt with either key,

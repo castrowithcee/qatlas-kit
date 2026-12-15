@@ -58,7 +58,7 @@ const (
 // by side.
 func iconSections() []tui.NavSection {
 	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
-		{ID: sectionAnimations, Title: textSecAnimations, Key: "u"}}
+		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}}
 }
 
 // iconsBlock shows the motifs in a list, or the logos or the animations as cards that scroll where they do not

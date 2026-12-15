@@ -972,3 +972,23 @@ func TestReadSealedWithIdentityRefusals(t *testing.T) {
 		t.Errorf("missing sealed file error = %v, want fs.ErrNotExist", err)
 	}
 }
+
+func TestUnlockVerifiedChecksThePassphraseInEveryState(t *testing.T) {
+	unlocked, locked := created(t, map[string]string{"a": "1"})
+	for name, v := range map[string]*Vault{"unlocked": unlocked, "locked": locked} {
+		if _, err := v.UnlockVerified("wrong passphrase"); !errors.Is(err, ErrWrongPassphrase) {
+			t.Errorf("%s: UnlockVerified() with a wrong passphrase error = %v, want ErrWrongPassphrase", name, err)
+		}
+	}
+	if state, err := locked.State(); err != nil || state != StateLocked {
+		t.Fatalf("State() after a wrong passphrase = %v, %v, want locked", state, err)
+	}
+	for name, v := range map[string]*Vault{"unlocked": unlocked, "locked": locked} {
+		if _, err := v.UnlockVerified(testPassphrase); err != nil {
+			t.Errorf("%s: UnlockVerified() error = %v", name, err)
+		}
+		if state, err := v.State(); err != nil || state != StateUnlocked {
+			t.Errorf("%s: State() = %v, %v, want unlocked", name, state, err)
+		}
+	}
+}
