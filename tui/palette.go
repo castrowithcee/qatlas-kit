@@ -15,7 +15,7 @@ type Palette struct {
 	Heat [5]Color
 	// The syntax roles colour the sections of a text view that carry a role. An empty one takes the text colour,
 	// so a palette written before they existed stays valid. A filled one must read on the base and the panel.
-	SyntaxKey, SyntaxString, SyntaxNumber, SyntaxComment, SyntaxKeyword Color
+	SyntaxKey, SyntaxString, SyntaxNumber, SyntaxComment, SyntaxKeyword, SyntaxType, SyntaxFunction Color
 	// Brand is a fixed row of category colours; CategoryColor picks one per name.
 	Brand [8]Color
 }
@@ -66,7 +66,8 @@ func (p *Palette) syntaxRoles() []syntaxRole {
 	return []syntaxRole{
 		{"syntaxKey", &p.SyntaxKey, textContrast}, {"syntaxString", &p.SyntaxString, textContrast},
 		{"syntaxNumber", &p.SyntaxNumber, textContrast}, {"syntaxComment", &p.SyntaxComment, dimContrast},
-		{"syntaxKeyword", &p.SyntaxKeyword, textContrast},
+		{"syntaxKeyword", &p.SyntaxKeyword, textContrast}, {"syntaxType", &p.SyntaxType, textContrast},
+		{"syntaxFunction", &p.SyntaxFunction, textContrast},
 	}
 }
 
@@ -129,9 +130,11 @@ const (
 	slotFail, slotOK, slotWarn, slotAccent, slotDim = 1, 2, 3, 4, 8
 )
 
-// The ANSI slots of the syntax roles; the comment takes the dimmed text.
+// The ANSI slots of the syntax roles; the comment takes the dimmed text. The type takes the bright cyan where
+// the colour is known and can be moved until it reads, and elsewhere the plain one.
 const (
 	slotSyntaxString, slotSyntaxKeyword, slotSyntaxNumber = 2, 5, 6
+	slotSyntaxFunction, slotSyntaxType, slotKnownType     = 3, 6, 14
 )
 
 // brandSlots avoid the bright yellow and green, which vanish on a light background.
@@ -197,9 +200,11 @@ func mixPalette(fg, bg rgb, ansi *[16]rgb) (Palette, bool) {
 		}
 		p.SyntaxKey, p.SyntaxString = readable(slotAccent), readable(slotSyntaxString)
 		p.SyntaxNumber, p.SyntaxKeyword = readable(slotSyntaxNumber), readable(slotSyntaxKeyword)
+		p.SyntaxType, p.SyntaxFunction = readable(slotKnownType), readable(slotSyntaxFunction)
 	} else {
 		p.SyntaxKey, p.SyntaxString = slot(slotAccent), slot(slotSyntaxString)
 		p.SyntaxNumber, p.SyntaxKeyword = slot(slotSyntaxNumber), slot(slotSyntaxKeyword)
+		p.SyntaxType, p.SyntaxFunction = slot(slotSyntaxType), slot(slotSyntaxFunction)
 	}
 	p.Heat[0] = fill(shareHeat[0]).hex()
 	for i := 1; i < len(p.Heat); i++ {
@@ -221,6 +226,7 @@ func plainPalette() Palette {
 		Accent: slot(slotAccent), OK: slot(slotOK), Fail: slot(slotFail), Warn: slot(slotWarn),
 		SyntaxKey: slot(slotAccent), SyntaxString: slot(slotSyntaxString), SyntaxNumber: slot(slotSyntaxNumber),
 		SyntaxComment: slot(slotDim), SyntaxKeyword: slot(slotSyntaxKeyword),
+		SyntaxType: slot(slotSyntaxType), SyntaxFunction: slot(slotSyntaxFunction),
 	}
 	for i, s := range brandSlots {
 		p.Brand[i] = slot(s)
@@ -271,6 +277,7 @@ func DarkTheme(name string) Theme {
 			Accent: "#4c9aff", OK: "#3fb56b", Fail: "#f0525a", Warn: "#e7b84c",
 			Selection: "#14336b",
 			SyntaxKey: "#7fb4ff", SyntaxString: "#8fd694", SyntaxNumber: "#f2b36b", SyntaxComment: "#7f93a8", SyntaxKeyword: "#c79bf0",
+			SyntaxType: "#5ecfc4", SyntaxFunction: "#e3cf6d",
 			Heat:  [5]Color{"#16222d", "#1f5a3a", "#2a8a50", "#35a95a", "#4fd47a"},
 			Brand: [8]Color{"#f08c3a", "#4c9aff", "#e7b84c", "#2fb5a8", "#a35cf0", "#5fd07f", "#e0629a", "#ef5b5b"},
 		},
@@ -281,6 +288,7 @@ func DarkTheme(name string) Theme {
 			Accent: "75", OK: "71", Fail: "203", Warn: "179",
 			Selection: "24",
 			SyntaxKey: "111", SyntaxString: "114", SyntaxNumber: "215", SyntaxComment: "246", SyntaxKeyword: "183",
+			SyntaxType: "80", SyntaxFunction: "186",
 			Heat:  [5]Color{"236", "22", "29", "35", "41"},
 			Brand: [8]Color{"208", "75", "179", "37", "135", "78", "168", "203"},
 		},
@@ -292,6 +300,7 @@ func DarkTheme(name string) Theme {
 			Accent: "12", OK: "10", Fail: "9", Warn: "11",
 			Selection: "4",
 			SyntaxKey: "12", SyntaxString: "10", SyntaxNumber: "14", SyntaxComment: "7", SyntaxKeyword: "13",
+			SyntaxType: "6", SyntaxFunction: "11",
 			Heat:  [5]Color{"8", "2", "2", "10", "10"},
 			Brand: [8]Color{"3", "12", "11", "6", "5", "10", "13", "9"},
 		},
@@ -309,6 +318,7 @@ func LightTheme(name string) Theme {
 			Accent: "#1d5fd6", OK: "#1a7f43", Fail: "#c62828", Warn: "#9a6700",
 			Selection: "#cfe0fb",
 			SyntaxKey: "#1d5fd6", SyntaxString: "#17703b", SyntaxNumber: "#8a4b00", SyntaxComment: "#566778", SyntaxKeyword: "#7b3fc4",
+			SyntaxType: "#0b6b70", SyntaxFunction: "#6f5a00",
 			Heat:  [5]Color{"#e1e8ef", "#b7e1c4", "#7cc794", "#3fa365", "#1b7a44"},
 			Brand: [8]Color{"#c2570c", "#1d5fd6", "#9a6700", "#0f7f79", "#7b3fc4", "#1a7f43", "#b8346f", "#c62828"},
 		},
@@ -319,6 +329,7 @@ func LightTheme(name string) Theme {
 			Accent: "26", OK: "28", Fail: "160", Warn: "130",
 			Selection: "153",
 			SyntaxKey: "25", SyntaxString: "22", SyntaxNumber: "94", SyntaxComment: "241", SyntaxKeyword: "90",
+			SyntaxType: "23", SyntaxFunction: "58",
 			Heat:  [5]Color{"254", "151", "114", "71", "28"},
 			Brand: [8]Color{"166", "26", "130", "30", "91", "28", "125", "160"},
 		},
@@ -329,6 +340,7 @@ func LightTheme(name string) Theme {
 			Accent: "4", OK: "2", Fail: "1", Warn: "3",
 			Selection: "7",
 			SyntaxKey: "4", SyntaxString: "2", SyntaxNumber: "6", SyntaxComment: "8", SyntaxKeyword: "5",
+			SyntaxType: "6", SyntaxFunction: "3",
 			Heat:  [5]Color{"7", "2", "2", "10", "10"},
 			Brand: [8]Color{"3", "4", "3", "6", "5", "2", "5", "1"},
 		},

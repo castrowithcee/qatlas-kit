@@ -40,6 +40,8 @@ const (
 	TextRoleNumber
 	TextRoleComment
 	TextRoleKeyword
+	TextRoleType
+	TextRoleFunction
 )
 
 // TextSpan is a section of one line of text, from byte Start up to, not including, byte End of the line as
@@ -255,7 +257,7 @@ func normalizeSpans(line string, spans []TextSpan) []textRun {
 			masked[start]++
 			masked[end]--
 		}
-		if sp.Role != TextRolePlain && sp.Role <= TextRoleKeyword {
+		if sp.Role != TextRolePlain && sp.Role <= TextRoleFunction {
 			roles = append(roles, section{start, end, sp.Role})
 		}
 	}
@@ -822,6 +824,10 @@ func textSegments(cells []textCell, from, to, textLen int, hit []bool, isCur boo
 			return StyleSyntaxComment
 		case TextRoleKeyword:
 			return StyleSyntaxKeyword
+		case TextRoleType:
+			return StyleSyntaxType
+		case TextRoleFunction:
+			return StyleSyntaxFunction
 		}
 		return StyleText
 	}
