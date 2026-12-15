@@ -386,7 +386,7 @@ func (e *Editor) layout(r editorRow) rowLayout {
 		}
 		from, to := e.m.sel.span()
 		switch {
-		case off == e.m.sel.head && !e.blurred:
+		case off == e.m.sel.head && e.showsCursor():
 			mark(off, "|")
 		case from != to && off == from:
 			mark(off, "[")
@@ -512,7 +512,7 @@ func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 		if !ok || t.editor != e {
 			return false
 		}
-		e.dragging, e.origin = true, t.Rect
+		e.dragging, e.origin, e.search.field = true, t.Rect, editorInText
 		e.point(event.X, event.Y, event.Mod&tea.ModShift != 0)
 		return true
 	case tea.MouseMotionMsg:
@@ -532,7 +532,8 @@ func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 // point moves the cursor to a cell of the screen; a cell above or below the text scrolls.
 func (e *Editor) point(x, y int, extend bool) {
 	e.dragX, e.dragY = x, y
-	x, y = x-e.origin.X-e.num, y-e.origin.Y
+	e.search.seek, e.search.note = editorSeek{}, ""
+	x, y = x-e.origin.X-e.mark-e.num, y-e.origin.Y
 	top, last := e.topRow(), e.body-1
 	row := e.step(top, min(max(y, -editorDragRows), last+editorDragRows))
 	if y > 0 && y <= last && e.step(top, y-1) == row {

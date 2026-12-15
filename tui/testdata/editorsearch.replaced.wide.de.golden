@@ -1,0 +1,10 @@
+  1 # service settings                                                                                                  
+  2 name: demo                                                                                                          
+* 3 port: 18080                                                                                                         
+* 4 backup port: 18081                                                                                                  
+  5 notes: "a rather long note about the port that does not fit into a narrow view"                                     
+  6                                                                                                                     
+                                                                                                                        
+Suchen   (port): (\d+)                                                                                         2 ersetzt
+Ersetzen $1: 1$2_                                                                                                       
+[ alt+g nächster Treffer ]  [ alt+u voriger Treffer ]  [ alt+x Ersetzen ]  [ +11 > ]       * geändert  Zeile 1, Spalte 1

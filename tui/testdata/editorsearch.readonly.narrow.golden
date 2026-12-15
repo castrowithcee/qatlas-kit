@@ -1,0 +1,10 @@
+  1 # service settings                  
+  2 name: demo                          
+* 3 port: 8080                          
+* 4 backup port: 8081                   
+  5 notes: "a rather long note about th~
+  6                                     
+                                        
+                                        
+search  port_                  3 matches
+[ alt+g next match ]  [ +9 > ]          

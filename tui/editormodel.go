@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -215,9 +216,10 @@ func (m *editorModel) replace(from, to int, text string, group editorGroup) erro
 	return m.commit(edits, editorSelection{end, end}, group)
 }
 
-// replaceAll makes all replacements as one step. They are in ascending order and do not overlap. The ends of
-// the selection stay at their characters; one inside or at the end of a replaced range goes to its new end.
-func (m *editorModel) replaceAll(all []editorReplacement) error {
+// replaceAll makes all replacements as one step, with their texts as they are. They are in ascending order and
+// do not overlap. The ends of the selection stay at their characters; one inside or at the end of a replaced
+// range goes to its new end. The first replacement past the limit ends it, and the text stays as it is.
+func (m *editorModel) replaceAll(all iter.Seq[editorReplacement]) error {
 	var edits []editorEdit
 	var inserted strings.Builder
 	start, end := 0, 0 // the range that inserted replaces
@@ -228,21 +230,24 @@ func (m *editorModel) replaceAll(all []editorReplacement) error {
 		inserted.Reset()
 	}
 	sel, shift := m.sel, 0
-	for i, r := range all {
+	first := true
+	for r := range all {
 		if r.from < end || r.to < r.from || r.to > m.text.size {
 			return errors.New("editor: the replacements overlap, are out of order or lie outside the text")
 		}
-		text := m.breaks(r.text)
 		// Near replacements share an edit with the text between them, as each edit rebuilds a chunk.
-		if i == 0 || r.from-end > textChunkBytes {
+		if first || r.from-end > textChunkBytes {
 			flush()
-			start = r.from
+			start, first = r.from, false
 		} else {
 			inserted.WriteString(m.text.slice(end, r.from))
 		}
-		inserted.WriteString(text)
+		inserted.WriteString(r.text)
 		end = r.to
-		shift += len(text) - (r.to - r.from)
+		shift += len(r.text) - (r.to - r.from)
+		if err := m.checkSize(end + shift); err != nil {
+			return err
+		}
 		for _, p := range []struct{ old, moved *int }{{&m.sel.anchor, &sel.anchor}, {&m.sel.head, &sel.head}} {
 			switch {
 			case *p.old >= r.to:

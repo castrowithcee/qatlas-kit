@@ -234,6 +234,26 @@ const (
 	TextEditorPosition      TextID = "tui.editor.position"
 	TextEditorPositionShort TextID = "tui.editor.positionshort"
 
+	TextEditorMatchCase        TextID = "tui.editor.matchcase"
+	TextEditorRegexp           TextID = "tui.editor.regexp"
+	TextEditorInSelection      TextID = "tui.editor.inselection"
+	TextEditorReplace          TextID = "tui.editor.replace"
+	TextEditorReplaceAll       TextID = "tui.editor.replaceall"
+	TextEditorReplaced         TextID = "tui.editor.replaced"
+	TextEditorNothingSelected  TextID = "tui.editor.nothingselected"
+	TextEditorUnknownGroup     TextID = "tui.editor.unknowngroup"
+	TextEditorPatternInvalid   TextID = "tui.editor.pattern.invalid"
+	TextEditorPatternOpen      TextID = "tui.editor.pattern.open"
+	TextEditorPatternClose     TextID = "tui.editor.pattern.close"
+	TextEditorPatternBracket   TextID = "tui.editor.pattern.bracket"
+	TextEditorPatternRepeat    TextID = "tui.editor.pattern.repeat"
+	TextEditorPatternLarge     TextID = "tui.editor.pattern.large"
+	TextEditorPatternEscape    TextID = "tui.editor.pattern.escape"
+	TextEditorPatternBackslash TextID = "tui.editor.pattern.backslash"
+	TextEditorPatternRange     TextID = "tui.editor.pattern.range"
+	TextEditorPatternGroup     TextID = "tui.editor.pattern.group"
+	TextEditorPatternLines     TextID = "tui.editor.pattern.lines"
+
 	TextChatSend        TextID = "tui.chat.send"
 	TextChatSendKey     TextID = "tui.chat.sendkey"
 	TextChatPlaceholder TextID = "tui.chat.placeholder"
@@ -313,13 +333,21 @@ const (
 	TextExplainActions   TextID = "tui.explain.actions"
 	TextExplainUsage     TextID = "tui.explain.usage"
 
-	TextExplainEditorUndo      TextID = "tui.explain.editor.undo"
-	TextExplainEditorRedo      TextID = "tui.explain.editor.redo"
-	TextExplainEditorCopy      TextID = "tui.explain.editor.copy"
-	TextExplainEditorCut       TextID = "tui.explain.editor.cut"
-	TextExplainEditorSelectAll TextID = "tui.explain.editor.selectall"
-	TextExplainEditorWrap      TextID = "tui.explain.editor.wrap"
-	TextExplainEditorNumbers   TextID = "tui.explain.editor.numbers"
+	TextExplainEditorUndo        TextID = "tui.explain.editor.undo"
+	TextExplainEditorRedo        TextID = "tui.explain.editor.redo"
+	TextExplainEditorCopy        TextID = "tui.explain.editor.copy"
+	TextExplainEditorCut         TextID = "tui.explain.editor.cut"
+	TextExplainEditorSelectAll   TextID = "tui.explain.editor.selectall"
+	TextExplainEditorWrap        TextID = "tui.explain.editor.wrap"
+	TextExplainEditorNumbers     TextID = "tui.explain.editor.numbers"
+	TextExplainEditorFind        TextID = "tui.explain.editor.find"
+	TextExplainEditorNextMatch   TextID = "tui.explain.editor.nextmatch"
+	TextExplainEditorPrevMatch   TextID = "tui.explain.editor.prevmatch"
+	TextExplainEditorMatchCase   TextID = "tui.explain.editor.matchcase"
+	TextExplainEditorRegexp      TextID = "tui.explain.editor.regexp"
+	TextExplainEditorInSelection TextID = "tui.explain.editor.inselection"
+	TextExplainEditorReplace     TextID = "tui.explain.editor.replace"
+	TextExplainEditorReplaceAll  TextID = "tui.explain.editor.replaceall"
 
 	TextCommandUsage TextID = "tui.command.usage"
 )
@@ -578,13 +606,41 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextEditorPosition:      "line %d, column %d",
 			TextEditorPositionShort: "%d:%d",
 
-			TextExplainEditorUndo:      "Takes back the last change of the text.",
-			TextExplainEditorRedo:      "Makes the change again that was taken back last.",
-			TextExplainEditorCopy:      "Copies the selected text to the clipboard.",
-			TextExplainEditorCut:       "Moves the selected text to the clipboard.",
-			TextExplainEditorSelectAll: "Selects the whole text.",
-			TextExplainEditorWrap:      "Wraps long lines or cuts them off.",
-			TextExplainEditorNumbers:   "Shows or hides the line numbers.",
+			TextEditorMatchCase:        "match case",
+			TextEditorRegexp:           "regular expression",
+			TextEditorInSelection:      "in selection",
+			TextEditorReplace:          "replace",
+			TextEditorReplaceAll:       "replace all",
+			TextEditorReplaced:         "%d replaced",
+			TextEditorNothingSelected:  "nothing is selected",
+			TextEditorUnknownGroup:     "no group %s",
+			TextEditorPatternInvalid:   "not a valid expression",
+			TextEditorPatternOpen:      "a ( is not closed",
+			TextEditorPatternClose:     "a ) closes nothing",
+			TextEditorPatternBracket:   "a [ is not closed",
+			TextEditorPatternRepeat:    "%s repeats nothing",
+			TextEditorPatternLarge:     "the expression is too large",
+			TextEditorPatternEscape:    "unknown escape %s",
+			TextEditorPatternBackslash: "a \\ at the end escapes nothing",
+			TextEditorPatternRange:     "invalid range %s",
+			TextEditorPatternGroup:     "invalid group %s",
+			TextEditorPatternLines:     "a match lies within one line",
+
+			TextExplainEditorUndo:        "Takes back the last change of the text.",
+			TextExplainEditorRedo:        "Makes the change again that was taken back last.",
+			TextExplainEditorCopy:        "Copies the selected text to the clipboard.",
+			TextExplainEditorCut:         "Moves the selected text to the clipboard.",
+			TextExplainEditorSelectAll:   "Selects the whole text.",
+			TextExplainEditorWrap:        "Wraps long lines or cuts them off.",
+			TextExplainEditorNumbers:     "Shows or hides the line numbers.",
+			TextExplainEditorFind:        "Opens the search or returns to its field.",
+			TextExplainEditorNextMatch:   "Jumps to the next match in the text.",
+			TextExplainEditorPrevMatch:   "Jumps to the previous match in the text.",
+			TextExplainEditorMatchCase:   "Lets the search tell capital letters from small ones.",
+			TextExplainEditorRegexp:      "Reads the search text as a regular expression.",
+			TextExplainEditorInSelection: "Searches only the text selected now.",
+			TextExplainEditorReplace:     "Replaces the current match and jumps to the next one.",
+			TextExplainEditorReplaceAll:  "Replaces every match in one step.",
 
 			TextChatSend:        "send",
 			TextChatSendKey:     "ctrl+enter send",
@@ -889,13 +945,41 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextEditorPosition:      "Zeile %d, Spalte %d",
 			TextEditorPositionShort: "%d:%d",
 
-			TextExplainEditorUndo:      "Nimmt die letzte Änderung am Text zurück.",
-			TextExplainEditorRedo:      "Führt die zuletzt zurückgenommene Änderung wieder aus.",
-			TextExplainEditorCopy:      "Kopiert den ausgewählten Text in die Zwischenablage.",
-			TextExplainEditorCut:       "Verschiebt den ausgewählten Text in die Zwischenablage.",
-			TextExplainEditorSelectAll: "Wählt den ganzen Text aus.",
-			TextExplainEditorWrap:      "Bricht lange Zeilen um oder schneidet sie ab.",
-			TextExplainEditorNumbers:   "Zeigt oder verbirgt die Zeilennummern.",
+			TextEditorMatchCase:        "Groß/klein",
+			TextEditorRegexp:           "Regulärer Ausdruck",
+			TextEditorInSelection:      "Nur Auswahl",
+			TextEditorReplace:          "Ersetzen",
+			TextEditorReplaceAll:       "Alle ersetzen",
+			TextEditorReplaced:         "%d ersetzt",
+			TextEditorNothingSelected:  "nichts ist ausgewählt",
+			TextEditorUnknownGroup:     "keine Gruppe %s",
+			TextEditorPatternInvalid:   "kein gültiger Ausdruck",
+			TextEditorPatternOpen:      "eine ( ist nicht geschlossen",
+			TextEditorPatternClose:     "eine ) schließt nichts",
+			TextEditorPatternBracket:   "eine [ ist nicht geschlossen",
+			TextEditorPatternRepeat:    "%s wiederholt nichts",
+			TextEditorPatternLarge:     "der Ausdruck ist zu groß",
+			TextEditorPatternEscape:    "unbekannte Escape-Folge %s",
+			TextEditorPatternBackslash: "ein \\ am Ende steht vor nichts",
+			TextEditorPatternRange:     "ungültiger Bereich %s",
+			TextEditorPatternGroup:     "ungültige Gruppe %s",
+			TextEditorPatternLines:     "ein Treffer liegt in einer Zeile",
+
+			TextExplainEditorUndo:        "Nimmt die letzte Änderung am Text zurück.",
+			TextExplainEditorRedo:        "Führt die zuletzt zurückgenommene Änderung wieder aus.",
+			TextExplainEditorCopy:        "Kopiert den ausgewählten Text in die Zwischenablage.",
+			TextExplainEditorCut:         "Verschiebt den ausgewählten Text in die Zwischenablage.",
+			TextExplainEditorSelectAll:   "Wählt den ganzen Text aus.",
+			TextExplainEditorWrap:        "Bricht lange Zeilen um oder schneidet sie ab.",
+			TextExplainEditorNumbers:     "Zeigt oder verbirgt die Zeilennummern.",
+			TextExplainEditorFind:        "Öffnet die Suche oder führt zurück in ihr Feld.",
+			TextExplainEditorNextMatch:   "Springt zum nächsten Treffer im Text.",
+			TextExplainEditorPrevMatch:   "Springt zum vorigen Treffer im Text.",
+			TextExplainEditorMatchCase:   "Lässt die Suche zwischen Groß- und Kleinbuchstaben unterscheiden.",
+			TextExplainEditorRegexp:      "Liest den Suchtext als regulären Ausdruck.",
+			TextExplainEditorInSelection: "Sucht nur in dem jetzt ausgewählten Text.",
+			TextExplainEditorReplace:     "Ersetzt den aktuellen Treffer und springt zum nächsten.",
+			TextExplainEditorReplaceAll:  "Ersetzt alle Treffer in einem Schritt.",
 
 			TextChatSend:        "Senden",
 			TextChatSendKey:     "ctrl+enter senden",

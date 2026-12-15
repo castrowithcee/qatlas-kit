@@ -19,7 +19,9 @@ import (
 func editorKeySet() EditorKeys {
 	return EditorKeys{Undo: ActionEditorUndo, Redo: ActionEditorRedo, Copy: ActionEditorCopy, Cut: ActionEditorCut,
 		SelectAll: ActionEditorSelectAll, Indent: "next", Outdent: "prev", Wrap: ActionEditorWrap,
-		Numbers: ActionEditorNumbers, Save: "save"}
+		Numbers: ActionEditorNumbers, Save: "save", Find: ActionEditorFind, Back: "back", NextMatch: ActionEditorNextMatch,
+		PrevMatch: ActionEditorPrevMatch, MatchCase: ActionEditorMatchCase, Regexp: ActionEditorRegexp,
+		InSelection: ActionEditorInSelection, Replace: ActionEditorReplace, ReplaceAll: ActionEditorReplaceAll}
 }
 
 func editorParts(t testing.TB, lang i18n.Lang) (*Keymap, Translator) {

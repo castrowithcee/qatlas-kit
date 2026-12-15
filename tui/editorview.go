@@ -10,6 +10,9 @@ import (
 // editorCursor is the style of the cursor: reverse, underlined too where the selection is reverse as well.
 const editorCursor = StyleBusy + 1
 
+// editorMatch is the style of a match of the search: the accent, underlined.
+const editorMatch = editorCursor + 1
+
 // editorMoreButtons is the Item of the sign for the buttons that do not fit.
 const editorMoreButtons = "\x00m"
 
@@ -17,7 +20,7 @@ const editorMoreButtons = "\x00m"
 // of code has many short sections.
 type editorPainter struct {
 	b    strings.Builder
-	open [editorCursor + 1]string
+	open [editorMatch + 1]string
 }
 
 func newEditorPainter(styles Styles) *editorPainter {
@@ -31,6 +34,9 @@ func newEditorPainter(styles Styles) *editorPainter {
 		p.open[editorCursor] = "\x1b[4;7m"
 	default:
 		p.open[editorCursor] = openingOf(styles.Style(StyleText).Reverse(true))
+	}
+	if styles.profile != ProfileNone && styles.profile <= ProfileTrueColor {
+		p.open[editorMatch] = openingOf(styles.Style(StyleActive).Underline(true))
 	}
 	return p
 }
@@ -46,27 +52,42 @@ func (p *editorPainter) write(t TextStyle, text string) {
 }
 
 // View draws the editor with styles in width by height cells: the rows of the text around the cursor and in
-// the last row the buttons, the mark of a change and the position. It returns a target for the whole area, one
-// for the text, which Mouse reads, and one per button, counted from the top left of the editor. Where not
+// the last row the buttons, the mark of a change and the position, with the fields of an open search above it. It
+// returns a target for the whole area, one for the text, which Mouse reads, and one per field and button, counted
+// from the top left of the editor. Where not
 // all buttons fit, a sign counts the others and a click on it shows the next ones.
 func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
 		return finishPage(nil, nil, width, height)
 	}
+	// The text keeps a row, then come the field with the focus, the status row and the other field.
 	e.body = height
-	if height >= 2 {
-		e.body = height - 1
+	status := height >= 2
+	var bar []string
+	var barTargets []Target
+	if e.search.open && height >= 2 {
+		status = height >= 3
+		bar, barTargets = e.searchRows(styles, width, max(min(height-2, 2), 1))
+	}
+	if e.body -= len(bar); status {
+		e.body--
 	}
 	e.plain = styles.profile == ProfileNone || styles.profile > ProfileTrueColor
-	e.num = 0
+	e.num, e.mark, e.search.near = 0, 0, editorNear{}
+	if e.search.open {
+		e.mark = logGutter
+	}
 	if e.numbers {
 		e.num = len(strconv.Itoa(e.m.text.lines())) + 1
 	}
-	if width-e.num < logMinText {
+	if width-e.mark-e.num < logMinText {
 		e.num = 0
 	}
-	if room := width - e.num; room != e.room {
+	if width-e.mark < logMinText/2 {
+		e.mark = 0
+	}
+	if room := width - e.mark - e.num; room != e.room {
 		e.room, e.goal = room, editorGoal{}
 	}
 	if e.follow {
@@ -77,25 +98,56 @@ func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	p := newEditorPainter(styles)
 	cursor := e.rowAt(e.m.sel.head)
 	for _, r := range rows {
-		lines = append(lines, e.drawRow(p, r, r.line == cursor.line, r == cursor, styles.Glyph(GlyphEllipsis)))
+		lines = append(lines, e.drawRow(styles, p, r, r.line == cursor.line, r == cursor))
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows},
 		{Rect: Rect{Width: width, Height: e.body}, Zone: ZoneRows, editor: e}}
-	if height >= 2 {
-		for len(lines) < e.body {
-			lines = append(lines, "")
-		}
-		status, st := e.status(styles, width)
-		targets = append(targets, OffsetTargets(st, 0, e.body)...)
-		lines = append(lines, status)
+	for len(lines) < e.body {
+		lines = append(lines, "")
+	}
+	targets = append(targets, OffsetTargets(barTargets, 0, len(lines))...)
+	lines = append(lines, bar...)
+	if status {
+		line, st := e.status(styles, width)
+		targets = append(targets, OffsetTargets(st, 0, len(lines))...)
+		lines = append(lines, line)
 	}
 	return finishPage(lines, targets, width, height)
 }
 
-// drawRow draws one row: the line number, the text in its colours with the selection and the cursor, and the
-// marks where the line goes on at a side.
-func (e *Editor) drawRow(p *editorPainter, r editorRow, current, hasCursor bool, more string) string {
+// drawRow draws one row: the mark of a match, which reads without colour, the line number, the text in its
+// colours with the matches, the selection and the cursor, and the marks where the line goes on at a side.
+func (e *Editor) drawRow(styles Styles, p *editorPainter, r editorRow, current, hasCursor bool) string {
 	p.b.Reset()
+	more := styles.Glyph(GlyphEllipsis)
+	l := e.layout(r)
+	from, to := e.m.sel.span()
+	var found [][2]int
+	if e.search.open {
+		first, last := r.end, r.end
+		if len(l.units) > 0 {
+			first = l.units[0].off
+			if l.right || !r.last() {
+				last = l.units[len(l.units)-1].off
+			}
+		}
+		selected := false
+		e.matchesIn(r, first, last, func(a, b int) {
+			found = append(found, [2]int{a, b})
+			selected = selected || a == from && b == to
+		})
+		switch {
+		case e.mark == 0:
+		case selected:
+			p.write(StyleSelectionMark, styles.SelectionMark())
+			p.b.WriteByte(' ')
+		case len(found) > 0:
+			p.write(StyleActive, styles.Glyph(GlyphStatus))
+			p.b.WriteByte(' ')
+		default:
+			p.b.WriteString("  ")
+		}
+	}
 	if e.num > 0 {
 		number := strings.Repeat(" ", e.num)
 		if r.start == r.lineStart {
@@ -107,7 +159,6 @@ func (e *Editor) drawRow(p *editorPainter, r editorRow, current, hasCursor bool,
 		}
 		p.write(style, number)
 	}
-	l := e.layout(r)
 	if l.left {
 		p.write(StyleHint, more)
 	}
@@ -120,7 +171,6 @@ func (e *Editor) drawRow(p *editorPainter, r editorRow, current, hasCursor bool,
 		i, _ := slices.BinarySearchFunc(runs, at+1, func(run textRun, n int) int { return run.end - n })
 		runs = runs[i:]
 	}
-	from, to := e.m.sel.span()
 	var part strings.Builder
 	was, used := StyleText, 0
 	flush := func(next TextStyle) {
@@ -139,10 +189,17 @@ func (e *Editor) drawRow(p *editorPainter, r editorRow, current, hasCursor bool,
 		if len(runs) > 0 {
 			style = syntaxStyle(runs[0].role)
 		}
-		if !u.mark && u.off >= from && u.off < to {
-			style = StyleActiveRow
+		for len(found) > 0 && found[0][1] <= u.off {
+			found = found[1:]
 		}
-		if hasCursor && !e.blurred && !e.plain && u.off == e.m.sel.head {
+		switch {
+		case u.mark:
+		case u.off >= from && u.off < to:
+			style = StyleActiveRow
+		case len(found) > 0 && found[0][0] <= u.off:
+			style = editorMatch
+		}
+		if hasCursor && e.showsCursor() && !e.plain && u.off == e.m.sel.head {
 			flush(editorCursor)
 			// A tab is wide, so the cursor takes its first cell only.
 			n := len(u.text)
@@ -162,7 +219,7 @@ func (e *Editor) drawRow(p *editorPainter, r editorRow, current, hasCursor bool,
 		flush(StyleHint)
 		part.WriteString(more)
 	case !r.last() || used >= e.room || e.plain:
-	case hasCursor && !e.blurred && e.m.sel.head == end:
+	case hasCursor && e.showsCursor() && e.m.sel.head == end:
 		flush(editorCursor)
 		part.WriteByte(' ')
 	case end >= from && end < to:
@@ -195,26 +252,41 @@ func (e *Editor) buttons() []logButton {
 			add(id, rank, ButtonNormal, label, e.text.Lookup(TextLogOff))
 		}
 	}
+	inText := e.field() == editorInText
+	if e.search.open {
+		add(k.NextMatch, -9, ButtonNormal, TextLogNextMatch, "")
+		add(k.PrevMatch, -8, ButtonNormal, TextLogPrevMatch, "")
+		if !e.readOnly {
+			add(k.Replace, -7, ButtonNormal, TextEditorReplace, "")
+			add(k.ReplaceAll, -6, ButtonNormal, TextEditorReplaceAll, "")
+		}
+		toggle(k.MatchCase, -5, TextEditorMatchCase, e.search.matchCase)
+		toggle(k.Regexp, -4, TextEditorRegexp, e.search.isRegexp)
+		toggle(k.InSelection, -3, TextEditorInSelection, e.search.inSelection)
+		add(k.Back, -2, ButtonNormal, TextKeyBack, "")
+	} else if k.Find != "" {
+		add(k.Find, 2, ButtonNormal, TextKeySearch, "")
+	}
 	if k.Save != "" {
 		add(k.Save, 0, ButtonNormal, TextKeySave, "")
 	}
 	if !e.readOnly {
 		add(k.Undo, 1, ButtonNormal, TextEditorUndo, "")
-		add(k.Redo, 4, ButtonNormal, TextEditorRedo, "")
+		add(k.Redo, 5, ButtonNormal, TextEditorRedo, "")
 	}
 	if from, to := e.m.sel.span(); from != to {
-		add(k.Copy, 2, ButtonNormal, TextKeyCopy, "")
+		add(k.Copy, 3, ButtonNormal, TextKeyCopy, "")
 		if !e.readOnly {
-			add(k.Cut, 3, ButtonNormal, TextEditorCut, "")
+			add(k.Cut, 4, ButtonNormal, TextEditorCut, "")
 		}
 	}
-	if !e.readOnly {
-		add(k.Indent, 7, ButtonNormal, TextEditorIndent, "")
-		add(k.Outdent, 8, ButtonNormal, TextEditorOutdent, "")
+	if !e.readOnly && inText {
+		add(k.Indent, 8, ButtonNormal, TextEditorIndent, "")
+		add(k.Outdent, 9, ButtonNormal, TextEditorOutdent, "")
 	}
-	add(k.SelectAll, 9, ButtonNormal, TextEditorSelectAll, "")
-	toggle(k.Wrap, 5, TextLogWrap, e.wrap)
-	toggle(k.Numbers, 6, TextViewNumbers, e.numbers)
+	add(k.SelectAll, 10, ButtonNormal, TextEditorSelectAll, "")
+	toggle(k.Wrap, 6, TextLogWrap, e.wrap)
+	toggle(k.Numbers, 7, TextViewNumbers, e.numbers)
 	return btns
 }
 
