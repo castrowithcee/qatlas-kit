@@ -48,7 +48,7 @@ func newSampleRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, f := range sampleFiles() {
+	for _, f := range append(sampleFiles(), sampleHidden) {
 		p := filepath.Join(root, filepath.FromSlash(f.Path))
 		if err = os.MkdirAll(filepath.Dir(p), 0o700); err == nil {
 			err = os.WriteFile(p, []byte(f.Text), 0o600)
@@ -58,6 +58,7 @@ func newSampleRoot() (string, error) {
 			return "", err
 		}
 	}
+	newSampleLinks(root)
 	return root, nil
 }
 

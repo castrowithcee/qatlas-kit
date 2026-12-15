@@ -56,15 +56,15 @@ func TestFilesOpenFolderAndChooseFileByKeyAndByClick(t *testing.T) {
 	act(t, term, "8", pickBody)
 	clickOn(t, term, "Files", "sample folder")
 	expect(t, term, "notes.txt")
-	act(t, term, "\t", "> beds/") // the sub-tab line took the click, tab gives the rows the focus
+	act(t, term, "\t", "> [ ]   beds/") // the sub-tab line took the click, tab gives the rows the focus
 	act(t, term, "\r", "east.txt")
 	gone(t, term, "notes.txt")
 	act(t, term, keyDown+"\r", "File: beds/east.txt") // folders stand first: pots/ then east.txt
 	expect(t, term, "File beds/east.txt chosen")
 	act(t, term, keyEsc, "notes.txt") // back goes up one folder
-	clickOn(t, term, "seeds/", "> seeds/")
+	clickOn(t, term, "seeds/", "> [ ]   seeds/")
 	clickOn(t, term, "seeds/", "thyme.txt")
-	clickOn(t, term, "thyme.txt", "> thyme.txt")
+	clickOn(t, term, "thyme.txt", "> [ ]   thyme.txt")
 	clickOn(t, term, "thyme.txt", "File: seeds/thyme.txt")
 }
 
@@ -73,7 +73,7 @@ func TestFilesTakeButtonAndKey(t *testing.T) {
 	act(t, term, "8", pickBody)
 	clickOn(t, term, "Files", "sample folder")
 	act(t, term, "g", "Mark a file, not a folder.") // the first row is a folder
-	clickOn(t, term, "notes.txt", "> notes.txt")
+	clickOn(t, term, "notes.txt", "> [ ] M notes.txt")
 	clickOn(t, term, "choose file", "File: notes.txt")
 }
 
