@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/selfupdate"
+	"github.com/castrowithcee/qatlas-kit/sysservice/internal/servicefile"
 	"github.com/castrowithcee/qatlas-kit/sysservice/internal/servicename"
 )
 
@@ -120,7 +121,7 @@ func Install(ctx context.Context, d Daemon, executable string, opts ...Option) e
 	if err != nil {
 		return err
 	}
-	if err := installProgram(executable, o.hostPath(p.Program)); err != nil {
+	if err := servicefile.InstallProgram(executable, o.hostPath(p.Program)); err != nil {
 		return err
 	}
 	for _, dir := range []string{o.hostPath(p.Config), o.hostPath(p.State)} {
@@ -128,7 +129,7 @@ func Install(ctx context.Context, d Daemon, executable string, opts ...Option) e
 			return err
 		}
 	}
-	return writeFile(o.hostPath(p.Plist), 0o644, func(w io.Writer) error {
+	return servicefile.Write(o.hostPath(p.Plist), 0o644, func(w io.Writer) error {
 		_, err := w.Write(plist)
 		return err
 	})
@@ -151,45 +152,6 @@ func (o options) ownedDir(dir string, id int) error {
 		return err
 	}
 	return os.Chmod(dir, 0o750)
-}
-
-// installProgram copies the regular file src to dst with mode 0755, unless both are the same file.
-func installProgram(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	info, err := in.Stat()
-	if err != nil {
-		return err
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("%s is not a regular file", src)
-	}
-	if target, err := os.Stat(dst); err == nil && os.SameFile(info, target) {
-		return nil
-	}
-	return writeFile(dst, 0o755, func(w io.Writer) error {
-		_, err := io.Copy(w, in)
-		return err
-	})
-}
-
-// writeFile writes name through a temporary file in its directory, so a reader never sees a partial file.
-func writeFile(name string, mode fs.FileMode, write func(io.Writer) error) error {
-	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(filepath.Dir(name), "."+filepath.Base(name)+".*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	if err := errors.Join(write(f), f.Chmod(mode), f.Close()); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), name)
 }
 
 // Start validates the installed property list of d and loads it, which starts the daemon.
