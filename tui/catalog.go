@@ -48,6 +48,19 @@ const (
 	TextPathNavOverview TextID = "tui.pathnav.overview"
 	TextPathNavEmpty    TextID = "tui.pathnav.empty"
 
+	TextDocTabsTitle     TextID = "tui.doctabs.title"
+	TextDocTabsEmpty     TextID = "tui.doctabs.empty"
+	TextDocTabsName      TextID = "tui.doctabs.name"
+	TextDocTabsState     TextID = "tui.doctabs.state"
+	TextDocTabsPlace     TextID = "tui.doctabs.place"
+	TextDocTabsChanged   TextID = "tui.doctabs.changed"
+	TextDocTabsClose     TextID = "tui.doctabs.close"
+	TextDocTabsMoveLeft  TextID = "tui.doctabs.moveleft"
+	TextDocTabsMoveRight TextID = "tui.doctabs.moveright"
+	TextDocTabsPrev      TextID = "tui.doctabs.prev"
+	TextDocTabsNext      TextID = "tui.doctabs.next"
+	TextDocTabsAll       TextID = "tui.doctabs.all"
+
 	TextCancelled      TextID = "tui.cancelled"
 	TextCopyHandedOver TextID = "tui.copyhandedover"
 	TextWarning        TextID = "tui.warning"
@@ -403,6 +416,19 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFilterApply:     "apply",
 			TextFilterNoValue:   "No value matches %q; delete the search or press %s to close.",
 
+			TextDocTabsTitle:     "Open tabs",
+			TextDocTabsEmpty:     "No tab is open.",
+			TextDocTabsName:      "Name",
+			TextDocTabsState:     "State",
+			TextDocTabsPlace:     "Place",
+			TextDocTabsChanged:   "unsaved",
+			TextDocTabsClose:     "close",
+			TextDocTabsMoveLeft:  "move left",
+			TextDocTabsMoveRight: "move right",
+			TextDocTabsPrev:      "previous tab",
+			TextDocTabsNext:      "next tab",
+			TextDocTabsAll:       "all tabs",
+
 			TextCommandTitle:   "Commands",
 			TextCommandPrompt:  "search or run a command…",
 			TextCommandNoMatch: "no command matches",
@@ -700,6 +726,19 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFilterTitle:     "Filter",
 			TextFilterApply:     "übernehmen",
 			TextFilterNoValue:   "Kein Wert passt zu %q; Suche löschen oder mit %s schließen.",
+
+			TextDocTabsTitle:     "Offene Tabs",
+			TextDocTabsEmpty:     "Kein Tab ist offen.",
+			TextDocTabsName:      "Name",
+			TextDocTabsState:     "Zustand",
+			TextDocTabsPlace:     "Ort",
+			TextDocTabsChanged:   "ungespeichert",
+			TextDocTabsClose:     "schließen",
+			TextDocTabsMoveLeft:  "nach links",
+			TextDocTabsMoveRight: "nach rechts",
+			TextDocTabsPrev:      "voriger Tab",
+			TextDocTabsNext:      "nächster Tab",
+			TextDocTabsAll:       "alle Tabs",
 
 			TextCommandTitle:   "Befehle",
 			TextCommandPrompt:  "Befehl suchen oder ausführen…",

@@ -26,6 +26,8 @@ const (
 	kindLogFilter
 	kindDoctor
 	kindKeys
+	kindDocChoice
+	kindDocClose
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -302,6 +304,10 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 		m.revealed(act)
 	case kindLogFilter:
 		m.filtered()
+	case kindDocChoice:
+		m.closeModal()
+	case kindDocClose:
+		m.closeDoc(act)
 	case kindDoctor:
 		// The view took the answer; a confirmed repair runs by the command it returned, any other answer ends it.
 		if b := m.doctor(); b != nil && !b.view.Busy() {
@@ -317,7 +323,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 	res := m.mouse.Handle(msg)
 	if _, ok := msg.(tea.MouseWheelMsg); ok {
 		// A dialog scrolls only under a notch over its details; help and explanation scroll under any notch.
-		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindKeys || m.kind == kindPick || m.kind == kindLogFilter || res.Zone == tui.ZoneDetail {
+		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindKeys || m.kind == kindPick || m.kind == kindLogFilter || m.kind == kindDocChoice || res.Zone == tui.ZoneDetail {
 			m.modal.Wheel(res.WheelSteps)
 		}
 		return nil
@@ -348,7 +354,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		action tui.ActionID
 		text   tui.TextID
 	}{
-		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons},
+		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons}, {"images", actImages, textKeyImages},
 		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"footer", actFooter, textKeyFooter}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
 		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},

@@ -9,7 +9,7 @@
 //	go run ./cmd/tuidemo
 //
 // Optional flags set the start values of the switches: -theme, -language (english, deutsch or system), -icons
-// (unicode, nerdfont or none), -navigation (tabs, pathline, header or choice) and -mouse=false; the kit checks the
+// (unicode, nerdfont or none), -images=false, -navigation (tabs, pathline, header or choice) and -mouse=false; the kit checks the
 // values and an invalid one ends the program with an error that names it. The switches keep their values in
 // memory only; the program reads and writes no configuration file.
 //
@@ -27,8 +27,9 @@
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, switches
 // first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
-// lists every key with its sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons and M
-// for the mouse; each also runs from the command line as theme, theme-back, language, icons and mouse.
+// lists every key with its sentence. The switches act at once: t for the theme, T (shift+t) for the theme one step back, l for the language, I for the icons, S for the
+// images and M for the mouse; each also runs from the command line as theme, theme-back, language, icons, images
+// and mouse.
 //
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
 // colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
@@ -48,6 +49,21 @@
 // section opens it. The path forms show the section as the third piece of the path, enter on the tab piece or a
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
+//
+// The icons before the product name, in the tab line and in the Icons tab of the Overview are drawn in the best
+// form the terminal has: as images, where they are switched on and the terminal draws real ones (Kitty, iTerm2
+// or Sixel), else in the icon set of the icons switch, a Nerd Font glyph, a plain symbol or none. A Nerd Font
+// cannot be detected, so it shows only where the icon set asks for it, and an ASCII terminal shows no icon.
+// Half blocks do not count as images in the height of a line. Inside tmux, Sixel counts only once tmux names the
+// feature sixel for the terminal behind it, asked again at every change of the size. The mark of the images in
+// the header names the form in force. A narrow tab line leaves its icons out first, in every form. The text holds
+// a placeholder for each image and icons.go puts the image where the placeholder is left in the finished screen,
+// in the colour of the text there, so nothing that stands over the screen is covered.
+//
+// The Icons tab names the form, the method of the terminal and the size of a cell. Its section All icons (n)
+// lists every icon with its name and source, Logos (g) compares the logos of services in the colour of the text
+// and in the colours of their brand, in the height of a line and as tiles of 8 by 4 cells, which half blocks may
+// draw too; up and down scroll the logos where they do not fit. The pictures and their originals are in icons/.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
