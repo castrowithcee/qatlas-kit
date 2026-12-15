@@ -7,14 +7,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/castrowithcee/qatlas-kit/sysservice/internal/servicename"
 )
 
 var (
-	// The service name defaults to the program name and becomes a system user name, so both follow its rules.
-	programPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
-	groupPattern   = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
-	forbiddenGroup = []string{"root", "sudo", "wheel", "admin"}
-	execKeys       = []string{"ExecStart", "ExecStartPre", "ExecStartPost", "ExecReload", "ExecStop", "ExecStopPost", "ExecCondition"}
+	groupPattern = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	execKeys     = []string{"ExecStart", "ExecStartPre", "ExecStartPost", "ExecReload", "ExecStop", "ExecStopPost", "ExecCondition"}
 )
 
 // Paths are the absolute POSIX installation paths of a system service.
@@ -70,7 +69,7 @@ func ValidateGroups(service string, groups []string) error {
 			errs = append(errs, fmt.Errorf("group %q must match %s", g, groupPattern))
 		case g == service:
 			errs = append(errs, fmt.Errorf("group %q is the service group itself", g))
-		case slices.Contains(forbiddenGroup, g):
+		case servicename.Reserved(g):
 			errs = append(errs, fmt.Errorf("group %q is privileged and not allowed", g))
 		case seen[g]:
 			errs = append(errs, fmt.Errorf("group %q is listed twice", g))
@@ -80,23 +79,9 @@ func ValidateGroups(service string, groups []string) error {
 	return errors.Join(errs...)
 }
 
-func validateProgram(program string) error {
-	if !programPattern.MatchString(program) {
-		return fmt.Errorf("program name %q must match %s", program, programPattern)
-	}
-	return nil
-}
+func validateProgram(program string) error { return servicename.ValidateProgram(program) }
 
-// validateService rejects a name that would make the service run as root or as a privileged group.
-func validateService(service string) error {
-	if !programPattern.MatchString(service) {
-		return fmt.Errorf("service name %q must match %s", service, programPattern)
-	}
-	if slices.Contains(forbiddenGroup, service) {
-		return fmt.Errorf("service name %q is privileged and not allowed", service)
-	}
-	return nil
-}
+func validateService(service string) error { return servicename.ValidateService(service) }
 
 // ValidateUnit checks unit against rules. It validates the program and service names and the groups first
 // and then reports every violated unit rule.
