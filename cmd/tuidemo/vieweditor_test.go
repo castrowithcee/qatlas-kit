@@ -40,11 +40,33 @@ func TestViewsEditorByKeyAndClick(t *testing.T) {
 	gone(t, term, "modified")
 	act(t, term, "\x1b[200~gate\x1b[201~", "gate: 8443")
 	clickOn(t, term, "[ alt+z", "  : 8443")
+	clickOn(t, term, " ›", "wrap lines off") // the buttons that do not fit
 	act(t, term, "\x1bw", "wrap lines on")
 	clickOn(t, term, "wrap lines on", "wrap lines off")
-	clickOn(t, term, " ›", "outdent") // the buttons that do not fit
-	act(t, term, "\x1b", "q quit")    // esc leads to the sub-tab line, where letters are keys again
+	act(t, term, "\x1b", "q quit") // esc leads to the sub-tab line, where letters are keys again
 	act(t, term, "t", "theme: demo-dark")
+}
+
+func TestViewsEditorSearchesAndReplaces(t *testing.T) {
+	term := startDemo(t, "-icons none")
+	act(t, term, "9", "Text")
+	clickOn(t, term, "Editor", "line 1, column 1")
+	clickOn(t, term, "server:", "line 2")
+	act(t, term, "\x1bs", "replace") // alt+s
+	act(t, term, "192.0", "3 matches")
+	act(t, term, "\r", "match 1/3")
+	clickOn(t, term, "alt+g next match", "match 2/3")
+	clickOn(t, term, "alt+u previous match", "match 1/3")
+	act(t, term, "\t198.51", "198.51")
+	act(t, term, "\r", "address: 198.51.2.10")
+	expect(t, term, "match 1/2")
+	clickOn(t, term, "alt+y replace all", "2 replaced")
+	expect(t, term, "address: 198.51.2.12")
+	act(t, term, "\x1a", "address: 192.0.2.12") // one undo takes both back
+	expect(t, term, "match 1/2")
+	send(t, term, "\x1b")
+	gone(t, term, "match 1/2")
+	act(t, term, "\x1b", "q quit") // the second esc leads out
 }
 
 func TestViewsEditorColoursSavesAndKeepsTheSavedText(t *testing.T) {

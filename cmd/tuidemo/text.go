@@ -702,7 +702,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{text.numbers} switches the line numbers, {log.wrap} the wrapping. The secret is masked: {text.reveal} asks before it shows it, " +
 				"and a second press hides it again.",
 			textNoteViewEditor: "A text to edit with syntax colours. {save} saves it in the memory of the program, {editor.undo} and {editor.redo} undo and redo, " +
-				"{editor.copy} and {editor.cut} hand the selection to the clipboard. Shift with a move key selects, and so does dragging with the mouse. " +
+				"{editor.copy} and {editor.cut} hand the selection to the clipboard, {editor.find} searches and replaces. Shift with a move key or dragging selects. " +
 				"{zone.next} indents, so {back} leads out of the editor.",
 			textEditorSaved: "Saved in memory, %d bytes",
 			textNoteViewLog: "Lines over time with a fixed clock. {log.follow} follows the newest line, {search} searches, {log.wrap} wraps, " +
@@ -1075,7 +1075,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{text.numbers} schaltet die Zeilennummern um, {log.wrap} den Umbruch. Das Geheimnis ist maskiert: {text.reveal} fragt, bevor es zeigt, " +
 				"ein zweiter Druck verbirgt es wieder.",
 			textNoteViewEditor: "Ein Text zum Bearbeiten mit Syntaxfarben. {save} speichert ihn im Speicher des Programms, {editor.undo} und {editor.redo} machen rückgängig und wiederholen, " +
-				"{editor.copy} und {editor.cut} geben die Auswahl an die Zwischenablage. Umschalt mit einer Bewegungstaste wählt aus, Ziehen mit der Maus ebenso. " +
+				"{editor.copy} und {editor.cut} geben die Auswahl an die Zwischenablage, {editor.find} sucht und ersetzt. Umschalt mit einer Bewegungstaste oder Ziehen wählt aus. " +
 				"{zone.next} rückt ein, deshalb führt {back} aus dem Editor.",
 			textEditorSaved: "Im Speicher gesichert, %d Bytes",
 			textNoteViewLog: "Zeilen über die Zeit mit fester Uhr. {log.follow} folgt der neuesten Zeile, {search} sucht, {log.wrap} bricht um, " +
