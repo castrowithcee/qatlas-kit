@@ -1,6 +1,6 @@
-Kit workbench                              terminal  english  none  on
+Kit workbench                terminal  english  none  on (no icon)  on
 >[Overview]Frame Settings Dialogs Help Lists Forms Pickers Views      
-  (About)  Sample data   Metrics                                      
+  (About)  Sample data   Metrics   Icons                              
                                                                       
 ──────────────────────────────────────────────────────────────────────
 Terminal building blocks at work                                      
@@ -9,7 +9,7 @@ Every tab shows one group of blocks with invented data. Open a tab
 with its digit, step with ← and →, move the focus between the tab     
 lines with tab. Everything also works by click while the mouse is on. 
                                                                       
-Switches: t theme, l language, I icons, M mouse, q quit.              
+Switches: t theme, l language, I icons, S images, M mouse, q quit.    
                                                                       
                                                                       
                                                                       
@@ -21,4 +21,4 @@ Switches: t theme, l language, I icons, M mouse, q quit.
                                                                       
 footer: two lines                                                     
 t switch theme  T switch theme back  l switch language  I switch icons
-M switch mouse  : commands  i info  ? help  q quit  k actions         
+S switch images  : commands  i info  ? help  q quit  k actions        

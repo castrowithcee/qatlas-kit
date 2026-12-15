@@ -20,6 +20,7 @@ const (
 	actThemeBack tui.ActionID = "set.theme.back"
 	actLanguage  tui.ActionID = "set.language"
 	actIcons     tui.ActionID = "set.icons"
+	actImages    tui.ActionID = "set.images"
 	actMouse     tui.ActionID = "set.mouse"
 	actFooter    tui.ActionID = "set.footer"
 	actCount     tui.ActionID = "count"
@@ -60,6 +61,13 @@ const (
 	actTake     tui.ActionID = "take"
 	actClear    tui.ActionID = "clear"
 
+	actDocPrev   tui.ActionID = "doc.prev"
+	actDocNext   tui.ActionID = "doc.next"
+	actDocLeft   tui.ActionID = "doc.left"
+	actDocRight  tui.ActionID = "doc.right"
+	actDocClose  tui.ActionID = "doc.close"
+	actDocChoose tui.ActionID = "doc.choose"
+
 	// The options of the file browser.
 	actFileRange     tui.ActionID = "file.range"
 	actFileUnselect  tui.ActionID = "file.unselect"
@@ -96,6 +104,7 @@ func keyTable(areas int) []tui.Action {
 		act(actThemeBack, tui.LevelLetter, textKeyThemeBack, "T"),
 		act(actLanguage, tui.LevelLetter, textKeyLanguage, "l"),
 		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
+		act(actImages, tui.LevelLetter, textKeyImages, "S"),
 		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
 		tui.UsageAction(tui.LevelLetter, usageKey),
 		act(actFooter, tui.LevelLetter, textKeyFooter, "H"),
@@ -126,6 +135,13 @@ func keyTable(areas int) []tui.Action {
 		act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"),
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
 		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"),
+		// The keys of the document tabs type no text, so they act in a document and in the choice as well.
+		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
+		act(actDocNext, tui.LevelGlobal, tui.TextDocTabsNext, "ctrl+pgdown"),
+		act(actDocLeft, tui.LevelGlobal, tui.TextDocTabsMoveLeft, "alt+shift+left"),
+		act(actDocRight, tui.LevelGlobal, tui.TextDocTabsMoveRight, "alt+shift+right"),
+		act(actDocClose, tui.LevelGlobal, tui.TextDocTabsClose, "ctrl+]"),
+		act(actDocChoose, tui.LevelGlobal, tui.TextDocTabsAll, "f3"),
 		act(actPick, tui.LevelLetter, textKeyPick, "p"),
 		act(actSuggest, tui.LevelLetter, textKeySuggest, "s"),
 		act(actTake, tui.LevelLetter, textFileTake, "g"),

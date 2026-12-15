@@ -322,6 +322,13 @@ const (
 	textNoteViewLog  tui.TextID = "demo.note.view.log"
 	textNoteViewChat tui.TextID = "demo.note.view.chat"
 
+	textTabViewDocs         tui.TextID = "demo.tab.view.docs"
+	textNoteViewDocs        tui.TextID = "demo.note.view.docs"
+	textDocCloseTitle       tui.TextID = "demo.doc.close.title"
+	textDocCloseQuestion    tui.TextID = "demo.doc.close.question"
+	textDocCloseConsequence tui.TextID = "demo.doc.close.consequence"
+	textDocReset            tui.TextID = "demo.doc.reset"
+
 	textRevealTitle       tui.TextID = "demo.reveal.title"
 	textRevealQuestion    tui.TextID = "demo.reveal.question"
 	textRevealConsequence tui.TextID = "demo.reveal.consequence"
@@ -343,7 +350,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), iconsCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}
@@ -412,7 +419,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutBody: "Every tab shows one group of blocks with invented data. Open a tab with its digit, " +
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
-			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.mouse} mouse, {quit} quit.",
+			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.images} images, {set.mouse} mouse, {quit} quit.",
 
 			textSecHeatCols:      "Heatmap, weeks as columns",
 			textSecHeatColsShort: "Weeks",
@@ -697,6 +704,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteViewChat: "Messages above a field for several lines: {enter} adds a line break, {zone.next} leads to the send button, " +
 				"where {enter} sends; {chat.thanks} and {chat.later} answer the selected message, {enter} on a message unfolds its details.",
 
+			textTabViewDocs: "Documents",
+			textNoteViewDocs: "Tabs of open documents that come and go: {doc.prev} and {doc.next} or the wheel switch, {doc.left}, {doc.right} or a drag move, " +
+				"{doc.close}, the close sign or the middle button close. {doc.choose} or the counter at the edge opens a filtered choice of all.",
+			textDocCloseTitle:       "Close document",
+			textDocCloseQuestion:    "Close %s without saving?",
+			textDocCloseConsequence: "The unsaved changes are lost.",
+			textDocReset:            "reopen all",
+
 			textRevealTitle:       "Show the secret",
 			textRevealQuestion:    "Show the masked secret?",
 			textRevealConsequence: "It stays on the screen until you hide it again.",
@@ -773,7 +788,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne einen Reiter mit " +
 				"seiner Ziffer, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
-			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.mouse} Maus, {quit} Beenden.",
+			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.images} Bilder, {set.mouse} Maus, {quit} Beenden.",
 
 			textSecHeatCols:      "Heatmap, Wochen als Spalten",
 			textSecHeatColsShort: "Wochen",
@@ -1057,6 +1072,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"{log.time} zeigt die Zeitspalte. {log.filter} öffnet den Zeitraum: alle, die letzten n Einheiten oder ein Bereich mit Datum und Kalender.",
 			textNoteViewChat: "Nachrichten über einem Feld für mehrere Zeilen: {enter} macht einen Zeilenumbruch, {zone.next} führt zur Sendetaste, " +
 				"dort sendet {enter}; {chat.thanks} und {chat.later} antworten auf die markierte Nachricht, {enter} auf einer Nachricht klappt ihre Details auf.",
+
+			textTabViewDocs: "Dokumente",
+			textNoteViewDocs: "Tabs geöffneter Dokumente, die kommen und gehen: {doc.prev} und {doc.next} oder das Rad wechseln, {doc.left}, {doc.right} oder Ziehen verschieben, " +
+				"{doc.close}, das Schließzeichen oder die mittlere Maustaste schließen. {doc.choose} oder der Zähler am Rand öffnet eine Auswahl aller mit Filter.",
+			textDocCloseTitle:       "Dokument schließen",
+			textDocCloseQuestion:    "%s ohne Speichern schließen?",
+			textDocCloseConsequence: "Die ungespeicherten Änderungen gehen verloren.",
+			textDocReset:            "alle wieder öffnen",
 
 			textRevealTitle:       "Geheimnis zeigen",
 			textRevealQuestion:    "Das maskierte Geheimnis zeigen?",

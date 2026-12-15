@@ -141,22 +141,11 @@ func (m *model) step(by int) {
 	m.openArea(tui.StepArea(areas, m.area, by))
 }
 
-// icon is the glyph of the icon set in force; empty for none. The frame draws none in an ASCII terminal.
-func (m *model) icon(unicode, nerdfont string) string {
-	switch m.prefs.Icons {
-	case uiprefs.IconsUnicode:
-		return unicode
-	case uiprefs.IconsNerdFont:
-		return nerdfont
-	}
-	return ""
-}
-
 func (m *model) areas() []tui.Area {
 	areas := make([]tui.Area, len(m.groups))
 	for i, g := range m.groups {
 		areas[i] = g.area
-		areas[i].Icon = m.icon(g.icons[0], g.icons[1])
+		areas[i].Icon = m.icon(string(g.area.ID))
 	}
 	return areas
 }
@@ -180,6 +169,7 @@ func (m *model) footerHints() []tui.Hint {
 		tui.Hint{Action: actThemeBack, Label: textKeyThemeBack, Priority: 3},
 		tui.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 3},
 		tui.Hint{Action: actIcons, Label: textKeyIcons, Priority: 4},
+		tui.Hint{Action: actImages, Label: textKeyImages, Priority: 5},
 		tui.Hint{Action: actMouse, Label: textKeyMouse, Priority: 5},
 		tui.Hint{Action: actNavigate, Label: textKeyNavigation, Priority: 5},
 		tui.Hint{Action: tui.ActionUsage, Label: tui.TextKeyUsage, Priority: 5},
@@ -208,6 +198,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		status(textStatusTheme, m.prefs.Theme, actTheme),
 		status(textStatusLanguage, m.prefs.Language, actLanguage),
 		status(textStatusIcons, m.prefs.Icons, actIcons),
+		status(textStatusImages, m.imagesValue(), actImages),
 		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled), actMouse),
 	}
 	if m.working {
@@ -221,7 +212,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
 		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
-		Product: m.text.Lookup(textProduct), Icon: m.icon("◆", "\uf121"),
+		Product: m.text.Lookup(textProduct), Icon: m.icon(iconProduct),
 		Status: marks,
 		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
@@ -244,6 +235,7 @@ func (m *model) workspace(spec *tui.FrameSpec) (tui.Rect, []tui.Target) {
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
 		m.view = m.text.Lookup(textTooSmall)
+		m.img.shown = nil
 		m.mouse = tui.NewMouseMap(nil, false)
 		return
 	}
@@ -268,7 +260,8 @@ func (m *model) refresh() {
 		view, targets = m.frame.Render(m.styles, spec)
 		targets = append(targets, body...)
 	}
-	m.view = m.styles.Paint(view, m.width, m.height)
+	covered := m.cmdOpen || m.modal != nil || m.pathnav.Open()
+	m.view, m.img.shown = m.placeImages(m.styles.Paint(view, m.width, m.height), covered)
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled)
 }
 
@@ -317,6 +310,7 @@ func (m *model) drawOver(spec tui.FrameSpec, part interface {
 func (m *model) View() tea.View {
 	v := tea.NewView(m.view)
 	v.AltScreen = true
+	v.Images = m.img.shown
 	if m.prefs.MouseEnabled {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
