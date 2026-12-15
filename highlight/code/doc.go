@@ -35,7 +35,8 @@
 // an empty line for the lines after it. Lines past tui.TextViewMaxLines are not listed.
 //
 // A lexer that ran out of time cannot always be stopped at once and may go on in the background. Until it has
-// ended, the Highlighter leaves every other text of a chroma language plain, so expensive texts never pile up.
+// ended, the Highlighter leaves every further text of a chroma language plain, so expensive texts given one after
+// another do not pile up; texts given at the same time each run.
 //
 // # Options
 //
