@@ -180,6 +180,9 @@ const (
 // tickWidth is the room of a tick box and the space after it.
 const tickWidth = 4
 
+// signWidth is the room of listPart.sign and the space after it.
+const signWidth = 2
+
 // listRow is one shown row: an entry by its index, the row of group with item -1, or the row of all.
 type listRow struct {
 	item   int
@@ -269,6 +272,24 @@ type List struct {
 	notice    string
 	noteWarn  bool
 	drawn     listSel
+	part      listPart
+}
+
+// listPart is what another part of the package that builds on a List sets on it. The zero value is a plain
+// list.
+type listPart struct {
+	// order is the order the entries show in while the list is not grouped, as indexes of them; nil is their own.
+	order []int
+	// heads are the target items of the column titles, empty for a title that takes no click.
+	heads []string
+	// hidden are the columns left out whatever the width.
+	hidden []bool
+	// ticked says which boxes are ticked, in place of the ticks of the list, so only one place holds them.
+	ticked func(ItemID) bool
+	// sign is the sign of one cell before the first column.
+	sign func(ItemID) (string, TextStyle)
+	// from is where a range starts that ends at the marked row; its boxes show "[+]".
+	from ItemID
 }
 
 // NewList checks spec and returns an empty list. It rejects a list without columns, a column without title,
@@ -377,7 +398,7 @@ func NewList(spec ListSpec, keys *Keymap, text Translator) (*List, error) {
 	spec.Extra = slices.Clone(spec.Extra)
 	l := &List{spec: spec, keys: keys, text: text, folded: map[string]bool{},
 		ticked: map[ItemID]bool{}, memory: map[tickScope]tickMemory{}, boxes: map[tickScope]tickCount{}, page: 1, focused: true}
-	l.index()
+	l.index(0)
 	for _, c := range spec.Columns {
 		l.titles = append(l.titles, strings.ToUpper(Escape(text.Lookup(c.Title))))
 	}
@@ -407,25 +428,62 @@ func (l *List) SetItems(items []ListItem) error {
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	prev := l.mark()
-	l.items = make([]ListItem, len(items))
+	own := make([]ListItem, len(items))
 	for i, it := range items {
 		it.Cells = slices.Clone(it.Cells)
-		l.items[i] = it
+		own[i] = it
 	}
-	l.index()
 	for id := range l.ticked {
 		if !seen[id] {
 			delete(l.ticked, id)
 		}
 	}
+	l.replaceItems(own, nil)
+	return nil
+}
+
+// replaceItems is SetItems for checked entries the list may keep, shown in order.
+func (l *List) replaceItems(items []ListItem, order []int) {
+	prev := l.mark()
+	l.items, l.part.order = items, order
+	l.index(0)
 	clear(l.memory)
 	l.classify()
 	l.rebuild(prev)
 	if !prev.ok {
 		l.cursor = l.firstEntry()
 	}
-	return nil
+}
+
+// addItems adds checked entries behind the others, shown in order, and reads only the new ones. The marked
+// entry stays where it stands on the screen while rows come in above it.
+func (l *List) addItems(items []ListItem, order []int) {
+	from := len(l.items)
+	l.items = append(l.items, items...)
+	l.index(from)
+	l.classify()
+	l.setOrder(order)
+}
+
+// setOrder shows the entries in order and keeps the marked one where it stands on the screen.
+func (l *List) setOrder(order []int) {
+	prev, at := l.mark(), l.cursor
+	l.part.order = order
+	l.rebuild(prev)
+	l.offset += l.cursor - at
+}
+
+// at is the entry at place k of the order a list without groups shows.
+func (l *List) at(k int) int {
+	if l.part.order == nil {
+		return k
+	}
+	return l.part.order[k]
+}
+
+// rowOf is the row that shows the entry id, -1 for none.
+func (l *List) rowOf(id ItemID) int {
+	return slices.IndexFunc(l.rows, func(r listRow) bool { return r.item >= 0 && l.items[r.item].ID == id })
 }
 
 // SetGroups replaces the descriptions of the groups: the title and the cells a group row shows. The fold
@@ -647,9 +705,9 @@ func (l *List) Ticked() []ItemID {
 func (l *List) Shown() []ItemID {
 	ids := []ItemID{}
 	if !l.grouped {
-		for i, it := range l.items {
-			if l.hit[i] {
-				ids = append(ids, it.ID)
+		for k := range l.items {
+			if i := l.at(k); l.hit[i] {
+				ids = append(ids, l.items[i].ID)
 			}
 		}
 		return ids
@@ -969,7 +1027,11 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	if l.spec.Ticks {
 		tick = tickWidth
 	}
-	room := max(width-2-len(indent)-tick, 0)
+	sign := 0
+	if l.part.sign != nil {
+		sign = signWidth
+	}
+	room := max(width-2-len(indent)-tick-sign, 0)
 	layout := l.layout(room, styles)
 	switch {
 	case !table:
@@ -979,8 +1041,9 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		}
 		lines = append(lines, l.note(empty, width, styles)...)
 	default:
-		lead := "  " + indent + strings.Repeat(" ", tick)
+		lead := "  " + indent + strings.Repeat(" ", tick+sign)
 		if showTitle {
+			targets = append(targets, l.headTargets(layout, len(lead), len(lines))...)
 			lines = append(lines, lead+styles.Render(StyleTitle, l.header(layout, styles)))
 		}
 		if showRule {
@@ -994,6 +1057,10 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	l.page = max(end-start, 1)
 	first := len(lines)
 	l.drawn = listSel{start: start, sel: l.drawn.sel}
+	rangeFrom := -1
+	if l.part.from != "" {
+		rangeFrom = l.rowOf(l.part.from)
+	}
 	for i := start; i < end; i++ {
 		r := l.rows[i]
 		ref, text, boxAt := "", "", 0
@@ -1013,11 +1080,21 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		default:
 			it := l.items[r.item]
 			ref, text, boxAt = string(it.ID), indent, len(indent)
-			if l.spec.Ticks {
+			switch {
+			case !l.spec.Ticks:
+			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor):
+				text += styles.Render(StyleActive, "[+]") + " "
+			case l.part.ticked != nil:
+				text += styles.TickBox(l.part.ticked(it.ID)) + " "
+			default:
 				text += styles.TickBox(l.ticked[it.ID]) + " "
 			}
+			if l.part.sign != nil {
+				mark, style := l.part.sign(it.ID)
+				text += Pad(styles.Render(style, mark), signWidth)
+			}
 			text += l.line(it, layout, styles)
-			d.x, d.chars = 2+len(indent)+tick, l.rowChars(it.Cells, 0, 0, layout, styles)
+			d.x, d.chars = 2+len(indent)+tick+sign, l.rowChars(it.Cells, 0, 0, layout, styles)
 		}
 		if l.spec.Ticks {
 			d.boxX, d.boxW = 2+boxAt, 3
@@ -1270,8 +1347,8 @@ func (l *List) rebuild(prev listMark) {
 		}
 	}
 	if !l.grouped {
-		for i := range l.items {
-			if l.hit[i] {
+		for k := range l.items {
+			if i := l.at(k); l.hit[i] {
 				l.rows = append(l.rows, listRow{item: i})
 			}
 		}
@@ -1338,30 +1415,34 @@ func (l *List) groupOrder() []string {
 // queryKey is the filter as the entries are matched against it.
 func (l *List) queryKey() string { return strings.ToLower(strings.TrimSpace(l.query.String())) }
 
-// index prepares search, widths and byGroup from the entries.
-func (l *List) index() {
+// index prepares search, widths and byGroup from the entries, for those from place from on; the ones before
+// keep what they have.
+func (l *List) index(from int) {
 	cols := l.spec.Columns
-	l.widths = make([][2]int, len(cols))
-	l.byGroup = map[string][]int{}
+	if from == 0 {
+		l.widths = make([][2]int, len(cols))
+		l.byGroup = map[string][]int{}
+	}
+	items := l.items[from:]
 	// One buffer holds the search text of every entry, which saves an allocation per entry.
 	var b strings.Builder
 	size := 0
-	for _, it := range l.items {
+	for _, it := range items {
 		for _, v := range it.Cells {
 			size += len(v) + 1
 		}
 		size += len(it.SearchText)
 	}
 	b.Grow(size)
-	ends := make([]int, len(l.items))
-	for i, it := range l.items {
+	ends := make([]int, len(items))
+	for i, it := range items {
 		for _, v := range it.Cells {
 			writeLower(&b, v)
 			b.WriteByte(' ')
 		}
 		writeLower(&b, it.SearchText)
 		ends[i] = b.Len()
-		l.byGroup[it.Group] = append(l.byGroup[it.Group], i)
+		l.byGroup[it.Group] = append(l.byGroup[it.Group], from+i)
 		for c, v := range it.Cells {
 			long, short := cellWidth(v), 0
 			if s, ok := cols[c].Short[v]; ok {
@@ -1373,13 +1454,11 @@ func (l *List) index() {
 		}
 	}
 	all := b.String()
-	l.search = make([]string, len(l.items))
-	for i, end := range ends {
-		start := 0
-		if i > 0 {
-			start = ends[i-1]
-		}
-		l.search[i] = all[start:end]
+	l.search = slices.Grow(l.search[:from], len(items))
+	start := 0
+	for _, end := range ends {
+		l.search = append(l.search, all[start:end])
+		start = end
 	}
 }
 
@@ -1661,6 +1740,9 @@ func (l *List) layout(width int, styles Styles) tableLayout {
 	}
 	flex, flexWidth := -1, 0
 	for i, c := range cols {
+		if i < len(l.part.hidden) && l.part.hidden[i] {
+			continue
+		}
 		lay.widths[i] = natural(i)
 		if c.Flex {
 			flex, flexWidth = i, lay.widths[i]
@@ -1722,7 +1804,23 @@ func (l *List) header(lay tableLayout, styles Styles) string {
 	return strings.TrimRight(strings.Join(parts, columnGap), " ")
 }
 
-// lead is the room before the first column: the indent of a grouped list and the tick box.
+// headTargets are the targets of the column titles that take a click, drawn in line y from column x on.
+func (l *List) headTargets(lay tableLayout, x, y int) []Target {
+	var out []Target
+	for i, item := range l.part.heads {
+		w := lay.widths[i]
+		if w <= 0 {
+			continue
+		}
+		if item != "" {
+			out = append(out, Target{Rect: Rect{X: x, Y: y, Width: w, Height: 1}, Zone: ZoneRows, Item: item})
+		}
+		x += w + len(columnGap)
+	}
+	return out
+}
+
+// lead is the room before the first column: the indent of a grouped list, the tick box and the sign.
 func (l *List) lead() int {
 	n := 0
 	if l.grouped {
@@ -1730,6 +1828,9 @@ func (l *List) lead() int {
 	}
 	if l.spec.Ticks {
 		n += tickWidth
+	}
+	if l.part.sign != nil {
+		n += signWidth
 	}
 	return n
 }

@@ -7,6 +7,9 @@
 // tui.TextView.SetText next to the text itself; Highlight combines the two. The lines are split exactly as
 // the text view splits them, so a list fits the line of the same index.
 //
+// Package highlight/code adds programming languages to these formats. It is a package of its own, since its
+// lexers come from a large library that an application of these formats alone does not carry.
+//
 // # Formats and roles
 //
 // Each format marks the same few things with the roles of the text view; everything else stays plain.

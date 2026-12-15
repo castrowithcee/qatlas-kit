@@ -759,6 +759,33 @@
 // Enter jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
 // filter, then goes up a folder.
 //
+// The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
+// list, a control to click. With Select a box stands before every entry: its click or the toggle key selects the
+// entry and never opens it, and the mark stays apart from the selection. The mouse reports no modifier keys, so
+// a range is a mode: the range key or its control starts it at the marked entry, and the key again, enter, or a
+// click on a row or its box ends it there; a range selected already is unselected, and back drops it. The
+// selection holds paths of name parts and survives a change of folder, order, filter and a reload; Selection
+// returns it. It says what the user selected, not what exists: an entry a folder read to its end no longer lists
+// leaves it, with everything below that entry, but a folder not shown since may have changed, and one that could
+// not be read keeps its entries. The application therefore checks every path against its root and for existence
+// before it acts, and names how many entries an action takes, since hidden and filtered ones count too.
+//
+// With Sort the browser orders the entries by name, size, date or type from their values and by name where those
+// are equal; a click on the title of a column sorts by it, and again turns the direction. With Columns the
+// user switches size, date, rights, owner and group in a list that takes the place of the entries; where the width runs
+// short they leave from the group to the size, and the name stays. With Hidden a switch keeps back the hidden
+// entries, among the matches of a search too. Matches can be selected like entries, by their own path: a move
+// of the mark there ends typing, so the keys of the options act, and the search key takes it up again. They
+// carry no size, date or mark, so they keep the order the application gave and offer no sorting. With Marks a
+// sign of one cell from the application stands before the name.
+//
+// A large folder can come in parts: AddEntries shows each at once and EndEntries ends the answer, both with the
+// FileLoad they answer, so a part for a folder left in the meantime is ignored. Until the end Loading is true and
+// the path line counts the entries, so a folder never looks complete before it is. The marked entry stays marked
+// and on its line of the screen while others sort in above it. FileEntry.OpenLink lets a link open as a folder:
+// FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
+// application resolves the link and checks the result against its root for every load on such a path.
+//
 // Colours come from themes. Screen code names roles, never colour values: a Palette assigns one colour per
 // role, Styles build text styles and widgets on it. A ThemeSet holds the terminal theme, the application's own
 // themes and the built-in schemes; each theme is data, either hand-picked palettes per colour profile
@@ -958,7 +985,9 @@
 // draws no icon that fails it. CheckIcon holds an icon to one code point of a width every terminal agrees on.
 // Setters such as List.SetItems and FileBrowser.SetEntries refuse data that breaks the contract of the part and
 // change nothing then; an entry of a FileBrowser whose name is empty, ".", "..", or holds "/", "\" or NUL
-// refuses the whole folder, so no step leaves the root. SetMatches drops a match that is not below the
+// refuses the whole folder, so no step leaves the root, and so does a name listed twice, also across the parts
+// of AddEntries. No link opens as a folder unless the entry says so. NewFileBrowser refuses an option without
+// its keys, so no function of it is without one, and a key whose option is off. SetMatches drops a match that is not below the
 // searched folder, or has a part that is empty, ".", "..", or holds "/", "\" or NUL, and reports how many.
 //
 // Escaping and secrets. Control characters and escape sequences never reach the terminal as such: Escape writes
@@ -967,7 +996,8 @@
 // lines, sources and search text of a LogView, every character of a TextView and an Editor, every text of a Chat message, a
 // FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav, the texts of a DocTabs. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
-// unmasked. A masked field or dialog input never shows what is typed, not in its row, a target or a problem,
+// unmasked. The sign of a FileMark is one printable character of one cell that passes CheckIcon; anything else is
+// drawn as "?" in the warning style. A masked field or dialog input never shows what is typed, not in its row, a target or a problem,
 // and is never handed a stored secret. FieldMaskedBlock shows a placeholder with the number of lines, never the
 // content or its length, and refuses whole a paste or key with a character other than line break and tab. A
 // masked section of a TextView stays hidden in every drawing and out of every match until the application calls
@@ -1191,6 +1221,19 @@
 //   - ChatSpec.Actions, Now: quick replies and the clock. Default: none, time.Now.
 //   - FileBrowserSpec.Actions, RootLabel, FileBrowserKeys.Reload: the actions on the marked entry, which
 //     BarActions gives to the action bar, the label of the root and the reload key. Default: none, TextFileRoot, none.
+//   - FileBrowserSpec.Select with FileBrowserKeys.Toggle, Range and Unselect: select any number of entries.
+//     Default: false, only the marked entry.
+//   - FileBrowserSpec.Sort with FileBrowserKeys.Sort, Reverse and DirsFirst: the order at the start, which the
+//     user can change. Default: FileSortNone, the order of the application and no sorting.
+//   - FileBrowserSpec.Columns with FileBrowserKeys.Columns and Toggle: the columns at the start, which the user
+//     can switch. Default: nil, size, date, rights and owner without a choice.
+//   - FileBrowserSpec.Hidden with FileBrowserKeys.Hidden; FileEntry.Hidden, FileMatch.Hidden: the switch for
+//     hidden entries and what is hidden beside names that start with ".". Default: FileHiddenAsGiven, every
+//     entry shows and there is no switch.
+//   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
+//     room for one.
+//   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
+//   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
 //   - FileFound.End, Limit: why a search stopped and the limit it hit, for the line under the matches. Default:
 //     FileSearchComplete, no line; a limit of zero or less shows the text without a number.
 //

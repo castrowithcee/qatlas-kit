@@ -66,6 +66,8 @@ const (
 	StyleSyntaxNumber
 	StyleSyntaxComment
 	StyleSyntaxKeyword
+	StyleSyntaxType
+	StyleSyntaxFunction
 	// StyleBusy is work that runs: bold ground colour on the accent colour, bold reverse without that pair or
 	// with attributes only. Without colour the glyph and the word carry the state.
 	StyleBusy
@@ -125,6 +127,10 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 		return fg(plain, p.syntaxColor(p.SyntaxComment))
 	case StyleSyntaxKeyword:
 		return fg(plain, p.syntaxColor(p.SyntaxKeyword))
+	case StyleSyntaxType:
+		return fg(plain, p.syntaxColor(p.SyntaxType))
+	case StyleSyntaxFunction:
+		return fg(plain, p.syntaxColor(p.SyntaxFunction))
 	case StyleBusy:
 		if p.Base == "" || p.Accent == "" {
 			return bold.Reverse(true)
@@ -183,6 +189,8 @@ const (
 	GlyphPathSeparator              // between the sections of the path line
 	GlyphRule                       // the horizontal line under column titles
 	GlyphClose                      // closes a tab
+	GlyphSortUp                     // a column sorted in ascending order
+	GlyphSortDown                   // a column sorted in descending order
 	glyphCount
 )
 
@@ -210,6 +218,8 @@ var glyphs = [glyphCount][2]string{
 	GlyphPathSeparator: {"›", ">"},
 	GlyphRule:          {"─", "-"},
 	GlyphClose:         {"×", "x"},
+	GlyphSortUp:        {"▲", "^"},
+	GlyphSortDown:      {"▼", "v"},
 }
 
 // Glyph is the form of g in the character set of the styles.

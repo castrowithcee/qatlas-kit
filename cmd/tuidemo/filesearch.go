@@ -21,6 +21,10 @@ type searchDone struct {
 // search before, which the browser has stopped waiting for.
 func (b *filesBlock) search(m *model, s tui.FileSearch) {
 	b.stopSearch()
+	if isArchive(s.Dir) {
+		b.searchArchive(s)
+		return
+	}
 	start, err := below(b.root, s.Dir)
 	if err != nil {
 		b.browser.SetSearchError(s, err)
@@ -35,6 +39,22 @@ func (b *filesBlock) search(m *model, s tui.FileSearch) {
 			send(searchDone{b, s, res, err})
 		}
 	}()
+}
+
+// searchArchive answers a search in the archive, which no disk holds, from its invented names.
+func (b *filesBlock) searchArchive(s tui.FileSearch) {
+	found := tui.FileFound{}
+	for _, e := range archiveEntries(0, archiveSize) {
+		if !strings.Contains(e.Name, s.Query) {
+			continue
+		}
+		if len(found.Matches) == projectpath.DefaultMaxMatches {
+			found.End, found.Limit = tui.FileSearchMatchLimit, projectpath.DefaultMaxMatches
+			break
+		}
+		found.Matches = append(found.Matches, tui.FileMatch{Path: []string{archiveDir, e.Name}})
+	}
+	b.browser.SetMatches(s, found)
 }
 
 // stopSearch ends the running search, if any.

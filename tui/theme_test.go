@@ -482,6 +482,8 @@ func TestSyntaxRolesKeepTheContrast(t *testing.T) {
 		{"faint number on the panel", ProfileTrueColor, func(p *Palette) { p.Base, p.Panel, p.SyntaxNumber = "#000000", "#3a3a3a", "#808080" }, "syntaxNumber on panel"},
 		{"faint comment", ProfileTrueColor, func(p *Palette) { p.SyntaxComment = "#26323e" }, "syntaxComment on base"},
 		{"faint keyword in 256", ProfileANSI256, func(p *Palette) { p.SyntaxKeyword = "236" }, "syntaxKeyword on base"},
+		{"faint type", ProfileTrueColor, func(p *Palette) { p.SyntaxType = "#26323e" }, "syntaxType on base"},
+		{"faint function", ProfileTrueColor, func(p *Palette) { p.SyntaxFunction = "#26323e" }, "syntaxFunction on base"},
 		{"hex in 256", ProfileANSI256, func(p *Palette) { p.SyntaxKey = "#ffffff" }, "syntaxKey"},
 		{"index above 15", ProfileANSI16, func(p *Palette) { p.SyntaxKey = "16" }, "syntaxKey"},
 	} {
@@ -503,6 +505,7 @@ func TestSyntaxRolesKeepTheContrast(t *testing.T) {
 	// Empty roles are valid: a palette written before the roles existed.
 	empty := with(ProfileTrueColor, func(p *Palette) {
 		p.SyntaxKey, p.SyntaxString, p.SyntaxNumber, p.SyntaxComment, p.SyntaxKeyword = "", "", "", "", ""
+		p.SyntaxType, p.SyntaxFunction = "", ""
 	})
 	if _, err := NewThemeSet([]Theme{{Name: "a", Profiles: empty}}); err != nil {
 		t.Errorf("a palette without syntax roles: %v", err)
@@ -514,7 +517,7 @@ func TestSyntaxRolesKeepTheContrast(t *testing.T) {
 // slot.
 func TestEverySyntaxRoleIsFilledAndReads(t *testing.T) {
 	roles := func(p Palette) []Color {
-		return []Color{p.SyntaxKey, p.SyntaxString, p.SyntaxNumber, p.SyntaxComment, p.SyntaxKeyword}
+		return []Color{p.SyntaxKey, p.SyntaxString, p.SyntaxNumber, p.SyntaxComment, p.SyntaxKeyword, p.SyntaxType, p.SyntaxFunction}
 	}
 	check := func(name string, p Palette) {
 		t.Helper()
@@ -549,7 +552,8 @@ func TestEverySyntaxRoleIsFilledAndReads(t *testing.T) {
 	// Without colour no role draws a colour.
 	for _, profile := range []ColorProfile{ProfileNone, ProfileMono} {
 		st := resolve(t, set, exampleDark, profile, nil)
-		for _, ts := range []TextStyle{StyleSyntaxKey, StyleSyntaxString, StyleSyntaxNumber, StyleSyntaxComment, StyleSyntaxKeyword} {
+		for _, ts := range []TextStyle{StyleSyntaxKey, StyleSyntaxString, StyleSyntaxNumber, StyleSyntaxComment, StyleSyntaxKeyword,
+			StyleSyntaxType, StyleSyntaxFunction} {
 			if got := st.Render(ts, "x"); got != "x" {
 				t.Errorf("profile %d style %d draws %q", profile, ts, got)
 			}
