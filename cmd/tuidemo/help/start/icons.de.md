@@ -1,6 +1,6 @@
 ---
 title: Icons und Bilder
-keywords: [Icons, Bilder, Logos, Nerd Font]
+keywords: [Icons, Bilder, Logos, Nerd Font, Zeichensatz, Animationen]
 ---
 # Icons und Bilder
 
@@ -10,6 +10,12 @@ Jedes Icon erscheint in der besten Form, die das Terminal hat:
 2. Als Zeichen einer Nerd Font, wenn der Symbolsatz ({set.icons}) auf `nerdfont` steht. Das Programm kann die Schriftart nicht erkennen.
 3. Als einfaches Symbol, wenn der Symbolsatz auf `unicode` steht, und gar nicht bei `none`.
 
-Der Kopf nennt die wirksame Form. Der Abschnitt `Logos` vergleicht kleine Logos und Kacheln, in der Farbe des Textes und in den Farben der Marke.
+Der Kopf nennt die wirksame Form.
+
+Die Symbole gibt es in drei Zeichensätzen: `Umriss`, `Kästen` und `gefüllt`. {set.symbols} wechselt sie für das ganze Programm.
+
+Der Abschnitt `Logos` zeigt Logos in den Farben ihrer Marke, wo das Terminal Bilder zeichnet. Sonst steht nur der Name da, bei einer Nerd Font hinter dem Zeichen, wo die Schrift eines hat.
+
+Der Abschnitt `Animationen` vergleicht Anzeigen für laufende Vorgänge. Sie laufen nur, solange der Abschnitt offen ist.
 
 Unter tmux brauchen Sixel-Bilder ein Terminal mit Sixel, das tmux auch so kennt.

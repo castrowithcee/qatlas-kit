@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -27,59 +28,80 @@ import (
 var iconFiles embed.FS
 
 // motif is one icon in every form it can be drawn in. mono and color are pictures below icons/png without
-// size and extension; mono holds only an opacity and takes the colour of the text. colorDark replaces color
-// on a dark background.
+// size and extension; a motif has one of them. mono holds only an opacity and takes the colour of the text, or
+// black or white where the brand allows no other. colorDark replaces color on a dark background.
 type motif struct {
 	id               string
 	name             tui.TextID // empty for a logo, whose brand needs no translation
 	brand            string
-	unicode, nerd    string
+	symbols          [symbolSets]string // none for a logo: nothing but a picture stands for a brand
+	nerd             string
+	role             tui.PaletteRole // the colour of the symbol and the glyph
 	mono             string
+	blackOrWhite     bool
 	color, colorDark string
 }
 
+// symbolSets is the number of symbol sets to compare: thin outlines, signs in one tall box, filled shapes.
+const symbolSets = 3
+
+var symbolSetNames = [symbolSets]tui.TextID{textSymbolsOutline, textSymbolsBoxes, textSymbolsSolid}
+
 const iconProduct = "product"
 
-// motifs are the icons of the workbench; the areas name theirs by its ID.
+// motifs are the icons of the workbench; the areas name theirs by its ID. Every symbol is one cell wide in
+// every terminal and has no emoji form, which a test rules out for the rest.
 var motifs = func() []motif {
-	general := func(id string, name tui.TextID, unicode, nerd, file string) motif {
-		return motif{id: id, name: name, unicode: unicode, nerd: nerd, mono: "tabler/" + file}
+	general := func(id string, name tui.TextID, role tui.PaletteRole, outline, boxed, solid, nerd, file string) motif {
+		return motif{id: id, name: name, role: role, symbols: [symbolSets]string{outline, boxed, solid}, nerd: nerd, mono: "tabler/" + file}
 	}
-	logo := func(id, brand, unicode, nerd, color, colorDark string) motif {
-		l := motif{id: id, brand: brand, unicode: unicode, nerd: nerd, mono: "simple-icons/" + id}
-		if color != "" {
-			l.color = "dashboard-icons/" + color
-			l.colorDark = "dashboard-icons/" + colorDark
-		}
-		return l
+	logo := func(id, brand, nerd, color, colorDark string) motif {
+		return motif{id: id, brand: brand, nerd: nerd, role: roleText, color: "dashboard-icons/" + color, colorDark: "dashboard-icons/" + colorDark}
+	}
+	oneColour := func(id, brand string, blackOrWhite bool) motif {
+		return motif{id: id, brand: brand, role: roleText, mono: "simple-icons/" + id, blackOrWhite: blackOrWhite}
 	}
 	return []motif{
-		general("overview", textAreaOverview, "⌂", "", "home"),
-		general("frame", textAreaFrame, "▣", "", "app-window"),
-		general("settings", textAreaSettings, "✱", "", "settings"),
-		general("dialogs", textAreaDialogs, "▤", "", "message"),
-		general("help", textAreaHelp, "◈", "", "help-circle"),
-		general("lists", textAreaLists, "☰", "", "list"),
-		general("forms", textAreaForms, "✎", "", "edit"),
-		general("pickers", textAreaPickers, "◉", "", "clipboard-list"),
-		general("views", textAreaViews, "≣", "", "eye"),
-		general(iconProduct, textProduct, "◆", "", "diamond"),
-		general("folder", textIconFolder, "▭", "", "folder"),
-		general("file", textIconFile, "▯", "", "file"),
-		general("search", textIconSearch, "⌕", "", "search"),
-		general("warning", textIconWarning, "▲", "", "alert-triangle"),
-		general("success", textIconSuccess, "✓", "", "circle-check"),
-		logo("github", "GitHub", "◐", "", "github", "github-light"),
-		logo("telegram", "Telegram", "➤", "", "telegram", "telegram"),
-		logo("todoist", "Todoist", "☑", "", "todoist", "todoist"),
-		logo("n8n", "n8n", "∞", "", "n8n", "n8n"),
-		logo("bookstack", "BookStack", "▥", "", "bookstack", "bookstack"),
-		logo("matomo", "Matomo", "◕", "", "matomo", "matomo"),
-		logo("infomaniak", "Infomaniak", "◧", "", "", ""),
-		logo("make", "Make", "◭", "", "", ""),
-		logo("googleanalytics", "Google Analytics", "▟", "", "google-analytics", "google-analytics"),
+		general("overview", textAreaOverview, tui.RoleAccent, "⌂", "⍓", "☗", "\uf015", "home"),
+		general("frame", textAreaFrame, tui.RoleBrand(0), "◫", "⎕", "⬒", "\uf2d0", "app-window"),
+		general("settings", textAreaSettings, roleDim, "✲", "⌹", "✱", "\uf013", "settings"),
+		general("dialogs", textAreaDialogs, tui.RoleBrand(1), "❏", "⍞", "❝", "\uf27a", "message"),
+		general("help", textAreaHelp, tui.RoleAccent, "⍰", "⍰", "?", "\uf059", "help-circle"),
+		general("lists", textAreaLists, tui.RoleBrand(6), "≣", "⌸", "≣", "\uf0ca", "list"),
+		general("forms", textAreaForms, tui.RoleBrand(3), "✎", "⍁", "✎", "\uf044", "edit"),
+		general("pickers", textAreaPickers, tui.RoleBrand(4), "⊡", "⌻", "◪", "\uf46d", "clipboard-list"),
+		general("views", textAreaViews, tui.RoleBrand(5), "⌾", "⌼", "◉", "\uf06e", "eye"),
+		general(iconProduct, textProduct, tui.RoleAccent, "◊", "⌺", "❖", "\uf121", "diamond"),
+		general("folder", textIconFolder, tui.RoleBrand(2), "▱", "⍈", "▰", "\uf07b", "folder"),
+		general("file", textIconFile, roleText, "▯", "⌷", "▮", "\uf15b", "file"),
+		general("search", textIconSearch, tui.RoleAccent, "⌕", "⌕", "⌕", "\uf002", "search"),
+		general("warning", textIconWarning, tui.RoleWarn, "◬", "⍍", "◭", "\uf071", "alert-triangle"),
+		general("success", textIconSuccess, tui.RoleOK, "✓", "✓", "✓", "\uf058", "circle-check"),
+		logo("github", "GitHub", "\uf09b", "github", "github-light"),
+		logo("telegram", "Telegram", "\uf2c6", "telegram", "telegram"),
+		logo("todoist", "Todoist", "", "todoist", "todoist"),
+		logo("n8n", "n8n", "", "n8n", "n8n"),
+		logo("bookstack", "BookStack", "", "bookstack", "bookstack"),
+		logo("matomo", "Matomo", "", "matomo", "matomo"),
+		oneColour("infomaniak", "Infomaniak", false),
+		oneColour("make", "Make", true),
+		logo("googleanalytics", "Google Analytics", "\U000f07cc", "google-analytics", "google-analytics"),
 	}
 }()
+
+func roleText(p tui.Palette) tui.Color { return p.Text }
+func roleDim(p tui.Palette) tui.Color  { return p.TextDim }
+
+// glyph is the character of the motif in stage with symbol set set, empty for none.
+func (x motif) glyph(stage iconStage, set int) string {
+	switch stage {
+	case stageNerdFont:
+		return x.nerd
+	case stageSymbol:
+		return x.symbols[set]
+	}
+	return ""
+}
 
 // iconStage is the form the icons are drawn in, from the best to none.
 type iconStage uint8
@@ -178,12 +200,6 @@ func (m *model) stage() iconStage {
 	return stageNone
 }
 
-// tiles reports whether the large logos show. They are big enough for half blocks, which need colours.
-func (m *model) tiles() bool {
-	return m.stage() == stageImage ||
-		m.img.on && m.charset == tui.CharsetUnicode && m.img.protocol == tea.ImageProtocolHalfBlocks && m.profile >= tui.ProfileANSI16
-}
-
 func (m *model) setImages(on bool) {
 	m.img.on = on
 	m.changed(textSettingImages, m.imagesValue())
@@ -193,17 +209,25 @@ func (m *model) imagesValue() string {
 	return m.text.Lookup(textImagesValue, m.onOff(m.img.on), m.stageName())
 }
 
+// setSymbols switches the symbol set of the whole program.
+func (m *model) setSymbols(set int) {
+	m.symbols = set
+	m.changed(textSettingSymbols, m.text.Lookup(symbolSetNames[set]))
+}
+
 func (m *model) stageName() string {
 	return m.text.Lookup(map[iconStage]tui.TextID{stageNone: textStageNone, stageSymbol: textStageSymbol,
 		stageNerdFont: textStageNerdFont, stageImage: textStageImage}[m.stage()])
 }
 
-// The place of a picture is found in the drawn screen: the text holds a placeholder, an unassigned code point
-// two cells wide, so whatever is drawn over it also hides the picture. An icon is one placeholder; a tile is
-// one per two cells, so each names the part of the tile it stands for.
+// The place of an icon is found in the drawn screen: the text holds a placeholder, so whatever is drawn over
+// it also hides the icon. The placeholder of a picture is an unassigned code point two cells wide; an icon is
+// one and a tile is one per two cells, so each names the part of the tile it stands for. The placeholder of a
+// character is a private code point of one cell.
 const (
-	iconMark = 0x3FF00
-	tileMark = 0x3F000
+	glyphMark = 0x100000
+	iconMark  = 0x3FF00
+	tileMark  = 0x3F000
 
 	tileCols, tileRows = 8, 4
 	tileParts          = tileCols / 2 * tileRows
@@ -213,68 +237,61 @@ func motifIndex(id string) int {
 	return slices.IndexFunc(motifs, func(x motif) bool { return x.id == id })
 }
 
-// markIndex is the place of a motif, one-coloured or coloured, among the placeholders.
-func markIndex(motif int, colored bool) rune {
-	if colored {
-		return rune(2*motif + 1)
-	}
-	return rune(2 * motif)
-}
-
-// icon is the one-coloured icon of the motif id in the stage in force, empty for none.
+// icon is the placeholder of the motif id in the stage in force, empty where it has no icon.
 func (m *model) icon(id string) string {
 	i := motifIndex(id)
-	if i < 0 {
+	switch stage := m.stage(); {
+	case i < 0:
 		return ""
-	}
-	switch x := motifs[i]; m.stage() {
-	case stageImage:
-		return string(iconMark + markIndex(i, false))
-	case stageNerdFont:
-		return x.nerd
-	case stageSymbol:
-		return x.unicode
+	case stage == stageImage:
+		return string(rune(iconMark + i))
+	case motifs[i].glyph(stage, m.symbols) != "":
+		return string(rune(glyphMark + i))
 	}
 	return ""
 }
 
 // tileLines are the lines of the large picture of motif i.
-func tileLines(i int, colored bool) []string {
+func tileLines(i int) []string {
 	lines := make([]string, tileRows)
-	for part := range rune(tileParts) {
-		lines[part/(tileCols/2)] += string(tileMark + markIndex(i, colored)*tileParts + part)
+	for part := range tileParts {
+		lines[part/(tileCols/2)] += string(rune(tileMark + i*tileParts + part))
 	}
 	return lines
 }
 
 // placeholder is what a code point of the text stands for; part is the piece of a tile.
 type placeholder struct {
-	motif         int
-	colored, tile bool
-	part          int
+	motif       int
+	glyph, tile bool
+	part        int
 }
 
 func placeholderOf(r rune) (placeholder, bool) {
-	n := rune(2 * len(motifs))
+	n := rune(len(motifs))
 	switch {
+	case r >= glyphMark && r < glyphMark+n:
+		return placeholder{motif: int(r - glyphMark), glyph: true}, true
 	case r >= iconMark && r < iconMark+n:
-		return placeholder{motif: int(r-iconMark) / 2, colored: (r-iconMark)%2 == 1}, true
+		return placeholder{motif: int(r - iconMark)}, true
 	case r >= tileMark && r < tileMark+n*tileParts:
-		i := (r - tileMark) / tileParts
-		return placeholder{motif: int(i) / 2, colored: i%2 == 1, tile: true, part: int(r-tileMark) % tileParts}, true
+		at := int(r - tileMark)
+		return placeholder{motif: at / tileParts, tile: true, part: at % tileParts}, true
 	}
 	return placeholder{}, false
 }
 
-// placeImages takes the placeholders out of the drawn screen and returns the pictures for their cells.
-// covered says that a part stands over the screen, whose background is dimmed.
-func (m *model) placeImages(view string, covered bool) (string, []tea.Image) {
+// placeIcons takes the placeholders out of the drawn screen: a character takes its place there, and the
+// pictures are returned for their cells. covered says that a part stands over the screen, whose background is
+// dimmed.
+func (m *model) placeIcons(view string, covered bool) (string, []tea.Image) {
 	if !strings.ContainsFunc(view, func(r rune) bool { _, ok := placeholderOf(r); return ok }) {
 		return view, nil
 	}
 	screen := uv.NewScreenBuffer(m.width, m.height)
 	uv.NewStyledString(view).Draw(screen, screen.Bounds())
 	var shown []tea.Image
+	glyphs := make([][]string, m.height) // the characters of each line, from the left
 	for y := range m.height {
 		for x := range m.width {
 			cell := screen.CellAt(x, y)
@@ -284,6 +301,10 @@ func (m *model) placeImages(view string, covered bool) (string, []tea.Image) {
 			r, _ := utf8.DecodeRuneInString(cell.Content)
 			k, ok := placeholderOf(r)
 			if !ok {
+				continue
+			}
+			if k.glyph {
+				glyphs[y] = append(glyphs[y], m.glyph(motifs[k.motif], cell.Style, covered))
 				continue
 			}
 			pic := m.picture(k, m.cellColor(cell.Style), covered)
@@ -300,14 +321,42 @@ func (m *model) placeImages(view string, covered bool) (string, []tea.Image) {
 		}
 	}
 	var out strings.Builder
+	y := 0
 	for _, r := range view {
-		if _, ok := placeholderOf(r); ok {
-			out.WriteString("  ")
-		} else {
+		k, ok := placeholderOf(r)
+		switch {
+		case !ok:
 			out.WriteRune(r)
+			if r == '\n' {
+				y++
+			}
+		case !k.glyph:
+			out.WriteString("  ")
+		case y < len(glyphs) && len(glyphs[y]) > 0:
+			out.WriteString(glyphs[y][0])
+			glyphs[y] = glyphs[y][1:]
+		default: // outside the screen
+			out.WriteByte(' ')
 		}
 	}
 	return out.String(), wholeTiles(shown)
+}
+
+// glyph is the character of x in the colour of its role, followed by the colour of the text around it. On a
+// fill, such as the open tab, and in the dimmed background it keeps the colour of the text, which reads there.
+func (m *model) glyph(x motif, around uv.Style, covered bool) string {
+	glyph := x.glyph(m.stage(), m.symbols)
+	same := func(c color.Color, role tui.Color) bool {
+		return c != nil && role != "" && color.NRGBAModel.Convert(c) == color.NRGBAModel.Convert(lipgloss.Color(string(role)))
+	}
+	p := m.styles.Palette()
+	role := x.role(p)
+	if m.profile.Colorless() || role == "" || around.Attrs&uv.AttrReverse != 0 ||
+		around.Bg != nil && !same(around.Bg, p.Base) || covered && same(around.Fg, p.TextDim) {
+		return glyph
+	}
+	fg := func(c color.Color) string { return ansi.NewStyle().ForegroundColor(c).String() }
+	return fg(lipgloss.Color(string(role))) + glyph + fg(around.Fg)
 }
 
 // wholeTiles draws a tile with all its parts in sight as one picture.
@@ -374,16 +423,24 @@ type pictureKey struct {
 // Bubble Tea sends it to the terminal once. It is nil for a file that is missing, which a test rules out.
 func (m *model) picture(k placeholder, fg color.NRGBA, covered bool) image.Image {
 	x := motifs[k.motif]
+	onDark := 299*int(fg.R)+587*int(fg.G)+114*int(fg.B) > 127*1000 // light text stands on a dark background
 	key := pictureKey{file: x.mono, tint: fg}
-	if k.colored {
+	switch {
+	case x.color != "":
 		key = pictureKey{file: x.color, faded: covered}
-		if luma := 299*int(fg.R) + 587*int(fg.G) + 114*int(fg.B); luma > 127*1000 {
-			key.file = x.colorDark // light text stands on a dark background
+		if onDark {
+			key.file = x.colorDark
+		}
+	case x.blackOrWhite:
+		key.tint, key.faded = color.NRGBA{A: 0xff}, covered
+		if onDark {
+			key.tint = color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}
 		}
 	}
-	key.file += "-64.png"
 	if k.tile {
-		key.file = strings.TrimSuffix(key.file, "-64.png") + "-128.png"
+		key.file += "-128.png"
+	} else {
+		key.file += "-64.png"
 	}
 	if pic, ok := m.img.made[key]; ok {
 		return pic
@@ -393,9 +450,10 @@ func (m *model) picture(k placeholder, fg color.NRGBA, covered bool) image.Image
 		return nil
 	}
 	for i := 0; i < len(pic.Pix); i += 4 {
-		if !k.colored {
-			pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = fg.R, fg.G, fg.B
-		} else if covered {
+		if x.color == "" {
+			pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = key.tint.R, key.tint.G, key.tint.B
+		}
+		if key.faded {
 			pic.Pix[i+3] = uint8(int(pic.Pix[i+3]) * 2 / 5)
 		}
 	}

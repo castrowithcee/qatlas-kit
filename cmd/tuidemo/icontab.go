@@ -32,28 +32,42 @@ const (
 	textIconsSource   tui.TextID = "demo.icons.source"
 	textIconsEmpty    tui.TextID = "demo.icons.empty"
 	textLogosBody     tui.TextID = "demo.logos.body"
-	textLogosNoTiles  tui.TextID = "demo.logos.notiles"
-	textLogosNoColor  tui.TextID = "demo.logos.nocolor"
-	textIconFolder    tui.TextID = "demo.icon.folder"
-	textIconFile      tui.TextID = "demo.icon.file"
-	textIconSearch    tui.TextID = "demo.icon.search"
-	textIconWarning   tui.TextID = "demo.icon.warning"
-	textIconSuccess   tui.TextID = "demo.icon.success"
+	textSecAnimations tui.TextID = "demo.section.animations"
+
+	textKeySymbols     tui.TextID = "demo.key.symbols"
+	textSettingSymbols tui.TextID = "demo.setting.symbols"
+	textSymbolsState   tui.TextID = "demo.symbols.state"
+	textSymbolsOutline tui.TextID = "demo.symbols.outline"
+	textSymbolsBoxes   tui.TextID = "demo.symbols.boxes"
+	textSymbolsSolid   tui.TextID = "demo.symbols.solid"
+
+	textIconFolder  tui.TextID = "demo.icon.folder"
+	textIconFile    tui.TextID = "demo.icon.file"
+	textIconSearch  tui.TextID = "demo.icon.search"
+	textIconWarning tui.TextID = "demo.icon.warning"
+	textIconSuccess tui.TextID = "demo.icon.success"
 )
 
-const sectionLogos tui.NavSectionID = "logos"
+const (
+	sectionMotifs     tui.NavSectionID = "motifs"
+	sectionLogos      tui.NavSectionID = "logos"
+	sectionAnimations tui.NavSectionID = "animations"
+)
 
-// iconSections are the sections of the Icons tab: every icon with its name, and the logos side by side.
+// iconSections are the sections of the Icons tab: every icon with its name, the logos and the animations side
+// by side.
 func iconSections() []tui.NavSection {
-	return []tui.NavSection{{ID: "motifs", Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"}}
+	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
+		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}}
 }
 
-// iconsBlock shows the motifs in a list or the logos as cards that scroll where they do not fit.
+// iconsBlock shows the motifs in a list, or the logos or the animations as cards that scroll where they do not
+// fit.
 type iconsBlock struct {
 	model *model
 	list  *tui.List
-	// top is the first line of the cards in sight, hidden the lines that do not fit.
-	top, hidden int
+	// top is the first line of the cards in sight, hidden the lines that do not fit, page the height of a card.
+	top, hidden, page int
 }
 
 func iconBlocks(m *model) (map[tui.TabID]block, error) {
@@ -75,24 +89,24 @@ func (m *model) motifName(x motif) string {
 	return x.brand
 }
 
-func (b *iconsBlock) logos() bool              { return b.model.section() == sectionLogos }
+func (b *iconsBlock) cards() bool              { return b.model.section() != sectionMotifs }
 func (b *iconsBlock) zones() []tui.FocusZone   { return []tui.FocusZone{tui.ZoneRows} }
 func (b *iconsBlock) focus(zone tui.FocusZone) { b.list.SetFocused(zone == tui.ZoneRows) }
 func (b *iconsBlock) input(tui.FocusZone) tui.InputFocus {
-	if b.logos() {
+	if b.cards() {
 		return tui.InputNavigation
 	}
 	return b.list.Input()
 }
 
 func (b *iconsBlock) paste(text string) {
-	if !b.logos() {
+	if !b.cards() {
 		b.list.Paste(text)
 	}
 }
 
 func (b *iconsBlock) key(m *model, msg tea.KeyPressMsg) bool {
-	if !b.logos() {
+	if !b.cards() {
 		_, handled := b.list.Update(msg)
 		return handled
 	}
@@ -115,7 +129,7 @@ func (b *iconsBlock) act(m *model, action tui.ActionID) bool {
 	if m.zone != tui.ZoneRows {
 		return false
 	}
-	if !b.logos() {
+	if !b.cards() {
 		_, handled := b.list.Act(action)
 		return handled
 	}
@@ -125,9 +139,9 @@ func (b *iconsBlock) act(m *model, action tui.ActionID) bool {
 	case actDown:
 		b.scroll(1)
 	case actPageUp:
-		b.scroll(-cardHeight)
+		b.scroll(-b.page)
 	case actPageDown:
-		b.scroll(cardHeight)
+		b.scroll(b.page)
 	case actFirst:
 		b.scroll(-b.top)
 	case actLast:
@@ -139,22 +153,30 @@ func (b *iconsBlock) act(m *model, action tui.ActionID) bool {
 }
 
 func (b *iconsBlock) click(_ *model, res tui.MouseResult) {
-	if !b.logos() {
+	if !b.cards() {
 		b.list.Click(res)
 	}
 }
 
 func (b *iconsBlock) wheel(res tui.MouseResult) {
-	if b.logos() {
+	if b.cards() {
 		b.scroll(res.WheelSteps)
 	} else {
 		b.list.Wheel(res.WheelSteps)
 	}
 }
 
+// bar puts the switch of the symbol set above the list it changes, a click target like every button.
+func (b *iconsBlock) bar() []tui.BarAction {
+	if b.cards() {
+		return nil
+	}
+	return []tui.BarAction{{Action: actSymbols, Label: textKeySymbols, Kind: tui.ButtonPrimary}}
+}
+
 func (b *iconsBlock) hints(tui.FocusZone) []tui.Hint {
 	own := []tui.Hint{{Action: actImages, Label: textKeyImages, Priority: 1}, {Action: actIcons, Label: textKeyIcons, Priority: 1}}
-	if b.logos() {
+	if b.cards() {
 		return append(own, tui.Hint{Action: actDown, Label: tui.TextKeyDown, Kind: tui.HintNavigation})
 	}
 	return append(own, b.list.Hints()...)
@@ -184,77 +206,76 @@ func (m *model) iconsState() string {
 }
 
 func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
-	lines := append(tui.Wrap(m.iconsState(), room.Width), "")
-	if b.logos() {
-		return b.drawLogos(m, lines, room)
+	if m.section() == sectionAnimations {
+		return b.drawCards(append(m.paragraph(textAnimationsBody, room.Width), ""), m.animationCards(), animationWidth, room)
 	}
+	lines := tui.Wrap(m.iconsState(), room.Width)
+	if b.cards() {
+		lines = append(lines, "")
+		lines = append(lines, m.paragraph(textLogosBody, room.Width)...)
+		var cards [][]string
+		for i, x := range motifs {
+			if x.brand != "" {
+				cards = append(cards, m.logoCard(i, x))
+			}
+		}
+		return b.drawCards(append(lines, ""), cards, logoWidth, room)
+	}
+	if m.stage() == stageSymbol {
+		lines = append(lines, tui.Wrap(m.text.Lookup(textSymbolsState, m.text.Lookup(symbolSetNames[m.symbols]), m.symbols+1, symbolSets), room.Width)...)
+	}
+	lines = append(lines, "")
 	view, targets := b.drawList(m, room.Width, max(room.Height-len(lines), 0))
 	return append(lines, view...), tui.OffsetTargets(targets, 0, len(lines))
 }
 
-// drawList draws the list of the motifs. A list escapes what it cannot print, the placeholders of the images
-// among it, so the names leave two cells free and the placeholders go into the drawn rows.
+// drawList draws the list of the motifs. A list escapes what it cannot print, the placeholders of the icons
+// among it, so the names leave the cells free and the placeholders go into the drawn rows.
 func (b *iconsBlock) drawList(m *model, width, height int) ([]string, []tui.Target) {
+	lead := ""
+	if m.stage() != stageNone {
+		lead = "   "
+	}
 	items := make([]tui.ListItem, len(motifs))
 	for i, x := range motifs {
-		lead := ""
-		switch glyph := m.icon(x.id); {
-		case m.stage() == stageImage:
-			lead = "   "
-		case glyph != "":
-			lead = tui.Pad(glyph, 2) + " "
-		}
-		source, _, _ := strings.Cut(x.mono, "/")
+		source, _, _ := strings.Cut(x.mono+x.color, "/")
 		items[i] = tui.ListItem{ID: tui.ItemID(x.id), Cells: []string{lead + m.motifName(x), source}}
 	}
 	_ = b.list.SetItems(items) // the items are the fixed motifs, which a test draws
 	view, targets := b.list.View(m.styles, width, height)
 	lines := strings.Split(view, "\n")
-	if m.stage() != stageImage {
-		return lines, targets
-	}
 	const at = 2 // behind the mark of the selected row
 	for _, t := range targets {
-		if y := t.Rect.Y; t.Zone == tui.ZoneRows && y < len(lines) && motifIndex(t.Item) >= 0 && width > at+2 {
+		icon := m.icon(string(t.Item))
+		if y := t.Rect.Y; icon != "" && t.Zone == tui.ZoneRows && y < len(lines) && width > at+2 {
 			// Replacing the cells behind the escape sequences of the cut keeps the colours of the row.
-			lines[y] = ansi.Cut(lines[y], 0, at) + strings.Replace(ansi.Cut(lines[y], at, width), "  ", m.icon(t.Item), 1)
+			lines[y] = ansi.Cut(lines[y], 0, at) + strings.Replace(ansi.Cut(lines[y], at, width), "  ", tui.Pad(icon, 2), 1)
 		}
 	}
 	return lines, targets
 }
 
-// A card is the name, the two logos in the height of a line and the two tiles below them.
 const (
-	cardWidth  = 2*tileCols + 1
-	cardGap    = 3
-	cardHeight = 2 + tileRows + 1
+	logoWidth = 20
+	cardGap   = 3
 )
 
-func (b *iconsBlock) drawLogos(m *model, lines []string, room tui.Rect) ([]string, []tui.Target) {
-	lines = append(lines, m.paragraph(textLogosBody, room.Width)...)
-	if !m.tiles() {
-		lines = append(lines, m.paragraph(textLogosNoTiles, room.Width)...)
-	}
-	lines = append(lines, "")
-	var cards [][]string
-	for i, x := range motifs {
-		if x.brand != "" {
-			cards = append(cards, m.logoCard(i, x))
-		}
-	}
-	perRow := max((room.Width+cardGap)/(cardWidth+cardGap), 1)
+// drawCards draws cards of one height, width cells each, side by side below lines.
+func (b *iconsBlock) drawCards(lines []string, cards [][]string, width int, room tui.Rect) ([]string, []tui.Target) {
+	perRow := max((room.Width+cardGap)/(width+cardGap), 1)
 	var body []string
 	for row := range slices.Chunk(cards, perRow) {
 		for y := range row[0] {
 			parts := make([]string, len(row))
 			for i, card := range row {
-				parts[i] = tui.Pad(card[y], cardWidth)
+				parts[i] = tui.Pad(card[y], width)
 			}
 			body = append(body, strings.Join(parts, strings.Repeat(" ", cardGap)))
 		}
 	}
 	body = body[:len(body)-1] // the gap below the last cards
 	height := max(room.Height-len(lines), 0)
+	b.page = len(cards[0])
 	b.hidden = max(len(body)-height, 0)
 	b.top = min(b.top, b.hidden)
 	target := tui.Target{Rect: tui.Rect{Y: len(lines), Width: room.Width, Height: height}, Zone: tui.ZoneRows}
@@ -264,25 +285,15 @@ func (b *iconsBlock) drawLogos(m *model, lines []string, room tui.Rect) ([]strin
 	return lines, []tui.Target{target}
 }
 
-// logoCard shows a logo in one colour at the left and in its own colours at the right.
+// logoCard is the name of a logo behind its icon, where there is one, and as an image the large logo below.
 func (m *model) logoCard(i int, x motif) []string {
-	half := func(text string) string { return tui.Pad(text, tileCols+1) }
-	colored := ""
-	switch {
-	case x.color == "":
-		colored = m.styles.Render(tui.StyleHint, m.text.Lookup(textLogosNoColor))
-	case m.stage() == stageImage:
-		colored = string(iconMark + markIndex(i, true))
+	head := m.styles.Render(tui.StyleTitle, x.brand)
+	if icon := m.icon(x.id); icon != "" {
+		head = tui.Pad(icon, 2) + " " + head
 	}
-	card := []string{m.styles.Render(tui.StyleTitle, x.brand), half(m.icon(x.id)) + colored}
-	if m.tiles() {
-		right := make([]string, tileRows)
-		if x.color != "" {
-			right = tileLines(i, true)
-		}
-		for y, left := range tileLines(i, false) {
-			card = append(card, half(left)+right[y])
-		}
+	card := []string{head}
+	if m.stage() == stageImage {
+		card = append(card, tileLines(i)...)
 	}
 	return append(card, "")
 }
@@ -290,62 +301,72 @@ func (m *model) logoCard(i int, x motif) []string {
 func iconsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
-			textTabIcons:      "Icons",
-			textSecMotifs:     "All icons",
-			textSecLogos:      "Logos",
-			textKeyImages:     "switch images",
-			textSettingImages: "images",
-			textStatusImages:  "images: %s",
-			textImagesValue:   "%s (%s)",
-			textStageImage:    "image",
-			textStageNerdFont: "nerd font",
-			textStageSymbol:   "symbol",
-			textStageNone:     "no icon",
-			textIconsState:    "Shown as: %s. Image method: %s. Cell: %s.",
-			textIconsCell:     "%d×%d pixels",
-			textIconsNoCell:   "unknown",
-			textMethodWaiting: "not answered yet",
-			textMethodNone:    "none",
-			textIconsName:     "Icon",
-			textIconsSource:   "Source",
-			textIconsEmpty:    "No icon matches.",
-			textLogosBody:     "Left in the colour of the text, right in the colours of the brand; small as in a line and as a tile.",
-			textLogosNoTiles:  "The tiles need images that are switched on and a terminal that draws them.",
-			textLogosNoColor:  "no colour",
-			textIconFolder:    "Folder",
-			textIconFile:      "File",
-			textIconSearch:    "Search",
-			textIconWarning:   "Warning",
-			textIconSuccess:   "Success",
+			textTabIcons:       "Icons",
+			textSecMotifs:      "All icons",
+			textSecLogos:       "Logos",
+			textKeyImages:      "switch images",
+			textSettingImages:  "images",
+			textStatusImages:   "images: %s",
+			textImagesValue:    "%s (%s)",
+			textStageImage:     "image",
+			textStageNerdFont:  "nerd font",
+			textStageSymbol:    "symbol",
+			textStageNone:      "no icon",
+			textIconsState:     "Shown as: %s. Image method: %s. Cell: %s.",
+			textIconsCell:      "%d×%d pixels",
+			textIconsNoCell:    "unknown",
+			textMethodWaiting:  "not answered yet",
+			textMethodNone:     "none",
+			textIconsName:      "Icon",
+			textIconsSource:    "Source",
+			textIconsEmpty:     "No icon matches.",
+			textLogosBody:      "As images the logos have the colours of their brand; Infomaniak and Make have one colour only. Without images the name stands alone, with a Nerd Font behind its glyph where the font has one.",
+			textIconFolder:     "Folder",
+			textIconFile:       "File",
+			textIconSearch:     "Search",
+			textIconWarning:    "Warning",
+			textIconSuccess:    "Success",
+			textSecAnimations:  "Animations",
+			textKeySymbols:     "switch symbol set",
+			textSettingSymbols: "symbol set",
+			textSymbolsState:   "Symbol set: %s (%d of %d).",
+			textSymbolsOutline: "outline",
+			textSymbolsBoxes:   "boxes",
+			textSymbolsSolid:   "solid",
 		},
 		i18n.German: {
-			textTabIcons:      "Icons",
-			textSecMotifs:     "Alle Icons",
-			textSecLogos:      "Logos",
-			textKeyImages:     "Bilder wechseln",
-			textSettingImages: "Bilder",
-			textStatusImages:  "Bilder: %s",
-			textImagesValue:   "%s (%s)",
-			textStageImage:    "Bild",
-			textStageNerdFont: "Nerd Font",
-			textStageSymbol:   "Symbol",
-			textStageNone:     "kein Icon",
-			textIconsState:    "Gezeigt als: %s. Bildverfahren: %s. Zelle: %s.",
-			textIconsCell:     "%d×%d Pixel",
-			textIconsNoCell:   "unbekannt",
-			textMethodWaiting: "noch keine Antwort",
-			textMethodNone:    "keines",
-			textIconsName:     "Icon",
-			textIconsSource:   "Quelle",
-			textIconsEmpty:    "Kein Icon passt.",
-			textLogosBody:     "Links in der Farbe des Textes, rechts in den Farben der Marke. Klein wie in einer Zeile und als Kachel.",
-			textLogosNoTiles:  "Die Kacheln brauchen eingeschaltete Bilder und ein Terminal, das sie zeichnet.",
-			textLogosNoColor:  "ohne Farbe",
-			textIconFolder:    "Ordner",
-			textIconFile:      "Datei",
-			textIconSearch:    "Suche",
-			textIconWarning:   "Warnung",
-			textIconSuccess:   "Erfolg",
+			textTabIcons:       "Icons",
+			textSecMotifs:      "Alle Icons",
+			textSecLogos:       "Logos",
+			textKeyImages:      "Bilder wechseln",
+			textSettingImages:  "Bilder",
+			textStatusImages:   "Bilder: %s",
+			textImagesValue:    "%s (%s)",
+			textStageImage:     "Bild",
+			textStageNerdFont:  "Nerd Font",
+			textStageSymbol:    "Symbol",
+			textStageNone:      "kein Icon",
+			textIconsState:     "Gezeigt als: %s. Bildverfahren: %s. Zelle: %s.",
+			textIconsCell:      "%d×%d Pixel",
+			textIconsNoCell:    "unbekannt",
+			textMethodWaiting:  "noch keine Antwort",
+			textMethodNone:     "keines",
+			textIconsName:      "Icon",
+			textIconsSource:    "Quelle",
+			textIconsEmpty:     "Kein Icon passt.",
+			textLogosBody:      "Als Bild haben die Logos die Farben ihrer Marke, Infomaniak und Make nur eine Farbe. Ohne Bilder steht nur der Name da, bei einer Nerd Font hinter dem Zeichen, wo die Schrift eines hat.",
+			textIconFolder:     "Ordner",
+			textIconFile:       "Datei",
+			textIconSearch:     "Suche",
+			textIconWarning:    "Warnung",
+			textIconSuccess:    "Erfolg",
+			textSecAnimations:  "Animationen",
+			textKeySymbols:     "Zeichensatz wechseln",
+			textSettingSymbols: "Zeichensatz",
+			textSymbolsState:   "Zeichensatz: %s (%d von %d).",
+			textSymbolsOutline: "Umriss",
+			textSymbolsBoxes:   "Kästen",
+			textSymbolsSolid:   "gefüllt",
 		},
 	}
 }
