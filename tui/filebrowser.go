@@ -19,7 +19,7 @@ type FileKind uint8
 const (
 	FileRegular FileKind = iota
 	FileDir
-	// FileLink is a link; the browser never follows it, so enter reports it like a file.
+	// FileLink is a link; enter reports it like a file unless the application set FileEntry.OpenLink.
 	FileLink
 )
 
@@ -37,10 +37,32 @@ type FileEntry struct {
 	// Rights are the permissions as text, such as "rwxr-xr-x".
 	Rights string
 	Owner  string
+	// Group is the owning group, shown only with FileColumns.Group.
+	Group string
 	// Modified is the time of the last change; the zero Time shows none.
 	Modified time.Time
 	// Unreadable marks an entry the application could not read, so it is told by a word, not by colour.
 	Unreadable bool
+	// Hidden marks an entry as hidden beside those whose name starts with ".", for FileBrowserSpec.Hidden.
+	Hidden bool
+	// OpenLink makes a FileLink a folder to open: enter asks for it with the name of the link as the last part
+	// of FileLoad.Dir. The browser does not know where the link leads, so the application sets this only for a
+	// link whose target it lets the user open, and checks the target against its root again when it answers the
+	// load. Any other kind ignores it.
+	OpenLink bool
+	// Mark is the sign before the name, drawn only with FileBrowserSpec.Marks; empty for none.
+	Mark FileMark
+}
+
+// isFolder reports whether enter opens the entry as a folder.
+func (e FileEntry) isFolder() bool { return e.Kind == FileDir || e.Kind == FileLink && e.OpenLink }
+
+// FileMark is a sign the application gives an entry, such as a letter for the state in a version control
+// system or for a missing right to write. Sign is one printable character of one cell and carries the meaning;
+// anything else shows as "?" in StyleWarn, never as it is. Style only adds to the sign.
+type FileMark struct {
+	Sign  string
+	Style TextStyle
 }
 
 // FileBrowserKeys are the actions of the key table a file browser reads.
@@ -58,6 +80,21 @@ type FileBrowserKeys struct {
 	Back ActionID
 	// Reload asks for the entries of the shown folder again; empty for none.
 	Reload ActionID
+
+	// Toggle selects or unselects the marked entry, and in the choice of columns switches the marked one. It is
+	// needed with FileBrowserSpec.Select or Columns. Each key from here on is needed with its option and refused
+	// without it.
+	Toggle ActionID
+	// Range starts a range at the marked entry and, pressed again at its other end, selects it; Unselect clears
+	// the selection. Both belong to FileBrowserSpec.Select.
+	Range, Unselect ActionID
+	// Sort takes the next of the four values to sort by, Reverse turns the direction and DirsFirst switches
+	// whether folders come first. They belong to FileBrowserSpec.Sort.
+	Sort, Reverse, DirsFirst ActionID
+	// Hidden shows or hides the hidden entries and belongs to FileBrowserSpec.Hidden.
+	Hidden ActionID
+	// Columns opens and closes the choice of columns and belongs to FileBrowserSpec.Columns.
+	Columns ActionID
 }
 
 // FileBrowserSpec is what a file browser shows and the keys it reads. The application supplies the entries.
@@ -69,6 +106,19 @@ type FileBrowserSpec struct {
 	Actions []FormButton
 	// RootLabel is the plain text the path line shows for the root; empty takes TextFileRoot.
 	RootLabel string
+	// Select puts a box before every entry and lets the user select any number of them, across folders, see
+	// FileBrowser.Selection.
+	Select bool
+	// Sort makes the browser order the entries, starting with this order. FileSortNone, the zero value, keeps
+	// the order of the application and offers no sorting.
+	Sort FileSort
+	// Hidden makes the hidden entries a switch. The zero value shows every entry given and offers none.
+	Hidden FileHidden
+	// Columns are the columns shown at the start, each of which the user can then switch. nil shows size, date,
+	// rights and owner and offers no choice.
+	Columns *FileColumns
+	// Marks keeps room for FileEntry.Mark before the name of every entry.
+	Marks bool
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -106,6 +156,9 @@ type FileSearch struct {
 type FileMatch struct {
 	Path []string
 	Kind FileKind
+	// Hidden marks a match as hidden beside those with a part below the searched folder that starts with ".",
+	// for FileBrowserSpec.Hidden.
+	Hidden bool
 }
 
 // FileSearchEnd says why a search ended.
@@ -143,8 +196,8 @@ type FileResult struct {
 
 // FileBrowser shows the folders and files below a root as a table with a clickable path line. The actions of
 // the application stand in the action bar of the frame, see BarActions. It reads no file system: the
-// application answers a FileLoad with SetEntries or SetError, a FileSearch with SetMatches or SetSearchError,
-// and runs the actions. The browser walks only within the root, as a list of name
+// application answers a FileLoad with SetEntries or SetError, or in parts with AddEntries and EndEntries, a
+// FileSearch with SetMatches or SetSearchError, and runs the actions. The browser walks only within the root, as a list of name
 // parts, never as a joined string. Update, Act and Click return the result.
 type FileBrowser struct {
 	spec FileBrowserSpec
@@ -154,12 +207,29 @@ type FileBrowser struct {
 
 	dir     []string
 	token   uint64
-	byID    map[ItemID]FileEntry
-	keep    ItemID
 	loading bool
+	// keep is the entry to mark once it is listed, as long as the mark stays on keepFrom, where it stood when
+	// the first entries came.
+	keep, keepFrom ItemID
 
-	items []ListItem // the entries of the shown folder, also while the matches are shown
-	empty string
+	// entries are those of the shown folder, also while the matches are shown, ids their IDs and byID their
+	// places. The list holds only those the hidden switch lets through, and sortKeys what to sort each of them by.
+	entries  []FileEntry
+	ids      []ItemID
+	byID     map[ItemID]int
+	sortKeys []fileSortKey
+	empty    string
+
+	sort       FileSort
+	showHidden bool
+	columns    FileColumns
+	titles     []string // the column titles without the sort mark
+	selected   fileSelection
+	// chooser is the list of the columns to switch, nil without FileBrowserSpec.Columns, and choosing says that
+	// it is open in place of the entries.
+	chooser  *List
+	choosing bool
+
 	// The search: hits is true from the request until the list of matches is left, waiting while the answer
 	// is due, and seen is the filter text the browser last decided on.
 	hits    bool
@@ -167,17 +237,23 @@ type FileBrowser struct {
 	stoken  uint64
 	seen    string
 	matches map[ItemID]FileMatch
+	found   []ItemID // the matches in the order they were given
+	none    string
 	note    string
 }
 
 // The target items of a file browser.
 const (
 	fileCrumbRef = "\x00p"
+	fileHeadRef  = "\x00h" // followed by the FileSortBy of a column title
+	fileCtlRef   = "\x00c" // a control of the status line, which carries its action
 )
 
 // NewFileBrowser checks spec and returns a browser at the root with nothing loaded; Load asks for the first
 // folder. It rejects a missing key or one that names no action of keys or that two keys share, and an action
-// without label, whose key is no action of keys, is a key of the browser or is on another button.
+// without label, whose key is no action of keys, is a key of the browser or is on another button. It also
+// rejects an option without one of its keys, the key of an option that is off, a sort direction without a value
+// to sort by and an unknown value of an option.
 func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileBrowser, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the file browser needs a key table and a translator")
@@ -187,7 +263,20 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 		{"page down", k.PageDown, true}, {"first", k.First, true}, {"last", k.Last, true}, {"left", k.Left, true},
 		{"right", k.Right, true}, {"enter", k.Enter, true}, {"search", k.Search, true}, {"back", k.Back, true},
 		{"reload", k.Reload, false}}
-	errs := checkKeys("file browser", keys, named)
+	var errs []error
+	for _, o := range spec.optionKeys() {
+		if o.id != "" && !o.required {
+			errs = append(errs, fmt.Errorf("file browser: the %s key needs its option", o.name))
+		}
+		named = append(named, o.namedKey)
+	}
+	errs = append(errs, checkKeys("file browser", keys, named)...)
+	if spec.Sort.By > FileSortType || spec.Sort.By == FileSortNone && spec.Sort != (FileSort{}) {
+		errs = append(errs, fmt.Errorf("file browser: unknown order %+v", spec.Sort))
+	}
+	if spec.Hidden > FileHiddenShown {
+		errs = append(errs, fmt.Errorf("file browser: unknown value %d for hidden entries", spec.Hidden))
+	}
 	for i, b := range spec.Actions {
 		switch {
 		case !keys.known(b.Action):
@@ -204,6 +293,8 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+	listKeys := ListKeys{Up: k.Up, Down: k.Down, PageUp: k.PageUp, PageDown: k.PageDown, First: k.First, Last: k.Last,
+		Left: k.Left, Right: k.Right, Enter: k.Enter, Search: k.Search, Back: k.Back, Toggle: k.Toggle}
 	list, err := NewList(ListSpec{
 		Columns: []Column{
 			{Title: TextFileColName},
@@ -211,16 +302,32 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 			{Title: TextFileColModified, Optional: true},
 			{Title: TextFileColRights, Optional: true, Dimmed: true},
 			{Title: TextFileColOwner, Optional: true, Dimmed: true},
+			{Title: TextFileColGroup, Optional: true, Dimmed: true},
 		},
-		Keys: ListKeys{Up: k.Up, Down: k.Down, PageUp: k.PageUp, PageDown: k.PageDown, First: k.First, Last: k.Last,
-			Left: k.Left, Right: k.Right, Enter: k.Enter, Search: k.Search, Back: k.Back},
+		Keys:  listKeys,
 		Empty: TextFileEmpty,
+		Ticks: spec.Select,
 	}, keys, text)
 	if err != nil {
 		return nil, err
 	}
 	spec.Actions = slices.Clone(spec.Actions)
-	return &FileBrowser{spec: spec, keys: keys, text: text, list: list, byID: map[ItemID]FileEntry{}}, nil
+	b := &FileBrowser{spec: spec, keys: keys, text: text, list: list, byID: map[ItemID]int{}, titles: slices.Clone(list.titles),
+		sort: spec.Sort, showHidden: spec.Hidden != FileHiddenOff, columns: FileColumns{Size: true, Modified: true, Rights: true, Owner: true}}
+	if spec.Columns != nil {
+		b.columns = *spec.Columns
+		if b.chooser, err = newColumnChooser(listKeys, b.columns, keys, text); err != nil {
+			return nil, err
+		}
+	}
+	list.part.hidden = b.columns.hidden()
+	if spec.Select {
+		list.part.ticked = b.isSelected
+	}
+	if spec.Marks {
+		list.part.sign = b.sign
+	}
+	return b, nil
 }
 
 // validFileName reports whether name is one part of a path that stays in the folder it is joined to.
@@ -251,71 +358,167 @@ func (b *FileBrowser) Load(dir []string) FileResult {
 }
 
 func (b *FileBrowser) request(dir []string, keep ItemID) FileResult {
-	b.dir, b.keep = dir, keep
-	b.hits, b.waiting, b.seen, b.matches, b.note = false, false, "", nil, ""
+	b.dir, b.keep, b.keepFrom = dir, keep, ""
+	b.hits, b.waiting, b.seen, b.matches, b.found, b.note = false, false, "", nil, nil, ""
+	b.choosing, b.list.part.from = false, ""
 	b.token++
 	b.loading = true
-	b.show(nil, b.text.Lookup(TextFileLoading))
+	b.clear(b.text.Lookup(TextFileLoading))
 	return FileResult{Load: &FileLoad{Dir: slices.Clone(dir), Token: b.token}}
 }
 
-// show replaces the entries, and the sentence an empty list shows, keeping the selection where it can.
-// While the matches are shown it only keeps them for when the list is left.
-func (b *FileBrowser) show(items []ListItem, empty string) {
-	b.byID = map[ItemID]FileEntry{}
-	b.items, b.empty = items, empty
-	if b.hits {
-		return
-	}
-	b.draw(items, empty)
-	if len(items) == 0 {
+// clear drops the entries and shows the sentence empty, which waits where the matches are shown.
+func (b *FileBrowser) clear(empty string) {
+	b.entries, b.ids, b.byID, b.empty = nil, nil, map[ItemID]int{}, empty
+	if !b.hits {
+		b.refresh()
 		b.list.Reset()
 	}
 }
 
-func (b *FileBrowser) draw(items []ListItem, empty string) {
-	_ = b.list.SetItems(items) // the items are checked before
-	b.list.SetEmpty(empty)
-}
-
-// SetEntries shows the entries answering load. current is false, and nothing changes, when load is not the
-// last request: a late answer for a folder left in the meantime never replaces the shown one. An entry with an
-// invalid name, or a name listed twice, refuses the whole folder: it is shown as failed and err says why.
+// SetEntries shows the entries answering load, all of them: after parts it replaces them. current is false, and
+// nothing changes, when load is not the last request or is answered: a late answer for a folder left in the
+// meantime never replaces the shown one. An entry with an invalid name, or a name listed twice, refuses the
+// whole folder: it is shown as failed and err says why.
 func (b *FileBrowser) SetEntries(load FileLoad, entries []FileEntry) (current bool, err error) {
 	if load.Token != b.token || !b.loading {
 		return false, nil
 	}
-	b.loading = false
-	seen := map[string]bool{}
-	for _, e := range entries {
-		switch {
-		case !validFileName(e.Name):
-			err = fmt.Errorf("the entry %q is not a plain name", e.Name)
-		case seen[e.Name]:
-			err = fmt.Errorf("the entry %q is listed twice", e.Name)
-		}
-		if err != nil {
-			b.show(nil, b.text.Lookup(TextFileBadName, strconv.Quote(e.Name)))
-			return true, err
-		}
-		seen[e.Name] = true
+	b.entries, b.ids, b.byID = nil, nil, make(map[ItemID]int, len(entries))
+	if err := b.store(entries); err != nil {
+		return true, err
 	}
-	items := make([]ListItem, len(entries))
-	byID := make(map[ItemID]FileEntry, len(entries))
-	for i, e := range entries {
-		id := entryID(e.Name)
-		byID[id] = e
-		items[i] = ListItem{ID: id, Cells: b.cells(e)}
+	b.refresh()
+	b.restoreMark()
+	b.EndEntries(load)
+	return true, nil
+}
+
+// AddEntries adds a part of the entries answering load to those already shown, which can be used at once:
+// Loading stays true and the path line counts the entries until EndEntries, or SetEntries with all of them, ends
+// the answer. The marked entry stays marked and on its line of the screen while others come in above it. current
+// and err are those of SetEntries, and a name is checked against every part before, so a bad name in a late part
+// refuses the whole folder too. Every part costs a pass over the entries shown, so an application hands over
+// some hundreds of entries at once rather than single ones.
+func (b *FileBrowser) AddEntries(load FileLoad, entries []FileEntry) (current bool, err error) {
+	if load.Token != b.token || !b.loading {
+		return false, nil
 	}
-	b.show(items, b.text.Lookup(TextFileEmpty))
-	b.byID = byID
-	if b.keep != "" && !b.hits {
-		b.list.Select(b.keep)
+	from := len(b.entries)
+	if err := b.store(entries); err != nil {
+		return true, err
+	}
+	if !b.hits {
+		b.grow(from)
+		b.restoreMark()
 	}
 	return true, nil
 }
 
-// SetError shows that the folder of load could not be read, with the reason cause gives; like SetEntries it
+// EndEntries says that the entries AddEntries brought are the whole folder. current is false as for SetEntries.
+// Only now is an entry that is not listed known to be gone: see Selection.
+func (b *FileBrowser) EndEntries(load FileLoad) (current bool) {
+	if load.Token != b.token || !b.loading {
+		return false
+	}
+	b.loading, b.keep = false, ""
+	b.empty = b.text.Lookup(TextFileEmpty)
+	b.dropGone()
+	if !b.hits {
+		b.list.SetEmpty(b.emptyText())
+		if len(b.entries) == 0 {
+			b.list.Reset()
+		}
+	}
+	return true
+}
+
+// store checks entries and keeps them; on a bad name it shows the folder as failed.
+func (b *FileBrowser) store(entries []FileEntry) error {
+	for _, e := range entries {
+		id := entryID(e.Name)
+		var err error
+		if !validFileName(e.Name) {
+			err = fmt.Errorf("the entry %q is not a plain name", e.Name)
+		} else if _, twice := b.byID[id]; twice {
+			err = fmt.Errorf("the entry %q is listed twice", e.Name)
+		}
+		if err != nil {
+			b.loading = false
+			b.clear(b.text.Lookup(TextFileBadName, strconv.Quote(e.Name)))
+			return err
+		}
+		b.byID[id] = len(b.entries)
+		b.entries = append(b.entries, e)
+		b.ids = append(b.ids, id)
+	}
+	return nil
+}
+
+// refresh hands the list everything it shows anew: the entries of the folder, or the matches.
+func (b *FileBrowser) refresh() {
+	if b.hits {
+		b.showMatches(b.none)
+		return
+	}
+	b.sortKeys = nil
+	at := b.list.cursor
+	items := b.listItems(0)
+	b.list.replaceItems(items, b.placeNew(nil, len(items)))
+	b.list.offset += b.list.cursor - at // the marked entry keeps its line of the screen
+	b.list.SetEmpty(b.emptyText())
+}
+
+// grow hands the list the entries from place from on.
+func (b *FileBrowser) grow(from int) {
+	items := b.listItems(from)
+	b.list.addItems(items, b.placeNew(b.list.part.order, len(items)))
+	b.list.SetEmpty(b.emptyText())
+}
+
+// listItems are the rows of the entries from place from on that the hidden switch lets through.
+func (b *FileBrowser) listItems(from int) []ListItem {
+	items := make([]ListItem, 0, len(b.entries)-from)
+	for i, e := range b.entries[from:] {
+		if b.hides(e.Hidden, e.Name) {
+			continue
+		}
+		items = append(items, ListItem{ID: b.ids[from+i], Cells: b.cells(e)})
+		if b.sort.By != FileSortNone {
+			b.sortKeys = append(b.sortKeys, b.sort.key(e))
+		}
+	}
+	return items
+}
+
+// emptyText is the sentence of a list without rows.
+func (b *FileBrowser) emptyText() string {
+	if len(b.entries) > 0 {
+		return b.text.Lookup(TextFileAllHidden, b.keys.Label(b.spec.Keys.Hidden))
+	}
+	return b.empty
+}
+
+// restoreMark marks the entry to keep once it is listed, unless the user moved the mark in the meantime.
+func (b *FileBrowser) restoreMark() {
+	if b.keep == "" || b.hits {
+		return
+	}
+	at, _ := b.list.Selected()
+	if b.keepFrom == "" {
+		b.keepFrom = at
+	}
+	_, listed := b.byID[b.keep]
+	if listed && at == b.keepFrom {
+		b.list.Select(b.keep)
+	}
+	if listed || at != b.keepFrom {
+		b.keep = ""
+	}
+}
+
+// SetError shows that the folder of load could not be read, with the reason cause gives, and drops the parts that
+// came before; like SetEntries it
 // ignores a load that is not the last request. cause is untrusted text and shown escaped.
 func (b *FileBrowser) SetError(load FileLoad, cause error) (current bool) {
 	if load.Token != b.token || !b.loading {
@@ -326,7 +529,7 @@ func (b *FileBrowser) SetError(load FileLoad, cause error) (current bool) {
 	if cause != nil {
 		reason = cause.Error()
 	}
-	b.show(nil, b.text.Lookup(TextFileFailed, reason))
+	b.clear(b.text.Lookup(TextFileFailed, reason))
 	return true
 }
 
@@ -349,7 +552,14 @@ func (b *FileBrowser) cells(e FileEntry) []string {
 	if !e.Modified.IsZero() {
 		modified = e.Modified.Format("2006-01-02 15:04")
 	}
-	return []string{name, size, modified, e.Rights, e.Owner}
+	cells := []string{name, size, modified, e.Rights, e.Owner, e.Group}
+	// A column that is off is no text the filter finds an entry by.
+	for i, off := range b.list.part.hidden {
+		if off {
+			cells[i] = ""
+		}
+	}
+	return cells
 }
 
 // fileSize writes n bytes with a binary unit and at most one decimal.
@@ -373,18 +583,32 @@ func (b *FileBrowser) Selected() (FileEntry, bool) {
 	if !ok {
 		return FileEntry{}, false
 	}
-	e, ok := b.byID[id]
-	return e, ok
+	i, ok := b.byID[id]
+	if !ok {
+		return FileEntry{}, false
+	}
+	return b.entries[i], true
 }
 
 // SetFocused says whether the rows have the focus; a click on the marked row opens it only then.
-func (b *FileBrowser) SetFocused(on bool) { b.list.SetFocused(on) }
+func (b *FileBrowser) SetFocused(on bool) {
+	b.list.SetFocused(on)
+	if b.chooser != nil {
+		b.chooser.SetFocused(on)
+	}
+}
 
 // Input is the input focus the browser reads keys in: text while a filter is typed.
 func (b *FileBrowser) Input() InputFocus { return b.list.Input() }
 
-// Wheel moves the selection by the notches of the wheel and stops at the ends.
-func (b *FileBrowser) Wheel(steps int) { b.list.Wheel(steps) }
+// Wheel moves the mark by the notches of the wheel and stops at the ends.
+func (b *FileBrowser) Wheel(steps int) {
+	if b.choosing {
+		b.chooser.Wheel(steps)
+		return
+	}
+	b.list.Wheel(steps)
+}
 
 // up goes one folder up; at the root there is none.
 func (b *FileBrowser) up() FileResult {
@@ -404,11 +628,11 @@ func (b *FileBrowser) activate(id ItemID) FileResult {
 		last := len(m.Path) - 1
 		return b.request(slices.Clone(m.Path[:last]), entryID(m.Path[last]))
 	}
-	e, ok := b.byID[id]
+	i, ok := b.byID[id]
 	if !ok {
 		return FileResult{}
 	}
-	if e.Kind == FileDir && validFileName(e.Name) {
+	if e := b.entries[i]; e.isFolder() {
 		return b.request(append(slices.Clone(b.dir), e.Name), "")
 	}
 	return b.report(b.spec.Keys.Enter)
@@ -423,7 +647,15 @@ func (b *FileBrowser) report(action ActionID) FileResult {
 // Update handles a key. handled is false for a key the browser leaves to the application, such as back at the
 // root.
 func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
+	if b.choosing {
+		return FileResult{}, b.chooseKey(msg)
+	}
 	focus := b.list.Input()
+	for _, o := range b.spec.optionKeys() {
+		if b.keys.Is(msg, o.id, focus) {
+			return b.Act(o.id)
+		}
+	}
 	if focus != InputText {
 		for _, a := range b.actionIDs() {
 			if b.keys.Is(msg, a, focus) {
@@ -433,12 +665,18 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 	}
 	for _, id := range []ActionID{b.spec.Keys.Back, b.spec.Keys.Enter} {
 		if b.keys.Is(msg, id, focus) {
+			if b.rangeKey(id) {
+				return FileResult{}, true
+			}
 			if res, ok := b.hitKey(id); ok {
 				return res, true
 			}
 		}
 	}
 	open, handled := b.list.Update(msg)
+	if b.hits && b.movesInMatches(msg, focus) {
+		b.list.searching = false
+	}
 	switch {
 	case open != "":
 		return b.activate(open), true
@@ -468,6 +706,10 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 	switch {
 	case id == "":
 		return FileResult{}, false
+	case b.choosing:
+		return FileResult{}, b.chooseAct(id)
+	case b.rangeKey(id), b.optionKey(id):
+		return FileResult{}, true
 	case id == k.Reload:
 		keep, _ := b.list.Selected()
 		return b.request(slices.Clone(b.dir), keep), true
@@ -490,7 +732,9 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 }
 
 // Click handles a click on a target the browser drew, as the MouseMap of its targets reports it: a part of
-// the path line goes to that folder and a row is the list's own click. A button of the action bar is no target
+// the path line goes to that folder, a row is the list's own click, a box selects or unselects its entry and
+// never opens it, a column title sorts by the column or turns the direction, and a control of the status line
+// acts as its key. While a range is chosen a click on a row or its box ends the range there. A button of the action bar is no target
 // of the browser: its click comes as MouseResult.Action, which the application runs with Act.
 func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 	if !r.Handled {
@@ -506,6 +750,19 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 		}
 		return b.request(slices.Clone(b.dir[:depth]), ""), true
 	}
+	if r.Item == fileCtlRef {
+		if b.ranging() {
+			b.list.part.from = "" // also while a filter is typed, where the back key belongs to the filter
+			return FileResult{}, true
+		}
+		return b.Act(r.Action)
+	}
+	if b.choosing {
+		return FileResult{}, b.chooseClick(r)
+	}
+	if b.headClick(r.Item) || b.boxClick(r.Item) {
+		return FileResult{}, true
+	}
 	open, handled := b.list.Click(r)
 	if open != "" {
 		return b.activate(open), true
@@ -518,8 +775,11 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 
 // BarActions are the actions of the application for the action bar of the frame, in the order of
 // FileBrowserSpec.Actions; the primary one is drawn as a primary button. The footer folds the hints of these
-// actions away while they stand in the bar.
+// actions away while they stand in the bar. There are none while the columns are chosen, since no entry shows then.
 func (b *FileBrowser) BarActions() []BarAction {
+	if b.choosing {
+		return nil
+	}
 	out := make([]BarAction, len(b.spec.Actions))
 	for i, a := range b.spec.Actions {
 		out[i] = BarAction{Action: a.Action, Label: a.Label}
@@ -531,8 +791,12 @@ func (b *FileBrowser) BarActions() []BarAction {
 }
 
 // Hints are the keys of the browser for the footer: the actions of the application first, then the keys of
-// the list and the reload key. Each carries its action, so the frame leaves out those that stand in the bar.
+// the list, the reload key and the keys of the options. Each carries its action, so the frame leaves out those
+// that stand in the bar.
 func (b *FileBrowser) Hints() []Hint {
+	if b.choosing {
+		return append(b.chooser.Hints(), Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
+	}
 	var hints []Hint
 	for _, a := range b.spec.Actions {
 		hints = append(hints, Hint{Action: a.Action, Label: a.Label})
@@ -540,7 +804,13 @@ func (b *FileBrowser) Hints() []Hint {
 	if b.spec.Keys.Reload != "" {
 		hints = append(hints, Hint{Action: b.spec.Keys.Reload, Label: TextKeyReload})
 	}
-	return append(hints, b.list.Hints()...)
+	hints = append(hints, b.list.Hints()...)
+	for _, o := range b.spec.optionKeys() {
+		if o.required && o.label != "" {
+			hints = append(hints, Hint{Action: o.id, Label: o.label})
+		}
+	}
+	return hints
 }
 
 // pathLine draws the path as parts a click leads to, the deepest folder last. Where the width runs short the
@@ -604,21 +874,30 @@ func (b *FileBrowser) pathLine(styles Styles, width int) (string, []Target) {
 	return out.String(), targets
 }
 
-// View draws the browser with styles in width by height cells: the path line and the table. It returns a
-// target for every part of the path and every row, counted from the top left.
+// View draws the browser with styles in width by height cells: the path line, the table and, with
+// FileBrowserSpec.Select, Sort, Hidden or Columns, the status line with a control for each, which wraps where the
+// width is short and gives way where the height is. It returns a target for every part of the path, every row,
+// every box, every column title that sorts and every control, counted from the top left.
 func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
 		return finishPage(nil, nil, width, height)
 	}
-	path, targets := b.pathLine(styles, width)
+	path, targets := b.headLine(styles, width)
+	if b.choosing {
+		return b.chooserView(path, targets, styles, width, height)
+	}
 	var note []string
 	if b.hits && b.note != "" {
 		note = []string{"  " + styles.Render(StyleHint, styles.Truncate(Escape(b.note), max(width-2, 0)))}
 	}
-	body, ts := b.list.View(styles, width, max(height-1-len(note), 1))
+	controls, cts := b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
+	b.drawTitles(styles)
+	body, ts := b.list.View(styles, width, max(height-1-len(note)-len(controls), 1))
 	lines := append([]string{path}, strings.Split(body, "\n")...)
 	lines = append(lines, note...)
 	targets = append(targets, OffsetTargets(ts, 0, 1)...)
+	targets = append(targets, OffsetTargets(cts, 0, len(lines))...)
+	lines = append(lines, controls...)
 	return finishPage(lines, targets, width, height)
 }

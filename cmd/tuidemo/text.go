@@ -306,6 +306,7 @@ const (
 	textFileChosen    tui.TextID = "demo.file.chosen"
 	textFileChosenMsg tui.TextID = "demo.file.chosen.msg"
 	textFileNeedFile  tui.TextID = "demo.file.need"
+	textFileLinkOut   tui.TextID = "demo.file.link.out"
 
 	textSuggestTitle    tui.TextID = "demo.suggest.title"
 	textSuggestQuestion tui.TextID = "demo.suggest.question"
@@ -663,7 +664,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyPick:         "choose bed",
 			textKeySuggest:      "enter path",
 			textNotePickChoose:  "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a click on the marked row takes it, {back} closes.",
-			textNotePickFiles:   "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} opens a folder or takes a file, {back} goes up, {take} takes the marked file.",
+			textNotePickFiles:   "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
 			textNotePickSuggest: "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one; a folder keeps the input open.",
 			textNone:            "none yet",
 
@@ -682,6 +683,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFileChosen:    "File: %s",
 			textFileChosenMsg: "File %s chosen",
 			textFileNeedFile:  "Mark a file, not a folder.",
+			textFileLinkOut:   "The link %s leads nowhere below the sample folder, so it stays closed.",
 
 			textSuggestTitle:    "Enter a path",
 			textSuggestQuestion: "Path in the sample folder:",
@@ -1031,7 +1033,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyPick:         "Beet wählen",
 			textKeySuggest:      "Pfad eingeben",
 			textNotePickChoose:  "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Klick auf die markierte Zeile übernimmt sie, {back} schließt.",
-			textNotePickFiles:   "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei.",
+			textNotePickFiles:   "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
 			textNotePickSuggest: "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten; ein Ordner hält die Eingabe offen.",
 			textNone:            "noch keiner",
 
@@ -1046,10 +1048,11 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textFileRoot:      "Beispielordner",
 			textFileTake:      "Datei wählen",
-			textFileClear:     "Auswahl aufheben",
+			textFileClear:     "Datei vergessen",
 			textFileChosen:    "Datei: %s",
 			textFileChosenMsg: "Datei %s gewählt",
 			textFileNeedFile:  "Markiere eine Datei, keinen Ordner.",
+			textFileLinkOut:   "Der Link %s führt zu nichts unterhalb des Beispielordners und bleibt geschlossen.",
 
 			textSuggestTitle:    "Pfad eingeben",
 			textSuggestQuestion: "Pfad im Beispielordner:",

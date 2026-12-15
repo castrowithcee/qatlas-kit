@@ -189,6 +189,8 @@ const (
 	GlyphPathSeparator              // between the sections of the path line
 	GlyphRule                       // the horizontal line under column titles
 	GlyphClose                      // closes a tab
+	GlyphSortUp                     // a column sorted in ascending order
+	GlyphSortDown                   // a column sorted in descending order
 	glyphCount
 )
 
@@ -216,6 +218,8 @@ var glyphs = [glyphCount][2]string{
 	GlyphPathSeparator: {"›", ">"},
 	GlyphRule:          {"─", "-"},
 	GlyphClose:         {"×", "x"},
+	GlyphSortUp:        {"▲", "^"},
+	GlyphSortDown:      {"▼", "v"},
 }
 
 // Glyph is the form of g in the character set of the styles.

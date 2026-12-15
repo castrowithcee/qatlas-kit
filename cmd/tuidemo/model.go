@@ -225,6 +225,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.takeUsage(msg)
 	case searchDone:
 		msg.block.answer(msg)
+	case filePart:
+		msg.block.takePart(msg)
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		return m.askImages()
