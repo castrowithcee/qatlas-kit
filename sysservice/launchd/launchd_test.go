@@ -75,7 +75,12 @@ func (h *fakeHost) run(_ context.Context, name string, args ...string) ([]byte, 
 		b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n<plist version=\"1.0\">\n<dict>\n")
 		b.WriteString("\t<key>dsAttrTypeNative:blob</key>\n\t<array>\n\t\t<data>AAEC</data>\n\t</array>\n")
 		for key, values := range attrs {
-			fmt.Fprintf(&b, "\t<key>dsAttrTypeStandard:%s</key>\n\t<array>\n", key)
+			// Like dscl, report IsHidden as a native attribute.
+			prefix := "dsAttrTypeStandard:"
+			if key == "IsHidden" {
+				prefix = "dsAttrTypeNative:"
+			}
+			fmt.Fprintf(&b, "\t<key>%s%s</key>\n\t<array>\n", prefix, key)
 			for _, v := range values {
 				fmt.Fprintf(&b, "\t\t<string>%s</string>\n", v)
 			}

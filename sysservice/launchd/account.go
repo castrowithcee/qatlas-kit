@@ -58,11 +58,21 @@ func (o options) attributes(ctx context.Context, kind, name string) (map[string]
 	if !ok {
 		return nil, fmt.Errorf("dscl returned %s %s in an unknown format", kind, name)
 	}
+	// dscl reports the attributes it knows as standard and others, such as IsHidden, as native.
 	attrs := map[string][]string{}
 	for k, v := range dict {
-		if values, ok := stringList(v); ok {
-			attrs[strings.TrimPrefix(k, "dsAttrTypeStandard:")] = values
+		values, ok := stringList(v)
+		if !ok {
+			continue
 		}
+		key, standard := strings.CutPrefix(k, "dsAttrTypeStandard:")
+		if !standard {
+			key, _ = strings.CutPrefix(k, "dsAttrTypeNative:")
+		}
+		if _, dup := attrs[key]; dup {
+			return nil, fmt.Errorf("dscl returned attribute %s of %s %s twice", key, kind, name)
+		}
+		attrs[key] = values
 	}
 	return attrs, nil
 }
