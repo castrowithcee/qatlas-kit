@@ -5,10 +5,12 @@
 // identity at the peer's kernel-reported image path with the own program file. ProgramReplaced tells a
 // process whether its own program file was removed or replaced since it started.
 //
-// ServiceEndpoint is the channel of a system service on Linux that runs as its own user: the service admits
-// root and members of one group, the client admits only a server running as the service user or as itself.
-// Both use the kernel's credentials of the peer. ServiceEndpoint.CheckDir applies the directory rule of Listen
-// without opening the channel, for a diagnostic, and returns the same refusal reason.
+// ServiceEndpoint is the channel of a system service that runs as its own user, over a Unix socket on Linux
+// and macOS and over a named pipe on Windows. The service admits root or an administrator and the members of
+// one local group; the client admits only a server running as the service user or as itself. PeerOf tells
+// the service for each connection the peer's user and groups, or on Windows its SIDs, as the kernel reports
+// them, so the service decides itself what each user may do. ServiceEndpoint.CheckDir applies the directory
+// rule of Listen without opening the channel, for a diagnostic, and returns the same refusal reason.
 //
 // # Layout
 //
@@ -53,6 +55,20 @@
 // RuntimeReadable never applies to FallbackDir, TMPDIR or ServiceEndpoint. Windows uses a named pipe that
 // rejects network clients and another first instance. A socket path over the portable Unix
 // limit is a *PathTooLongError.
+//
+// A ServiceEndpoint admits only root, or on Windows a client whose token has the administrators group
+// enabled, and members of Group, on Windows with Group enabled in the client's token; it refuses every other
+// peer with RefusedOtherUser. Admission and PeerOf rest on the kernel's identity of the peer: SO_PEERCRED
+// and the group list of the peer's process on Linux, LOCAL_PEERCRED on macOS, and on Windows the token the
+// client opened the pipe with, never on data the peer sends. On Linux and macOS, Dir must belong to the
+// service user and Group and be closed to others, and the socket is open to the group only. On Windows the
+// pipe belongs to ServiceUser, rejects network clients and another first instance, and only SYSTEM,
+// administrators and ServiceUser may create instances; other clients may only read, write and read the
+// pipe's security, so they must open it without the right to create an instance, as Dial does. Dial requires
+// on Linux and macOS that Dir, the socket and the serving process belong to ServiceUser or this user, and on
+// Windows that the pipe does. macOS reports at most 16 groups of a peer, so a membership beyond them is
+// refused. Linux reads the groups from the peer's process while it runs with the reported ids; once it ended
+// or changed them, the peer cannot be identified.
 //
 // A listener takes over from an earlier endpoint only where the earlier channel passes the checks a listener
 // makes of its own (a private socket in a private directory of the user, its lock held) and no process
@@ -113,7 +129,7 @@
 //     it. The peer is unverified: the function may send one short refusal, must treat anything read as
 //     untrusted, runs under a short deadline and blocks Accept while it runs. Default: a refused connection
 //     is closed without a reply.
-//   - ServiceEndpoint instead of Endpoint: the channel of a system service on Linux that runs as its own
-//     user, for which other platforms return an error wrapping errors.ErrUnsupported. Default: Endpoint, a
-//     channel between processes of one user.
+//   - ServiceEndpoint instead of Endpoint: the channel of a system service that runs as its own user, on
+//     Linux, macOS and Windows; other platforms return an error wrapping errors.ErrUnsupported. Default:
+//     Endpoint, a channel between processes of one user.
 package localipc
