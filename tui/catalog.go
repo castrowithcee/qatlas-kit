@@ -221,12 +221,34 @@ const (
 	TextFileColModified TextID = "tui.file.col.modified"
 	TextFileColRights   TextID = "tui.file.col.rights"
 	TextFileColOwner    TextID = "tui.file.col.owner"
+	TextFileColGroup    TextID = "tui.file.col.group"
 	TextFileEmpty       TextID = "tui.file.empty"
 	TextFileLoading     TextID = "tui.file.loading"
 	TextFileFailed      TextID = "tui.file.failed"
 	TextFileBadName     TextID = "tui.file.badname"
 	TextFileRoot        TextID = "tui.file.root"
 	TextFileUnreadable  TextID = "tui.file.unreadable"
+
+	TextFileLoadingMore TextID = "tui.file.loadingmore"
+	TextFileAllHidden   TextID = "tui.file.allhidden"
+	TextFileSelected    TextID = "tui.file.selected"
+	TextFileRange       TextID = "tui.file.range"
+	TextFileRangeFrom   TextID = "tui.file.range.from"
+	TextFileRangeCancel TextID = "tui.file.range.cancel"
+	TextFileUnselect    TextID = "tui.file.unselect"
+	TextFileSort        TextID = "tui.file.sort"
+	TextFileSortedBy    TextID = "tui.file.sort.by"
+	TextFileByName      TextID = "tui.file.sort.name"
+	TextFileBySize      TextID = "tui.file.sort.size"
+	TextFileByModified  TextID = "tui.file.sort.modified"
+	TextFileByType      TextID = "tui.file.sort.type"
+	TextFileReverse     TextID = "tui.file.sort.reverse"
+	TextFileAscending   TextID = "tui.file.sort.ascending"
+	TextFileDescending  TextID = "tui.file.sort.descending"
+	TextFileDirsFirst   TextID = "tui.file.dirsfirst"
+	TextFileHidden      TextID = "tui.file.hidden"
+	TextFileColumns     TextID = "tui.file.columns"
+	TextFileDone        TextID = "tui.file.columns.done"
 
 	TextFileSearching     TextID = "tui.file.search.running"
 	TextFileSearchNone    TextID = "tui.file.search.none"
@@ -532,12 +554,34 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFileColModified: "Modified",
 			TextFileColRights:   "Rights",
 			TextFileColOwner:    "Owner",
+			TextFileColGroup:    "Group",
 			TextFileEmpty:       "This folder is empty.",
 			TextFileLoading:     "Loading…",
 			TextFileFailed:      "Could not read this folder: %s",
 			TextFileBadName:     "This folder lists an entry with an invalid name: %s",
 			TextFileRoot:        "root",
 			TextFileUnreadable:  "unreadable",
+
+			TextFileLoadingMore: "Loading… %d so far",
+			TextFileAllHidden:   "Only hidden entries here; %s shows them.",
+			TextFileSelected:    "%d selected",
+			TextFileRange:       "range",
+			TextFileRangeFrom:   "range from %s: press %s or click the last entry",
+			TextFileRangeCancel: "cancel",
+			TextFileUnselect:    "clear selection",
+			TextFileSort:        "sort",
+			TextFileSortedBy:    "sort: %s",
+			TextFileByName:      "name",
+			TextFileBySize:      "size",
+			TextFileByModified:  "date",
+			TextFileByType:      "type",
+			TextFileReverse:     "reverse order",
+			TextFileAscending:   "ascending",
+			TextFileDescending:  "descending",
+			TextFileDirsFirst:   "folders first",
+			TextFileHidden:      "hidden entries",
+			TextFileColumns:     "columns",
+			TextFileDone:        "done",
 
 			TextFileSearching:      "Searching…",
 			TextFileSearchNone:     "No match below this folder.",
@@ -811,12 +855,34 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFileColModified: "Geändert",
 			TextFileColRights:   "Rechte",
 			TextFileColOwner:    "Besitzer",
+			TextFileColGroup:    "Gruppe",
 			TextFileEmpty:       "Dieser Ordner ist leer.",
 			TextFileLoading:     "Lädt…",
 			TextFileFailed:      "Der Ordner ließ sich nicht lesen: %s",
 			TextFileBadName:     "Der Ordner enthält einen Eintrag mit ungültigem Namen: %s",
 			TextFileRoot:        "Wurzel",
 			TextFileUnreadable:  "nicht lesbar",
+
+			TextFileLoadingMore: "Lädt… bisher %d",
+			TextFileAllHidden:   "Hier sind nur versteckte Einträge, %s zeigt sie.",
+			TextFileSelected:    "%d ausgewählt",
+			TextFileRange:       "Bereich",
+			TextFileRangeFrom:   "Bereich ab %s: %s drücken oder letzten Eintrag anklicken",
+			TextFileRangeCancel: "Abbrechen",
+			TextFileUnselect:    "Auswahl aufheben",
+			TextFileSort:        "Sortieren",
+			TextFileSortedBy:    "Sortiert: %s",
+			TextFileByName:      "Name",
+			TextFileBySize:      "Größe",
+			TextFileByModified:  "Datum",
+			TextFileByType:      "Typ",
+			TextFileReverse:     "Richtung umkehren",
+			TextFileAscending:   "Aufsteigend",
+			TextFileDescending:  "Absteigend",
+			TextFileDirsFirst:   "Ordner zuerst",
+			TextFileHidden:      "Versteckte Einträge",
+			TextFileColumns:     "Spalten",
+			TextFileDone:        "Fertig",
 
 			TextFileSearching:      "Sucht…",
 			TextFileSearchNone:     "Kein Treffer unter diesem Ordner.",
