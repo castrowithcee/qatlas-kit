@@ -55,7 +55,7 @@ func TestFooterLinesByKeyCommandAndSettings(t *testing.T) {
 	m.openArea("settings")
 	m.refresh()
 	b := m.blocks[blockKey{"settings", "look"}].(*formBlock)
-	if err := b.form.SetValue(fieldFooter, tui.FormValue{Choice: "2"}); err != nil {
+	if err := b.form.SetValue(uiprefs.FieldFooter, tui.FormValue{Choice: "2"}); err != nil {
 		t.Fatal(err)
 	}
 	b.after(m, b)

@@ -329,6 +329,44 @@ const (
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
 	TextPrefsKeyInvalidNoExtra    TextID = "tui.prefs.key.invalidnoextra"
+
+	// The settings page of package uiprefs.
+	TextSettingsKeys                TextID = "tui.settings.keys"
+	TextSettingNavigation           TextID = "tui.setting.navigation"
+	TextSettingFooter               TextID = "tui.setting.footer"
+	TextSettingEditor               TextID = "tui.setting.editor"
+	TextSettingRelease              TextID = "tui.setting.release"
+	TextSettingThemeHint            TextID = "tui.setting.theme.hint"
+	TextSettingLanguageHint         TextID = "tui.setting.language.hint"
+	TextSettingStartHint            TextID = "tui.setting.start.hint"
+	TextSettingNavigationHint       TextID = "tui.setting.navigation.hint"
+	TextSettingIconsHint            TextID = "tui.setting.icons.hint"
+	TextSettingMouseHint            TextID = "tui.setting.mouse.hint"
+	TextSettingUsageHint            TextID = "tui.setting.usage.hint"
+	TextSettingFooterHint           TextID = "tui.setting.footer.hint"
+	TextSettingEditorHint           TextID = "tui.setting.editor.hint"
+	TextSettingReleaseHint          TextID = "tui.setting.release.hint"
+	TextSettingKeyHint              TextID = "tui.setting.key.hint"
+	TextSettingKeySecondHint        TextID = "tui.setting.key.second.hint"
+	TextSettingKeyExtraHint         TextID = "tui.setting.key.extra.hint"
+	TextSettingLanguageEnglish      TextID = "tui.setting.language.english"
+	TextSettingLanguageGerman       TextID = "tui.setting.language.german"
+	TextSettingLanguageSystem       TextID = "tui.setting.language.system"
+	TextSettingNavigationTabs       TextID = "tui.setting.navigation.tabs"
+	TextSettingNavigationPathLine   TextID = "tui.setting.navigation.pathline"
+	TextSettingNavigationPathHeader TextID = "tui.setting.navigation.header"
+	TextSettingNavigationChoice     TextID = "tui.setting.navigation.choice"
+	TextSettingIconsUnicode         TextID = "tui.setting.icons.unicode"
+	TextSettingIconsNerdFont        TextID = "tui.setting.icons.nerdfont"
+	TextSettingFooterOne            TextID = "tui.setting.footer.one"
+	TextSettingFooterTwo            TextID = "tui.setting.footer.two"
+	TextSettingValueInvalid         TextID = "tui.setting.value.invalid"
+	TextSettingChooseNext           TextID = "tui.setting.value.next"
+	TextSettingEditorInvalid        TextID = "tui.setting.editor.invalid"
+	TextSettingEditorNext           TextID = "tui.setting.editor.next"
+	TextSettingKeyTaken             TextID = "tui.setting.key.taken"
+	TextSettingKeyInvalid           TextID = "tui.setting.key.invalid"
+	TextSettingKeyNext              TextID = "tui.setting.key.next"
 )
 
 // The sentences that explain the keys of the standard actions, one per action.
@@ -738,6 +776,43 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
 			TextPrefsKeyInvalidNoExtra:    "keys.%s %s, using no extra key",
+
+			TextSettingsKeys:                "Keys",
+			TextSettingNavigation:           "navigation",
+			TextSettingFooter:               "footer",
+			TextSettingEditor:               "editor",
+			TextSettingRelease:              "check for updates",
+			TextSettingThemeHint:            "The colors of the interface; terminal takes those of your terminal.",
+			TextSettingLanguageHint:         "The language of the interface; System follows this device.",
+			TextSettingStartHint:            "The view the program opens on. It applies from the next start.",
+			TextSettingNavigationHint:       "How the areas and their tabs are shown.",
+			TextSettingIconsHint:            "Nerd Font needs a patched font. A terminal without UTF-8 shows no icons.",
+			TextSettingMouseHint:            "Clicks and the wheel in the program. Off leaves the mouse to the terminal; the keys always work.",
+			TextSettingUsageHint:            "The load of this machine in a line under the header.",
+			TextSettingFooterHint:           "How many lines the keys at the bottom may take.",
+			TextSettingEditorHint:           "The command line of your editor. Empty takes VISUAL, then EDITOR, then micro, nano or vi.",
+			TextSettingReleaseHint:          "Asks the release server whether a newer version exists. Off sends nothing.",
+			TextSettingKeyHint:              "Replaces the default key.",
+			TextSettingKeySecondHint:        "The second key of this action, which also works while you type.",
+			TextSettingKeyExtraHint:         "Joins the default key and also works while you type. The default key takes it back.",
+			TextSettingLanguageEnglish:      "English",
+			TextSettingLanguageGerman:       "Deutsch",
+			TextSettingLanguageSystem:       "System",
+			TextSettingNavigationTabs:       "tabs",
+			TextSettingNavigationPathLine:   "path line",
+			TextSettingNavigationPathHeader: "path in the header",
+			TextSettingNavigationChoice:     "area choice in the header",
+			TextSettingIconsUnicode:         "Unicode",
+			TextSettingIconsNerdFont:        "Nerd Font",
+			TextSettingFooterOne:            "one line",
+			TextSettingFooterTwo:            "two lines",
+			TextSettingValueInvalid:         "%q is no value of this setting.",
+			TextSettingChooseNext:           "Choose one of the values of the list.",
+			TextSettingEditorInvalid:        "The command line holds a control character or invalid UTF-8.",
+			TextSettingEditorNext:           "Type it again, or leave it empty.",
+			TextSettingKeyTaken:             "%s belongs to “%s”.",
+			TextSettingKeyInvalid:           "%s cannot be used: %s.",
+			TextSettingKeyNext:              "Choose another key.",
 		},
 		i18n.German: {
 			TextKeyUp:            "Hoch",
@@ -1099,6 +1174,43 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",
 			TextPrefsKeyInvalidNoExtra:    "keys.%s %s, verwendet wird keine zusätzliche Taste",
+
+			TextSettingsKeys:                "Tasten",
+			TextSettingNavigation:           "Navigation",
+			TextSettingFooter:               "Fußzeile",
+			TextSettingEditor:               "Editor",
+			TextSettingRelease:              "Auf Updates prüfen",
+			TextSettingThemeHint:            "Die Farben der Oberfläche; terminal übernimmt die Ihres Terminals.",
+			TextSettingLanguageHint:         "Die Sprache der Oberfläche; System folgt diesem Gerät.",
+			TextSettingStartHint:            "Die Ansicht, mit der das Programm öffnet. Sie gilt ab dem nächsten Start.",
+			TextSettingNavigationHint:       "Wie die Bereiche und ihre Reiter erscheinen.",
+			TextSettingIconsHint:            "Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8 zeigt keine Symbole.",
+			TextSettingMouseHint:            "Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal; die Tasten gehen immer.",
+			TextSettingUsageHint:            "Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.",
+			TextSettingFooterHint:           "Wie viele Zeilen die Tasten unten belegen dürfen.",
+			TextSettingEditorHint:           "Die Befehlszeile Ihres Editors. Leer nimmt VISUAL, dann EDITOR, dann micro, nano oder vi.",
+			TextSettingReleaseHint:          "Fragt den Release-Server, ob es eine neuere Version gibt. Aus sendet nichts.",
+			TextSettingKeyHint:              "Ersetzt die Standardtaste.",
+			TextSettingKeySecondHint:        "Die zweite Taste dieser Aktion, die auch beim Tippen wirkt.",
+			TextSettingKeyExtraHint:         "Ergänzt die Standardtaste und wirkt auch beim Tippen. Die Standardtaste nimmt sie zurück.",
+			TextSettingLanguageEnglish:      "English",
+			TextSettingLanguageGerman:       "Deutsch",
+			TextSettingLanguageSystem:       "System",
+			TextSettingNavigationTabs:       "Reiter",
+			TextSettingNavigationPathLine:   "Pfadzeile",
+			TextSettingNavigationPathHeader: "Pfad in der Kopfzeile",
+			TextSettingNavigationChoice:     "Bereichsauswahl in der Kopfzeile",
+			TextSettingIconsUnicode:         "Unicode",
+			TextSettingIconsNerdFont:        "Nerd Font",
+			TextSettingFooterOne:            "eine Zeile",
+			TextSettingFooterTwo:            "zwei Zeilen",
+			TextSettingValueInvalid:         "%q ist kein Wert dieser Einstellung.",
+			TextSettingChooseNext:           "Wählen Sie einen Wert der Liste.",
+			TextSettingEditorInvalid:        "Die Befehlszeile enthält ein Steuerzeichen oder ungültiges UTF-8.",
+			TextSettingEditorNext:           "Geben Sie sie neu ein oder lassen Sie das Feld leer.",
+			TextSettingKeyTaken:             "%s gehört zu „%s“.",
+			TextSettingKeyInvalid:           "%s ist nicht möglich: %s.",
+			TextSettingKeyNext:              "Wählen Sie eine andere Taste.",
 		},
 	}
 }

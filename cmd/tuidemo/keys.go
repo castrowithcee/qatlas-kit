@@ -183,7 +183,14 @@ func keyTable(areas int) []tui.Action {
 		}
 		table = append(table, a)
 	}
+	// The keys the settings page binds.
 	for i := range table {
+		switch table[i].ID {
+		case tui.ActionSave, actHelp, actCommands:
+			table[i].Rebind = tui.RebindReplace
+		case actInfo:
+			table[i].Rebind = tui.RebindExtra
+		}
 		table[i].Explain = explainOf(table[i].ID)
 	}
 	return table
