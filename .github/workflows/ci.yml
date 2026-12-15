@@ -58,6 +58,19 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -count=1 -timeout 25m ./...
+      # Installs a real launchd daemon with its account, which needs root; the step above skips this test.
+      - name: Test launchd daemon as root
+        if: matrix.os == 'macos-latest'
+        run: sudo -E env PATH="$PATH" SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -run '^TestDaemonOnHost$' ./sysservice/launchd/
+      # Installs a real Windows service under its virtual account, which needs administrator rights as on the
+      # runner; the test step above skips this test, and a skip here fails the step.
+      - name: Test Windows service as administrator
+        if: matrix.os == 'windows-latest'
+        run: |
+          status=0
+          out=$(SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -v -run '^TestServiceOnHost$' ./sysservice/winservice/ 2>&1) || status=$?
+          printf '%s\n' "$out"
+          [ "$status" -eq 0 ] && grep -q -- '--- PASS: TestServiceOnHost' <<<"$out"
       # The integration tests install, run and remove a real user service under a random test name. On Linux
       # the runner has no user service manager until lingering starts one.
       - name: User service integration
