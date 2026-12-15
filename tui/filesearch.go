@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 // syncSearch looks at the filter after a key or a click changed it: a filter of "*" and a text asks for
@@ -24,8 +26,9 @@ func (b *FileBrowser) syncSearch() FileResult {
 		return FileResult{}
 	}
 	b.stoken++
-	b.hits, b.waiting, b.matches, b.note = true, true, nil, ""
-	b.draw(nil, b.text.Lookup(TextFileSearching))
+	b.hits, b.waiting, b.matches, b.found, b.note = true, true, nil, nil, ""
+	b.list.part.from = ""
+	b.showMatches(b.text.Lookup(TextFileSearching))
 	return FileResult{Search: &FileSearch{Dir: slices.Clone(b.dir), Query: text, Token: b.stoken}}
 }
 
@@ -34,8 +37,36 @@ func (b *FileBrowser) leaveHits() {
 	if !b.hits {
 		return
 	}
-	b.hits, b.waiting, b.matches, b.note = false, false, nil, ""
-	b.draw(b.items, b.empty)
+	b.hits, b.waiting, b.matches, b.found, b.note = false, false, nil, nil, ""
+	b.list.part.from = ""
+	b.refresh()
+}
+
+// showMatches hands the list the matches the hidden switch lets through, in the order they were given, with the
+// sentence none for a list without any.
+func (b *FileBrowser) showMatches(none string) {
+	b.none = none
+	if len(b.found) > 0 {
+		none = b.text.Lookup(TextFileAllHidden, b.keys.Label(b.spec.Keys.Hidden))
+	}
+	query := b.list.Query()
+	var items []ListItem
+	for _, id := range b.found {
+		m := b.matches[id]
+		below := m.Path[len(b.dir):]
+		if b.hides(m.Hidden, below...) {
+			continue
+		}
+		cells := make([]string, len(b.titles))
+		cells[0] = strings.Join(below, "/")
+		if m.Kind == FileDir {
+			cells[0] += "/"
+		}
+		// The filter text is part of what the list matches, so the typed "*" does not hide a match.
+		items = append(items, ListItem{ID: id, Cells: cells, SearchText: query})
+	}
+	b.list.replaceItems(items, nil)
+	b.list.SetEmpty(none)
 }
 
 // hitKey reads back and enter in the list of matches: back leaves it, enter jumps to the marked match even
@@ -55,6 +86,18 @@ func (b *FileBrowser) hitKey(id ActionID) (FileResult, bool) {
 	return FileResult{}, false
 }
 
+// movesInMatches reports whether a key moved the mark in the matches of a browser whose options act on them. It
+// ends typing there: enter opens a match and back leaves the list even while the filter is typed, so without it
+// no key would lead from the filter to the letter keys of the options.
+func (b *FileBrowser) movesInMatches(msg tea.KeyPressMsg, focus InputFocus) bool {
+	if !b.spec.Select && b.spec.Hidden == FileHiddenAsGiven && b.spec.Columns == nil {
+		return false
+	}
+	k := b.spec.Keys
+	return slices.ContainsFunc([]ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last},
+		func(id ActionID) bool { return b.keys.Is(msg, id, focus) })
+}
+
 // SetMatches shows the matches answering search. current is false, and nothing changes, when search is not the
 // last request or the list of matches was left. A match that leads outside the root or the searched folder, or
 // holds a part that is not a plain name, is dropped; dropped counts them. The reason found.End names stands
@@ -64,8 +107,6 @@ func (b *FileBrowser) SetMatches(search FileSearch, found FileFound) (current bo
 		return false, 0
 	}
 	b.waiting = false
-	query := b.list.Query()
-	var items []ListItem
 	b.matches = map[ItemID]FileMatch{}
 	for _, m := range found.Matches {
 		if len(m.Path) <= len(search.Dir) || !slices.Equal(m.Path[:len(search.Dir)], search.Dir) || m.Kind > FileLink ||
@@ -73,16 +114,11 @@ func (b *FileBrowser) SetMatches(search FileSearch, found FileFound) (current bo
 			dropped++
 			continue
 		}
-		id := ItemID("m" + strconv.Itoa(len(items)))
+		id := ItemID("m" + strconv.Itoa(len(b.found)))
 		b.matches[id] = m
-		name := strings.Join(m.Path[len(search.Dir):], "/")
-		if m.Kind == FileDir {
-			name += "/"
-		}
-		// The filter text is part of what the list matches, so the typed "*" does not hide a match.
-		items = append(items, ListItem{ID: id, Cells: []string{name, "", "", "", ""}, SearchText: query})
+		b.found = append(b.found, id)
 	}
-	b.draw(items, b.text.Lookup(TextFileSearchNone))
+	b.showMatches(b.text.Lookup(TextFileSearchNone))
 	b.note = b.endNote(found)
 	return true, dropped
 }
@@ -98,7 +134,7 @@ func (b *FileBrowser) SetSearchError(search FileSearch, cause error) (current bo
 	if cause != nil {
 		reason = cause.Error()
 	}
-	b.draw(nil, b.text.Lookup(TextFileSearchFailed, reason))
+	b.showMatches(b.text.Lookup(TextFileSearchFailed, reason))
 	return true
 }
 

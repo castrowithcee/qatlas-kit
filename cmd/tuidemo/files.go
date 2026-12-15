@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"io/fs"
@@ -16,22 +15,29 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// filesBlock is a FileBrowser over the sample folder in the temporary directory of the program. The browser
-// reads no file system: this block lists a folder when it asks, below root and nowhere else.
+// filesBlock is a FileBrowser with every option on over the sample folder in the temporary directory of the
+// program. The browser reads no file system: this block lists a folder when it asks, below root and nowhere
+// else, also where a link leads out of it.
 type filesBlock struct {
 	browser *tui.FileBrowser
 	root    string
 	chosen  string // the last file taken, as a "/" path below the root
 	note    tui.TextID
 	cancel  context.CancelFunc // the search that runs, nil for none
+	// stopLoad ends the parts of a folder that still come in, nil for none.
+	stopLoad context.CancelFunc
 }
 
 func pickBlocks(m *model) (map[tui.TabID]block, error) {
 	k := tui.FileBrowserKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
-		Left: actLeft, Right: actRight, Enter: actEnter, Search: actSearch, Back: actBack}
+		Left: actLeft, Right: actRight, Enter: actEnter, Search: actSearch, Back: actBack,
+		Toggle: actToggle, Range: actFileRange, Unselect: actFileUnselect, Sort: actFileSort, Reverse: actFileReverse,
+		DirsFirst: actFileDirsFirst, Hidden: actFileHidden, Columns: actFileColumns}
 	br, err := tui.NewFileBrowser(tui.FileBrowserSpec{Keys: k, RootLabel: m.text.Lookup(textFileRoot),
 		Actions: []tui.FormButton{{Action: actTake, Label: textFileTake, Primary: true},
-			{Action: actClear, Label: textFileClear}}}, m.keys, m.text)
+			{Action: actClear, Label: textFileClear}},
+		Select: true, Marks: true, Hidden: tui.FileHiddenOff, Sort: tui.FileSort{By: tui.FileSortName, DirsFirst: true},
+		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}}, m.keys, m.text)
 	if err != nil {
 		return nil, err
 	}
@@ -54,16 +60,35 @@ func below(root string, parts []string) (string, error) {
 	return filepath.Join(root, rel), nil
 }
 
-// list answers a request of the browser with the entries of the folder, or the reason it cannot be read.
-func (b *filesBlock) list(load tui.FileLoad) {
-	dir, err := below(b.root, load.Dir)
-	var des []fs.DirEntry
-	if err == nil {
-		des, err = os.ReadDir(dir)
+// list answers a request of the browser with the entries of the folder, or the reason it cannot be read. It
+// reads through an os.Root, which follows a link only as long as it stays below the root, so a folder behind a
+// link is checked again at every request.
+func (b *filesBlock) list(m *model, load tui.FileLoad) {
+	if isArchive(load.Dir) {
+		b.listArchive(m, load)
+		return
 	}
+	entries, err := b.read(load.Dir)
 	if err != nil {
 		b.browser.SetError(load, err)
 		return
+	}
+	_, _ = b.browser.SetEntries(load, entries) // an entry it refuses shows as the failed folder
+}
+
+func (b *filesBlock) read(dir []string) ([]tui.FileEntry, error) {
+	if _, err := below(b.root, dir); err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(b.root)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	at := path.Join(append([]string{"."}, dir...)...)
+	des, err := fs.ReadDir(root.FS(), at)
+	if err != nil {
+		return nil, err
 	}
 	var entries []tui.FileEntry
 	for _, de := range des {
@@ -74,33 +99,48 @@ func (b *filesBlock) list(load tui.FileLoad) {
 			e.Kind = tui.FileDir
 		case de.Type()&fs.ModeSymlink != 0:
 			e.Kind = tui.FileLink
+			e.LinkTarget, _ = root.Readlink(path.Join(at, e.Name))
+			to, err := root.Stat(path.Join(at, e.Name))
+			e.OpenLink = err == nil && to.IsDir()
 		case ierr == nil:
 			e.Size = info.Size()
 		}
 		if ierr == nil {
 			e.Modified = info.ModTime()
 		}
+		e.Mark = sampleMarks[path.Join(at, e.Name)]
+		sampleRights(&e)
 		entries = append(entries, e)
 	}
-	// Folders first, as a file manager shows them; ReadDir already sorted by name.
-	slices.SortStableFunc(entries, func(a, c tui.FileEntry) int {
-		return cmp.Compare(btoi(a.Kind != tui.FileDir), btoi(c.Kind != tui.FileDir))
-	})
-	_, _ = b.browser.SetEntries(load, entries) // an entry it refuses shows as the failed folder
+	if len(dir) == 0 {
+		e := tui.FileEntry{Name: archiveDir, Kind: tui.FileDir, Modified: sampleToday()}
+		sampleRights(&e)
+		entries = append(entries, e)
+	}
+	return entries, nil
 }
 
-func btoi(v bool) int {
-	if v {
-		return 1
+// opens reports what a link leads to: whether it is a folder, or an error for a target that is missing or not
+// below the root.
+func (b *filesBlock) opens(parts []string) (dir bool, err error) {
+	root, err := os.OpenRoot(b.root)
+	if err != nil {
+		return false, err
 	}
-	return 0
+	defer func() { _ = root.Close() }()
+	info, err := root.Stat(filepath.Join(parts...))
+	return err == nil && info.IsDir(), err
 }
 
 // run does what the browser asked: list a folder, search below it, take the marked file, or forget the chosen
 // one.
 func (b *filesBlock) run(m *model, res tui.FileResult) {
 	if res.Load != nil {
-		b.list(*res.Load)
+		if b.stopLoad != nil {
+			b.stopLoad()
+			b.stopLoad = nil
+		}
+		b.list(m, *res.Load)
 	}
 	if res.Search != nil {
 		b.search(m, *res.Search)
@@ -120,11 +160,23 @@ func (b *filesBlock) run(m *model, res tui.FileResult) {
 		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFileNeedFile)}
 		return
 	}
-	if _, err := below(b.root, append(slices.Clone(a.Dir), a.Entry.Name)); err != nil {
+	parts := append(slices.Clone(a.Dir), a.Entry.Name)
+	if _, err := below(b.root, parts); err != nil {
 		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
 		return
 	}
-	b.chosen = path.Join(append(slices.Clone(a.Dir), a.Entry.Name)...)
+	if a.Entry.Kind == tui.FileLink {
+		dir, err := b.opens(parts)
+		if err != nil || dir {
+			text := m.text.Lookup(textFileNeedFile)
+			if err != nil {
+				text = m.text.Lookup(textFileLinkOut, tui.Escape(a.Entry.Name))
+			}
+			m.message = &tui.Message{Kind: tui.MessageWarning, Text: text}
+			return
+		}
+	}
+	b.chosen = path.Join(parts...)
 	m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textFileChosenMsg, tui.Escape(b.chosen))}
 }
 

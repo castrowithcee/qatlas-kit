@@ -110,6 +110,14 @@
 // and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.
+// The file browser runs with every option on, each by its key or a click: space or a box selects an entry, v starts
+// and ends a range and u clears the selection, which spans folders and is counted under the list; O steps
+// the order through name, size, date and type, Z turns it, as a click on a column title does, A switches folders
+// first, the dot the hidden entries, and K opens the choice of columns. Rights, owner, group and the signs before the names
+// (M changed, A new, ! not writable) are invented. The folder yields exists in memory only: its 50000 entries
+// come in parts while the list is already in use, and leaving it stops them. The link latest-bed opens as a
+// folder because it stays below the sample folder, which is checked at every request, and the link elsewhere stays closed;
+// a system that lets the program create no links goes without both.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
 // workbench uncovers only after a question (V, answered by y or n); an editor of the same configuration with
 // undo, selection, copying and syntax colours, which F2 saves in the memory of the program only and where tab

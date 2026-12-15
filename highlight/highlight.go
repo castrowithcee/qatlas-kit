@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/castrowithcee/qatlas-kit/highlight/internal/probe"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -12,8 +13,9 @@ import (
 // state of the lines after it.
 const MaxLineBytes = 16384
 
-// binaryProbe is how much of a text is inspected for invalid UTF-8; a NUL byte is looked for in all of it.
-const binaryProbe = 65536
+const binaryProbe = probe.Size
+
+func binary(text string) bool { return probe.Binary(text) }
 
 // Format is a text format with a lexer.
 type Format uint8
@@ -92,28 +94,7 @@ func Detect(name, text string) Format {
 }
 
 func shebang(text string) Format {
-	if !strings.HasPrefix(text, "#!") {
-		return FormatNone
-	}
-	line, _, _ := strings.Cut(text[2:], "\n")
-	fields := strings.Fields(line)
-	if len(fields) == 0 {
-		return FormatNone
-	}
-	prog := fields[0]
-	if i := strings.LastIndexByte(prog, '/'); i >= 0 {
-		prog = prog[i+1:]
-	}
-	if prog == "env" {
-		prog = ""
-		for _, f := range fields[1:] {
-			if !strings.HasPrefix(f, "-") && !strings.Contains(f, "=") {
-				prog = f
-				break
-			}
-		}
-	}
-	switch prog {
+	switch probe.Interpreter(text) {
 	case "sh", "bash", "zsh", "ksh", "dash", "ash":
 		return FormatShell
 	}
@@ -161,23 +142,6 @@ func Spans(format Format, text string) [][]tui.TextSpan {
 		}
 	}
 	return out
-}
-
-func binary(text string) bool {
-	if strings.IndexByte(text, 0) >= 0 {
-		return true
-	}
-	probe := text[:min(len(text), binaryProbe)]
-	bad := 0
-	for i := 0; i < len(probe); {
-		r, w := utf8.DecodeRuneInString(probe[i:])
-		// Only a character cut by the end of the probe, while the text goes on, is not damage.
-		if r == utf8.RuneError && w == 1 && (len(probe) == len(text) || utf8.FullRuneInString(probe[i:])) {
-			bad++
-		}
-		i += w
-	}
-	return bad*10 > len(probe)
 }
 
 // mode is the multi-line state a lexer carries to the next line.

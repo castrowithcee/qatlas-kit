@@ -68,6 +68,15 @@ const (
 	actDocClose  tui.ActionID = "doc.close"
 	actDocChoose tui.ActionID = "doc.choose"
 
+	// The options of the file browser.
+	actFileRange     tui.ActionID = "file.range"
+	actFileUnselect  tui.ActionID = "file.unselect"
+	actFileSort      tui.ActionID = "file.sort"
+	actFileReverse   tui.ActionID = "file.reverse"
+	actFileDirsFirst tui.ActionID = "file.dirsfirst"
+	actFileHidden    tui.ActionID = "file.hidden"
+	actFileColumns   tui.ActionID = "file.columns"
+
 	// The quick replies of the chat; the other actions of the views are the kit's own, see tui.LogViewActions.
 	actChatThanks tui.ActionID = "chat.thanks"
 	actChatLater  tui.ActionID = "chat.later"
@@ -137,6 +146,13 @@ func keyTable(areas int) []tui.Action {
 		act(actSuggest, tui.LevelLetter, textKeySuggest, "s"),
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),
+		act(actFileRange, tui.LevelLetter, tui.TextFileRange, "v"),
+		act(actFileUnselect, tui.LevelLetter, tui.TextFileUnselect, "u"),
+		act(actFileSort, tui.LevelLetter, tui.TextFileSort, "O"),
+		act(actFileReverse, tui.LevelLetter, tui.TextFileReverse, "Z"),
+		act(actFileDirsFirst, tui.LevelLetter, tui.TextFileDirsFirst, "A"),
+		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
+		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"),
 		act(actInfo, tui.LevelLetter, tui.TextKeyInfo, "i"),
 		act(actAsk, tui.LevelLetter, textKeyAsk, "a"),
 		act(actRename, tui.LevelLetter, tui.TextKeyRename, "r"),
