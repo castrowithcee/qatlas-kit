@@ -24,6 +24,9 @@
 //		err = sysservice.Restart(ctx, "tool", result)
 //	}
 //
+// On macOS, package [github.com/castrowithcee/qatlas-kit/sysservice/launchd] runs the same program as a
+// launchd daemon under the same names and name rules, with its own property list check.
+//
 // # Always enforced
 //
 // Program and service names follow the same rules, and the service name must not be root, sudo, wheel or
