@@ -297,6 +297,11 @@ func TestWrongKeysAreRefusedWithoutTheirContent(t *testing.T) {
 	vaultKey, _ := v.Identity()
 	foreign := foreignIdentity(t).Text()
 	secrets := []string{recoveryKey, string(machineKey), vaultKey.Text(), foreign}
+	// The key is random, so a fixed ending would sometimes be the right one.
+	mistyped := recoveryKey[:len(recoveryKey)-1] + "Q"
+	if mistyped == recoveryKey {
+		mistyped = recoveryKey[:len(recoveryKey)-1] + "P"
+	}
 	for name, test := range map[string]struct {
 		unlock func(*Vault) (int, error)
 		want   error
@@ -306,7 +311,7 @@ func TestWrongKeysAreRefusedWithoutTheirContent(t *testing.T) {
 			return v.UnlockWithRecoveryKey(string(machineKey))
 		}, ErrWrongRecoveryKey},
 		"mistyped recovery key": {func(v *Vault) (int, error) {
-			return v.UnlockWithRecoveryKey(recoveryKey[:len(recoveryKey)-2] + "QQ")
+			return v.UnlockWithRecoveryKey(mistyped)
 		}, ErrWrongRecoveryKey},
 		"no recovery key":     {func(v *Vault) (int, error) { return v.UnlockWithRecoveryKey("") }, ErrWrongRecoveryKey},
 		"foreign machine key": {func(v *Vault) (int, error) { return v.UnlockWithMachineKey([]byte(foreign)) }, ErrWrongMachineKey},
