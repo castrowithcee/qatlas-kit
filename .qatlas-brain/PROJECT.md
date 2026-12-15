@@ -1,7 +1,8 @@
 ---
 description: >
   What the kit is and is not, why its demo is no template, which keys and places are fixed in every terminal
-  interface built on it, what an application chooses and shapes itself, and what to settle before building one.
+  interface built on it, which keys are suggested, what an application chooses and shapes itself, and what to
+  settle before building one.
 type: policy
 edit: locked
 ---
@@ -34,27 +35,61 @@ To learn how a block is used, read its package documentation, not the source of 
 These points are the same in every application with a terminal user interface, so that a person who knows one
 finds their way in the next.
 
-| Key | Meaning |
-| --- | --- |
-| `?` | Help |
-| `k` | Action overview: a dialog over the screen with the actions possible on the current page and those that work everywhere |
-| `:` | Command line |
-| `m` | Menu: opens the overview of all areas, in every form of the navigation |
-| `esc` | Back |
-| `q` | Quit |
+| Key | Action | Meaning |
+| --- | --- | --- |
+| `?` | help | The help page of the current screen |
+| `f9` | help | The same from a text field, a dialog and a form |
+| `k` | actions | Action overview: a dialog over the screen with the actions possible on the current page and those that work everywhere |
+| `f4` | actions | The same from a text field |
+| `:` | commands | Command line |
+| `m` | menu | Opens the overview of all areas, in every form of the navigation |
+| `esc` | back | One step back, or closes what is open |
+| `q` | quit | Quits |
+| `ctrl+c` | quit | Quits at once, without asking |
+| `ctrl+l` | lock or unlock | Locks the screen |
+| `f2` | save | Saves the changes |
+| `/` | search | Searches the text or list in view |
+| `f` | filter | Shows only matching entries |
+| `i` | info | Details of the selected item |
+| `n` | new | Creates an item |
+| `e` | edit | Edits the selected item |
+| `r` | rename | Renames the selected item |
+| `c` | copy | Copies the selected item or its text to the clipboard |
+| `C` | clone | Duplicates the selected item |
+| `d` | delete | Deletes the selected item, after asking |
+| `R` | reload | Reads the data again |
+| `U` | update | Checks for a new version and installs it |
 
-- `tui.StandardActions` defines these and further standard actions, such as save, search, new, edit and delete.
-  Their keys are reserved for their meaning. Use those whose action your application has and leave out the
-  others, but never put another action on their keys.
+- `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
+  your application has and leave out the others, but never put another action on their keys.
 - Theme, language, mouse and icons are changed on a settings page and nowhere else: no key of their own, no
   place in the header. Where the page lives is your choice, as a main area or as a page beside the settings of
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
 - The footer shows only actions of the current page and the fixed keys.
 
-Everything below is a choice of the application.
+## Suggested keys
 
-## Free to choose
+Common actions sit on the same key in every application as long as nobody decides otherwise. Every application may
+deviate, and the kit accepts any other key, but the suggestion holds until the person you build for has decided
+something else.
+
+| Key | Action | Meaning |
+| --- | --- | --- |
+| `t` | test | Tries out a connection, a channel or a setting |
+| `s` | start | Starts the selected item |
+| `S` | stop | Stops the selected item |
+| `ctrl+r` | restart | Stops it and starts it again |
+| `l` | logs | Opens the output or log of the selected item |
+| `y` | approve | Approves or accepts the selected item |
+| `Y` | approve all | Approves everything that is open at once, only after asking |
+| `x` | reject | Rejects the selected proposal |
+| `x` | cancel | Cancels the running operation |
+
+`tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
+its own pages.
+
+Everything from here on is a choice of the application.
 
 No application needs every block. Pick from the package list in [README.md](../README.md); the options of a
 block and their defaults are in its `doc.go`.
