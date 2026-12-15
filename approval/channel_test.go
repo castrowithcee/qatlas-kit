@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -113,6 +114,59 @@ func TestAuthorizePersonChannelWithoutTerminal(t *testing.T) {
 	for way, write := range writers(t, s) {
 		if err := write(l); !errors.Is(err, ErrAdminExpired) {
 			t.Fatalf("%s with an expired channel Admin error = %v, want ErrAdminExpired", way, err)
+		}
+	}
+}
+
+func lockedVault(t *testing.T) *vault.Vault {
+	t.Helper()
+	v, _ := encryptedVault(t)
+	v.Forget()
+	if state, err := v.State(); err != nil || state != vault.StateLocked {
+		t.Fatalf("State() = %v, %v, want locked", state, err)
+	}
+	return v
+}
+
+func TestAuthorizeWrongPassphraseWhileAnotherCallUnlocks(t *testing.T) {
+	v := lockedVault(t)
+	person(t, false, testPassphrase)
+	a, err := Authorize(v, AuthorizeOptions{Prompt: testPrompt, PersonChannel: func(string) (string, error) {
+		_, err := v.Unlock(testPassphrase)
+		return "wrong passphrase", err
+	}})
+	if !errors.Is(err, vault.ErrWrongPassphrase) || a != (Admin{}) {
+		t.Fatalf("Authorize() = %v, %v, want no Admin and ErrWrongPassphrase", a, err)
+	}
+}
+
+func TestAuthorizeConcurrentWrongAndRightPassphrase(t *testing.T) {
+	v := lockedVault(t)
+	person(t, false, testPassphrase)
+	for range 20 {
+		v.Forget()
+		// Both calls see the locked vault before either passphrase arrives.
+		var asked, done sync.WaitGroup
+		asked.Add(2)
+		authorize := func(passphrase string, a *Admin, err *error) {
+			defer done.Done()
+			*a, *err = Authorize(v, AuthorizeOptions{Prompt: testPrompt, PersonChannel: func(string) (string, error) {
+				asked.Done()
+				asked.Wait()
+				return passphrase, nil
+			}})
+		}
+		var right, wrong Admin
+		var rightErr, wrongErr error
+		done.Add(2)
+		go authorize(testPassphrase, &right, &rightErr)
+		go authorize("wrong passphrase", &wrong, &wrongErr)
+		done.Wait()
+		if rightErr != nil || right == (Admin{}) {
+			t.Fatalf("right passphrase: error = %v", rightErr)
+		}
+		if !errors.Is(wrongErr, vault.ErrWrongPassphrase) || wrong != (Admin{}) {
+			t.Fatalf("wrong passphrase: error = %v, want ErrWrongPassphrase and no Admin", wrongErr)
 		}
 	}
 }

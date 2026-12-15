@@ -131,7 +131,7 @@ func Authorize(v *vault.Vault, opts AuthorizeOptions) (Admin, error) {
 		return Admin{}, vault.ErrEmptyPassphrase
 	}
 	if state == vault.StateLocked {
-		_, err = v.Unlock(passphrase)
+		_, err = v.UnlockVerified(passphrase)
 	} else {
 		err = v.VerifyPassphrase(passphrase)
 	}
