@@ -5,6 +5,11 @@ and diagnostics, terminal user interface texts and preferences, configuration fi
 processes and channels, an encrypted vault, and signed updates and releases. Several independent applications
 build on it, so a fix, especially a security fix, reaches each of them with a version upgrade.
 
+## Building on the kit
+
+The kit is a store of building blocks, and its demo `cmd/tuidemo` is not a template for an application. Start
+with [AGENTS.md](AGENTS.md), whether you build alone or with an agent.
+
 ## Packages
 
 One line per package, in alphabetical order. The package documentation holds the contract.
@@ -16,7 +21,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cli`](cli): maps errors to exit codes and diagnostics and checks the confirmation of commands.
 - [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
 - [`cmd/releasebuild`](cmd/releasebuild): runs `release/releasebuild` for the module in the current directory.
-- [`cmd/tuidemo`](cmd/tuidemo): shows the terminal building blocks at work with invented data, started with `go run ./cmd/tuidemo`.
+- [`cmd/tuidemo`](cmd/tuidemo): shows the terminal building blocks at work with invented data, started with `go run ./cmd/tuidemo`. It is not a template, see [AGENTS.md](AGENTS.md).
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
