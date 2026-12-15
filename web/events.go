@@ -116,20 +116,27 @@ func (e *eventStream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Keeps a buffering reverse proxy such as nginx from holding events back.
 	h.Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
+	// The deadline holds only while a write and its flush are under way. Under HTTP/2 it is a timer of the
+	// stream that resets it once it fires, even between two writes, so it is lifted after each one.
 	send := func(b []byte) error {
 		if err := rc.SetWriteDeadline(time.Now().Add(e.limits.write)); err != nil {
 			return err
 		}
-		if _, err := w.Write(b); err != nil {
+		if len(b) > 0 {
+			if _, err := w.Write(b); err != nil {
+				return err
+			}
+		}
+		if err := rc.Flush(); err != nil {
 			return err
 		}
-		return rc.Flush()
+		return rc.SetWriteDeadline(time.Time{})
 	}
 
 	heartbeat := time.NewTicker(e.limits.heartbeat)
 	defer heartbeat.Stop()
 	var buf []byte
-	err = rc.Flush()
+	err = send(nil)
 	for err == nil {
 		select {
 		case <-ctx.Done():
