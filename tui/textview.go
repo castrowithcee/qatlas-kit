@@ -795,6 +795,26 @@ func cellsWidth(cells []textCell) int {
 	return w
 }
 
+func syntaxStyle(role TextRole) TextStyle {
+	switch role {
+	case TextRoleKey:
+		return StyleSyntaxKey
+	case TextRoleString:
+		return StyleSyntaxString
+	case TextRoleNumber:
+		return StyleSyntaxNumber
+	case TextRoleComment:
+		return StyleSyntaxComment
+	case TextRoleKeyword:
+		return StyleSyntaxKeyword
+	case TextRoleType:
+		return StyleSyntaxType
+	case TextRoleFunction:
+		return StyleSyntaxFunction
+	}
+	return StyleText
+}
+
 // textSegments draws cells[from:to]: text in its role, matches, the selection [sa, sb), mask glyphs and,
 // from textLen on, the mark of a cut line. A mask glyph is drawn from the styles' glyph, never from the text.
 func textSegments(cells []textCell, from, to, textLen int, hit []bool, isCur bool, sa, sb int, styles Styles) string {
@@ -813,23 +833,7 @@ func textSegments(cells []textCell, from, to, textLen int, hit []bool, isCur boo
 			}
 			return StyleActive
 		}
-		switch c.role {
-		case TextRoleKey:
-			return StyleSyntaxKey
-		case TextRoleString:
-			return StyleSyntaxString
-		case TextRoleNumber:
-			return StyleSyntaxNumber
-		case TextRoleComment:
-			return StyleSyntaxComment
-		case TextRoleKeyword:
-			return StyleSyntaxKeyword
-		case TextRoleType:
-			return StyleSyntaxType
-		case TextRoleFunction:
-			return StyleSyntaxFunction
-		}
-		return StyleText
+		return syntaxStyle(c.role)
 	}
 	glyph := styles.Glyph(GlyphMask)
 	var b strings.Builder

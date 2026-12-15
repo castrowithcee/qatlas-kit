@@ -1,0 +1,10 @@
+1 # service settings                                                                                                    
+2 na[me: demo                                                                                                           
+3 port: 8080                                                                                                            
+4 en|abled: true                                                                                                        
+5     notes: "a rather long note that does not fit into a narrow view and has to be wrapped or clipped"                 
+6 title: 漢字 \x1b[31m                                                                                                  
+7                                                                                                                       
+                                                                                                                        
+                                                                                                                        
+[ F2 save ]  [ alt+z undo ]  [ alt+c copy ]  [ ctrl+x cut ]  [ ctrl+y redo ]  [ +5 > ]                  line 4, column 3

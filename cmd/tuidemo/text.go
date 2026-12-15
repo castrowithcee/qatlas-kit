@@ -314,13 +314,16 @@ const (
 	textSuggestDone     tui.TextID = "demo.suggest.done"
 	textSuggestPath     tui.TextID = "demo.suggest.path"
 
-	textAreaViews    tui.TextID = "demo.area.views"
-	textTabViewText  tui.TextID = "demo.tab.view.text"
-	textTabViewLog   tui.TextID = "demo.tab.view.log"
-	textTabViewChat  tui.TextID = "demo.tab.view.chat"
-	textNoteViewText tui.TextID = "demo.note.view.text"
-	textNoteViewLog  tui.TextID = "demo.note.view.log"
-	textNoteViewChat tui.TextID = "demo.note.view.chat"
+	textAreaViews      tui.TextID = "demo.area.views"
+	textTabViewText    tui.TextID = "demo.tab.view.text"
+	textTabViewEditor  tui.TextID = "demo.tab.view.editor"
+	textNoteViewEditor tui.TextID = "demo.note.view.editor"
+	textEditorSaved    tui.TextID = "demo.editor.saved"
+	textTabViewLog     tui.TextID = "demo.tab.view.log"
+	textTabViewChat    tui.TextID = "demo.tab.view.chat"
+	textNoteViewText   tui.TextID = "demo.note.view.text"
+	textNoteViewLog    tui.TextID = "demo.note.view.log"
+	textNoteViewChat   tui.TextID = "demo.note.view.chat"
 
 	textTabViewDocs         tui.TextID = "demo.tab.view.docs"
 	textNoteViewDocs        tui.TextID = "demo.note.view.docs"
@@ -691,14 +694,19 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Path %s taken",
 			textSuggestPath:     "Path: %s",
 
-			textAreaViews:   "Views",
-			textTabViewText: "Text",
-			textTabViewLog:  "Log",
-			textTabViewChat: "Chat",
+			textAreaViews:     "Views",
+			textTabViewText:   "Text",
+			textTabViewEditor: "Editor",
+			textTabViewLog:    "Log",
+			textTabViewChat:   "Chat",
 
 			textNoteViewText: "A read-only text with syntax colours. {search} searches, {log.next} and {log.prev} jump between matches, " +
 				"{text.numbers} switches the line numbers, {log.wrap} the wrapping. The secret is masked: {text.reveal} asks before it shows it, " +
 				"and a second press hides it again.",
+			textNoteViewEditor: "A text to edit with syntax colours. {save} saves it in the memory of the program, {editor.undo} and {editor.redo} undo and redo, " +
+				"{editor.copy} and {editor.cut} hand the selection to the clipboard. Shift with a move key selects, and so does dragging with the mouse. " +
+				"{zone.next} indents, so {back} leads out of the editor.",
+			textEditorSaved: "Saved in memory, %d bytes",
 			textNoteViewLog: "Lines over time with a fixed clock. {log.follow} follows the newest line, {search} searches, {log.wrap} wraps, " +
 				"{log.time} shows the time column. {log.filter} opens the period: all, the last n units or a range with dates and calendar.",
 			textNoteViewChat: "Messages above a field for several lines: {enter} adds a line break, {zone.next} leads to the send button, " +
@@ -1060,14 +1068,19 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Pfad %s übernommen",
 			textSuggestPath:     "Pfad: %s",
 
-			textAreaViews:   "Ansichten",
-			textTabViewText: "Text",
-			textTabViewLog:  "Protokoll",
-			textTabViewChat: "Chat",
+			textAreaViews:     "Ansichten",
+			textTabViewText:   "Text",
+			textTabViewEditor: "Editor",
+			textTabViewLog:    "Protokoll",
+			textTabViewChat:   "Chat",
 
 			textNoteViewText: "Ein Text zum Lesen mit Syntaxfarben. {search} sucht, {log.next} und {log.prev} springen zwischen Treffern, " +
 				"{text.numbers} schaltet die Zeilennummern um, {log.wrap} den Umbruch. Das Geheimnis ist maskiert: {text.reveal} fragt, bevor es zeigt, " +
 				"ein zweiter Druck verbirgt es wieder.",
+			textNoteViewEditor: "Ein Text zum Bearbeiten mit Syntaxfarben. {save} speichert ihn im Speicher des Programms, {editor.undo} und {editor.redo} machen rückgängig und wiederholen, " +
+				"{editor.copy} und {editor.cut} geben die Auswahl an die Zwischenablage. Umschalt mit einer Bewegungstaste wählt aus, Ziehen mit der Maus ebenso. " +
+				"{zone.next} rückt ein, deshalb führt {back} aus dem Editor.",
+			textEditorSaved: "Im Speicher gesichert, %d Bytes",
 			textNoteViewLog: "Zeilen über die Zeit mit fester Uhr. {log.follow} folgt der neuesten Zeile, {search} sucht, {log.wrap} bricht um, " +
 				"{log.time} zeigt die Zeitspalte. {log.filter} öffnet den Zeitraum: alle, die letzten n Einheiten oder ein Bereich mit Datum und Kalender.",
 			textNoteViewChat: "Nachrichten über einem Feld für mehrere Zeilen: {enter} macht einen Zeilenumbruch, {zone.next} führt zur Sendetaste, " +

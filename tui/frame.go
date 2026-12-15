@@ -86,6 +86,8 @@ type Target struct {
 	Middle string
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
+	// editor is the editor whose text lies under the target, for its Mouse.
+	editor *Editor
 }
 
 // StatusMark is a part of the header at its right, before the back button; the marks stand in the order of

@@ -171,6 +171,7 @@ func keyTable(areas int) []tui.Action {
 	}
 	table = append(table, panelKeys()...)
 	table = append(table, tui.TextViewActions()...)
+	table = append(table, tui.EditorActions()...)
 	table = append(table, doctorview.Actions()...)
 	for _, a := range tui.LogViewActions() {
 		// The default keys of the time column and the period are the workbench's theme switches.

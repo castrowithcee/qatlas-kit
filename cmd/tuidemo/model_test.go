@@ -600,7 +600,7 @@ func TestFooterNamesDownUpEnterWhereTheyAct(t *testing.T) {
 
 // keepsUp are the blocks that take up at their top themselves, since up scrolls or selects there; esc leads
 // out of them.
-var keepsUp = map[blockKey]bool{{"views", "text"}: true, {"views", "log"}: true, {"views", "chat"}: true}
+var keepsUp = map[blockKey]bool{{"views", "text"}: true, {"views", "editor"}: true, {"views", "log"}: true, {"views", "chat"}: true}
 
 func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)

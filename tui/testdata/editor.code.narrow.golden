@@ -1,0 +1,10 @@
+1 # service settings                    
+2 name: demo                            
+3 port: 80809|                          
+4 enabled: true                         
+5     notes: "a rather long note that d~
+6 title: 漢字 \x1b[31m                  
+7                                       
+                                        
+                                        
+[ F2 save ]  [ +7 > ]             * 3:12

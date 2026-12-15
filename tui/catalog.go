@@ -223,6 +223,17 @@ const (
 	TextViewLimitLines TextID = "tui.textview.limitlines"
 	TextViewLimitLong  TextID = "tui.textview.limitlong"
 
+	TextEditorUndo          TextID = "tui.editor.undo"
+	TextEditorRedo          TextID = "tui.editor.redo"
+	TextEditorCut           TextID = "tui.editor.cut"
+	TextEditorSelectAll     TextID = "tui.editor.selectall"
+	TextEditorIndent        TextID = "tui.editor.indent"
+	TextEditorOutdent       TextID = "tui.editor.outdent"
+	TextEditorModified      TextID = "tui.editor.modified"
+	TextEditorReadOnly      TextID = "tui.editor.readonly"
+	TextEditorPosition      TextID = "tui.editor.position"
+	TextEditorPositionShort TextID = "tui.editor.positionshort"
+
 	TextChatSend        TextID = "tui.chat.send"
 	TextChatSendKey     TextID = "tui.chat.sendkey"
 	TextChatPlaceholder TextID = "tui.chat.placeholder"
@@ -323,7 +334,16 @@ const (
 	TextExplainUpdate    TextID = "tui.explain.update"
 	TextExplainActions   TextID = "tui.explain.actions"
 	TextExplainUsage     TextID = "tui.explain.usage"
-	TextCommandUsage     TextID = "tui.command.usage"
+
+	TextExplainEditorUndo      TextID = "tui.explain.editor.undo"
+	TextExplainEditorRedo      TextID = "tui.explain.editor.redo"
+	TextExplainEditorCopy      TextID = "tui.explain.editor.copy"
+	TextExplainEditorCut       TextID = "tui.explain.editor.cut"
+	TextExplainEditorSelectAll TextID = "tui.explain.editor.selectall"
+	TextExplainEditorWrap      TextID = "tui.explain.editor.wrap"
+	TextExplainEditorNumbers   TextID = "tui.explain.editor.numbers"
+
+	TextCommandUsage TextID = "tui.command.usage"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -568,6 +588,25 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextViewEmpty:      "No text.",
 			TextViewLimitLines: "first %d of %d lines",
 			TextViewLimitLong:  "%d long lines cut",
+
+			TextEditorUndo:          "undo",
+			TextEditorRedo:          "redo",
+			TextEditorCut:           "cut",
+			TextEditorSelectAll:     "select all",
+			TextEditorIndent:        "indent",
+			TextEditorOutdent:       "outdent",
+			TextEditorModified:      "modified",
+			TextEditorReadOnly:      "read-only",
+			TextEditorPosition:      "line %d, column %d",
+			TextEditorPositionShort: "%d:%d",
+
+			TextExplainEditorUndo:      "Takes back the last change of the text.",
+			TextExplainEditorRedo:      "Makes the change again that was taken back last.",
+			TextExplainEditorCopy:      "Copies the selected text to the clipboard.",
+			TextExplainEditorCut:       "Moves the selected text to the clipboard.",
+			TextExplainEditorSelectAll: "Selects the whole text.",
+			TextExplainEditorWrap:      "Wraps long lines or cuts them off.",
+			TextExplainEditorNumbers:   "Shows or hides the line numbers.",
 
 			TextChatSend:        "send",
 			TextChatSendKey:     "ctrl+enter send",
@@ -882,6 +921,25 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextViewEmpty:      "Kein Text.",
 			TextViewLimitLines: "erste %d von %d Zeilen",
 			TextViewLimitLong:  "%d lange Zeilen gekürzt",
+
+			TextEditorUndo:          "Rückgängig",
+			TextEditorRedo:          "Wiederholen",
+			TextEditorCut:           "Ausschneiden",
+			TextEditorSelectAll:     "Alles auswählen",
+			TextEditorIndent:        "Einrücken",
+			TextEditorOutdent:       "Ausrücken",
+			TextEditorModified:      "geändert",
+			TextEditorReadOnly:      "nur lesen",
+			TextEditorPosition:      "Zeile %d, Spalte %d",
+			TextEditorPositionShort: "%d:%d",
+
+			TextExplainEditorUndo:      "Nimmt die letzte Änderung am Text zurück.",
+			TextExplainEditorRedo:      "Führt die zuletzt zurückgenommene Änderung wieder aus.",
+			TextExplainEditorCopy:      "Kopiert den ausgewählten Text in die Zwischenablage.",
+			TextExplainEditorCut:       "Verschiebt den ausgewählten Text in die Zwischenablage.",
+			TextExplainEditorSelectAll: "Wählt den ganzen Text aus.",
+			TextExplainEditorWrap:      "Bricht lange Zeilen um oder schneidet sie ab.",
+			TextExplainEditorNumbers:   "Zeigt oder verbirgt die Zeilennummern.",
 
 			TextChatSend:        "Senden",
 			TextChatSendKey:     "ctrl+enter senden",

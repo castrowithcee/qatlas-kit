@@ -1,0 +1,486 @@
+package tui
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+// The width of a tab in an editor. The application chooses it in EditorSpec; zero takes the default.
+const (
+	EditorDefaultTabWidth = 4
+	EditorMaxTabWidth     = 16
+)
+
+// The IDs of the actions EditorActions defines.
+const (
+	ActionEditorUndo      ActionID = "editor.undo"
+	ActionEditorUndoZ     ActionID = "editor.undo.z"
+	ActionEditorRedo      ActionID = "editor.redo"
+	ActionEditorCopy      ActionID = "editor.copy"
+	ActionEditorCut       ActionID = "editor.cut"
+	ActionEditorSelectAll ActionID = "editor.selectall"
+	ActionEditorWrap      ActionID = "editor.wrap"
+	ActionEditorNumbers   ActionID = "editor.numbers"
+)
+
+// EditorActions are the actions only an editor needs, with their default keys, for an application to add to
+// its table; EditorKeys then names them. ActionEditorUndoZ, ctrl+z, is the second way of ActionEditorUndo, so a
+// table that leaves out the first leaves out both. A user may give each of the others one more key.
+func EditorActions() []Action {
+	act := func(id ActionID, key string, help, explain TextID) Action {
+		return Action{ID: id, Level: LevelCtrl, DefaultKeys: []string{key}, Help: help, Explain: explain, Rebind: RebindExtra}
+	}
+	return []Action{
+		act(ActionEditorUndo, "alt+z", TextEditorUndo, TextExplainEditorUndo),
+		{ID: ActionEditorUndoZ, Level: LevelCtrl, DefaultKeys: []string{"ctrl+z"}, Help: TextEditorUndo, Explain: TextExplainEditorUndo, SecondWayOf: ActionEditorUndo},
+		act(ActionEditorRedo, "ctrl+y", TextEditorRedo, TextExplainEditorRedo),
+		act(ActionEditorCopy, "alt+c", TextKeyCopy, TextExplainEditorCopy),
+		act(ActionEditorCut, "ctrl+x", TextEditorCut, TextExplainEditorCut),
+		act(ActionEditorSelectAll, "alt+a", TextEditorSelectAll, TextExplainEditorSelectAll),
+		act(ActionEditorWrap, "alt+w", TextLogWrap, TextExplainEditorWrap),
+		act(ActionEditorNumbers, "alt+r", TextViewNumbers, TextExplainEditorNumbers),
+	}
+}
+
+// EditorKeys are the actions of the key table an editor reads. EditorActions defines those that are specific to
+// it. The keys that move the cursor, select and delete are fixed, as in a text field, and no entry here.
+type EditorKeys struct {
+	Undo, Redo, Copy, Cut, SelectAll ActionID
+	// Indent and Outdent are the application's actions on tab and shift+tab. Indent puts Indent of the spec at
+	// the cursor, or before every line of a selection; Outdent takes it away again.
+	Indent, Outdent ActionID
+	// Wrap and Numbers switch the wrapping of long lines and the column of line numbers.
+	Wrap, Numbers ActionID
+	// Save asks the application to save, such as ActionSave. It is optional; without it the editor has no such
+	// button.
+	Save ActionID
+}
+
+// EditorSpec is what an editor holds and the keys it reads.
+type EditorSpec struct {
+	Keys EditorKeys
+	// MaxBytes is the largest text the editor holds. Zero takes EditorDefaultBytes; EditorMaxBytes is the most.
+	MaxBytes int
+	// TabWidth is how many cells every tab takes, wherever it stands in its line. Zero takes
+	// EditorDefaultTabWidth.
+	TabWidth int
+	// Indent is what the indent key inserts, tabs or spaces only. Empty is one tab.
+	Indent string
+	// Wrap and Numbers are the start state of the two switches.
+	Wrap, Numbers bool
+	// Highlight returns the sections of a text as TextView.SetText takes them, such as highlight.Highlight with
+	// a file name. Recolor runs it outside of the editor. Nil leaves the text plain. TextSpan.Masked has no
+	// effect: an editor shows its whole text.
+	Highlight func(text string) [][]TextSpan
+}
+
+// EditorResult is what a key press, a click or a paste asks of the application.
+type EditorResult struct {
+	// Changed says that the text is not what it was.
+	Changed bool
+	// Copy says that Text goes to the clipboard, the bytes of the text as they are.
+	Copy bool
+	Text string
+	// Save says that the user asked to save: Snapshot gives what to save.
+	Save bool
+	// Err says why a change was refused, ErrEditorTooLarge. The text is then as before.
+	Err error
+}
+
+// Editor edits a text of many lines and keeps every byte it does not edit. The application loads and saves
+// the text and owns the clipboard; the editor only asks for both through EditorResult.
+//
+// The text is foreign content: control characters, direction marks and invalid UTF-8 are drawn as visible
+// escapes, and the editor cannot be told otherwise.
+type Editor struct {
+	spec EditorSpec
+	keys *Keymap
+	text Translator
+
+	m        *editorModel
+	tab      string
+	readOnly bool
+	wrap     bool
+	numbers  bool
+	blurred  bool
+
+	colors editorColors
+
+	// top is the first shown row: its line and the bytes from there to the row. follow brings the cursor into
+	// view at the next drawing, which the wheel does not ask for.
+	topLine, topByte int
+	follow           bool
+	// The horizontal place without wrapping: the line of the cursor starts at leftByte bytes from its start,
+	// every other line at shift cells.
+	leftLine, leftByte, shift int
+
+	// goal is the column that up and down keep to.
+	goal editorGoal
+
+	dragging     bool
+	dragX, dragY int
+	origin       Rect
+
+	// firstButton is the first button of the status row where not all fit, and nextButton the one that the sign
+	// for the others leads to.
+	firstButton, nextButton int
+
+	// What the last drawing found.
+	body, room, num int
+	plain           bool
+	block           editorBlock
+}
+
+// NewEditor checks spec and returns an editor with an empty text. It rejects a negative or too large limit or
+// tab width, an indent of anything but tabs and spaces, a missing key, a key that names no action of keys and
+// one that two entries share.
+func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) {
+	if keys == nil || text == nil {
+		return nil, errors.New("the editor needs a key table and a translator")
+	}
+	m, err := newEditorModel(spec.MaxBytes)
+	errs := []error{err}
+	if spec.TabWidth < 0 || spec.TabWidth > EditorMaxTabWidth {
+		errs = append(errs, fmt.Errorf("editor: the tab width is %d; it must be from 0 to %d", spec.TabWidth, EditorMaxTabWidth))
+	}
+	if strings.Trim(spec.Indent, " \t") != "" {
+		errs = append(errs, fmt.Errorf("editor: the indent %q holds more than tabs and spaces", spec.Indent))
+	}
+	k := spec.Keys
+	errs = append(errs, checkKeys("editor", keys, []namedKey{
+		{"undo", k.Undo, true}, {"redo", k.Redo, true}, {"copy", k.Copy, true}, {"cut", k.Cut, true},
+		{"select all", k.SelectAll, true}, {"indent", k.Indent, true}, {"outdent", k.Outdent, true},
+		{"wrap", k.Wrap, true}, {"numbers", k.Numbers, true}, {"save", k.Save, false},
+	})...)
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	if spec.TabWidth == 0 {
+		spec.TabWidth = EditorDefaultTabWidth
+	}
+	if spec.Indent == "" {
+		spec.Indent = "\t"
+	}
+	e := &Editor{spec: spec, keys: keys, text: text, m: m, tab: strings.Repeat(" ", spec.TabWidth),
+		wrap: spec.Wrap, numbers: spec.Numbers, body: 23, room: 80}
+	m.swapping = e.swapping
+	return e, nil
+}
+
+// Load replaces the text, which then counts as saved, forgets the history and puts the cursor at the start. A
+// text over the limit is refused with ErrEditorTooLarge, and the editor keeps what it has.
+func (e *Editor) Load(text string) error {
+	if err := e.m.load(text); err != nil {
+		return err
+	}
+	e.colors.lines = nil
+	e.topLine, e.topByte, e.leftLine, e.leftByte, e.shift = 0, 0, 0, 0, 0
+	e.goal, e.dragging, e.follow = editorGoal{}, false, true
+	return nil
+}
+
+// Snapshot is the text as it is now and its revision, for the application to save. Undo comes back to exactly
+// this text, whatever is typed after it.
+func (e *Editor) Snapshot() (text string, revision uint64) { return e.m.snapshot() }
+
+// MarkSaved says that the text of revision was saved. Text typed while it was being saved stays modified.
+func (e *Editor) MarkSaved(revision uint64) { e.m.markSaved(revision) }
+
+// Modified reports whether the text differs from the one loaded or saved last; undo and redo lead back to it.
+func (e *Editor) Modified() bool { return e.m.modified() }
+
+// Position is the line and the column of the cursor, both from 1. A column is a Unicode code point.
+func (e *Editor) Position() (line, column int) {
+	return e.m.text.lineAt(e.m.sel.head) + 1, e.m.text.column(e.m.sel.head) + 1
+}
+
+// SetReadOnly refuses every change of the text while on is true. The cursor, the selection and copying stay.
+func (e *Editor) SetReadOnly(on bool) { e.readOnly = on }
+
+// ReadOnly reports whether the editor refuses changes.
+func (e *Editor) ReadOnly() bool { return e.readOnly }
+
+// Wrapping and LineNumbers report the state of the two switches.
+func (e *Editor) Wrapping() bool    { return e.wrap }
+func (e *Editor) LineNumbers() bool { return e.numbers }
+
+// SetFocused says whether the editor has the focus; without it no cursor is drawn. It starts with the focus.
+func (e *Editor) SetFocused(on bool) { e.blurred = !on }
+
+// Input is the input focus the editor reads keys in: text, or navigation while it is read-only.
+func (e *Editor) Input() InputFocus {
+	if e.readOnly {
+		return InputNavigation
+	}
+	return InputText
+}
+
+// Update handles a key while the editor has the focus. handled is false for a key the editor leaves to the
+// application, such as back, which leads out of the editor since tab indents, and in a read-only editor every
+// key that would change the text.
+func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool) {
+	k := e.spec.Keys
+	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save} {
+		for _, way := range e.keys.ways(id) {
+			if id != "" && e.keys.Is(msg, way, e.Input()) {
+				return e.Act(id)
+			}
+		}
+	}
+	if key, ok := editorKeyOf(msg); ok {
+		switch {
+		case key.newLine:
+			return e.edit(e.breakLine)
+		case key.delete:
+			return e.edit(func() error { e.m.remove(e.target(key.move)); return nil })
+		}
+		e.moveCursor(key)
+		return EditorResult{}, true
+	}
+	if msg.Text != "" && msg.Mod&^tea.ModShift == 0 {
+		return e.edit(func() error { return e.m.typed(msg.Text) })
+	}
+	return EditorResult{}, false
+}
+
+// Paste puts pasted text in place of the selection, as one step. Its line breaks become those of the text,
+// and nothing else in it changes. Over the limit it is refused whole with ErrEditorTooLarge.
+func (e *Editor) Paste(text string) (result EditorResult, handled bool) {
+	if text == "" {
+		return EditorResult{}, false
+	}
+	return e.edit(func() error { return e.m.insert(text) })
+}
+
+// Act runs one of the editor keys as its key does, for a click or a command that stands for the key.
+func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
+	k := e.spec.Keys
+	if id == "" {
+		return EditorResult{}, false
+	}
+	for _, second := range e.keys.SecondWays(k.Undo) {
+		if id == second {
+			id = k.Undo
+		}
+	}
+	switch id {
+	case k.Undo:
+		return e.edit(func() error { e.m.undo(); return nil })
+	case k.Redo:
+		return e.edit(func() error { e.m.redo(); return nil })
+	case k.Copy:
+		text := e.m.selected()
+		return EditorResult{Copy: text != "", Text: text}, true
+	case k.Cut:
+		text := e.m.selected()
+		if text == "" {
+			return EditorResult{}, !e.readOnly
+		}
+		result, handled = e.edit(func() error { return e.m.insert("") })
+		if handled {
+			result.Copy, result.Text = true, text
+		}
+		return result, handled
+	case k.SelectAll:
+		e.goal = editorGoal{}
+		e.m.choose(0, e.m.text.size)
+	case k.Indent:
+		return e.edit(e.indent)
+	case k.Outdent:
+		return e.edit(e.outdent)
+	case k.Wrap:
+		e.wrap = !e.wrap
+		e.goal, e.follow = editorGoal{}, true
+	case k.Numbers:
+		e.numbers = !e.numbers
+		e.follow = true
+	case k.Save:
+		return EditorResult{Save: true}, true
+	default:
+		return EditorResult{}, false
+	}
+	return EditorResult{}, true
+}
+
+// Click handles a click on a button of the status row, as the MouseMap of the targets of View reports it: it
+// does what its key does, and the sign for the buttons that do not fit shows the next ones. Mouse handles the clicks on the text.
+func (e *Editor) Click(r MouseResult) (result EditorResult, handled bool) {
+	if !r.Handled {
+		return EditorResult{}, false
+	}
+	if r.Item == editorMoreButtons {
+		e.firstButton = e.nextButton
+		return EditorResult{}, true
+	}
+	return e.Act(r.Action)
+}
+
+// edit runs a change of the text and reports what came of it.
+func (e *Editor) edit(change func() error) (EditorResult, bool) {
+	if e.readOnly {
+		return EditorResult{}, false
+	}
+	was := e.m.revision()
+	e.goal, e.dragging, e.follow = editorGoal{}, false, true
+	e.colors.splices = 0
+	err := change()
+	return EditorResult{Changed: e.m.revision() != was, Err: err}, true
+}
+
+// breakLine starts a new line with the white space the line of the cursor starts with.
+func (e *Editor) breakLine() error {
+	from, _ := e.m.sel.span()
+	start := e.m.text.lineStart(e.m.text.lineAt(from))
+	return e.m.insert("\n" + e.leadingSpace(start, from))
+}
+
+// leadingSpace is the tabs and spaces from start on, up to end at most.
+func (e *Editor) leadingSpace(start, end int) string {
+	const most = 1024
+	s := e.m.text.slice(start, min(end, start+most))
+	return s[:len(s)-len(strings.TrimLeft(s, " \t"))]
+}
+
+// selectedLines are the first and the last line the selection touches; a line it only reaches the start of
+// is not among them.
+func (e *Editor) selectedLines() (first, last int) {
+	from, to := e.m.sel.span()
+	first, last = e.m.text.lineAt(from), e.m.text.lineAt(to)
+	if last > first && e.m.text.lineStart(last) == to {
+		last--
+	}
+	return first, last
+}
+
+// indent puts the indent at the cursor or before every line of the selection that is not empty.
+func (e *Editor) indent() error {
+	if from, to := e.m.sel.span(); from == to {
+		return e.m.insert(e.spec.Indent)
+	}
+	var all []editorReplacement
+	e.eachSelectedLine(func(start int, line string) {
+		if line != "" {
+			all = append(all, editorReplacement{start, start, e.spec.Indent})
+		}
+	})
+	return e.m.replaceAll(all)
+}
+
+// outdent takes one indent, a tab or as many spaces as either is wide, from the start of every line of the
+// selection or of the line of the cursor.
+func (e *Editor) outdent() error {
+	most := e.spec.TabWidth
+	if e.spec.Indent[0] == ' ' {
+		most = len(e.spec.Indent)
+	}
+	var all []editorReplacement
+	e.eachSelectedLine(func(start int, line string) {
+		n := 0
+		for n < min(most, len(line)) && line[n] == ' ' {
+			n++
+		}
+		if strings.HasPrefix(line, "\t") {
+			n = 1
+		}
+		if n > 0 {
+			all = append(all, editorReplacement{start, start + n, ""})
+		}
+	})
+	return e.m.replaceAll(all)
+}
+
+// eachSelectedLine calls f with the start and the first bytes of every line of selectedLines, in one pass over
+// the text.
+func (e *Editor) eachSelectedLine(f func(start int, line string)) {
+	first, last := e.selectedLines()
+	start := e.m.text.lineStart(first)
+	rest := e.m.text.slice(start, e.m.text.lineEnd(last))
+	for range last - first + 1 {
+		line, after, _ := strings.Cut(rest, "\n")
+		f(start, strings.TrimSuffix(line, "\r"))
+		start += len(rest) - len(after)
+		rest = after
+	}
+}
+
+// target is where move leads from the cursor, for the moves within the text itself.
+func (e *Editor) target(move editorMove) int {
+	t, head := e.m.text, e.m.sel.head
+	switch move {
+	case moveLeft:
+		return t.prev(head)
+	case moveRight:
+		return t.next(head)
+	case moveWordLeft:
+		return t.wordLeft(head)
+	case moveWordRight:
+		return t.wordRight(head)
+	case moveLineStart:
+		return t.lineStart(t.lineAt(head))
+	case moveLineEnd:
+		return t.lineEnd(t.lineAt(head))
+	case moveTextStart:
+		return 0
+	case moveTextEnd:
+		return t.size
+	}
+	return head
+}
+
+// moveCursor runs a key that moves the cursor.
+func (e *Editor) moveCursor(key editorKey) {
+	e.dragging, e.follow = false, true
+	page := max(e.body-1, 1)
+	switch key.move {
+	case moveUp:
+		e.vertical(-1, key.extend)
+		return
+	case moveDown:
+		e.vertical(1, key.extend)
+		return
+	case movePageUp:
+		e.scroll(-page)
+		e.vertical(-page, key.extend)
+		return
+	case movePageDown:
+		e.scroll(page)
+		e.vertical(page, key.extend)
+		return
+	}
+	e.goal = editorGoal{}
+	to := e.target(key.move)
+	// Without shift a selection gives way to its end on the side of the arrow.
+	if from, end := e.m.sel.span(); from != end && !key.extend {
+		switch key.move {
+		case moveLeft:
+			to = from
+		case moveRight:
+			to = end
+		}
+	}
+	e.m.move(to, key.extend)
+}
+
+// Hints are the keys of the editor for a key line.
+func (e *Editor) Hints() []Hint {
+	k := e.spec.Keys
+	var hints []Hint
+	if k.Save != "" {
+		hints = append(hints, Hint{Action: k.Save, Label: TextKeySave})
+	}
+	if !e.readOnly {
+		hints = append(hints, Hint{Action: k.Undo, Label: TextEditorUndo, Priority: 1}, Hint{Action: k.Redo, Label: TextEditorRedo, Priority: 2})
+	}
+	hints = append(hints, Hint{Action: k.Copy, Label: TextKeyCopy, Priority: 1})
+	if !e.readOnly {
+		hints = append(hints, Hint{Action: k.Cut, Label: TextEditorCut, Priority: 1})
+	}
+	hints = append(hints, Hint{Action: k.SelectAll, Label: TextEditorSelectAll, Priority: 3})
+	if !e.readOnly {
+		hints = append(hints, Hint{Action: k.Indent, Label: TextEditorIndent, Priority: 3}, Hint{Action: k.Outdent, Label: TextEditorOutdent, Priority: 3})
+	}
+	return append(hints, Hint{Action: k.Wrap, Label: TextLogWrap, Priority: 2}, Hint{Action: k.Numbers, Label: TextViewNumbers, Priority: 3})
+}
