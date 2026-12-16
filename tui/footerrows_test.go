@@ -9,7 +9,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-// With FooterRows 2 the footer takes a second line only where one does not fit; no group is broken over the
+// Without FooterRows the footer takes a second line only where the hints at the left do not fit one; no group is broken over the
 // lines, the position stands at the right end of the last line, the fixed keys hint is always there, and a
 // click on a key in either line reaches its action. The workspace loses a row only while the line is used.
 func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
@@ -17,7 +17,6 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 	sawTwo := false
 	for width := 12; width <= 160; width++ {
 		spec := wrapFooterSpec(width)
-		spec.FooterRows = 2
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
@@ -25,8 +24,8 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 		if len(rows) != spec.Height || len(foot) < 1 || len(foot) > 2 {
 			t.Fatalf("%d columns: %d rows, %d footer rows", width, len(rows), len(foot))
 		}
-		all := footerItems((&frameRun{text: f.text, keys: f.keys}).footerHints(spec), spec.Position)
-		if oneFit := footerWidth(all) <= width; oneFit != (len(foot) == 1) {
+		all := footerItems((&frameRun{text: f.text, keys: f.keys}).footerHints(spec), spec.Position, spec.FooterLook)
+		if oneFit := sideWidth(all, false, false) <= width; oneFit != (len(foot) == 1) {
 			t.Errorf("%d columns: %d footer rows where one fits is %v", width, len(foot), oneFit)
 		}
 		one := spec
@@ -70,15 +69,15 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 	}
 }
 
-// Zero and 1 draw the one line of the frame as before, whatever the width.
-func TestFooterRowsOneAndZeroDrawTheSame(t *testing.T) {
+// Zero and 2 draw the same, whatever the width.
+func TestFooterRowsZeroAndTwoDrawTheSame(t *testing.T) {
 	f := keysFrame(t, i18n.English)
 	for width := 12; width <= 160; width += 7 {
 		spec := wrapFooterSpec(width)
 		want, _ := f.Render(spec)
-		spec.FooterRows = 1
+		spec.FooterRows = 2
 		if got, _ := f.Render(spec); got != want {
-			t.Errorf("%d columns: 1 differs from the zero value", width)
+			t.Errorf("%d columns: 2 differs from the zero value", width)
 		}
 	}
 }
@@ -94,7 +93,6 @@ func TestGoldenFooterTwoLines(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := keysFrame(t, tt.lang)
 			spec := wrapFooterSpec(44)
-			spec.FooterRows = 2
 			checkGolden(t, tt.name, first(f.Render(spec))+"\n")
 		})
 	}

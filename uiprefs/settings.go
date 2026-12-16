@@ -122,7 +122,7 @@ func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 		onOff(FieldUsageLine, tui.TextKeyUsage, tui.TextSettingUsageHint, prefs.UsageLine)
 	}
 	pick(FieldFooter, tui.TextSettingFooter, tui.TextSettingFooterHint, []tui.Choice{
-		{ID: "1", Label: tui.TextSettingFooterOne}, {ID: "2", Label: tui.TextSettingFooterTwo}}, strconv.Itoa(prefs.FooterRows), "1")
+		{ID: "1", Label: tui.TextSettingFooterOne}, {ID: "2", Label: tui.TextSettingFooterTwo}}, strconv.Itoa(prefs.FooterRows), "2")
 	if s.Editor {
 		editor := prefs.Editor
 		if checkEditor(editor) != nil {

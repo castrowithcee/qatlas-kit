@@ -45,7 +45,7 @@
 // languages the package knows, a mouse, usage, release_check or pictures value that is no boolean, a footer value
 // other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults
 // are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer
-// of one line, where the schema offers the usage line, the line shown and, where it offers the release check or the
+// of up to two lines, where the schema offers the usage line, the line shown and, where it offers the release check or the
 // pictures, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
 // default of its action with a warning, so the loaded keys never collide.
 //
@@ -64,8 +64,8 @@
 // wins. A Prefs value with keys is valid only if the schema has a key table and the key table accepts them.
 //
 // The footer key, "footer: 1" or "footer: 2", is the most lines the footer may take. Every application offers it,
-// so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 2 and leaves it
-// out for one line, the default, and Validate and Save refuse a value outside 0 to 2.
+// so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 1 and leaves it
+// out for up to two lines, the default, and Validate and Save refuse a value outside 0 to 2.
 //
 // Settings.Fields gives no field for a setting the schema does not offer and refuses an invalid schema.
 // Settings.Take accepts what Save accepts and nothing else: a value outside the schema, an editor command line Save

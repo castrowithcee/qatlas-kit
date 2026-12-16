@@ -4,7 +4,7 @@
 // building on the kit.
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header whose right side stays empty unless pretend work
-// or an entry of the sample list runs or failed, a footer of one line with key hints and the fixed hint of the action overview, a key table, mouse
+// or an entry of the sample list runs or failed, a footer of buttons for the actions with the fixed hint of the action overview, a key table, mouse
 // support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
 // icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
@@ -28,8 +28,8 @@
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, the moves
-// first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
+// sub-tab adds the keys of its own actions only. Each action there is a button, the most important one of a page filled in the accent colour and deleting in red.
+// What does not fit two lines leaves the footer, the moves first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
 // lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
@@ -151,7 +151,7 @@
 // whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built
 // by package doctorview over a doctor.Registry (sampledoctor.go): the findings sorted by severity, with one of
 // every severity, the details of the marked one, the filter (/), F to repair the marked finding and R to run
-// every check again, both also as buttons of the action bar. F asks first, with the plan and whether root is
+// every check again, both also as buttons of the footer. F asks first, with the plan and whether root is
 // needed, and only the repair button or y runs the repair, through an invented executor that sets a flag in
 // memory and never touches the host; the checks then run again for that finding. The repair of the control
 // socket is refused by the executor on purpose, to show a failure. The command doctor of the command line
@@ -192,9 +192,8 @@
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
 //
-// The footer takes a second line, instead of dropping hints, only where the footer setting is two lines and one
-// does not fit: the command footer and the footer field in the Settings tab (Look) switch it; the choice is
-// kept in memory only. The workspace gives up the row only while it is used.
+// The footer takes a second line where its buttons do not fit one. The command footer and the footer field in the
+// Settings tab (Look) keep it to one line, and then buttons leave it; the choice is kept in memory only. The workspace gives up the row only while it is used.
 //
 // Every function can be clicked while the mouse is on: tabs, the busy mark of the header, the key hints of
 // the footer (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the

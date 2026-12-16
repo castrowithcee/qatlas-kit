@@ -899,8 +899,8 @@ func (b *FileBrowser) Hints() []Hint {
 		return append(b.chooser.Hints(), Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
 	}
 	var hints []Hint
-	for _, a := range b.spec.Actions {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label})
+	for _, a := range b.BarActions() {
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Button: a.Kind})
 	}
 	if b.spec.Keys.Reload != "" {
 		hints = append(hints, Hint{Action: b.spec.Keys.Reload, Label: TextKeyReload})

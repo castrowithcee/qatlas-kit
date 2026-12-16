@@ -211,8 +211,8 @@ func wantAtBothSizes(t *testing.T, got []string, parts ...string) {
 	if len(got) != 2 {
 		t.Fatalf("%d problems, want two with %q:\n%s", len(got), parts, strings.Join(got, "\n"))
 	}
-	wantOnly(t, got[:1], append(parts, " at 300x24 en")...)
-	wantOnly(t, got[1:], append(parts, " at 30x10 en")...)
+	wantOnly(t, got[1:], append(parts, " at 400x24 en")...)
+	wantOnly(t, got[:1], append(parts, " at 30x10 en")...)
 }
 
 func TestAToolThatKeepsItsOwnKeysPasses(t *testing.T) {
@@ -284,7 +284,7 @@ func TestADoubtAnotherScreenMayRefuteWaitsForIt(t *testing.T) {
 
 func TestAKeyWithoutAClickTargetIsReported(t *testing.T) {
 	got := problemsOf(t, keeperApp(keeperScreen("hives", func(k *keeper) { k.unclickable = []tui.ActionID{actWeigh} })))
-	wantOnly(t, got, "hives at 300x24 en", `rule mouse: "weigh"`, "no place of it takes a click")
+	wantOnly(t, got, "hives at 400x24 en", `rule mouse: "weigh"`, "no place of it takes a click")
 }
 
 func TestAClickThatDiffersFromItsKeyIsReported(t *testing.T) {

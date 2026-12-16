@@ -211,7 +211,7 @@ func (u *user) doubt(rule string, id tui.ActionID, format string, args ...any) {
 }
 
 // roomy is a size at which a page has room for every hint of its footer.
-var roomy = [2]int{300, 24}
+var roomy = [2]int{400, 24}
 
 // use presses the keys and clicks the targets of a screen at the smallest and at a roomy size and returns the
 // findings, what is still in doubt and the key table.

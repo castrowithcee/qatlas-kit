@@ -188,7 +188,6 @@ func (b *filesBlock) wheel(res tui.MouseResult) {
 		b.browser.Wheel(res.WheelSteps)
 	}
 }
-func (b *filesBlock) bar() []tui.BarAction           { return b.browser.BarActions() }
 func (b *filesBlock) paste(string)                   {}
 func (b *filesBlock) hints(tui.FocusZone) []tui.Hint { return b.browser.Hints() }
 

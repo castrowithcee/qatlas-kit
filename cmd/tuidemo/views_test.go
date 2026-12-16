@@ -77,11 +77,11 @@ func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	gone(t, term, "L following")
 	act(t, term, "w", "w wrap lines on")
 	act(t, term, "t", "t off")
-	gone(t, term, "21:07:00")
+	gone(t, term, "21:54:00")
 	clickOn(t, term, "L paused", "L following")
 	clickOn(t, term, "w wrap lines on", "w wrap lines off")
 	clickOn(t, term, "t off", "t on")
-	expect(t, term, "21:07:00")
+	expect(t, term, "21:54:00")
 }
 
 func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
@@ -89,7 +89,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
-	act(t, term, "\t", "> ") // the messages first
+	act(t, term, "\t", "enter  later") // the messages first, whose keys give the footer its second line
 	clickOn(t, term, "Write a message", "Write a message")
 	act(t, term, "first line\rsecond line", "second line")
 	expect(t, term, "first line")

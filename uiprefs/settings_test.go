@@ -147,8 +147,8 @@ func TestSettingsFieldsFollowTheSchema(t *testing.T) {
 func TestSettingsPageReadsInBothLanguages(t *testing.T) {
 	s := fullSettings(t)
 	for lang, want := range map[i18n.Lang][]string{
-		i18n.English: {"General", "theme", "language", "start view", "Home", "own setting", "navigation", "tabs", "usage line", "one line", "check for updates"},
-		i18n.German:  {"Allgemein", "Theme", "Sprache", "Startansicht", "Start", "eigene Einstellung", "Navigation", "Reiter", "Auslastungszeile", "eine Zeile", "Auf Updates prüfen"},
+		i18n.English: {"General", "theme", "language", "start view", "Home", "own setting", "navigation", "tabs", "usage line", "up to two lines", "check for updates"},
+		i18n.German:  {"Allgemein", "Theme", "Sprache", "Startansicht", "Start", "eigene Einstellung", "Navigation", "Reiter", "Auslastungszeile", "bis zu zwei Zeilen", "Auf Updates prüfen"},
 	} {
 		text := translator(t, lang, s.Schema.Keys)
 		form := page(t, s, Default(s.Schema), text)

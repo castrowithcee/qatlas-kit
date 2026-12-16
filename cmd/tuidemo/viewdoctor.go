@@ -69,7 +69,6 @@ func (b *doctorBlock) input(tui.FocusZone) tui.InputFocus { return b.view.Input(
 func (b *doctorBlock) wheel(res tui.MouseResult)          { b.view.Wheel(res.WheelSteps) }
 func (b *doctorBlock) paste(text string)                  { b.view.Paste(text) }
 func (b *doctorBlock) hints(tui.FocusZone) []tui.Hint     { return b.view.Hints() }
-func (b *doctorBlock) bar() []tui.BarAction               { return b.view.BarActions() }
 
 func (b *doctorBlock) key(m *model, msg tea.KeyPressMsg) bool {
 	cmd, handled := b.view.Update(msg)

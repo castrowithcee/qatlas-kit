@@ -321,7 +321,7 @@ func formerSwitches() []formerSwitch {
 		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "input", "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
 		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "look", "pathline", func(m *model) string { return m.prefs.Navigation }},
 		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "look", "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},
-		{"footer", actFooter, "footer", uiprefs.FieldFooter, "look", "2", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
+		{"footer", actFooter, "footer", uiprefs.FieldFooter, "look", "1", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
 	}
 }
 

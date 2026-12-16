@@ -493,7 +493,7 @@ func TestFooterGivesWayByRank(t *testing.T) {
 	for width := 100; width >= 1; width-- {
 		spec.Width = width
 		row := footerOf(f, spec)
-		if !strings.Contains(row, "? help") && width >= 6 {
+		if !strings.Contains(row, "? help") && width >= 8 {
 			t.Fatalf("%d columns drop the help key: %q", width, row)
 		}
 		for gone < len(order) && !strings.Contains(row, order[gone]) {
@@ -514,7 +514,7 @@ func TestFooterGivesWayByRank(t *testing.T) {
 		{Action: "no", Label: "ex.no", Kind: HintAnswer},
 		{Action: "back", Label: "ex.back", Priority: 1},
 	}
-	for width := 60; width >= 16; width-- {
+	for width := 60; width >= 26; width-- {
 		spec.Width = width
 		row := footerOf(f, spec)
 		if !strings.Contains(row, "? help") || !strings.Contains(row, "y ") || !strings.Contains(row, "n ") {
@@ -531,7 +531,7 @@ func TestFooterGivesWayByRank(t *testing.T) {
 func TestFooterPutsNavigationRight(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	row := plainRows(first(f.Render(sampleSpec(100, 8))))[7]
-	if !strings.HasPrefix(row, "? help  enter open") || !strings.HasSuffix(row, "up move  3/12") {
+	if !strings.HasPrefix(row, "[ ? help ] [ enter open ]") || !strings.HasSuffix(row, "up move  3/12") {
 		t.Errorf("footer = %q", row)
 	}
 	spec := sampleSpec(40, 8)

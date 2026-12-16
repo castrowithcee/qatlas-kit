@@ -8,4 +8,4 @@ Ein Bereich fasst verwandte Reiter zusammen. Der Bereich `Rahmen` zeigt den Rahm
 
 1. Die Reiterzeile nennt die Bereiche.
 2. Die Unterreiterzeile nennt die Reiter des geöffneten Bereichs.
-3. Die Fußzeile nennt die Tasten, die dort wirken, wo der Fokus steht.
+3. Die Fußzeile nennt die Tasten, die dort wirken, wo der Fokus steht, jede als anklickbare Schaltfläche.
