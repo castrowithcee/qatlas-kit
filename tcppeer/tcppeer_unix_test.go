@@ -10,6 +10,9 @@ import (
 	"testing"
 )
 
+// errAddrInUse is the system's error for a local address that is taken.
+const errAddrInUse = syscall.EADDRINUSE
+
 func becomeUser(uid int) error {
 	if uid == 0 {
 		return nil

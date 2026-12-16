@@ -200,6 +200,36 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	}
 }
 
+// The key, a click on enter in the key line and Act do what the button with the focus says.
+func TestFilterModalEnterOnAButtonIsOneAction(t *testing.T) {
+	for _, tt := range []struct {
+		button string
+		tabs   int
+		count  int
+	}{{"apply", 2, 7}, {"discard", 3, 5}} {
+		for by, enter := range map[string]func(*LogView){
+			"key": func(l *LogView) { l.Update(keyEnter()) },
+			"click": func(l *LogView) {
+				clickItem(t, l, 80, 24, func(tg Target) bool { return tg.Item == "" && tg.Action == "enter" })
+			},
+			"act": func(l *LogView) { l.Act("enter") },
+		} {
+			l, _ := modalLog(t, LogViewSpec{Filter: LogFilter{Kind: LogFilterLast, Count: 5, Unit: LogUnitHours}}, i18n.English)
+			l.Update(typed('T'))
+			l.fm.form.Focus(logFieldCount)
+			clearText(l, 1)
+			typeModal(l, "7")
+			for range tt.tabs {
+				l.Update(keyTab())
+			}
+			enter(l)
+			if l.FilterOpen() || l.filter.Count != tt.count {
+				t.Errorf("enter on %s by %s: open %v, filter %+v, want count %d", tt.button, by, l.FilterOpen(), l.filter, tt.count)
+			}
+		}
+	}
+}
+
 func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 	const w, h = 80, 24
 	start := LogFilter{Kind: LogFilterLast, Count: 5, Unit: LogUnitHours}

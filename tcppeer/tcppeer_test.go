@@ -83,13 +83,23 @@ func accept(t *testing.T, l *net.TCPListener) *net.TCPConn {
 // the client's address, or nil for any.
 func connect(t *testing.T, l *net.TCPListener, addr string, from net.Addr) (client, server *net.TCPConn) {
 	t.Helper()
-	_, port, _ := net.SplitHostPort(l.Addr().String())
-	c, err := (&net.Dialer{LocalAddr: from}).Dial("tcp", net.JoinHostPort(addr, port))
+	client, server, err := tryConnect(t, l, addr, from)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return client, server
+}
+
+// tryConnect is connect for a test that handles a failure to dial itself.
+func tryConnect(t *testing.T, l *net.TCPListener, addr string, from net.Addr) (client, server *net.TCPConn, err error) {
+	t.Helper()
+	_, port, _ := net.SplitHostPort(l.Addr().String())
+	c, err := (&net.Dialer{LocalAddr: from}).Dial("tcp", net.JoinHostPort(addr, port))
+	if err != nil {
+		return nil, nil, err
+	}
 	t.Cleanup(func() { _ = c.Close() })
-	return c.(*net.TCPConn), accept(t, l)
+	return c.(*net.TCPConn), accept(t, l), nil
 }
 
 func requireError(t *testing.T, conn *net.TCPConn, want error) {
@@ -151,6 +161,22 @@ func TestHalfClosedPeer(t *testing.T) {
 // to the one that ended.
 func TestReusedAddresses(t *testing.T) {
 	l := listen(t, "tcp4", "127.0.0.1:0")
+	const attempts = 5
+	for attempt := 1; ; attempt++ {
+		err := reuseAddresses(t, l)
+		if err == nil {
+			return
+		}
+		// Another process may take the port while it is free.
+		if !errors.Is(err, errAddrInUse) || attempt == attempts {
+			t.Fatal(err)
+		}
+	}
+}
+
+// reuseAddresses returns the error of dialing the second connection.
+func reuseAddresses(t *testing.T, l *net.TCPListener) error {
+	t.Helper()
 	client, first := connect(t, l, "127.0.0.1", nil)
 	from := client.LocalAddr()
 	_ = client.SetLinger(0) // Close resets the connection, so the port is free at once.
@@ -159,12 +185,16 @@ func TestReusedAddresses(t *testing.T) {
 		t.Fatalf("Read() = %v, want a reset", err)
 	}
 	requireError(t, first, ErrUnidentified)
-	_, second := connect(t, l, "127.0.0.1", from)
+	_, second, err := tryConnect(t, l, "127.0.0.1", from)
+	if err != nil {
+		return err
+	}
 	if first.RemoteAddr().String() != second.RemoteAddr().String() {
 		t.Fatal("the second connection has another port")
 	}
 	requireUser(t, second, ownUser(t))
 	requireError(t, first, ErrUnidentified)
+	return nil
 }
 
 func TestNotLoopback(t *testing.T) {
