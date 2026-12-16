@@ -664,10 +664,12 @@
 // click anywhere else on an explanation over the screen closes it. Only their own keys act; every other key
 // goes back to the application.
 //
-// A LogView shows lines that arrive over time. The application supplies them with Append, one text or several,
-// each with an optional time and source; where they come from, saving them and any structure in them stay with
-// the application. The lines live in a ring buffer of LogViewSpec.Lines; when it is full the oldest lines go,
-// and the position and the matches follow what remains. A line break in a text starts a new line. The view
+// A LogView shows lines that arrive over time. The application supplies them with Append, one text or
+// several, each with an optional time and source; where they come from, saving them and any structure in them
+// stay with the application. The lines live in a ring buffer of LogViewSpec.Lines; when it is full the oldest
+// lines go, and the position and the matches follow what remains. A line break in a text starts a new line,
+// and a tab reaches to the next of the tab stops, every 8 cells, as in a terminal; EscapeTabs does the same
+// for a view of the application. Search, wrapping, shortening and copying work on the text as shown. The view
 // follows the newest line until a key or the wheel scrolls up; the follow key and the end key resume, and the
 // status line names the state with the number of lines that arrived meanwhile. The search key starts a
 // case-insensitive search of the escaped text, enter keeps it and back cancels or clears it; every match is
@@ -1013,7 +1015,8 @@
 // searched folder, or has a part that is empty, ".", "..", or holds "/", "\" or NUL, and reports how many.
 //
 // Escaping and secrets. Control characters and escape sequences never reach the terminal as such: Escape writes
-// every control or otherwise unprintable character as its Go escape, and widgets and parts escape every plain
+// every control or otherwise unprintable character as its Go escape, EscapeTabs does so for all but tabs, which
+// it writes as spaces, and widgets and parts escape every plain
 // text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
 // lines, sources and search text of a LogView, every character of a TextView and an Editor, every text of a Chat message, a
 // FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav, the texts of a DocTabs. A part that takes
