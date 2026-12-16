@@ -56,11 +56,10 @@ type Settings struct {
 	Section, KeySection tui.SectionID
 }
 
-// Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons,
-// pictures, mouse, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
-// table. A setting Schema does not offer has no field. A value of prefs that is not valid shows as its default.
-// The slice is the caller's: it may reorder or drop fields and put its own between them. An invalid schema is
-// an error.
+// Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons, pictures,
+// mouse, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
+// table. A setting Schema does not offer has no field. A value of prefs that is not valid shows as its default. The
+// slice is the caller's: it may reorder or drop fields and put its own between them. An invalid schema is an error.
 func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 	if err := s.Schema.check(); err != nil {
 		return nil, err

@@ -158,9 +158,10 @@ func fadeIcons(text string) string {
 // maxPicture is the largest side of a picture in pixels; an icon is two cells wide.
 const maxPicture = 512
 
-// NewIcons checks spec and reads its pictures. It refuses a name that is malformed or listed twice in one of the lists,
-// a glyph that fails CheckIcon, an icon without any form, a picture that is no square PNG of at most 512 pixels, mixes
-// the two kinds, lacks one of OnLight and OnDark or is a Mono without a transparent pixel, more than 2048 icons and a nil Environ.
+// NewIcons checks spec and reads its pictures. It refuses a name that is malformed or listed twice in one of the
+// lists, a glyph that fails CheckIcon, an icon without any form, a picture that is no square PNG of at most 512
+// pixels, mixes the two kinds, lacks one of OnLight and OnDark or is a Mono without a transparent pixel, more than
+// 2048 icons and a nil Environ.
 func NewIcons(spec IconsSpec) (*Icons, error) {
 	defs := &iconDefs{index: map[IconName]int{}}
 	var errs []error

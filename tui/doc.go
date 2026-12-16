@@ -950,20 +950,22 @@
 //	view, targets := windows.Draw(st, frame, spec)
 //	view, v.Images = set.Place(st, view, width, height)    // the last step, after everything drawn over the screen
 //
-// IconName of FrameSpec, Area, Command and ListItem names an icon before the product name, the title on the tab line and
-// in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In the
-// drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character, and
-// Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its text on
-// a fill and behind a window. A picture of one colour takes the colour of its text; a coloured one shows its form for
-// the ground of its cell, faded behind a window. Update asks the terminal how it draws pictures when the program starts
-// and after each new size, as tmux may have another terminal then. Sixel counts in tmux only where tmux names the
-// feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture otherwise.
+// IconName of FrameSpec, Area, Command and ListItem names an icon before the product name, the title on the tab line
+// and in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In
+// the drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character,
+// and Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its
+// text on a fill and behind a window. A picture of one colour takes the colour of its text; a coloured one shows its
+// form for the ground of its cell, faded behind a window. Update asks the terminal how it draws pictures when the
+// program starts and after each new size, as tmux may have another terminal then. Sixel counts in tmux only where
+// tmux names the feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture
+// otherwise.
 //
 // Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode unless WithSpinner chose
 // other frames, "|/-\" in ASCII, and the zero value draws ASCII. The application counts the steps on its own tick and
 // redraws on it only while the work runs; the kit starts no timer. A StatusMark with Spin shows the frame for its Step
 // in place of its glyph. RunningText draws a word with a light that runs over it, on the same steps; without colour it
-// stands still.
+// stands still. With SpinnerGradient a StatusMark with Spin draws its word that way, without glyph and fill, and where
+// the light cannot run it shows the frames.
 //
 // Timeline draws entries with a start and an end as rows of exactly the width given, at most as many as the
 // height, the last ones where there are more. A row has a mark, the label, a bar on a scale shared by the shown
@@ -1067,9 +1069,10 @@
 // Escaping and secrets. Control characters and escape sequences never reach the terminal as such: Escape writes
 // every control or otherwise unprintable character as its Go escape, the placeholders of Icons among them, so no text
 // from outside shows an icon or a picture; EscapeTabs does so for all but tabs, which it writes as spaces, and
-// widgets and parts escape every plain text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
-// lines, sources and search text of a LogView, every character of a TextView and an Editor, every text of a Chat message, a
-// FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav, the texts of a DocTabs. A part that takes
+// widgets and parts escape every plain text they take, among them cells, group keys and titles of a List, the empty
+// sentence, the typed filter, the lines, sources and search text of a LogView, every character of a TextView and an
+// Editor, every text of a Chat message, a FileBrowser entry, the suggestions and details of a Dialog and the names of
+// a PathNav, the texts of a DocTabs. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
 // unmasked. The sign of a FileMark is one printable character of one cell that passes CheckIcon; anything else is
 // drawn as "?" in the warning style. A masked field or dialog input never shows what is typed, not in its row, a target or a problem,
@@ -1180,7 +1183,7 @@
 //     its room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
 //   - StatusMark.Spin and Step: the Spinner frame for Step in place of the glyph. Default: false, the glyph.
 //   - Styles.WithSpinner: the frames of the wait indicator, SpinnerStar, SpinnerArc, SpinnerBox, SpinnerFill or the
-//     application's own. Default: SpinnerBraille.
+//     application's own, or SpinnerGradient for a light over the word of a StatusMark. Default: SpinnerBraille.
 //   - StatusMark.Action: the action a click on the drawn mark triggers. Default: none, the mark is no target.
 //   - Hint.Priority, Kind and WhileTyping: the order in which a short line drops hints, the kind of the hint
 //     and whether it names keys that type a character as well. Default: 0, HintNormal, false.

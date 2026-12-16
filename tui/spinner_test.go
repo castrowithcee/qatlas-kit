@@ -56,6 +56,71 @@ func TestApplicationChoosesEverySpinner(t *testing.T) {
 	}
 }
 
+// The gradient runs over the word of a busy mark in place of a glyph, at every step with the same cells and click
+// target; where no light can run, and wherever a frame is asked for, braille and ASCII frames show.
+func TestGradientRunsOverTheWordOfABusyMark(t *testing.T) {
+	mark := StatusMark{Kind: StatusBusy, Text: "pump works", Short: []string{"works"}, Spin: true, Action: "info"}
+	for look, st := range looks(t) {
+		chosen := withSpinner(t, st, SpinnerGradient)
+		if got := chosen.Spinner(2); got != st.Spinner(2) {
+			t.Errorf("%s: Spinner gives %q, want %q", look, got, st.Spinner(2))
+		}
+		draw := func(st Styles, width, step int) (string, Target) {
+			f, _ := sampleFrame(t, st, i18n.English)
+			spec := sampleSpec(width, 12)
+			mark.Step = step
+			spec.Back, spec.Status = nil, []StatusMark{mark}
+			out, targets := f.Render(spec)
+			for _, tg := range targets {
+				if tg.Action == "info" && tg.Rect.Y == 0 {
+					return strings.Split(out, "\n")[0], tg
+				}
+			}
+			t.Fatalf("%s: the mark is no click target", look)
+			return "", Target{}
+		}
+		if st.Charset() != CharsetUnicode || st.Profile().Colorless() {
+			for step := range 4 {
+				got, at := draw(chosen, 60, step)
+				want, wantAt := draw(st, 60, step)
+				if got != want || at != wantAt || !strings.Contains(ansi.Strip(got), st.Spinner(step)+" pump works") {
+					t.Errorf("%s step %d: %q, want the frames", look, step, got)
+				}
+			}
+			continue
+		}
+		for width, word := range map[int]string{60: "pump works", 16: "works"} {
+			seen := map[string]bool{}
+			for step := range 18 {
+				line, at := draw(chosen, width, step)
+				plain := ansi.Strip(line)
+				if ansi.StringWidth(line) != width || strings.TrimSpace(strings.TrimPrefix(plain, "example")) != word {
+					t.Errorf("%s at %d, step %d: header %q", look, width, step, plain)
+				}
+				if ansi.Cut(plain, at.Rect.X, at.Rect.X+at.Rect.Width) != word {
+					t.Errorf("%s at %d, step %d: the target %+v misses the word", look, width, step, at.Rect)
+				}
+				if !strings.Contains(line, chosen.RunningText(word, step)) {
+					t.Errorf("%s at %d, step %d: the word is not the running text", look, width, step)
+				}
+				seen[line] = true
+			}
+			if len(seen) < 5 {
+				t.Errorf("%s at %d: only %d drawings", look, width, len(seen))
+			}
+		}
+		// The other ways to draw a mark keep their look.
+		f, _ := sampleFrame(t, st, i18n.English)
+		g, _ := sampleFrame(t, chosen, i18n.English)
+		spec := sampleSpec(60, 12)
+		spec.Status = []StatusMark{{Kind: StatusBusy, Text: "a"}, {Kind: StatusOK, Text: "b", Spin: true, NoGlyph: true}, {Text: "c", Spin: true}}
+		plain, _ := f.Render(spec)
+		if got, _ := g.Render(spec); got != plain {
+			t.Errorf("%s: a mark without a running glyph changes", look)
+		}
+	}
+}
+
 func TestWithSpinnerRefusesFramesThatMove(t *testing.T) {
 	st := withSpinner(t, looks(t)["dark"], SpinnerStar)
 	for sp, want := range map[Spinner]string{

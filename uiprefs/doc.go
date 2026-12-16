@@ -39,16 +39,15 @@
 // one of the offered navigations and empty where there are none. A name in WriteKeys is not empty and none of
 // the keys of this package.
 //
-// Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults
-// and a warning. A value that is not valid yields the default for that part and a warning that names it:
-// a theme or area outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a
-// language outside the languages the package knows, a mouse, usage, release_check or pictures value that is no boolean, a
-// footer value other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character.
-// The defaults are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse
-// enabled, a footer of one line, where the schema offers the usage line, the line shown and, where it offers the
-// release check or the pictures, those on. A binding in the keys
-// section that breaks a rule of the key table or collides keeps the default of its action with a warning,
-// so the loaded keys never collide.
+// Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults and a
+// warning. A value that is not valid yields the default for that part and a warning that names it: a theme or area
+// outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a language outside the
+// languages the package knows, a mouse, usage, release_check or pictures value that is no boolean, a footer value
+// other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults
+// are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer
+// of one line, where the schema offers the usage line, the line shown and, where it offers the release check or the
+// pictures, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
+// default of its action with a warning, so the loaded keys never collide.
 //
 // Every warning of Load is a text of tui.ModuleCatalog under the "tui.prefs." IDs, in English and German. Load
 // returns its English text; LoadWarnings returns the same warnings as Warning values, each with the text ID and
