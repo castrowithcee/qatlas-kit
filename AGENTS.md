@@ -9,4 +9,6 @@ follow `.qatlas-brain/PROJECT.md`.
   [.qatlas-brain/PROJECT.md](.qatlas-brain/PROJECT.md) in full.
 - Discuss the questions under "Settle before building" in that file with the person you build for. Where an answer
   is missing, the defaults of that file are mandatory, and nothing is derived from the demo.
-- Before you change the kit itself, read [CONTRIBUTING.md](CONTRIBUTING.md).
+- Where a block does not fit, adapt, wrap or replace it in your own project. This needs no change to the kit, see
+  "Free to choose" in that file.
+- Before you change the kit itself or ask for an extension, read [CONTRIBUTING.md](CONTRIBUTING.md).

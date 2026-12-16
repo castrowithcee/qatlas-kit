@@ -1,9 +1,9 @@
 ---
 description: >
   What the kit is and is not, why its demo is no template, which keys and places are fixed in every terminal
-  interface built on it, which keys are suggested, how its help is built, what an application chooses and shapes
-  itself, what to settle before building one, with the default that holds without an answer, and what to check
-  before showing it.
+  interface built on it, which keys are suggested, how its help is built, what an application chooses, how it adapts
+  or replaces a block without a change to the kit, what it shapes itself, what to settle before building one, with
+  the default that holds without an answer, and what to check before showing it.
 type: policy
 edit: locked
 ---
@@ -117,6 +117,17 @@ Everything from here on is a choice of the application.
 
 No application needs every block. Pick from the package list in [README.md](../README.md); the options of a
 block and their defaults are in its `doc.go`.
+
+**A block that does not fit is adapted in your project, without waiting for the kit.** Set its options, add to it,
+wrap it, replace it with one of your own or leave it out. None of this needs a change to the kit first.
+
+- **Suggestions of the kit** in the interface are icons, animations, arrangement, charts and every key that is not
+  fixed. A deviation from a suggested key or from a default under "Settle before building" is still confirmed by
+  the person you build for.
+- **Not part of this choice** are the security checks of every block you use, the security standards a block
+  brings, such as the encryption of the vault, and the meaning of the reserved keys.
+- **The kit itself changes** only when a block should be able to do something that several applications need. How to
+  ask for that is in [CONTRIBUTING.md](../CONTRIBUTING.md), "Requesting an extension".
 
 ## The face of your application
 
