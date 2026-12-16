@@ -196,7 +196,7 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 	if b.after != nil {
 		defer b.after(m, b)
 	}
-	if b.check == nil {
+	if b.check == nil && act != actReset {
 		return
 	}
 	switch act {

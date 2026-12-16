@@ -51,8 +51,21 @@ func fitting(h *hive) string {
 	return first + strings.Repeat("\n", h.height-1)
 }
 
+// hiveKeys is a key table without any standard action, which app confirms.
+func hiveKeys() *tui.Keymap {
+	k, err := tui.NewKeymap([]tui.Action{{ID: "up", Level: tui.LevelMove, DefaultKeys: []string{"up"}, Help: tui.TextKeyUp, Explain: tui.TextExplainMenu}}, tui.CharsetUnicode)
+	if err != nil {
+		panic(err)
+	}
+	return k
+}
+
 func options() Options {
+	keys := hiveKeys()
 	return Options{
+		Keys:  func(tea.Model) *tui.Keymap { return keys },
+		Input: func(tea.Model) tui.InputFocus { return tui.InputNavigation },
+		Look:  func(tea.Model) string { return "" },
 		Mouse: func(m tea.Model) *tui.MouseMap { return m.(*hive).mouse },
 		Hints: func(m tea.Model) []tui.Hint { return m.(*hive).hints },
 	}
@@ -70,7 +83,11 @@ func screen(id string, build func(h *hive)) Screen {
 }
 
 func app(screens ...Screen) App {
-	return App{Screens: screens, Languages: []i18n.Lang{i18n.English, i18n.German}, Width: 30, Height: 10}
+	a := App{Screens: screens, Languages: []i18n.Lang{i18n.English, i18n.German}, Width: 30, Height: 10}
+	for _, id := range standards {
+		a.Deviations = append(a.Deviations, Deviation{Action: id, Reason: "the sample reads no keys"})
+	}
+	return a
 }
 
 // problemsOf runs Check on app and returns what it would report.
@@ -132,6 +149,12 @@ func TestAnAnswerOutOfReachIsReported(t *testing.T) {
 	const yes, enter, no tui.ActionID = "yes", "enter", "no"
 	question := func(noAt int) func(*hive) {
 		return func(h *hive) {
+			h.update = func(h *hive, msg tea.Msg) tea.Cmd {
+				if _, ok := msg.(tea.MouseClickMsg); ok {
+					return after(0, "answered")
+				}
+				return nil
+			}
 			h.hints = []tui.Hint{{Action: enter, Label: "key.yes", Kind: tui.HintAnswer}, {Action: yes, Label: "key.yes", Kind: tui.HintAnswer},
 				{Action: no, Label: "key.no", Kind: tui.HintAnswer}, {Action: "copy", Label: "key.copy"}}
 			h.mouse = tui.NewMouseMap([]tui.Target{{Rect: tui.Rect{Width: 4, Height: 1}, Action: yes}, {Rect: tui.Rect{X: noAt, Y: 2, Width: 4, Height: 1}, Action: no}}, true)
@@ -214,10 +237,10 @@ func TestExceptionsCanOnlyShrink(t *testing.T) {
 func TestAnExceptionOfAScreenThatDidNotRunIsNotStale(t *testing.T) {
 	a := app(screen("hives", nil), screen("harvest", nil))
 	a.Exceptions = []Exception{{Rule: RuleSize, Screen: "harvest", Reason: "the summary is rebuilt next"}}
-	if got := a.problems(nil, map[string]bool{"hives": true}); len(got) != 0 {
+	if got := a.problems(nil, nil, map[string]bool{"hives": true}); len(got) != 0 {
 		t.Errorf("problems %q", got)
 	}
-	wantOnly(t, a.problems(nil, map[string]bool{"harvest": true}), "stale")
+	wantOnly(t, a.problems(nil, nil, map[string]bool{"harvest": true}), "stale")
 }
 
 func TestAnAppWithoutItsPartsIsRefused(t *testing.T) {

@@ -136,7 +136,7 @@ type gardenTick struct{ gen int }
 
 func (g *gardenBlock) tickCmd() tea.Cmd {
 	gen := g.gen
-	return tea.Tick(workTickEvery, func(time.Time) tea.Msg { return gardenTick{gen} })
+	return tea.Tick(g.m.every(workTickEvery), func(time.Time) tea.Msg { return gardenTick{gen} })
 }
 
 // count is the number of entries in state st.

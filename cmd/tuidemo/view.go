@@ -152,11 +152,12 @@ func (m *model) areas() []tui.Area {
 
 // footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
 // always. The footer is one line, so at 100 columns the menu, commands, info, help, quit and the fixed hint of
-// the action overview stay and the moves give way; the overview lists every key. On
-// a path form left and right act only on a path of two sections and tab only where there is a work area.
+// the action overview stay and the moves give way; the overview lists every key.
+// Left and right step only on a line of the navigation, on a path form only on a path of two sections, and tab acts
+// there only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
-	if !m.pathForm() || m.zone == tui.ZonePath && len(m.group().area.Tabs) > 1 {
+	if !m.pathForm() && m.onNavLine() || m.zone == tui.ZonePath && len(m.group().area.Tabs) > 1 {
 		hints = append(hints, tui.Hint{Action: actLeft, Label: textHintStep, Kind: tui.HintNavigation},
 			tui.Hint{Action: actRight, Label: textHintStep, Kind: tui.HintNavigation})
 	}

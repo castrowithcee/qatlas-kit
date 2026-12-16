@@ -21,6 +21,12 @@ const (
 	RuleSize   = "size"
 	RuleAnswer = "answer"
 	RuleColor  = "color"
+	// RuleKey, RuleMouse, RuleStandard and RuleLook press and click on a screen, RuleAction reads the key table.
+	RuleKey      = "key"
+	RuleMouse    = "mouse"
+	RuleAction   = "action"
+	RuleStandard = "standard"
+	RuleLook     = "look"
 )
 
 // Screen is one screen of an application: a page, or a dialog or form over it.
@@ -31,6 +37,11 @@ type Screen struct {
 	// in parallel with other screens, so each call builds an application of its own and leaves the environment of
 	// the process alone.
 	Open func(t testing.TB, env Env) *Program
+	// Window marks a dialog, a form or another part that stands over a page. The keys that belong to pages, such as
+	// the one that quits, need not act there.
+	Window bool
+	// Settings marks the page where theme and language are changed, which RuleLook leaves out.
+	Settings bool
 }
 
 // App is an application as Check sees it.
@@ -39,11 +50,15 @@ type App struct {
 	Languages []i18n.Lang
 	// Width and Height are the smallest size at which the application draws its screens.
 	Width, Height int
-	Exceptions    []Exception
+	// Catalogs are the texts of the application, in which RuleAction looks up those of its actions. The texts of the
+	// kit are known.
+	Catalogs   i18n.Catalogs[tui.TextID]
+	Deviations []Deviation
+	Exceptions []Exception
 }
 
 // finding is one violation of a rule on a screen. Item says what it is about where a rule can find several things,
-// the action of an answer; Env and Text are only for the reader.
+// such as an action; Env and Text are only for the reader.
 type finding struct {
 	Rule string
 	Item string
@@ -51,7 +66,8 @@ type finding struct {
 	Text string
 }
 
-// Exception allows every finding of one rule with one item on one screen. Reason must say why.
+// Exception allows every finding of one rule with one item on one screen. Screen is empty for a finding in the key
+// table. Reason must say why.
 type Exception struct {
 	Rule   string
 	Screen string
@@ -59,8 +75,9 @@ type Exception struct {
 	Reason string
 }
 
-// Check opens every screen of app at every size and in every language and reports each violation as an error of t.
-// The screens run as parallel subtests, so the report comes when they are through, after Check returned.
+// Check opens every screen of app at every size and in every language, presses its keys and clicks on it, and reports
+// each violation as an error of t. It presses and clicks whatever the screen offers, also what deletes or sends, so
+// nothing real may stand behind the invented data. The screens run as parallel subtests, so the report comes when they are through, after Check returned.
 func Check(t *testing.T, app App) {
 	t.Helper()
 	check(t, app, func(problems []string) {
@@ -81,10 +98,22 @@ func check(t *testing.T, app App, report func([]string)) {
 		ran      = map[string]bool{}
 		findings []finding
 		colored  bool
+		keys     *tui.Keymap
+		all      = &uses{worked: map[string]bool{}}
 	)
 	t.Cleanup(func() {
-		problems := app.problems(findings, ran)
-		if len(ran) == len(app.Screens) && !colored {
+		whole := len(ran) == len(app.Screens)
+		dead, undecided := all.open(whole)
+		findings = append(findings, dead...)
+		for _, f := range undecided {
+			t.Logf("%s: rule %s: %q: %s; run every screen to decide it", f.Env, f.Rule, f.Item, f.Text)
+		}
+		if keys != nil {
+			findings = append(findings, append(app.actionFindings(keys), app.tableFindings(keys)...)...)
+			ran[""] = true
+		}
+		problems := append(app.problems(findings, undecided, ran), app.deviationProblems(keys)...)
+		if whole && !colored {
 			problems = append(problems, "rule "+RuleColor+": no screen shows a colour without NO_COLOR either; Open has to take the colour profile from Env")
 		}
 		report(problems)
@@ -92,10 +121,14 @@ func check(t *testing.T, app App, report func([]string)) {
 	for _, screen := range app.Screens {
 		t.Run(screen.ID, func(t *testing.T) {
 			t.Parallel()
-			found, color := app.look(t, screen)
+			found, color := app.draw(t, screen)
+			used, proved, table := app.use(t, screen)
+			found = append(found, used...)
 			mu.Lock()
 			defer mu.Unlock()
 			findings, colored, ran[screen.ID] = append(findings, found...), colored || color, true
+			keys = table
+			all.merge(proved)
 		})
 	}
 }
@@ -147,8 +180,8 @@ func environ(color bool) []string {
 	return env
 }
 
-// look draws one screen everywhere. colored reports whether it shows a colour where it may.
-func (a App) look(t *testing.T, screen Screen) (findings []finding, colored bool) {
+// draw draws one screen everywhere. colored reports whether it shows a colour where it may.
+func (a App) draw(t *testing.T, screen Screen) (findings []finding, colored bool) {
 	for _, size := range a.sizes() {
 		for _, lang := range a.Languages {
 			for _, color := range []bool{true, false} {
@@ -268,18 +301,21 @@ func showsColor(v tea.View) bool {
 }
 
 // problems are the messages for findings without an exception and for exceptions that do not hold. An exception is
-// stale only where its screen ran.
-func (a App) problems(findings []finding, ran map[string]bool) []string {
+// stale only where its screen ran and nothing about it is undecided.
+func (a App) problems(findings, undecided []finding, ran map[string]bool) []string {
 	type key struct{ rule, screen, item string }
 	found := map[key]bool{}
-	for _, f := range findings {
+	for _, f := range slices.Concat(findings, undecided) {
 		found[key{f.Rule, f.Env.Screen, f.Item}] = true
 	}
 	excepted := map[key]bool{}
 	var out []string
 	for _, e := range a.Exceptions {
 		k := key{e.Rule, e.Screen, e.Item}
-		name := fmt.Sprintf("%s: rule %s: the exception", e.Screen, e.Rule)
+		name := fmt.Sprintf("rule %s: the exception", e.Rule)
+		if e.Screen != "" {
+			name = e.Screen + ": " + name
+		}
 		if e.Item != "" {
 			name += fmt.Sprintf(" for %q", e.Item)
 		}
@@ -289,7 +325,7 @@ func (a App) problems(findings []finding, ran map[string]bool) []string {
 			continue
 		case excepted[k]:
 			out = append(out, name+" is listed twice")
-		case !slices.ContainsFunc(a.Screens, func(s Screen) bool { return s.ID == e.Screen }):
+		case e.Screen != "" && !slices.ContainsFunc(a.Screens, func(s Screen) bool { return s.ID == e.Screen }):
 			out = append(out, name+" names no screen of the application")
 		case !found[k] && ran[e.Screen]:
 			out = append(out, name+" is stale; remove it")
@@ -300,7 +336,15 @@ func (a App) problems(findings []finding, ran map[string]bool) []string {
 		if excepted[key{f.Rule, f.Env.Screen, f.Item}] {
 			continue
 		}
-		text := fmt.Sprintf("%s: rule %s: ", f.Env, f.Rule)
+		text := fmt.Sprintf("rule %s: ", f.Rule)
+		switch {
+		case f.Env.Screen != "":
+			text = f.Env.String() + ": " + text
+		case f.Env.Language != "":
+			text = "key table in " + string(f.Env.Language) + ": " + text
+		default:
+			text = "key table: " + text
+		}
 		if f.Item != "" {
 			text += fmt.Sprintf("%q: ", f.Item)
 		}

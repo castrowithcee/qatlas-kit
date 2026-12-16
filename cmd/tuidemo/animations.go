@@ -100,7 +100,7 @@ func (m *model) animationCmd() tea.Cmd {
 
 func (m *model) animationTickCmd() tea.Cmd {
 	gen := m.animGen
-	return tea.Tick(animationEvery, func(time.Time) tea.Msg { return animationTick{gen} })
+	return tea.Tick(m.every(animationEvery), func(time.Time) tea.Msg { return animationTick{gen} })
 }
 
 func (m *model) tickAnimation(t animationTick) tea.Cmd {
