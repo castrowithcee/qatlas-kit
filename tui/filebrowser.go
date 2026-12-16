@@ -132,6 +132,7 @@ type FileLoad struct {
 
 // FileAction reports that the action Action was triggered. Dir is the shown folder and Entry the marked
 // entry, valid where HasEntry is true; the application runs the action and checks the names against its root.
+// Before it acts on Entry it asks FileBrowser.Vanished whether the user chose that entry.
 type FileAction struct {
 	Action   ActionID
 	Dir      []string
@@ -142,8 +143,8 @@ type FileAction struct {
 // FileSearch asks the application for the entries below the folder Dir, at any depth, whose name holds Query.
 // Dir is the shown folder as in FileLoad, Query the text behind the "*" of the filter with the white space
 // around it cut off, never empty. Token identifies the request: the answer must carry the FileSearch it
-// answers. A new FileSearch or a FileLoad makes the application's running search superfluous; Searching says
-// when the browser no longer waits for one.
+// answers. A new FileSearch or a FileLoad of another folder makes the application's running search superfluous;
+// Searching says when the browser no longer waits for one.
 type FileSearch struct {
 	Dir   []string
 	Query string
@@ -212,13 +213,17 @@ type FileBrowser struct {
 	// the first entries came.
 	keep, keepFrom ItemID
 
-	// entries are those of the shown folder, also while the matches are shown, ids their IDs and byID their
-	// places. The list holds only those the hidden switch lets through, and sortKeys what to sort each of them by.
-	entries  []FileEntry
-	ids      []ItemID
-	byID     map[ItemID]int
+	// The entries of the shown folder, also while the matches are shown; listed says that they are, all or the
+	// first of them. The list holds only those the hidden switch lets through, and sortKeys what to sort each of
+	// them by.
+	fileListing
+	listed   bool
 	sortKeys []fileSortKey
 	empty    string
+	// next collects the answer that replaces the shown entries at its end, nil while parts are shown at once.
+	next *fileListing
+	// vanished is the entry the mark stood on until a reload no longer listed it, nil once the user moved on.
+	vanished *FileEntry
 
 	sort       FileSort
 	showHidden bool
@@ -240,6 +245,13 @@ type FileBrowser struct {
 	found   []ItemID // the matches in the order they were given
 	none    string
 	note    string
+}
+
+// fileListing is the entries of one folder with their IDs and the place of each ID.
+type fileListing struct {
+	entries []FileEntry
+	ids     []ItemID
+	byID    map[ItemID]int
 }
 
 // The target items of a file browser.
@@ -312,7 +324,7 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 		return nil, err
 	}
 	spec.Actions = slices.Clone(spec.Actions)
-	b := &FileBrowser{spec: spec, keys: keys, text: text, list: list, byID: map[ItemID]int{}, titles: slices.Clone(list.titles),
+	b := &FileBrowser{spec: spec, keys: keys, text: text, list: list, titles: slices.Clone(list.titles),
 		sort: spec.Sort, showHidden: spec.Hidden != FileHiddenOff, columns: FileColumns{Size: true, Modified: true, Rights: true, Owner: true}}
 	if spec.Columns != nil {
 		b.columns = *spec.Columns
@@ -348,8 +360,10 @@ func (b *FileBrowser) Loading() bool { return b.loading }
 // shown. An application that runs the search stops it when this turns false or a new FileSearch comes.
 func (b *FileBrowser) Searching() bool { return b.hits }
 
-// Load asks for the entries of the folder dir, the names of its parts below the root, and empties the list
-// until the answer comes. It returns no request for a part that is not a plain name.
+// Load asks for the entries of the folder dir, the names of its parts below the root. Another folder than the
+// shown one empties the list until the answer comes. The shown folder is read again while its entries, or the
+// matches of a search, stay and can be used: the end of the answer replaces the entries at once, see Vanished.
+// It returns no request for a part that is not a plain name.
 func (b *FileBrowser) Load(dir []string) FileResult {
 	if slices.ContainsFunc(dir, func(n string) bool { return !validFileName(n) }) {
 		return FileResult{}
@@ -358,6 +372,11 @@ func (b *FileBrowser) Load(dir []string) FileResult {
 }
 
 func (b *FileBrowser) request(dir []string, keep ItemID) FileResult {
+	if b.listed && slices.Equal(dir, b.dir) {
+		b.token++
+		b.loading, b.next = true, &fileListing{}
+		return FileResult{Load: &FileLoad{Dir: slices.Clone(dir), Token: b.token}}
+	}
 	b.dir, b.keep, b.keepFrom = dir, keep, ""
 	b.hits, b.waiting, b.seen, b.matches, b.found, b.note = false, false, "", nil, nil, ""
 	b.choosing, b.list.part.from = false, ""
@@ -369,7 +388,7 @@ func (b *FileBrowser) request(dir []string, keep ItemID) FileResult {
 
 // clear drops the entries and shows the sentence empty, which waits where the matches are shown.
 func (b *FileBrowser) clear(empty string) {
-	b.entries, b.ids, b.byID, b.empty = nil, nil, map[ItemID]int{}, empty
+	b.fileListing, b.listed, b.next, b.vanished, b.empty = fileListing{}, false, nil, nil, empty
 	if !b.hits {
 		b.refresh()
 		b.list.Reset()
@@ -384,12 +403,10 @@ func (b *FileBrowser) SetEntries(load FileLoad, entries []FileEntry) (current bo
 	if load.Token != b.token || !b.loading {
 		return false, nil
 	}
-	b.entries, b.ids, b.byID = nil, nil, make(map[ItemID]int, len(entries))
-	if err := b.store(entries); err != nil {
+	b.next = &fileListing{}
+	if err := b.store(b.next, entries); err != nil {
 		return true, err
 	}
-	b.refresh()
-	b.restoreMark()
 	b.EndEntries(load)
 	return true, nil
 }
@@ -399,15 +416,20 @@ func (b *FileBrowser) SetEntries(load FileLoad, entries []FileEntry) (current bo
 // the answer. The marked entry stays marked and on its line of the screen while others come in above it. current
 // and err are those of SetEntries, and a name is checked against every part before, so a bad name in a late part
 // refuses the whole folder too. Every part costs a pass over the entries shown, so an application hands over
-// some hundreds of entries at once rather than single ones.
+// some hundreds of entries at once rather than single ones. The parts of a folder read again stay back until the
+// end, since the entries from before are still shown.
 func (b *FileBrowser) AddEntries(load FileLoad, entries []FileEntry) (current bool, err error) {
 	if load.Token != b.token || !b.loading {
 		return false, nil
 	}
+	if b.next != nil {
+		return true, b.store(b.next, entries)
+	}
 	from := len(b.entries)
-	if err := b.store(entries); err != nil {
+	if err := b.store(&b.fileListing, entries); err != nil {
 		return true, err
 	}
+	b.listed = true
 	if !b.hits {
 		b.grow(from)
 		b.restoreMark()
@@ -421,26 +443,82 @@ func (b *FileBrowser) EndEntries(load FileLoad) (current bool) {
 	if load.Token != b.token || !b.loading {
 		return false
 	}
-	b.loading, b.keep = false, ""
+	again := b.listed
 	b.empty = b.text.Lookup(TextFileEmpty)
+	if b.next != nil {
+		b.replaceEntries()
+	}
+	b.loading, b.listed, b.keep = false, true, ""
 	b.dropGone()
 	if !b.hits {
 		b.list.SetEmpty(b.emptyText())
-		if len(b.entries) == 0 {
+		// A filter typed over the entries of before stays, so no key meant for it acts as a command.
+		if len(b.entries) == 0 && !again {
 			b.list.Reset()
 		}
 	}
 	return true
 }
 
-// store checks entries and keeps them; on a bad name it shows the folder as failed.
-func (b *FileBrowser) store(entries []FileEntry) error {
+// replaceEntries shows the collected answer in place of the entries of before. The mark stays on its entry, also
+// on one that an earlier answer had missed and this one lists again.
+func (b *FileBrowser) replaceEntries() {
+	marked, ok := b.Selected()
+	if b.hits {
+		ok = false
+	}
+	if b.vanished != nil {
+		marked, ok = *b.vanished, true
+	}
+	b.fileListing, b.next, b.vanished = *b.next, nil, nil
+	b.refresh()
+	b.restoreMark()
+	if ok && b.keep == "" && !b.list.reselect(listMark{id: entryID(marked.Name), ok: true}) {
+		b.vanished = &marked
+	}
+}
+
+// Vanished is the entry the user had marked when the shown folder was read again and no longer listed or showed
+// it, or the match they jumped to within the shown folder when that folder did not list it. The mark then stands
+// on an entry the user did not choose, or on nothing, so an application asks here before it runs an action on the
+// marked entry. It is none once the user moves the mark or clicks a row, or a later answer shows the entry again.
+// The browser itself neither opens that entry as a folder nor selects it or ends a range there: the first such
+// key or click only takes the new mark as chosen.
+func (b *FileBrowser) Vanished() (FileEntry, bool) {
+	if b.vanished == nil {
+		return FileEntry{}, false
+	}
+	return *b.vanished, true
+}
+
+// missed reports whether the mark stands on an entry the user did not choose, and takes it as chosen from here on.
+func (b *FileBrowser) missed() bool {
+	if b.vanished == nil {
+		return false
+	}
+	b.vanished = nil
+	return true
+}
+
+// moved forgets the vanished entry once the user moved the mark: by the key or action of a move, which counts at
+// the end of the list too, or away from before in another way.
+func (b *FileBrowser) moved(move bool, before ItemID) {
+	if at, _ := b.list.Selected(); move || at != before {
+		b.vanished = nil
+	}
+}
+
+// store checks entries and keeps them in l; on a bad name it shows the folder as failed.
+func (b *FileBrowser) store(l *fileListing, entries []FileEntry) error {
+	if l.byID == nil {
+		l.byID = make(map[ItemID]int, len(entries))
+	}
 	for _, e := range entries {
 		id := entryID(e.Name)
 		var err error
 		if !validFileName(e.Name) {
 			err = fmt.Errorf("the entry %q is not a plain name", e.Name)
-		} else if _, twice := b.byID[id]; twice {
+		} else if _, twice := l.byID[id]; twice {
 			err = fmt.Errorf("the entry %q is listed twice", e.Name)
 		}
 		if err != nil {
@@ -448,9 +526,9 @@ func (b *FileBrowser) store(entries []FileEntry) error {
 			b.clear(b.text.Lookup(TextFileBadName, strconv.Quote(e.Name)))
 			return err
 		}
-		b.byID[id] = len(b.entries)
-		b.entries = append(b.entries, e)
-		b.ids = append(b.ids, id)
+		l.byID[id] = len(l.entries)
+		l.entries = append(l.entries, e)
+		l.ids = append(l.ids, id)
 	}
 	return nil
 }
@@ -517,9 +595,9 @@ func (b *FileBrowser) restoreMark() {
 	}
 }
 
-// SetError shows that the folder of load could not be read, with the reason cause gives, and drops the parts that
-// came before; like SetEntries it
-// ignores a load that is not the last request. cause is untrusted text and shown escaped.
+// SetError shows that the folder of load could not be read, with the reason cause gives, and drops the parts and
+// the entries shown before; like SetEntries it ignores a load that is not the last request. cause is
+// untrusted text and shown escaped.
 func (b *FileBrowser) SetError(load FileLoad, cause error) (current bool) {
 	if load.Token != b.token || !b.loading {
 		return false
@@ -577,7 +655,8 @@ func fileSize(n int64) string {
 	return ""
 }
 
-// Selected is the marked entry; none while the list is empty, loading or failed.
+// Selected is the marked entry; none while the list is empty or failed, or another folder loads. While the shown
+// folder is read again it is an entry of before, which may be gone by now.
 func (b *FileBrowser) Selected() (FileEntry, bool) {
 	id, ok := b.list.Selected()
 	if !ok {
@@ -608,6 +687,9 @@ func (b *FileBrowser) Wheel(steps int) {
 		return
 	}
 	b.list.Wheel(steps)
+	if steps != 0 {
+		b.vanished = nil
+	}
 }
 
 // up goes one folder up; at the root there is none.
@@ -625,14 +707,23 @@ func (b *FileBrowser) activate(id ItemID) FileResult {
 		if !ok {
 			return FileResult{}
 		}
-		last := len(m.Path) - 1
-		return b.request(slices.Clone(m.Path[:last]), entryID(m.Path[last]))
+		dir, name := slices.Clone(m.Path[:len(m.Path)-1]), m.Path[len(m.Path)-1]
+		if b.listed && slices.Equal(dir, b.dir) {
+			b.dropSearch()
+			if !b.list.reselect(listMark{id: entryID(name), ok: true}) {
+				b.vanished = &FileEntry{Name: name, Kind: m.Kind, Hidden: m.Hidden} // the answer may list it
+			}
+		}
+		return b.request(dir, entryID(name))
 	}
 	i, ok := b.byID[id]
 	if !ok {
 		return FileResult{}
 	}
 	if e := b.entries[i]; e.isFolder() {
+		if b.missed() {
+			return FileResult{}
+		}
 		return b.request(append(slices.Clone(b.dir), e.Name), "")
 	}
 	return b.report(b.spec.Keys.Enter)
@@ -673,7 +764,9 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 			}
 		}
 	}
+	before, _ := b.list.Selected()
 	open, handled := b.list.Update(msg)
+	b.moved(b.isMove(msg, focus), before)
 	if b.hits && b.movesInMatches(msg, focus) {
 		b.list.searching = false
 	}
@@ -711,6 +804,9 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 	case b.rangeKey(id), b.optionKey(id):
 		return FileResult{}, true
 	case id == k.Reload:
+		if b.hits {
+			b.dropSearch()
+		}
 		keep, _ := b.list.Selected()
 		return b.request(slices.Clone(b.dir), keep), true
 	case slices.ContainsFunc(b.spec.Actions, func(a FormButton) bool { return a.Action == id }):
@@ -719,7 +815,9 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 	if res, ok := b.hitKey(id); ok {
 		return res, true
 	}
+	before, _ := b.list.Selected()
 	open, handled := b.list.Act(id)
+	b.moved(slices.Contains(b.moveIDs(), id), before)
 	switch {
 	case open != "":
 		return b.activate(open), true
@@ -764,6 +862,9 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 		return FileResult{}, true
 	}
 	open, handled := b.list.Click(r)
+	if handled && r.Item != "" && b.missed() && open != "" {
+		return FileResult{}, true // the second click of two meant the vanished entry
+	}
 	if open != "" {
 		return b.activate(open), true
 	}

@@ -41,6 +41,12 @@
 // handle f9. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
+// SuggestedActions returns common actions such as test, start, logs and approve on the keys suggested for them, so
+// that they sit in the same place in every application; one call names the ones the application has and the pages
+// each acts on. The keys are not reserved: the application may move an action or put another one on its key.
+// Reject and cancel share x, and test shares t with the time column of LogViewActions; a table that holds both of
+// such a pair ties each to its own pages (Action.Pages), or NewKeymap reports the shared key.
+//
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
 // set of keys. A screen asks its own actions first, so a Form, a LogView and a List keep theirs for left,
@@ -787,7 +793,18 @@
 // A large folder can come in parts: AddEntries shows each at once and EndEntries ends the answer, both with the
 // FileLoad they answer, so a part for a folder left in the meantime is ignored. Until the end Loading is true and
 // the path line counts the entries, so a folder never looks complete before it is. The marked entry stays marked
-// and on its line of the screen while others sort in above it. FileEntry.OpenLink lets a link open as a folder:
+// and on its line of the screen while others sort in above it.
+//
+// A folder read again, by the reload key or by Load with the shown folder, keeps its entries, the mark, the scroll
+// position, the filter and the selection on screen and in use until the answer is whole, in one piece or in parts;
+// then the new entries replace them at once, so the same keys reach the same entries with and without a reload.
+// The path line says that the folder loads. The mark stays on the entry the user went to last. Where the answer no
+// longer lists it, the mark stands on a neighbour and Vanished names the entry that is gone, until the user moves
+// the mark: the application asks it before it acts on the marked entry. An entry on screen may be gone during a
+// reload, so the check for existence before an action stays with the application. Another folder empties the list,
+// and so does an answer that failed.
+//
+// FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
 // application resolves the link and checks the result against its root for every load on such a path.
 //
@@ -1069,6 +1086,8 @@
 //     over the main levels. Default: none, only the main levels match.
 //   - StandardActions: the actions every tool shares. Default: not in the table until the application
 //     appends them.
+//   - SuggestedActions: common actions on suggested keys, the application's to change. Default: not in the table
+//     until the application appends them.
 //   - NewTranslator keys: resolves the key placeholders of the texts. Default: nil, a text with a placeholder
 //     is rejected as naming an unknown action.
 //

@@ -20,6 +20,8 @@ type identity struct {
 	recipient *Recipient
 	// hybridKeyFile tells that the passphrase's key file holds the hybrid key, as this value read or wrote it.
 	hybridKeyFile bool
+	// openedX25519 is the answer of UnlockedFromX25519 for the unlock that yielded this identity.
+	openedX25519 bool
 }
 
 // own returns the key of the recipient, which key files hold and new keys of the vault match.

@@ -95,6 +95,14 @@
 // bridge file, as a hard link, so a vault gets one H also when two processes without Files.Lock unlock it at
 // once: the other takes H from the bridge file. A file system without hard links keeps X.
 //
+// UnlockedFromX25519 tells after an unlock with the passphrase whether the key file it opened still held X, for
+// an application that takes over content of an older format once, during the move. It rests on the decrypted key
+// file alone, so deleting or replacing the recipient, bridge and previous key files of a moved vault never makes
+// it true, whereas Status.Key, Status.Bridge and those files can be changed without a secret. It is true again
+// on the next unlock while the move has not reached the key file, so the application's step must be repeatable.
+// An older copy of the vault's own key file does hold X: someone who kept one and puts back the files that
+// belong to it makes it true again. It is false for every other way of opening a vault and for a new one.
+//
 // The bridge file goes once no key file holds X: on an unlock with the passphrase, or on ChangePassphrase,
 // ResetPassphrase, NewRecoveryKey, NewMachineKey, RemoveRecoveryKey or RemoveMachineKey once the key file
 // holds H, as this value knows from the passphrase, and the recovery and machine key files hold H or are
