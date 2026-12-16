@@ -39,16 +39,15 @@
 // one of the offered navigations and empty where there are none. A name in WriteKeys is not empty and none of
 // the keys of this package.
 //
-// Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults
-// and a warning. A value that is not valid yields the default for that part and a warning that names it:
-// a theme or area outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a
-// language outside the languages the package knows, a mouse, usage or release_check value that is no boolean, a
-// footer value other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character.
-// The defaults are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse
-// enabled, a footer of one line, where the schema offers the usage line, the line shown and, where it offers the
-// release check, the check on. A binding in the keys
-// section that breaks a rule of the key table or collides keeps the default of its action with a warning,
-// so the loaded keys never collide.
+// Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults and a
+// warning. A value that is not valid yields the default for that part and a warning that names it: a theme or area
+// outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a language outside the
+// languages the package knows, a mouse, usage, release_check or pictures value that is no boolean, a footer value
+// other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults
+// are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer
+// of one line, where the schema offers the usage line, the line shown and, where it offers the release check or the
+// pictures, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
+// default of its action with a warning, so the loaded keys never collide.
 //
 // Every warning of Load is a text of tui.ModuleCatalog under the "tui.prefs." IDs, in English and German. Load
 // returns its English text; LoadWarnings returns the same warnings as Warning values, each with the text ID and
@@ -92,6 +91,12 @@
 //     Prefs.ReleaseCheck stays false, Validate and Save refuse true, and Load ignores a "release_check" key in
 //     the file with a warning. Offered, the default is true, also for a file without the key, and Save writes
 //     "release_check: true" or "release_check: false".
+//   - Schema.Pictures: whether the application offers the setting that leaves the icons of tui.Icons without
+//     pictures, for an application that uses them. Default: false, the setting does not exist: Prefs.Pictures stays
+//     false, Validate and Save refuse true, and Load ignores a "pictures" key in the file with a warning. Offered,
+//     the default is true, also for a file without the key: the icons show as pictures where the terminal draws
+//     them. Save writes "pictures: true" or "pictures: false". Prefs.IconChoice hands the setting and the icons
+//     value to tui.Icons.Choose.
 //   - Schema.Rewrite: a function that gets every key of the file as a map, unknown keys and the keys section
 //     included, before any value is checked, and may change it. A value that is still invalid after it keeps
 //     the usual warning. Default: nil, the file is read as it is.

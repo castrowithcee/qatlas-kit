@@ -3,9 +3,8 @@ Kit workbench
   (Kit page)  Look   Input                                                                          
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-The settings page of the kit with three fields of this program: the usage side, the images and the  
-symbol set. F2 or the save button applies the values until the program ends; the start view has no  
-effect here.                                                                                        
+The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 
+or the save button applies the values until the program ends; the start view has no effect here.    
                                                                                                     
 ╭─────────────╮ ╔══════════════════════════════════════════════════════════════════════════════════╗
 │ > 1 General │ ║ General                                                                          ║
@@ -27,7 +26,7 @@ effect here.
                 ║   icons      │ none                                                          ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ║              ╭─────────────────────────────────────────────────────────────────╮ ║
-                ║   images     │ on                                                            ▾ │ ║
+                ║   pictures   │ automatic                                                     ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ║              ╭─────────────────────────────────────────────────────────────────╮ ║
                 ║   symbol set │ outline                                                       ▾ │ ║
@@ -45,6 +44,7 @@ effect here.
                 ║   footer     │ one line                                                      ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ╚══════════════════════════════════════════════════════════════════════════════════╝
+                                                                                                    
                                                                                                     
 [ F2 Save ]  [ ctrl+r Reset ]                                                                       
 m menu  enter choose  F2 save  : commands  i info  ? help  q quit  k actions               tab focus

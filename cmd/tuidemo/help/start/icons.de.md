@@ -6,9 +6,11 @@ keywords: [Icons, Bilder, Logos, Nerd Font, Zeichensatz, Animationen]
 
 Jedes Icon erscheint in der besten Form, die das Terminal hat:
 
-1. Als Bild, wenn Bilder in den Einstellungen eingeschaltet sind und das Terminal sie mit Kitty, iTerm2 oder Sixel zeichnet.
+1. Als Bild, wenn Bilder in den Einstellungen auf automatisch stehen und das Terminal sie mit Kitty, iTerm2 oder Sixel zeichnet.
 2. Als Zeichen einer Nerd Font, wenn der Symbolsatz der Einstellungen auf `nerdfont` steht. Das Programm kann die Schriftart nicht erkennen.
-3. Als einfaches Symbol, wenn der Symbolsatz auf `unicode` steht, und gar nicht bei `none`.
+3. Als einfaches Symbol, wenn der Symbolsatz auf `unicode` steht.
+
+Beim Symbolsatz `none` erscheint kein Icon, in keiner Form.
 
 Die erste Zeile dieses Reiters nennt die wirksame Form.
 

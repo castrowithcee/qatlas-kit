@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -145,7 +146,6 @@ func (m *model) areas() []tui.Area {
 	areas := make([]tui.Area, len(m.groups))
 	for i, g := range m.groups {
 		areas[i] = g.area
-		areas[i].Icon = m.icon(string(g.area.ID))
 	}
 	return areas
 }
@@ -192,7 +192,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
 		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
-		Product: m.text.Lookup(textProduct), Icon: m.icon(iconProduct),
+		Product: m.text.Lookup(textProduct), IconName: icons.Diamond,
 		Status: marks,
 		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
@@ -215,7 +215,7 @@ func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
 		m.view = m.text.Lookup(textTooSmall)
-		m.img.shown = nil
+		m.shown = nil
 		m.mouse = tui.NewMouseMap(nil, false)
 		return
 	}
@@ -225,6 +225,7 @@ func (m *model) refresh() {
 	if b := m.live(); b != nil {
 		b.focus(m.zone)
 	}
+	m.chooseIcons()
 	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the footer names the keys of the open page
 	spec := m.frameSpec()
 	body := m.workspace(&spec)
@@ -233,7 +234,10 @@ func (m *model) refresh() {
 	if !covered {
 		targets = append(targets, body...)
 	}
-	m.view, m.img.shown = m.placeIcons(m.styles.Paint(view, m.width, m.height), covered)
+	var logos []tea.Image
+	m.view, m.shown = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
+	m.view, logos = m.placeLogos(m.view, covered)
+	m.shown = append(m.shown, logos...)
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture)
 }
@@ -241,7 +245,7 @@ func (m *model) refresh() {
 func (m *model) View() tea.View {
 	v := tea.NewView(m.view)
 	v.AltScreen = true
-	v.Images = m.img.shown
+	v.Images = m.shown
 	if m.prefs.MouseEnabled {
 		v.MouseMode = tea.MouseModeCellMotion
 	}

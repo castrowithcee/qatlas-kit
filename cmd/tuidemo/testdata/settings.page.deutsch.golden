@@ -3,9 +3,9 @@ Kit-Werkbank
   (Kit-Seite)  Aussehen   Eingabe                                                                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-Die Einstellungsseite des Kits mit drei eigenen Feldern dieses Programms: Seite der                 
-Auslastungszeile, Bilder und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum      
-Programmende; die Startansicht wirkt hier nicht.                                                    
+Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile
+und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die Startansicht
+wirkt hier nicht.                                                                                   
                                                                                                     
 ╭───────────────╮ ╔════════════════════════════════════════════════════════════════════════════════╗
 │ > 1 Allgemein │ ║ Allgemein                                                                      ║
@@ -28,7 +28,7 @@ Programmende; die Startansicht wirkt hier nicht.
                   ║   Symbole                    │ keine                                       ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║
                   ║                              ╭───────────────────────────────────────────────╮ ║
-                  ║   Bilder                     │ an                                          ▾ │ ║
+                  ║   Bilder                     │ automatisch                                 ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║
                   ║                              ╭───────────────────────────────────────────────╮ ║
                   ║   Zeichensatz                │ Umriss                                      ▾ │ ║

@@ -26,7 +26,7 @@ answers the question "what does the kit offer?", which no user of your applicati
 layout, its areas and its contents, which are named after building blocks.
 
 The fixed keys, the header, the footer and the settings page of the demo follow this file, so that trying it
-shows the pattern: its header stands empty unless work runs, and theme, language, icons, images, mouse, form
+shows the pattern: its header stands empty unless work runs, and theme, language, icons, pictures, mouse, form
 of the navigation, usage line and footer are fields of its settings page, with commands but no keys.
 
 To learn how a block is used, read its package documentation, not the source of the demo.

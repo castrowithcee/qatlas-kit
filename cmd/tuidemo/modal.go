@@ -229,14 +229,14 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	var cmds []tui.Command
 	for _, g := range groups {
 		cmds = append(cmds, tui.Command{Name: string(g.area.ID), Kind: tui.CommandGo, Description: textCmdOpen,
-			DescriptionArgs: []any{text.Lookup(g.area.Title)}, Area: g.area.ID, Available: tui.Always})
+			DescriptionArgs: []any{text.Lookup(g.area.Title)}, Area: g.area.ID, IconName: g.area.IconName, Available: tui.Always})
 	}
 	for _, c := range []struct {
 		name   string
 		action tui.ActionID
 		text   tui.TextID
 	}{
-		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons}, {"symbols", actSymbols, textKeySymbols}, {"images", actImages, textKeyImages},
+		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons}, {"symbols", actSymbols, textKeySymbols}, {"pictures", actPictures, textKeyPictures},
 		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"footer", actFooter, textKeyFooter}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
 		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
 		{"quit", actQuit, tui.TextKeyQuit},

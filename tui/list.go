@@ -36,12 +36,15 @@ type Column struct {
 
 // ListItem is one entry of a list. Cells are plain text, one per column; Group is the key of the group the
 // entry belongs to in a grouped list, empty for none. SearchText holds further words the filter reads beside
-// the cells, such as the name of the group.
+// the cells, such as the name of the group. IconName is an icon of Styles.WithIcons before the first column; once
+// an icon of any entry shows, every entry keeps its room, so the names stay aligned. The title of the column says
+// nothing of it and the filter does not read it.
 type ListItem struct {
 	ID         ItemID
 	Cells      []string
 	Group      string
 	SearchText string
+	IconName   IconName
 }
 
 // ListGroup describes the group whose key is Key: the Title its row shows instead of the key and the Cells
@@ -243,12 +246,13 @@ type List struct {
 	titles []string
 
 	items []ListItem
-	// search, widths and byGroup are prepared in SetItems, so drawing and filtering never run over every
+	// search, widths, byGroup and icons are prepared in SetItems, so drawing and filtering never run over every
 	// entry's cells: the lower-case text the filter reads, the natural width of each column with long and
-	// short labels, and the entries of each group.
+	// short labels, the entries of each group and the names of the icons.
 	search   []string
 	widths   [][2]int
 	byGroup  map[string][]int
+	icons    map[IconName]bool
 	grouped  bool
 	groups   map[string]ListGroup
 	order    map[string]int
@@ -1031,7 +1035,8 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	if l.part.sign != nil {
 		sign = signWidth
 	}
-	room := max(width-2-len(indent)-tick-sign, 0)
+	icon := l.iconWidth(styles)
+	room := max(width-2-len(indent)-tick-sign-icon, 0)
 	layout := l.layout(room, styles)
 	switch {
 	case !table:
@@ -1041,7 +1046,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		}
 		lines = append(lines, l.note(empty, width, styles)...)
 	default:
-		lead := "  " + indent + strings.Repeat(" ", tick+sign)
+		lead := "  " + indent + strings.Repeat(" ", tick+sign+icon)
 		if showTitle {
 			targets = append(targets, l.headTargets(layout, len(lead), len(lines))...)
 			lines = append(lines, lead+styles.Render(StyleTitle, l.header(layout, styles)))
@@ -1093,8 +1098,9 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				mark, style := l.part.sign(it.ID)
 				text += Pad(styles.Render(style, mark), signWidth)
 			}
+			text += Pad(styles.Icon(it.IconName), icon)
 			text += l.line(it, layout, styles)
-			d.x, d.chars = 2+len(indent)+tick+sign, l.rowChars(it.Cells, 0, 0, layout, styles)
+			d.x, d.chars = 2+len(indent)+tick+sign+icon, l.rowChars(it.Cells, 0, 0, layout, styles)
 		}
 		if l.spec.Ticks {
 			d.boxX, d.boxW = 2+boxAt, 3
@@ -1422,6 +1428,7 @@ func (l *List) index(from int) {
 	if from == 0 {
 		l.widths = make([][2]int, len(cols))
 		l.byGroup = map[string][]int{}
+		l.icons = map[IconName]bool{}
 	}
 	items := l.items[from:]
 	// One buffer holds the search text of every entry, which saves an allocation per entry.
@@ -1443,6 +1450,9 @@ func (l *List) index(from int) {
 		writeLower(&b, it.SearchText)
 		ends[i] = b.Len()
 		l.byGroup[it.Group] = append(l.byGroup[it.Group], from+i)
+		if it.IconName != "" {
+			l.icons[it.IconName] = true
+		}
 		for c, v := range it.Cells {
 			long, short := cellWidth(v), 0
 			if s, ok := cols[c].Short[v]; ok {
@@ -1731,7 +1741,7 @@ func (l *List) layout(width int, styles Styles) tableLayout {
 		}
 		for _, g := range described {
 			if i == 0 {
-				w = max(w, lipgloss.Width(l.groupRow(g.Key, styles))-l.lead())
+				w = max(w, lipgloss.Width(l.groupRow(g.Key, styles))-l.lead(styles))
 			} else {
 				w = max(w, lipgloss.Width(l.cell(g.Cells, i, lay.short[i])))
 			}
@@ -1820,8 +1830,19 @@ func (l *List) headTargets(lay tableLayout, x, y int) []Target {
 	return out
 }
 
-// lead is the room before the first column: the indent of a grouped list, the tick box and the sign.
-func (l *List) lead() int {
+// iconWidth is the room of the icons and the space after them, 0 where none of them shows.
+func (l *List) iconWidth(styles Styles) int {
+	n := 0
+	for name := range l.icons {
+		if w := lipgloss.Width(styles.Icon(name)); w > 0 {
+			n = max(n, w+1)
+		}
+	}
+	return n
+}
+
+// lead is the room before the first column: the indent of a grouped list, the tick box, the sign and the icon.
+func (l *List) lead(styles Styles) int {
 	n := 0
 	if l.grouped {
 		n = len(groupIndent)
@@ -1832,7 +1853,7 @@ func (l *List) lead() int {
 	if l.part.sign != nil {
 		n += signWidth
 	}
-	return n
+	return n + l.iconWidth(styles)
 }
 
 // describedGroups are the groups with a description that have entries or are kept, in no order.
@@ -1866,7 +1887,7 @@ func (l *List) groupLine(group string, lay tableLayout, styles Styles) string {
 	if len(rest) == 0 {
 		return head
 	}
-	head += strings.Repeat(" ", max(l.lead()+lay.widths[0]-lipgloss.Width(head), 0))
+	head += strings.Repeat(" ", max(l.lead(styles)+lay.widths[0]-lipgloss.Width(head), 0))
 	return strings.TrimRight(head+columnGap+strings.Join(rest, columnGap), " ")
 }
 
@@ -1992,7 +2013,7 @@ func (l *List) wanted(inner int, styles Styles) int {
 // the table does not measure. It comes from every entry, not from the rows shown, so the modal keeps its width
 // while a filter is typed, the list scrolls or a group folds. The row of all counts its widest number.
 func (l *List) need(styles Styles) int {
-	n := 2 + l.lead() + tableWidth(l.layout(1<<20, styles).widths)
+	n := 2 + l.lead(styles) + tableWidth(l.layout(1<<20, styles).widths)
 	allAt := 0
 	if l.grouped {
 		allAt = len(allIndent)

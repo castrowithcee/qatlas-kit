@@ -19,10 +19,11 @@ func TestSpinnerFramesWrapInBothCharsets(t *testing.T) {
 	if got := ascii.Spinner(-1); got != "\\" {
 		t.Errorf("ASCII step -1 = %q", got)
 	}
-	n := len(spinnerFrames[0])
+	braille := []rune(SpinnerBraille)
+	n := len(braille)
 	for step := range 2 * n {
 		got := uni.Spinner(step)
-		if got != spinnerFrames[0][step%n] || ansi.StringWidth(got) != 1 {
+		if got != string(braille[step%n]) || ansi.StringWidth(got) != 1 {
 			t.Errorf("Unicode step %d = %q", step, got)
 		}
 	}

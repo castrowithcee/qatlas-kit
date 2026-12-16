@@ -30,7 +30,7 @@ func startScreen(place func(*model), pressed ...string) func(testing.TB, tuitest
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = os.RemoveAll(root) })
-		m, err := newModel(prefs, env.ColorProfile(), tui.DetectCharsetMode(env.Environ), root, sampleToday)
+		m, err := newModel(prefs, env.ColorProfile(), tui.DetectCharsetMode(env.Environ), env.Environ, root, sampleToday)
 		if err != nil {
 			t.Fatal(err)
 		}

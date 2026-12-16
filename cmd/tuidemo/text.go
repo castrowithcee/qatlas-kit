@@ -382,7 +382,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAboutBody: "Every tab shows one group of blocks with invented data. Open the overview of all areas with {menu}, " +
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
-			textAboutKeys: "Theme, language, icons, images and mouse are values of the settings. {quit} quits.",
+			textAboutKeys: "Theme, language, icons, pictures and mouse are values of the settings. {quit} quits.",
 
 			textSecHeatCols:      "Heatmap, weeks as columns",
 			textSecHeatColsShort: "Weeks",
@@ -453,7 +453,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Count: %d",
 			textMouseButton:  "Count",
 
-			textSettingsLookBody:  "Theme, icons, images, symbol set, navigation, usage line and footer change at once. Pick a value with left and right or a click.",
+			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. Pick a value with left and right or a click.",
 			textSettingsInputBody: "Language and mouse change at once. Pick a value with left and right or a click.",
 
 			textStatusWork: "working",

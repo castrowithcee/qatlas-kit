@@ -66,6 +66,9 @@ type Schema struct {
 	// that updates itself. False means the application does not offer the setting; Prefs.ReleaseCheck is then
 	// false.
 	ReleaseCheck bool
+	// Pictures offers the setting that leaves the icons of tui.Icons without pictures, for an application that uses
+	// them. False means the application does not offer the setting; Prefs.Pictures is then false.
+	Pictures bool
 	// Rewrite changes the keys of the file before any value is checked, so a value the application wrote
 	// in an earlier form can load without a warning. It gets every key of the file, also keys this package
 	// does not know and the keys section as a map[string]any, and may add, change or delete entries. A value
@@ -77,7 +80,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "footer", "keys"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "footer", "keys"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -140,6 +143,9 @@ type Prefs struct {
 	// ReleaseCheck is whether the application checks for a newer release; it is false where the schema does
 	// not offer it.
 	ReleaseCheck bool
+	// Pictures is whether the icons show as pictures where the terminal draws them; it is false where the schema
+	// does not offer it.
+	Pictures bool
 	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
 	// as 1 and Save leaves the key out for 1. Every application offers the setting.
 	FooterRows int
@@ -149,7 +155,20 @@ type Prefs struct {
 func Default(schema Schema) Prefs {
 	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
-		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, FooterRows: 1}
+		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures, FooterRows: 1}
+}
+
+// IconChoice is the icons and pictures setting for tui.Icons.Choose, with outlined symbols; the application sets
+// another symbol set itself. Without Schema.Pictures it leaves the pictures out.
+func (p Prefs) IconChoice() tui.IconChoice {
+	c := tui.IconChoice{NoPictures: !p.Pictures}
+	switch p.Icons {
+	case IconsNerdFont:
+		c.Form = tui.IconNerdFont
+	case IconsNone:
+		c.Form = tui.IconNone
+	}
+	return c
 }
 
 // Path returns the preferences file in the folder dir of the application.
@@ -168,10 +187,12 @@ type fileForm struct {
 	// Usage is left out while the schema does not offer the usage line.
 	Usage *bool `yaml:"usage,omitempty"`
 	// ReleaseCheck is left out while the schema does not offer the setting.
-	ReleaseCheck *bool             `yaml:"release_check,omitempty"`
-	Footer       int               `yaml:"footer,omitempty"`
-	Keys         map[string]string `yaml:"keys,omitempty"`
-	Extra        map[string]any    `yaml:",inline"`
+	ReleaseCheck *bool `yaml:"release_check,omitempty"`
+	// Pictures is left out while the schema does not offer the setting.
+	Pictures *bool             `yaml:"pictures,omitempty"`
+	Footer   int               `yaml:"footer,omitempty"`
+	Keys     map[string]string `yaml:"keys,omitempty"`
+	Extra    map[string]any    `yaml:",inline"`
 }
 
 // Warning is one warning of loading, as a text of tui.ModuleCatalog and the values its format verbs take. A
@@ -260,6 +281,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		Navigation   *string           `yaml:"navigation"`
 		Usage        *string           `yaml:"usage"`
 		ReleaseCheck *string           `yaml:"release_check"`
+		Pictures     *string           `yaml:"pictures"`
 		Footer       *string           `yaml:"footer,omitempty"`
 		Keys         map[string]string `yaml:"keys"`
 	}
@@ -309,6 +331,15 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			check := "true"
 			choose("release_check", raw.ReleaseCheck, []string{"true", "false"}, &check)
 			prefs.ReleaseCheck = check == "true"
+		}
+	}
+	if raw.Pictures != nil {
+		if !schema.Pictures {
+			warnings = append(warnings, Warning{ID: tui.TextPrefsPicturesNotOffered})
+		} else {
+			pictures := "true"
+			choose("pictures", raw.Pictures, []string{"true", "false"}, &pictures)
+			prefs.Pictures = pictures == "true"
 		}
 	}
 	if raw.Footer != nil {
@@ -410,6 +441,9 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.ReleaseCheck && !schema.ReleaseCheck {
 		errs = append(errs, errors.New("release_check: this application does not offer the setting"))
 	}
+	if prefs.Pictures && !schema.Pictures {
+		errs = append(errs, errors.New("pictures: this application does not offer the setting"))
+	}
 	if len(prefs.Keys) > 0 {
 		if schema.Keys == nil {
 			errs = append(errs, errors.New("keys: this application has no keys to rebind"))
@@ -445,6 +479,9 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 			}
 			if schema.ReleaseCheck {
 				form.ReleaseCheck = &p.ReleaseCheck
+			}
+			if schema.Pictures {
+				form.Pictures = &p.Pictures
 			}
 			if schema.Keys != nil {
 				usable, _ := schema.Keys.Resolve(p.Keys)

@@ -989,7 +989,7 @@ func overlay(screen string, box []string, width, height, top, left int, styles S
 		if text == "" {
 			return ""
 		}
-		return styles.Render(StyleHint, text)
+		return styles.Render(StyleHint, fadeIcons(text))
 	}
 	for i, row := range rows {
 		plain := Pad(ansi.Strip(row), width)

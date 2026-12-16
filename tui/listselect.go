@@ -96,7 +96,7 @@ func (l *List) groupChars(group string, lay tableLayout, styles Styles) (x int, 
 		return x, chars
 	}
 	head := lipgloss.Width(prefix) + lipgloss.Width(title) + lipgloss.Width(suffix)
-	chars = append(chars, fillChars(max(l.lead()+lay.widths[0], head)-lipgloss.Width(prefix)-lipgloss.Width(name), 0)...)
+	chars = append(chars, fillChars(max(l.lead(styles)+lay.widths[0], head)-lipgloss.Width(prefix)-lipgloss.Width(name), 0)...)
 	return x, append(append(chars, fillChars(len(columnGap), 1)...), rest...)
 }
 

@@ -13,7 +13,6 @@ import (
 // The program's own fields among those of package uiprefs.
 const (
 	fieldUsageAl tui.FieldID = "usage.align"
-	fieldImages  tui.FieldID = "images"
 	fieldSymbols tui.FieldID = "symbols"
 )
 
@@ -35,14 +34,14 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabSettings:       "Kit page",
-			textSettingsPageBody:  "The settings page of the kit with three fields of this program: the usage side, the images and the symbol set. F2 or the save button applies the values until the program ends; the start view has no effect here.",
+			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 or the save button applies the values until the program ends; the start view has no effect here.",
 			textSettingsTaken:     "The settings apply until the program ends.",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
 		},
 		i18n.German: {
 			textTabSettings:       "Kit-Seite",
-			textSettingsPageBody:  "Die Einstellungsseite des Kits mit drei eigenen Feldern dieses Programms: Seite der Auslastungszeile, Bilder und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die Startansicht wirkt hier nicht.",
+			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die Startansicht wirkt hier nicht.",
 			textSettingsTaken:     "Die Einstellungen gelten bis zum Programmende.",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",
@@ -62,7 +61,7 @@ func (m *model) settings() uiprefs.Settings {
 }
 
 // settingFields are the fields of the kit with the values in force and the program's own: the usage side behind
-// the usage line, the images and the symbol set behind the icons.
+// the usage line and the symbol set behind the pictures.
 func (m *model) settingFields() ([]tui.FormField, error) {
 	fields, err := m.settings().Fields(m.prefs)
 	if err != nil {
@@ -76,29 +75,19 @@ func (m *model) settingFields() ([]tui.FormField, error) {
 	}
 	at := slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldUsageLine })
 	fields = slices.Insert(fields, at+1, side)
-	images := tui.FormField{ID: fieldImages, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingImages,
-		Value:   tui.FormValue{Choice: tui.ChoiceID(onOffID(m.img.on))},
-		Choices: []tui.Choice{{ID: "on", Label: tui.TextValueOn}, {ID: "off", Label: tui.TextValueOff}}}
 	symbols := tui.FormField{ID: fieldSymbols, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingSymbols,
-		Value: tui.FormValue{Choice: tui.ChoiceID(strconv.Itoa(m.symbols))}}
+		Value: tui.FormValue{Choice: tui.ChoiceID(strconv.Itoa(int(m.symbols)))}}
 	for i, name := range symbolSetNames {
 		symbols.Choices = append(symbols.Choices, tui.Choice{ID: tui.ChoiceID(strconv.Itoa(i)), Label: name})
 	}
-	at = slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldIcons })
-	return slices.Insert(fields, at+1, images, symbols), nil
-}
-
-func onOffID(on bool) string {
-	if on {
-		return "on"
-	}
-	return "off"
+	at = slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldPictures })
+	return slices.Insert(fields, at+1, symbols), nil
 }
 
 // symbolsOf is the symbol set a choice of the field names; an unknown value keeps the set in force.
-func (m *model) symbolsOf(v tui.FormValue) int {
-	if n, err := strconv.Atoi(string(v.Choice)); err == nil && n >= 0 && n < symbolSets {
-		return n
+func (m *model) symbolsOf(v tui.FormValue) tui.SymbolSet {
+	if n, err := strconv.Atoi(string(v.Choice)); err == nil && n >= 0 && n < len(symbolSetNames) {
+		return tui.SymbolSet(n)
 	}
 	return m.symbols
 }
@@ -113,7 +102,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 		note tui.TextID
 		ids  []tui.FieldID
 	}{
-		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, fieldImages, fieldSymbols, uiprefs.FieldNavigation,
+		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
 		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse}},
 	} {
@@ -197,7 +186,7 @@ func saveSettings(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem,
 	}
 	language := m.prefs.Language
 	m.prefs, m.usageAlign = next, usageSide(v[fieldUsageAl])
-	m.img.on, m.symbols = v[fieldImages].Choice == "on", m.symbolsOf(v[fieldSymbols])
+	m.symbols = m.symbolsOf(v[fieldSymbols])
 	m.restyle()
 	if next.Language != language {
 		focused := m.blocks[blockKey{"settings", "page"}].(*formBlock).form.Focused()
@@ -264,8 +253,8 @@ func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
 				m.setFooterRows(next.FooterRows)
 			case fieldUsageAl:
 				m.setUsageAlign(usageSide(v[fieldUsageAl]))
-			case fieldImages:
-				m.setImages(v[fieldImages].Choice == "on")
+			case uiprefs.FieldPictures:
+				m.setPictures(next.Pictures)
 			case fieldSymbols:
 				m.setSymbols(m.symbolsOf(v[fieldSymbols]))
 			}

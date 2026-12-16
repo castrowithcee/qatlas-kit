@@ -28,7 +28,7 @@ func main() {
 
 // schema is what the workbench offers the preferences check besides themes and areas, which newModel adds.
 func schema() uiprefs.Schema {
-	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true,
+	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true, Pictures: true,
 		Navigations: []string{uiprefs.NavigationTabs, uiprefs.NavigationPathLine, uiprefs.NavigationPathHeader,
 			uiprefs.NavigationHeaderChoice}}
 }
@@ -44,7 +44,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	flags.StringVar(&prefs.Navigation, "navigation", prefs.Navigation, "start navigation: tabs, pathline, header or choice")
 	flags.BoolVar(&prefs.MouseEnabled, "mouse", prefs.MouseEnabled, "start with the mouse on")
 	flags.BoolVar(&prefs.UsageLine, "usage", prefs.UsageLine, "start with the usage line shown")
-	pictures := flags.Bool("images", true, "start with icons drawn as images where the terminal can")
+	flags.BoolVar(&prefs.Pictures, "pictures", prefs.Pictures, "start with icons drawn as pictures where the terminal can")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
@@ -56,11 +56,10 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 		return err
 	}
 	defer func() { _ = os.RemoveAll(root) }() // the folder is the program's own, removed on every way out
-	m, err := newModel(prefs, tui.DetectColorProfile(out, environ), tui.DetectCharsetMode(environ), root, now)
+	m, err := newModel(prefs, tui.DetectColorProfile(out, environ), tui.DetectCharsetMode(environ), environ, root, now)
 	if err != nil {
 		return err
 	}
-	m.img.on, m.img.features = *pictures, tmuxFeatures(environ)
 	// A platform without a source leaves the line without values, which the frame does not draw.
 	if s, err := hostmetrics.New(hostmetrics.Options{}); err == nil {
 		m.sample = s.Sample

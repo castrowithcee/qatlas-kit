@@ -319,6 +319,7 @@ const (
 	TextSettingTheme              TextID = "tui.setting.theme"
 	TextSettingStart              TextID = "tui.setting.start"
 	TextSettingIcons              TextID = "tui.setting.icons"
+	TextSettingPictures           TextID = "tui.setting.pictures"
 	TextSettingLanguage           TextID = "tui.setting.language"
 	TextSettingMouse              TextID = "tui.setting.mouse"
 	TextSettingDefault            TextID = "tui.setting.default"
@@ -335,6 +336,7 @@ const (
 	TextPrefsNavigationNotOffered TextID = "tui.prefs.navigation.notoffered"
 	TextPrefsUsageNotOffered      TextID = "tui.prefs.usage.notoffered"
 	TextPrefsReleaseNotOffered    TextID = "tui.prefs.releasecheck.notoffered"
+	TextPrefsPicturesNotOffered   TextID = "tui.prefs.pictures.notoffered"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
@@ -351,6 +353,7 @@ const (
 	TextSettingStartHint            TextID = "tui.setting.start.hint"
 	TextSettingNavigationHint       TextID = "tui.setting.navigation.hint"
 	TextSettingIconsHint            TextID = "tui.setting.icons.hint"
+	TextSettingPicturesHint         TextID = "tui.setting.pictures.hint"
 	TextSettingMouseHint            TextID = "tui.setting.mouse.hint"
 	TextSettingUsageHint            TextID = "tui.setting.usage.hint"
 	TextSettingFooterHint           TextID = "tui.setting.footer.hint"
@@ -368,6 +371,7 @@ const (
 	TextSettingNavigationChoice     TextID = "tui.setting.navigation.choice"
 	TextSettingIconsUnicode         TextID = "tui.setting.icons.unicode"
 	TextSettingIconsNerdFont        TextID = "tui.setting.icons.nerdfont"
+	TextSettingPicturesAuto         TextID = "tui.setting.pictures.auto"
 	TextSettingFooterOne            TextID = "tui.setting.footer.one"
 	TextSettingFooterTwo            TextID = "tui.setting.footer.two"
 	TextSettingValueInvalid         TextID = "tui.setting.value.invalid"
@@ -796,6 +800,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingTheme:              "theme",
 			TextSettingStart:              "start view",
 			TextSettingIcons:              "icons",
+			TextSettingPictures:           "pictures",
 			TextSettingLanguage:           "language",
 			TextSettingMouse:              "mouse",
 			TextSettingDefault:            "(default)",
@@ -812,6 +817,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsNavigationNotOffered: "navigation: this application does not offer the setting, using its own form",
 			TextPrefsUsageNotOffered:      "usage: this application does not offer the setting, using its own choice",
 			TextPrefsReleaseNotOffered:    "release_check: this application does not offer the setting, ignoring the value",
+			TextPrefsPicturesNotOffered:   "pictures: this application does not offer the setting, ignoring the value",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
@@ -827,6 +833,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingStartHint:            "The view the program opens on. It applies from the next start.",
 			TextSettingNavigationHint:       "How the areas and their tabs are shown.",
 			TextSettingIconsHint:            "Nerd Font needs a patched font. A terminal without UTF-8 shows no icons.",
+			TextSettingPicturesHint:         "Automatic shows the icons as pictures where the terminal draws them. Off always keeps characters.",
 			TextSettingMouseHint:            "Clicks and the wheel in the program. Off leaves the mouse to the terminal; the keys always work.",
 			TextSettingUsageHint:            "The load of this machine in a line under the header.",
 			TextSettingFooterHint:           "How many lines the keys at the bottom may take.",
@@ -844,6 +851,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationChoice:     "area choice in the header",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
+			TextSettingPicturesAuto:         "automatic",
 			TextSettingFooterOne:            "one line",
 			TextSettingFooterTwo:            "two lines",
 			TextSettingValueInvalid:         "%q is no value of this setting.",
@@ -1213,6 +1221,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingTheme:              "Theme",
 			TextSettingStart:              "Startansicht",
 			TextSettingIcons:              "Symbole",
+			TextSettingPictures:           "Bilder",
 			TextSettingLanguage:           "Sprache",
 			TextSettingMouse:              "Maus",
 			TextSettingDefault:            "(Standard)",
@@ -1229,6 +1238,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsNavigationNotOffered: "navigation: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Form",
 			TextPrefsUsageNotOffered:      "usage: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Wahl",
 			TextPrefsReleaseNotOffered:    "release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
+			TextPrefsPicturesNotOffered:   "pictures: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",
@@ -1244,6 +1254,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingStartHint:            "Die Ansicht, mit der das Programm öffnet. Sie gilt ab dem nächsten Start.",
 			TextSettingNavigationHint:       "Wie die Bereiche und ihre Reiter erscheinen.",
 			TextSettingIconsHint:            "Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8 zeigt keine Symbole.",
+			TextSettingPicturesHint:         "Automatisch zeigt die Symbole als Bilder, wo das Terminal sie zeichnet. Aus bleibt immer bei Schriftzeichen.",
 			TextSettingMouseHint:            "Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal; die Tasten gehen immer.",
 			TextSettingUsageHint:            "Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.",
 			TextSettingFooterHint:           "Wie viele Zeilen die Tasten unten belegen dürfen.",
@@ -1261,6 +1272,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationChoice:     "Bereichsauswahl in der Kopfzeile",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
+			TextSettingPicturesAuto:         "automatisch",
 			TextSettingFooterOne:            "eine Zeile",
 			TextSettingFooterTwo:            "zwei Zeilen",
 			TextSettingValueInvalid:         "%q ist kein Wert dieser Einstellung.",

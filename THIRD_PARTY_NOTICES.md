@@ -294,15 +294,20 @@ the modules.
 | [`github.com/alecthomas/chroma/v2`](https://pkg.go.dev/github.com/alecthomas/chroma/v2) | Copyright (C) 2017 Alec Thomas | MIT | Lexers of the programming languages |
 | [`github.com/dlclark/regexp2/v2`](https://pkg.go.dev/github.com/dlclark/regexp2/v2) | Copyright (c) Doug Clark | MIT | Regular expressions of the lexers |
 
-## Icons of the workbench
+## Icon set of the TUI
 
-`cmd/tuidemo` embeds pictures made from SVG files of three collections. The unchanged originals and the license
+`tui/icons` embeds pictures made from SVG files of [Tabler Icons](https://github.com/tabler/tabler-icons) `v3.59.0`,
+variant `filled`, Copyright (c) 2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license
+are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity.
+
+## Logos of the workbench
+
+`cmd/tuidemo` embeds pictures made from SVG files of two collections. The unchanged originals and the license
 of each collection are in `cmd/tuidemo/icons/svg`; the PNG files in `cmd/tuidemo/icons/png` are scaled from
-them, those of Tabler Icons and Simple Icons reduced to their opacity.
+them, those of Simple Icons reduced to their opacity.
 
 | Source | Version | Copyright | License | Included |
 | --- | --- | --- | --- | --- |
-| [Tabler Icons](https://github.com/tabler/tabler-icons) | `v3.59.0`, variant `filled` | Copyright (c) 2020-2026 Paweł Kuna | MIT | Icons of the areas and general icons |
 | [Simple Icons](https://github.com/simple-icons/simple-icons) | `16.41.0` | Simple Icons contributors | CC0-1.0 | Logos of Infomaniak and Make, in one colour |
 | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) | commit `a3b1928ca23eb004d33577c7473474aeb0d58bef` | Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs | Apache-2.0 | The other logos, in colour |
 
