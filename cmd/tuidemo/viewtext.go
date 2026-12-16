@@ -49,7 +49,7 @@ func configSpans() [][]tui.TextSpan {
 // asked opens the question after a request to uncover; a hidden section needs none.
 func (b *textBlock) asked(m *model) {
 	if b.view.TakeRevealRequest() {
-		m.openReveal()
+		b.openReveal(m)
 	}
 }
 

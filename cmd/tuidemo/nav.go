@@ -64,9 +64,9 @@ func (m *model) enter() {
 			m.run(m.actions()[m.item], "")
 		}
 	case m.zone == tui.ZonePath:
-		m.pathnav.OpenFocused(m.frameSpec())
+		m.openPath(m.pathnav.OpenFocused(m.frameSpec()))
 	case m.onChoice():
-		m.pathnav.OpenAreas(m.frameSpec())
+		m.openPath(m.pathnav.OpenAreas(m.frameSpec()))
 	case m.onNavLine():
 		if z := m.workZone(); z != "" {
 			m.zone = z

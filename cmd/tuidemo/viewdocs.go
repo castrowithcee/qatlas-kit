@@ -14,8 +14,6 @@ import (
 type docsBlock struct {
 	line *tui.DocTabs
 	tabs []tui.DocTab
-	// closing is the document the open question is about.
-	closing tui.DocTabID
 }
 
 func newDocsBlock(m *model) (*docsBlock, error) {
@@ -51,14 +49,11 @@ func (b *docsBlock) run(m *model, req tui.DocTabRequest) {
 	if err := b.line.Set(b.tabs, active); err != nil {
 		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
 	}
-	if b.line.ChoiceOpen() && m.kind != kindDocChoice {
-		m.show(docModal{b, m}, nil, kindDocChoice, tui.InputText)
-	}
+	m.windows.OpenDocTabs(b.line, func(req tui.DocTabRequest) tea.Cmd { b.run(m, req); return nil })
 }
 
 // ask opens the question before a changed document closes; it takes the place of the open choice.
 func (b *docsBlock) ask(m *model, tab tui.DocTab) {
-	b.closing = tab.ID
 	b.line.CloseChoice()
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title:       textDocCloseTitle,
@@ -69,28 +64,14 @@ func (b *docsBlock) ask(m *model, tab tui.DocTab) {
 		Danger:      actYes,
 		Keys:        dialogKeys(false),
 	}, m.pageKeys(), m.text)
-	if err != nil {
-		m.show(nil, err, 0, 0)
-		return
-	}
-	m.dialog = d
-	m.show(d, nil, kindDocClose, d.Input())
-}
-
-// closeDoc takes the answer of the question: only yes closes the document.
-func (m *model) closeDoc(act tui.ActionID) {
-	m.closeModal()
-	b, ok := m.live().(*docsBlock)
-	if !ok || act != actYes {
-		m.cancelled()
-		return
-	}
-	for i := range b.tabs {
-		if b.tabs[i].ID == b.closing {
-			b.tabs[i].Changed = false
+	m.open(d, err, m.confirmed(func() {
+		for i := range b.tabs {
+			if b.tabs[i].ID == tab.ID {
+				b.tabs[i].Changed = false
+			}
 		}
-	}
-	b.run(m, tui.DocTabRequest{Kind: tui.DocTabClose, ID: b.closing})
+		b.run(m, tui.DocTabRequest{Kind: tui.DocTabClose, ID: tab.ID})
+	}))
 }
 
 func (b *docsBlock) zones() []tui.FocusZone             { return []tui.FocusZone{tui.ZoneDocTabs} }
@@ -158,36 +139,3 @@ func (b *docsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 	}
 	return lines, ts
 }
-
-// docModal stands for the open choice of the documents as the modal of the workbench, as logModal does.
-type docModal struct {
-	b *docsBlock
-	m *model
-}
-
-func (p docModal) done(req tui.DocTabRequest) (tui.ActionID, bool) {
-	p.b.run(p.m, req)
-	if p.b.line.ChoiceOpen() || p.m.kind != kindDocChoice {
-		return "", true
-	}
-	return actBack, true
-}
-
-func (p docModal) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
-	req, _ := p.b.line.Update(msg, tui.InputText)
-	return p.done(req)
-}
-
-func (p docModal) Click(r tui.MouseResult) (tui.ActionID, bool) {
-	req, _ := p.b.line.Click(r)
-	return p.done(req)
-}
-
-func (p docModal) Wheel(steps int) { p.b.line.Wheel(steps) }
-func (p docModal) Overlay(s tui.Styles, screen string, w, h int, room tui.Rect) (string, []tui.Target, bool) {
-	return p.b.line.Overlay(s, screen, w, h, room)
-}
-func (p docModal) View(s tui.Styles, w, h int) (string, []tui.Target) {
-	return p.b.line.ChoiceView(s, w, h)
-}
-func (p docModal) Hints() []tui.Hint { return p.b.line.Hints() }

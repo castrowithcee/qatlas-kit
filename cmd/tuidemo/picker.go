@@ -8,38 +8,6 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// pickModal puts a List over the screen as a modal. The list is no tui.Modal itself: its enter and its
-// clicks answer with the opened entry, which this turns into the answers the workbench reads.
-type pickModal struct{ list *tui.List }
-
-func (p pickModal) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
-	open, handled := p.list.Update(msg)
-	if open != "" {
-		return actEnter, true
-	}
-	return "", handled
-}
-
-// Click answers enter for an opened row or the choose button, and back for the back key of the key line and
-// for a click outside the frame, which the list leaves to the application once no filter is left to clear.
-func (p pickModal) Click(r tui.MouseResult) (tui.ActionID, bool) {
-	open, handled := p.list.Click(r)
-	switch {
-	case open != "":
-		return actEnter, true
-	case !handled && (r.Action == actBack || r.Zone == tui.ZoneOutside):
-		return actBack, true
-	}
-	return "", handled
-}
-
-func (p pickModal) Wheel(steps int) { p.list.Wheel(steps) }
-func (p pickModal) Overlay(s tui.Styles, screen string, w, h int, room tui.Rect) (string, []tui.Target, bool) {
-	return p.list.Overlay(s, screen, w, h, room)
-}
-func (p pickModal) View(s tui.Styles, w, h int) (string, []tui.Target) { return p.list.View(s, w, h) }
-func (p pickModal) Hints() []tui.Hint                                  { return p.list.Hints() }
-
 // bedItems are the beds of the sample plants, each once, with its plants and a sentence that is wider than a
 // dialog, so the modal takes its width from the entries.
 func (m *model) bedItems() []tui.ListItem {
@@ -75,13 +43,24 @@ func (m *model) openPicker() {
 		err = list.SetItems(m.bedItems())
 	}
 	if err != nil {
-		m.show(nil, err, 0, 0)
+		m.fail(err)
 		return
 	}
 	list.SetNote(m.text.Lookup(textPickNote), true)
 	list.Select(tui.ItemID(m.bed))
-	m.picker = list
-	m.show(pickModal{list}, nil, kindPick, tui.InputText)
+	m.windows.OpenList(list, func(row tui.ItemID, act tui.ActionID) (tea.Cmd, bool) {
+		switch act {
+		case actEnter:
+			m.bed = string(row)
+			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textPickDone, tui.Escape(m.bed))}
+		case actCmdF8:
+			// A command may lead to another tab, so the list does not stay open behind the command line.
+			return m.run(act, ""), true
+		default:
+			m.cancelled()
+		}
+		return nil, true
+	})
 }
 
 // suggestPaths are the paths of the sample folder that continue what was typed: the entries of the folder the
@@ -122,30 +101,10 @@ func (m *model) openSuggest() {
 		// A click beside the input answers back, as esc does.
 		CloseOutside: actBack,
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.dialog = d
-		m.show(d, nil, kindSuggest, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
-}
-
-// picked takes the answer of the open picker or suggestion dialog; the other answers close it as cancelled.
-func (m *model) picked(act tui.ActionID) {
-	defer m.closeModal()
-	if act != actEnter {
-		m.cancelled()
-		return
-	}
-	if m.kind == kindPick {
-		if it, ok := m.picker.Current(); ok {
-			m.bed = it.Cells[0]
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textPickDone, tui.Escape(m.bed))}
-		}
-		return
-	}
-	m.path = strings.TrimSpace(m.dialog.Value())
-	m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textSuggestDone, tui.Escape(m.path))}
+	m.open(d, err, m.entered(d, textSuggestEmpty, func(path string) {
+		m.path = path
+		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textSuggestDone, tui.Escape(path))}
+	}))
 }
 
 // pickOpener is what a tab of the Picker area without a block shows: its text, the action that opens its

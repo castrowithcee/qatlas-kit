@@ -82,7 +82,7 @@ func TestActionBarOfTheDialogsPageClicksRun(t *testing.T) {
 	if bar, _ := barRow(m); bar != "[ a ask question ]" {
 		t.Errorf("bar = %q", bar)
 	}
-	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actAsk }) || m.modal == nil {
-		t.Errorf("click on ask did not open the question: modal %v", m.modal)
+	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actAsk }) || topOf(m) == "" {
+		t.Errorf("click on ask did not open the question: open %q", topOf(m))
 	}
 }

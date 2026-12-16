@@ -201,11 +201,11 @@ func (m *model) frameSpec() tui.FrameSpec {
 }
 
 // workspace draws the open tab into the room spec leaves and puts it into spec.
-func (m *model) workspace(spec *tui.FrameSpec) (tui.Rect, []tui.Target) {
+func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
 	room := m.frame.Workspace(*spec)
 	lines, targets := m.group().draw(m, m.tab(), room)
 	spec.Workspace = strings.Join(lines, "\n")
-	return room, tui.OffsetTargets(targets, room.X, room.Y)
+	return tui.OffsetTargets(targets, room.X, room.Y)
 }
 
 // refresh draws the screen once and keeps its click targets. The mouse map is off where the mouse is
@@ -226,66 +226,15 @@ func (m *model) refresh() {
 	}
 	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the footer names the keys of the open page
 	spec := m.frameSpec()
-	var view string
-	var targets []tui.Target
-	switch {
-	case m.cmdOpen:
-		view, targets = m.drawCommandLine(spec)
-	case m.modal != nil:
-		view, targets = m.drawModal(spec)
-	case m.pathnav.Open():
-		view, targets = m.drawOver(spec, m.pathnav, tui.InputNavigation)
-	default:
-		_, body := m.workspace(&spec)
-		view, targets = m.frame.Render(m.styles, spec)
+	body := m.workspace(&spec)
+	view, targets := m.windows.Draw(m.styles, m.frame, spec)
+	covered := m.windows.Active()
+	if !covered {
 		targets = append(targets, body...)
 	}
-	covered := m.cmdOpen || m.modal != nil || m.pathnav.Open()
 	m.view, m.img.shown = m.placeIcons(m.styles.Paint(view, m.width, m.height), covered)
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture)
-}
-
-// belowWorkspace keeps the targets under the workspace, the footer's: while a part fills the workspace, the
-// footer holds its keys and the header and tabs take no click.
-func belowWorkspace(targets []tui.Target, room tui.Rect) []tui.Target {
-	var kept []tui.Target
-	for _, t := range targets {
-		if t.Rect.Y >= room.Y+room.Height {
-			kept = append(kept, t)
-		}
-	}
-	return kept
-}
-
-// drawModal draws the open part over the screen.
-func (m *model) drawModal(spec tui.FrameSpec) (string, []tui.Target) {
-	return m.drawOver(spec, m.modal, m.focus)
-}
-
-// drawCommandLine draws the command line over the screen.
-func (m *model) drawCommandLine(spec tui.FrameSpec) (string, []tui.Target) {
-	return m.drawOver(spec, m.cmdline, tui.InputText)
-}
-
-// drawOver draws part over the dimmed screen where it fits, else in the workspace with its keys in the
-// footer. Its targets are the only ones, bar the footer's in the second case.
-func (m *model) drawOver(spec tui.FrameSpec, part interface {
-	Overlay(tui.Styles, string, int, int, tui.Rect) (string, []tui.Target, bool)
-	View(tui.Styles, int, int) (string, []tui.Target)
-	Hints() []tui.Hint
-}, focus tui.InputFocus) (string, []tui.Target) {
-	m.workspace(&spec)
-	screen, _ := m.frame.Render(m.styles, spec)
-	if view, targets, ok := part.Overlay(m.styles, screen, m.width, m.height, tui.Rect{Width: m.width, Height: m.height}); ok {
-		return view, targets
-	}
-	spec.Footer, spec.Input, spec.Bar = part.Hints(), focus, nil
-	room := m.frame.Workspace(spec)
-	body, bt := part.View(m.styles, room.Width, room.Height)
-	spec.Workspace = body
-	view, targets := m.frame.Render(m.styles, spec)
-	return view, append(belowWorkspace(targets, room), tui.OffsetTargets(bt, room.X, room.Y)...)
 }
 
 func (m *model) View() tea.View {

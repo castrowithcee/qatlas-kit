@@ -160,13 +160,13 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 							t.Errorf("nothing was copied: %v", m.message)
 						}
 					case tui.ActionLogs:
-						if m.kind != kindNotice {
-							t.Errorf("kind %d, want the output", m.kind)
+						if topOf(m) != string(textGardenLogTitle) {
+							t.Errorf("open %q, want the output", topOf(m))
 						}
 						return
 					case tui.ActionNew, tui.ActionEdit, tui.ActionRename:
-						if m.kind != kindEntry {
-							t.Fatalf("kind %d, want an input", m.kind)
+						if want := map[tui.ActionID]tui.TextID{tui.ActionNew: textGardenNewTitle, tui.ActionEdit: textGardenEditTitle, tui.ActionRename: textGardenRenameTitle}[c.action]; topOf(m) != string(want) {
+							t.Fatalf("open %q, want the input %q", topOf(m), want)
 						}
 						m.Update(keyNamed(t, "ctrl+u")) // empties the field
 						for _, r := range c.typed {
@@ -174,19 +174,19 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 						}
 						press(m, tea.KeyEnter)
 					case tui.ActionDelete, tui.ActionApproveAll:
-						if m.kind != kindConfirm {
-							t.Fatalf("kind %d, want a question", m.kind)
+						if want := map[tui.ActionID]tui.TextID{tui.ActionDelete: textGardenDeleteTitle, tui.ActionApproveAll: textGardenApproveAllTitle}[c.action]; topOf(m) != string(want) {
+							t.Fatalf("open %q, want the question %q", topOf(m), want)
 						}
 						before := slices.Clone(m.garden().entries)
 						m.Update(keyNamed(t, "n"))
-						if m.modal != nil || !slices.Equal(before, m.garden().entries) {
+						if topOf(m) != "" || !slices.Equal(before, m.garden().entries) {
 							t.Fatal("no changed nothing: the question stays or an entry changed")
 						}
 						m.run(c.action, "")
 						m.Update(keyNamed(t, "y"))
 					}
-					if m.modal != nil {
-						t.Fatalf("a part stays open: kind %d", m.kind)
+					if topOf(m) != "" {
+						t.Fatalf("a part stays open: open %q", topOf(m))
 					}
 					if c.check != nil {
 						c.check(t, m.garden())
@@ -250,10 +250,10 @@ func TestSampleFooterAndOverviewFollowTheStateOfTheEntry(t *testing.T) {
 				}
 				// The action overview lists the same.
 				m.Update(kKey)
-				if m.kind != kindKeys {
-					t.Fatalf("k opened kind %d", m.kind)
+				if topOf(m) != topOverview {
+					t.Fatalf("k opened open %q", topOf(m))
 				}
-				o := m.modal.(*tui.ActionOverview)
+				o := m.windows.Top().(*tui.ActionOverview)
 				var listed []tui.ActionID
 				for range 80 {
 					a, _ := o.Selected()
@@ -294,7 +294,7 @@ func TestSampleWithNoEntryOffersWhatNeedsNone(t *testing.T) {
 		t.Errorf("hints %v, want %v", got, want)
 	}
 	m.Update(keyNamed(t, "d"))
-	if m.modal != nil {
+	if topOf(m) != "" {
 		t.Error("d asks about an entry that is not there")
 	}
 }
@@ -438,7 +438,7 @@ func TestSampleKeysActOnlyWithTheFocusOnTheRows(t *testing.T) {
 	m.refresh()
 	m.Update(keyNamed(t, "d"))
 	m.Update(keyNamed(t, "s"))
-	if m.modal != nil || m.garden().find("basil").state != stIdle {
+	if topOf(m) != "" || m.garden().find("basil").state != stIdle {
 		t.Error("a key acted with the focus on the tab line")
 	}
 }

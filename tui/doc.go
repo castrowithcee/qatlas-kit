@@ -38,7 +38,7 @@
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
 // overview from a text field where k types a character. A user may move both to another key, unlike f9. A
 // table without the help action or ActionActions leaves out its second way as well. A Form or Dialog does not
-// handle f9. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
+// handle f9 or f4; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
 // SuggestedActions returns common actions such as test, start, logs and approve on the keys suggested for them, so
@@ -202,6 +202,28 @@
 // A command line closes as Keys.Back does, an explanation reports Keys.Back, and so does an action overview. An explanation is the one
 // exception to the rule on the frame: a click inside its frame beside its keys and address closes it with or
 // without the option. The View drawn in a terminal too small for an overlay has no frame and no such targets.
+//
+// A WindowStack holds the open windows, for an application that does not route input and drawing itself. Open puts
+// any Modal on top; OpenList, OpenPathNav, OpenCommandLine, OpenDocTabs, OpenLogFilter and OpenFilterBar do so for the
+// parts that answer with a value of their own, and package doctorview opens its question with View.OpenQuestion. Each takes a
+// function that gets the answer of that window and no other, even where it opens further windows. For a Modal and a
+// List it also says whether the window closes, so a refused save keeps its form; Window.Close closes one from
+// elsewhere, such as a form once the question over it is answered. While Active says that a window is open, Update
+// takes every key, paste and mouse event with the MouseMap of the last drawing and hands it to the top window: the
+// key line and the footer act as the keys they name, the wheel scrolls a Dialog under a notch over its details and
+// every other window anywhere, and a window that takes no text drops a paste. A window that closes uncovers the one
+// below as it was, and Top names the part on top. A window that does nothing with the back key answers with WindowStackSpec.Back. Draw draws the frame,
+// dimmed, and the windows over it; a window without room stands in the workspace with its keys in the footer,
+// which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
+//
+// Over a window the help action opens the help that WindowStackSpec.NewHelp builds for the screen IDs
+// (Window.Screen) of the open windows, and the overview action the overview of that window: its Hints, the buttons and
+// the info key of a Form, back and the help, each where its key acts now, and no action of the page. A chosen row
+// closes the overview and acts in the window as its key, also in a text field. Closing either returns to the window
+// with everything typed, an open list of values included. Neither stands over the other: the overview key closes
+// the help for the overview of what lies below, as the line in the help does, and the help key the overview for the
+// help. An application that opens the overview or the help of its page with Open gets these two actions as answers.
+// The second ways act as the first, so f9 and f4 serve a text field.
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
 // the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
@@ -406,8 +428,8 @@
 // order of the table holds. A tool that knows what acts on each screen gives the lists itself:
 // ActionOverviewSpec.Screen and Everywhere. With either of them the overview shows exactly those rows in that
 // order and no others, under TextHelpKeysScreen and TextHelpKeysAll, and Action.Group has no effect. A row of
-// Screen names an action, optionally a sentence of its own (ActionOverviewRow.Explain) that stands instead of
-// Action.Explain, and optionally a subsection (ActionOverviewRow.Section): the rows without one come first,
+// Screen names an action, optionally a short name and a sentence of its own (ActionOverviewRow.Name and Explain)
+// that stand instead of Action.Help and Action.Explain, and optionally a subsection (ActionOverviewRow.Section): the rows without one come first,
 // then each subsection under its own heading in the order of its first row. The heading and the sentence are
 // catalog texts and go through the translator and Escape. A section without a row does not show, and so does a
 // row whose action has no key in force. NewActionOverview rejects an action that is in no page of the table, a second way, whose keys stand
@@ -1060,6 +1082,12 @@
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
 // destructive question never answers it.
 //
+// Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
+// targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
+// while text is typed and while a key is captured, and the stack itself never acts on it. A click counts only on the
+// window the last Draw put on top. The overview over a window lists and runs nothing but actions of that window and
+// the help. NewWindowStack refuses a stack without the force quit action, its function or the back action.
+//
 // Boundary. The package holds neither application content nor package state and reads no file system. It
 // protects against foreign text driving the terminal, against secrets showing on screen and against a key
 // or click doing more than the action the application named. It does not check the application's data: what
@@ -1124,6 +1152,19 @@
 //   - StatusMark.Action: the action a click on the drawn mark triggers. Default: none, the mark is no target.
 //   - Hint.Priority, Kind and WhileTyping: the order in which a short line drops hints, the kind of the hint
 //     and whether it names keys that type a character as well. Default: 0, HintNormal, false.
+//
+// Window stack:
+//
+//   - WindowStack: one place that routes input to the top window and draws it. Default: not used, the application
+//     gives each part its input and draws it, and no part behaves differently.
+//   - WindowStackSpec.Help and NewHelp: the action that opens the help over a window and the function that builds
+//     it. Default: empty and nil, the key does nothing over a window.
+//   - WindowStackSpec.Overview and OverviewCloseOutside: the keys of the overview over a window, whose Overview key
+//     opens it, and whether a click outside closes it. Default: empty, no overview over a window; false.
+//   - Window.Screen: the screen IDs of the window for NewHelp. Default: none, the help gets those of the windows
+//     below, if any.
+//   - Input and Paste on a Modal of the application: the input focus and the paste of its window. Default: without
+//     them InputNavigation, and a paste is dropped.
 //
 // Dialog:
 //
@@ -1215,8 +1256,8 @@
 //
 //   - ActionOverviewKeys.PageUp, PageDown, First, Last: page and jump keys of the rows. Default: empty, only the
 //     arrows and the wheel move; Up, Down, Enter, Search, Back and Overview are required.
-//   - ActionOverviewSpec.Screen: the rows of "This screen", each an action with an optional sentence of its own
-//     (Explain) and an optional subsection (Section), both catalog texts; an action of another page or an
+//   - ActionOverviewSpec.Screen: the rows of "This screen", each an action with an optional short name (Name)
+//     and sentence (Explain) of its own and an optional subsection (Section), all catalog texts; an action of another page or an
 //     overview key may be listed. Default: empty, the overview lists the actions of the key table by
 //     Action.Pages and Action.Group.
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either

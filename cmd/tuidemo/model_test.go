@@ -209,7 +209,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 			m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 			open(m)
 			m.refresh()
-			if m.modal == nil {
+			if topOf(m) == "" {
 				t.Fatalf("%s did not open: %v", name, m.message)
 			}
 			if lines := strings.Split(m.view, "\n"); len(lines) != size[1] {
@@ -219,7 +219,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 				for x := range size[0] {
 					res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 					// The line to the action overview is part of the help: a click on it runs the action of the overview.
-					own := m.kind == kindHelp || m.kind == kindKeys || slices.ContainsFunc(m.modal.Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
+					own := topOf(m) == topHelp || topOf(m) == topOverview || slices.ContainsFunc(m.windows.Top().(interface{ Hints() []tui.Hint }).Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
 					}
@@ -253,7 +253,7 @@ func TestBackClosesEveryPartAndCtrlCQuits(t *testing.T) {
 		m := testModel(t, uiprefs.IconsNone)
 		open(m)
 		m.handle(tea.KeyPressMsg{Code: tea.KeyEscape})
-		if m.modal != nil {
+		if topOf(m) != "" {
 			t.Errorf("%s: esc did not close it", name)
 		}
 		open(m)
@@ -302,15 +302,15 @@ func TestCommandLineClicksRunAMatchAndCloseOnBack(t *testing.T) {
 		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneRows && r.Action == actTheme }) && size[0] == 100 {
 			t.Fatal("no match to click at 100 by 30")
 		}
-		if size[0] == 100 && (m.cmdOpen || m.prefs.Theme == tui.ThemeTerminal) {
-			t.Fatalf("a click on a match did not run it: open %v, theme %q", m.cmdOpen, m.prefs.Theme)
+		if size[0] == 100 && (topOf(m) == topCommands || m.prefs.Theme == tui.ThemeTerminal) {
+			t.Fatalf("a click on a match did not run it: open %v, theme %q", topOf(m) == topCommands, m.prefs.Theme)
 		}
 		m.run(actCommands, "")
 		m.refresh()
 		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actBack }) {
 			t.Fatalf("%v: no close key to click", size)
 		}
-		if m.cmdOpen {
+		if topOf(m) == topCommands {
 			t.Fatalf("%v: a click on the close key left the line open", size)
 		}
 	}
@@ -339,8 +339,8 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 	if !strings.Contains(m.view, "1-12 of 30") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
-	if !m.cmdOpen || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
-		t.Errorf("the screen behind moved: open %v, area %q, tab %q, zone %q, wheel %d", m.cmdOpen, m.area, m.tabs[m.area], m.zone, m.wheel)
+	if topOf(m) != topCommands || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
+		t.Errorf("the screen behind moved: open %v, area %q, tab %q, zone %q, wheel %d", topOf(m) == topCommands, m.area, m.tabs[m.area], m.zone, m.wheel)
 	}
 }
 
@@ -361,12 +361,18 @@ func TestCommandLineFillsTheWorkspaceInASmallTerminal(t *testing.T) {
 func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	for _, c := range commands(m.groups, m.text) {
-		m.cmdOpen = true
-		m.commandDone(c, true)
-		if m.cmdOpen {
+		m.openCommandLine()
+		for _, r := range string(c.Kind) + " " + c.Name {
+			m.handle(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		if topOf(m) != topCommands {
+			t.Fatalf("typing %s closed the line", c.Name)
+		}
+		m.handle(tea.KeyPressMsg{Code: tea.KeyEnter})
+		if topOf(m) == topCommands {
 			t.Errorf("%s left the line open", c.Name)
 		}
-		m.closeModal()
+		closeAll(m)
 	}
 }
 
@@ -517,7 +523,7 @@ func TestEnterTriggersTheFocusedButtonAndLeadsIntoTheWorkArea(t *testing.T) {
 	}
 	m.openArea("dialogs")
 	press(m, tea.KeyEnter)
-	if m.modal == nil {
+	if topOf(m) == "" {
 		t.Error("enter on the opener did not open the part")
 	}
 	m.zone = tui.ZoneTabs

@@ -98,7 +98,7 @@ func TestListsTakeTheFocusByTabAndKeepLettersAsKeysOutsideTyping(t *testing.T) {
 			t.Fatal("q typed into the filter quit the program")
 		}
 	}
-	if m.pathnav.Open() || m.modal != nil || !reflect.DeepEqual(m.prefs, prefs) {
+	if m.pathnav.Open() || topOf(m) != "" || !reflect.DeepEqual(m.prefs, prefs) {
 		t.Fatalf("a letter typed into the filter acted: %+v", m.prefs)
 	}
 	// Back clears the filter, the next back leaves the rows, and ctrl+c always quits.

@@ -62,15 +62,9 @@ type model struct {
 	// panel is the focused panel of the panels tab.
 	panel int
 
-	// The part standing over the screen, if any: a dialog, the help or an explanation. dialog and explanation
-	// hold the same part as modal where it is one of them, for what only they offer.
-	modal       tui.Modal
-	kind        modalKind
-	focus       tui.InputFocus
-	dialog      *tui.Dialog
-	explanation *tui.Explanation
-	picker      *tui.List
-	journal     string
+	// windows holds what stands over the screen; it alone gives it input and draws it.
+	windows *tui.WindowStack
+	journal string
 
 	// root is the temporary folder of the sample files, the only folder the Picker tabs read; bed and path
 	// hold what the picker and the suggestion dialog took.
@@ -80,7 +74,6 @@ type model struct {
 	edited *string
 
 	cmdline *tui.CommandLine
-	cmdOpen bool
 
 	// blocks hold the live blocks of the tabs that show one, see block.
 	blocks map[blockKey]block
@@ -167,6 +160,9 @@ func (m *model) rebuildText() error {
 		return err
 	}
 	m.text, m.frame, m.cmdline, m.pathnav = text, tui.NewFrame(m.pageKeys(), text), line, nav
+	if m.windows, err = m.newWindows(); err != nil {
+		return err
+	}
 	return m.rebuildBlocks()
 }
 
@@ -242,27 +238,16 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		m.bg = tui.ColorOf(msg.Color)
 		m.takeTerminalColors()
 	case tea.PasteMsg:
-		switch {
-		case m.cmdOpen:
-			m.cmdline.Paste(msg.Content)
-		case m.dialog != nil:
-			m.dialog.Paste(msg.Content)
-		case m.kind == kindHelp && m.modal != nil:
-			m.modal.(*tui.Help).Paste(msg.Content)
-		case m.modal == nil:
-			if b := m.inBlock(m.zone); b != nil {
-				b.paste(msg.Content)
-			}
+		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
+			return cmd
+		}
+		if b := m.inBlock(m.zone); b != nil {
+			b.paste(msg.Content)
 		}
 	case tea.KeyPressMsg:
 		m.sel.Clear()
-		switch {
-		case m.cmdOpen:
-			return m.commandKey(msg)
-		case m.modal != nil:
-			return m.modalKey(msg)
-		case m.pathnav.Open():
-			return m.pathKey(msg)
+		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
+			return cmd
 		}
 		if b := m.inBlock(m.zone); b != nil && b.key(m, msg) {
 			return nil
@@ -283,16 +268,11 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if click, ok := m.sel.Replay(); ok {
 			msg = click
 		}
-		if b, ok := m.live().(*docsBlock); ok && !m.cmdOpen && m.modal == nil && !m.pathnav.Open() {
-			b.run(m, b.line.Drag(m.mouse, msg))
+		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
+			return cmd
 		}
-		switch {
-		case m.cmdOpen:
-			return m.commandClick(msg)
-		case m.modal != nil:
-			return m.modalClick(msg)
-		case m.pathnav.Open():
-			return m.pathClick(msg)
+		if b, ok := m.live().(*docsBlock); ok {
+			b.run(m, b.line.Drag(m.mouse, msg))
 		}
 		return m.click(msg)
 	}
@@ -335,13 +315,13 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 		return m.run(res.Action, "")
 	case m.pathForm() && res.Zone == tui.ZonePath && res.Area != "":
 		m.zone, m.pathArea = tui.ZonePath, res.Tab == ""
-		m.pathnav.OpenClick(m.frameSpec(), res)
+		m.openPath(m.pathnav.OpenClick(m.frameSpec(), res))
 	case res.Item == tui.ItemTabsMore:
 		m.zone = res.Zone
-		m.pathnav.OpenClick(m.frameSpec(), res)
+		m.openPath(m.pathnav.OpenClick(m.frameSpec(), res))
 	case m.choiceForm() && res.Zone == tui.ZoneTabs && res.Area != "":
 		m.zone = tui.ZoneTabs
-		m.pathnav.OpenAreas(m.frameSpec())
+		m.openPath(m.pathnav.OpenAreas(m.frameSpec()))
 	case res.Area != "":
 		m.openArea(res.Area)
 		if res.Tab != "" {
@@ -401,7 +381,7 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		forms := schema().Navigations
 		m.setNavigation(forms[(slices.Index(forms, m.prefs.Navigation)+1)%len(forms)])
 	case actMenu:
-		m.pathnav.OpenOverview(m.frameSpec())
+		m.openPath(m.pathnav.OpenOverview(m.frameSpec()))
 	case actZoneNext:
 		m.zone = tui.CycleZone(m.zones(), m.zone, 1)
 	case actZonePrev:

@@ -206,8 +206,8 @@ func TestTheKeysOfATabActOnThatTabOnly(t *testing.T) {
 	}
 	suggest := tabModel(t, "pickers", "suggest")
 	suggest.Update(keyNamed(t, "s"))
-	if suggest.kind != kindSuggest {
-		t.Errorf("s on the Suggest tab opens kind %d", suggest.kind)
+	if topOf(suggest) != string(textSuggestTitle) {
+		t.Errorf("s on the Suggest tab opens kind %q", topOf(suggest))
 	}
 	log := tabModel(t, "views", "log")
 	log.Update(keyNamed(t, "t"))
@@ -228,24 +228,24 @@ func TestFixedKeysActInEveryAreaAndEveryFormOfTheNavigation(t *testing.T) {
 				m.refresh()
 				return m
 			}
-			for key, kind := range map[string]modalKind{"?": kindHelp, "k": kindKeys} {
+			for key, kind := range map[string]string{"?": topHelp, "k": topOverview} {
 				m := fresh()
 				m.Update(keyNamed(t, key))
-				if m.kind != kind {
-					t.Errorf("%s: %s opens kind %d, want %d", name, key, m.kind, kind)
+				if topOf(m) != kind {
+					t.Errorf("%s: %s opens kind %q, want %q", name, key, topOf(m), kind)
 				}
 				m.Update(keyNamed(t, "esc"))
-				if m.modal != nil {
-					t.Errorf("%s: esc leaves kind %d open", name, m.kind)
+				if topOf(m) != "" {
+					t.Errorf("%s: esc leaves kind %q open", name, topOf(m))
 				}
 			}
 			m := fresh()
 			m.Update(keyNamed(t, ":"))
-			if !m.cmdOpen {
+			if topOf(m) != topCommands {
 				t.Errorf("%s: : opens no command line", name)
 			}
 			m.Update(keyNamed(t, "esc"))
-			if m.cmdOpen {
+			if topOf(m) == topCommands {
 				t.Errorf("%s: esc leaves the command line open", name)
 			}
 			m = fresh()

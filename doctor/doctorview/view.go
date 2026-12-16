@@ -87,6 +87,8 @@ type View struct {
 
 	dialog  *tui.Dialog
 	pending doctor.Finding
+	// window holds the open question on a window stack, nil where the application draws it itself.
+	window *tui.Window
 }
 
 // New checks spec and returns a view without findings; Run starts the first run. It rejects a missing key
@@ -427,13 +429,43 @@ func (v *View) answer(id tui.ActionID) (tea.Cmd, bool) {
 		return nil, false
 	case id == k.Confirm:
 		f := v.pending
-		v.dialog, v.pending = nil, doctor.Finding{}
+		v.closeQuestion()
 		return v.start(&f), true
 	case id == k.Cancel, id == k.List.Back:
-		v.dialog, v.pending = nil, doctor.Finding{}
+		v.closeQuestion()
 		return nil, true
 	}
 	return nil, false
+}
+
+func (v *View) closeQuestion() {
+	v.dialog, v.pending = nil, doctor.Finding{}
+	v.window.Close()
+	v.window = nil
+}
+
+// OpenQuestion opens the question of a repair on s while it is open; without one it does nothing, so it may
+// follow every key, click or action given to the view. The command of a confirmed repair comes back from
+// tui.WindowStack.Update, for the application to run; every other answer closes the question and runs cancelled,
+// where that is set. The help over the question opens on ScreenID.
+func (v *View) OpenQuestion(s *tui.WindowStack, cancelled func() tea.Cmd) {
+	asked := v.dialog
+	if asked == nil {
+		return
+	}
+	v.window = s.Open(asked, func(id tui.ActionID) (tea.Cmd, bool) {
+		if v.dialog != asked {
+			return nil, true
+		}
+		if id == v.spec.Keys.Confirm {
+			return v.answer(id)
+		}
+		v.closeQuestion()
+		if cancelled == nil {
+			return nil, true
+		}
+		return cancelled(), true
+	}).Screen(ScreenID)
 }
 
 // Hints are the keys of the view for the footer: repair and check again where they act, then the keys of

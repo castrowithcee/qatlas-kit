@@ -343,14 +343,9 @@ func (d *Dialog) Input() InputFocus { return d.focus() }
 func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
 	focus := d.focus()
 	k := d.spec.Keys
-	if d.input.marked && d.keys.Is(msg, k.Enter, focus) {
-		if enter := d.enterAnswer(); enter != "" {
-			chosen := d.input.take(d.input.mark)
-			d.clearError()
-			if chosen.Continues {
-				return "", true
-			}
-			return enter, true
+	if d.keys.Is(msg, k.Enter, focus) {
+		if act, taken := d.takeMarked(); taken {
+			return act, true
 		}
 	}
 	for _, a := range d.spec.Answers {
@@ -384,6 +379,21 @@ func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
 		return "", handled
 	}
 	return "", false
+}
+
+// takeMarked is enter on a marked suggestion: it becomes the text, and the answer to enter follows unless it
+// continues. taken is false where none is marked or enter answers nothing.
+func (d *Dialog) takeMarked() (answer ActionID, taken bool) {
+	enter := d.enterAnswer()
+	if !d.input.marked || enter == "" {
+		return "", false
+	}
+	chosen := d.input.take(d.input.mark)
+	d.clearError()
+	if chosen.Continues {
+		return "", true
+	}
+	return enter, true
 }
 
 // enterAnswer is the answer enter gives, or "" where enter answers nothing.
