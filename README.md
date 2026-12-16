@@ -110,8 +110,8 @@ binds only a tagged version of the kit.
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and checks, and [SECURITY.md](SECURITY.md) for
-reporting a vulnerability.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for requesting an extension of the kit, for conventions and checks, and
+[SECURITY.md](SECURITY.md) for reporting a vulnerability.
 
 ## License
 
