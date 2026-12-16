@@ -20,6 +20,8 @@ type listBlock struct {
 	// search is true where a key starts the filter; a list that filters as typed has none.
 	search bool
 	ticks  bool
+	// narrow, where set, takes the changes of the bar instead of the plant filters.
+	narrow func([]tui.FilterField)
 }
 
 // placeOf is the group key of a bed: its name without a trailing number, so the pots stand together.
@@ -131,6 +133,10 @@ func newListBlock(m *model, tab tui.TabID, note tui.TextID, bar, ticks, grouped 
 
 // apply hands the list what the changed fields of the bar ask for.
 func (b *listBlock) apply(changed []tui.FilterField) {
+	if b.narrow != nil {
+		b.narrow(changed)
+		return
+	}
 	for _, f := range changed {
 		switch f.ID {
 		case "group":

@@ -191,7 +191,7 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd())
+	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
@@ -214,6 +214,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return tea.Batch(cmds...)
 	case workTick:
 		return m.tickWork(msg)
+	case gardenTick:
+		return m.garden().tick(m, msg)
 	case animationTick:
 		return m.tickAnimation(msg)
 	case usageTick:
@@ -373,6 +375,11 @@ func hitName(res tui.MouseResult) string {
 
 // run does one action; key is the key that triggered it, empty for a click.
 func (m *model) run(action tui.ActionID, key string) tea.Cmd {
+	if g := m.garden(); g != nil {
+		if cmd, done := g.run(m, action); done {
+			return cmd
+		}
+	}
 	// A footer hint of a block names a key of the block, so its click goes there first, as the key would.
 	if b := m.inBlock(m.zone); b != nil && key == "" && b.act(m, action) {
 		return nil

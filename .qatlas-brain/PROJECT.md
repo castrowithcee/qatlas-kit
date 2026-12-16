@@ -90,6 +90,9 @@ something else.
 `tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
 its own pages.
 
+To try the fixed and the suggested keys together, open the Sample data tab of the demo: a list of invented entries whose
+footer and action overview name only the actions that act on the marked entry in its state.
+
 ## Help
 
 The kit brings the display, the search, the overview and the placeholders for keys. The content and its coverage

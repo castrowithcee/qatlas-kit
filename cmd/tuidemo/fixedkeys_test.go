@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -164,7 +165,8 @@ func TestNoSwitchHasAKeyAndNoDigitOpensAnArea(t *testing.T) {
 	}
 }
 
-// Every page named in the table is a tab of the program, so a key is never tied to a page that is not there.
+// Every page named in the table is a tab of the program, a state of the sample list below its tab, or the
+// explanation, so a key is never tied to a page that is not there.
 func TestEveryPageOfTheTableIsATab(t *testing.T) {
 	var pages []string
 	for _, p := range allPages(testModel(t, uiprefs.IconsNone)) {
@@ -172,7 +174,9 @@ func TestEveryPageOfTheTableIsATab(t *testing.T) {
 	}
 	for _, a := range keyTable() {
 		for _, page := range a.Pages {
-			if !slices.Contains(pages, page) {
+			tab, _, _ := strings.Cut(strings.TrimPrefix(page, pageOf("overview", "sample")+"/"), "/")
+			state := page != pageOf("overview", "sample") && strings.HasPrefix(page, pageOf("overview", "sample")+"/") && slices.Contains(slices.Collect(maps.Values(gardenNames)), tab)
+			if !slices.Contains(pages, page) && !state && page != pageExplain {
 				t.Errorf("%s: no tab %q", a.ID, page)
 			}
 		}

@@ -183,6 +183,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		word := m.text.Lookup(textStatusWork)
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
 	}
+	marks = append(marks, m.gardenMarks()...)
 	var usage []tui.UsageValue
 	if m.prefs.UsageLine {
 		usage = m.usage

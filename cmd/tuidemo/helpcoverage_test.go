@@ -43,7 +43,6 @@ const (
 // helpMissing only shrinks: a new tab needs a page.
 var helpMissing = []helppages.MissingPage{
 	{Screen: "overview/about", Reason: areaPage},
-	{Screen: "overview/sample", Reason: areaPage},
 	{Screen: "overview/metrics", Reason: areaPage},
 	{Screen: "frame", Reason: ownText},
 	{Screen: "frame/work", Reason: ownText},

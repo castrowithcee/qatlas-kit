@@ -86,8 +86,16 @@ const (
 // Pages of the tabs that own actions: the key of a page is its area and tab, as the demo names them elsewhere.
 func pageOf(area tui.AreaID, tab tui.TabID) string { return string(area) + "/" + string(tab) }
 
+// pageExplain is the page of the explanation, where the copy key acts.
+const pageExplain = "explanation"
+
 // page is the page of the open tab.
-func (m *model) page() string { return pageOf(m.area, m.tab()) }
+func (m *model) page() string {
+	if g, ok := m.live().(*gardenBlock); ok {
+		return g.page(m)
+	}
+	return pageOf(m.area, m.tab())
+}
 
 // pageKeys is the key table as the open page sees it; a component built or opened for a page gets this view.
 func (m *model) pageKeys() *tui.Keymap { return m.keys.Page(m.page()) }
@@ -114,21 +122,27 @@ func keyTable() []tui.Action {
 	}
 	own := func(pages []string, a ...tui.Action) []tui.Action { return onPages(a, pages...) }
 	var table []tui.Action
+	sample, suggested := gardenKeys()
 	for _, a := range tui.StandardActions() {
 		switch a.ID {
-		case tui.ActionLock, tui.ActionClone, tui.ActionDelete, tui.ActionNew, tui.ActionEdit, tui.ActionUpdate:
+		case tui.ActionLock, tui.ActionUpdate:
 			continue // the program has no such action
-		case tui.ActionCopy:
-			a.Level = tui.LevelHelp // only the explanation copies
+		case tui.ActionCopy: // the sample list copies, and so does the explanation
+			a.Pages = append(sample[a.ID], pageExplain)
 		case tui.ActionRename:
-			a.Pages = []string{pageOf("dialogs", "input")}
+			a.Pages = append(sample[a.ID], pageOf("dialogs", "input"))
 		case tui.ActionFilter:
-			a.Pages = []string{pageOf("lists", "filter")}
+			a.Pages = append(sample[a.ID], pageOf("lists", "filter"))
 		case tui.ActionReload:
-			a.Pages = []string{pageOf("views", "doctor")}
+			a.Pages = append(sample[a.ID], pageOf("views", "doctor"))
+		default:
+			if pages, ok := sample[a.ID]; ok {
+				a.Pages = pages
+			}
 		}
 		table = append(table, a)
 	}
+	table = append(table, suggested...)
 	table = append(table,
 		// f8 reaches the command line from a list that filters as typed, where ":" types a character.
 		tui.Action{ID: actCmdF8, Level: tui.LevelGlobal, DefaultKeys: []string{"f8"}, Help: tui.TextKeyCommands, Explain: tui.TextExplainCommands, SecondWayOf: actCommands},
