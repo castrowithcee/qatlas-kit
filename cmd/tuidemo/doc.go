@@ -64,15 +64,16 @@
 // whole program.
 //
 // The Icons tab names the form in force, the method of the terminal and the size of a cell. Its section Kit icons (n)
-// lists every icon of the set with its name in the kit. Logos (g) shows the logos of services in the colours of their
-// brand, in the height of a line and as tiles of 8 by 4 cells; Infomaniak has one colour only and Make is black or
-// white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one. The logos
-// are those of tui/logos. The small ones are shown by tui.Icons like the icons; the tiles are the program's own: the
-// text holds a placeholder for each part, and logos.go puts the picture where one is left in the finished screen, so
-// nothing that stands over the screen is covered.
-// Animations (y) compares the wait indicators of the kit side by side and a light that runs over a word. The program
-// owns their tick of 100 ms, which ends when the section is left; an ASCII terminal shows one indicator for all. Up
-// and down scroll the logos and the animations where they do not fit.
+// lists every icon of the set under its topic, led by its name in the kit; the search (/ or a click on its key in the
+// footer) finds an icon by name or topic, and an icon without a symbol shows its name alone. Logos (g) shows the logos
+// of services in the colours of their brand, in the height of a line and as tiles of 8 by 4 cells; Infomaniak has one
+// colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph
+// where the font has one. The logos are those of tui/logos. The small ones are shown by tui.Icons like the icons; the
+// tiles are the program's own: the text holds a placeholder for each part, and logos.go puts the picture where one is
+// left in the finished screen, so nothing that stands over the screen is covered. Animations (y) compares the wait
+// indicators of the kit side by side and a light that runs over a word. The program owns their tick of 100 ms, which
+// ends when the section is left; an ASCII terminal shows one indicator for all. Up and down scroll the logos and the
+// animations where they do not fit.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level

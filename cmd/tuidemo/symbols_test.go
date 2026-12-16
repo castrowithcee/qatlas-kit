@@ -33,6 +33,8 @@ func TestSymbolsSwitchInTheColoursOfTheirRoles(t *testing.T) {
 	m := symbolModel(t)
 	m.Update(tea.WindowSizeMsg{Width: 150, Height: 40})
 	showIcons(m, sectionMotifs)
+	w := icons.General()[slices.IndexFunc(icons.General(), func(x tui.Icon) bool { return x.Name == icons.Warning })]
+	warning := []string{w.Symbol, w.Boxes, w.Filled}
 	for set := range symbolSetNames {
 		if int(m.symbols) != set {
 			t.Fatalf("set %d is in force, want %d", m.symbols, set)
@@ -40,20 +42,20 @@ func TestSymbolsSwitchInTheColoursOfTheirRoles(t *testing.T) {
 		if hasPlaceholder(m.view) {
 			t.Fatal("a placeholder is left")
 		}
-		plain := strings.Split(ansi.Strip(m.view), "\n")
+		var rows []string
+		warned := false
+		eachIconPage(m, func(plain []string) {
+			rows = append(rows, plain...)
+			warned = warned || strings.Contains(m.view, ansi.NewStyle().ForegroundColor(lipgloss.Color(string(m.styles.Palette().Warn))).String()+warning[set])
+		})
 		for _, x := range icons.General() {
-			symbol, name := []string{x.Symbol, x.Boxes, x.Filled}[set], m.text.Lookup(iconLabels[x.Name])
-			if !slices.ContainsFunc(plain, func(l string) bool {
-				return strings.Contains(l, symbol+" "+name+" ") && strings.Contains(l, " "+string(x.Name)+" ")
-			}) {
-				t.Errorf("set %d: no row with %s before %s:\n%s", set, symbol, name, strings.Join(plain, "\n"))
+			symbol := []string{x.Symbol, x.Boxes, x.Filled}[set]
+			if symbol != "" && !slices.ContainsFunc(rows, func(l string) bool { return strings.HasSuffix(strings.TrimRight(l, " "), symbol+" "+string(x.Name)) }) {
+				t.Errorf("set %d: no row with %s before %s", set, symbol, x.Name)
 			}
-			if x.Name != icons.Warning {
-				continue
-			}
-			if want := ansi.NewStyle().ForegroundColor(lipgloss.Color(string(m.styles.Palette().Warn))).String() + symbol; !strings.Contains(m.view, want) {
-				t.Errorf("set %d: the warning does not stand in its colour", set)
-			}
+		}
+		if !warned {
+			t.Errorf("set %d: the warning does not stand in its colour", set)
 		}
 		m.Update(tea.KeyPressMsg{Code: 'y', Text: "Y", Mod: tea.ModShift})
 	}

@@ -1,7 +1,12 @@
 package icons
 
 import (
+	"bytes"
+	"cmp"
+	"image/color"
+	"image/png"
 	"io/fs"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -10,6 +15,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -59,40 +65,234 @@ func checkSteady(t *testing.T, name, symbol string) {
 	}
 }
 
-var names = []tui.IconName{ClipboardList, Diamond, Edit, Eye, File, Folder, Help, Home, List, Message, Search, Settings, Success, Warning, Window}
+// selected are the files of the Tabler Icons selection, which the groups hold in addition to the first icons.
+var selected = []string{
+	"menu-2", "apps", "dashboard", "layout-dashboard", "layout-grid", "layout-list", "layout-kanban",
+	"layout-sidebar", "filter", "sort-ascending-2", "sort-descending-2", "link", "external-link", "pin",
+	"bookmark", "star", "heart", "tag", "tags", "category", "stack-2", "browser", "plus", "check", "x", "trash",
+	"copy", "pencil", "download", "send", "replace", "exchange", "archive", "share-3", "zoom-in", "zoom-out",
+	"wand", "info-circle", "alert-circle", "circle-x", "circle-minus", "circle-plus", "circle-dot", "forbid",
+	"bell", "bell-ringing", "hourglass", "flag", "bulb", "bolt", "player-play", "player-pause", "player-stop",
+	"player-record", "player-skip-back", "player-skip-forward", "timeline-event", "settings-automation",
+	"folder-open", "folders", "files", "file-text", "file-code", "file-check", "file-alert", "file-diff",
+	"file-download", "file-upload", "file-spreadsheet", "file-settings", "clipboard", "clipboard-check", "notes",
+	"book", "photo", "video", "server", "database", "device-desktop", "device-mobile", "device-tablet",
+	"device-floppy", "device-usb", "terminal-2", "container", "package", "box", "cloud", "cloud-computing",
+	"cloud-data-connection", "world", "sitemap", "gauge", "temperature", "bug", "code-circle", "puzzle", "tool",
+	"versions", "lock", "key", "shield", "shield-check", "shield-lock", "vault", "id-badge", "user",
+	"message-circle", "messages", "mail", "mail-opened", "inbox", "phone", "microphone", "headset", "calendar",
+	"calendar-event", "clock", "alarm", "chart-pie", "chart-donut", "chart-area-line", "chart-dots",
+	"report-analytics", "table", "calculator", "target", "briefcase", "credit-card", "coin-euro", "receipt",
+	"shopping-cart", "truck", "ticket", "gift", "map", "map-pin", "compass", "trophy", "sun", "moon", "palette",
+	"camera", "sparkles", "flame", "droplet", "leaf", "car", "plane",
+}
 
-// Every icon has its name, its picture, its glyph and a steady symbol in every set, and no file lies unused.
+// first are the files of the icons that were in the set first.
+var first = []string{"alert-triangle", "app-window", "circle-check", "clipboard-list", "diamond", "edit", "eye", "file", "folder",
+	"help-circle", "home", "list", "message", "search", "settings"}
+
+// Every icon has its name once, a picture of the required form, a Nerd Font glyph and steady symbols, and no file lies unused.
 func TestEveryIconHasEveryForm(t *testing.T) {
+	all := General()
+	if want := len(selected) + len(first); len(all) != want {
+		t.Fatalf("%d icons, want %d", len(all), want)
+	}
+	if _, err := tui.NewIcons(tui.IconsSpec{Icons: all, Environ: []string{}}); err != nil {
+		t.Fatal(err) // among others a name that is listed twice
+	}
+	nerd := map[string]tui.IconName{}
+	symbols := [3]map[string]tui.IconName{{}, {}, {}}
+	for _, icon := range all {
+		for i, s := range [3]string{icon.Symbol, cmp.Or(icon.Boxes, icon.Symbol), cmp.Or(icon.Filled, icon.Symbol)} {
+			if s == "" {
+				continue
+			}
+			checkSteady(t, string(icon.Name), s)
+			if other, ok := symbols[i][s]; ok {
+				t.Errorf("%s and %s share the symbol %s in set %d", icon.Name, other, s, i)
+			}
+			symbols[i][s] = icon.Name
+		}
+		if icon.Symbol == "" && (icon.Boxes != "" || icon.Filled != "") {
+			t.Errorf("%s has a symbol in a set but not in the outline", icon.Name)
+		}
+		r := []rune(icon.NerdFont)
+		if err := tui.CheckIcon(icon.NerdFont); err != nil || !(r[0] >= 0xE000 && r[0] <= 0xF8FF || r[0] >= 0xF0000 && r[0] <= 0xFFFFD) {
+			t.Errorf("%s: glyph %q is not a private use code point of one cell: %v", icon.Name, icon.NerdFont, err)
+		}
+		if other, ok := nerd[icon.NerdFont]; ok {
+			t.Errorf("%s and %s share the glyph U+%04X", icon.Name, other, r[0])
+		}
+		nerd[icon.NerdFont] = icon.Name
+		checkPicture(t, string(icon.Name), icon.Picture.Mono)
+	}
+	pngs, err := fs.Glob(files, "png/*")
+	if err != nil || len(pngs) != len(all) {
+		t.Errorf("%d files for %d icons, %v", len(pngs), len(all), err)
+	}
+	for _, f := range pngs {
+		if path.Ext(f) != ".png" {
+			t.Errorf("%s is built in", f)
+		}
+		data, _ := files.ReadFile(f)
+		if n := countPicture(all, data); n != 1 {
+			t.Errorf("%s is used by %d icons, want 1", f, n)
+		}
+	}
+}
+
+func countPicture(all []tui.Icon, data []byte) int {
+	n := 0
+	for _, icon := range all {
+		if bytes.Equal(icon.Picture.Mono, data) {
+			n++
+		}
+	}
+	return n
+}
+
+// checkPicture reports a picture that is not a 64 pixel PNG of white with an opacity, as the originals are scaled.
+func checkPicture(t *testing.T, name string, data []byte) {
+	t.Helper()
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Errorf("%s has no picture: %v", name, err)
+		return
+	}
+	b := img.Bounds()
+	if b.Dx() != 64 || b.Dy() != 64 {
+		t.Errorf("%s is %dx%d pixels, want 64x64", name, b.Dx(), b.Dy())
+	}
+	seen := false
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			if c.A != 0 && (c.R != 255 || c.G != 255 || c.B != 255) {
+				t.Errorf("%s has a pixel that is not white at %d,%d", name, x, y)
+				return
+			}
+			seen = seen || c.A != 0
+		}
+	}
+	if !seen {
+		t.Errorf("%s is empty", name)
+	}
+}
+
+// Every icon of the selection has its original and its picture, is in the set once by its name and in exactly one group.
+func TestSelectionIsComplete(t *testing.T) {
 	set, err := tui.NewIcons(tui.IconsSpec{Icons: General(), Environ: []string{}})
 	if err != nil {
 		t.Fatal(err)
 	}
+	var names []tui.IconName
+	inGroup := map[tui.IconName]string{}
+	for _, group := range Groups() {
+		if group.Name == "" || len(group.Icons) == 0 {
+			t.Errorf("group %q is empty or has no name", group.Name)
+		}
+		for _, icon := range group.Icons {
+			if other, ok := inGroup[icon.Name]; ok {
+				t.Errorf("%s is in the groups %s and %s", icon.Name, other, group.Name)
+			}
+			inGroup[icon.Name] = group.Name
+			names = append(names, icon.Name)
+		}
+	}
 	if err := set.Check(names...); err != nil {
 		t.Error(err)
 	}
-	all := General()
-	if len(all) != len(names) {
-		t.Errorf("%d icons for %d names", len(all), len(names))
+	if !slices.EqualFunc(General(), General(), func(a, b tui.Icon) bool { return a.Name == b.Name }) || len(names) != len(General()) {
+		t.Error("General does not hold the icons of Groups in order")
 	}
-	for _, icon := range all {
-		checkSteady(t, string(icon.Name)+" outline", icon.Symbol)
-		checkSteady(t, string(icon.Name)+" boxes", icon.Boxes)
-		checkSteady(t, string(icon.Name)+" filled", icon.Filled)
-		if err := tui.CheckIcon(icon.NerdFont); err != nil {
-			t.Errorf("%s: %v", icon.Name, err)
-		}
-		if len(icon.Picture.Mono) == 0 {
-			t.Errorf("%s has no picture", icon.Name)
+	for i, icon := range General() {
+		if icon.Name != names[i] {
+			t.Errorf("General has %s at %d, Groups has %s", icon.Name, i, names[i])
+			break
 		}
 	}
-	files, err := fs.Glob(files, "png/*")
-	if err != nil || len(files) != len(all) {
-		t.Errorf("%d files for %d icons, %v", len(files), len(all), err)
+	svgs, err := os.ReadDir("svg")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, f := range files {
-		if path.Ext(f) != ".png" {
-			t.Errorf("%s is built in", f)
+	used := map[string]bool{"LICENSE": true}
+	for _, file := range slices.Concat(selected, first) {
+		pic, err := files.ReadFile("png/" + file + ".png")
+		if err != nil || countPicture(General(), pic) != 1 {
+			t.Errorf("%s has no icon of its own: %v", file, err)
 		}
+		if _, err := os.Stat("svg/" + file + ".svg"); err != nil {
+			t.Error(err)
+		}
+		used[file+".svg"] = true
+	}
+	for _, e := range svgs {
+		if !used[e.Name()] {
+			t.Errorf("svg/%s belongs to no icon", e.Name())
+		}
+	}
+}
+
+// An icon without a symbol shows nothing but leaves its place, so a list keeps its columns aligned.
+func TestIconWithoutSymbolKeepsListAligned(t *testing.T) {
+	var bare, marked tui.IconName
+	for _, icon := range General() {
+		switch {
+		case icon.Symbol == "" && bare == "":
+			bare = icon.Name
+		case icon.Symbol != "" && marked == "":
+			marked = icon.Name
+		}
+	}
+	if bare == "" || marked == "" {
+		t.Fatal("the set has no icon with and none without a symbol")
+	}
+	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("sample dark")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := tui.NewIcons(tui.IconsSpec{Icons: General(), Environ: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, _ := themes.Resolve("sample dark", tui.ProfileTrueColor, tui.CharsetUnicode, nil)
+	st = st.WithIcons(set)
+	if got := st.Icon(bare); got != "" {
+		t.Errorf("%s has no symbol but shows %q", bare, got)
+	}
+	var actions []tui.Action
+	for _, id := range []tui.ActionID{"up", "down", "pageup", "pagedown", "first", "last", "left", "right", "enter", "back", "search"} {
+		actions = append(actions, tui.Action{ID: id, Level: tui.LevelMove, DefaultKeys: []string{string(id)}, Help: tui.TextID("list." + id)})
+	}
+	keys, err := tui.NewKeymap(actions, tui.CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := tui.NewTranslator(i18n.English, i18n.Catalogs[tui.TextID]{i18n.English: {"list.name": "Name", "list.empty": "none"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: "list.name"}}, Empty: "list.empty",
+		Keys: tui.ListKeys{Up: "up", Down: "down", PageUp: "pageup", PageDown: "pagedown", First: "first", Last: "last", Left: "left",
+			Right: "right", Enter: "enter", Back: "back", Search: "search"}}, keys, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := list.SetItems([]tui.ListItem{{ID: "a", Cells: []string{"first"}, IconName: bare}, {ID: "b", Cells: []string{"second"}, IconName: marked}}); err != nil {
+		t.Fatal(err)
+	}
+	view, _ := list.View(st, 30, 6)
+	view, _ = set.Place(st, view, 30, 6)
+	column := map[string]int{}
+	for _, line := range strings.Split(ansi.Strip(view), "\n") {
+		for _, word := range []string{"first", "second"} {
+			if at := strings.Index(line, word); at >= 0 {
+				column[word] = ansi.StringWidth(line[:at])
+			}
+		}
+	}
+	if len(column) != 2 || column["first"] != column["second"] {
+		t.Errorf("the names start at %v, want one column", column)
 	}
 }
 
@@ -136,7 +336,8 @@ func TestIconsShowByTheirNames(t *testing.T) {
 // A changed slice reaches no other caller.
 func TestGeneralReturnsNewValues(t *testing.T) {
 	General()[0].Name = "changed"
-	if General()[0].Name == "changed" {
+	Groups()[0].Icons[0].Name = "changed"
+	if General()[0].Name == "changed" || Groups()[0].Icons[0].Name == "changed" {
 		t.Error("the set is shared")
 	}
 }

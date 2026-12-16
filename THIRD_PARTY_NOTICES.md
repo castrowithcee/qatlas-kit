@@ -298,7 +298,8 @@ the modules.
 
 `tui/icons` embeds pictures made from SVG files of [Tabler Icons](https://github.com/tabler/tabler-icons) `v3.59.0`,
 variant `filled`, Copyright (c) 2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license
-are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity.
+are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity. The
+Nerd Font glyphs of the icons are code points of Nerd Fonts `v3.4.0` (`glyphnames.json`); no font data is included.
 
 ## Logos of services
 

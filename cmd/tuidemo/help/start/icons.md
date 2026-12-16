@@ -16,6 +16,8 @@ With the icon set `none` no icon shows in any form.
 
 The first line of this tab names the form in force.
 
+The `Kit icons` section lists every icon of the kit under its topic, with the name a program writes in code. {search} or a click on the key in the footer narrows the list by name or topic. An icon without a symbol shows its name alone.
+
 The symbols come in three sets, `outline`, `boxes` and `solid`. {set.symbols} steps through them for the whole program, and the settings hold the same value.
 
 The `Logos` section shows logos in the colours of their brand where the terminal draws pictures. Elsewhere the name stands alone, with a Nerd Font behind its glyph where the font has one.
