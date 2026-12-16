@@ -26,7 +26,7 @@ func (b *FileBrowser) syncSearch() FileResult {
 		return FileResult{}
 	}
 	b.stoken++
-	b.hits, b.waiting, b.matches, b.found, b.note = true, true, nil, nil, ""
+	b.hits, b.waiting, b.matches, b.found, b.note, b.vanished = true, true, nil, nil, "", nil
 	b.list.part.from = ""
 	b.showMatches(b.text.Lookup(TextFileSearching))
 	return FileResult{Search: &FileSearch{Dir: slices.Clone(b.dir), Query: text, Token: b.stoken}}
@@ -40,6 +40,13 @@ func (b *FileBrowser) leaveHits() {
 	b.hits, b.waiting, b.matches, b.found, b.note = false, false, nil, nil, ""
 	b.list.part.from = ""
 	b.refresh()
+}
+
+// dropSearch leaves the matches and their filter text and marks the first entry of the folder.
+func (b *FileBrowser) dropSearch() {
+	b.leaveHits()
+	b.seen = ""
+	b.list.Reset()
 }
 
 // showMatches hands the list the matches the hidden switch lets through, in the order they were given, with the
@@ -93,9 +100,17 @@ func (b *FileBrowser) movesInMatches(msg tea.KeyPressMsg, focus InputFocus) bool
 	if !b.spec.Select && b.spec.Hidden == FileHiddenAsGiven && b.spec.Columns == nil {
 		return false
 	}
+	return b.isMove(msg, focus)
+}
+
+// moveIDs are the actions that move the mark.
+func (b *FileBrowser) moveIDs() []ActionID {
 	k := b.spec.Keys
-	return slices.ContainsFunc([]ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last},
-		func(id ActionID) bool { return b.keys.Is(msg, id, focus) })
+	return []ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last}
+}
+
+func (b *FileBrowser) isMove(msg tea.KeyPressMsg, focus InputFocus) bool {
+	return slices.ContainsFunc(b.moveIDs(), func(id ActionID) bool { return b.keys.Is(msg, id, focus) })
 }
 
 // SetMatches shows the matches answering search. current is false, and nothing changes, when search is not the

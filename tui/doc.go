@@ -793,7 +793,18 @@
 // A large folder can come in parts: AddEntries shows each at once and EndEntries ends the answer, both with the
 // FileLoad they answer, so a part for a folder left in the meantime is ignored. Until the end Loading is true and
 // the path line counts the entries, so a folder never looks complete before it is. The marked entry stays marked
-// and on its line of the screen while others sort in above it. FileEntry.OpenLink lets a link open as a folder:
+// and on its line of the screen while others sort in above it.
+//
+// A folder read again, by the reload key or by Load with the shown folder, keeps its entries, the mark, the scroll
+// position, the filter and the selection on screen and in use until the answer is whole, in one piece or in parts;
+// then the new entries replace them at once, so the same keys reach the same entries with and without a reload.
+// The path line says that the folder loads. The mark stays on the entry the user went to last. Where the answer no
+// longer lists it, the mark stands on a neighbour and Vanished names the entry that is gone, until the user moves
+// the mark: the application asks it before it acts on the marked entry. An entry on screen may be gone during a
+// reload, so the check for existence before an action stays with the application. Another folder empties the list,
+// and so does an answer that failed.
+//
+// FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
 // application resolves the link and checks the result against its root for every load on such a path.
 //
