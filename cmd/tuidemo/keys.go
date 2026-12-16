@@ -129,7 +129,7 @@ func keyTable() []tui.Action {
 	sample, suggested := gardenKeys()
 	for _, a := range tui.StandardActions() {
 		switch a.ID {
-		case tui.ActionLock, tui.ActionUpdate:
+		case tui.ActionLock:
 			continue // the program has no such action
 		case tui.ActionCopy: // the sample list copies, and so does the explanation
 			a.Pages = append(sample[a.ID], pageExplain)
