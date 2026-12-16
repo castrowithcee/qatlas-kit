@@ -104,7 +104,9 @@ are yours.
 - A page says what one does there and what each answer causes, in at most about 40 lines and in every language of
   the application. Keys appear as placeholders only. There is no list of all keys, `k` shows them.
 - Details stay out of the terminal interface: the last line of a page points to the topic or man page.
-- New screens and dialogs come together with their help, and a test of the application checks that none lacks it.
+- New screens and dialogs come together with their help, and a test of the application checks that none lacks it:
+  one call of `helppages.CheckCoverage` with the pages, the IDs of all screens and the languages. The package
+  documentation says what gets an ID.
 
 ## Free to choose
 
