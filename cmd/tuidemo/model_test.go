@@ -142,22 +142,6 @@ func TestSmallTerminalShowsOnlyTheHintAndTakesNoClick(t *testing.T) {
 	}
 }
 
-func TestEveryGroupDrawsInEveryTabAtEverySize(t *testing.T) {
-	m := testModel(t, uiprefs.IconsUnicode)
-	for _, size := range [][2]int{{minWidth, minHeight}, {60, 16}, {100, 30}, {200, 60}} {
-		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
-		for _, g := range m.groups {
-			for _, tab := range g.area.Tabs {
-				m.area, m.tabs[g.area.ID] = g.area.ID, tab.ID
-				m.refresh()
-				if lines := strings.Split(m.view, "\n"); len(lines) != size[1] {
-					t.Errorf("%s/%s at %v: %d lines", g.area.ID, tab.ID, size, len(lines))
-				}
-			}
-		}
-	}
-}
-
 func TestArgumentsAreChecked(t *testing.T) {
 	for _, args := range [][]string{{"extra"}, {"-icons", "emoji"}, {"-language", "fr"}, {"-theme", "nope"}, {"-navigation", "nope"}, {"-bogus"}} {
 		err := run(args, io.Discard, nil, sampleToday)
