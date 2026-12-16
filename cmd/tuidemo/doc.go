@@ -30,7 +30,7 @@
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, the moves
 // first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
-// lists every key with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
+// lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
 //
@@ -104,7 +104,7 @@
 // (r) and a notice (o), whose last line is an address that u or a click on it reports as a status message
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
 // of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command
-// line (:), which runs commands by name, such as the tabs and the settings. The command line stands over the
+// line (:), which opens tabs and sub-tabs (go) and runs actions such as the settings (do) by name. The command line stands over the
 // dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
 // it fills the workspace and its keys stand in the footer. Esc closes whatever stands over the screen, and
 // nothing behind it takes a key or a click meanwhile. Everything over the screen opens on one tui.WindowStack: F9

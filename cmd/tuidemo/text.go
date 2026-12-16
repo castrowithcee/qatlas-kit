@@ -161,7 +161,8 @@ const (
 	textTermTitle    tui.TextID = "demo.term.title"
 	textTermText     tui.TextID = "demo.term.text"
 
-	textCmdOpen tui.TextID = "demo.cmd.open"
+	textCmdOpen    tui.TextID = "demo.cmd.open"
+	textCmdOpenSub tui.TextID = "demo.cmd.opensub"
 
 	textChanged  tui.TextID = "demo.changed"
 	textTooSmall tui.TextID = "demo.toosmall"
@@ -482,7 +483,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "A calm message without a question, closed with {enter} or {back}.",
 			textBodyHelp:     "The help shows topics: {left} and {right} change the topic, {up} and {down} scroll, {help} or {back} closes it.",
 			textBodyExplain:  "The explanation of the focused element: {info} or {back} closes it, {copy} hands its text to the terminal for the clipboard.",
-			textBodyCommands: "The command line runs commands by name, such as the settings and the tabs: type to filter, {enter} runs, {back} closes.",
+			textBodyCommands: "The command line works by name: go opens a tab or a view, do runs an action such as a setting. Type to filter, {enter} runs, {back} closes.",
 
 			textOK: "OK",
 
@@ -511,7 +512,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTermTitle:    "Raised bed",
 			textTermText:     "A raised bed is a garden bed built above the ground. It is a word of the sample data, not of the kit.",
 
-			textCmdOpen: "Open the tab %s",
+			textCmdOpen:    "Open the tab %s",
+			textCmdOpenSub: "Open the sub-tab %s of %s",
 
 			textChanged:  "%s: %s",
 			textTooSmall: "Terminal too small",
@@ -833,7 +835,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "Eine ruhige Meldung ohne Frage, geschlossen mit {enter} oder {back}.",
 			textBodyHelp:     "Die Hilfe zeigt Themen: {left} und {right} wechseln das Thema, {up} und {down} scrollen, {help} oder {back} schließt sie.",
 			textBodyExplain:  "Die Erklärung des fokussierten Elements: {info} oder {back} schließt sie, {copy} reicht ihren Text für die Zwischenablage ans Terminal.",
-			textBodyCommands: "Die Befehlszeile führt Befehle nach Namen aus, etwa die Einstellungen und die Reiter: Tippen filtert, {enter} führt aus, {back} schließt.",
+			textBodyCommands: "Die Befehlszeile arbeitet mit Namen: go öffnet einen Reiter oder eine Ansicht, do führt eine Aktion aus, etwa eine Einstellung. Tippen filtert, {enter} führt aus, {back} schließt.",
 
 			textOK: "OK",
 
@@ -862,7 +864,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTermTitle:    "Hochbeet",
 			textTermText:     "Ein Hochbeet ist ein Gartenbeet, das über dem Boden gebaut ist. Es ist ein Wort der Beispieldaten, nicht des Kits.",
 
-			textCmdOpen: "Reiter %s öffnen",
+			textCmdOpen:    "Reiter %s öffnen",
+			textCmdOpenSub: "Unterreiter %s von %s öffnen",
 
 			textChanged:  "%s: %s",
 			textTooSmall: "Terminal zu klein",

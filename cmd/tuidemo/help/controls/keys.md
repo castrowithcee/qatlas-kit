@@ -6,6 +6,6 @@ screens: [help/commands]
 ---
 # The key table
 
-The key table has one place for every key. The footer names the keys that act on the screen you see, and the action overview ({keys}) names all of them, each with a short name and a sentence.
+The key table has one place for every key. The footer names the most important keys of the screen you see. The action overview ({keys}) names every action of this screen and those that work everywhere, each with a short name and a sentence. It does not list the keys of other screens.
 
-The command line ({command}) runs commands by name, such as `theme`, `language` and `mouse`, which have no key.
+To move to another area, open the menu ({menu}) or the command line ({command}). In the command line `go` opens an area, a tab or a view, and `do` runs an action, such as `theme`, `language` and `mouse`, which have no key.

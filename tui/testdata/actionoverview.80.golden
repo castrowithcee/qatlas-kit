@@ -19,13 +19,14 @@ Garden  ok
   |   F2        save            Saves your changes.                          |  
   |   ?/F9      help            Opens the help with topics and the keys of   |  
   |                             this screen.                                 |  
-  |   :         commands        Opens the command line to run a command by   |  
+  |   :         commands        Goes to a page or runs an action by its      |  
   |                             name.                                        |  
   |   ctrl+l    lock or unlock  Locks the screen, or unlocks it again.       |  
   |   ctrl+c    quit            Ends the program at once, without asking.    |  
   |   i         info            Shows details and background of the selected |  
   |                             item.                                        |  
-  |   m         menu            Opens the menu of the selected item.         |  
+  |   m         menu            Shows all areas and their pages to go to     |  
+  |                             one.                                         |  
   |   q         quit            Quits the program.                           |  
   |   c         copy            Copies the selected item or its text.        |  
   |   C         clone           Creates a copy of the selected item.         |  
@@ -40,5 +41,4 @@ Garden  ok
   |                                                                          |  
   | enter run  / search  esc/k close                            ↑ up  ↓ down |  
   #==========================================================================#  
-  basil  resting                                                                
   basil  resting                                                                
