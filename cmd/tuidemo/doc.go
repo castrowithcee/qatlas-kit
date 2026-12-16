@@ -82,7 +82,7 @@
 //
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
-// reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve, Y approve all after
+// reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
 // asking, x reject a proposal or cancel a run). The footer and the action overview name only the actions that
 // act on the marked entry in its state, for instance y only on a proposal, and a key of another action does
 // nothing. A run ends by itself on a 100 ms tick of the program that runs only while an entry does; the header shows

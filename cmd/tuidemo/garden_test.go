@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -124,7 +125,7 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 					}
 				}},
 				{"logs", tui.ActionLogs, "l", "basil", stNone, "", nil},
-				{"approve", tui.ActionApprove, "y", "sage", stNone, "", func(t *testing.T, g *gardenBlock) {
+				{"approve", tui.ActionApprove, "y", "sage", stNone, "yes", func(t *testing.T, g *gardenBlock) {
 					if g.find("sage").state != stIdle {
 						t.Error("not approved")
 					}
@@ -144,6 +145,8 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 			} {
 				t.Run(language+"/"+how+"/"+c.name, func(t *testing.T) {
 					m := gardenModel(t, language)
+					clock := sampleToday()
+					m.now = func() time.Time { return clock }
 					markEntry(t, m, c.id, c.state)
 					var cmd tea.Cmd
 					if how == "key" {
@@ -173,8 +176,8 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 							pressKeys(m, r)
 						}
 						press(m, tea.KeyEnter)
-					case tui.ActionDelete, tui.ActionApproveAll:
-						if want := map[tui.ActionID]tui.TextID{tui.ActionDelete: textGardenDeleteTitle, tui.ActionApproveAll: textGardenApproveAllTitle}[c.action]; topOf(m) != string(want) {
+					case tui.ActionDelete, tui.ActionApprove, tui.ActionApproveAll:
+						if want := map[tui.ActionID]tui.TextID{tui.ActionDelete: textGardenDeleteTitle, tui.ActionApprove: textGardenApproveTitle, tui.ActionApproveAll: textGardenApproveAllTitle}[c.action]; topOf(m) != string(want) {
 							t.Fatalf("open %q, want the question %q", topOf(m), want)
 						}
 						before := slices.Clone(m.garden().entries)
@@ -183,6 +186,13 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 							t.Fatal("no changed nothing: the question stays or an entry changed")
 						}
 						m.run(c.action, "")
+						if c.action != tui.ActionDelete {
+							m.Update(keyNamed(t, "y")) // held or tapped twice: the question stays
+							if topOf(m) == "" || !slices.Equal(before, m.garden().entries) {
+								t.Fatal("the key that opened the question answered it at once")
+							}
+							clock = clock.Add(time.Second)
+						}
 						m.Update(keyNamed(t, "y"))
 					}
 					if topOf(m) != "" {

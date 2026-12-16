@@ -35,6 +35,9 @@ const (
 	textGardenDeleteQuestion        tui.TextID = "demo.garden.delete.question"
 	textGardenDeleteConsequence     tui.TextID = "demo.garden.delete.consequence"
 	textGardenDeleted               tui.TextID = "demo.garden.deleted"
+	textGardenApproveTitle          tui.TextID = "demo.garden.approve.title"
+	textGardenApproveQuestion       tui.TextID = "demo.garden.approve.question"
+	textGardenApproveConsequence    tui.TextID = "demo.garden.approve.consequence"
 	textGardenApproveAllTitle       tui.TextID = "demo.garden.approveall.title"
 	textGardenApproveAllQuestion    tui.TextID = "demo.garden.approveall.question"
 	textGardenApproveAllConsequence tui.TextID = "demo.garden.approveall.consequence"
@@ -96,6 +99,9 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 			textGardenDeleteQuestion:        "Delete %s?",
 			textGardenDeleteConsequence:     "The entry is gone for good.",
 			textGardenDeleted:               "%s deleted",
+			textGardenApproveTitle:          "Approve",
+			textGardenApproveQuestion:       "Approve %s?",
+			textGardenApproveConsequence:    "It becomes a ready entry.",
 			textGardenApproveAllTitle:       "Approve all",
 			textGardenApproveAllQuestion:    "Approve all %d open proposals?",
 			textGardenApproveAllConsequence: "Each becomes a ready entry.",
@@ -150,6 +156,9 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 			textGardenDeleteQuestion:        "%s löschen?",
 			textGardenDeleteConsequence:     "Der Eintrag ist danach weg.",
 			textGardenDeleted:               "%s gelöscht",
+			textGardenApproveTitle:          "Freigeben",
+			textGardenApproveQuestion:       "%s freigeben?",
+			textGardenApproveConsequence:    "Der Vorschlag wird zu einem bereiten Eintrag.",
 			textGardenApproveAllTitle:       "Alle freigeben",
 			textGardenApproveAllQuestion:    "Alle %d offenen Vorschläge freigeben?",
 			textGardenApproveAllConsequence: "Jeder wird zu einem bereiten Eintrag.",

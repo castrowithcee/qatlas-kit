@@ -122,6 +122,9 @@ something else.
 `tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
 its own pages.
 
+A question that `y` or `Y` opens names that action in `tui.DialogSpec.OpenedBy`, because `y` also answers yes:
+otherwise a double tap or a held key confirms a question nobody has read.
+
 To try the fixed and the suggested keys together, open the Sample data tab of the demo: a list of invented entries whose
 footer and action overview name only the actions that act on the marked entry in its state.
 
