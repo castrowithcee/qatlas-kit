@@ -28,8 +28,8 @@ of your own is not enough. The maintainer decides what goes into the kit. Report
 - **Loud, not silent:** An unknown value, a foreign version or a damaged file is an error, never a silent
   default. If a security-relevant state cannot be read, the operation is refused.
 - **Dependencies:** A new dependency needs a reason in the pull request and an exact version in `go.mod`.
-- **Origin:** Code derived from another project keeps its license; its origin and any third-party license
-  go into `THIRD_PARTY_NOTICES.md` in the same pull request.
+- **Origin:** Code, data and pictures of other authors keep their license; their origin and license go into
+  `THIRD_PARTY_NOTICES.md` in the same pull request.
 
 ## Documentation
 
