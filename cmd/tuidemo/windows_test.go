@@ -63,7 +63,7 @@ func topOf(m *model) string {
 		view, _, _ := part.Overlay(m.styles, "", 100, 40, tui.Rect{Width: 100, Height: 40})
 		for _, id := range []tui.TextID{textAskTitle, textRenameTitle, textNoticeTitle, textSuggestTitle, textRevealTitle, textDocCloseTitle,
 			tui.TextLeaveTitle, doctorview.TextRepairTitle, textGardenNewTitle, textGardenEditTitle, textGardenRenameTitle, textGardenDeleteTitle,
-			textGardenApproveAllTitle, textGardenLogTitle} {
+			textGardenApproveAllTitle, textGardenApproveTitle, textGardenLogTitle} {
 			if strings.Contains(ansi.Strip(view), " "+m.text.Lookup(id)+" ") {
 				return string(id)
 			}

@@ -188,7 +188,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		})
 		return nil, true
 	case tui.ActionDelete:
-		g.confirm(m, textGardenDeleteTitle, m.text.Lookup(textGardenDeleteQuestion, e.name), m.text.Lookup(textGardenDeleteConsequence), func(m *model) {
+		g.confirm(m, action, textGardenDeleteTitle, m.text.Lookup(textGardenDeleteQuestion, e.name), m.text.Lookup(textGardenDeleteConsequence), func(m *model) {
 			if x := g.find(id); x != nil && gardenCan(tui.ActionDelete, x.state, false) {
 				name := x.name
 				g.sel = g.neighbour(id)
@@ -198,7 +198,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		})
 		return nil, true
 	case tui.ActionApproveAll:
-		g.confirm(m, textGardenApproveAllTitle, m.text.Lookup(textGardenApproveAllQuestion, g.count(stProposed)), m.text.Lookup(textGardenApproveAllConsequence), func(m *model) {
+		g.confirm(m, action, textGardenApproveAllTitle, m.text.Lookup(textGardenApproveAllQuestion, g.count(stProposed)), m.text.Lookup(textGardenApproveAllConsequence), func(m *model) {
 			n := 0
 			for i := range g.entries {
 				if g.entries[i].state == stProposed {
@@ -237,7 +237,13 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 	case tui.ActionCancel:
 		set(stIdle, textGardenCancelled)
 	case tui.ActionApprove:
-		set(stIdle, textGardenApproved)
+		g.confirm(m, action, textGardenApproveTitle, m.text.Lookup(textGardenApproveQuestion, e.name), m.text.Lookup(textGardenApproveConsequence), func(m *model) {
+			if x := g.find(id); x != nil && gardenCan(tui.ActionApprove, x.state, false) {
+				x.state, x.ticks = stIdle, 0
+				say(textGardenApproved, x.name)
+			}
+		})
+		return nil, true
 	case tui.ActionReject:
 		set(stRejected, textGardenRejected)
 	case tui.ActionReload:
@@ -260,12 +266,13 @@ func (g *gardenBlock) ask(m *model, title tui.TextID, question, value string, th
 	}))
 }
 
-// confirm asks a question with a destroying answer and runs then on yes.
-func (g *gardenBlock) confirm(m *model, title tui.TextID, question, consequence string, then func(*model)) {
+// confirm asks a question with a destroying answer and runs then on yes. The key of opener that opened the question
+// answers it only after a pause, since approve sits on the key of yes.
+func (g *gardenBlock) confirm(m *model, opener tui.ActionID, title tui.TextID, question, consequence string, then func(*model)) {
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title: title, Question: question, Consequence: consequence,
 		Answers: []tui.Answer{{Action: actYes, Label: tui.TextKeyYes}, {Action: actNo, Label: tui.TextKeyNo}},
-		Default: actNo, Danger: actYes, Keys: dialogKeys(true),
+		Default: actNo, Danger: actYes, Keys: dialogKeys(true), OpenedBy: opener, Now: m.now,
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.confirmed(func() {
 		then(m)

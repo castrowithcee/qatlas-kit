@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -132,6 +133,7 @@ func TestNewDialogRejectsWhatCannotWork(t *testing.T) {
 		{"notice with danger", func() DialogSpec { s := noticeSpec(); s.Danger = "yes"; return s }, "no danger"},
 		{"notice with input", func() DialogSpec { s := noticeSpec(); s.Input = &DialogInput{}; return s }, "no input"},
 		{"masked with value", func() DialogSpec { s := unlockSpec(); s.Input.Value = "kept-secret"; return s }, "masked input starts empty"},
+		{"opened by nothing", func() DialogSpec { s := deleteSpec(); s.OpenedBy = "burn"; return s }, `opened by "burn"`},
 	}
 	keys := sampleKeymap(t, CharsetUnicode)
 	text := newTranslator(t, i18n.English, dialogCatalogs(), keys)
@@ -142,6 +144,79 @@ func TestNewDialogRejectsWhatCannotWork(t *testing.T) {
 	}
 	if _, err := NewDialog(deleteSpec(), keys, nil); err == nil {
 		t.Error("a dialog without translator was accepted")
+	}
+}
+
+// openedDialog is a question that the key of opener opened at the time of clock: y approves, Y approves all, and y
+// answers yes.
+func openedDialog(t *testing.T, opener ActionID, clock *time.Time) *Dialog {
+	t.Helper()
+	keys, err := NewKeymap(append(sampleActions(), SuggestedActions(map[ActionID][]string{
+		ActionApprove: {"list"}, ActionApproveAll: {"list"}})...), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := deleteSpec()
+	spec.OpenedBy, spec.Default, spec.Keys.Enter = opener, "no", "enter"
+	if clock != nil {
+		spec.Now = func() time.Time { return *clock }
+	}
+	// The dialog stands on a page of its own, where the opening action does not act.
+	d, err := NewDialog(spec, keys.Page("question"), newTranslator(t, i18n.English, dialogCatalogs(), keys))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// The key that opened a question answers it only once it was quiet, and an ignored press never leaves the dialog.
+func TestOpeningKeyAnswersOnlyAfterAPause(t *testing.T) {
+	type step struct {
+		after time.Duration
+		key   string
+		want  ActionID
+	}
+	const ms = time.Millisecond
+	held := []step{{660 * ms, "y", ""}}
+	for range 100 {
+		held = append(held, step{33 * ms, "y", ""})
+	}
+	for _, c := range []struct {
+		name   string
+		opener ActionID
+		steps  []step
+	}{
+		{"double tap, then a pause", ActionApprove, []step{{80 * ms, "y", ""}, {openerQuiet, "y", "yes"}}},
+		{"an ignored press starts the time again", ActionApprove, []step{{700 * ms, "y", ""}, {700 * ms, "y", ""}, {openerQuiet, "y", "yes"}}},
+		{"held far longer than the pause", ActionApprove, append(held, step{openerQuiet, "y", "yes"})},
+		{"first press after the pause", ActionApprove, []step{{openerQuiet, "y", "yes"}}},
+		{"held Y without shift", ActionApproveAll, []step{{660 * ms, "y", ""}, {33 * ms, "y", ""}, {openerQuiet, "y", "yes"}}},
+		{"held Y, shift let go late", ActionApproveAll, []step{{660 * ms, "Y", ""}, {600 * ms, "y", ""}, {openerQuiet, "y", "yes"}}},
+		{"another answer at once", ActionApprove, []step{{0, "n", "no"}}},
+		{"esc at once", ActionApprove, []step{{0, "esc", "back"}}},
+		{"enter at once", ActionApprove, []step{{0, "enter", "no"}}},
+		{"another opening key", "remove", []step{{0, "y", "yes"}}},
+		{"no opening key", "", []step{{0, "y", "yes"}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			clock := time.Date(2031, 5, 6, 12, 0, 0, 0, time.UTC)
+			d := openedDialog(t, c.opener, &clock)
+			for i, s := range c.steps {
+				clock = clock.Add(s.after)
+				got, handled := d.Update(press(s.key))
+				if got != s.want || (!handled && s.key != "Y") {
+					t.Fatalf("step %d, %s: answer %q, handled %v, want %q", i, s.key, got, handled, s.want)
+				}
+			}
+		})
+	}
+	clock := time.Date(2031, 5, 6, 12, 0, 0, 0, time.UTC)
+	if got, ok := openedDialog(t, ActionApprove, &clock).Click(MouseResult{Handled: true, Action: "yes"}); got != "yes" || !ok {
+		t.Errorf("a click on yes gave %q, %v", got, ok)
+	}
+	// Without Now the dialog reads the clock itself.
+	if got, ok := openedDialog(t, ActionApprove, nil).Update(press("y")); got != "" || !ok {
+		t.Errorf("without a clock of its own the press gave %q, %v", got, ok)
 	}
 }
 

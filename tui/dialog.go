@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -103,8 +105,16 @@ type DialogSpec struct {
 	// empty, the default, leaves the click to do nothing. A dialog with a Danger ignores the option, so a
 	// click beside the question never answers it.
 	CloseOutside ActionID
-	Input        *DialogInput
-	Keys         DialogKeys
+	// OpenedBy is the action whose key opened the dialog. Where an answer sits on that key, such as y that
+	// approves and y for yes, a double tap or a held key would answer a question nobody has read. With OpenedBy a
+	// press of that key answers only after the key has been quiet for 0.8 seconds since the dialog opened; a press
+	// before that does nothing and starts the time again. A letter counts as the same key with and without shift.
+	// Every other key and every click answers at once. Empty, the default, guards nothing.
+	OpenedBy ActionID
+	// Now is the clock of OpenedBy; nil takes time.Now.
+	Now   func() time.Time
+	Input *DialogInput
+	Keys  DialogKeys
 	// Extra are hints of the application for the key line, such as the command line and the help. They stand
 	// behind the answers in the order given and give way before them where the line is short, by Priority as
 	// the other normal hints do. Each is a click target, but the dialog does not act on it: Update and Click
@@ -121,6 +131,10 @@ const (
 	// dialogMinDetails is the fewest detail lines a dialog over the screen keeps before it gives way to View.
 	dialogMinDetails = 3
 )
+
+// openerQuiet is how long the key that opened a dialog must be quiet before it answers. It is longer than the usual
+// delay before a held key repeats, about 660 ms under X11, since not every terminal marks a repeat as one.
+const openerQuiet = 800 * time.Millisecond
 
 // buttonGap stands between two buttons of a row.
 const buttonGap = "  "
@@ -141,6 +155,10 @@ type Dialog struct {
 	scroll textScroll
 	// doc is the text of the question, the consequence and the details, for the selection with the mouse.
 	doc selDoc
+	// opener are the keys of DialogSpec.OpenedBy as openerName gives them, and openerAt is when the dialog opened or
+	// one of them was last ignored.
+	opener   []string
+	openerAt time.Time
 }
 
 // NewDialog checks spec and returns the open dialog. It rejects a dialog without question, a question without
@@ -155,8 +173,9 @@ type Dialog struct {
 // suggestion key that names no action, is listed twice, is an answer or the enter key or has no key outside the
 // typed text in an input dialog, a detail line with an address that is no absolute http or https address of
 // printable ASCII characters, a link key that names no action, is a scroll, suggestion or extra action or is
-// an answer or the enter key, and an extra hint without action, of another kind than normal, that names an
-// unknown action, lists one twice or names an answer, the enter action, a scroll or a suggestion action.
+// an answer or the enter key, an OpenedBy that names no action of the table on any page, and an extra hint
+// without action, of another kind than normal, that names an unknown action, lists one twice or names an answer,
+// the enter action, a scroll or a suggestion action.
 func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the dialog needs a key table and a translator")
@@ -242,6 +261,9 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 	if spec.CloseOutside != "" && !slices.Contains(answers, spec.CloseOutside) {
 		fail("close outside %q is no answer", spec.CloseOutside)
 	}
+	if spec.OpenedBy != "" && !keys.named(spec.OpenedBy) {
+		fail("opened by %q is no action of the key table", spec.OpenedBy)
+	}
 	suggests := spec.Input != nil && spec.Input.Suggest != nil
 	if spec.Input != nil && spec.Input.Masked {
 		if spec.Input.Value != "" {
@@ -299,6 +321,17 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 	spec.Answers = slices.Clone(spec.Answers)
 	spec.Details = slices.Clone(spec.Details)
 	d := &Dialog{spec: spec, keys: keys, text: text}
+	if spec.OpenedBy != "" {
+		if d.spec.Now == nil {
+			d.spec.Now = time.Now
+		}
+		for _, way := range keys.ways(spec.OpenedBy) {
+			for _, key := range keys.Keys(way) {
+				d.opener = append(d.opener, openerName(key))
+			}
+		}
+		d.openerAt = d.spec.Now()
+	}
 	if spec.Input != nil {
 		in := *spec.Input
 		d.spec.Input = &in
@@ -333,6 +366,36 @@ func (d *Dialog) focus() InputFocus {
 	return InputNavigation
 }
 
+// openerName is the key name under which a letter with and without shift is one key: whoever holds Y and lets go
+// of shift first goes on typing y.
+func openerName(key string) string {
+	if utf8.RuneCountInString(key) == 1 {
+		return strings.ToLower(key)
+	}
+	return key
+}
+
+// openerHeld reports whether msg is a press of the key that opened the dialog before that key was quiet long
+// enough, and starts the time again when it is.
+func (d *Dialog) openerHeld(msg tea.KeyPressMsg) bool {
+	if !slices.Contains(d.opener, openerName(KeyName(msg))) {
+		return false
+	}
+	now := d.spec.Now()
+	if now.Sub(d.openerAt) >= openerQuiet {
+		return false
+	}
+	d.openerAt = now
+	return true
+}
+
+// answers reports whether the key press answers the dialog.
+func (d *Dialog) answers(msg tea.KeyPressMsg) bool {
+	focus := d.focus()
+	return slices.ContainsFunc(d.spec.Answers, func(a Answer) bool { return d.keys.Is(msg, a.Action, focus) }) ||
+		d.spec.Default != "" && d.keys.Is(msg, d.spec.Keys.Enter, focus)
+}
+
 // Input is the input focus the dialog reads keys in: text in a dialog with an input, navigation otherwise.
 func (d *Dialog) Input() InputFocus { return d.focus() }
 
@@ -340,7 +403,12 @@ func (d *Dialog) Input() InputFocus { return d.focus() }
 // that neither answers nor edits the input, which the application handles or drops, but never passes to the
 // screen behind the dialog. While suggestions are shown, enter after a suggestion was marked takes it first:
 // one that continues keeps the dialog open, any other gives the answer to enter with it as the value.
+//
+// A press that DialogSpec.OpenedBy ignores is handled and gives no answer.
 func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
+	if d.openerHeld(msg) && d.answers(msg) {
+		return "", true
+	}
 	focus := d.focus()
 	k := d.spec.Keys
 	if d.keys.Is(msg, k.Enter, focus) {
