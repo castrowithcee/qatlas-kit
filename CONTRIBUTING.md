@@ -3,6 +3,16 @@
 Changes follow these conventions. A rule that a test enforces is named here once; the test is the
 reference.
 
+## Requesting an extension
+
+First read "Free to choose" in [.qatlas-brain/PROJECT.md](.qatlas-brain/PROJECT.md): it says what an application
+does on its own side and when the kit itself changes.
+
+To suggest an extension, open an [issue](https://github.com/castrowithcee/qatlas-kit/issues) before you open a pull
+request. Describe what the block should do, which applications need it and why its options, a wrapper or a block
+of your own is not enough. The maintainer decides what goes into the kit. Report a vulnerability as
+[SECURITY.md](SECURITY.md) says, never as an issue.
+
 ## Design
 
 - **Application-neutral names:** No identifier or string names an application that uses the kit.
