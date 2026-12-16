@@ -46,7 +46,7 @@ func TestViewsTextNumbersSearchAndRevealByKeyAndClick(t *testing.T) {
 
 func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, goArea("views"), "Text")
+	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "period: all")
 	act(t, term, "\t", "lines 41-60")
 	act(t, term, "T", "Time period")
@@ -70,7 +70,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 
 func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, goArea("views"), "Text")
+	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "L following")
 	act(t, term, "\t", "lines 41-60")
 	act(t, term, "L", "L paused")
@@ -86,7 +86,7 @@ func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 
 func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, goArea("views"), "Text")
+	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
 	act(t, term, "\t", "> ") // the messages first
@@ -213,7 +213,7 @@ func TestViewsTextDragCopiesContentOnly(t *testing.T) {
 
 func TestViewsLogDragCopiesContentOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, goArea("views"), "Text")
+	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "period: all")
 	x, y := find(t, term, "pump started")
 	before := len(clipboard(t, term.Output()))

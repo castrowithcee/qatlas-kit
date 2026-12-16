@@ -18,12 +18,12 @@
 [2m  basil  r[m║   [1mF2      [m  save            [2mSaves your changes.[m                              ║[2m          [m
 [2m  basil  r[m║   [1m?/F9    [m  help            [2mOpens the help with topics and the keys of this[m  ║[2m          [m
 [2m  basil  r[m║                             [2mscreen.[m                                          ║[2m          [m
-[2m  basil  r[m║   [1m:       [m  commands        [2mOpens the command line to run a command by name.[m ║[2m          [m
+[2m  basil  r[m║   [1m:       [m  commands        [2mGoes to a page or runs an action by its name.[m    ║[2m          [m
 [2m  basil  r[m║   [1mctrl+l  [m  lock or unlock  [2mLocks the screen, or unlocks it again.[m           ║[2m          [m
 [2m  basil  r[m║   [1mctrl+c  [m  quit            [2mEnds the program at once, without asking.[m        ║[2m          [m
 [2m  basil  r[m║   [1mi       [m  info            [2mShows details and background of the selected[m     ║[2m          [m
 [2m  basil  r[m║                             [2mitem.[m                                            ║[2m          [m
-[2m  basil  r[m║   [1mm       [m  menu            [2mOpens the menu of the selected item.[m             ║[2m          [m
+[2m  basil  r[m║   [1mm       [m  menu            [2mShows all areas and their pages to go to one.[m    ║[2m          [m
 [2m  basil  r[m║   [1mq       [m  quit            [2mQuits the program.[m                               ║[2m          [m
 [2m  basil  r[m║   [1mc       [m  copy            [2mCopies the selected item or its text.[m            ║[2m          [m
 [2m  basil  r[m║   [1mC       [m  clone           [2mCreates a copy of the selected item.[m             ║[2m          [m

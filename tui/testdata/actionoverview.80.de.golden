@@ -18,15 +18,16 @@ Garden  ok
   |   F2        Speichern           Speichert Ihre Änderungen.               |  
   |   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den      |  
   |                                 Tasten dieses Bildschirms.               |  
-  |   :         Befehle             Öffnet die Befehlszeile, um einen Befehl |  
-  |                                 über seinen Namen auszuführen.           |  
+  |   :         Befehle             Öffnet eine Seite oder führt eine Aktion |  
+  |                                 aus, jeweils über den Namen.             |  
   |   ctrl+l    Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn |  
   |                                 wieder.                                  |  
   |   ctrl+c    Beenden             Beendet das Programm sofort, ohne        |  
   |                                 Rückfrage.                               |  
   |   i         Info                Zeigt Details und Hintergrund zum        |  
   |                                 gewählten Eintrag.                       |  
-  |   m         Menü                Öffnet das Menü des gewählten Eintrags.  |  
+  |   m         Menü                Zeigt alle Bereiche und ihre Seiten, um  |  
+  |                                 dorthin zu wechseln.                     |  
   |   q         Beenden             Beendet das Programm.                    |  
   |   c         Kopieren            Kopiert den gewählten Eintrag oder       |  
   |                                 seinen Text.                             |  
@@ -37,8 +38,7 @@ Garden  ok
   |   n         Neu                 Legt einen neuen Eintrag an.             |  
   |   e         Bearbeiten          Bearbeitet den gewählten Eintrag.        |  
   |   r         Umbenennen          Gibt dem gewählten Eintrag einen neuen   |  
-  |                                 Namen.                                   |  
-  | 1-19 von 22                                                              |  
+  | 1-18 von 22                                                              |  
   |                                                                          |  
   | enter ausführen  / Suchen  esc/k Schließen              ↑ Hoch  ↓ Runter |  
   #==========================================================================#  

@@ -4,6 +4,6 @@ keywords: [Tasten, Tastentabelle]
 ---
 # Die Tastentabelle
 
-Die Tastentabelle hat für jede Taste einen Platz. Die Fußzeile nennt die Tasten, die auf dem sichtbaren Bild wirken, und die Aktionsübersicht ({keys}) nennt alle, jede mit Kurzname und Satz.
+Die Tastentabelle hat für jede Taste einen Platz. Die Fußzeile nennt die wichtigsten Tasten des sichtbaren Bildes. Die Aktionsübersicht ({keys}) nennt jede Aktion dieses Bildes und die überall gültigen, jede mit Kurzname und Satz. Die Tasten anderer Bilder führt sie nicht auf.
 
-Die Befehlszeile ({command}) führt Befehle beim Namen aus, etwa `theme`, `language` und `mouse`, die keine Taste haben.
+In einen anderen Bereich wechselst du über das Menü ({menu}) oder die Befehlszeile ({command}). In der Befehlszeile öffnet `go` einen Bereich, einen Reiter oder eine Ansicht, und `do` führt eine Aktion aus, etwa `theme`, `language` und `mouse`, die keine Taste haben.

@@ -1,9 +1,10 @@
 ---
 description: >
   What the kit is and is not, why its demo is no template, which keys and places are fixed in every terminal
-  interface built on it, which keys are suggested, how its help is built, what an application chooses, how it adapts
-  or replaces a block without a change to the kit, what it shapes itself, what to settle before building one, with
-  the default that holds without an answer, and what to check before showing it.
+  interface built on it, how the action overview, the menu and the command line differ, which keys are suggested,
+  how its help is built, what an application chooses, how it adapts or replaces a block without a change to the kit,
+  what it shapes itself, what to settle before building one, with the default that holds without an answer, and what
+  to check before showing it.
 type: policy
 edit: locked
 ---
@@ -40,10 +41,10 @@ finds their way in the next.
 | --- | --- | --- |
 | `?` | help | The help page of the current screen |
 | `f9` | help | The same from a text field, a dialog and a form |
-| `k` | actions | Action overview: a dialog over the screen with the actions possible on the current page and those that work everywhere |
+| `k` | actions | Action overview: a dialog over the screen with the actions possible on the current page and those that work everywhere, never those of other pages |
 | `f4` | actions | The same from a text field |
-| `:` | commands | Command line |
-| `m` | menu | Opens the overview of all areas, in every form of the navigation |
+| `:` | commands | Command line: goes to an area or page, or runs an action, by name |
+| `m` | menu | Opens the list of all areas and their pages to go to one, in every form of the navigation |
 | `esc` | back | One step back, or closes what is open |
 | `q` | quit | Quits |
 | `ctrl+c` | quit | Quits at once, without asking |
@@ -68,6 +69,31 @@ finds their way in the next.
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
 - The footer shows only actions of the current page and the fixed keys.
+
+### Acting on a page, moving between pages
+
+Two questions, two places. "What can I do here?" is answered by the footer and `k`, "How do I get there?" by `m` and
+`:`. Keep them apart: the action overview never becomes a way to other pages, and the menu holds no actions.
+
+| Place | Answers | Holds |
+| --- | --- | --- |
+| Footer | What do I use most here? | The most important actions of the current page, as key and short name |
+| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere |
+| Menu, `m` | Where can I go? | All areas and their pages, no actions |
+| Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
+
+- **`k` is no reference of all keys.** It lists the current page and what works everywhere, and nothing of other
+  pages, not even dimmed. A list over all pages grows with every page until nobody can use it.
+- **`k` relieves the footer.** A page may have many actions, and a narrow window has no room for them. Do not squeeze
+  them into the footer: name the important ones there. The hint of `k` always stays, and the rest stands behind it. A
+  key acts on its page whether or not the footer names it.
+- **Every hint of the footer is a button:** a click on it does what its key does.
+- **Every command has a kind**, shown as a prefix before its name. `go` leads to an area or a page, or only opens
+  something, such as a view, a log or a form. `do` triggers or switches something. "go harvest" opens the area, "do
+  weigh" weighs the selected hive. The kind is `Command.Kind` (`tui.CommandGo`, `tui.CommandDo`), never a part of the
+  name, and it is not translated. Typing `go` or `do` and a blank shows only the commands of that kind.
+- **Every area and every page has a `go` command.** An action gets a command where running it by name helps. The
+  command runs the same action as its key, and where that key does not act the line says why.
 
 ## Suggested keys
 
@@ -105,7 +131,8 @@ are yours.
 - The start page says what the application is for, which areas it has, how to move between them, and names `:`,
   `k` and `?`.
 - A page says what one does there and what each answer causes, in at most about 40 lines and in every language of
-  the application. Keys appear as placeholders only. There is no list of all keys, `k` shows them.
+  the application. Keys appear as placeholders only. No page lists the keys of all pages; for the current page,
+  `k` does.
 - Details stay out of the terminal interface: the last line of a page points to the topic or man page.
 - New screens and dialogs come together with their help, and a test of the application checks that none lacks it:
   one call of `helppages.CheckCoverage` with the pages, the IDs of all screens and the languages. The package
@@ -168,8 +195,9 @@ deviation with its reason.
    *Default:* the tab line, no digit keys.
 4. Which states does the header show?
    *Default:* logo and name, and only states the user must react to.
-5. Which actions does each page have, and on which keys? Which commands does `:` offer?
-   *Default:* the fixed keys, then the suggested keys, then the order for an action of your own.
+5. Which actions does each page have, and on which keys? Which of them stand in the footer? Which commands does `:` offer?
+   *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
+   every area and page, a `do` command for the actions that help by name.
 6. Which settings belong to the device, to the application and to a single object, and where does each live?
    *Default:* one page with the fields of `uiprefs.Settings`.
 7. What does the help cover?
@@ -187,5 +215,6 @@ assumption, with the keys as one table per page.
   takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
   keys: the check reports a deviation until the project confirms it with a short reason. It never mentions the suggested
   keys.
+- `k` names only actions of the current page and those that work everywhere, and every command is a `go` or a `do`.
 - Every screen has its help page.
 - What you built without an answer is named to the person as a list of assumptions.

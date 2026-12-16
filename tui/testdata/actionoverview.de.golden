@@ -18,14 +18,15 @@ Garden  ok
   basil  r|   F2        Speichern           Speichert Ihre Änderungen.                   |          
   basil  r|   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den Tasten   |          
   basil  r|                                 dieses Bildschirms.                          |          
-  basil  r|   :         Befehle             Öffnet die Befehlszeile, um einen Befehl     |          
-  basil  r|                                 über seinen Namen auszuführen.               |          
+  basil  r|   :         Befehle             Öffnet eine Seite oder führt eine Aktion     |          
+  basil  r|                                 aus, jeweils über den Namen.                 |          
   basil  r|   ctrl+l    Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn     |          
   basil  r|                                 wieder.                                      |          
   basil  r|   ctrl+c    Beenden             Beendet das Programm sofort, ohne Rückfrage. |          
   basil  r|   i         Info                Zeigt Details und Hintergrund zum gewählten  |          
   basil  r|                                 Eintrag.                                     |          
-  basil  r|   m         Menü                Öffnet das Menü des gewählten Eintrags.      |          
+  basil  r|   m         Menü                Zeigt alle Bereiche und ihre Seiten, um      |          
+  basil  r|                                 dorthin zu wechseln.                         |          
   basil  r|   q         Beenden             Beendet das Programm.                        |          
   basil  r|   c         Kopieren            Kopiert den gewählten Eintrag oder seinen    |          
   basil  r|                                 Text.                                        |          
@@ -33,8 +34,7 @@ Garden  ok
   basil  r|   d         Löschen             Löscht den gewählten Eintrag nach einer      |          
   basil  r|                                 Rückfrage.                                   |          
   basil  r|   n         Neu                 Legt einen neuen Eintrag an.                 |          
-  basil  r|   e         Bearbeiten          Bearbeitet den gewählten Eintrag.            |          
-  basil  r| 1-18 von 22                                                                  |          
+  basil  r| 1-17 von 22                                                                  |          
   basil  r|                                                                              |          
   basil  r| enter ausführen  / Suchen  esc/k Schließen                  ↑ Hoch  ↓ Runter |          
   basil  r#==============================================================================#          

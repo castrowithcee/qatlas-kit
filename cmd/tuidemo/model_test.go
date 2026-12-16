@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -357,6 +358,40 @@ func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 			t.Errorf("%s left the line open", c.Name)
 		}
 		closeAll(m)
+	}
+}
+
+// A command is a go where it leads to a tab or only opens a window, else a do, and every tab and sub-tab has its go.
+func TestCommandsAreGoWhereTheyOnlyOpenAndDoElsewhere(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, doctorview.ActionOpen}
+	reached := map[blockKey]bool{}
+	for _, c := range commands(m.groups, m.text) {
+		want := tui.CommandDo
+		if c.Area != "" || slices.Contains(opens, c.Action) {
+			want = tui.CommandGo
+		}
+		if c.Kind != want {
+			t.Errorf("%s is of kind %q, want %q", c.Name, c.Kind, want)
+		}
+		if c.Area == "" {
+			continue
+		}
+		reached[blockKey{c.Area, c.Tab}] = true
+		m.command(c)
+		if m.area != c.Area || c.Tab != "" && m.tab() != c.Tab {
+			t.Errorf("%s opens %s/%s", c.Name, m.area, m.tab())
+		}
+	}
+	for _, g := range m.groups {
+		if !reached[blockKey{g.area.ID, ""}] {
+			t.Errorf("no command opens %s", g.area.ID)
+		}
+		for _, tab := range g.area.Tabs {
+			if !reached[blockKey{g.area.ID, tab.ID}] {
+				t.Errorf("no command opens %s/%s", g.area.ID, tab.ID)
+			}
+		}
 	}
 }
 

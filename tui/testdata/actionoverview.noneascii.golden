@@ -18,12 +18,12 @@ Garden  ok
   basil  r|   F2        save            Saves your changes.                              |          
   basil  r|   ?/F9      help            Opens the help with topics and the keys of this  |          
   basil  r|                             screen.                                          |          
-  basil  r|   :         commands        Opens the command line to run a command by name. |          
+  basil  r|   :         commands        Goes to a page or runs an action by its name.    |          
   basil  r|   ctrl+l    lock or unlock  Locks the screen, or unlocks it again.           |          
   basil  r|   ctrl+c    quit            Ends the program at once, without asking.        |          
   basil  r|   i         info            Shows details and background of the selected     |          
   basil  r|                             item.                                            |          
-  basil  r|   m         menu            Opens the menu of the selected item.             |          
+  basil  r|   m         menu            Shows all areas and their pages to go to one.    |          
   basil  r|   q         quit            Quits the program.                               |          
   basil  r|   c         copy            Copies the selected item or its text.            |          
   basil  r|   C         clone           Creates a copy of the selected item.             |          

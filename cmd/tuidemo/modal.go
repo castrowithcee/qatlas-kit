@@ -222,26 +222,49 @@ func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
 }
 
-// commands are what the command line runs: every tab, and the actions that have a name of their own. A
-// command names the action a key triggers, so the line is no second way to operate.
-// The action that shows the help is "help" beside the area "help"; the kind prefix tells them apart.
+// commands are what the command line runs: every tab and sub-tab, and the actions that have a name of their own. A
+// command names the action a key triggers, so the line is no second way to operate. The sub-tabs are found by typing
+// and stay out of the empty line. The help is "help page", since "help" is the area of that name.
 func commands(groups []group, text tui.Translator) []tui.Command {
 	var cmds []tui.Command
 	for _, g := range groups {
+		area := text.Lookup(g.area.Title)
 		cmds = append(cmds, tui.Command{Name: string(g.area.ID), Kind: tui.CommandGo, Description: textCmdOpen,
-			DescriptionArgs: []any{text.Lookup(g.area.Title)}, Area: g.area.ID, IconName: g.area.IconName, Available: tui.Always})
+			DescriptionArgs: []any{area}, Area: g.area.ID, IconName: g.area.IconName, Available: tui.Always})
+		for _, t := range g.area.Tabs {
+			cmds = append(cmds, tui.Command{Name: string(g.area.ID) + " " + string(t.ID), Kind: tui.CommandGo,
+				Description: textCmdOpenSub, DescriptionArgs: []any{text.Lookup(t.Title), area}, Area: g.area.ID, Tab: t.ID,
+				Hidden: true, Available: tui.Always})
+		}
 	}
 	for _, c := range []struct {
 		name   string
+		kind   tui.CommandKind
 		action tui.ActionID
 		text   tui.TextID
 	}{
-		{"theme", actTheme, textKeyTheme}, {"theme-back", actThemeBack, textKeyThemeBack}, {"language", actLanguage, textKeyLanguage}, {"icons", actIcons, textKeyIcons}, {"symbols", actSymbols, textKeySymbols}, {"pictures", actPictures, textKeyPictures},
-		{"mouse", actMouse, textKeyMouse}, {"usage", tui.ActionUsage, tui.TextCommandUsage}, {"footer", actFooter, textKeyFooter}, {"work", actWork, textKeyWork}, {"work-stop", actWorkStop, textKeyWorkStop}, {"navigation", actNavigate, textKeyNavigation}, {"ask", actAsk, textKeyAsk}, {"rename", actRename, tui.TextKeyRename},
-		{"notice", actNotice, textKeyNotice}, {"pick", actPick, textKeyPick}, {"suggest", actSuggest, textKeySuggest}, {"help", actHelp, tui.TextKeyHelp}, {"explain", actInfo, tui.TextKeyInfo},
-		{"quit", actQuit, tui.TextKeyQuit},
+		{"theme", tui.CommandDo, actTheme, textKeyTheme},
+		{"theme-back", tui.CommandDo, actThemeBack, textKeyThemeBack},
+		{"language", tui.CommandDo, actLanguage, textKeyLanguage},
+		{"icons", tui.CommandDo, actIcons, textKeyIcons},
+		{"symbols", tui.CommandDo, actSymbols, textKeySymbols},
+		{"pictures", tui.CommandDo, actPictures, textKeyPictures},
+		{"mouse", tui.CommandDo, actMouse, textKeyMouse},
+		{"usage", tui.CommandDo, tui.ActionUsage, tui.TextCommandUsage},
+		{"footer", tui.CommandDo, actFooter, textKeyFooter},
+		{"work", tui.CommandDo, actWork, textKeyWork},
+		{"work-stop", tui.CommandDo, actWorkStop, textKeyWorkStop},
+		{"navigation", tui.CommandDo, actNavigate, textKeyNavigation},
+		{"ask", tui.CommandDo, actAsk, textKeyAsk},
+		{"rename", tui.CommandDo, actRename, tui.TextKeyRename},
+		{"help page", tui.CommandGo, actHelp, tui.TextKeyHelp},
+		{"explain", tui.CommandGo, actInfo, tui.TextKeyInfo},
+		{"notice", tui.CommandGo, actNotice, textKeyNotice},
+		{"pick", tui.CommandGo, actPick, textKeyPick},
+		{"suggest", tui.CommandGo, actSuggest, textKeySuggest},
+		{"quit", tui.CommandDo, actQuit, tui.TextKeyQuit},
 	} {
-		cmds = append(cmds, tui.Command{Name: c.name, Kind: tui.CommandDo, Description: c.text, Action: c.action, Available: tui.Always})
+		cmds = append(cmds, tui.Command{Name: c.name, Kind: c.kind, Description: c.text, Action: c.action, Available: tui.Always})
 	}
 	return append(cmds, doctorview.Command())
 }
