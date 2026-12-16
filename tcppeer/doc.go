@@ -8,9 +8,10 @@
 // The result is the user identifier in the form of os/user.User.Uid: the decimal user ID on Linux and macOS,
 // the SID on Windows. Compare it with such a value, never with a name.
 //
-// Call UserID right after Accept and before reading or sending anything. A peer that has closed the
-// connection by then cannot be identified. Windows does not distinguish a closed peer from one that only
-// ended its sending side (a TCP half-close), so it identifies neither; Linux and macOS identify the latter.
+// Call UserID right after Accept and before reading or sending anything. A peer that has only ended its
+// sending side by then (a TCP half-close) is identified. One that has closed the connection is not, except on
+// Windows, which does not distinguish the two: there it is identified as long as the process that created its
+// socket still runs, and the connection may then have nobody left to read an answer.
 //
 // # Platforms
 //
@@ -35,14 +36,17 @@
 // IPv6 counts as the IPv4 address.
 //
 // The peer's socket must be found under exactly the mirrored addresses and ports, be connected and still be
-// open in a process. A socket that Linux lists without an owner, as after a close, shows the user ID 0 there
-// and is refused instead of being taken for root. A user ID that the user namespace of this process cannot
-// express is refused as well. After the lookup, the connection itself must still be established, so a later
-// connection that reuses its addresses and ports is not mistaken for it. On Linux the table must also contain
-// this end of the connection, so the table of another network namespace is not trusted.
+// open in a process; on Windows the process that created it must still run instead. A socket that Linux
+// lists without an owner, as after a close, shows the user ID 0 there and is refused instead of being taken
+// for root. A user ID that the user namespace of this process cannot express is refused as well. After the
+// lookup, the connection itself must still be established, so a later connection that reuses its addresses
+// and ports is not mistaken for it. On Linux the table must also contain this end of the connection, so the
+// table of another network namespace is not trusted.
 //
 // On Windows the process must have been created before the peer's socket, and the connection must still belong
-// to the process ID after the process was opened, so a reused process ID does not name another user.
+// to the process ID after the process was opened, so a reused process ID does not name another user. The first
+// check compares times of the system clock, so it presumes that nobody sets the clock back between the connect
+// and the call.
 //
 // The identifier belongs to the creator of the socket. A process can hand an open socket to another process
 // or relay data for it, so the check does not protect against a user who cooperates with the peer, nor

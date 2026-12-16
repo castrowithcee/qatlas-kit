@@ -173,7 +173,9 @@ func (v *Vault) rewrapPassphrase(newPassphrase string, unwrap func() (*identity,
 	}
 	id = &identity{key: id.key, recipient: id.recipient, hybridKeyFile: true}
 	if v.unlocked && v.identity.recipient.String() == id.recipient.String() {
-		v.identity = &identity{key: v.identity.key, recipient: v.identity.recipient, hybridKeyFile: true}
+		held := *v.identity
+		held.hybridKeyFile = true
+		v.identity = &held
 	}
 	v.dropBridge(id)
 	return nil

@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -44,6 +45,71 @@ func TestOtherUserOnHost(t *testing.T) {
 			schtasks("/run", "/tn", task)
 			requireUser(t, accept(t, l), systemSID)
 		})
+	}
+}
+
+// TestEndedPeer proves that the row of a half-closed connection that outlives
+// its process names nobody, also while a handle keeps the process ID.
+func TestEndedPeer(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, addr := range []string{"127.0.0.1:0", "[::1]:0"} {
+		for _, hold := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, handle held %v", addr, hold), func(t *testing.T) {
+				l := listen(t, "tcp", addr)
+				cmd := exec.Command(exe, "-tcppeer.end", "-tcppeer.dial", l.Addr().String())
+				if err := cmd.Start(); err != nil {
+					t.Fatal(err)
+				}
+				if hold {
+					defer windows.CloseHandle(openToWait(t, cmd))
+				}
+				server := accept(t, l)
+				if err := cmd.Wait(); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := server.Read(make([]byte, 1)); err != io.EOF {
+					t.Fatalf("Read() = %v", err)
+				}
+				requireError(t, server, ErrUnidentified)
+			})
+		}
+	}
+}
+
+func openToWait(t *testing.T, cmd *exec.Cmd) windows.Handle {
+	t.Helper()
+	process, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(cmd.Process.Pid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return process
+}
+
+func TestCheckRunningRefusesEndedProcess(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := listen(t, "tcp4", "127.0.0.1:0")
+	cmd := exec.Command(exe, "-tcppeer.dial", l.Addr().String())
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	process := openToWait(t, cmd)
+	defer windows.CloseHandle(process)
+	server := accept(t, l)
+	if err := checkRunning(process); err != nil {
+		t.Fatal(err)
+	}
+	_ = server.Close()
+	if err := cmd.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkRunning(process); !errors.Is(err, ErrUnidentified) {
+		t.Fatalf("checkRunning() of an ended process = %v", err)
 	}
 }
 
@@ -115,12 +181,19 @@ func TestOwnerOfRefuses(t *testing.T) {
 	if got, err := ownerOf([]socket{own, peer}, testLocal, testPeer); err != nil || got != peer {
 		t.Fatalf("ownerOf() = %v, %v", got, err)
 	}
+	for _, state := range []uint32{rowFinWait1, rowFinWait2, rowCloseWait} {
+		s := with(func(s *socket) { s.state = state })
+		if got, err := ownerOf([]socket{own, s}, testLocal, testPeer); err != nil || got != s {
+			t.Errorf("ownerOf() in state %d = %v, %v", state, got, err)
+		}
+	}
 	for name, sockets := range map[string][]socket{
 		"no peer":     {own},
 		"other port":  {own, with(func(s *socket) { s.local = testOther })},
 		"no process":  {own, with(func(s *socket) { s.pid = 0 })},
 		"no age":      {own, with(func(s *socket) { s.created = 0 })},
-		"FIN_WAIT2":   {own, with(func(s *socket) { s.state = 7 })},
+		"CLOSING":     {own, with(func(s *socket) { s.state = 9 })},
+		"LAST_ACK":    {own, with(func(s *socket) { s.state = 10 })},
 		"TIME_WAIT":   {own, with(func(s *socket) { s.state = 11 })},
 		"SYN_SENT":    {own, with(func(s *socket) { s.state = 3 })},
 		"two sockets": {own, peer, with(func(s *socket) { s.pid = 12 })},
