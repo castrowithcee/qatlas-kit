@@ -327,10 +327,6 @@ func (w *logWindow) Update(msg tea.KeyPressMsg) (ActionID, bool) {
 }
 
 func (w *logWindow) Click(r MouseResult) (ActionID, bool) {
-	// Enter in the key line is the focused button's, as the key is.
-	if b, ok := w.fm.form.FocusedButton(); ok && r.Item == "" && r.Action == w.spec.Keys.FilterForm.Enter {
-		r.Action = b
-	}
 	w.LogView.Click(r)
 	return w.applied()
 }

@@ -154,8 +154,7 @@ func (l *LogView) updateFilter(msg tea.KeyPressMsg) bool {
 	m, fk := l.fm, l.spec.Keys.FilterForm
 	focus := m.form.Input()
 	for _, id := range []ActionID{fk.Back, fk.Save, fk.Enter} {
-		// Enter on a button is the button's: the form reports its action.
-		if l.keys.Is(msg, id, focus) && !(id == fk.Enter && m.form.onButton()) {
+		if l.keys.Is(msg, id, focus) {
 			return l.filterAct(id)
 		}
 	}
@@ -167,11 +166,14 @@ func (l *LogView) updateFilter(msg tea.KeyPressMsg) bool {
 }
 
 // filterAct is a key of the open modal. Back discards, and the save key and enter apply, enter from every
-// field but a date, where it opens the calendar as in every form. A choice list opens by a click on the field
-// and its value changes with left and right. While a list or the calendar is open every key goes to it, enter
-// chooses, and back closes only that.
+// field but a date, where it opens the calendar as in every form; on a button enter is the button's action. A
+// choice list opens by a click on the field and its value changes with left and right. While a list or the
+// calendar is open every key goes to it, enter chooses, and back closes only that.
 func (l *LogView) filterAct(id ActionID) bool {
 	m, fk := l.fm, l.spec.Keys.FilterForm
+	if b, ok := m.form.FocusedButton(); ok && id == fk.Enter {
+		id = b
+	}
 	switch {
 	case m.inner():
 		m.form.Act(id)
