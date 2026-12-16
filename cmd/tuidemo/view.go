@@ -151,9 +151,8 @@ func (m *model) areas() []tui.Area {
 }
 
 // footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
-// always. The footer is one line, so at 100 columns the commands, info, help, quit and the fixed hint of the
-// action overview stay and the switches give way, ahead of them the moves; the marks of the header carry the
-// switches as click targets and the overview lists every key. On
+// always. The footer is one line, so at 100 columns the menu, commands, info, help, quit and the fixed hint of
+// the action overview stay and the moves give way; the overview lists every key. On
 // a path form left and right act only on a path of two sections and tab only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
@@ -164,19 +163,7 @@ func (m *model) footerHints() []tui.Hint {
 	if !m.pathForm() || len(m.zones()) > 1 {
 		hints = append(hints, tui.Hint{Action: actZoneNext, Label: textHintZone, Kind: tui.HintNavigation})
 	}
-	hints = append(hints,
-		tui.Hint{Action: actTheme, Label: textKeyTheme, Priority: 3},
-		tui.Hint{Action: actThemeBack, Label: textKeyThemeBack, Priority: 3},
-		tui.Hint{Action: actLanguage, Label: textKeyLanguage, Priority: 3},
-		tui.Hint{Action: actIcons, Label: textKeyIcons, Priority: 4},
-		tui.Hint{Action: actImages, Label: textKeyImages, Priority: 5},
-		tui.Hint{Action: actMouse, Label: textKeyMouse, Priority: 5},
-		tui.Hint{Action: actNavigate, Label: textKeyNavigation, Priority: 5},
-		tui.Hint{Action: tui.ActionUsage, Label: tui.TextKeyUsage, Priority: 5},
-	)
-	if m.pathForm() || m.choiceForm() {
-		hints = append(hints, tui.Hint{Action: actMenu, Label: tui.TextKeyMenu, Priority: 1})
-	}
+	hints = append(hints, tui.Hint{Action: actMenu, Label: tui.TextKeyMenu, Priority: 1})
 	hints = append(hints, m.navHints()...)
 	hints = append(hints, m.group().hints[m.tab()]...)
 	if b := m.inBlock(m.zone); b != nil {
@@ -190,17 +177,8 @@ func (m *model) footerHints() []tui.Hint {
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
-	// A mark of a switch is a click target of the switch, so it stays in reach where the footer cannot name its key.
-	status := func(id tui.TextID, value string, action tui.ActionID) tui.StatusMark {
-		return tui.StatusMark{Text: m.text.Lookup(id, value), Short: []string{value}, Action: action}
-	}
-	marks := []tui.StatusMark{
-		status(textStatusTheme, m.prefs.Theme, actTheme),
-		status(textStatusLanguage, m.prefs.Language, actLanguage),
-		status(textStatusIcons, m.prefs.Icons, actIcons),
-		status(textStatusImages, m.imagesValue(), actImages),
-		status(textStatusMouse, m.onOff(m.prefs.MouseEnabled), actMouse),
-	}
+	// The header shows only a state to react to, so it is empty while nothing runs.
+	var marks []tui.StatusMark
 	if m.working {
 		word := m.text.Lookup(textStatusWork)
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
@@ -245,6 +223,7 @@ func (m *model) refresh() {
 	if b := m.live(); b != nil {
 		b.focus(m.zone)
 	}
+	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the footer names the keys of the open page
 	spec := m.frameSpec()
 	var view string
 	var targets []tui.Target

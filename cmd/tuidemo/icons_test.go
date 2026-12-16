@@ -208,28 +208,30 @@ func (m *model) images() []any {
 	return out
 }
 
-func TestSwitchingImagesActsAtOnceAndNamesTheStage(t *testing.T) {
+func TestSwitchingImagesActsAtOnceAndTheIconsTabNamesTheStage(t *testing.T) {
 	m := imageModel(t, tea.ImageProtocolSixel)
-	press := func() { m.Update(tea.KeyPressMsg{Code: 's', Text: "S", Mod: tea.ModShift}) }
-	header := func() string { return strings.Split(ansi.Strip(m.view), "\n")[0] }
-	if !strings.Contains(header(), "on (image)") || len(m.img.shown) == 0 {
-		t.Fatalf("the program does not start with images: %q", header())
+	showIcons(m, sectionMotifs)
+	shown := func() string {
+		m.refresh()
+		return ansi.Strip(m.view)
 	}
-	press()
-	if !strings.Contains(header(), "off (symbol)") || len(m.img.shown) != 0 || !strings.Contains(m.view, "⌂") {
-		t.Fatalf("the switch left the images: %q", header())
+	if !strings.Contains(shown(), "Shown as: image") || len(m.img.shown) == 0 {
+		t.Fatalf("the program does not start with images:\n%s", shown())
+	}
+	m.run(actImages, "")
+	if !strings.Contains(shown(), "Shown as: symbol") || len(m.img.shown) != 0 || !strings.Contains(m.view, "⌂") {
+		t.Fatalf("the switch left the images:\n%s", shown())
 	}
 	m.run(actIcons, "")
-	m.refresh()
-	if !strings.Contains(header(), "off (nerd font)") || !strings.Contains(m.view, "\uf015") {
-		t.Fatalf("the nerd font does not show: %q", header())
+	if !strings.Contains(shown(), "Shown as: nerd font") || !strings.Contains(m.view, "\uf015") {
+		t.Fatalf("the nerd font does not show:\n%s", shown())
 	}
-	press()
-	if !strings.Contains(header(), "on (image)") {
-		t.Fatalf("the images did not come back: %q", header())
+	m.run(actImages, "")
+	if !strings.Contains(shown(), "Shown as: image") {
+		t.Fatalf("the images did not come back:\n%s", shown())
 	}
-	if !clickable(m, actImages) {
-		t.Error("no click target switches the images")
+	if strings.Contains(strings.Split(shown(), "\n")[0], "images") {
+		t.Error("the header names the images")
 	}
 }
 

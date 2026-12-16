@@ -13,7 +13,6 @@ import (
 const (
 	textProduct tui.TextID = "demo.product"
 
-	textKeyArea       tui.TextID = "demo.key.area"
 	textKeyZone       tui.TextID = "demo.key.zone"
 	textKeyTheme      tui.TextID = "demo.key.theme"
 	textKeyLanguage   tui.TextID = "demo.key.language"
@@ -108,11 +107,7 @@ const (
 	textSettingsLookBody  tui.TextID = "demo.settings.lookbody"
 	textSettingsInputBody tui.TextID = "demo.settings.inputbody"
 
-	textStatusTheme    tui.TextID = "demo.status.theme"
-	textStatusLanguage tui.TextID = "demo.status.language"
-	textStatusIcons    tui.TextID = "demo.status.icons"
-	textStatusMouse    tui.TextID = "demo.status.mouse"
-	textStatusWork     tui.TextID = "demo.status.work"
+	textStatusWork tui.TextID = "demo.status.work"
 
 	textWorkBody    tui.TextID = "demo.work.body"
 	textWorkStarted tui.TextID = "demo.work.started"
@@ -350,7 +345,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.English: {
 			textProduct: "Kit workbench",
 
-			textKeyArea:       "open area",
 			textKeyZone:       "move focus",
 			textKeyTheme:      "switch theme",
 			textKeyThemeBack:  "switch theme back",
@@ -385,10 +379,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabInput:   "Input",
 
 			textAboutHeading: "Terminal building blocks at work",
-			textAboutBody: "Every tab shows one group of blocks with invented data. Open a tab with its digit, " +
+			textAboutBody: "Every tab shows one group of blocks with invented data. Open the overview of all areas with {menu}, " +
 				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
-			textAboutKeys: "Switches: {set.theme} theme, {set.language} language, {set.icons} icons, {set.images} images, {set.mouse} mouse, {quit} quit.",
+			textAboutKeys: "Theme, language, icons, images and mouse are values of the settings. {quit} quits.",
 
 			textSecHeatCols:      "Heatmap, weeks as columns",
 			textSecHeatColsShort: "Weeks",
@@ -459,14 +453,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Count: %d",
 			textMouseButton:  "Count",
 
-			textSettingsLookBody:  "Theme, icons and navigation change at once. Pick a value with left and right or a click, or press the key of a switch.",
-			textSettingsInputBody: "Language and mouse change at once. Pick a value with left and right or a click, or press the key of a switch. Switched off, the mouse comes back only with M.",
+			textSettingsLookBody:  "Theme, icons, images, symbol set, navigation, usage line and footer change at once. Pick a value with left and right or a click.",
+			textSettingsInputBody: "Language and mouse change at once. Pick a value with left and right or a click.",
 
-			textStatusTheme:    "theme: %s",
-			textStatusLanguage: "language: %s",
-			textStatusIcons:    "icons: %s",
-			textStatusMouse:    "mouse: %s",
-			textStatusWork:     "working",
+			textStatusWork: "working",
 
 			textWorkBody:    "Start the work with {work.start} or its button: the header shows a busy mark with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
 			textWorkStarted: "Work started",
@@ -492,7 +482,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "A calm message without a question, closed with {enter} or {back}.",
 			textBodyHelp:     "The help shows topics: {left} and {right} change the topic, {up} and {down} scroll, {help} or {back} closes it.",
 			textBodyExplain:  "The explanation of the focused element: {info} or {back} closes it, {copy} hands its text to the terminal for the clipboard.",
-			textBodyCommands: "The command line runs commands by name, such as the switches and the tabs: type to filter, {enter} runs, {back} closes.",
+			textBodyCommands: "The command line runs commands by name, such as the settings and the tabs: type to filter, {enter} runs, {back} closes.",
 
 			textOK: "OK",
 
@@ -706,7 +696,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 		i18n.German: {
 			textProduct: "Kit-Werkbank",
 
-			textKeyArea:       "Bereich öffnen",
 			textKeyZone:       "Fokus wechseln",
 			textKeyTheme:      "Theme wechseln",
 			textKeyThemeBack:  "Theme zurück wechseln",
@@ -741,10 +730,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabInput:   "Eingabe",
 
 			textAboutHeading: "Terminal-Bausteine im Betrieb",
-			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne einen Reiter mit " +
-				"seiner Ziffer, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
+			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne die Übersicht aller " +
+				"Bereiche mit {menu}, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
-			textAboutKeys: "Schalter: {set.theme} Theme, {set.language} Sprache, {set.icons} Icons, {set.images} Bilder, {set.mouse} Maus, {quit} Beenden.",
+			textAboutKeys: "Theme, Sprache, Icons, Bilder und Maus sind Werte der Einstellungen. {quit} beendet.",
 
 			textSecHeatCols:      "Heatmap, Wochen als Spalten",
 			textSecHeatColsShort: "Wochen",
@@ -815,14 +804,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Zähler: %d",
 			textMouseButton:  "Zählen",
 
-			textSettingsLookBody:  "Theme, Icons und Navigation wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick, oder drücke die Taste eines Schalters.",
-			textSettingsInputBody: "Sprache und Maus wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick, oder drücke die Taste eines Schalters. Ist die Maus aus, kommt sie nur mit M zurück.",
+			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
+			textSettingsInputBody: "Sprache und Maus wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
 
-			textStatusTheme:    "Theme: %s",
-			textStatusLanguage: "Sprache: %s",
-			textStatusIcons:    "Icons: %s",
-			textStatusMouse:    "Maus: %s",
-			textStatusWork:     "arbeitet",
+			textStatusWork: "arbeitet",
 
 			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Der Kopf zeigt eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
 			textWorkStarted: "Arbeit gestartet",
@@ -848,7 +833,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "Eine ruhige Meldung ohne Frage, geschlossen mit {enter} oder {back}.",
 			textBodyHelp:     "Die Hilfe zeigt Themen: {left} und {right} wechseln das Thema, {up} und {down} scrollen, {help} oder {back} schließt sie.",
 			textBodyExplain:  "Die Erklärung des fokussierten Elements: {info} oder {back} schließt sie, {copy} reicht ihren Text für die Zwischenablage ans Terminal.",
-			textBodyCommands: "Die Befehlszeile führt Befehle nach Namen aus, etwa die Schalter und die Reiter: Tippen filtert, {enter} führt aus, {back} schließt.",
+			textBodyCommands: "Die Befehlszeile führt Befehle nach Namen aus, etwa die Einstellungen und die Reiter: Tippen filtert, {enter} führt aus, {back} schließt.",
 
 			textOK: "OK",
 

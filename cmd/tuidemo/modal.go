@@ -69,7 +69,7 @@ func (m *model) openQuestion() {
 		Default:     actNo,
 		Danger:      actYes,
 		Keys:        dialogKeys(true),
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.dialog = d
 		m.show(d, nil, kindQuestion, d.Input())
@@ -88,7 +88,7 @@ func (m *model) openInput() {
 		Keys:     dialogKeys(false),
 		// A click beside the input answers back, as esc does.
 		CloseOutside: actBack,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.dialog = d
 		m.show(d, nil, kindInput, d.Input())
@@ -110,7 +110,7 @@ func (m *model) openNotice() {
 		Keys:     notice,
 		// A click beside the notice closes it. The question of the Dialogs tab sets none: its answer destroys.
 		CloseOutside: actEnter,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.dialog = d
 		m.show(d, nil, kindNotice, d.Input())
@@ -126,7 +126,7 @@ func (m *model) openHelp() {
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast, Back: actBack, Help: actHelp,
 			Outline: actOutline, Enter: actEnter, Search: actSearch},
 		Note: textHelpNote, CloseOutside: true,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		// The tab is the most specific screen, then its area.
 		screens := []string{string(m.area) + "/" + string(m.tab()), string(m.area)}
@@ -149,7 +149,7 @@ func (m *model) openExplanation() {
 		Keys: tui.ExplanationKeys{Back: actBack, Info: actInfo, Copy: actCopy, Up: actUp, Down: actDown,
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast},
 		CloseOutside: true,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.explanation = e
 		m.show(e, nil, kindExplain, tui.InputNavigation)
@@ -163,7 +163,7 @@ func (m *model) openActionOverview() {
 		Keys: tui.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
 			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions},
 		CloseOutside: true,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.show(o, nil, kindKeys, o.Input())
 		return
@@ -187,25 +187,20 @@ func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 	act, ok := m.modal.Update(msg)
 	m.takeHelpFocus()
-	if !ok && m.kind == kindNotice && m.keys.Is(msg, actLink, m.focus) {
+	if !ok && m.kind == kindNotice && m.pageKeys().Is(msg, actLink, m.focus) {
 		m.linkOpened()
 		return nil
 	}
 	if ok {
-		// Only a key bound to the answered action names it; enter on a row names none.
-		key := ""
-		if m.keys.Is(msg, act, m.focus) {
-			key = tui.KeyName(msg)
-		}
-		return m.finish(act, key)
+		return m.finish(act)
 	}
 	if m.kind == kindPick {
 		// The list leaves the keys of its extra hints to the application.
-		if a, found := m.keys.Match(msg, m.focus); found && pickExtra(a) {
+		if a, found := m.pageKeys().Match(msg, m.focus); found && pickExtra(a) {
 			return m.runFromPick(a)
 		}
 	}
-	if m.keys.Is(msg, actBack, m.focus) {
+	if m.pageKeys().Is(msg, actBack, m.focus) {
 		m.closeModal()
 		m.cancelled()
 	}
@@ -238,9 +233,8 @@ func (m *model) takeHelpFocus() {
 	}
 }
 
-// finish runs what the open part answered, for a key and for a click alike; key is the key that names the
-// action, empty for a click or enter.
-func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
+// finish runs what the open part answered, for a key and for a click alike.
+func (m *model) finish(act tui.ActionID) tea.Cmd {
 	if act == "" {
 		return nil
 	}
@@ -258,18 +252,11 @@ func (m *model) finish(act tui.ActionID, key string) tea.Cmd {
 			return m.run(act, "")
 		}
 	case kindKeys:
-		// The row of the area choice stands for every digit, so only a digit says which area to open. Every
-		// other row runs as its click does, so a block of the screen behind still takes its own actions first.
-		if act == actArea && key == "" {
-			return nil
-		}
-		if act != actArea {
-			key = ""
-		}
+		// Every row runs as its click does, so a block of the screen behind still takes its own actions first.
 		m.closeModal()
 		// The same way as the line to the action overview in the help; the keys that close it run nothing.
 		if act != actBack && act != tui.ActionActions {
-			return m.run(act, key)
+			return m.run(act, "")
 		}
 	case kindQuestion:
 		if act == actYes {
@@ -340,7 +327,7 @@ func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	m.takeHelpFocus()
-	return m.finish(act, "")
+	return m.finish(act)
 }
 
 // commands are what the command line runs: every tab, and the actions that have a name of their own. A

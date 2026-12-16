@@ -1,11 +1,11 @@
-Kit-Werkbank        Theme: terminal  Sprache: deutsch  Icons: none  Bilder: an (kein Icon)  Maus: an
+Kit-Werkbank                                                                                        
    Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
-   Aussehen   Eingabe  (Kit-Seite)                                                                  
+  (Kit-Seite)  Aussehen   Eingabe                                                                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-Die Einstellungsseite des Kits mit einem eigenen Feld dieses Programms, der Seite der               
-Auslastungszeile. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die            
-Startansicht wirkt hier nicht.                                                                      
+Die Einstellungsseite des Kits mit drei eigenen Feldern dieses Programms: Seite der                 
+Auslastungszeile, Bilder und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum      
+Programmende; die Startansicht wirkt hier nicht.                                                    
                                                                                                     
 ╭───────────────╮ ╔════════════════════════════════════════════════════════════════════════════════╗
 │ > 1 Allgemein │ ║ Allgemein                                                                      ║
@@ -28,6 +28,12 @@ Startansicht wirkt hier nicht.
                   ║   Symbole                    │ keine                                       ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║
                   ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Bilder                     │ an                                          ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
+                  ║   Zeichensatz                │ Umriss                                      ▾ │ ║
+                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║                              ╭───────────────────────────────────────────────╮ ║
                   ║   Maus                       │ an                                          ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║
                   ║                              ╭───────────────────────────────────────────────╮ ║
@@ -36,15 +42,9 @@ Startansicht wirkt hier nicht.
                   ║                              ╭───────────────────────────────────────────────╮ ║
                   ║   Seite der Auslastungszeile │ rechts                                      ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║
-                  ║                              ╭───────────────────────────────────────────────╮ ║
-                  ║   Fußzeile                   │ eine Zeile                                  ▾ │ ║
-                  ║                              ╰───────────────────────────────────────────────╯ ║
+                  ║   …                                                                            ║
                   ╚════════════════════════════════════════════════════════════════════════════════╝
                                                                                                     
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
 [ F2 Speichern ]  [ ctrl+r Zurücksetzen ]                                                           
-t Theme wechseln  enter Auswählen  F2 Speichern  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen  
+m Menü  enter Auswählen  F2 Speichern  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen            

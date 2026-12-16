@@ -20,7 +20,7 @@ func newTextBlock(m *model) (*textBlock, error) {
 	view, err := tui.NewTextView(tui.TextViewSpec{Keys: tui.TextViewKeys{
 		Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Search: actSearch, Enter: actEnter, Back: actBack, NextMatch: tui.ActionLogNextMatch, PrevMatch: tui.ActionLogPrevMatch,
-		Wrap: tui.ActionLogWrap, Numbers: tui.ActionTextNumbers, Reveal: tui.ActionTextReveal}}, m.keys, m.text)
+		Wrap: tui.ActionLogWrap, Numbers: tui.ActionTextNumbers, Reveal: tui.ActionTextReveal}}, m.tabKeys("views", "text"), m.text)
 	if err != nil {
 		return nil, err
 	}

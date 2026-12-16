@@ -4,7 +4,7 @@ import "testing"
 
 func TestViewsDocumentsByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Documents")
+	act(t, term, goArea("views"), "Documents")
 	clickOn(t, term, "Documents", "shed: /beds/east/plan.txt")
 	act(t, term, "\t", "all tabs")
 	// By key: next, then close, which asks because the document is changed.

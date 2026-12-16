@@ -1,4 +1,4 @@
-Kit-Werkbank        Theme: terminal  Sprache: deutsch  Icons: none  Bilder: an (kein Icon)  Maus: an
+Kit-Werkbank                                                                                        
    Übersicht   Rahmen   Einstellungen   Dialoge   Hilfe   Listen   Formulare   Picker  [Ansichten]  
    Text   Editor   Protokoll   Chat  (Doctor)  Dokumente                                            
                                                                                                     
@@ -27,4 +27,4 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │ Die Reparatur braucht root-Rechte.                                                               │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
-t Theme wechseln  / Suchen  esc Zurück  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen           
+m Menü  / Suchen  esc Zurück  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen         ←/→ wechseln

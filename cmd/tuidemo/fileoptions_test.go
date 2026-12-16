@@ -18,7 +18,7 @@ import (
 func filesPage(t *testing.T) (*model, *filesBlock) {
 	t.Helper()
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.tabs["pickers"] = "files"
 	m.zone = tui.ZoneRows
 	m.refresh()

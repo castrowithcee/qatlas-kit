@@ -21,7 +21,7 @@ const (
 
 func TestPickerOpensChoosesAndClosesByKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	expect(t, term, "Bed: none yet")
 	act(t, term, "p", "Choose a bed")
 	expect(t, term, "South bed")
@@ -44,16 +44,16 @@ func TestPickerOpensAndChoosesByClick(t *testing.T) {
 
 func TestPickerFilterTypesLettersNotSwitches(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	act(t, term, "p", "Choose a bed")
 	act(t, term, "po", "Pot 3")
 	gone(t, term, "East bed")
-	expect(t, term, "theme: terminal  language: english  icons: none  images: on (no icon)  mouse: on")
+	expect(t, term, "[Pickers]") // the typed letters took no action: the program still stands on its tab
 }
 
 func TestFilesOpenFolderAndChooseFileByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	clickOn(t, term, "Files", "sample folder")
 	expect(t, term, "notes.txt")
 	act(t, term, "\t", "> [ ]   beds/") // the sub-tab line took the click, tab gives the rows the focus
@@ -70,7 +70,7 @@ func TestFilesOpenFolderAndChooseFileByKeyAndByClick(t *testing.T) {
 
 func TestFilesTakeButtonAndKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	clickOn(t, term, "Files", "sample folder")
 	act(t, term, "g", "Mark a file, not a folder.") // the first row is a folder
 	clickOn(t, term, "notes.txt", "> [ ] M notes.txt")
@@ -79,7 +79,7 @@ func TestFilesTakeButtonAndKey(t *testing.T) {
 
 func TestSuggestionsTakenByKey(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	clickOn(t, term, "Suggestions", "opens an input")
 	act(t, term, "s", "Path in the sample folder:")
 	expect(t, term, "seeds/")
@@ -92,7 +92,7 @@ func TestSuggestionsTakenByKey(t *testing.T) {
 
 func TestSuggestionsTakenByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	clickOn(t, term, "Suggestions", "opens an input")
 	clickOn(t, term, "[ enter path ]", "Path in the sample folder:")
 	act(t, term, "b", "beds/")
@@ -171,7 +171,7 @@ func TestSuggestPathsFollowTheTypedFolder(t *testing.T) {
 
 func TestPickerModelChoosesByEnterAndByTheButton(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.handle(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	if m.kind != kindPick {
 		t.Fatalf("p did not open the picker: kind %d", m.kind)
@@ -195,7 +195,7 @@ func TestPickerModelChoosesByEnterAndByTheButton(t *testing.T) {
 
 func TestPickerClosesOnAClickOutsideAsBackDoes(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.handle(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneOutside }) {
@@ -208,7 +208,7 @@ func TestPickerClosesOnAClickOutsideAsBackDoes(t *testing.T) {
 
 func TestFilesTakeNeverLeavesTheRoot(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.tabs["pickers"] = "files"
 	b := m.live().(*filesBlock)
 	m.zone = tui.ZoneRows
@@ -226,7 +226,7 @@ func TestFilesTakeNeverLeavesTheRoot(t *testing.T) {
 
 func TestPickerShowsTheFixedNoteWhileFiltering(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	act(t, term, "p", "Choose a bed")
 	expect(t, term, "The watering plan stays tied to the bed you choose here.")
 	act(t, term, "po", "Pot 3")
@@ -237,7 +237,7 @@ func TestPickerShowsTheFixedNoteWhileFiltering(t *testing.T) {
 
 func TestPickerModalIsWiderThanADialog(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.openPicker()
 	blank := strings.Repeat(" ", 150)
 	view, _, ok := m.picker.Overlay(m.styles, strings.Repeat(blank+"\n", 29)+blank, 150, 30, tui.Rect{Width: 150, Height: 30})
@@ -259,13 +259,13 @@ func TestPickerModalIsWiderThanADialog(t *testing.T) {
 func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
 	for _, tt := range []struct{ switchLang, body, text, filtered string }{
 		{"", pickBody, "Last watered on 2031-05-06; plants in this bed: 2", "Last watered on 2031-05-06; plants in this bed: 1"},
-		{"l", "öffnet die Liste der Beete", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 2", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 1"},
+		{"language", "öffnet die Liste der Beete", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 2", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 1"},
 	} {
 		term := startDemo(t, "-icons none")
 		if tt.switchLang != "" {
-			act(t, term, tt.switchLang, "Übersicht")
+			command(t, term, tt.switchLang, "Übersicht")
 		}
-		act(t, term, "8", tt.body)
+		act(t, term, goArea("pickers"), tt.body)
 		act(t, term, "p", tt.text)
 		act(t, term, "po", tt.filtered) // the width stays while the filter hides rows
 		send(t, term, keyEsc)           // the first clears the filter
@@ -277,7 +277,7 @@ func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
 
 func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "8", pickBody)
+	act(t, term, goArea("pickers"), pickBody)
 	act(t, term, "p", "Choose a bed")
 	expect(t, term, "F9 help") // "?" is filter text here, so the hint names its second key
 	expect(t, term, "F8 commands")

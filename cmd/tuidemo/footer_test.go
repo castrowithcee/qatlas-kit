@@ -19,23 +19,23 @@ func footerRows(m *model) int {
 	return 1 + m.frame.Workspace(one).Height - m.frame.Workspace(spec).Height
 }
 
-// The footer is one line by default; the key, the command and the settings field switch it to up to two lines,
+// The footer is one line by default; the command and the settings field switch it to up to two lines,
 // which it takes at a narrow width only, and every hint of it stays a click target.
-func TestFooterLinesByKeyCommandAndSettings(t *testing.T) {
+func TestFooterLinesByCommandAndSettings(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 70, Height: 30})
 	m.refresh()
 	if m.prefs.FooterRows != 1 || footerRows(m) != 1 {
 		t.Fatalf("default: %d footer lines", footerRows(m))
 	}
-	keys(m, "H")
+	m.run(actFooter, "")
 	m.refresh()
 	if m.prefs.FooterRows != 2 || footerRows(m) != 2 {
-		t.Fatalf("key H: footer rows %d, %d lines", m.prefs.FooterRows, footerRows(m))
+		t.Fatalf("the command: footer rows %d, %d lines", m.prefs.FooterRows, footerRows(m))
 	}
 	rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-	if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k actions") {
-		t.Errorf("the keys hint is not in the last line:\n%s", m.view)
+	if len(rows) != m.height || !strings.Contains(strings.Join(rows[len(rows)-2:], "\n"), "k actions") {
+		t.Errorf("the keys hint is not in the footer:\n%s", m.view)
 	}
 	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions} {
 		if !clickable(m, a) {

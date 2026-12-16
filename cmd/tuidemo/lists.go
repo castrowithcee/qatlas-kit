@@ -72,15 +72,15 @@ func plantTickRows(m *model) []tui.ListTickRow {
 }
 
 func listBlocks(m *model) (map[tui.TabID]block, error) {
-	filter, err := newListBlock(m, textNoteListFilter, true, false, false)
+	filter, err := newListBlock(m, "filter", textNoteListFilter, true, false, false)
 	if err != nil {
 		return nil, err
 	}
-	groups, err := newListBlock(m, textNoteListGroups, false, false, true)
+	groups, err := newListBlock(m, "groups", textNoteListGroups, false, false, true)
 	if err != nil {
 		return nil, err
 	}
-	ticks, err := newListBlock(m, textNoteListTicks, false, true, true)
+	ticks, err := newListBlock(m, "ticks", textNoteListTicks, false, true, true)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +89,7 @@ func listBlocks(m *model) (map[tui.TabID]block, error) {
 
 // newListBlock builds a list with the bed column and a filter bar (bar), with tick boxes and filtering as
 // typed (ticks), and grouped or flat (grouped).
-func newListBlock(m *model, note tui.TextID, bar, ticks, grouped bool) (*listBlock, error) {
+func newListBlock(m *model, tab tui.TabID, note tui.TextID, bar, ticks, grouped bool) (*listBlock, error) {
 	cols := []tui.Column{{Title: textSampleName}, {Title: textSampleDate, Dimmed: true}}
 	if bar {
 		cols = []tui.Column{{Title: textSampleName}, {Title: textSampleBed, Flex: true}, {Title: textSampleDate, Dimmed: true}}
@@ -101,7 +101,7 @@ func newListBlock(m *model, note tui.TextID, bar, ticks, grouped bool) (*listBlo
 		spec.Keys.Search, spec.Keys.Toggle = "", actToggle
 		spec.Search, spec.Ticks, spec.AllRow, spec.TickWhileTyping = tui.SearchAsTyped, true, true, true
 	}
-	list, err := tui.NewList(spec, m.keys, m.text)
+	list, err := tui.NewList(spec, m.tabKeys("lists", tab), m.text)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +124,7 @@ func newListBlock(m *model, note tui.TextID, bar, ticks, grouped bool) (*listBlo
 			PageUp: actPageUp, PageDown: actPageDown}, Fields: []tui.FilterField{
 			{ID: "group", Label: textListBarGroup, Options: []tui.Choice{{ID: "none", Label: textListBarNone}, {ID: "place", Label: textListBarPlace}}},
 			{ID: "water", Label: textListBarWater, Options: []tui.Choice{{ID: "any", Label: textListBarAny}, {ID: "recent", Label: textListBarRecent}}},
-		}}, m.keys, m.text)
+		}}, m.tabKeys("lists", tab), m.text)
 	}
 	return b, err
 }

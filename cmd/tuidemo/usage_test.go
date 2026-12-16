@@ -68,14 +68,21 @@ func TestUsageLineMeasuresInTheCommandAndTicksEveryTwoSeconds(t *testing.T) {
 	}
 }
 
+// runAction runs an action as its command does and draws the screen once, which starts or ends the chain of the line.
+func runAction(m *model, action tui.ActionID) tea.Cmd {
+	m.run(action, "")
+	_, cmd := m.Update(nil)
+	return cmd
+}
+
 func TestUsageLineEndsItsChainWhenSwitchedOffAndOnAgain(t *testing.T) {
 	calls := 0
 	m := usageModel(t, &calls)
 	m.Init()
 	stale := m.usageGen
-	_, _ = m.Update(tea.KeyPressMsg{Code: 'W', Text: "W", Mod: tea.ModShift})
+	runAction(m, tui.ActionUsage)
 	if m.prefs.UsageLine || m.usageOn {
-		t.Fatal("the key did not switch the line off")
+		t.Fatal("the command did not switch the line off")
 	}
 	if _, cmd := m.Update(usageTick{stale}); cmd != nil {
 		t.Error("a tick of the earlier run went on")
@@ -87,9 +94,9 @@ func TestUsageLineEndsItsChainWhenSwitchedOffAndOnAgain(t *testing.T) {
 	if strings.Contains(m.view, "42%") {
 		t.Error("the line shows while off")
 	}
-	_, cmd := m.Update(tea.KeyPressMsg{Code: 'W', Text: "W", Mod: tea.ModShift})
+	cmd := runAction(m, tui.ActionUsage)
 	if cmd == nil || !m.prefs.UsageLine || !m.usageOn || m.usageGen == stale {
-		t.Fatal("the key did not start a new run")
+		t.Fatal("the command did not start a new run")
 	}
 }
 
@@ -163,7 +170,7 @@ func TestUsageLineNeedsNoHostWithoutASampler(t *testing.T) {
 // setLine presses the key of the usage line until it shows or hides as wanted.
 func setLine(m *model, on bool) {
 	if m.prefs.UsageLine != on {
-		m.Update(tea.KeyPressMsg{Code: 'W', Text: "W", Mod: tea.ModShift})
+		runAction(m, tui.ActionUsage)
 	}
 }
 

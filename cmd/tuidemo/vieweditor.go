@@ -25,7 +25,7 @@ func newEditorBlock(m *model) (*editorBlock, error) {
 			ReplaceAll: tui.ActionEditorReplaceAll},
 		Indent: "  ", Numbers: true,
 		Highlight: func(text string) [][]tui.TextSpan { return highlight.Highlight("sample.yaml", text) },
-	}, m.keys, m.text)
+	}, m.tabKeys("views", "editor"), m.text)
 	if err != nil {
 		return nil, err
 	}

@@ -15,7 +15,7 @@ import (
 
 func TestViewsTextNumbersSearchAndRevealByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Sample configuration")
+	act(t, term, goArea("views"), "Sample configuration")
 	act(t, term, "\t\t", "line numbers off") // the sub-tab line, then the view
 	act(t, term, "#", "line numbers on")
 	expect(t, term, "  3 ")
@@ -46,10 +46,10 @@ func TestViewsTextNumbersSearchAndRevealByKeyAndClick(t *testing.T) {
 
 func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Log", "period: all")
 	act(t, term, "\t", "lines 41-60")
-	act(t, term, "P", "Time period")
+	act(t, term, "T", "Time period")
 	// Last 1 hour: the count is the first text field, its unit the choice behind it.
 	act(t, term, "\x1b[C", "last n units")
 	act(t, term, "\t", "Count")
@@ -60,9 +60,9 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	expect(t, term, "period: last 3")
 	gone(t, term, "Time period")
 	// By click: the button of the status row, then the buttons of the dialog.
-	clickOn(t, term, "P period", "Time period")
+	clickOn(t, term, "T period", "Time period")
 	clickOn(t, term, "discard", "period: last 3")
-	clickOn(t, term, "P period", "Time period")
+	clickOn(t, term, "T period", "Time period")
 	act(t, term, "\x1b[D", "all")
 	clickOn(t, term, "apply", "Period applied")
 	expect(t, term, "period: all")
@@ -70,23 +70,23 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 
 func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Log", "L following")
 	act(t, term, "\t", "lines 41-60")
 	act(t, term, "L", "L paused")
 	gone(t, term, "L following")
 	act(t, term, "w", "w wrap lines on")
-	act(t, term, "h", "h off")
+	act(t, term, "t", "t off")
 	gone(t, term, "21:07:00")
 	clickOn(t, term, "L paused", "L following")
 	clickOn(t, term, "w wrap lines on", "w wrap lines off")
-	clickOn(t, term, "h off", "h on")
+	clickOn(t, term, "t off", "t on")
 	expect(t, term, "21:07:00")
 }
 
 func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
 	act(t, term, "\t", "> ") // the messages first
@@ -101,7 +101,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 
 func TestViewsLettersTypeIntoChatAndSearchNotIntoSwitches(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "9")
+	m.openArea("views")
 	press := func(msg tea.KeyPressMsg) { m.Update(msg) }
 	typeIn := func(s string) {
 		for _, r := range s {
@@ -183,7 +183,7 @@ func waitClipboard(t *testing.T, term *ptytest.Terminal, before int) {
 
 func TestViewsTextDragCopiesContentOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Sample configuration")
+	act(t, term, goArea("views"), "Sample configuration")
 	act(t, term, "\t\t", "line numbers off")
 	act(t, term, "#", "line numbers on")
 	x, y := find(t, term, "notify:")
@@ -213,7 +213,7 @@ func TestViewsTextDragCopiesContentOnly(t *testing.T) {
 
 func TestViewsLogDragCopiesContentOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Log", "period: all")
 	x, y := find(t, term, "pump started")
 	before := len(clipboard(t, term.Output()))

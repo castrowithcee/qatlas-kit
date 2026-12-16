@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -130,7 +129,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err := uiprefs.Validate(prefs, withAreas(schema(), themes.Names(), ids)); err != nil {
 		return nil, usageError{err}
 	}
-	keys, err := tui.NewKeymap(keyTable(len(gs)), charset)
+	keys, err := tui.NewKeymap(keyTable(), charset)
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +166,7 @@ func (m *model) rebuildText() error {
 	if err := nav.CheckAreas(areas); err != nil {
 		return err
 	}
-	m.text, m.frame, m.cmdline, m.pathnav = text, tui.NewFrame(m.keys, text), line, nav
+	m.text, m.frame, m.cmdline, m.pathnav = text, tui.NewFrame(m.pageKeys(), text), line, nav
 	return m.rebuildBlocks()
 }
 
@@ -266,7 +265,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if b := m.inBlock(m.zone); b != nil && b.key(m, msg) {
 			return nil
 		}
-		if action, ok := m.keys.Match(msg, m.input()); ok {
+		if action, ok := m.pageKeys().Match(msg, m.input()); ok {
 			return m.run(action, tui.KeyName(msg))
 		}
 	case tea.MouseMsg:
@@ -381,10 +380,6 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 	switch action {
 	case actQuit, actForceQuit:
 		return tea.Quit
-	case actArea:
-		if n, err := strconv.Atoi(key); err == nil && n >= 1 && n <= len(m.groups) {
-			m.openArea(m.groups[n-1].area.ID)
-		}
 	case actDown:
 		m.down()
 	case actUp:
@@ -399,9 +394,7 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		forms := schema().Navigations
 		m.setNavigation(forms[(slices.Index(forms, m.prefs.Navigation)+1)%len(forms)])
 	case actMenu:
-		if m.pathForm() || m.choiceForm() {
-			m.pathnav.OpenOverview(m.frameSpec())
-		}
+		m.pathnav.OpenOverview(m.frameSpec())
 	case actZoneNext:
 		m.zone = tui.CycleZone(m.zones(), m.zone, 1)
 	case actZonePrev:

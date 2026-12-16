@@ -1,10 +1,11 @@
-Kit workbench       theme: terminal  language: english  icons: none  images: on (no icon)  mouse: on
+Kit workbench                                                                                       
    Overview   Frame  [Settings]  Dialogs   Help   Lists   Forms   Pickers   Views                   
-   Look   Input  (Kit page)                                                                         
+  (Kit page)  Look   Input                                                                          
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-The settings page of the kit with one field of this program, the usage side. F2 or the save button  
-applies the values until the program ends; the start view has no effect here.                       
+The settings page of the kit with three fields of this program: the usage side, the images and the  
+symbol set. F2 or the save button applies the values until the program ends; the start view has no  
+effect here.                                                                                        
                                                                                                     
 ╭─────────────╮ ╔══════════════════════════════════════════════════════════════════════════════════╗
 │ > 1 General │ ║ General                                                                          ║
@@ -26,6 +27,12 @@ applies the values until the program ends; the start view has no effect here.
                 ║   icons      │ none                                                          ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ║              ╭─────────────────────────────────────────────────────────────────╮ ║
+                ║   images     │ on                                                            ▾ │ ║
+                ║              ╰─────────────────────────────────────────────────────────────────╯ ║
+                ║              ╭─────────────────────────────────────────────────────────────────╮ ║
+                ║   symbol set │ outline                                                       ▾ │ ║
+                ║              ╰─────────────────────────────────────────────────────────────────╯ ║
+                ║              ╭─────────────────────────────────────────────────────────────────╮ ║
                 ║   mouse      │ on                                                            ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ║              ╭─────────────────────────────────────────────────────────────────╮ ║
@@ -39,12 +46,5 @@ applies the values until the program ends; the start view has no effect here.
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║
                 ╚══════════════════════════════════════════════════════════════════════════════════╝
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
 [ F2 Save ]  [ ctrl+r Reset ]                                                                       
-t switch theme  enter choose  F2 save  : commands  i info  ? help  q quit  k actions                
+m menu  enter choose  F2 save  : commands  i info  ? help  q quit  k actions     ←/→ step  tab focus

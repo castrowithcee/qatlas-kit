@@ -46,7 +46,7 @@ func TestListsDragNeitherMarksNorOpens(t *testing.T) {
 
 func TestFormDragCopiesShownValueNeverTheMaskedInput(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t", "> Name")
 	act(t, term, "Fern bed", "Fern bed")
 	act(t, term, "\t\t\t\t", "> Shed code")
@@ -70,6 +70,7 @@ func TestFormDragCopiesShownValueNeverTheMaskedInput(t *testing.T) {
 
 func TestDialogHelpAndExplanationDragCopyText(t *testing.T) {
 	term := startDemo(t, "-icons none")
+	act(t, term, goArea("dialogs"), "A question over the screen")
 	act(t, term, "a", "Reset the counter?")
 	if got := copiedBy(t, term, "Reset the counter?", "Reset the counter?"); got != "Reset the counter?" {
 		t.Errorf("dialog: %q", got)
@@ -79,12 +80,13 @@ func TestDialogHelpAndExplanationDragCopyText(t *testing.T) {
 	expect(t, term, "Reset the counter?")
 	act(t, term, "n", "Cancelled")
 	gone(t, term, "Reset the counter?")
-	act(t, term, "?", "Tabs and switches")
-	if got := copiedBy(t, term, "Tabs and switches", "switches"); got != "Tabs and switches" {
+	act(t, term, goArea("overview"), aboutBody)
+	act(t, term, "?", "Tabs and settings")
+	if got := copiedBy(t, term, "Tabs and settings", "settings"); got != "Tabs and settings" {
 		t.Errorf("help: %q", got)
 	}
 	send(t, term, "?")
-	gone(t, term, "Tabs and switches")
+	gone(t, term, "Tabs and settings")
 	act(t, term, "i", "Raised bed:")
 	if got := copiedBy(t, term, "Raised bed:", "bed:"); got != "Raised bed:" {
 		t.Errorf("explanation: %q", got)

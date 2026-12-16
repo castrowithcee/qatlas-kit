@@ -1,17 +1,17 @@
 package main
 
 import (
-	"strconv"
+	"slices"
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The actions of the key table. A click on a target runs the same action as its key.
+// The actions of the program. A click on a target runs the same action as its key. Those that
+// change a setting have no key: they run from the command line, and the settings page holds the same values.
 const (
 	actQuit      tui.ActionID = tui.ActionQuit
 	actForceQuit tui.ActionID = tui.ActionForceQuit
-	actArea      tui.ActionID = "area"
 	actLeft      tui.ActionID = "left"
 	actRight     tui.ActionID = "right"
 	actZoneNext  tui.ActionID = "zone.next"
@@ -30,7 +30,7 @@ const (
 	actNavigate  tui.ActionID = "set.navigation"
 	actMenu      tui.ActionID = tui.ActionMenu
 
-	actBack     tui.ActionID = "back"
+	actBack     tui.ActionID = tui.ActionBack
 	actEnter    tui.ActionID = "enter"
 	actUp       tui.ActionID = "up"
 	actDown     tui.ActionID = "down"
@@ -38,17 +38,17 @@ const (
 	actPageDown tui.ActionID = "page.down"
 	actFirst    tui.ActionID = "first"
 	actLast     tui.ActionID = "last"
-	actHelp     tui.ActionID = "help"
+	actHelp     tui.ActionID = tui.ActionHelp
 	actHelpF9   tui.ActionID = tui.ActionHelpF9
-	actInfo     tui.ActionID = "info"
+	actInfo     tui.ActionID = tui.ActionInfo
 	actCommands tui.ActionID = tui.ActionCommand
 	actCmdF8    tui.ActionID = "command.f8"
 	actAsk      tui.ActionID = "ask"
-	actRename   tui.ActionID = "rename"
+	actRename   tui.ActionID = tui.ActionRename
 	actNotice   tui.ActionID = "notice"
 	actYes      tui.ActionID = "answer.yes"
 	actNo       tui.ActionID = "answer.no"
-	actCopy     tui.ActionID = "copy"
+	actCopy     tui.ActionID = tui.ActionCopy
 	actLink     tui.ActionID = "link"
 	actOutline  tui.ActionID = "help.outline"
 	actSearch   tui.ActionID = tui.ActionSearch
@@ -83,46 +83,59 @@ const (
 	actChatLater  tui.ActionID = "chat.later"
 )
 
-// keyTable is the key table of the program. The digits of actArea follow the number of areas, so a new
-// group needs no new key.
-func keyTable(areas int) []tui.Action {
-	digits := make([]string, areas)
-	for i := range digits {
-		digits[i] = strconv.Itoa(i + 1)
+// Pages of the tabs that own actions: the key of a page is its area and tab, as the demo names them elsewhere.
+func pageOf(area tui.AreaID, tab tui.TabID) string { return string(area) + "/" + string(tab) }
+
+// page is the page of the open tab.
+func (m *model) page() string { return pageOf(m.area, m.tab()) }
+
+// pageKeys is the key table as the open page sees it; a component built or opened for a page gets this view.
+func (m *model) pageKeys() *tui.Keymap { return m.keys.Page(m.page()) }
+
+// tabKeys is the key table as the page of a tab sees it, for a block built before its tab is open.
+func (m *model) tabKeys(area tui.AreaID, tab tui.TabID) *tui.Keymap {
+	return m.keys.Page(pageOf(area, tab))
+}
+
+// onPages ties the actions to the pages; the table keeps every action at its page, so a key a tab does not use is
+// free for the other tabs.
+func onPages(actions []tui.Action, pages ...string) []tui.Action {
+	for i := range actions {
+		actions[i].Pages = slices.Clone(pages)
 	}
+	return actions
+}
+
+// keyTable is the key table of the program: the standard actions of the kit that the program has, the fixed
+// keys every terminal interface shares, then the actions of single tabs, each bound to its page.
+func keyTable() []tui.Action {
 	act := func(id tui.ActionID, level tui.KeyLevel, help tui.TextID, keys ...string) tui.Action {
 		return tui.Action{ID: id, Level: level, DefaultKeys: keys, Help: help}
 	}
-	table := []tui.Action{
-		act(actQuit, tui.LevelLetter, tui.TextKeyQuit, "q"),
-		act(actForceQuit, tui.LevelGlobal, tui.TextKeyQuit, "ctrl+c"),
-		act(actArea, tui.LevelGlobal, textKeyArea, digits...),
+	own := func(pages []string, a ...tui.Action) []tui.Action { return onPages(a, pages...) }
+	var table []tui.Action
+	for _, a := range tui.StandardActions() {
+		switch a.ID {
+		case tui.ActionLock, tui.ActionClone, tui.ActionDelete, tui.ActionNew, tui.ActionEdit, tui.ActionUpdate:
+			continue // the program has no such action
+		case tui.ActionCopy:
+			a.Level = tui.LevelHelp // only the explanation copies
+		case tui.ActionRename:
+			a.Pages = []string{pageOf("dialogs", "input")}
+		case tui.ActionFilter:
+			a.Pages = []string{pageOf("lists", "filter")}
+		case tui.ActionReload:
+			a.Pages = []string{pageOf("views", "doctor")}
+		}
+		table = append(table, a)
+	}
+	table = append(table,
+		// f8 reaches the command line from a list that filters as typed, where ":" types a character.
+		tui.Action{ID: actCmdF8, Level: tui.LevelGlobal, DefaultKeys: []string{"f8"}, Help: tui.TextKeyCommands, Explain: tui.TextExplainCommands, SecondWayOf: actCommands},
 		act(actLeft, tui.LevelMove, tui.TextKeyLeft, "left"),
 		act(actRight, tui.LevelMove, tui.TextKeyRight, "right"),
 		act(actZoneNext, tui.LevelMove, textKeyZone, "tab"),
 		act(actZonePrev, tui.LevelMove, textKeyZone, "shift+tab"),
-		act(actTheme, tui.LevelLetter, textKeyTheme, "t"),
-		act(actThemeBack, tui.LevelLetter, textKeyThemeBack, "T"),
-		act(actLanguage, tui.LevelLetter, textKeyLanguage, "l"),
-		act(actIcons, tui.LevelLetter, textKeyIcons, "I"),
-		act(actSymbols, tui.LevelLetter, textKeySymbols, "Y"),
-		act(actImages, tui.LevelLetter, textKeyImages, "S"),
-		act(actMouse, tui.LevelLetter, textKeyMouse, "M"),
-		tui.UsageAction(tui.LevelLetter, usageKey),
-		act(actFooter, tui.LevelLetter, textKeyFooter, "H"),
-		act(actCount, tui.LevelLetter, textKeyCount, "+"),
-		act(actWork, tui.LevelLetter, textKeyWork, "b"),
-		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "B"),
-		act(actNavigate, tui.LevelLetter, textKeyNavigation, "N"),
-		act(actMenu, tui.LevelLetter, tui.TextKeyMenu, "m"),
-		act(actBack, tui.LevelGlobal, tui.TextKeyBack, "esc"),
-		act(tui.ActionActions, tui.LevelGlobal, tui.TextKeyActions, "k"),
-		{ID: tui.ActionActionsF4, Level: tui.LevelGlobal, DefaultKeys: []string{"f4"}, Help: tui.TextKeyActions, SecondWayOf: tui.ActionActions},
-		act(actHelp, tui.LevelGlobal, tui.TextKeyHelp, "?"),
-		{ID: actHelpF9, Level: tui.LevelGlobal, DefaultKeys: []string{"f9"}, Help: tui.TextKeyHelp, SecondWayOf: actHelp},
-		act(actCommands, tui.LevelGlobal, tui.TextKeyCommands, ":"),
-		// f8 reaches the command line from a list that filters as typed, where ":" types a character.
-		{ID: actCmdF8, Level: tui.LevelGlobal, DefaultKeys: []string{"f8"}, Help: tui.TextKeyCommands, SecondWayOf: actCommands},
 		act(actEnter, tui.LevelMove, tui.TextKeyEnter, "enter"),
 		act(actUp, tui.LevelMove, tui.TextKeyUp, "up"),
 		act(actDown, tui.LevelMove, tui.TextKeyDown, "down"),
@@ -130,22 +143,33 @@ func keyTable(areas int) []tui.Action {
 		act(actPageDown, tui.LevelMove, tui.TextKeyPageDown, "pgdown"),
 		act(actFirst, tui.LevelMove, tui.TextKeyFirst, "home"),
 		act(actLast, tui.LevelMove, tui.TextKeyLast, "end"),
-		act(actSearch, tui.LevelLetter, tui.TextKeySearch, "/"),
-		act(actFilter, tui.LevelLetter, tui.TextKeyFilter, "f"),
 		act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"),
-		act(tui.ActionSave, tui.LevelGlobal, tui.TextKeySave, "f2"),
-		act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"),
-		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
-		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"),
-		// The keys of the document tabs type no text, so they act in a document and in the choice as well.
+		// The answers of a question are overlay levels, which may repeat a key of the main levels.
+		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
+		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
+		act(actLink, tui.LevelHelp, tui.TextInfoOpenLink, "u"),
+		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
+		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
+	)
+	// The keys of the document tabs type no text, so they act in a document and in the choice as well.
+	table = append(table, own([]string{pageOf("views", "docs")},
 		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
 		act(actDocNext, tui.LevelGlobal, tui.TextDocTabsNext, "ctrl+pgdown"),
 		act(actDocLeft, tui.LevelGlobal, tui.TextDocTabsMoveLeft, "alt+shift+left"),
 		act(actDocRight, tui.LevelGlobal, tui.TextDocTabsMoveRight, "alt+shift+right"),
 		act(actDocClose, tui.LevelGlobal, tui.TextDocTabsClose, "ctrl+]"),
-		act(actDocChoose, tui.LevelGlobal, tui.TextDocTabsAll, "f3"),
-		act(actPick, tui.LevelLetter, textKeyPick, "p"),
-		act(actSuggest, tui.LevelLetter, textKeySuggest, "s"),
+		act(actDocChoose, tui.LevelGlobal, tui.TextDocTabsAll, "f3"))...)
+	table = append(table, own([]string{pageOf("overview", "icons")}, act(actSymbols, tui.LevelLetter, textKeySymbols, "Y"))...)
+	table = append(table, own([]string{pageOf("frame", "mouse")}, act(actCount, tui.LevelLetter, textKeyCount, "+"))...)
+	table = append(table, own([]string{pageOf("frame", "work")},
+		act(actWork, tui.LevelLetter, textKeyWork, "s"),
+		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "S"))...)
+	table = append(table, panelKeys()...)
+	table = append(table, own([]string{pageOf("dialogs", "question")}, act(actAsk, tui.LevelLetter, textKeyAsk, "a"))...)
+	table = append(table, own([]string{pageOf("dialogs", "notice")}, act(actNotice, tui.LevelLetter, textKeyNotice, "o"))...)
+	table = append(table, own([]string{pageOf("pickers", "choose")}, act(actPick, tui.LevelLetter, textKeyPick, "p"))...)
+	table = append(table, own([]string{pageOf("pickers", "suggest")}, act(actSuggest, tui.LevelLetter, textKeySuggest, "s"))...)
+	table = append(table, own([]string{pageOf("pickers", "files")},
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),
 		act(actFileRange, tui.LevelLetter, tui.TextFileRange, "v"),
@@ -154,34 +178,22 @@ func keyTable(areas int) []tui.Action {
 		act(actFileReverse, tui.LevelLetter, tui.TextFileReverse, "Z"),
 		act(actFileDirsFirst, tui.LevelLetter, tui.TextFileDirsFirst, "A"),
 		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
-		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"),
-		act(actInfo, tui.LevelLetter, tui.TextKeyInfo, "i"),
-		act(actAsk, tui.LevelLetter, textKeyAsk, "a"),
-		act(actRename, tui.LevelLetter, tui.TextKeyRename, "r"),
-		act(actNotice, tui.LevelLetter, textKeyNotice, "o"),
-		// The answers of a question and the copy key of an explanation are overlay levels, which may repeat a
-		// key of the main levels.
-		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
-		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
-		act(actCopy, tui.LevelHelp, tui.TextKeyCopy, "c"),
-		act(actLink, tui.LevelHelp, tui.TextInfoOpenLink, "u"),
-		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
-		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
-		act(tui.ActionReload, tui.LevelLetter, tui.TextKeyReload, "R"),
+		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
+	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
+		pageOf("settings", "page"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
+	table = append(table, own([]string{pageOf("forms", "codes")},
+		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
+		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"))...)
+	table = append(table, own([]string{pageOf("views", "chat")},
 		act(actChatThanks, tui.LevelLetter, textChatThanks, "j"),
-		act(actChatLater, tui.LevelLetter, textChatLater, "z"),
-	}
-	table = append(table, panelKeys()...)
-	table = append(table, tui.TextViewActions()...)
-	table = append(table, tui.EditorActions()...)
-	table = append(table, doctorview.Actions()...)
+		act(actChatLater, tui.LevelLetter, textChatLater, "z"))...)
+	table = append(table, onPages(tui.TextViewActions(), pageOf("views", "text"))...)
+	table = append(table, onPages(tui.EditorActions(), pageOf("views", "editor"))...)
+	table = append(table, onPages(doctorview.Actions(), pageOf("views", "doctor"))...)
 	for _, a := range tui.LogViewActions() {
-		// The default keys of the time column and the period are the workbench's theme switches.
-		switch a.ID {
-		case tui.ActionLogTimestamps:
-			a.DefaultKeys = []string{"h"}
-		case tui.ActionLogFilter:
-			a.DefaultKeys = []string{"P"}
+		a.Pages = []string{pageOf("views", "log")}
+		if a.ID == tui.ActionLogNextMatch || a.ID == tui.ActionLogPrevMatch || a.ID == tui.ActionLogWrap {
+			a.Pages = append(a.Pages, pageOf("views", "text"))
 		}
 		table = append(table, a)
 	}
@@ -193,7 +205,9 @@ func keyTable(areas int) []tui.Action {
 		case actInfo:
 			table[i].Rebind = tui.RebindExtra
 		}
-		table[i].Explain = explainOf(table[i].ID)
+		if table[i].Explain == "" {
+			table[i].Explain = explainOf(table[i].ID)
+		}
 	}
 	return table
 }

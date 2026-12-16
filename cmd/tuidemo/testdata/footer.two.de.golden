@@ -1,4 +1,4 @@
-Kit-Werkbank               terminal  deutsch  none  an (kein Icon)  an
+Kit-Werkbank                                                          
 >[Übersicht]Rahmen Einst Dlg Hilfe Listen Formulare Picker Ansichten  
   (Info)  Beispieldaten   Kennzahlen   Icons                          
                                                                       
@@ -6,12 +6,12 @@ Kit-Werkbank               terminal  deutsch  none  an (kein Icon)  an
 Terminal-Bausteine im Betrieb                                         
                                                                       
 Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten.   
-Öffne einen Reiter mit seiner Ziffer, wechsle mit ← und →, bewege den 
-Fokus zwischen den Reiterzeilen mit tab. Alles geht auch per Klick,   
-solange die Maus an ist.                                              
+Öffne die Übersicht aller Bereiche mit m, wechsle mit ← und →, bewege 
+den Fokus zwischen den Reiterzeilen mit tab. Alles geht auch per      
+Klick, solange die Maus an ist.                                       
                                                                       
-Schalter: t Theme, l Sprache, I Icons, S Bilder, M Maus, q Beenden.   
-                                                                      
+Theme, Sprache, Icons, Bilder und Maus sind Werte der Einstellungen. q
+beendet.                                                              
                                                                       
                                                                       
                                                                       
@@ -20,5 +20,5 @@ Schalter: t Theme, l Sprache, I Icons, S Bilder, M Maus, q Beenden.
                                                                       
                                                                       
 Fußzeile: zwei Zeilen                                                 
-t Theme wechseln  T Theme zurück wechseln  l Sprache wechseln         
-I Icons wechseln  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen   
+m Menü  : Befehle  i Info  ? Hilfe  q Beenden  k Aktionen             
+                                     ←/→ wechseln  tab Fokus  ↓ Runter

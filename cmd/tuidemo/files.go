@@ -37,7 +37,7 @@ func pickBlocks(m *model) (map[tui.TabID]block, error) {
 		Actions: []tui.FormButton{{Action: actTake, Label: textFileTake, Primary: true},
 			{Action: actClear, Label: textFileClear}},
 		Select: true, Marks: true, Hidden: tui.FileHiddenOff, Sort: tui.FileSort{By: tui.FileSortName, DirsFirst: true},
-		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}}, m.keys, m.text)
+		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}}, m.tabKeys("pickers", "files"), m.text)
 	if err != nil {
 		return nil, err
 	}

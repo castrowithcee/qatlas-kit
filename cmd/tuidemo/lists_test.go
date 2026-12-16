@@ -1,6 +1,7 @@
 package main
 
 import (
+	"reflect"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,7 +12,7 @@ import (
 
 func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "6", "types a filter")
+	act(t, term, goArea("lists"), "types a filter")
 	act(t, term, "\t\t", "> Basil") // tab twice: the sub-tab line, then the rows
 	act(t, term, "/sa", "/ sa")
 	expect(t, term, "Sage")
@@ -23,19 +24,19 @@ func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	act(t, term, "\x1b", "(Filter)") // the next back leaves the rows
 }
 
-func TestListsLettersTypeIntoTheFilterNotIntoTheSwitches(t *testing.T) {
+func TestListsLettersTypeIntoTheFilterNotIntoTheFixedKeys(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "6", "types a filter")
+	act(t, term, goArea("lists"), "types a filter")
 	send(t, term, "\t\t/")
-	act(t, term, "tl", "/ tl")
+	act(t, term, "qm", "/ qm") // neither quits nor opens the menu
 	expect(t, term, "No entry matches")
-	expect(t, term, "theme: terminal")
-	expect(t, term, "language: english")
+	expect(t, term, "[Lists]")
+	gone(t, term, "All areas")
 }
 
 func TestListsFilterBarByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "6", "Group: none")
+	act(t, term, goArea("lists"), "Group: none")
 	act(t, term, "f", ">  Group: none")
 	act(t, term, "\x1b[C", "Group: by place")
 	expect(t, term, "East bed (2)")
@@ -59,7 +60,7 @@ func TestListsGroupsFoldByKeyAndByClick(t *testing.T) {
 
 func TestListsTicksByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "6", "types a filter")
+	act(t, term, goArea("lists"), "types a filter")
 	clickOn(t, term, "Ticks", "Ticked: 0")
 	clickOn(t, term, "[ ] Chive", "Ticked: 1")
 	act(t, term, " ", "Ticked: 0") // the toggle key ticks while the filter takes the typing
@@ -68,9 +69,9 @@ func TestListsTicksByKeyAndByClick(t *testing.T) {
 	act(t, term, " ", "Ticked: 1")
 }
 
-func TestListsTakeTheFocusByTabAndKeepLettersAsSwitchesOutsideTyping(t *testing.T) {
+func TestListsTakeTheFocusByTabAndKeepLettersAsKeysOutsideTyping(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "6")
+	m.openArea("lists")
 	if got, want := m.zones(), []tui.FocusZone{tui.ZoneTabs, tui.ZoneSubtabs, tui.ZoneRows, tui.ZoneFilters}; !equalZones(got, want) {
 		t.Fatalf("zones %v, want %v", got, want)
 	}
@@ -80,22 +81,25 @@ func TestListsTakeTheFocusByTabAndKeepLettersAsSwitchesOutsideTyping(t *testing.
 	if m.zone != tui.ZoneRows {
 		t.Fatalf("zone %q after two tabs, want rows", m.zone)
 	}
-	// Outside the filter a letter is still a switch of the workbench.
-	press(tea.KeyPressMsg{Code: 't', Text: "t"})
-	if m.prefs.Theme == tui.ThemeTerminal {
-		t.Fatal("t did not switch the theme while the rows only navigate")
+	// Outside the filter a letter is still a key of the workbench.
+	press(tea.KeyPressMsg{Code: 'm', Text: "m"})
+	if !m.pathnav.Open() {
+		t.Fatal("m did not open the menu while the rows only navigate")
 	}
-	theme := m.prefs.Theme
+	press(tea.KeyPressMsg{Code: tea.KeyEscape})
+	prefs := m.prefs
 	// While the filter types, letters go to it.
 	press(tea.KeyPressMsg{Code: '/', Text: "/"})
 	if m.input() != tui.InputText {
 		t.Fatal("the search key did not start the filter")
 	}
-	for _, r := range "tlIM" {
-		press(tea.KeyPressMsg{Code: r, Text: string(r)})
+	for _, r := range "mkiq" {
+		if _, cmd := m.Update(tea.KeyPressMsg{Code: r, Text: string(r)}); cmd != nil && r == 'q' {
+			t.Fatal("q typed into the filter quit the program")
+		}
 	}
-	if m.prefs.Theme != theme || m.prefs.Language != uiprefs.LanguageEnglish || m.prefs.Icons != uiprefs.IconsNone || !m.prefs.MouseEnabled {
-		t.Fatalf("a letter typed into the filter switched something: %+v", m.prefs)
+	if m.pathnav.Open() || m.modal != nil || !reflect.DeepEqual(m.prefs, prefs) {
+		t.Fatalf("a letter typed into the filter acted: %+v", m.prefs)
 	}
 	// Back clears the filter, the next back leaves the rows, and ctrl+c always quits.
 	press(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -133,7 +137,7 @@ func TestListsGroupedOpensEntryAtOneClick(t *testing.T) {
 
 func TestListsTickRowsTickATraitAcrossGroupsAndSkipTheExemptPlant(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "6", "types a filter")
+	act(t, term, goArea("lists"), "types a filter")
 	clickOn(t, term, "Ticks", "Ticked: 0")
 	expect(t, term, "Recently watered (4)")
 	expect(t, term, "In a pot (3)")

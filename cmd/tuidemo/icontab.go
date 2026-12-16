@@ -17,7 +17,6 @@ const (
 	textSecLogos      tui.TextID = "demo.section.logos"
 	textKeyImages     tui.TextID = "demo.key.images"
 	textSettingImages tui.TextID = "demo.setting.images"
-	textStatusImages  tui.TextID = "demo.status.images"
 	textImagesValue   tui.TextID = "demo.images.value"
 	textStageImage    tui.TextID = "demo.stage.image"
 	textStageNerdFont tui.TextID = "demo.stage.nerdfont"
@@ -75,7 +74,7 @@ func iconBlocks(m *model) (map[tui.TabID]block, error) {
 		Columns: []tui.Column{{Title: textIconsName}, {Title: textIconsSource, Dimmed: true, Optional: true}},
 		Keys: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch},
-		Empty: textIconsEmpty}, m.keys, m.text)
+		Empty: textIconsEmpty}, m.tabKeys("overview", "icons"), m.text)
 	if err != nil {
 		return nil, err
 	}
@@ -175,11 +174,10 @@ func (b *iconsBlock) bar() []tui.BarAction {
 }
 
 func (b *iconsBlock) hints(tui.FocusZone) []tui.Hint {
-	own := []tui.Hint{{Action: actImages, Label: textKeyImages, Priority: 1}, {Action: actIcons, Label: textKeyIcons, Priority: 1}}
 	if b.cards() {
-		return append(own, tui.Hint{Action: actDown, Label: tui.TextKeyDown, Kind: tui.HintNavigation})
+		return []tui.Hint{{Action: actDown, Label: tui.TextKeyDown, Kind: tui.HintNavigation}}
 	}
-	return append(own, b.list.Hints()...)
+	return append([]tui.Hint{{Action: actSymbols, Label: textKeySymbols, Priority: 1}}, b.list.Hints()...)
 }
 
 // iconsState names the stage in force, how the terminal draws images and the size of a cell.
@@ -306,7 +304,6 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textSecLogos:       "Logos",
 			textKeyImages:      "switch images",
 			textSettingImages:  "images",
-			textStatusImages:   "images: %s",
 			textImagesValue:    "%s (%s)",
 			textStageImage:     "image",
 			textStageNerdFont:  "nerd font",
@@ -340,7 +337,6 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textSecLogos:       "Logos",
 			textKeyImages:      "Bilder wechseln",
 			textSettingImages:  "Bilder",
-			textStatusImages:   "Bilder: %s",
 			textImagesValue:    "%s (%s)",
 			textStageImage:     "Bild",
 			textStageNerdFont:  "Nerd Font",
