@@ -68,7 +68,7 @@ finds their way in the next.
   place in the header. Where the page lives is your choice, as a main area or as a page beside the settings of
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
-- The footer shows only actions of the current page and the fixed keys.
+- The footer shows only actions of the current page and the fixed keys, each as a button.
 
 ### Acting on a page, moving between pages
 
@@ -87,7 +87,12 @@ Two questions, two places. "What can I do here?" is answered by the footer and `
 - **`k` relieves the footer.** A page may have many actions, and a narrow window has no room for them. Do not squeeze
   them into the footer: name the important ones there. The hint of `k` always stays, and the rest stands behind it. A
   key acts on its page whether or not the footer names it.
-- **Every hint of the footer is a button:** a click on it does what its key does.
+- **Every action in the footer is a button** and looks like one: a click on it does what its key does. Mark the most
+  important action of the page as primary and one that destroys as danger (`Hint.Button`), leave all others neutral.
+  Keys that only move stay plain text.
+- **The footer is the one place for the buttons of a page.** It takes a second line where they do not fit one. An
+  action bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and
+  splits the actions between two places.
 - **Every command has a kind**, shown as a prefix before its name. `go` leads to an area or a page, or only opens
   something, such as a view, a log or a form. `do` triggers or switches something. "go harvest" opens the area, "do
   weigh" weighs the selected hive. The kind is `Command.Kind` (`tui.CommandGo`, `tui.CommandDo`), never a part of the
@@ -174,7 +179,7 @@ What sets your application apart from the demo and from other applications. The 
   itself, another letter of the name. Upper case stands for rare or far-reaching actions. "Weigh" is `w` wherever a
   hive can be weighed.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
-  an action bar, a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+  a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 - **Empty states and errors** name the next step. "No hives yet. Press n to add the first one." instead of
   "No data".
 
@@ -195,7 +200,8 @@ deviation with its reason.
    *Default:* the tab line, no digit keys.
 4. Which states does the header show?
    *Default:* logo and name, and only states the user must react to.
-5. Which actions does each page have, and on which keys? Which of them stand in the footer? Which commands does `:` offer?
+5. Which actions does each page have, and on which keys? Which of them stand in the footer, and which one is the most
+   important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
    every area and page, a `do` command for the actions that help by name.
 6. Which settings belong to the device, to the application and to a single object, and where does each live?

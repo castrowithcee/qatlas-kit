@@ -3,7 +3,6 @@ Kit workbench
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                   [ R check again ]
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
 again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   
 command doctor opens this tab from any area.                                                        
@@ -27,4 +26,5 @@ command doctor opens this tab from any area.
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-m menu  / search  esc back  : commands  i info  ? help  q quit  k actions    tab focus  ↑ up  ↓ down
+[ m menu ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ] [ ? help ]         
+[ q quit ] [ k actions ]                                                     tab focus  ↑ up  ↓ down

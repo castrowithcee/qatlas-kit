@@ -567,9 +567,9 @@ func (d *Dialog) Hints() []Hint {
 			Hint{Action: k.Up, Label: TextKeyMark}, Hint{Action: k.Down, Label: TextKeyMark})
 	}
 	for _, a := range d.spec.Answers {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer})
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
 		if a.Action == d.spec.Default && d.spec.Keys.Enter != d.spec.Default {
-			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer})
+			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
 		}
 	}
 	if d.linkable() {
@@ -597,6 +597,17 @@ func (d *Dialog) Hints() []Hint {
 		}
 	}
 	return hints
+}
+
+// answerKind is the look of the button of a.
+func (d *Dialog) answerKind(a Answer) ButtonKind {
+	switch a.Action {
+	case d.spec.Danger:
+		return ButtonDanger
+	case d.spec.Default:
+		return ButtonPrimary
+	}
+	return ButtonNormal
 }
 
 // linkable reports whether a detail holds an address that is a click target: the link key is set and the
@@ -867,12 +878,8 @@ func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
 			continue
 		}
 		seen[label] = true
-		kind := ButtonNormal
-		switch a.Action {
-		case d.spec.Danger:
-			kind = ButtonDanger
-		case d.spec.Default:
-			kind = ButtonPrimary
+		kind := d.answerKind(a)
+		if kind == ButtonPrimary {
 			// The key stands in the text so the default reads without colour and apart from a focus.
 			if key := d.keys.Label(d.spec.Keys.Enter); key != "" {
 				label = key + " " + label

@@ -55,7 +55,7 @@ func keysFrame(t *testing.T, lang i18n.Lang) styledFrame {
 	return styledFrame{NewFrame(k, newTranslator(t, lang, frameCatalogs(), k)), st}
 }
 
-// The footer is one line at every width and holds the fixed hint of the action overview, never dropped and a
+// With FooterRows 1 the footer is one line at every width and holds the fixed hint of the action overview, never dropped and a
 // click target of its action; the rest leaves in the order of dropOrder: navigation, position, then the
 // normal hints by priority. The workspace keeps the row the second line took.
 func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
@@ -63,6 +63,7 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 	order := []string{"up move", "3/12", "info", "quit", "save", "open"}
 	for width := 12; width <= 160; width++ {
 		spec := wrapFooterSpec(width)
+		spec.FooterRows = 1
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
@@ -73,7 +74,7 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 		if ansi.StringWidth(row) != width {
 			t.Fatalf("%d columns: footer of %d cells", width, ansi.StringWidth(row))
 		}
-		if width >= 30 && (!strings.Contains(row, "? help") || !strings.Contains(row, "k actions")) {
+		if width >= 50 && (!strings.Contains(row, "? help") || !strings.Contains(row, "k actions")) {
 			t.Errorf("%d columns: help or keys hint missing: %q", width, row)
 		}
 		for _, id := range rows[:len(rows)-1] {
@@ -101,8 +102,9 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 	}
 	// Answers are shortened, never dropped, and the keys hint stays beside them.
 	spec := wrapFooterSpec(60)
+	spec.FooterRows = 1
 	spec.Footer = []Hint{{Action: "yes", Label: "ex.yes", Kind: HintAnswer}, {Action: "no", Label: "ex.no", Kind: HintAnswer}, {Action: "enter", Label: "ex.open", Priority: 1}}
-	for width := 60; width >= 24; width-- {
+	for width := 60; width >= 32; width-- {
 		spec.Width = width
 		row := plainRows(first(f.Render(spec)))[spec.Height-1]
 		for _, want := range []string{"y ", "n ", "k actions"} {
@@ -194,6 +196,7 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for _, width := range []int{120, 50} {
 		spec := wrapFooterSpec(width)
+		spec.FooterRows = 1
 		spec.Message = nil
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
@@ -212,7 +215,7 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 				t.Errorf("%d columns: workspace row is not empty: %q", width, r)
 			}
 		}
-		if !strings.HasPrefix(rows[len(rows)-1], "? help") {
+		if !strings.HasPrefix(rows[len(rows)-1], "[ ? help ]") {
 			t.Errorf("%d columns: footer = %q", width, rows[len(rows)-1])
 		}
 		for _, tg := range targets {
@@ -223,6 +226,7 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 	}
 	// A terminal lower than the frame loses rows above the footer.
 	spec := wrapFooterSpec(50)
+	spec.FooterRows = 1
 	for height := 1; height <= 8; height++ {
 		spec.Height = height
 		out, targets := f.Render(spec)
@@ -230,7 +234,7 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 		if len(rows) != height {
 			t.Fatalf("height %d: %d rows", height, len(rows))
 		}
-		if !strings.HasPrefix(rows[height-1], "? help") {
+		if !strings.HasPrefix(rows[height-1], "[ ? help ]") {
 			t.Errorf("height %d: the last row is no footer: %q", height, rows[height-1])
 		}
 		for _, tg := range targets {

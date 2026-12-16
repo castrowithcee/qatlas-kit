@@ -121,7 +121,11 @@ func (g *gardenBlock) hints(zone tui.FocusZone) []tui.Hint {
 	for _, id := range gardenActions {
 		if gardenCan(id, st, open) {
 			// What belongs to the state of the entry stays longer than what every entry has.
-			hints = append(hints, tui.Hint{Action: id, Label: g.help[id], Priority: 1 + min(slices.Index(gardenCommon, id)+1, 1)})
+			h := tui.Hint{Action: id, Label: g.help[id], Priority: 1 + min(slices.Index(gardenCommon, id)+1, 1)}
+			if id == tui.ActionDelete {
+				h.Button = tui.ButtonDanger
+			}
+			hints = append(hints, h)
 		}
 	}
 	// Enter opens nothing here, so the footer does not offer it.

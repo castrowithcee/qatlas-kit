@@ -417,7 +417,11 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
 	case actFooter:
-		m.setFooterRows(3 - max(m.prefs.FooterRows, 1))
+		if m.prefs.FooterRows == 1 {
+			m.setFooterRows(2)
+		} else {
+			m.setFooterRows(1)
+		}
 	case tui.ActionUsage:
 		m.setUsage(!m.prefs.UsageLine)
 	case actUsageOpen:

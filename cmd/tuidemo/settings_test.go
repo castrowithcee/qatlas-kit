@@ -116,7 +116,7 @@ func TestSettingsPageFollowsASwitchButKeepsWhatIsChanged(t *testing.T) {
 	pressKeys(m, tea.KeyRight)
 	m.run(actTheme, "")
 	m.refresh()
-	if got := form().Values()[uiprefs.FieldFooter].Choice; got != "2" || m.prefs.FooterRows == 2 {
+	if got := form().Values()[uiprefs.FieldFooter].Choice; got != "1" || m.prefs.FooterRows == 1 {
 		t.Fatalf("the changed footer is %q", got)
 	}
 }
@@ -144,7 +144,7 @@ func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 		t.Fatal("no did not keep the changed form")
 	}
 	pressKeys(m, tea.KeyEscape, 'y')
-	if m.zone == tui.ZoneForm || form().Changed() || m.prefs.FooterRows == 2 {
+	if m.zone == tui.ZoneForm || form().Changed() || m.prefs.FooterRows == 1 {
 		t.Fatalf("yes left zone %s, changed %v", m.zone, form().Changed())
 	}
 	m.zone = tui.ZoneForm
@@ -164,12 +164,12 @@ func TestSettingsPageByClick(t *testing.T) {
 	}
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool {
-		return strings.Contains(r.Item, string(uiprefs.FieldFooter)+"\x00") && strings.HasSuffix(r.Item, "2")
+		return strings.Contains(r.Item, string(uiprefs.FieldFooter)+"\x00") && strings.HasSuffix(r.Item, "1")
 	}) {
 		t.Fatal("no value to click")
 	}
 	m.refresh()
-	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && r.Action == tui.ActionSave }) || m.prefs.FooterRows != 2 {
+	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && r.Action == tui.ActionSave }) || m.prefs.FooterRows != 1 {
 		t.Fatalf("a click on save left %d footer lines", m.prefs.FooterRows)
 	}
 }

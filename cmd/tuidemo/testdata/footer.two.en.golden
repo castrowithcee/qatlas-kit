@@ -19,6 +19,6 @@ q quits.
                                                                       
                                                                       
                                                                       
-footer: two lines                                                     
-m menu  : commands  i info  ? help  q quit  k actions                 
-                                           ←/→ step  tab focus  ↓ down
+language: english                                                     
+[ m menu ] [ : commands ] [ i info ] [ ? help ] [ q quit ]            
+[ k actions ]                              ←/→ step  tab focus  ↓ down

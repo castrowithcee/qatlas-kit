@@ -279,7 +279,7 @@ func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 	frame := NewFrame(keys, d.text)
 	out, targets := frame.Render(st, FrameSpec{Width: 40, Height: 10, Product: "Garden", Workspace: page, Footer: d.Hints(),
 		Input: d.Input()})
-	if !strings.Contains(ansi.Strip(out), "y/enter Water") {
+	if !strings.Contains(ansi.Strip(out), "y/enter  Water") {
 		t.Fatalf("the footer lacks the answers:\n%s", ansi.Strip(out))
 	}
 	m := NewMouseMap(targets, true)

@@ -16,9 +16,6 @@ type group struct {
 	// hints are the footer hints of a tab, behind the common ones: each tab shows the keys of its own
 	// actions only.
 	hints map[tui.TabID][]tui.Hint
-	// bar is the action bar of a tab: its most important actions as buttons above the work area. A tab that
-	// shows a block takes the bar of the block instead, see barer.
-	bar map[tui.TabID][]tui.BarAction
 	// blocks returns the live block of each tab that shows one, see block; nil for a group without any. A
 	// tab shows either a block or buttons.
 	blocks func(m *model) (map[tui.TabID]block, error)
@@ -49,10 +46,8 @@ func groups() []group {
 				return nil
 			},
 			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}},
-				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
+				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1, Button: tui.ButtonPrimary}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
 				"panels": panelHints()},
-			bar: map[tui.TabID][]tui.BarAction{"work": {{Action: actWork, Label: textKeyWork, Kind: tui.ButtonPrimary},
-				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
 		{
 			area: tui.Area{ID: "settings", IconName: icons.Settings, Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
@@ -66,14 +61,9 @@ func groups() []group {
 			draw:    drawDialogs,
 			actions: openerAction,
 			hints: map[tui.TabID][]tui.Hint{
-				"question": {{Action: actAsk, Label: textKeyAsk, Priority: 1}},
-				"input":    {{Action: actRename, Label: tui.TextKeyRename, Priority: 1}},
-				"notice":   {{Action: actNotice, Label: textKeyNotice, Priority: 1}},
-			},
-			bar: map[tui.TabID][]tui.BarAction{
-				"question": {{Action: actAsk, Label: textKeyAsk, Kind: tui.ButtonPrimary}},
-				"input":    {{Action: actRename, Label: tui.TextKeyRename, Kind: tui.ButtonPrimary}},
-				"notice":   {{Action: actNotice, Label: textKeyNotice, Kind: tui.ButtonPrimary}},
+				"question": {{Action: actAsk, Label: textKeyAsk, Priority: 1, Button: tui.ButtonPrimary}},
+				"input":    {{Action: actRename, Label: tui.TextKeyRename, Priority: 1, Button: tui.ButtonPrimary}},
+				"notice":   {{Action: actNotice, Label: textKeyNotice, Priority: 1, Button: tui.ButtonPrimary}},
 			},
 		},
 		{
@@ -101,8 +91,8 @@ func groups() []group {
 			draw:    drawPicker,
 			actions: pickAction,
 			hints: map[tui.TabID][]tui.Hint{
-				"choose":  {{Action: actPick, Label: textKeyPick, Priority: 1}},
-				"suggest": {{Action: actSuggest, Label: textKeySuggest, Priority: 1}},
+				"choose":  {{Action: actPick, Label: textKeyPick, Priority: 1, Button: tui.ButtonPrimary}},
+				"suggest": {{Action: actSuggest, Label: textKeySuggest, Priority: 1, Button: tui.ButtonPrimary}},
 			},
 			blocks: pickBlocks,
 		},
