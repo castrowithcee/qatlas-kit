@@ -95,6 +95,10 @@ type model struct {
 	sel  tui.TextSelection
 	view string
 
+	// release is the number of the invented running version, newer tells that the one after it was found.
+	release int
+	newer   bool
+
 	// working is the pretend work whose busy mark the header shows; spinStep counts its ticks and gen tells a
 	// tick of the current run from a late one of an earlier run.
 	working bool
@@ -141,6 +145,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 		return nil, err
 	}
 	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
+		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
@@ -422,6 +427,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		} else {
 			m.setFooterRows(1)
 		}
+	case tui.ActionUpdate:
+		m.update()
 	case tui.ActionUsage:
 		m.setUsage(!m.prefs.UsageLine)
 	case actUsageOpen:

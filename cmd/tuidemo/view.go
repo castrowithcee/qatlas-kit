@@ -178,13 +178,13 @@ func (m *model) footerHints() []tui.Hint {
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
-	// The header shows only a state to react to, so it is empty while nothing runs.
+	// The header shows the states to react to, then the running version and a newer release.
 	var marks []tui.StatusMark
 	if m.working {
 		word := m.text.Lookup(textStatusWork)
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
 	}
-	marks = append(marks, m.gardenMarks()...)
+	marks = append(append(marks, m.gardenMarks()...), m.releaseMarks()...)
 	var usage []tui.UsageValue
 	if m.prefs.UsageLine {
 		usage = m.usage
