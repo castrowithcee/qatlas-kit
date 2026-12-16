@@ -224,13 +224,7 @@ func newIconDef(icon Icon) (iconDef, error) {
 		if err != nil {
 			return def, err
 		}
-		b := src.Bounds()
-		def.mono = image.NewAlpha(image.Rect(0, 0, b.Dx(), b.Dy()))
-		for y := range b.Dy() {
-			for x := range b.Dx() {
-				def.mono.Set(x, y, src.At(b.Min.X+x, b.Min.Y+y))
-			}
-		}
+		def.mono = opacity(src)
 		if slices.Min(def.mono.Pix) == 0xff {
 			return def, errors.New("the picture of one colour has no transparent pixel, so it is a filled square")
 		}
@@ -248,6 +242,25 @@ func newIconDef(icon Icon) (iconDef, error) {
 		return def, errors.New("neither a glyph nor a picture")
 	}
 	return def, nil
+}
+
+// opacity is the alpha channel of src. A PNG with transparency decodes to NRGBA, which is copied as it is, because a
+// program reads all pictures of its icons when it starts.
+func opacity(src image.Image) *image.Alpha {
+	b := src.Bounds()
+	out := image.NewAlpha(image.Rect(0, 0, b.Dx(), b.Dy()))
+	if n, ok := src.(*image.NRGBA); ok && n.Stride == 4*b.Dx() {
+		for i := range out.Pix {
+			out.Pix[i] = n.Pix[4*i+3]
+		}
+		return out
+	}
+	for y := range b.Dy() {
+		for x := range b.Dx() {
+			out.Set(x, y, src.At(b.Min.X+x, b.Min.Y+y))
+		}
+	}
+	return out
 }
 
 func decodePicture(data []byte) (image.Image, error) {

@@ -656,3 +656,24 @@ func TestSelectionLeavesTheIconOut(t *testing.T) {
 		t.Errorf("the text of the row starts at %d, want 4", got)
 	}
 }
+
+// The fast way for the usual PNG and the general one read the same opacity.
+func TestOpacityIsThatOfEveryPixel(t *testing.T) {
+	fast := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	slow := image.NewRGBA64(fast.Bounds())
+	for i := range 16 {
+		c := color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: uint8(i * 17)}
+		fast.SetNRGBA(i%4, i/4, c)
+		slow.Set(i%4, i/4, c)
+	}
+	for _, src := range []image.Image{fast, slow, fast.SubImage(image.Rect(1, 1, 3, 3))} {
+		got, b := opacity(src), src.Bounds()
+		for y := range b.Dy() {
+			for x := range b.Dx() {
+				if want := fast.NRGBAAt(b.Min.X+x, b.Min.Y+y).A; got.AlphaAt(x, y).A != want {
+					t.Errorf("%T at %d,%d: %d, want %d", src, x, y, got.AlphaAt(x, y).A, want)
+				}
+			}
+		}
+	}
+}
