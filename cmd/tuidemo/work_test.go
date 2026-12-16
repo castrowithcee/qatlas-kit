@@ -28,7 +28,7 @@ func TestWorkStartsByKeyCommandAndButtonAndTicksRaiseTheStep(t *testing.T) {
 	if m.working || strings.Contains(m.view, "working") {
 		t.Fatal("work runs at the start")
 	}
-	if cmd := m.run(actWork, "b"); cmd == nil || !m.working {
+	if cmd := m.run(actWork, "s"); cmd == nil || !m.working {
 		t.Fatal("the key did not start the work with a tick")
 	}
 	m.refresh()
@@ -40,7 +40,7 @@ func TestWorkStartsByKeyCommandAndButtonAndTicksRaiseTheStep(t *testing.T) {
 			t.Fatalf("tick %d: step %d, next tick %v", want, m.spinStep, cmd != nil)
 		}
 	}
-	if m.run(actWork, "b") != nil {
+	if m.run(actWork, "s") != nil {
 		t.Error("a start of running work started a second tick")
 	}
 
@@ -65,7 +65,7 @@ func TestWorkStartsByKeyCommandAndButtonAndTicksRaiseTheStep(t *testing.T) {
 
 func TestClickOnTheBusyMarkStopsTheWorkAndItsTick(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actWork, "b")
+	m.run(actWork, "s")
 	m.refresh()
 	cmd, ok := clickForCmd(m, actWorkStop)
 	if !ok {
@@ -85,10 +85,10 @@ func TestClickOnTheBusyMarkStopsTheWorkAndItsTick(t *testing.T) {
 
 func TestTickOfAnEarlierRunIsIgnored(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actWork, "b")
+	m.run(actWork, "s")
 	old := m.gen
-	m.run(actWorkStop, "B")
-	m.run(actWork, "b")
+	m.run(actWorkStop, "S")
+	m.run(actWork, "s")
 	if _, cmd := m.Update(workTick{old}); cmd != nil || m.spinStep != 0 {
 		t.Error("a tick of the earlier run went on")
 	}

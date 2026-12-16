@@ -9,7 +9,7 @@ import (
 )
 
 // The panels tab shows three panels in the two looks of tui.PanelLook side by side. Both columns share the
-// focus, so one press or click moves it in both. The keys are capital letters: every digit opens an area and the small letters are taken.
+// focus, so one press or click moves it in both.
 const (
 	actPanelA tui.ActionID = "panel.a"
 	actPanelB tui.ActionID = "panel.b"
@@ -36,7 +36,7 @@ var panelTitles = [...]tui.TextID{textPanelA, textPanelB, textPanelC}
 func panelKeys() []tui.Action {
 	var out []tui.Action
 	for i, key := range []string{"D", "E", "G"} {
-		out = append(out, tui.Action{ID: panelActions[i], Level: tui.LevelLetter, DefaultKeys: []string{key}, Help: panelTitles[i]})
+		out = append(out, tui.Action{ID: panelActions[i], Level: tui.LevelLetter, DefaultKeys: []string{key}, Help: panelTitles[i], Pages: []string{pageOf("frame", "panels")}})
 	}
 	return out
 }

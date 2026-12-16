@@ -12,7 +12,7 @@ import (
 
 func TestViewsEditorByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Editor", "line 1, column 1")
 	// A click on the text gives the editor the focus, so letters are text and no switches.
 	x, y := find(t, term, "server:")
@@ -44,12 +44,11 @@ func TestViewsEditorByKeyAndClick(t *testing.T) {
 	act(t, term, "\x1bw", "wrap lines on")
 	clickOn(t, term, "wrap lines on", "wrap lines off")
 	act(t, term, "\x1b", "q quit") // esc leads to the sub-tab line, where letters are keys again
-	act(t, term, "t", "theme: demo-dark")
 }
 
 func TestViewsEditorSearchesAndReplaces(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "9", "Text")
+	act(t, term, goArea("views"), "Text")
 	clickOn(t, term, "Editor", "line 1, column 1")
 	clickOn(t, term, "server:", "line 2")
 	act(t, term, "\x1bs", "replace") // alt+s

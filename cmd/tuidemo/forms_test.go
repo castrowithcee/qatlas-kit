@@ -20,7 +20,7 @@ const keyF2 = "\x1bOQ"
 
 func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t", "> Name") // tab twice: the sub-tab line, then the form
 	act(t, term, keyF2, "The name is empty.")
 	act(t, term, "Fern bed", "Fern bed")
@@ -37,7 +37,7 @@ func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
 
 func TestFormNoteStatusFollowsTheText(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t\t", "> Note") // the sub-tab line, the name, the note
 	act(t, term, "x", "ok")
 	act(t, term, "\x7f", "missing")
@@ -45,7 +45,7 @@ func TestFormNoteStatusFollowsTheText(t *testing.T) {
 
 func TestFormWarnsAboutAMissingNoteUntilItIsTyped(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t", "> Name")
 	act(t, term, "\t", "Without a note the bed is hard to tell") // standing under the focused note field
 	act(t, term, "\t", "Without a note the bed is hard to tell") // and still there without its focus
@@ -56,7 +56,7 @@ func TestFormWarnsAboutAMissingNoteUntilItIsTyped(t *testing.T) {
 
 func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Dates", "Planting day")
 	act(t, term, "\t", "> Planting day") // the click on the tab took the sub-tab line
 	act(t, term, keyF2, "The planting day is empty.")
@@ -75,7 +75,7 @@ func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 
 func TestFormButtonsClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Save", "Not saved")
 	act(t, term, "Fern", "Fern") // the refused save put the focus on the name
 	clickOn(t, term, "Reset", "Form cleared")
@@ -87,7 +87,7 @@ func TestFormButtonsClick(t *testing.T) {
 
 func TestFormInfoSignOpensTheExplanation(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t", "> Name")
 	column, row := find(t, term, "(i)")
 	act(t, term, click(column, row), "Garden journal")
@@ -95,7 +95,7 @@ func TestFormInfoSignOpensTheExplanation(t *testing.T) {
 
 func TestFormTakesTheFocusByTabAndTypesLettersNotSwitches(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "7")
+	m.openArea("forms")
 	if got, want := m.zones(), []tui.FocusZone{tui.ZoneTabs, tui.ZoneSubtabs, tui.ZoneForm}; !equalZones(got, want) {
 		t.Fatalf("zones %v, want %v", got, want)
 	}
@@ -168,7 +168,7 @@ func TestDateFieldsOpenOnTheClockAndBoundHarvest(t *testing.T) {
 func pathsForm(t *testing.T) (*model, *tui.Form) {
 	t.Helper()
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "7")
+	m.openArea("forms")
 	for _, k := range []tea.KeyPressMsg{{Code: tea.KeyTab}, {Code: tea.KeyRight}, {Code: tea.KeyRight}, {Code: tea.KeyTab}} {
 		m.Update(k)
 	}
@@ -328,7 +328,7 @@ func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
 // A bed form shown without the focus takes the first click as the focus only; with it the next click acts.
 func TestFormClickWithoutFocusOnlyFocusesInTheDemo(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "7")
+	m.openArea("forms")
 	form := m.live().(*formBlock).form
 	form.SetFocused(false)
 	pick := func(item func(tui.MouseResult) bool) {
@@ -351,7 +351,7 @@ func TestFormClickWithoutFocusOnlyFocusesInTheDemo(t *testing.T) {
 
 func TestFormsWithoutInputShowAButtonAndScroll(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, "7", "A bed to add")
+	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Read-only", "Herb corner")
 	clickOn(t, term, "Long", "Bed 1")
 	gone(t, term, "Bed 30")

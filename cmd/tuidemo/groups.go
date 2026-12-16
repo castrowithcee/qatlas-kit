@@ -57,7 +57,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
-				Tabs: []tui.Tab{{ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}, {ID: "page", Title: textTabSettings, Key: "u"}}},
+				Tabs: []tui.Tab{{ID: "page", Title: textTabSettings, Key: "u"}, {ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}}},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},

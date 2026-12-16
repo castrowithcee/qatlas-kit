@@ -7,32 +7,22 @@ import (
 )
 
 // explained are the sentences of the action overview for the actions that have no sentence of the kit. The text
-// ID of an action is explainID(action); the standard actions of the table keep the kit's sentences.
+// ID of an action is explainID(action).
 var explained = []struct {
 	action tui.ActionID
 	en, de string
 }{
-	{actArea, "Opens the area with that number.", "Öffnet den Bereich mit dieser Nummer."},
 	{actLeft, "Moves to the previous tab or value.", "Wechselt zum vorigen Tab oder Wert."},
 	{actRight, "Moves to the next tab or value.", "Wechselt zum nächsten Tab oder Wert."},
 	{actZoneNext, "Moves the focus to the next part of the screen.", "Setzt den Fokus auf den nächsten Teil des Bildschirms."},
 	{actZonePrev, "Moves the focus to the previous part of the screen.", "Setzt den Fokus auf den vorigen Teil des Bildschirms."},
-	{actTheme, "Switches to the next theme.", "Wechselt zum nächsten Theme."},
-	{actThemeBack, "Switches to the previous theme.", "Wechselt zum vorigen Theme."},
-	{actLanguage, "Switches between English and German.", "Wechselt zwischen Englisch und Deutsch."},
-	{actIcons, "Steps through the icon sets.", "Schaltet durch die Symbolsätze."},
 	{actSymbols, "Steps through the symbol sets, which show where the terminal draws no images and the icon set is unicode.", "Schaltet durch die Zeichensätze. Sie erscheinen, wo das Terminal keine Bilder zeichnet und der Symbolsatz auf unicode steht."},
-	{actImages, "Switches between icons drawn as images, where the terminal can, and the icon set.", "Wechselt zwischen Icons als Bild, wo das Terminal das kann, und dem Symbolsatz."},
-	{tui.ActionUsage, "Shows or hides the usage line under the header, which measures this machine every two seconds.", "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus. Sie misst diesen Rechner alle zwei Sekunden."},
-	{actFooter, "Switches the footer between one line and up to two lines, where the hints do not fit one.", "Schaltet die Fußzeile zwischen einer Zeile und bis zu zwei Zeilen um, wo die Hinweise nicht in eine passen."},
-	{actMouse, "Switches mouse support on or off.", "Schaltet die Mausunterstützung ein oder aus."},
 	{actCount, "Raises the counter of the mouse sample by one.", "Erhöht den Zähler des Mausbeispiels um eins."},
 	{actWork, "Starts a pretend job whose busy mark runs in the header.", "Startet eine vorgetäuschte Arbeit, deren Marke im Kopf läuft."},
 	{actPanelA, "Moves the focus to the first panel.", "Setzt den Fokus auf das erste Panel."},
 	{actPanelB, "Moves the focus to the second panel.", "Setzt den Fokus auf das zweite Panel."},
 	{actPanelC, "Moves the focus to the third panel.", "Setzt den Fokus auf das dritte Panel."},
 	{actWorkStop, "Stops the pretend job.", "Beendet die vorgetäuschte Arbeit."},
-	{actNavigate, "Switches the form of navigation between tabs, path line, header and choice.", "Wechselt die Navigationsform zwischen Tabs, Pfadzeile, Kopf und Auswahl."},
 	{actEnter, "Opens or confirms the selected item.", "Öffnet oder bestätigt das gewählte Element."},
 	{actUp, "Moves the selection up.", "Bewegt die Auswahl nach oben."},
 	{actDown, "Moves the selection down.", "Bewegt die Auswahl nach unten."},
@@ -80,31 +70,10 @@ var explained = []struct {
 	{tui.ActionLogFilter, "Limits the log to a period.", "Begrenzt das Protokoll auf einen Zeitraum."},
 }
 
-// standardSentences are the sentences of the kit for the table's actions that are standard ones.
-var standardSentences = map[tui.ActionID]tui.TextID{
-	actQuit: tui.TextExplainQuit, actForceQuit: tui.TextExplainForceQuit, actBack: tui.TextExplainBack,
-	tui.ActionActions: tui.TextExplainActions, tui.ActionActionsF4: tui.TextExplainActions, actHelp: tui.TextExplainHelp, actHelpF9: tui.TextExplainHelp,
-	actCommands: tui.TextExplainCommands, actCmdF8: tui.TextExplainCommands, actMenu: tui.TextExplainMenu,
-	actInfo: tui.TextExplainInfo, actSearch: tui.TextExplainSearch, actFilter: tui.TextExplainFilter,
-	tui.ActionSave: tui.TextExplainSave, actCopy: tui.TextExplainCopy, tui.ActionReload: tui.TextExplainReload,
-	actRename:            tui.TextExplainRename,
-	tui.ActionEditorUndo: tui.TextExplainEditorUndo, tui.ActionEditorUndoZ: tui.TextExplainEditorUndo, tui.ActionEditorRedo: tui.TextExplainEditorRedo,
-	tui.ActionEditorCopy: tui.TextExplainEditorCopy, tui.ActionEditorCut: tui.TextExplainEditorCut, tui.ActionEditorSelectAll: tui.TextExplainEditorSelectAll,
-	tui.ActionEditorWrap: tui.TextExplainEditorWrap, tui.ActionEditorNumbers: tui.TextExplainEditorNumbers,
-	tui.ActionEditorFind: tui.TextExplainEditorFind, tui.ActionEditorFindF: tui.TextExplainEditorFind,
-	tui.ActionEditorNextMatch: tui.TextExplainEditorNextMatch, tui.ActionEditorPrevMatch: tui.TextExplainEditorPrevMatch,
-	tui.ActionEditorMatchCase: tui.TextExplainEditorMatchCase, tui.ActionEditorRegexp: tui.TextExplainEditorRegexp,
-	tui.ActionEditorInSelection: tui.TextExplainEditorInSelection,
-	tui.ActionEditorReplace:     tui.TextExplainEditorReplace, tui.ActionEditorReplaceAll: tui.TextExplainEditorReplaceAll,
-}
-
 func explainID(action tui.ActionID) tui.TextID { return tui.TextID("demo.explain." + string(action)) }
 
 // explainOf is the catalog text of the sentence of action, empty for none.
 func explainOf(action tui.ActionID) tui.TextID {
-	if id, ok := standardSentences[action]; ok {
-		return id
-	}
 	for _, e := range explained {
 		if e.action == action {
 			return explainID(action)

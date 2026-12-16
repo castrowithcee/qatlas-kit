@@ -24,7 +24,7 @@ func barRow(m *model) (bar, footer string) {
 // The files page puts the actions of the browser into the bar, and the browser draws none below its list.
 func TestActionBarOfTheFilesPageRunsLikeItsKey(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.tabs["pickers"] = "files"
 	m.zone = tui.ZoneRows
 	m.refresh()
@@ -59,7 +59,7 @@ func TestActionBarOfTheFilesPageRunsLikeItsKey(t *testing.T) {
 // in the footer.
 func TestActionBarCutsAtANarrowWidth(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "8")
+	m.openArea("pickers")
 	m.tabs["pickers"] = "files"
 	m.zone = tui.ZoneRows
 	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: 30})
@@ -76,7 +76,7 @@ func TestActionBarCutsAtANarrowWidth(t *testing.T) {
 // A button of a page that has no block is a click target and opens the part as its key does.
 func TestActionBarOfTheDialogsPageClicksRun(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.run(actArea, "4")
+	m.openArea("dialogs")
 	m.tabs["dialogs"] = "question"
 	m.refresh()
 	if bar, _ := barRow(m); bar != "[ a ask question ]" {

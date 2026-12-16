@@ -22,12 +22,12 @@ Names, texts, areas, actions, data and all domain logic come from the applicatio
 ## The demo is not a template
 
 `cmd/tuidemo` shows blocks and their variants side by side so that people can compare them. Its structure
-answers the question "what does the kit offer?", which no user of your application asks. Do not take over:
+answers the question "what does the kit offer?", which no user of your application asks. Do not take over its
+layout, its areas and its contents, which are named after building blocks.
 
-- its layout and its areas, which are named after building blocks
-- its header with the state of every switch
-- its switches: the keys for theme, language, icons, images, mouse, form of the navigation, usage line and
-  footer exist only to try variants quickly
+The fixed keys, the header, the footer and the settings page of the demo follow this file, so that trying it
+shows the pattern: its header stands empty unless work runs, and theme, language, icons, images, mouse, form
+of the navigation, usage line and footer are fields of its settings page, with commands but no keys.
 
 To learn how a block is used, read its package documentation, not the source of the demo.
 

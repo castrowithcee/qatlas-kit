@@ -70,7 +70,7 @@ func (m *model) openPicker() {
 		Empty: textListEmpty, Title: textPickTitle, CloseOutside: true,
 		// The list filters as typed, where "?" and ":" are text, so the hints name the actions of f9 and f8.
 		Extra:   []tui.Hint{{Action: actHelpF9, Label: tui.TextKeyHelp}, {Action: actCmdF8, Label: tui.TextKeyCommands}},
-		Buttons: []tui.FormButton{{Action: actEnter, Label: tui.TextKeyChoose, Primary: true}}}, m.keys, m.text)
+		Buttons: []tui.FormButton{{Action: actEnter, Label: tui.TextKeyChoose, Primary: true}}}, m.pageKeys(), m.text)
 	if err == nil {
 		err = list.SetItems(m.bedItems())
 	}
@@ -121,7 +121,7 @@ func (m *model) openSuggest() {
 		Keys:     keys,
 		// A click beside the input answers back, as esc does.
 		CloseOutside: actBack,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.dialog = d
 		m.show(d, nil, kindSuggest, d.Input())

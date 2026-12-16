@@ -63,7 +63,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldExtras, Kind: tui.FieldMultiple, Label: textFormExtras, Choices: []tui.Choice{
 				{ID: "mulch", Label: textFormExtraMulch}, {ID: "net", Label: textFormExtraNet}, {ID: "frame", Label: textFormExtraFrame}}},
 			{ID: fieldCode, Kind: tui.FieldMasked, Label: textFormCode, Hint: textFormCodeHint},
-		}}, m.keys, m.text)
+		}}, m.tabKeys("forms", "fields"), m.text)
 	}}
 	dates := &formBlock{note: textNoteFormDates, check: checkDates, build: func() (*tui.Form, error) {
 		today := m.now()
@@ -73,14 +73,14 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 				Date: tui.DateField{Now: m.now}}, // no bounds, so the calendar pages across years
 			{ID: fieldHarvest, Kind: tui.FieldDate, Label: textFormHarvest, Hint: textFormHarvestHint,
 				Date: tui.DateField{Time: true, Min: min, Max: max, Now: m.now}}, // bounded to a year either side of today
-		}}, m.keys, m.text)
+		}}, m.tabKeys("forms", "dates"), m.text)
 	}}
 	paths := &formBlock{note: textNoteFormPaths, check: checkPaths, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormPathsTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
 			{ID: fieldFolder, Kind: tui.FieldPath, Label: textFormFolder, Hint: textFormFolderHint,
 				Path: tui.PathSpec{Kind: tui.PathDirs, Priority: pathPriority()}},
 			{ID: fieldFile, Kind: tui.FieldPath, Label: textFormFile, Hint: textFormFileHint, Path: tui.PathSpec{Kind: tui.PathFiles}},
-		}}, m.keys, m.text)
+		}}, m.tabKeys("forms", "paths"), m.text)
 	}}
 	fields.before = func(m *model, b *formBlock) {
 		b.warnNote(m)
@@ -91,7 +91,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormStaticTitle, Keys: formKeys(), Buttons: formButtons()[1:], Fields: []tui.FormField{
 			{ID: fieldName, Kind: tui.FieldReadOnly, Label: textFormName, Value: tui.FormValue{Text: "Herb corner"}},
 			{ID: fieldPlace, Kind: tui.FieldReadOnly, Label: textFormPlace, Value: tui.FormValue{Text: "East side"}},
-		}}, m.keys, m.text)
+		}}, m.tabKeys("forms", "static"), m.text)
 	}}
 	long := &formBlock{note: textNoteFormLong, build: func() (*tui.Form, error) {
 		spec := tui.FormSpec{Title: textFormLongTitle, Keys: formKeys()}
@@ -99,10 +99,12 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			spec.Fields = append(spec.Fields, tui.FormField{ID: tui.FieldID("row" + strconv.Itoa(i)), Kind: tui.FieldReadOnly,
 				Label: textFormRow, Value: tui.FormValue{Text: "Bed " + strconv.Itoa(i)}})
 		}
-		return tui.NewForm(spec, m.keys, m.text)
+		return tui.NewForm(spec, m.tabKeys("forms", "long"), m.text)
 	}}
 	codes := &formBlock{note: textNoteFormCodes, check: checkCodes, codes: 2}
-	codes.build = func() (*tui.Form, error) { return tui.NewForm(codesSpec(codes.codes), m.keys, m.text) }
+	codes.build = func() (*tui.Form, error) {
+		return tui.NewForm(codesSpec(codes.codes), m.tabKeys("forms", "codes"), m.text)
+	}
 	for _, b := range []*formBlock{fields, dates, paths, codes, static, long} {
 		var err error
 		if b.form, err = b.build(); err != nil {

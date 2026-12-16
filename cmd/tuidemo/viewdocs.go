@@ -21,7 +21,7 @@ type docsBlock struct {
 func newDocsBlock(m *model) (*docsBlock, error) {
 	line, err := tui.NewDocTabs(tui.DocTabsKeys{Prev: actDocPrev, Next: actDocNext, MoveLeft: actDocLeft, MoveRight: actDocRight,
 		Close: actDocClose, Choose: actDocChoose, Choice: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown,
-			First: actFirst, Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack}, CloseOutside: true}, m.keys, m.text)
+			First: actFirst, Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack}, CloseOutside: true}, m.tabKeys("views", "docs"), m.text)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (b *docsBlock) ask(m *model, tab tui.DocTab) {
 		Default:     actNo,
 		Danger:      actYes,
 		Keys:        dialogKeys(false),
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err != nil {
 		m.show(nil, err, 0, 0)
 		return
@@ -109,7 +109,7 @@ func (b *docsBlock) hints(tui.FocusZone) []tui.Hint {
 
 func (b *docsBlock) key(m *model, msg tea.KeyPressMsg) bool {
 	for _, action := range []tui.ActionID{actLeft, actRight, actEnter, actReset} {
-		if m.keys.Is(msg, action, tui.InputNavigation) {
+		if m.pageKeys().Is(msg, action, tui.InputNavigation) {
 			return b.act(m, action)
 		}
 	}

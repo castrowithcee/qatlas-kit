@@ -60,7 +60,7 @@ func (m *model) openReveal() {
 		Default:      actNo,
 		Keys:         dialogKeys(false),
 		CloseOutside: actNo,
-	}, m.keys, m.text)
+	}, m.pageKeys(), m.text)
 	if err == nil {
 		m.show(d, nil, kindReveal, d.Input())
 		return

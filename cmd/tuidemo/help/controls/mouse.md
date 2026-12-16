@@ -8,4 +8,4 @@ screens: [frame/mouse]
 
 A click does what its key does, with the same checks. Keys, tabs, rows and buttons are click targets. The wheel scrolls where text is longer than its room.
 
-Switch the mouse with {set.mouse}.
+The mouse is switched in the settings, and the command line switches it too.

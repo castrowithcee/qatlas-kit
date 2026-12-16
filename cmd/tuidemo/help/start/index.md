@@ -1,19 +1,15 @@
 ---
 title: About the workbench
 order: 1
-keywords: [workbench, tabs, switches]
+keywords: [workbench, tabs, settings]
 screens: [overview]
 link: https://example.org/workbench/start
 ---
-# Tabs and switches
+# Tabs and settings
 
-Every tab shows one group of building blocks with **invented data**. Open a tab with its digit ({area}) and quit with {quit}.
+Every tab shows one group of building blocks with **invented data**. Open the overview of all areas with {menu}, step with the arrow keys, and quit with {quit}.
 
-- The switches act at once:
-  - {set.theme} changes the theme
-  - {set.language} changes the language
-  - {set.icons} steps through the icon sets
-  - {set.images} switches icons drawn as images on or off
+- Theme, language, icons, images, symbol set, mouse, navigation, usage line and footer are values of the `Settings` area. The command line ({command}) switches each of them by name too.
 - The action overview ({keys}) names the actions of the screen you came from.
 
 The sample data is an invented [garden journal](https://example.org/journal).

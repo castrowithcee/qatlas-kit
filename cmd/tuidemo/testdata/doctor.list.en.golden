@@ -1,4 +1,4 @@
-Kit workbench       theme: terminal  language: english  icons: none  images: on (no icon)  mouse: on
+Kit workbench                                                                                       
    Overview   Frame   Settings   Dialogs   Help   Lists   Forms   Pickers  [Views]                  
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
@@ -27,4 +27,4 @@ command doctor opens this tab from any area.
 │ The repair needs root.                                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-t switch theme  / search  esc back  : commands  i info  ? help  q quit  k actions                   
+m menu  / search  esc back  : commands  i info  ? help  q quit  k actions  ←/→ step  tab focus  ↑ up

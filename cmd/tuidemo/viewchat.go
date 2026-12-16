@@ -24,7 +24,7 @@ func newChatBlock(m *model) (*chatBlock, error) {
 			Left: actLeft, Right: actRight, Enter: actEnter, Next: actZoneNext, Prev: actZonePrev, Back: actBack},
 		Empty: textChatEmpty, Now: sampleToday,
 		Actions: []tui.FormButton{{Action: actChatThanks, Label: textChatThanks, Primary: true}, {Action: actChatLater, Label: textChatLater}},
-	}, m.keys, m.text)
+	}, m.tabKeys("views", "chat"), m.text)
 	if err != nil {
 		return nil, err
 	}

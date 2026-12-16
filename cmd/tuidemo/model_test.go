@@ -51,17 +51,6 @@ func TestEveryIconSetPassesTheFrameChecks(t *testing.T) {
 	}
 }
 
-func TestEveryKeyOfTheSwitchesActs(t *testing.T) {
-	m := testModel(t, uiprefs.IconsUnicode)
-	for _, key := range []string{"t", "l", "I", "M"} {
-		m.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
-	}
-	p := m.prefs
-	if p.Theme == tui.ThemeTerminal || p.Language != uiprefs.LanguageGerman || p.Icons != uiprefs.IconsNerdFont || p.MouseEnabled {
-		t.Fatalf("a switch did not act: %+v", p)
-	}
-}
-
 func TestSwitchesStepThroughEveryValueAndWrap(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	for _, want := range []string{uiprefs.IconsNerdFont, uiprefs.IconsNone, uiprefs.IconsUnicode} {
@@ -79,16 +68,16 @@ func TestSwitchesStepThroughEveryValueAndWrap(t *testing.T) {
 	}
 }
 
-func TestThemeStepsBackByKeyAndWrapsAtBothEnds(t *testing.T) {
+func TestThemeStepsBackAndWrapsAtBothEnds(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	names := m.themes.Names()
-	m.Update(tea.KeyPressMsg{Code: 'T', Text: "T", Mod: tea.ModShift})
+	m.run(actThemeBack, "")
 	if m.prefs.Theme != names[len(names)-1] {
-		t.Fatalf("theme %q after T from the first, want the last %q", m.prefs.Theme, names[len(names)-1])
+		t.Fatalf("theme %q after a step back from the first, want the last %q", m.prefs.Theme, names[len(names)-1])
 	}
-	m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
+	m.run(actTheme, "")
 	if m.prefs.Theme != names[0] {
-		t.Fatalf("theme %q after t from the last, want the first", m.prefs.Theme)
+		t.Fatalf("theme %q after a step on from the last, want the first", m.prefs.Theme)
 	}
 	m.run(actThemeBack, "")
 	m.run(actThemeBack, "")
@@ -100,10 +89,8 @@ func TestThemeStepsBackByKeyAndWrapsAtBothEnds(t *testing.T) {
 func TestThemeStepsBackByLeftInTheFormAndCommand(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	m.openArea("settings")
+	m.tabs["settings"] = "look"
 	m.refresh()
-	if !clickable(m, actTheme) {
-		t.Errorf("no click target runs %s", actTheme)
-	}
 	names := m.themes.Names()
 	m.zone = tui.ZoneForm
 	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
@@ -126,15 +113,6 @@ func clickable(m *model, action tui.ActionID) bool {
 		}
 	}
 	return false
-}
-
-func TestTheSwitchesAreReachableByClickWhileTheMouseIsOn(t *testing.T) {
-	m := testModel(t, uiprefs.IconsUnicode)
-	for _, action := range []tui.ActionID{actTheme, actLanguage, actIcons} {
-		if !clickable(m, action) {
-			t.Errorf("no click target runs %s", action)
-		}
-	}
 }
 
 func TestNoClickActsWhileTheMouseIsOff(t *testing.T) {
@@ -399,7 +377,7 @@ func TestNoKeyTakesAReservedKeyWithAnotherMeaning(t *testing.T) {
 			owners[key] = a.ID
 		}
 	}
-	table := keyTable(len(groups()))
+	table := keyTable()
 	if _, err := tui.NewKeymap(table, tui.CharsetUnicode); err != nil {
 		t.Fatal(err)
 	}
@@ -688,8 +666,8 @@ func TestPathFormFooterNamesTheKeysWhereTheyAct(t *testing.T) {
 	has := func(a tui.ActionID) bool {
 		return slices.ContainsFunc(m.footerHints(), func(h tui.Hint) bool { return h.Action == a })
 	}
-	if has(actMenu) {
-		t.Error("the tab form names the menu key")
+	if !has(actMenu) {
+		t.Error("the tab form does not name the menu key")
 	}
 	m.setNavigation(uiprefs.NavigationPathHeader)
 	if !has(actMenu) || !has(actEnter) || !has(actLeft) || has(actDown) || has(actUp) || has(actZoneNext) {
@@ -721,7 +699,7 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 		t.Errorf("down leads to %s", m.zone)
 	}
 	press(m, tea.KeyRight)
-	if m.tab() != "input" || m.area != "settings" {
+	if m.tab() != "look" || m.area != "settings" {
 		t.Errorf("right on the sub-tabs: %s/%s", m.area, m.tab())
 	}
 	press(m, tea.KeyUp)
@@ -738,16 +716,12 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 	if m.pathnav.Open() || m.area != "help" || m.zone != tui.ZoneTabs {
 		t.Errorf("a choice leaves area %s, zone %s, open %v", m.area, m.zone, m.pathnav.Open())
 	}
-	// A click on the field opens the list, not the area; the digits still open an area.
+	// A click on the field opens the list, not the area.
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneTabs && r.Area == "help" }) || !m.pathnav.Open() {
 		t.Error("a click on the field opens no list")
 	}
 	m.pathnav.Close()
-	press(m, '2')
-	if m.area != "frame" {
-		t.Errorf("digit 2 opens %s", m.area)
-	}
 	// m opens the overview as on the path forms.
 	press(m, 'm')
 	if !m.pathnav.Open() {

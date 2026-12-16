@@ -21,9 +21,6 @@ const cpuHistMax = 400
 // actUsageOpen is the click on a value of the usage line; it opens the metrics tab.
 const actUsageOpen tui.ActionID = "usage.open"
 
-// usageKey is the key of tui.ActionUsage: a free letter, since the kit gives the action no standard key.
-const usageKey = "W"
-
 // sampler measures the host once; the program takes hostmetrics.Sampler.Sample, tests an invented one.
 type sampler func(context.Context) (hostmetrics.Snapshot, error)
 

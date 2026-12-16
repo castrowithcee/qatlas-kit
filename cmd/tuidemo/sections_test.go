@@ -135,9 +135,10 @@ func TestOverviewAndCounterChooseSectionsOnTheTabForms(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	openMetrics(m)
 	m.run(actMenu, "")
-	if m.pathnav.Open() {
-		t.Fatal("m opens the overview on the tab lines")
+	if !m.pathnav.Open() {
+		t.Fatal("m opens no overview on the tab lines")
 	}
+	m.pathnav.Close()
 	m.setNavigation(uiprefs.NavigationHeaderChoice)
 	openMetrics(m)
 	m.run(actMenu, "")

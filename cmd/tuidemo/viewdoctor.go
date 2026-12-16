@@ -23,7 +23,7 @@ func newDoctorBlock(m *model) (*doctorBlock, error) {
 		Keys: doctorview.Keys{List: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
 			Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch},
 			Recheck: tui.ActionReload, Repair: doctorview.ActionRepair, Confirm: actYes, Cancel: actNo},
-		Check: reg.Run, Repair: execute(m.text)}, m.keys, m.text)
+		Check: reg.Run, Repair: execute(m.text)}, m.tabKeys("views", "doctor"), m.text)
 	if err != nil {
 		return nil, err
 	}
