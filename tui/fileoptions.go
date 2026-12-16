@@ -78,9 +78,13 @@ func (b *FileBrowser) optionKey(id ActionID) bool {
 		if !b.spec.Select {
 			return false
 		}
-		b.toggleMarked()
+		if !b.missed() {
+			b.toggleMarked()
+		}
 	case k.Range:
-		b.startRange()
+		if !b.missed() {
+			b.startRange()
+		}
 	case k.Unselect:
 		b.ClearSelection()
 	case k.Sort:
@@ -189,12 +193,21 @@ func (s Styles) chipLines(chips []fileChip, width, rows int) ([]string, []Target
 	return lines[:rows], slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= rows })
 }
 
-// headLine is the path line, with the number of entries at its end while more are due.
+// headLine is the path line. Its end says that the answer is due while entries show: with the number of entries
+// that came, or without one as long as a folder read again brought none.
 func (b *FileBrowser) headLine(styles Styles, width int) (string, []Target) {
-	if !b.loading || len(b.entries) == 0 {
+	came := len(b.entries)
+	if b.next != nil {
+		came = len(b.next.entries)
+	}
+	if !b.loading || came == 0 && b.next == nil {
 		return b.pathLine(styles, width)
 	}
-	note := "  " + Escape(b.text.Lookup(TextFileLoadingMore, len(b.entries)))
+	note := b.text.Lookup(TextFileLoading)
+	if came > 0 {
+		note = b.text.Lookup(TextFileLoadingMore, came)
+	}
+	note = "  " + Escape(note)
 	room := width - lipgloss.Width(note)
 	if room < width/2 {
 		return b.pathLine(styles, width)

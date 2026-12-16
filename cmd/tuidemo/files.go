@@ -156,7 +156,7 @@ func (b *filesBlock) run(m *model, res tui.FileResult) {
 	if a == nil || (a.Action != actEnter && a.Action != actTake) {
 		return
 	}
-	if !a.HasEntry || a.Entry.Kind == tui.FileDir {
+	if _, gone := b.browser.Vanished(); gone || !a.HasEntry || a.Entry.Kind == tui.FileDir {
 		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFileNeedFile)}
 		return
 	}
