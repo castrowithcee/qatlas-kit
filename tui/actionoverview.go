@@ -31,6 +31,8 @@ type ActionOverviewKeys struct {
 type ActionOverviewRow struct {
 	// Action is the action the row hands over; its second ways stand in the row.
 	Action ActionID
+	// Name is the short name of this row, used instead of Action.Help. Empty keeps Action.Help.
+	Name TextID
 	// Explain is the sentence of this row, used instead of Action.Explain. Empty keeps Action.Explain.
 	Explain TextID
 	// Section is the subsection of "This screen" the row stands in. Empty puts the row before the subsections.
@@ -167,9 +169,9 @@ func (o *ActionOverview) modalKeys() []ActionID {
 	return ids
 }
 
-// row is the row of action a: the keys of it and its second ways, its short name and its sentence, the one of
-// the tool where explain is set. It reports false where no key is in force.
-func (o *ActionOverview) row(a Action, explain TextID) (keyRow, bool) {
+// row is the row of action a: the keys of it and its second ways, its short name and its sentence, those of the
+// tool where name and explain are set. It reports false where no key is in force.
+func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 	k := o.keys
 	ids := []ActionID{a.ID}
 	for _, w := range k.SecondWays(a.ID) {
@@ -187,8 +189,11 @@ func (o *ActionOverview) row(a Action, explain TextID) (keyRow, bool) {
 	if len(labels) == 0 {
 		return keyRow{}, false
 	}
+	if name == "" {
+		name = a.Help
+	}
 	r := keyRow{action: a.ID, ids: ids, group: a.Group, keys: strings.Join(labels, "/"),
-		name: Escape(o.text.Lookup(a.Help))}
+		name: Escape(o.text.Lookup(name))}
 	if explain == "" {
 		explain = a.Explain
 	}
@@ -212,13 +217,13 @@ func (o *ActionOverview) rows() []keyRow {
 func (o *ActionOverview) listedRows() []keyRow {
 	var screen, rest, everywhere []keyRow
 	var subs []TextID
-	add := func(id ActionID, explain, sub, group TextID) (keyRow, bool) {
-		r, ok := o.row(o.keys.actions[o.keys.index[id]], explain)
-		r.group, r.sub = group, sub
+	add := func(e ActionOverviewRow, group TextID) (keyRow, bool) {
+		r, ok := o.row(o.keys.actions[o.keys.index[e.Action]], e.Name, e.Explain)
+		r.group, r.sub = group, e.Section
 		return r, ok
 	}
 	for _, e := range o.spec.Screen {
-		r, ok := add(e.Action, e.Explain, e.Section, TextHelpKeysScreen)
+		r, ok := add(e, TextHelpKeysScreen)
 		if !ok {
 			continue
 		}
@@ -239,7 +244,7 @@ func (o *ActionOverview) listedRows() []keyRow {
 		}
 	}
 	for _, id := range o.spec.Everywhere {
-		if r, ok := add(id, "", "", TextHelpKeysAll); ok {
+		if r, ok := add(ActionOverviewRow{Action: id}, TextHelpKeysAll); ok {
 			everywhere = append(everywhere, r)
 		}
 	}
@@ -261,7 +266,7 @@ func (o *ActionOverview) tableRows() []keyRow {
 			k.visible(first) && !k.actions[first].Level.overlay()) {
 			continue
 		}
-		r, ok := o.row(a, "")
+		r, ok := o.row(a, "", "")
 		if !ok {
 			continue
 		}

@@ -45,7 +45,8 @@
 // Check again runs every check. While the question is open, Confirming is true and the view takes the keys,
 // clicks and wheel notches of the question; the application draws ModalOverlay over the screen, or ModalView
 // in the workspace and Hints in the footer where that does not fit, and passes the targets of the question
-// alone.
+// alone. An application with a tui.WindowStack calls OpenQuestion after every input it gave the view instead: the
+// stack draws the question, gives it its input and returns the tea.Cmd of a confirmed repair.
 //
 // HelpPages are the help of the view as Markdown pages in English and German, the topic "doctor" for package
 // helppages: the list, the marks of the severities, the filter, the repair with its question, and the check
@@ -90,4 +91,6 @@
 //     Default: empty, no repair.
 //   - Command: the name, kind, action and availability of the entry of the command line. Default: "doctor",
 //     kind tui.CommandGo, ActionOpen without a key, available everywhere.
+//   - OpenQuestion: puts the question of a repair on a tui.WindowStack. Default: not called, the application draws
+//     the question and gives it its input.
 package doctorview
