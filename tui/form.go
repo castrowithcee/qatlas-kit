@@ -208,6 +208,13 @@ type FormButton struct {
 	Primary bool
 }
 
+func (b FormButton) kind() ButtonKind {
+	if b.Primary {
+		return ButtonPrimary
+	}
+	return ButtonNormal
+}
+
 // FormSpec is the content of a form. The application supplies every text and checks the values when it
 // saves; the form knows no schema. Buttons stand below the fields, and tab reaches them after the last field.
 type FormSpec struct {
@@ -1366,7 +1373,7 @@ func (f *Form) Hints() []Hint {
 	}
 	var hints []Hint
 	if f.btn >= 0 {
-		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label})
+		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label, Button: f.buttons[f.btn].kind()})
 	} else {
 		hints = append(hints, f.fieldHints()...)
 	}

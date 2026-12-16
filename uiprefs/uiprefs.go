@@ -147,7 +147,7 @@ type Prefs struct {
 	// does not offer it.
 	Pictures bool
 	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
-	// as 1 and Save leaves the key out for 1. Every application offers the setting.
+	// as 2 and Save leaves the key out for 2. Every application offers the setting.
 	FooterRows int
 }
 
@@ -155,7 +155,7 @@ type Prefs struct {
 func Default(schema Schema) Prefs {
 	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
-		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures, FooterRows: 1}
+		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures, FooterRows: 2}
 }
 
 // IconChoice is the icons and pictures setting for tui.Icons.Choose, with outlined symbols; the application sets
@@ -343,7 +343,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		}
 	}
 	if raw.Footer != nil {
-		footer := "1"
+		footer := "2"
 		choose("footer", raw.Footer, []string{"1", "2"}, &footer)
 		prefs.FooterRows = int(footer[0] - '0')
 	}
@@ -471,8 +471,8 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 		Encode: func(p Prefs) ([]byte, error) {
 			form := fileForm{Theme: p.Theme, Start: p.Start, Icons: p.Icons, Language: p.Language, Mouse: p.MouseEnabled,
 				Editor: p.Editor, Navigation: p.Navigation, Extra: schema.WriteKeys}
-			if p.FooterRows == 2 {
-				form.Footer = 2 // one line is the default and stays out of the file
+			if p.FooterRows == 1 {
+				form.Footer = 1 // two lines are the default and stay out of the file
 			}
 			if schema.UsageLine {
 				form.Usage = &p.UsageLine

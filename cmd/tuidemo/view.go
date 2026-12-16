@@ -151,7 +151,7 @@ func (m *model) areas() []tui.Area {
 }
 
 // footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
-// always. The footer is one line, so at 100 columns the menu, commands, info, help, quit and the fixed hint of
+// always. Where the footer does not hold them all, the menu, commands, info, help, quit and the fixed hint of
 // the action overview stay and the moves give way; the overview lists every action of the page.
 // Left and right step only on a line of the navigation, on a path form only on a path of two sections, and tab acts
 // there only where there is a work area.
@@ -197,7 +197,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
-		Message: m.message, Footer: m.footerHints(), Bar: m.barActions(),
+		Message: m.message, Footer: m.footerHints(),
 	}
 }
 

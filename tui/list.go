@@ -1947,7 +1947,7 @@ func (l *List) Hints() []Hint {
 	k := l.spec.Keys
 	var hints []Hint
 	for _, b := range l.spec.Buttons {
-		hints = append(hints, Hint{Action: b.Action, Label: b.Label})
+		hints = append(hints, Hint{Action: b.Action, Label: b.Label, Button: b.kind()})
 	}
 	own := []Hint{{Action: k.Enter, Label: TextKeyChoose}}
 	if l.spec.Ticks {
@@ -1971,15 +1971,11 @@ func (l *List) Hints() []Hint {
 func (l *List) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range l.spec.Buttons {
-		kind := ButtonNormal
-		if b.Primary {
-			kind = ButtonPrimary
-		}
 		label := l.text.Lookup(b.Label)
 		if key := l.keys.Label(b.Action); key != "" {
 			label = key + " " + label
 		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, false),
+		cells = append(cells, buttonCell{styles.Button(b.kind(), label, false),
 			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)

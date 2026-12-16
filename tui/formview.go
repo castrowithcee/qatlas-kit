@@ -933,15 +933,11 @@ func boolInt(b bool) int {
 func (f *Form) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range f.buttons {
-		kind := ButtonNormal
-		if b.Primary {
-			kind = ButtonPrimary
-		}
 		label := f.text.Lookup(b.Label)
 		if key := f.table.Label(b.Action); key != "" {
 			label = key + " " + label
 		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, f.focused && f.btn == j),
+		cells = append(cells, buttonCell{styles.Button(b.kind(), label, f.focused && f.btn == j),
 			Target{Zone: ZoneForm, Action: b.Action, Item: formButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)

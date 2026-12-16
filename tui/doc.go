@@ -149,8 +149,14 @@
 // The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. The footer is one line unless FrameSpec.FooterRows is 2: then it takes a second
-// line only where the groups do not fit one, and the workspace gives up that row only while it is used. A group is
+// never by an empty one. The footer draws every hint with a key and a label as a filled button, as Styles.KeyButton
+// does, so what takes a click looks like it: neutral, or in the look of Hint.Button, primary for the most important
+// action of the page and danger for one that destroys; the answers of a Dialog bring theirs. Navigation, the position
+// and a hint without key or label stay dimmed text, and FooterPlain as FrameSpec.FooterLook draws all of them as
+// text. Each button is a click target over its whole width, and of several folded keys each yields its own action.
+// The footer takes a second
+// line only where the groups at the left do not fit one, never for navigation and the position alone, and only while
+// the workspace keeps FooterMinWorkspace rows; FrameSpec.FooterRows 1 keeps it to one. A group is
 // never split between the lines; the groups at the left fill the first line, the rest and the groups at the right
 // end stand in the second, so the fixed hint of the action overview ends the last line. Where the groups do not fit
 // the lines there are, navigation goes first, then the position, then the normal
@@ -163,7 +169,8 @@
 // name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
 // frame adds nothing, so the hint stands once.
 //
-// FrameSpec.Bar is the action bar: the most important actions of a page, in the order of their weight, as one
+// FrameSpec.Bar is the action bar, an option for an application that wants buttons above its content too; the
+// footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
 // lower while the bar has a button. The first action is the most important and stands at the right end, the
 // next ones left of it. Each BarAction draws through Styles.KeyButton as a filled button without brackets:
@@ -1172,8 +1179,10 @@
 //     row.
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
-//   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; below 2 counts as 1. uiprefs offers it as
-//     the "footer" setting. Default: 0, one line.
+//   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; any other value counts as 2. uiprefs offers
+//     it as the "footer" setting. Default: 0, up to two lines.
+//   - FrameSpec.FooterLook: FooterButtons or FooterPlain, hints as buttons or as text. Default: FooterButtons.
+//   - Hint.Button: the look of a hint drawn as a button. Default: ButtonNormal.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.
