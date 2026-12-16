@@ -27,4 +27,4 @@ command doctor opens this tab from any area.
 │ The repair needs root.                                                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
-m menu  y Repair  n Cancel  : commands  i info  ? help  q quit  k actions        ←/→ step  tab focus
+m menu  y Repair  n Cancel  : commands  i info  ? help  q quit  k actions                  tab focus

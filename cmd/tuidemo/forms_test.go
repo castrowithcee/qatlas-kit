@@ -305,7 +305,7 @@ func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	// The folder hint wraps over several lines below a field that stands under a section title.
 	form, err := tui.NewForm(tui.FormSpec{Keys: formKeys(), Sections: []tui.FormSection{{ID: "paths", Title: textFormPathsTitle}},
-		Fields: []tui.FormField{{ID: fieldFolder, Section: "paths", Kind: tui.FieldText, Label: textFormFolder, Hint: textFormFolderHint}}}, m.keys, m.text)
+		Fields: []tui.FormField{{ID: fieldFolder, Section: "paths", Kind: tui.FieldText, Label: textFormFolder, Hint: textFormFolderHint}}}, m.tabKeys("forms", "paths"), m.text)
 	if err != nil {
 		t.Fatal(err)
 	}

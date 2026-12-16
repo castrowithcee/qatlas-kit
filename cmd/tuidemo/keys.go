@@ -114,6 +114,10 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 	return actions
 }
 
+// formPages are the tabs with a form, whose keys a form needs; the filter of the log view is one too.
+var formPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
+	pageOf("forms", "long"), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"), pageOf("views", "log")}
+
 // keyTable is the key table of the program: the standard actions of the kit that the program has, the fixed
 // keys every terminal interface shares, then the actions of single tabs, each bound to its page.
 func keyTable() []tui.Action {
@@ -133,6 +137,8 @@ func keyTable() []tui.Action {
 			a.Pages = append(sample[a.ID], pageOf("dialogs", "input"))
 		case tui.ActionFilter:
 			a.Pages = append(sample[a.ID], pageOf("lists", "filter"))
+		case tui.ActionSave:
+			a.Pages = append(slices.Clone(formPages), pageOf("views", "editor"))
 		case tui.ActionReload:
 			a.Pages = append(sample[a.ID], pageOf("views", "doctor"))
 		default:
@@ -157,7 +163,6 @@ func keyTable() []tui.Action {
 		act(actPageDown, tui.LevelMove, tui.TextKeyPageDown, "pgdown"),
 		act(actFirst, tui.LevelMove, tui.TextKeyFirst, "home"),
 		act(actLast, tui.LevelMove, tui.TextKeyLast, "end"),
-		act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"),
 		// The answers of a question are overlay levels, which may repeat a key of the main levels.
 		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
 		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
@@ -165,6 +170,7 @@ func keyTable() []tui.Action {
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
 	)
+	table = append(table, own(append(slices.Clone(formPages), pageOf("lists", "ticks"), pageOf("pickers", "files")), act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"))...)
 	// The keys of the document tabs type no text, so they act in a document and in the choice as well.
 	table = append(table, own([]string{pageOf("views", "docs")},
 		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
