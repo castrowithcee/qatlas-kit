@@ -19,6 +19,9 @@ import (
 
 const systemSID = "S-1-5-18"
 
+// errAddrInUse is the system's error for a local address that is taken.
+const errAddrInUse = windows.WSAEADDRINUSE
+
 func becomeUser(int) error { return nil }
 
 // TestOtherUserOnHost lets a scheduled task connect as LocalSystem.
