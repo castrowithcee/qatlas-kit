@@ -117,5 +117,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for requesting an extension of the kit, f
 
 ## License
 
-AGPL-3.0, see [LICENSE](LICENSE). Origins of derived components are listed in
+AGPL-3.0, see [LICENSE](LICENSE). Components of other authors are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
