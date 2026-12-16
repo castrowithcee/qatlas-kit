@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -29,54 +28,27 @@ const animationEvery = 100 * time.Millisecond
 // animationWidth is the width of the card of an animation.
 const animationWidth = 24
 
-// animation is a sequence of characters for running work; each stands for ticks ticks.
-type animation struct {
-	name   tui.TextID
-	frames []string
-	ticks  int
+// animations are the wait indicators of the kit to compare; the first is its default.
+var animations = []struct {
+	name    tui.TextID
+	spinner tui.Spinner
+}{
+	{textAnimBraille, tui.SpinnerBraille}, {textAnimStar, tui.SpinnerStar}, {textAnimArc, tui.SpinnerArc},
+	{textAnimBox, tui.SpinnerBox}, {textAnimFill, tui.SpinnerFill},
 }
 
-// animations are the sequences to compare. The one without frames is the wait indicator of the kit, which also
-// stands in for every other one in an ASCII terminal.
-var animations = []animation{
-	{name: textAnimBraille, ticks: 1},
-	{name: textAnimStar, frames: []string{"⋅", "✢", "✶", "✻", "✺", "✻", "✶", "✢"}, ticks: 2},
-	{name: textAnimArc, frames: []string{"◜", "◠", "◝", "◞", "◡", "◟"}, ticks: 1},
-	{name: textAnimBox, frames: []string{"◰", "◳", "◲", "◱"}, ticks: 2},
-	{name: textAnimFill, frames: []string{"⡀", "⣀", "⣄", "⣤", "⣦", "⣶", "⣷", "⣿", "⣷", "⣶", "⣦", "⣤", "⣄", "⣀"}, ticks: 1},
-}
-
-func (m *model) frameOf(a animation) string {
-	step := m.animStep / a.ticks
-	if a.frames == nil || m.charset != tui.CharsetUnicode {
-		return m.styles.Spinner(step)
-	}
-	return a.frames[step%len(a.frames)]
-}
-
-// gradientWord draws word with a light that runs over it, in the steps the colours of the terminal allow.
-func (m *model) gradientWord(word string) string {
-	const reach = 4 // cells on each side of the light
-	light := tui.NewGradient(tui.GradientStop{Role: tui.RoleAccent})
-	letters := []rune(word)
-	at := m.animStep%(len(letters)+2*reach) - reach
-	var out strings.Builder
-	for i, r := range letters {
-		out.WriteString(light.Style(m.styles, 1-float64(max(i-at, at-i))/reach).Render(string(r)))
-	}
-	return out.String()
-}
-
-// animationCards are the animations, each with its name above and in front of a sample text, and the word.
+// animationCards are the animations, each with its name above and in front of a sample text, and the word a light
+// runs over.
 func (m *model) animationCards() [][]string {
 	var cards [][]string
 	card := func(name tui.TextID, line string) {
 		cards = append(cards, []string{m.styles.Render(tui.StyleTitle, m.text.Lookup(name)), line, ""})
 	}
 	for _, a := range animations {
-		card(a.name, m.styles.Render(tui.StyleActive, m.frameOf(a))+" "+m.text.Lookup(textAnimationTask))
+		st, _ := m.styles.WithSpinner(a.spinner) // the frames are the kit's own
+		card(a.name, st.Render(tui.StyleActive, st.Spinner(m.animStep))+" "+m.text.Lookup(textAnimationTask))
 	}
-	card(textAnimGradient, m.gradientWord(m.text.Lookup(textAnimationWord)))
+	card(textAnimGradient, m.styles.RunningText(m.text.Lookup(textAnimationWord), m.animStep))
 	return cards
 }
 

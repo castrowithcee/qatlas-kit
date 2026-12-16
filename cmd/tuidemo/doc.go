@@ -6,13 +6,13 @@
 // The demo has a frame with product name, tabs, sub-tabs, a header whose right side stays empty unless pretend work
 // or an entry of the sample list runs or failed, a footer of one line with key hints and the fixed hint of the action overview, a key table, mouse
 // support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
-// icons, images, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
+// icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
 //
 // Optional flags set the start values of the settings: -theme, -language (english, deutsch or system), -icons
-// (unicode, nerdfont or none), -images=false, -navigation (tabs, pathline, header or choice) and -mouse=false; the kit checks the
+// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header or choice) and -mouse=false; the kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
 //
@@ -30,9 +30,9 @@
 // to close. The footer shows the keys of the focused block, or else the moves that act there, and each
 // sub-tab adds the keys of its own actions only. By default the footer is one line: what does not fit leaves it, the moves
 // first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
-// lists every key with its sentence. Theme, language, icons, images, symbol set, mouse, the form of the navigation, the usage line
+// lists every key with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
-// theme (theme-back for a step back), language, icons, images, symbols, mouse, navigation, usage and footer.
+// theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
 //
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
 // colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
@@ -53,29 +53,25 @@
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
-// The icons before the product name, in the tab line and in the Icons tab of the Overview are drawn in the best
-// form the terminal has: as images, where they are switched on and the terminal draws real ones (Kitty, iTerm2
-// or Sixel), else in the icon set of the icons setting, a Nerd Font glyph, a plain symbol or none. A Nerd Font
-// cannot be detected, so it shows only where the icon set asks for it, and an ASCII terminal shows no icon.
-// Half blocks never count as images. Inside tmux, Sixel counts only once tmux names the
-// feature sixel for the terminal behind it, asked again at every change of the size. The first line of the
-// Icons tab names the form in force. A narrow tab line leaves its icons out first, in every form. The text holds
-// a placeholder for each icon and icons.go puts the icon where the placeholder is left in the finished screen,
-// so nothing that stands over the screen is covered: an image in the colour of the text there, a symbol or a
-// glyph in the palette role of its meaning, except on a fill such as the open tab.
+// The icons before the product name, in the tab line, in the command line and in the Icons tab of the Overview are
+// the general set of tui/icons, shown by tui.Icons in the best form the terminal has: as pictures, where the
+// pictures setting is automatic and the terminal draws real ones (Kitty, iTerm2 or Sixel), else in the icon set of
+// the icons setting, a Nerd Font glyph or a plain symbol. With the icon set none and in an ASCII terminal no icon
+// shows. A narrow tab line leaves its icons out first.
 //
-// The symbols come in three sets to compare, outline, boxes and solid; the key Y on the Icons tab, the command symbols,
-// the symbol set field of the Settings area and the button above the list step through them for the whole program. Every symbol is one cell wide everywhere and has
-// no emoji form.
+// The symbols come in the three sets of the kit to compare, outline, boxes and solid; the key Y on the Icons tab, the
+// command symbols, the symbol set field of the Settings area and the button above the list step through them for the
+// whole program.
 //
-// The Icons tab names the form, the method of the terminal and the size of a cell. Its section All icons (n)
-// lists every icon with its name and source. Logos (g) shows the logos of services in the colours of their brand,
-// in the height of a line and as tiles of 8 by 4 cells; Infomaniak and Make have one colour only. Without images
-// the name stands alone, with a Nerd Font behind its glyph where the font has one. Animations (y) compares signs
-// of running work side by side, the wait indicator of the kit among them, and a gradient that runs over a word. The
-// program owns their tick of 100 ms, which ends when the section is left; an ASCII terminal shows the wait indicator
-// for all. Up and down scroll the logos and the animations where they do not fit. The pictures and their originals
-// are in icons/.
+// The Icons tab names the form in force, the method of the terminal and the size of a cell. Its section Kit icons (n)
+// lists every icon of the set with its name in the kit. Logos (g) shows the logos of services in the colours of their
+// brand, in the height of a line and as tiles of 8 by 4 cells; Infomaniak and Make have one colour only. Without
+// pictures the name stands alone, with a Nerd Font behind its glyph where the font has one. The logos are the
+// program's own: the text holds a placeholder for each, and logos.go puts the picture where one is left in the
+// finished screen, so nothing that stands over the screen is covered. Their pictures and originals are in icons/.
+// Animations (y) compares the wait indicators of the kit side by side and a light that runs over a word. The program
+// owns their tick of 100 ms, which ends when the section is left; an ASCII terminal shows one indicator for all. Up
+// and down scroll the logos and the animations where they do not fit.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
@@ -95,10 +91,10 @@
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
 // command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
-// fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side as a field of the
+// fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side and the symbol set as fields of the
 // program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
 // save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
-// before it drops changed values. Look (theme, icons, images, symbol set, navigation, usage line and footer) and Input (language and
+// before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language and
 // mouse) show some of the same fields: left and right step through the
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a command sets elsewhere; a change of the language builds the form

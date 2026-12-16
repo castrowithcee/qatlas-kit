@@ -1,27 +1,22 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"image/color"
 	"io/fs"
 	"path"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
-
-// onlyAsksForImages reports whether cmd is nothing but the question how the terminal draws images.
-func onlyAsksForImages(cmd tea.Cmd) bool {
-	return cmd != nil && reflect.ValueOf(cmd).Pointer() == reflect.ValueOf(tea.RequestImageSupport).Pointer()
-}
 
 // imageModel is the program in a colour terminal that draws images by protocol.
 func imageModel(t *testing.T, protocol tea.ImageProtocol) *model {
@@ -41,48 +36,43 @@ func showIcons(m *model, section tui.NavSectionID) {
 	m.refresh()
 }
 
+// hasPlaceholder reports whether view holds a code point that is no character of any font but a Nerd Font.
 func hasPlaceholder(view string) bool {
-	return strings.ContainsFunc(view, func(r rune) bool { _, ok := placeholderOf(r); return ok })
+	return strings.ContainsFunc(ansi.Strip(view), func(r rune) bool {
+		return r != '\n' && !unicode.IsPrint(r) && !slices.ContainsFunc(logos, func(x logo) bool { return x.nerd == string(r) }) &&
+			!slices.ContainsFunc(icons.General(), func(x tui.Icon) bool { return x.NerdFont == string(r) })
+	})
 }
 
-func TestEveryMotifHasItsPicturesGlyphsAndOriginals(t *testing.T) {
-	for i, x := range motifs {
-		marks := []string{string(rune(glyphMark + i)), string(rune(iconMark + i)), tileLines(i)[tileRows-1][:4]}
-		if x.brand == "" || x.nerd != "" {
+func TestEveryLogoHasItsPictures(t *testing.T) {
+	for i, x := range logos {
+		marks := []string{string(rune(logoMark + i)), tileLines(i)[tileRows-1][:4]}
+		if x.nerd != "" {
 			marks = append(marks, x.nerd)
 		}
 		for _, glyph := range marks {
 			if err := tui.CheckIcon(glyph); err != nil {
-				t.Errorf("%s: %v", x.id, err)
+				t.Errorf("%s: %v", x.brand, err)
 			}
 		}
 		if (x.mono == "") == (x.color == "") || (x.color == "") != (x.colorDark == "") {
-			t.Errorf("%s has not exactly one kind of picture", x.id)
+			t.Errorf("%s has not exactly one kind of picture", x.brand)
 		}
 		for _, file := range []string{x.mono, x.color, x.colorDark} {
 			if file == "" {
 				continue
 			}
-			sizes := []int{64}
-			if x.brand != "" {
-				sizes = append(sizes, 128)
-			}
-			for _, size := range sizes {
+			for _, size := range []int{64, 128} {
 				pic, err := loadPicture(fmt.Sprintf("%s-%d.png", file, size))
 				if err != nil {
-					t.Errorf("%s: %v", x.id, err)
+					t.Errorf("%s: %v", x.brand, err)
 				} else if pic.Bounds().Dx() != size || pic.Bounds().Dy() != size {
 					t.Errorf("%s: the picture is %v, want %d", file, pic.Bounds(), size)
 				}
 			}
 		}
 	}
-	for _, g := range groups() {
-		if motifIndex(string(g.area.ID)) < 0 {
-			t.Errorf("the area %s has no icon", g.area.ID)
-		}
-	}
-	_ = fs.WalkDir(iconFiles, ".", func(name string, d fs.DirEntry, err error) error {
+	_ = fs.WalkDir(logoFiles, ".", func(name string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && path.Ext(name) != ".png" {
 			t.Errorf("%s is embedded", name)
 		}
@@ -90,61 +80,28 @@ func TestEveryMotifHasItsPicturesGlyphsAndOriginals(t *testing.T) {
 	})
 }
 
-// The stage follows from the protocol, the feature of tmux, the switch, the icon set and the character set.
-func TestIconStageForEveryCombination(t *testing.T) {
-	sets := map[string]iconStage{uiprefs.IconsUnicode: stageSymbol, uiprefs.IconsNerdFont: stageNerdFont, uiprefs.IconsNone: stageNone}
-	protocols := []tea.ImageProtocol{tea.ImageProtocolAuto, tea.ImageProtocolHalfBlocks, tea.ImageProtocolKitty,
-		tea.ImageProtocolSixel, tea.ImageProtocolITerm2}
-	// Outside tmux, tmux with and without the feature, and a tmux that does not answer.
-	answers := map[string]func() (string, error){"outside": nil,
-		"sixel":  func() (string, error) { return "256,RGB,sixel,title\n", nil },
-		"plain":  func() (string, error) { return "256,RGB,nosixel,title\n", nil },
-		"failed": func() (string, error) { return "sixel", errors.New("no server") }}
-	for icons, fallback := range sets {
-		for _, protocol := range protocols {
-			for mux, features := range answers {
-				for _, on := range []bool{true, false} {
-					for _, charset := range []tui.CharsetMode{tui.CharsetUnicode, tui.CharsetASCII} {
-						m := testModel(t, icons)
-						m.charset, m.profile, m.img.on, m.img.features = charset, tui.ProfileTrueColor, on, features
-						if cmd := m.takeImageSupport(tea.ImageSupportMsg{Protocol: protocol}); cmd != nil {
-							if m.stage() == stageImage {
-								t.Errorf("%v in tmux: images before tmux answered", protocol)
-							}
-							m.Update(cmd())
-						}
-						real := protocol == tea.ImageProtocolKitty || protocol == tea.ImageProtocolITerm2 ||
-							protocol == tea.ImageProtocolSixel && (mux == "outside" || mux == "sixel")
-						want := fallback
-						switch {
-						case charset == tui.CharsetASCII:
-							want = stageNone
-						case on && real:
-							want = stageImage
-						}
-						name := fmt.Sprintf("%v, tmux %s, images %v, icons %s, charset %v", protocol, mux, on, icons, charset)
-						if got := m.stage(); got != want {
-							t.Errorf("%s: stage %d, want %d", name, got, want)
-						}
-					}
-				}
-			}
+// Every name the workbench uses is an icon of the kit, and every icon of the kit has its label in the list.
+func TestEveryIconNameIsOneOfTheKit(t *testing.T) {
+	m := testModel(t, uiprefs.IconsUnicode)
+	names := []tui.IconName{m.frameSpec().IconName}
+	for _, g := range groups() {
+		names = append(names, g.area.IconName)
+	}
+	for _, c := range commands(m.groups, m.text) {
+		if c.IconName != "" {
+			names = append(names, c.IconName)
 		}
 	}
-}
-
-func TestResizeAsksTmuxAgainAndDropsALateAnswer(t *testing.T) {
-	m := testModel(t, uiprefs.IconsUnicode)
-	m.img.features = func() (string, error) { return "sixel", nil }
-	late := m.takeImageSupport(tea.ImageSupportMsg{Protocol: tea.ImageProtocolSixel})
-	m.Update(late())
-	if m.stage() != stageImage {
-		t.Fatal("tmux names the feature, but no image shows")
+	if err := m.icons.Check(names...); err != nil {
+		t.Error(err)
 	}
-	m.Update(tea.WindowSizeMsg{Width: 90, Height: 30})
-	m.Update(late())
-	if m.stage() != stageSymbol {
-		t.Fatal("the answer from before the resize still counts")
+	if len(iconLabels) != len(icons.General()) {
+		t.Errorf("%d labels for %d icons", len(iconLabels), len(icons.General()))
+	}
+	for _, x := range icons.General() {
+		if iconLabels[x.Name] == "" {
+			t.Errorf("%s has no label", x.Name)
+		}
 	}
 }
 
@@ -175,19 +132,23 @@ func TestIconsShowAsImagesInTheColourOfTheirText(t *testing.T) {
 	}
 	rows := 0
 	for y, line := range lines {
-		if i := strings.Index(line, "tabler"); i > 0 {
+		if slices.ContainsFunc(icons.General(), func(x tui.Icon) bool {
+			return strings.Contains(line, " "+m.text.Lookup(iconLabels[x.Name])+" ") && strings.HasSuffix(strings.TrimSpace(line), " "+string(x.Name))
+		}) {
 			rows++
 			if at(2, y) == nil {
 				t.Errorf("no image in the row %q", line)
 			}
 		}
 	}
-	if rows < 5 {
+	if rows != len(icons.General()) {
 		t.Fatalf("%d rows of the list:\n%s", rows, strings.Join(lines, "\n"))
 	}
-	seen := map[color.NRGBA]bool{}
-	for key := range m.img.made {
-		seen[key.tint] = true
+	seen := map[color.Color]bool{}
+	for _, im := range images {
+		c := im.Image.At(im.Image.Bounds().Dx()/2, im.Image.Bounds().Dy()/2).(color.NRGBA)
+		c.A = 0xff
+		seen[c] = true
 	}
 	if len(seen) < 2 {
 		t.Errorf("the images have the colours %v, want that of the text and of the open tab", seen)
@@ -199,10 +160,25 @@ func TestIconsShowAsImagesInTheColourOfTheirText(t *testing.T) {
 	}
 }
 
+// The command line names each area with its icon, in full strength over the dimmed screen.
+func TestCommandLineShowsTheIconsOfTheAreas(t *testing.T) {
+	m := symbolModel(t)
+	m.openCommandLine()
+	m.refresh()
+	plain := ansi.Strip(m.view)
+	for _, x := range icons.General() {
+		for _, g := range m.groups {
+			if g.area.IconName == x.Name && !strings.Contains(plain, x.Symbol+" go "+string(g.area.ID)+" ") {
+				t.Errorf("no %s before go %s:\n%s", x.Symbol, g.area.ID, plain)
+			}
+		}
+	}
+}
+
 // images are the pictures in sight, by their value.
 func (m *model) images() []any {
 	var out []any
-	for _, im := range m.img.shown {
+	for _, im := range m.shown {
 		out = append(out, im.Image)
 	}
 	return out
@@ -215,23 +191,23 @@ func TestSwitchingImagesActsAtOnceAndTheIconsTabNamesTheStage(t *testing.T) {
 		m.refresh()
 		return ansi.Strip(m.view)
 	}
-	if !strings.Contains(shown(), "Shown as: image") || len(m.img.shown) == 0 {
+	if !strings.Contains(shown(), "Shown as: picture") || len(m.shown) == 0 {
 		t.Fatalf("the program does not start with images:\n%s", shown())
 	}
-	m.run(actImages, "")
-	if !strings.Contains(shown(), "Shown as: symbol") || len(m.img.shown) != 0 || !strings.Contains(m.view, "⌂") {
+	m.run(actPictures, "")
+	if !strings.Contains(shown(), "Shown as: symbol") || len(m.shown) != 0 || !strings.Contains(m.view, "⌂") {
 		t.Fatalf("the switch left the images:\n%s", shown())
 	}
 	m.run(actIcons, "")
 	if !strings.Contains(shown(), "Shown as: nerd font") || !strings.Contains(m.view, "\uf015") {
 		t.Fatalf("the nerd font does not show:\n%s", shown())
 	}
-	m.run(actImages, "")
-	if !strings.Contains(shown(), "Shown as: image") {
+	m.run(actPictures, "")
+	if !strings.Contains(shown(), "Shown as: picture") {
 		t.Fatalf("the images did not come back:\n%s", shown())
 	}
-	if strings.Contains(strings.Split(shown(), "\n")[0], "images") {
-		t.Error("the header names the images")
+	if strings.Contains(strings.Split(shown(), "\n")[0], "pictures") {
+		t.Error("the header names the pictures")
 	}
 }
 
@@ -246,9 +222,9 @@ func TestLogosShowInTheirOwnColours(t *testing.T) {
 		m.setTheme(theme)
 		showIcons(m, sectionLogos)
 		small, large, keys := 0, 0, map[string]pictureKey{}
-		for _, im := range m.img.shown {
-			for key, pic := range m.img.made {
-				if pic != im.Image || strings.HasPrefix(key.file, "tabler/") {
+		for _, im := range m.shown {
+			for key, pic := range m.pictures {
+				if pic != im.Image {
 					continue
 				}
 				keys[key.file] = key
@@ -287,17 +263,17 @@ func TestNothingOverTheScreenIsCoveredByAnImage(t *testing.T) {
 		for _, section := range []tui.NavSectionID{"motifs", sectionLogos} {
 			m := imageModel(t, tea.ImageProtocolKitty)
 			showIcons(m, section)
-			bare := len(m.img.shown)
+			bare := len(m.shown)
 			open(m)
 			m.refresh()
 			if hasPlaceholder(m.view) {
 				t.Errorf("%s: a placeholder is left", name)
 			}
-			if len(m.img.shown) == bare && section == sectionLogos {
+			if len(m.shown) == bare && section == sectionLogos {
 				t.Errorf("%s: it hides no image", name)
 			}
 			lines := strings.Split(ansi.Strip(m.view), "\n")
-			for _, im := range m.img.shown {
+			for _, im := range m.shown {
 				x0, y0, x1, y1 := im.X, im.Y, im.X+im.Width, im.Y+im.Height
 				if im.Clip != nil {
 					x0, y0, x1, y1 = im.Clip.Min.X, im.Clip.Min.Y, im.Clip.Max.X, im.Clip.Max.Y

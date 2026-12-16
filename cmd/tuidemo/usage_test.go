@@ -162,7 +162,7 @@ func TestClickOnTheUsageLineOpensMetrics(t *testing.T) {
 
 func TestUsageLineNeedsNoHostWithoutASampler(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	if cmd := m.Init(); !onlyAsksForImages(cmd) || m.usageOn {
+	if cmd := m.Init(); cmd != nil || m.usageOn {
 		t.Fatal("the line measures without a sampler")
 	}
 }
@@ -176,7 +176,7 @@ func setLine(m *model, on bool) {
 
 func showTab(m *model, tab string) tea.Cmd {
 	m.area, m.tabs["overview"] = "overview", tui.TabID(tab)
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	_, cmd := m.Update(nil)
 	return cmd
 }
 
@@ -188,7 +188,7 @@ func TestMetricsTabMeasuresWithTheLineOffAndEndsWithBoth(t *testing.T) {
 	if m.usageOn {
 		t.Fatal("the chain runs with nothing to show")
 	}
-	if cmd := showTab(m, "metrics"); onlyAsksForImages(cmd) || !m.usageOn {
+	if cmd := showTab(m, "metrics"); cmd == nil || !m.usageOn {
 		t.Fatal("the open Metrics tab did not start the chain")
 	}
 	run := m.usageGen
@@ -201,7 +201,7 @@ func TestMetricsTabMeasuresWithTheLineOffAndEndsWithBoth(t *testing.T) {
 	if _, cmd := m.Update(usageTick{run}); cmd == nil {
 		t.Fatal("the tick of the run was dropped")
 	}
-	if cmd := showTab(m, "about"); !onlyAsksForImages(cmd) || m.usageOn {
+	if cmd := showTab(m, "about"); cmd != nil || m.usageOn {
 		t.Fatal("the chain goes on with neither line nor tab")
 	}
 	if _, cmd := m.Update(usageTick{run}); cmd != nil {

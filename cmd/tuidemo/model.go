@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"slices"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -39,9 +41,14 @@ type model struct {
 	fg, bg tui.Color
 	term   *tui.TerminalColors
 
-	img images
+	icons *tui.Icons
+	// support is how the terminal draws pictures, as it answered, for the Icons tab to name.
+	support tea.ImageSupportMsg
+	// pictures keeps the finished logos, shown are the pictures of the drawn screen.
+	pictures map[pictureKey]image.Image
+	shown    []tea.Image
 	// symbols is the symbol set in force.
-	symbols int
+	symbols tui.SymbolSet
 	// animStep counts the ticks of the animations, animating tells that run animGen of them is going.
 	animating         bool
 	animStep, animGen int
@@ -107,7 +114,7 @@ type model struct {
 	usageGen   int
 }
 
-func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.CharsetMode, root string, now func() time.Time) (*model, error) {
+func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.CharsetMode, environ []string, root string, now func() time.Time) (*model, error) {
 	gs := groups()
 	areas := make([]tui.Area, len(gs))
 	ids := make([]string, len(gs))
@@ -128,7 +135,11 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err != nil {
 		return nil, err
 	}
-	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, img: images{on: true},
+	set, err := tui.NewIcons(tui.IconsSpec{Icons: icons.General(), Environ: environ})
+	if err != nil {
+		return nil, err
+	}
+	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
@@ -171,7 +182,7 @@ func (m *model) rebuildText() error {
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
 func (m *model) restyle() {
 	var known bool
-	m.img.made = nil // the pictures carry the colours of the theme
+	m.pictures = map[pictureKey]image.Image{} // the logos carry the colours of the theme
 	m.styles, known = m.themes.Resolve(m.prefs.Theme, m.profile, m.charset, m.term)
 	if !known {
 		m.prefs.Theme = tui.ThemeTerminal
@@ -181,15 +192,15 @@ func (m *model) restyle() {
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, tea.RequestImageSupport, m.usageCmd())
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd())
 	}
-	return tea.Batch(tea.RequestImageSupport, m.usageCmd())
+	return m.usageCmd()
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd())
+	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd())
 	m.settle(was)
 	m.refresh()
 	return m, cmd
@@ -226,11 +237,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		msg.block.takePart(msg)
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		return m.askImages()
 	case tea.ImageSupportMsg:
-		return m.takeImageSupport(msg)
-	case tmuxAnswered:
-		m.takeTmux(msg)
+		m.support = msg
 	case pathAnswer:
 		m.takePath(msg)
 	case tea.ForegroundColorMsg:
@@ -402,9 +410,9 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		sets := []string{uiprefs.IconsUnicode, uiprefs.IconsNerdFont, uiprefs.IconsNone}
 		m.setIcons(sets[(slices.Index(sets, m.prefs.Icons)+1)%len(sets)])
 	case actSymbols:
-		m.setSymbols((m.symbols + 1) % symbolSets)
-	case actImages:
-		m.setImages(!m.img.on)
+		m.setSymbols((m.symbols + 1) % tui.SymbolSet(len(symbolSetNames)))
+	case actPictures:
+		m.setPictures(!m.prefs.Pictures)
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
 	case actFooter:

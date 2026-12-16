@@ -5,19 +5,19 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
 const (
 	textTabIcons      tui.TextID = "demo.tab.icons"
 	textSecMotifs     tui.TextID = "demo.section.motifs"
 	textSecLogos      tui.TextID = "demo.section.logos"
-	textKeyImages     tui.TextID = "demo.key.images"
-	textSettingImages tui.TextID = "demo.setting.images"
-	textImagesValue   tui.TextID = "demo.images.value"
+	textKeyPictures   tui.TextID = "demo.key.pictures"
+	textPicturesValue tui.TextID = "demo.pictures.value"
 	textStageImage    tui.TextID = "demo.stage.image"
 	textStageNerdFont tui.TextID = "demo.stage.nerdfont"
 	textStageSymbol   tui.TextID = "demo.stage.symbol"
@@ -28,7 +28,7 @@ const (
 	textMethodWaiting tui.TextID = "demo.icons.waiting"
 	textMethodNone    tui.TextID = "demo.icons.nomethod"
 	textIconsName     tui.TextID = "demo.icons.name"
-	textIconsSource   tui.TextID = "demo.icons.source"
+	textIconsKitName  tui.TextID = "demo.icons.kitname"
 	textIconsEmpty    tui.TextID = "demo.icons.empty"
 	textLogosBody     tui.TextID = "demo.logos.body"
 	textSecAnimations tui.TextID = "demo.section.animations"
@@ -53,14 +53,14 @@ const (
 	sectionAnimations tui.NavSectionID = "animations"
 )
 
-// iconSections are the sections of the Icons tab: every icon with its name, the logos and the animations side
-// by side.
+// iconSections are the sections of the Icons tab: the icons of the kit with their names, the logos and the animations
+// side by side.
 func iconSections() []tui.NavSection {
 	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
 		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}}
 }
 
-// iconsBlock shows the motifs in a list, or the logos or the animations as cards that scroll where they do not
+// iconsBlock shows the icons of the kit in a list, or the logos or the animations as cards that scroll where they do not
 // fit.
 type iconsBlock struct {
 	model *model
@@ -71,22 +71,28 @@ type iconsBlock struct {
 
 func iconBlocks(m *model) (map[tui.TabID]block, error) {
 	list, err := tui.NewList(tui.ListSpec{
-		Columns: []tui.Column{{Title: textIconsName}, {Title: textIconsSource, Dimmed: true, Optional: true}},
+		Columns: []tui.Column{{Title: textIconsName}, {Title: textIconsKitName, Dimmed: true, Optional: true}},
 		Keys: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch},
 		Empty: textIconsEmpty}, m.tabKeys("overview", "icons"), m.text)
 	if err != nil {
 		return nil, err
 	}
+	var items []tui.ListItem
+	for _, x := range icons.General() {
+		items = append(items, tui.ListItem{ID: tui.ItemID(x.Name), Cells: []string{m.text.Lookup(iconLabels[x.Name]), string(x.Name)}, IconName: x.Name})
+	}
+	if err := list.SetItems(items); err != nil {
+		return nil, err
+	}
 	return map[tui.TabID]block{"icons": &iconsBlock{model: m, list: list}}, nil
 }
 
-func (m *model) motifName(x motif) string {
-	if x.name != "" {
-		return m.text.Lookup(x.name)
-	}
-	return x.brand
-}
+// iconLabels say what the general icons of the kit stand for; the areas of the workbench have most of them.
+var iconLabels = map[tui.IconName]tui.TextID{icons.Home: textAreaOverview, icons.Window: textAreaFrame, icons.Settings: textAreaSettings,
+	icons.Message: textAreaDialogs, icons.Help: textAreaHelp, icons.List: textAreaLists, icons.Edit: textAreaForms,
+	icons.ClipboardList: textAreaPickers, icons.Eye: textAreaViews, icons.Diamond: textProduct, icons.Folder: textIconFolder,
+	icons.File: textIconFile, icons.Search: textIconSearch, icons.Warning: textIconWarning, icons.Success: textIconSuccess}
 
 func (b *iconsBlock) cards() bool              { return b.model.section() != sectionMotifs }
 func (b *iconsBlock) zones() []tui.FocusZone   { return []tui.FocusZone{tui.ZoneRows} }
@@ -180,10 +186,23 @@ func (b *iconsBlock) hints(tui.FocusZone) []tui.Hint {
 	return append([]tui.Hint{{Action: actSymbols, Label: textKeySymbols, Priority: 1}}, b.list.Hints()...)
 }
 
-// iconsState names the stage in force, how the terminal draws images and the size of a cell.
+// iconForm names the form the icons show in.
+func (m *model) iconForm() tui.TextID {
+	switch {
+	case m.charset != tui.CharsetUnicode || m.prefs.Icons == uiprefs.IconsNone:
+		return textStageNone
+	case m.icons.Pictures():
+		return textStageImage
+	case m.prefs.Icons == uiprefs.IconsNerdFont:
+		return textStageNerdFont
+	}
+	return textStageSymbol
+}
+
+// iconsState names the form in force, how the terminal draws pictures and the size of a cell.
 func (m *model) iconsState() string {
 	method, cell := m.text.Lookup(textMethodWaiting), m.text.Lookup(textIconsNoCell)
-	switch m.img.protocol {
+	switch m.support.Protocol {
 	case tea.ImageProtocolAuto:
 	case tea.ImageProtocolKitty:
 		method = "Kitty"
@@ -191,16 +210,40 @@ func (m *model) iconsState() string {
 		method = "iTerm2"
 	case tea.ImageProtocolSixel:
 		method = "Sixel"
-		if m.img.features != nil && !m.img.sixel {
-			method = m.text.Lookup(textMethodNone)
+		if m.prefs.Pictures && m.prefs.Icons != uiprefs.IconsNone && !m.icons.Pictures() {
+			method = m.text.Lookup(textMethodNone) // tmux has not named Sixel for the terminal behind it
 		}
 	default:
 		method = m.text.Lookup(textMethodNone)
 	}
-	if m.img.cellW > 0 && m.img.cellH > 0 {
-		cell = m.text.Lookup(textIconsCell, m.img.cellW, m.img.cellH)
+	if m.support.CellWidth > 0 && m.support.CellHeight > 0 {
+		cell = m.text.Lookup(textIconsCell, m.support.CellWidth, m.support.CellHeight)
 	}
-	return m.text.Lookup(textIconsState, m.stageName(), method, cell)
+	return m.text.Lookup(textIconsState, m.text.Lookup(m.iconForm()), method, cell)
+}
+
+// chooseIcons puts the settings of the icons in force for the next drawing.
+func (m *model) chooseIcons() {
+	choice := m.prefs.IconChoice()
+	choice.Symbols = m.symbols
+	_ = m.icons.Choose(choice) // every value is one of the kit
+	m.styles = m.styles.WithIcons(m.icons)
+}
+
+func (m *model) setPictures(on bool) {
+	m.prefs.Pictures = on
+	m.chooseIcons()
+	m.changed(tui.TextSettingPictures, m.text.Lookup(textPicturesValue, m.onOff(on), m.text.Lookup(m.iconForm())))
+}
+
+// symbolSetNames are the symbol sets of the kit to compare.
+var symbolSetNames = [...]tui.TextID{tui.SymbolsOutline: textSymbolsOutline, tui.SymbolsBoxes: textSymbolsBoxes,
+	tui.SymbolsFilled: textSymbolsSolid}
+
+// setSymbols switches the symbol set of the whole program.
+func (m *model) setSymbols(set tui.SymbolSet) {
+	m.symbols = set
+	m.changed(textSettingSymbols, m.text.Lookup(symbolSetNames[set]))
 }
 
 func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
@@ -212,45 +255,17 @@ func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 		lines = append(lines, "")
 		lines = append(lines, m.paragraph(textLogosBody, room.Width)...)
 		var cards [][]string
-		for i, x := range motifs {
-			if x.brand != "" {
-				cards = append(cards, m.logoCard(i, x))
-			}
+		for i := range logos {
+			cards = append(cards, m.logoCard(i))
 		}
 		return b.drawCards(append(lines, ""), cards, logoWidth, room)
 	}
-	if m.stage() == stageSymbol {
-		lines = append(lines, tui.Wrap(m.text.Lookup(textSymbolsState, m.text.Lookup(symbolSetNames[m.symbols]), m.symbols+1, symbolSets), room.Width)...)
+	if m.iconForm() == textStageSymbol {
+		lines = append(lines, tui.Wrap(m.text.Lookup(textSymbolsState, m.text.Lookup(symbolSetNames[m.symbols]), m.symbols+1, len(symbolSetNames)), room.Width)...)
 	}
 	lines = append(lines, "")
-	view, targets := b.drawList(m, room.Width, max(room.Height-len(lines), 0))
-	return append(lines, view...), tui.OffsetTargets(targets, 0, len(lines))
-}
-
-// drawList draws the list of the motifs. A list escapes what it cannot print, the placeholders of the icons
-// among it, so the names leave the cells free and the placeholders go into the drawn rows.
-func (b *iconsBlock) drawList(m *model, width, height int) ([]string, []tui.Target) {
-	lead := ""
-	if m.stage() != stageNone {
-		lead = "   "
-	}
-	items := make([]tui.ListItem, len(motifs))
-	for i, x := range motifs {
-		source, _, _ := strings.Cut(x.mono+x.color, "/")
-		items[i] = tui.ListItem{ID: tui.ItemID(x.id), Cells: []string{lead + m.motifName(x), source}}
-	}
-	_ = b.list.SetItems(items) // the items are the fixed motifs, which a test draws
-	view, targets := b.list.View(m.styles, width, height)
-	lines := strings.Split(view, "\n")
-	const at = 2 // behind the mark of the selected row
-	for _, t := range targets {
-		icon := m.icon(string(t.Item))
-		if y := t.Rect.Y; icon != "" && t.Zone == tui.ZoneRows && y < len(lines) && width > at+2 {
-			// Replacing the cells behind the escape sequences of the cut keeps the colours of the row.
-			lines[y] = ansi.Cut(lines[y], 0, at) + strings.Replace(ansi.Cut(lines[y], at, width), "  ", tui.Pad(icon, 2), 1)
-		}
-	}
-	return lines, targets
+	view, targets := b.list.View(m.styles, room.Width, max(room.Height-len(lines), 0))
+	return append(lines, strings.Split(view, "\n")...), tui.OffsetTargets(targets, 0, len(lines))
 }
 
 const (
@@ -283,14 +298,14 @@ func (b *iconsBlock) drawCards(lines []string, cards [][]string, width int, room
 	return lines, []tui.Target{target}
 }
 
-// logoCard is the name of a logo behind its icon, where there is one, and as an image the large logo below.
-func (m *model) logoCard(i int, x motif) []string {
-	head := m.styles.Render(tui.StyleTitle, x.brand)
-	if icon := m.icon(x.id); icon != "" {
+// logoCard is the name of a logo behind its icon, where there is one, and as a picture the large logo below.
+func (m *model) logoCard(i int) []string {
+	head := m.styles.Render(tui.StyleTitle, logos[i].brand)
+	if icon := m.logoIcon(i); icon != "" {
 		head = tui.Pad(icon, 2) + " " + head
 	}
 	card := []string{head}
-	if m.stage() == stageImage {
+	if m.iconForm() == textStageImage {
 		card = append(card, tileLines(i)...)
 	}
 	return append(card, "")
@@ -300,24 +315,23 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabIcons:       "Icons",
-			textSecMotifs:      "All icons",
+			textSecMotifs:      "Kit icons",
 			textSecLogos:       "Logos",
-			textKeyImages:      "switch images",
-			textSettingImages:  "images",
-			textImagesValue:    "%s (%s)",
-			textStageImage:     "image",
+			textKeyPictures:    "switch pictures",
+			textPicturesValue:  "%s (%s)",
+			textStageImage:     "picture",
 			textStageNerdFont:  "nerd font",
 			textStageSymbol:    "symbol",
 			textStageNone:      "no icon",
-			textIconsState:     "Shown as: %s. Image method: %s. Cell: %s.",
+			textIconsState:     "Shown as: %s. Picture method: %s. Cell: %s.",
 			textIconsCell:      "%d×%d pixels",
 			textIconsNoCell:    "unknown",
 			textMethodWaiting:  "not answered yet",
 			textMethodNone:     "none",
 			textIconsName:      "Icon",
-			textIconsSource:    "Source",
+			textIconsKitName:   "Name in the kit",
 			textIconsEmpty:     "No icon matches.",
-			textLogosBody:      "As images the logos have the colours of their brand; Infomaniak and Make have one colour only. Without images the name stands alone, with a Nerd Font behind its glyph where the font has one.",
+			textLogosBody:      "As pictures the logos have the colours of their brand; Infomaniak and Make have one colour only. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
 			textIconFolder:     "Folder",
 			textIconFile:       "File",
 			textIconSearch:     "Search",
@@ -333,11 +347,10 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 		},
 		i18n.German: {
 			textTabIcons:       "Icons",
-			textSecMotifs:      "Alle Icons",
+			textSecMotifs:      "Icons des Kits",
 			textSecLogos:       "Logos",
-			textKeyImages:      "Bilder wechseln",
-			textSettingImages:  "Bilder",
-			textImagesValue:    "%s (%s)",
+			textKeyPictures:    "Bilder wechseln",
+			textPicturesValue:  "%s (%s)",
 			textStageImage:     "Bild",
 			textStageNerdFont:  "Nerd Font",
 			textStageSymbol:    "Symbol",
@@ -348,7 +361,7 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textMethodWaiting:  "noch keine Antwort",
 			textMethodNone:     "keines",
 			textIconsName:      "Icon",
-			textIconsSource:    "Quelle",
+			textIconsKitName:   "Name im Kit",
 			textIconsEmpty:     "Kein Icon passt.",
 			textLogosBody:      "Als Bild haben die Logos die Farben ihrer Marke, Infomaniak und Make nur eine Farbe. Ohne Bilder steht nur der Name da, bei einer Nerd Font hinter dem Zeichen, wo die Schrift eines hat.",
 			textIconFolder:     "Ordner",

@@ -145,7 +145,7 @@ func clickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 const (
 	tabsBody  = "Tabs and sub-tabs"
 	probeBody = "Mouse probe"
-	lookBody  = "Theme, icons, images, symbol set, navigation, usage line and footer change at once"
+	lookBody  = "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once"
 	pageBody  = "The settings page of the kit"
 	aboutBody = "Terminal building blocks at work"
 )

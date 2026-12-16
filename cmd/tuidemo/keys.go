@@ -21,7 +21,7 @@ const (
 	actLanguage  tui.ActionID = "set.language"
 	actIcons     tui.ActionID = "set.icons"
 	actSymbols   tui.ActionID = "set.symbols"
-	actImages    tui.ActionID = "set.images"
+	actPictures  tui.ActionID = "set.pictures"
 	actMouse     tui.ActionID = "set.mouse"
 	actFooter    tui.ActionID = "set.footer"
 	actCount     tui.ActionID = "count"

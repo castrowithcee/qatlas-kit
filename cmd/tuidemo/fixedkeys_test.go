@@ -62,12 +62,11 @@ func keyNamed(t *testing.T, name string) tea.KeyPressMsg {
 type settingsOf struct {
 	prefs   uiprefs.Prefs
 	align   tui.UsageAlign
-	images  bool
-	symbols int
+	symbols tui.SymbolSet
 }
 
 func (m *model) settingsNow() settingsOf {
-	return settingsOf{m.prefs, m.usageAlign, m.img.on, m.symbols}
+	return settingsOf{m.prefs, m.usageAlign, m.symbols}
 }
 
 func stripped(m *model) string { return ansi.Strip(m.view) }
@@ -140,7 +139,7 @@ func TestSymbolSetKeyActsOnTheIconsTabOnly(t *testing.T) {
 
 // No key of the table or hint of the screen names a switch, and no digit opens an area.
 func TestNoSwitchHasAKeyAndNoDigitOpensAnArea(t *testing.T) {
-	switches := []tui.ActionID{actTheme, actThemeBack, actLanguage, actIcons, actImages, actMouse, actNavigate, actFooter, tui.ActionUsage}
+	switches := []tui.ActionID{actTheme, actThemeBack, actLanguage, actIcons, actPictures, actMouse, actNavigate, actFooter, tui.ActionUsage}
 	for _, a := range keyTable() {
 		if slices.Contains(switches, a.ID) {
 			t.Errorf("the table holds the switch %s", a.ID)
@@ -274,7 +273,7 @@ func TestHeaderShowsOnlyTheRunningWork(t *testing.T) {
 	m.setTheme("demo-dark")
 	m.setLanguage(uiprefs.LanguageGerman)
 	m.setMouse(false)
-	m.setImages(false)
+	m.setPictures(false)
 	if marks := m.frameSpec().Status; len(marks) != 0 {
 		t.Errorf("the header has %d marks without work", len(marks))
 	}
@@ -305,13 +304,20 @@ type formerSwitch struct {
 	read  func(*model) string
 }
 
+func onOffID(on bool) string {
+	if on {
+		return "on"
+	}
+	return "off"
+}
+
 func formerSwitches() []formerSwitch {
 	return []formerSwitch{
 		{"theme", actTheme, "theme", uiprefs.FieldTheme, "look", "demo-dark", func(m *model) string { return m.prefs.Theme }},
 		{"language", actLanguage, "language", uiprefs.FieldLanguage, "input", "deutsch", func(m *model) string { return m.prefs.Language }},
 		{"icons", actIcons, "icons", uiprefs.FieldIcons, "look", "nerdfont", func(m *model) string { return m.prefs.Icons }},
-		{"images", actImages, "images", fieldImages, "look", "off", func(m *model) string { return onOffID(m.img.on) }},
-		{"symbol set", actSymbols, "symbols", fieldSymbols, "look", "1", func(m *model) string { return string(rune('0' + m.symbols)) }},
+		{"pictures", actPictures, "pictures", uiprefs.FieldPictures, "look", "off", func(m *model) string { return onOffID(m.prefs.Pictures) }},
+		{"symbol set", actSymbols, "symbols", fieldSymbols, "look", "1", func(m *model) string { return string(rune('0' + int(m.symbols))) }},
 		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "input", "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
 		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "look", "pathline", func(m *model) string { return m.prefs.Navigation }},
 		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "look", "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},

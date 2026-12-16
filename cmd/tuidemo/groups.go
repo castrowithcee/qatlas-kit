@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
 )
 
 // group is one tab of the workbench and the group of building blocks it shows. groups lists them in the
@@ -26,14 +27,14 @@ type group struct {
 func groups() []group {
 	return []group{
 		{
-			area: tui.Area{ID: "overview", Key: "o", Title: textAreaOverview,
+			area: tui.Area{ID: "overview", IconName: icons.Home, Key: "o", Title: textAreaOverview,
 				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()},
 					{ID: "icons", Title: textTabIcons, Sections: iconSections()}}},
 			draw:   drawOverview,
 			blocks: overviewBlocks,
 		},
 		{
-			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
+			area: tui.Area{ID: "frame", IconName: icons.Window, Key: "f", Title: textAreaFrame,
 				Tabs: []tui.Tab{{ID: "tabs", Title: textTabTabs}, {ID: "mouse", Title: textTabMouse}, {ID: "work", Title: textTabWork},
 					{ID: "panels", Title: textTabPanels}, {ID: "heat", Title: textTabHeat, Sections: heatSections()},
 					{ID: "timeline", Title: textTabTimeline}}},
@@ -54,13 +55,13 @@ func groups() []group {
 				{Action: actWorkStop, Label: textKeyWorkStop}}},
 		},
 		{
-			area: tui.Area{ID: "settings", Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
+			area: tui.Area{ID: "settings", IconName: icons.Settings, Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
 				Tabs: []tui.Tab{{ID: "page", Title: textTabSettings, Key: "u"}, {ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"}}},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},
 		{
-			area: tui.Area{ID: "dialogs", Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
+			area: tui.Area{ID: "dialogs", IconName: icons.Message, Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
 				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion}, {ID: "input", Title: textTabInput}, {ID: "notice", Title: textTabNotice}}},
 			draw:    drawDialogs,
 			actions: openerAction,
@@ -76,26 +77,26 @@ func groups() []group {
 			},
 		},
 		{
-			area: tui.Area{ID: "help", Key: "h", Title: textAreaHelp,
+			area: tui.Area{ID: "help", IconName: icons.Help, Key: "h", Title: textAreaHelp,
 				Tabs: []tui.Tab{{ID: "help", Title: textTabHelp}, {ID: "explain", Title: textTabExplain}, {ID: "commands", Title: textTabCommands}}},
 			draw:    drawHelp,
 			actions: openerAction,
 		},
 		{
-			area: tui.Area{ID: "lists", Key: "l", Title: textAreaLists,
+			area: tui.Area{ID: "lists", IconName: icons.List, Key: "l", Title: textAreaLists,
 				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}}},
 			draw:   drawLive,
 			blocks: listBlocks,
 		},
 		{
-			area: tui.Area{ID: "forms", Key: "r", Title: textAreaForms,
+			area: tui.Area{ID: "forms", IconName: icons.Edit, Key: "r", Title: textAreaForms,
 				Tabs: []tui.Tab{{ID: "fields", Title: textTabFormFields}, {ID: "dates", Title: textTabFormDates}, {ID: "paths", Title: textTabFormPaths},
 					{ID: "codes", Title: textTabFormCodes}, {ID: "static", Title: textTabFormStatic}, {ID: "long", Title: textTabFormLong}}},
 			draw:   drawLive,
 			blocks: formBlocks,
 		},
 		{
-			area: tui.Area{ID: "pickers", Key: "p", Title: textAreaPickers,
+			area: tui.Area{ID: "pickers", IconName: icons.ClipboardList, Key: "p", Title: textAreaPickers,
 				Tabs: []tui.Tab{{ID: "choose", Title: textTabPickChoose}, {ID: "files", Title: textTabPickFiles}, {ID: "suggest", Title: textTabPickSuggest}}},
 			draw:    drawPicker,
 			actions: pickAction,
@@ -106,7 +107,7 @@ func groups() []group {
 			blocks: pickBlocks,
 		},
 		{
-			area: tui.Area{ID: "views", Key: "v", Title: textAreaViews,
+			area: tui.Area{ID: "views", IconName: icons.Eye, Key: "v", Title: textAreaViews,
 				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "editor", Title: textTabViewEditor}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}, {ID: "docs", Title: textTabViewDocs}}},
 			draw:   drawLive,
 			blocks: viewBlocks,

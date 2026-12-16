@@ -27,7 +27,7 @@ func testModel(t *testing.T, icons string) *model {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(root) })
-	m, err := newModel(prefs, tui.ProfileNone, tui.CharsetUnicode, root, sampleToday)
+	m, err := newModel(prefs, tui.ProfileNone, tui.CharsetUnicode, []string{}, root, sampleToday)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestFlagValuesAreChecked(t *testing.T) {
 		case "-icons":
 			prefs.Icons = f[1]
 		}
-		if _, err := newModel(prefs, tui.ProfileNone, tui.CharsetUnicode, "", sampleToday); err != nil {
+		if _, err := newModel(prefs, tui.ProfileNone, tui.CharsetUnicode, []string{}, "", sampleToday); err != nil {
 			t.Errorf("%s: %v", args, err)
 		}
 	}
