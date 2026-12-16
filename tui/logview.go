@@ -36,8 +36,8 @@ const (
 
 // LogLine is one line, or a text of several, to append to a LogView.
 type LogLine struct {
-	// Text may hold line breaks, which split it into several lines that share Time and Source. Control
-	// characters are escaped on arrival.
+	// Text may hold line breaks, which split it into several lines that share Time and Source. On arrival tabs
+	// become spaces as EscapeTabs says, and other control characters are escaped.
 	Text string
 	// Time is the time of the line; the zero Time is none.
 	Time time.Time
@@ -356,7 +356,7 @@ func (l *LogView) Append(lines ...LogLine) {
 
 func (l *LogView) push(ln logLine) {
 	raw, cut := cutRunes(ln.text, LogViewMaxLineRunes)
-	esc := Escape(raw)
+	esc := EscapeTabs(raw)
 	if e, c := cutRunes(esc, LogViewMaxLineRunes); c {
 		esc, cut = e, true
 	}

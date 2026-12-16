@@ -99,8 +99,8 @@ func TestTextSelectionWideCharactersAndTabs(t *testing.T) {
 	l := newLog(t, LogViewSpec{}, i18n.English)
 	l.Append(LogLine{Text: "x\ty世界z"})
 	rows, m = framed(t, l.View, "noneascii", 30, 4)
-	xx, y := at(t, rows, "x\\t")
-	if got, _ := drag(&s, m, xx+1, y, xx+5, y); got != `\ty世` {
+	xx, y := at(t, rows, "x  ")
+	if got, _ := drag(&s, m, xx+6, y, xx+9, y); got != "  y世" {
 		t.Errorf("log: %q", got)
 	}
 }
