@@ -165,7 +165,9 @@ func (b *FileBrowser) rangeKey(id ActionID) bool {
 	case !b.ranging():
 		return false
 	case id == k.Range, id == k.Toggle, id == k.Enter && (!typing || b.hits):
-		b.endRange()
+		if !b.missed() {
+			b.endRange()
+		}
 	case id == k.Back && !typing:
 		b.list.part.from = ""
 	default:
@@ -180,7 +182,7 @@ func (b *FileBrowser) boxClick(item string) bool {
 	if !b.spec.Select || id == "" || !box && !b.ranging() || !b.list.reselect(listMark{id: ItemID(id), ok: true}) {
 		return false
 	}
-	b.list.searching = false
+	b.list.searching, b.vanished = false, nil
 	if b.ranging() {
 		b.endRange()
 	} else {
