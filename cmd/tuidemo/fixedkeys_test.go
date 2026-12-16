@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
@@ -267,28 +268,62 @@ func TestFixedKeysActInEveryAreaAndEveryFormOfTheNavigation(t *testing.T) {
 	}
 }
 
-// The header stands empty on the right while nothing runs, and shows the running work, which a click stops.
-func TestHeaderShowsOnlyTheRunningWork(t *testing.T) {
+// The header shows the running version and a newer release at every place, and the running work, which a click stops.
+func TestHeaderShowsTheVersionAndTheRunningWork(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
-	m.setTheme("demo-dark")
-	m.setLanguage(uiprefs.LanguageGerman)
-	m.setMouse(false)
-	m.setPictures(false)
-	if marks := m.frameSpec().Status; len(marks) != 0 {
-		t.Errorf("the header has %d marks without work", len(marks))
-	}
-	m.refresh()
-	if words := strings.Fields(strings.Split(stripped(m), "\n")[0]); words[len(words)-1] != "Kit-Werkbank" {
-		t.Errorf("the first line of the screen is %q, want the name at its end", words)
+	idle := m.frameSpec().Status
+	if len(idle) != 2 || idle[0].Rank != tui.MarkAlways || idle[1].Action != tui.ActionUpdate {
+		t.Fatalf("the header holds %+v without work, want the version and the newer release", idle)
 	}
 	m.startWork()
 	marks := m.frameSpec().Status
-	if len(marks) != 1 || marks[0].Kind != tui.StatusBusy || marks[0].Action != actWorkStop {
+	if len(marks) != 3 || marks[0].Kind != tui.StatusBusy || marks[0].Action != actWorkStop {
 		t.Errorf("the header holds %+v while working", marks)
 	}
 	m.stopWork()
-	if marks := m.frameSpec().Status; len(marks) != 0 {
-		t.Errorf("the header has %d marks after the work", len(marks))
+	if marks := m.frameSpec().Status; len(marks) != len(idle) {
+		t.Errorf("the header has %d marks after the work, want %d", len(marks), len(idle))
+	}
+}
+
+// The version stands in the header at the smallest and at a wide size, in every form of the navigation. The newer
+// release stands beside it and takes a click, after which it is the running version; U finds the next one.
+func TestHeaderVersionAndNewerRelease(t *testing.T) {
+	header := func(m *model) string { return strings.Split(stripped(m), "\n")[0] }
+	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
+		for _, navigation := range schema().Navigations {
+			for _, width := range []int{minWidth, 80, 160} {
+				t.Run(fmt.Sprintf("%s/%s/%d", language, navigation, width), func(t *testing.T) {
+					m := testModel(t, uiprefs.IconsUnicode)
+					m.setLanguage(language)
+					m.setNavigation(navigation)
+					m.Update(tea.WindowSizeMsg{Width: width, Height: max(minHeight, width/4)})
+					if !strings.Contains(header(m), "1.2.0") {
+						t.Fatalf("no running version in %q", header(m))
+					}
+					if width == minWidth {
+						return
+					}
+					line := header(m)
+					if v, n := strings.Index(line, "v1.2.0"), strings.Index(line, "v1.3.0"); v < 0 || n < v {
+						t.Fatalf("no newer release beside the version in %q", line)
+					}
+					if width == 160 && !strings.Contains(line, m.text.Lookup(textReleaseNewer, "v1.3.0")) {
+						t.Errorf("no word on the newer release in %q", line)
+					}
+					if _, ok := clickForCmd(m, tui.ActionUpdate); !ok {
+						t.Fatal("the newer release takes no click")
+					}
+					if line = header(m); !strings.Contains(line, "v1.3.0") || strings.Contains(line, "v1.2.0") || strings.Contains(line, "v1.4.0") {
+						t.Errorf("after the click the header is %q", line)
+					}
+					m.Update(keyNamed(t, "U"))
+					if line = header(m); !strings.Contains(line, "v1.3.0") || !strings.Contains(line, "v1.4.0") {
+						t.Errorf("after U the header is %q", line)
+					}
+				})
+			}
+		}
 	}
 }
 

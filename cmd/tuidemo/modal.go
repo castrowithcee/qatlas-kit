@@ -252,6 +252,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		{"mouse", tui.CommandDo, actMouse, textKeyMouse},
 		{"usage", tui.CommandDo, tui.ActionUsage, tui.TextCommandUsage},
 		{"footer", tui.CommandDo, actFooter, textKeyFooter},
+		{"update", tui.CommandDo, tui.ActionUpdate, tui.TextKeyUpdate},
 		{"work", tui.CommandDo, actWork, textKeyWork},
 		{"work-stop", tui.CommandDo, actWorkStop, textKeyWorkStop},
 		{"navigation", tui.CommandDo, actNavigate, textKeyNavigation},

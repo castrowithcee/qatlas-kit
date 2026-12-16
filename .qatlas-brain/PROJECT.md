@@ -27,8 +27,9 @@ answers the question "what does the kit offer?", which no user of your applicati
 layout, its areas and its contents, which are named after building blocks.
 
 The fixed keys, the header, the footer and the settings page of the demo follow this file, so that trying it
-shows the pattern: its header stands empty unless work runs, and theme, language, icons, pictures, mouse, form
-of the navigation, usage line and footer are fields of its settings page, with commands but no keys.
+shows the pattern: its header shows an invented version, a newer release and what runs or failed, and theme,
+language, icons, pictures, mouse, form of the navigation, usage line and footer are fields of its settings page,
+with commands but no keys.
 
 To learn how a block is used, read its package documentation, not the source of the demo.
 
@@ -170,9 +171,11 @@ What sets your application apart from the demo and from other applications. The 
   "Forms".
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
-- **The header** shows only states its user must react to, such as locked, running or failed, and nothing when
-  there is none. "Scale offline" appears when the scale stops reporting and goes when it is back. Each state names
-  its next step. The header is one line; paths and the version belong on the overview. Logo and name are your own.
+- **The header** always shows the running version at its right. When a newer release is out, a note on it stands
+  beside the version, and a click on the note runs `update` (`U`). Everything else in the header is a state its user
+  must react to, such as locked, running or failed: "Scale offline" appears when the scale stops reporting and goes
+  when it is back. Each state names its next step. The header is one line; paths belong on the overview. Logo and name
+  are your own.
 - **An action of your own** gets the first free key in this order and keeps it on every page: the standard action
   that fits, the suggested key, the first letter of its name in lower case, then in upper case, the first letter of
   the next word in lower case, then in upper case, `ctrl` with the first letter, a character that speaks for
@@ -198,8 +201,9 @@ deviation with its reason.
 3. Which pages lie below the areas? Which form does the navigation have? Do digit keys open the areas? Better not:
    the digits shift with every new area.
    *Default:* the tab line, no digit keys.
-4. Which states does the header show?
-   *Default:* logo and name, and only states the user must react to.
+4. What does the header show?
+   *Default:* logo and name, the running version, a note on a newer release where the application updates itself, and
+   the states the user must react to.
 5. Which actions does each page have, and on which keys? Which of them stand in the footer, and which one is the most
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for

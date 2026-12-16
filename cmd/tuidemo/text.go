@@ -109,6 +109,10 @@ const (
 
 	textStatusWork tui.TextID = "demo.status.work"
 
+	textReleaseNewer     tui.TextID = "demo.release.newer"
+	textReleaseFound     tui.TextID = "demo.release.found"
+	textReleaseInstalled tui.TextID = "demo.release.installed"
+
 	textWorkBody    tui.TextID = "demo.work.body"
 	textWorkStarted tui.TextID = "demo.work.started"
 	textWorkStopped tui.TextID = "demo.work.stopped"
@@ -458,6 +462,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSettingsInputBody: "Language and mouse change at once. Pick a value with left and right or a click.",
 
 			textStatusWork: "working",
+
+			textReleaseNewer:     "%s available",
+			textReleaseFound:     "Pretend check: %s is available",
+			textReleaseInstalled: "Pretend update: %s is running now",
 
 			textWorkBody:    "Start the work with {work.start} or its button: the header shows a busy mark with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
 			textWorkStarted: "Work started",
@@ -810,6 +818,10 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSettingsInputBody: "Sprache und Maus wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
 
 			textStatusWork: "arbeitet",
+
+			textReleaseNewer:     "%s verfügbar",
+			textReleaseFound:     "Gespielte Prüfung: %s ist verfügbar",
+			textReleaseInstalled: "Gespieltes Update: %s läuft jetzt",
 
 			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Der Kopf zeigt eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
 			textWorkStarted: "Arbeit gestartet",
