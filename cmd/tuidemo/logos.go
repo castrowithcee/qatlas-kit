@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"embed"
 	"image"
 	"image/color"
 	"image/png"
@@ -14,62 +13,38 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
+	logopkg "github.com/castrowithcee/qatlas-kit/tui/logos"
 )
 
-// The pictures are made from the originals in icons/svg; their sources are in THIRD_PARTY_NOTICES.md.
-//
-//go:embed icons/png
-var logoFiles embed.FS
-
-// logo is the sign of a service. mono and color are pictures below icons/png without size and extension; a logo
-// has one of them. mono holds only an opacity and takes the colour of the text, or black or white where the brand
-// allows no other. colorDark replaces color on a dark background. No symbol stands for a brand.
+// logo is the sign of a service: the name it has in the kit and the name it carries in the demo. The kit shows the
+// small logo in the line; the demo draws the large one itself, from the picture of the kit.
 type logo struct {
-	brand            string
-	nerd             string
-	mono             string
-	blackOrWhite     bool
-	color, colorDark string
+	name  tui.IconName
+	brand string
+	pic   tui.Picture
+	nerd  string
 }
 
 var logos = func() []logo {
-	colored := func(brand, nerd, light, dark string) logo {
-		return logo{brand: brand, nerd: nerd, color: "dashboard-icons/" + light, colorDark: "dashboard-icons/" + dark}
+	brands := map[tui.IconName]string{logopkg.GitHub: "GitHub", logopkg.Telegram: "Telegram", logopkg.Todoist: "Todoist",
+		logopkg.N8n: "n8n", logopkg.BookStack: "BookStack", logopkg.Matomo: "Matomo", logopkg.Infomaniak: "Infomaniak",
+		logopkg.Make: "Make", logopkg.Lexware: "Lexware", logopkg.SeaTable: "SeaTable"}
+	var out []logo
+	for _, icon := range logopkg.All() {
+		out = append(out, logo{name: icon.Name, brand: brands[icon.Name], pic: icon.Picture, nerd: icon.NerdFont})
 	}
-	return []logo{
-		colored("GitHub", "", "github", "github-light"),
-		colored("Telegram", "", "telegram", "telegram"),
-		colored("Todoist", "", "todoist", "todoist"),
-		colored("n8n", "", "n8n", "n8n"),
-		colored("BookStack", "", "bookstack", "bookstack"),
-		colored("Matomo", "", "matomo", "matomo"),
-		{brand: "Infomaniak", mono: "simple-icons/infomaniak"},
-		{brand: "Make", mono: "simple-icons/make", blackOrWhite: true},
-		colored("Google Analytics", "\U000f07cc", "google-analytics", "google-analytics"),
-	}
+	return out
 }()
 
-// The place of a logo is found in the drawn screen, as tui.Icons does it for the icons: the text holds an
-// unassigned code point two cells wide, so whatever is drawn over it also hides the logo. A small logo is one and
-// a tile is one per two cells, so each names the part of the tile it stands for.
+// The place of a tile is found in the drawn screen, as tui.Icons does it for the icons: the text holds an
+// unassigned code point two cells wide for each two cells, so whatever is drawn over it also hides the tile, and
+// each names the part of the tile it stands for.
 const (
-	logoMark = 0x3FF00
 	tileMark = 0x3F000
 
 	tileCols, tileRows = 8, 4
 	tileParts          = tileCols / 2 * tileRows
 )
-
-// logoIcon is what stands before the name of logo i: its picture, its glyph of a Nerd Font or nothing.
-func (m *model) logoIcon(i int) string {
-	switch {
-	case m.iconForm() == textStageImage:
-		return string(rune(logoMark + i))
-	case m.iconForm() == textStageNerdFont:
-		return logos[i].nerd
-	}
-	return ""
-}
 
 // tileLines are the lines of the large picture of logo i.
 func tileLines(i int) []string {
@@ -80,21 +55,15 @@ func tileLines(i int) []string {
 	return lines
 }
 
-// placeholder is what a code point of the text stands for; part is the piece of a tile.
+// placeholder is what a code point of the text stands for: the piece part of the tile of a logo.
 type placeholder struct {
-	logo int
-	tile bool
-	part int
+	logo, part int
 }
 
 func placeholderOf(r rune) (placeholder, bool) {
-	n := rune(len(logos))
-	switch {
-	case r >= logoMark && r < logoMark+n:
-		return placeholder{logo: int(r - logoMark)}, true
-	case r >= tileMark && r < tileMark+n*tileParts:
+	if r >= tileMark && r < tileMark+rune(len(logos)*tileParts) {
 		at := int(r - tileMark)
-		return placeholder{logo: at / tileParts, tile: true, part: at % tileParts}, true
+		return placeholder{logo: at / tileParts, part: at % tileParts}, true
 	}
 	return placeholder{}, false
 }
@@ -123,13 +92,9 @@ func (m *model) placeLogos(view string, covered bool) (string, []tea.Image) {
 			if pic == nil {
 				continue
 			}
-			im := tea.Image{Image: pic, X: x, Y: y, Width: 2, Height: 1}
-			if k.tile {
-				im.X, im.Y, im.Width, im.Height = x-k.part%(tileCols/2)*2, y-k.part/(tileCols/2), tileCols, tileRows
-				clip := image.Rect(x, y, x+2, y+1)
-				im.Clip = &clip
-			}
-			shown = append(shown, im)
+			clip := image.Rect(x, y, x+2, y+1)
+			shown = append(shown, tea.Image{Image: pic, X: x - k.part%(tileCols/2)*2, Y: y - k.part/(tileCols/2),
+				Width: tileCols, Height: tileRows, Clip: &clip})
 		}
 	}
 	var out strings.Builder
@@ -196,45 +161,35 @@ func (m *model) cellColor(s uv.Style) color.NRGBA {
 	return fg
 }
 
-// pictureKey names a finished picture: the file and the colour it is drawn in, or how far it is dimmed.
+// pictureKey names a finished picture: the logo, the colour it is drawn in if it takes that of the text, whether it
+// stands on a dark ground and how far it is dimmed.
 type pictureKey struct {
-	file  string
-	tint  color.NRGBA
-	faded bool
+	name          tui.IconName
+	tint          color.NRGBA
+	onDark, faded bool
 }
 
-// picture is the picture of k for text in the colour fg. The same picture is the same value every time, so
-// Bubble Tea sends it to the terminal once. It is nil for a file that is missing, which a test rules out.
+// picture is the picture of the tile k for text in the colour fg. The same picture is the same value every time, so
+// Bubble Tea sends it to the terminal once. It is nil for a picture that does not decode, which a test rules out.
 func (m *model) picture(k placeholder, fg color.NRGBA, covered bool) image.Image {
 	x := logos[k.logo]
 	onDark := 299*int(fg.R)+587*int(fg.G)+114*int(fg.B) > 127*1000 // light text stands on a dark background
-	key := pictureKey{file: x.mono, tint: fg}
+	key, data := pictureKey{name: x.name, onDark: onDark, faded: covered}, x.pic.OnLight
 	switch {
-	case x.color != "":
-		key = pictureKey{file: x.color, faded: covered}
-		if onDark {
-			key.file = x.colorDark
-		}
-	case x.blackOrWhite:
-		key.tint, key.faded = color.NRGBA{A: 0xff}, covered
-		if onDark {
-			key.tint = color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}
-		}
-	}
-	if k.tile {
-		key.file += "-128.png"
-	} else {
-		key.file += "-64.png"
+	case x.pic.Mono != nil:
+		key.tint, key.onDark, key.faded, data = fg, false, false, x.pic.Mono
+	case onDark:
+		data = x.pic.OnDark
 	}
 	if pic, ok := m.pictures[key]; ok {
 		return pic
 	}
-	pic, err := loadPicture(key.file)
+	pic, err := loadPicture(data)
 	if err != nil {
 		return nil
 	}
 	for i := 0; i < len(pic.Pix); i += 4 {
-		if x.color == "" {
+		if x.pic.Mono != nil {
 			pic.Pix[i], pic.Pix[i+1], pic.Pix[i+2] = key.tint.R, key.tint.G, key.tint.B
 		}
 		if key.faded {
@@ -248,12 +203,8 @@ func (m *model) picture(k placeholder, fg color.NRGBA, covered bool) image.Image
 	return pic
 }
 
-// loadPicture reads a picture below icons/png into a copy of its own.
-func loadPicture(file string) (*image.NRGBA, error) {
-	data, err := logoFiles.ReadFile("icons/png/" + file)
-	if err != nil {
-		return nil, err
-	}
+// loadPicture decodes a picture of the kit into a copy of its own.
+func loadPicture(data []byte) (*image.NRGBA, error) {
 	src, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, err

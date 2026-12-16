@@ -300,17 +300,40 @@ the modules.
 variant `filled`, Copyright (c) 2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license
 are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity.
 
-## Logos of the workbench
+## Logos of services
 
-`cmd/tuidemo` embeds pictures made from SVG files of two collections. The unchanged originals and the license
-of each collection are in `cmd/tuidemo/icons/svg`; the PNG files in `cmd/tuidemo/icons/png` are scaled from
-them, those of Simple Icons reduced to their opacity.
+`tui/logos` embeds pictures of 128 pixels made from SVG files of three collections. The unchanged originals and the
+license of each collection are in `tui/logos/svg`. The PNG files in `tui/logos/png` are scaled from them. Infomaniak
+is reduced to its opacity, so it takes the color of the text. Make is drawn in black and in white from its opacity.
+Lexware and SeaTable are rendered from the SVG files unchanged in color.
 
-| Source | Version | Copyright | License | Included |
-| --- | --- | --- | --- | --- |
-| [Simple Icons](https://github.com/simple-icons/simple-icons) | `16.41.0` | Simple Icons contributors | CC0-1.0 | Logos of Infomaniak and Make, in one colour |
-| [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) | commit `a3b1928ca23eb004d33577c7473474aeb0d58bef` | Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs | Apache-2.0 | The other logos, in colour |
+| Collection | Version | Copyright | License |
+| --- | --- | --- | --- |
+| [Simple Icons](https://github.com/simple-icons/simple-icons) | `16.41.0` | Simple Icons contributors | CC0-1.0 |
+| [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) | commit `a3b1928ca23eb004d33577c7473474aeb0d58bef` | Copyright (c) 2024 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs | Apache-2.0 |
+| [selfh.st Icons](https://github.com/selfhst/icons) | commit `2d67cb84b54ff8282ff4914a0599b57a71c2009a` | none stated in the collection | CC BY 4.0 |
 
-The names and logos of GitHub, Telegram, Todoist, n8n, BookStack, Matomo, Infomaniak, Make and Google Analytics
-are trademarks of their owners. The licenses above grant no right to them. The workbench shows them only to name
-the service; this implies no affiliation with the owners and no endorsement by them.
+The Lexware logo is from selfh.st Icons, file `svg/lexware.svg`, available at https://github.com/selfhst/icons under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was scaled to a PNG of 128 pixels, which is a change.
+The collection comes without a warranty.
+
+The names and logos are trademarks of their owners. The logos only name the service. They imply no connection with
+the owners and no endorsement by them. The license of a collection does not include the trademark right, which is
+checked for each logo. The result of the check, with the policy of the owner where the owner has published one:
+
+| Logo | Source | License | Result of the trademark check |
+| --- | --- | --- | --- |
+| GitHub, dark form on a light ground and light form on a dark ground | Dashboard Icons, `github`, `github-light` | Apache-2.0 | [Logo policy](https://brand.github.com/foundations/logo) allows a permitted logo to show that a project integrates with GitHub, in black or white, unaltered, with no suggestion of being GitHub. |
+| Telegram | Dashboard Icons, `telegram` | Apache-2.0 | [Telegram](https://telegram.org/tour/screenshots) allows its logos for illustrations and buttons, if people understand the use is not an official representation of Telegram. |
+| Todoist | Dashboard Icons, `todoist` | Apache-2.0 | no published guideline found |
+| n8n | Dashboard Icons, `n8n` | Apache-2.0 | no published guideline for third parties found; the [logo guidelines](https://guidelines.n8n.design/logo) cover the own use of the logo only |
+| BookStack | Dashboard Icons, `bookstack` | Apache-2.0 | no published guideline found; [BookStack](https://www.bookstackapp.com/about/) is a registered trademark |
+| Matomo | Dashboard Icons, `matomo` | Apache-2.0 | [Trademark policy](https://matomo.org/trademark/) allows the mark for software meant for use with Matomo, in its official colors and proportions, with no suggestion of approval, sponsoring or affiliation. |
+| Infomaniak, one color | Simple Icons, `infomaniak` | CC0-1.0 | no published guideline found |
+| Make, black on a light and white on a dark ground | Simple Icons, `make` | CC0-1.0 | [Brand guidelines](https://www.make.com/brand-guidelines.pdf) ask for black or white with the most contrast outside the own context, at least 96 pixels wide, with clear space, and not recolored or redrawn. The picture is the one of Simple Icons, not the file Make provides. |
+| Lexware | selfh.st Icons, `lexware` | CC BY 4.0 | no brand guideline found; the [press page](https://www.lexware.de/presse/news-pressemitteilungen/pressematerialien) offers the logo for work and reporting about Lexware |
+| SeaTable | Dashboard Icons, `seatable` | Apache-2.0 | no published guideline found |
+
+The logos of AWS and Google Analytics are not included. The trademark guidelines of AWS allow third parties its name
+in plain text only, and those of Google Analytics allow only the logos Google provides, in a minimum size and with a
+link to the service.

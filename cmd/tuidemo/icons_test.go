@@ -1,10 +1,9 @@
 package main
 
 import (
-	"fmt"
+	"bytes"
+	"image"
 	"image/color"
-	"io/fs"
-	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/tui/icons"
+	logopkg "github.com/castrowithcee/qatlas-kit/tui/logos"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -45,8 +45,15 @@ func hasPlaceholder(view string) bool {
 }
 
 func TestEveryLogoHasItsPictures(t *testing.T) {
+	m := testModel(t, uiprefs.IconsUnicode)
 	for i, x := range logos {
-		marks := []string{string(rune(logoMark + i)), tileLines(i)[tileRows-1][:4]}
+		if err := m.icons.Check(x.name); err != nil {
+			t.Error(err)
+		}
+		if x.brand == "" {
+			t.Errorf("%s has no brand name", x.name)
+		}
+		marks := []string{tileLines(i)[tileRows-1][:4]}
 		if x.nerd != "" {
 			marks = append(marks, x.nerd)
 		}
@@ -55,29 +62,18 @@ func TestEveryLogoHasItsPictures(t *testing.T) {
 				t.Errorf("%s: %v", x.brand, err)
 			}
 		}
-		if (x.mono == "") == (x.color == "") || (x.color == "") != (x.colorDark == "") {
-			t.Errorf("%s has not exactly one kind of picture", x.brand)
-		}
-		for _, file := range []string{x.mono, x.color, x.colorDark} {
-			if file == "" {
+		for _, data := range [][]byte{x.pic.Mono, x.pic.OnLight, x.pic.OnDark} {
+			if len(data) == 0 {
 				continue
 			}
-			for _, size := range []int{64, 128} {
-				pic, err := loadPicture(fmt.Sprintf("%s-%d.png", file, size))
-				if err != nil {
-					t.Errorf("%s: %v", x.brand, err)
-				} else if pic.Bounds().Dx() != size || pic.Bounds().Dy() != size {
-					t.Errorf("%s: the picture is %v, want %d", file, pic.Bounds(), size)
-				}
+			if pic, err := loadPicture(data); err != nil || pic.Bounds().Dx() != pic.Bounds().Dy() {
+				t.Errorf("%s: %v %v", x.brand, pic.Bounds(), err)
 			}
 		}
 	}
-	_ = fs.WalkDir(logoFiles, ".", func(name string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && path.Ext(name) != ".png" {
-			t.Errorf("%s is embedded", name)
-		}
-		return err
-	})
+	if len(logos) != len(logopkg.All()) {
+		t.Errorf("%d logos for %d of the kit", len(logos), len(logopkg.All()))
+	}
 }
 
 // Every name the workbench uses is an icon of the kit, and every icon of the kit has its label in the list.
@@ -211,45 +207,69 @@ func TestSwitchingImagesActsAtOnceAndTheIconsTabNamesTheStage(t *testing.T) {
 	}
 }
 
-// The logos have the colours of their brand; Make is black or white and Infomaniak takes the colour of the text.
+// The logos have the colours of their brand; Make is black or white and Infomaniak takes the colour of the text. The
+// small logos come from the kit and the tiles from the demo, both from the same pictures.
 func TestLogosShowInTheirOwnColours(t *testing.T) {
-	white, black := color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}, color.NRGBA{A: 0xff}
-	for theme, want := range map[string]struct {
-		github string
-		make   color.NRGBA
-	}{"demo-dark": {"dashboard-icons/github-light", white}, "demo-light": {"dashboard-icons/github", black}} {
+	for theme, dark := range map[string]bool{"demo-dark": true, "demo-light": false} {
 		m := imageModel(t, tea.ImageProtocolKitty)
 		m.setTheme(theme)
 		showIcons(m, sectionLogos)
-		small, large, keys := 0, 0, map[string]pictureKey{}
+		small, large := map[tui.IconName]*image.NRGBA{}, map[tui.IconName]*image.NRGBA{}
 		for _, im := range m.shown {
-			for key, pic := range m.pictures {
-				if pic != im.Image {
+			pic, ok := im.Image.(*image.NRGBA)
+			if !ok {
+				t.Fatalf("%s: a picture of %T", theme, im.Image)
+			}
+			for _, x := range logos {
+				if !isLogo(x, pic) {
 					continue
 				}
-				keys[key.file] = key
 				if im.Height == tileRows {
-					large++
+					large[x.name] = pic
 				} else {
-					small++
+					small[x.name] = pic
 				}
 			}
 		}
-		if small != 9 || large != 9 {
-			t.Errorf("%s: %d small and %d large logos:\n%s", theme, small, large, ansi.Strip(m.view))
+		if len(small) != len(logos) || len(large) != len(logos) {
+			t.Errorf("%s: %d small and %d large logos:\n%s", theme, len(small), len(large), ansi.Strip(m.view))
 		}
-		for _, size := range []string{"-64.png", "-128.png"} {
-			if _, ok := keys[want.github+size]; !ok {
-				t.Errorf("%s: GitHub does not show as %s", theme, want.github+size)
-			}
-			if got := keys["simple-icons/make"+size].tint; got != want.make {
-				t.Errorf("%s: Make has the colour %v, want %v", theme, got, want.make)
-			}
-			if got := keys["simple-icons/infomaniak"+size].tint; got.A == 0 {
-				t.Errorf("%s: Infomaniak has no colour", theme)
+		for _, x := range logos {
+			for _, shown := range []map[tui.IconName]*image.NRGBA{small, large} {
+				want := x.pic.OnLight
+				if dark && x.pic.OnDark != nil {
+					want = x.pic.OnDark
+				}
+				if pic := shown[x.name]; pic != nil && x.pic.Mono == nil {
+					ref, _ := loadPicture(want)
+					if !bytes.Equal(pic.Pix, ref.Pix) {
+						t.Errorf("%s: %s does not show as the picture for its ground", theme, x.name)
+					}
+				}
 			}
 		}
 	}
+}
+
+// isLogo reports whether pic has the shape of a picture of x, whatever its colours.
+func isLogo(x logo, pic *image.NRGBA) bool {
+	for _, data := range [][]byte{x.pic.Mono, x.pic.OnLight, x.pic.OnDark} {
+		if len(data) == 0 {
+			continue
+		}
+		ref, _ := loadPicture(data)
+		if ref.Bounds() != pic.Bounds() {
+			continue
+		}
+		same := true
+		for i := 3; i < len(ref.Pix); i += 4 {
+			same = same && ref.Pix[i] == pic.Pix[i]
+		}
+		if same {
+			return true
+		}
+	}
+	return false
 }
 
 // Whatever stands over the screen hides the images below it, also the covered part of a tile.
@@ -299,7 +319,7 @@ func TestLogosScrollWhereTheyDoNotFit(t *testing.T) {
 	showIcons(m, sectionLogos)
 	m.zone = tui.ZoneRows
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
-	if plain := ansi.Strip(m.view); !strings.Contains(plain, "Google Analytics") || strings.Contains(plain, "Telegram") {
+	if plain := ansi.Strip(m.view); !strings.Contains(plain, "SeaTable") || strings.Contains(plain, "Telegram") {
 		t.Errorf("the last logos are not in sight:\n%s", plain)
 	}
 	if hasPlaceholder(m.view) {

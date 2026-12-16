@@ -301,7 +301,7 @@ func (b *iconsBlock) drawCards(lines []string, cards [][]string, width int, room
 // logoCard is the name of a logo behind its icon, where there is one, and as a picture the large logo below.
 func (m *model) logoCard(i int) []string {
 	head := m.styles.Render(tui.StyleTitle, logos[i].brand)
-	if icon := m.logoIcon(i); icon != "" {
+	if icon := m.styles.Icon(logos[i].name); icon != "" {
 		head = tui.Pad(icon, 2) + " " + head
 	}
 	card := []string{head}
@@ -331,7 +331,7 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textIconsName:      "Icon",
 			textIconsKitName:   "Name in the kit",
 			textIconsEmpty:     "No icon matches.",
-			textLogosBody:      "As pictures the logos have the colours of their brand; Infomaniak and Make have one colour only. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
+			textLogosBody:      "As pictures the logos have the colours of their brand; Infomaniak has one colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
 			textIconFolder:     "Folder",
 			textIconFile:       "File",
 			textIconSearch:     "Search",

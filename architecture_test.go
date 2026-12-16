@@ -2,7 +2,9 @@ package kit
 
 import (
 	"os"
+	"os/exec"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/castrowithcee/qatlas-kit/archtest"
@@ -31,12 +33,33 @@ func TestOnlyTheApplicationImportsThePictures(t *testing.T) {
 			Hint:  "take the icons as values; the application imports their package",
 		},
 		{
+			Name:  "logos",
+			Files: archtest.Files{Under: []string{"."}, Except: []string{"cmd/tuidemo", "tui/logos"}},
+			Check: archtest.ForbidImports("tui/logos/..."),
+			Hint:  "the logos are a package of their own, so a program carries them only if its application imports them",
+		},
+		{
 			Name:  "files in tui",
-			Files: archtest.Files{Under: []string{"tui"}, Except: []string{"tui/icons"}},
+			Files: archtest.Files{Under: []string{"tui"}, Except: []string{"tui/icons", "tui/logos"}},
 			Check: archtest.ForbidImportPaths(archtest.Exact("embed")),
 			Hint:  "every application with a terminal user interface would carry the files",
 		},
 	}, nil)
+}
+
+// A program with the terminal user interface and the general icons carries no logo: nothing it needs imports the logos.
+func TestProgramWithGeneralIconsCarriesNoLogo(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", "./tui", "./tui/icons").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := string(out)
+	if !strings.Contains(deps, "/tui/icons\n") {
+		t.Fatalf("the icons are not among the dependencies:\n%s", deps)
+	}
+	if strings.Contains(deps, "/tui/logos") {
+		t.Errorf("the logos are among the dependencies:\n%s", deps)
+	}
 }
 
 func TestWebImportsNoTerminalPackages(t *testing.T) {
