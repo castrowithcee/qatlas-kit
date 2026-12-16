@@ -61,6 +61,11 @@ type Message struct {
 	// characters, has the secrets known to the kit replaced like the text, and is refused above MaxHTML.
 	// It is optional.
 	HTML string
+	// Images are the pictures the HTML shows with "cid:" and their ID. Only SMTP sends and checks them;
+	// every other channel ignores them, invalid ones too. An email with an invalid image, or with images
+	// but without HTML, is refused. The content of an image is sent unchanged, so no secret is removed
+	// from it. They are optional.
+	Images []Image
 	// JSON is the body a webhook posts. A webhook refuses a message without it.
 	JSON []byte
 }
@@ -174,6 +179,7 @@ func (e *Error) Unwrap() error { return e.cause }
 type prepared struct {
 	event, subject, text, html string
 	json                       []byte
+	images                     []Image
 }
 
 // Send delivers m over ch, repeating a failure that may pass with growing waits. It returns nil or an
@@ -201,6 +207,13 @@ func (s *Sender) send(ctx context.Context, ch Channel, m Message,
 	p, err := prepare(m, redactText, textLimit(ch))
 	if err != nil {
 		return err
+	}
+	// Only a channel that sends images checks them, so an invalid one never stops another channel.
+	if _, ok := ch.(interface{ sendsImages() }); ok {
+		if err := checkImages(m.Images, p.html, redactText); err != nil {
+			return err
+		}
+		p.images = m.Images
 	}
 	limiter := s.limits.For(ch.kind() + "\x00" + ch.limitKey())
 	wait := s.opts.Backoff
