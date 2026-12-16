@@ -11,28 +11,6 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// modalKind says which part is open; the zero value is none.
-type modalKind uint8
-
-const (
-	kindQuestion modalKind = iota + 1
-	kindInput
-	kindNotice
-	kindHelp
-	kindExplain
-	kindPick
-	kindSuggest
-	kindReveal
-	kindLogFilter
-	kindDoctor
-	kindKeys
-	kindDocChoice
-	kindDocClose
-	kindLeave
-	kindConfirm
-	kindEntry
-)
-
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
 const explanationURL = "https://example.org/garden-journal"
 
@@ -52,13 +30,66 @@ func dialogKeys(ends bool) tui.DialogKeys {
 	return k
 }
 
-// show opens part, or reports why it cannot be drawn.
-func (m *model) show(part tui.Modal, err error, kind modalKind, focus tui.InputFocus) {
+// newWindows is the empty stack that everything over the screen opens on.
+func (m *model) newWindows() (*tui.WindowStack, error) {
+	return tui.NewWindowStack(tui.WindowStackSpec{ForceQuit: actForceQuit, OnForceQuit: func() tea.Cmd { return tea.Quit },
+		Back: actBack, Help: actHelp, NewHelp: m.newHelp, Overview: overviewKeys(), OverviewCloseOutside: true}, m.keys, m.text)
+}
+
+// fail reports why a part cannot be opened.
+func (m *model) fail(err error) {
+	m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+}
+
+// open puts part over the screen, or reports why it cannot be drawn.
+func (m *model) open(part tui.Modal, err error, answer func(tui.ActionID) (tea.Cmd, bool)) {
 	if err != nil {
-		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+		m.fail(err)
 		return
 	}
-	m.modal, m.kind, m.focus = part, kind, focus
+	m.windows.Open(part, answer)
+}
+
+// confirmed is the answer function of a question: yes runs on yes, and every other answer cancels.
+func (m *model) confirmed(yes func()) func(tui.ActionID) (tea.Cmd, bool) {
+	return func(act tui.ActionID) (tea.Cmd, bool) {
+		if act == actYes {
+			yes()
+		} else {
+			m.cancelled()
+		}
+		return nil, true
+	}
+}
+
+// entered is the answer function of the input d: take gets the text on enter, an empty one keeps the dialog open
+// with the sentence empty, and every other answer cancels.
+func (m *model) entered(d *tui.Dialog, empty tui.TextID, take func(string)) func(tui.ActionID) (tea.Cmd, bool) {
+	return func(act tui.ActionID) (tea.Cmd, bool) {
+		if act != actEnter {
+			m.cancelled()
+			return nil, true
+		}
+		text := strings.TrimSpace(d.Value())
+		if text == "" {
+			d.SetMessage(&tui.Message{Kind: tui.MessageError, Text: m.text.Lookup(empty)})
+			return nil, false
+		}
+		take(text)
+		return nil, true
+	}
+}
+
+// read is the answer function of a notice: the address is reported and leaves it open, and back cancels.
+func (m *model) read(act tui.ActionID) (tea.Cmd, bool) {
+	switch act {
+	case actLink:
+		m.linkOpened()
+		return nil, false
+	case actBack:
+		m.cancelled()
+	}
+	return nil, true
 }
 
 func (m *model) openQuestion() {
@@ -72,12 +103,10 @@ func (m *model) openQuestion() {
 		Danger:      actYes,
 		Keys:        dialogKeys(true),
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.dialog = d
-		m.show(d, nil, kindQuestion, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
+	m.open(d, err, m.confirmed(func() {
+		m.count = 0
+		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textAskDone)}
+	}))
 }
 
 func (m *model) openInput() {
@@ -91,12 +120,10 @@ func (m *model) openInput() {
 		// A click beside the input answers back, as esc does.
 		CloseOutside: actBack,
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.dialog = d
-		m.show(d, nil, kindInput, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
+	m.open(d, err, m.entered(d, textRenameEmpty, func(name string) {
+		m.journal = name
+		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textRenameDone, name)}
+	}))
 }
 
 func (m *model) openNotice() {
@@ -113,15 +140,12 @@ func (m *model) openNotice() {
 		// A click beside the notice closes it. The question of the Dialogs tab sets none: its answer destroys.
 		CloseOutside: actEnter,
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.dialog = d
-		m.show(d, nil, kindNotice, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
+	m.open(d, err, m.read)
 }
 
-func (m *model) openHelp() {
+// newHelp is the help on the page of the first of screens that has one, then of the open tab and its area; nil,
+// with the reason on the screen, where it cannot be built.
+func (m *model) newHelp(screens ...string) *tui.Help {
 	h, err := tui.NewHelp(tui.HelpSpec{
 		Pages: helpPages(), Lang: uiprefs.Language(m.prefs.Language),
 		Keys: tui.HelpKeys{Left: actLeft, Right: actRight, Next: actZoneNext, Prev: actZonePrev, Up: actUp, Down: actDown,
@@ -129,17 +153,28 @@ func (m *model) openHelp() {
 			Outline: actOutline, Enter: actEnter, Search: actSearch},
 		Note: textHelpNote, CloseOutside: true,
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		// The tab is the most specific screen, then its area.
-		screens := []string{string(m.area) + "/" + string(m.tab()), string(m.area)}
-		if _, ok := m.live().(*doctorBlock); ok {
-			screens = append([]string{doctorview.ScreenID}, screens...)
-		}
-		h.OpenScreen(screens...)
-		m.show(h, nil, kindHelp, tui.InputNavigation)
+	if err != nil {
+		m.fail(err)
+		return nil
+	}
+	if _, ok := m.live().(*doctorBlock); ok {
+		screens = append(screens, doctorview.ScreenID)
+	}
+	h.OpenScreen(append(screens, string(m.area)+"/"+string(m.tab()), string(m.area))...)
+	return h
+}
+
+func (m *model) openHelp() {
+	h := m.newHelp()
+	if h == nil {
 		return
 	}
-	m.show(nil, err, 0, 0)
+	m.windows.Open(h, func(act tui.ActionID) (tea.Cmd, bool) {
+		if act == actBack || act == actHelp {
+			return nil, true
+		}
+		return m.run(act, ""), true // the line to the action overview
+	})
 }
 
 func (m *model) openExplanation() {
@@ -152,186 +187,39 @@ func (m *model) openExplanation() {
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast},
 		CloseOutside: true,
 	}, m.keys.Page(pageExplain), m.text)
-	if err == nil {
-		m.explanation = e
-		m.show(e, nil, kindExplain, tui.InputNavigation)
-		return
-	}
-	m.show(nil, err, 0, 0)
+	m.open(e, err, func(act tui.ActionID) (tea.Cmd, bool) {
+		if act != actCopy {
+			return nil, true
+		}
+		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
+		return tea.SetClipboard(e.Text()), false
+	})
 }
 
+func overviewKeys() tui.ActionOverviewKeys {
+	return tui.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
+		Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions}
+}
+
+// openActionOverview opens the overview of the open tab; the stack opens that of a window itself.
 func (m *model) openActionOverview() {
-	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{
-		Keys: tui.ActionOverviewKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
-			Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions},
-		CloseOutside: true,
-	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.show(o, nil, kindKeys, o.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
-}
-
-func (m *model) closeModal() {
-	m.modal, m.kind, m.dialog, m.explanation, m.picker = nil, 0, nil, nil, nil
+	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), CloseOutside: true}, m.pageKeys(), m.text)
+	m.open(o, err, func(act tui.ActionID) (tea.Cmd, bool) {
+		if act == actBack || act == tui.ActionActions {
+			return nil, true
+		}
+		// Every row runs as its click does, so a block of the screen behind still takes its own actions first.
+		return m.run(act, ""), true
+	})
 }
 
 func (m *model) cancelled() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCancelled)}
 }
 
-// modalKey gives a key to the open part. Keys it does not handle never reach the screen behind it; back
-// closes a part that has no answer of its own for it.
-func (m *model) modalKey(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" {
-		return tea.Quit
-	}
-	act, ok := m.modal.Update(msg)
-	m.takeHelpFocus()
-	if !ok && m.kind == kindNotice && m.pageKeys().Is(msg, actLink, m.focus) {
-		m.linkOpened()
-		return nil
-	}
-	if ok {
-		return m.finish(act)
-	}
-	if m.kind == kindPick {
-		// The list leaves the keys of its extra hints to the application.
-		if a, found := m.pageKeys().Match(msg, m.focus); found && pickExtra(a) {
-			return m.runFromPick(a)
-		}
-	}
-	if m.pageKeys().Is(msg, actBack, m.focus) {
-		m.closeModal()
-		m.cancelled()
-	}
-	return nil
-}
-
-// pickExtra says whether an action is one of the extra hints of the list of beds.
-func pickExtra(a tui.ActionID) bool { return a == actHelpF9 || a == actCmdF8 }
-
-// runFromPick closes the list of beds and runs the action of an extra hint as the main screen does; the demo
-// stacks no modals, so the list does not stay open behind the help or the command line.
-func (m *model) runFromPick(a tui.ActionID) tea.Cmd {
-	m.closeModal()
-	return m.run(a, "")
-}
-
 // linkOpened reports what the application would do with the address; the kit and the demo open nothing.
 func (m *model) linkOpened() {
 	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
-}
-
-// takeHelpFocus follows the input focus of the help and of the action overview, which take text while their
-// search is open.
-func (m *model) takeHelpFocus() {
-	switch p := m.modal.(type) {
-	case *tui.Help:
-		m.focus = p.Input()
-	case *tui.ActionOverview:
-		m.focus = p.Input()
-	}
-}
-
-// finish runs what the open part answered, for a key and for a click alike.
-func (m *model) finish(act tui.ActionID) tea.Cmd {
-	if act == "" {
-		return nil
-	}
-	switch m.kind {
-	case kindHelp, kindExplain:
-		switch act {
-		case actBack, actHelp, actInfo:
-			m.closeModal()
-		case actCopy:
-			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
-			return tea.SetClipboard(m.explanation.Text())
-		default:
-			// The line to the action overview yields its action, which runs as its key does on the screen.
-			m.closeModal()
-			return m.run(act, "")
-		}
-	case kindKeys:
-		// Every row runs as its click does, so a block of the screen behind still takes its own actions first.
-		m.closeModal()
-		// The same way as the line to the action overview in the help; the keys that close it run nothing.
-		if act != actBack && act != tui.ActionActions {
-			return m.run(act, "")
-		}
-	case kindQuestion:
-		if act == actYes {
-			m.count = 0
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textAskDone)}
-		} else {
-			m.cancelled()
-		}
-		m.closeModal()
-	case kindInput:
-		if act != actEnter {
-			m.cancelled()
-			m.closeModal()
-			break
-		}
-		name := strings.TrimSpace(m.dialog.Value())
-		if name == "" {
-			m.dialog.SetMessage(&tui.Message{Kind: tui.MessageError, Text: m.text.Lookup(textRenameEmpty)})
-			break
-		}
-		m.journal = name
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textRenameDone, name)}
-		m.closeModal()
-	case kindNotice:
-		m.closeModal()
-	case kindConfirm, kindEntry:
-		m.finishGarden(act)
-	case kindPick, kindSuggest:
-		if m.kind == kindSuggest && act == actEnter && strings.TrimSpace(m.dialog.Value()) == "" {
-			m.dialog.SetMessage(&tui.Message{Kind: tui.MessageError, Text: m.text.Lookup(textSuggestEmpty)})
-			break
-		}
-		m.picked(act)
-	case kindReveal:
-		m.revealed(act)
-	case kindLogFilter:
-		m.filtered()
-	case kindDocChoice:
-		m.closeModal()
-	case kindDocClose:
-		m.closeDoc(act)
-	case kindLeave:
-		m.left(act)
-	case kindDoctor:
-		// The view took the answer; a confirmed repair runs by the command it returned, any other answer ends it.
-		if b := m.doctor(); b != nil && !b.view.Busy() {
-			m.cancelled()
-		}
-		m.closeModal()
-	}
-	return nil
-}
-
-// modalClick gives a click or a notch of the wheel to the open part, which holds the only targets.
-func (m *model) modalClick(msg tea.MouseMsg) tea.Cmd {
-	res := m.mouse.Handle(msg)
-	if _, ok := msg.(tea.MouseWheelMsg); ok {
-		// A dialog scrolls only under a notch over its details; help and explanation scroll under any notch.
-		if m.kind == kindHelp || m.kind == kindExplain || m.kind == kindKeys || m.kind == kindPick || m.kind == kindLogFilter || m.kind == kindDocChoice || res.Zone == tui.ZoneDetail {
-			m.modal.Wheel(res.WheelSteps)
-		}
-		return nil
-	}
-	act, _ := m.modal.Click(res)
-	if m.kind == kindPick && pickExtra(res.Action) {
-		return m.runFromPick(res.Action)
-	}
-	if m.kind == kindNotice && res.Action == actLink {
-		m.linkOpened()
-		return nil
-	}
-	m.takeHelpFocus()
-	return m.finish(act)
 }
 
 // commands are what the command line runs: every tab, and the actions that have a name of their own. A
@@ -361,76 +249,30 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 func (m *model) openCommandLine() {
 	m.cmdline.Reset()
 	m.cmdline.SetContext(tui.Context{Area: m.area, Tab: m.tab(), Zone: m.zone, Focus: tui.InputNavigation})
-	m.cmdOpen = true
+	m.windows.OpenCommandLine(m.cmdline, m.command)
 }
 
-// commandKey gives a key to the open command line.
-func (m *model) commandKey(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" {
-		return tea.Quit
-	}
-	cmd, done := m.cmdline.Update(msg)
-	return m.commandDone(cmd, done)
-}
-
-// commandClick gives a click or the wheel to the open command line, which runs a match, the enter key or
-// closes on the back key itself, and moves its choice by the wheel anywhere on the screen.
-func (m *model) commandClick(msg tea.MouseMsg) tea.Cmd {
-	if _, ok := msg.(tea.MouseWheelMsg); ok {
-		m.cmdline.Wheel(m.mouse.Handle(msg).WheelSteps)
-		return nil
-	}
-	if _, ok := msg.(tea.MouseClickMsg); !ok {
-		return nil
-	}
-	return m.commandDone(m.cmdline.Click(m.mouse.Handle(msg)))
-}
-
-// commandDone closes the line and runs the command it chose, as its key or its tab click would.
-func (m *model) commandDone(cmd tui.Command, done bool) tea.Cmd {
-	if !done {
-		return nil
-	}
-	m.cmdOpen = false
-	switch {
-	case cmd.Area != "":
-		m.openArea(cmd.Area)
-		if cmd.Tab != "" {
-			m.tabs[cmd.Area] = cmd.Tab
-		}
-	case cmd.Action != "":
+// command runs what the command line chose, as its key or its tab click would.
+func (m *model) command(cmd tui.Command) tea.Cmd {
+	if cmd.Area == "" {
 		return m.run(cmd.Action, "")
 	}
+	m.openArea(cmd.Area)
+	if cmd.Tab != "" {
+		m.tabs[cmd.Area] = cmd.Tab
+	}
 	return nil
 }
 
-// pathKey gives a key to the open overlay of the path; keys it does not handle never reach the screen behind.
-func (m *model) pathKey(msg tea.KeyPressMsg) tea.Cmd {
-	if msg.String() == "ctrl+c" {
-		return tea.Quit
+// openPath puts the overlay the path has opened over the screen; opened is what the call that opens one returned.
+func (m *model) openPath(opened bool) {
+	if opened {
+		m.windows.OpenPathNav(m.pathnav, m.choose)
 	}
-	choice, _ := m.pathnav.Update(msg)
-	m.choose(choice)
-	return nil
 }
 
-// pathClick gives a click or a notch of the wheel to the open overlay, which holds the only targets.
-func (m *model) pathClick(msg tea.MouseMsg) tea.Cmd {
-	res := m.mouse.Handle(msg)
-	if _, ok := msg.(tea.MouseWheelMsg); ok {
-		m.pathnav.Wheel(res.WheelSteps)
-		return nil
-	}
-	choice, _ := m.pathnav.Click(res)
-	m.choose(choice)
-	return nil
-}
-
-// choose runs a choice of the overlay as the click on that tab; the zero value is no choice.
-func (m *model) choose(c tui.PathChoice) {
-	if c.Area == "" {
-		return
-	}
+// choose runs a choice of the overlay as the click on that tab.
+func (m *model) choose(c tui.PathChoice) tea.Cmd {
 	m.openArea(c.Area)
 	if c.Tab != "" {
 		m.tabs[c.Area] = c.Tab
@@ -448,4 +290,5 @@ func (m *model) choose(c tui.PathChoice) {
 			m.zone = tui.ZoneSubtabs
 		}
 	}
+	return nil
 }

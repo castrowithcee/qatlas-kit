@@ -58,42 +58,9 @@ func (m *model) doctorCmd() tea.Cmd {
 	return cmd
 }
 
-// doctorModal stands for the open question of a repair as the modal of the workbench: the view takes every
-// key, click and notch of the wheel while it is open.
-type doctorModal struct{ b *doctorBlock }
-
-// done ends the modal once the view closed its question, whether it was answered or not.
-func (p doctorModal) done() (tui.ActionID, bool) {
-	if p.b.view.Confirming() {
-		return "", true
-	}
-	return actBack, true
-}
-
-func (p doctorModal) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
-	p.b.cmd, _ = p.b.view.Update(msg)
-	return p.done()
-}
-
-func (p doctorModal) Click(r tui.MouseResult) (tui.ActionID, bool) {
-	p.b.cmd, _ = p.b.view.Click(r)
-	return p.done()
-}
-
-func (p doctorModal) Wheel(steps int) { p.b.view.Wheel(steps) }
-func (p doctorModal) Overlay(s tui.Styles, screen string, w, h int, room tui.Rect) (string, []tui.Target, bool) {
-	return p.b.view.ModalOverlay(s, screen, w, h, room)
-}
-func (p doctorModal) View(s tui.Styles, w, h int) (string, []tui.Target) {
-	return p.b.view.ModalView(s, w, h)
-}
-func (p doctorModal) Hints() []tui.Hint { return p.b.view.Hints() }
-
-// sync opens the question as a modal where the view opened it.
+// sync puts the question of a repair over the screen where the view opened it.
 func (b *doctorBlock) sync(m *model) {
-	if b.view.Confirming() && m.modal == nil {
-		m.show(doctorModal{b}, nil, kindDoctor, b.view.Input())
-	}
+	b.view.OpenQuestion(m.windows, func() tea.Cmd { m.cancelled(); return nil })
 }
 
 func (b *doctorBlock) zones() []tui.FocusZone             { return []tui.FocusZone{tui.ZoneRows} }

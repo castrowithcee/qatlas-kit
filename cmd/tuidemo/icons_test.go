@@ -282,7 +282,7 @@ func TestNothingOverTheScreenIsCoveredByAnImage(t *testing.T) {
 		"dialog":       (*model).openQuestion,
 		"help":         (*model).openHelp,
 		"command line": (*model).openCommandLine,
-		"menu":         func(m *model) { m.setNavigation(uiprefs.NavigationPathLine); m.pathnav.OpenOverview(m.frameSpec()) },
+		"menu":         func(m *model) { m.setNavigation(uiprefs.NavigationPathLine); m.run(actMenu, "") },
 	} {
 		for _, section := range []tui.NavSectionID{"motifs", sectionLogos} {
 			m := imageModel(t, tea.ImageProtocolKitty)

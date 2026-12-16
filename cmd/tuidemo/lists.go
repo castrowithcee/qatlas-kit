@@ -156,6 +156,11 @@ func (b *listBlock) apply(changed []tui.FilterField) {
 	}
 }
 
+// openFilters puts the filters over the screen where a bar too narrow for its fields opened them.
+func (b *listBlock) openFilters(m *model) {
+	m.windows.OpenFilterBar(b.bar, func(changed []tui.FilterField, _ tui.ActionID) tea.Cmd { b.apply(changed); return nil })
+}
+
 // opened says which entry was opened.
 func (b *listBlock) opened(m *model) {
 	if it, ok := b.list.Current(); ok {
@@ -200,6 +205,7 @@ func (b *listBlock) key(m *model, msg tea.KeyPressMsg) bool {
 	if m.zone == tui.ZoneFilters {
 		changed, handled := b.bar.Update(msg)
 		b.apply(changed)
+		b.openFilters(m)
 		return handled
 	}
 	open, handled := b.list.Update(msg)
@@ -213,6 +219,7 @@ func (b *listBlock) click(m *model, res tui.MouseResult) {
 	if m.zone == tui.ZoneFilters {
 		changed, handled := b.bar.Click(res)
 		b.apply(changed)
+		b.openFilters(m)
 		if handled {
 			return
 		}
@@ -240,10 +247,6 @@ func (b *listBlock) act(m *model, action tui.ActionID) bool {
 		b.list.Act(action)
 	case action == actFilter && b.bar != nil:
 		m.zone = tui.ZoneFilters
-	case b.bar != nil && b.bar.Open():
-		changed, handled := b.bar.Click(tui.MouseResult{Action: action, Handled: true})
-		b.apply(changed)
-		return handled
 	case m.zone == tui.ZoneRows:
 		open, handled := b.list.Act(action)
 		if open != "" {
@@ -282,11 +285,6 @@ func (b *listBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 		}
 		targets = append(targets, tui.OffsetTargets(ts, 0, len(lines))...)
 		lines = append(lines, strings.Split(view, "\n")...)
-	}
-	if b.bar != nil && len(b.bar.Hints()) > 0 {
-		// The modal of a narrow bar fills the workspace; its keys stand in the footer.
-		add(b.bar.ModalView(m.styles, room.Width, room.Height-y))
-		return lines, targets
 	}
 	rest := room.Height - y - foot
 	if b.bar != nil {

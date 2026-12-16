@@ -173,13 +173,13 @@ func TestPickerModelChoosesByEnterAndByTheButton(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.openArea("pickers")
 	m.handle(tea.KeyPressMsg{Code: 'p', Text: "p"})
-	if m.kind != kindPick {
-		t.Fatalf("p did not open the picker: kind %d", m.kind)
+	if topOf(m) != topPick {
+		t.Fatalf("p did not open the picker: kind %q", topOf(m))
 	}
 	m.handle(tea.KeyPressMsg{Code: tea.KeyDown})
 	m.handle(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m.bed != "Pot 3" || m.modal != nil {
-		t.Fatalf("bed %q, modal %v", m.bed, m.modal)
+	if m.bed != "Pot 3" || topOf(m) != "" {
+		t.Fatalf("bed %q, open %q", m.bed, topOf(m))
 	}
 	m.run(actPick, "")
 	m.refresh()
@@ -188,7 +188,7 @@ func TestPickerModelChoosesByEnterAndByTheButton(t *testing.T) {
 	}) {
 		t.Fatal("the choose button is no click target")
 	}
-	if m.modal != nil || m.bed != "Pot 3" {
+	if topOf(m) != "" || m.bed != "Pot 3" {
 		t.Fatalf("the button kept the picker open or lost the bed: %q", m.bed)
 	}
 }
@@ -201,8 +201,8 @@ func TestPickerClosesOnAClickOutsideAsBackDoes(t *testing.T) {
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneOutside }) {
 		t.Fatal("the picker has no target outside its frame")
 	}
-	if m.modal != nil || m.bed == "Pot 3" {
-		t.Fatalf("a click outside left the picker open or chose: modal %v bed %q", m.modal, m.bed)
+	if topOf(m) != "" || m.bed == "Pot 3" {
+		t.Fatalf("a click outside left the picker open or chose: open %q bed %q", topOf(m), m.bed)
 	}
 }
 
@@ -240,7 +240,7 @@ func TestPickerModalIsWiderThanADialog(t *testing.T) {
 	m.openArea("pickers")
 	m.openPicker()
 	blank := strings.Repeat(" ", 150)
-	view, _, ok := m.picker.Overlay(m.styles, strings.Repeat(blank+"\n", 29)+blank, 150, 30, tui.Rect{Width: 150, Height: 30})
+	view, _, ok := m.windows.Top().(*tui.List).Overlay(m.styles, strings.Repeat(blank+"\n", 29)+blank, 150, 30, tui.Rect{Width: 150, Height: 30})
 	if !ok {
 		t.Fatal("no modal")
 	}
@@ -281,8 +281,12 @@ func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
 	act(t, term, "p", "Choose a bed")
 	expect(t, term, "F9 help") // "?" is filter text here, so the hint names its second key
 	expect(t, term, "F8 commands")
+	act(t, term, "po", "║ po")
 	act(t, term, "\x1b[20~", "About the workbench") // f9
-	gone(t, term, "Choose a bed")
+	send(t, term, keyEsc)
+	gone(t, term, "About the workbench")
+	expect(t, term, "║ po") // the help stood over the list, which kept its filter
+	act(t, term, keyEsc, "Type to search")
 	act(t, term, keyEsc, pickBody)
 	act(t, term, "p", "Choose a bed")
 	act(t, term, "\x1b[19~", "go overview") // f8
@@ -290,9 +294,7 @@ func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
 	act(t, term, keyEsc, pickBody)
 	act(t, term, "p", "Choose a bed")
 	clickOn(t, term, "F9 help", "About the workbench")
-	gone(t, term, "Choose a bed")
-	act(t, term, keyEsc, pickBody)
-	act(t, term, "p", "Choose a bed")
+	act(t, term, keyEsc, "F9 help")
 	clickOn(t, term, "F8 commands", "go overview")
 	gone(t, term, "Choose a bed")
 }

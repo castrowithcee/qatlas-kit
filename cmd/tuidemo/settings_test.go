@@ -136,7 +136,7 @@ func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 	m, form := pageModel(t, uiprefs.FieldFooter)
 	pressKeys(m, tea.KeyRight, tea.KeyEscape)
-	if m.kind != kindLeave {
+	if topOf(m) != string(tui.TextLeaveTitle) {
 		t.Fatal("esc did not ask")
 	}
 	pressKeys(m, 'n')
@@ -149,7 +149,7 @@ func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 	}
 	m.zone = tui.ZoneForm
 	pressKeys(m, tea.KeyEscape)
-	if m.kind != 0 || m.zone == tui.ZoneForm {
+	if topOf(m) != "" || m.zone == tui.ZoneForm {
 		t.Fatal("esc on an unchanged form asks or stays")
 	}
 }

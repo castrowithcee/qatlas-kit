@@ -216,8 +216,8 @@ func usageSide(v tui.FormValue) tui.UsageAlign {
 	return tui.UsageRight
 }
 
-// openLeave asks before esc leaves the page with changed values.
-func (m *model) openLeave() {
+// openLeave asks before esc leaves the page with changed values; yes drops them and leads up, as esc does.
+func (b *formBlock) openLeave(m *model) {
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title:        tui.TextLeaveTitle,
 		Question:     m.text.Lookup(textSettingsLeave),
@@ -228,26 +228,12 @@ func (m *model) openLeave() {
 		Keys:         dialogKeys(true),
 		CloseOutside: actNo,
 	}, m.pageKeys(), m.text)
-	if err != nil {
-		m.show(nil, err, 0, 0)
-		return
-	}
-	m.dialog = d
-	m.show(d, nil, kindLeave, d.Input())
-}
-
-// left takes the answer of openLeave: yes drops the changed values and leads up, as esc does.
-func (m *model) left(act tui.ActionID) {
-	m.closeModal()
-	b, ok := m.live().(*formBlock)
-	if !ok || act != actYes {
-		m.cancelled()
-		return
-	}
-	if form, err := b.build(); err == nil {
-		b.form = form
-	}
-	m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
+	m.open(d, err, m.confirmed(func() {
+		if form, err := b.build(); err == nil {
+			b.form = form
+		}
+		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
+	}))
 }
 
 // applySettings takes the values the form holds into the switches. A new language builds the blocks again,

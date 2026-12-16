@@ -109,7 +109,9 @@
 // line (:), which runs commands by name, such as the tabs and the settings. The command line stands over the
 // dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
 // it fills the workspace and its keys stand in the footer. Esc closes whatever stands over the screen, and
-// nothing behind it takes a key or a click meanwhile. The workbench turns on the CloseOutside option of the
+// nothing behind it takes a key or a click meanwhile. Everything over the screen opens on one tui.WindowStack: F9
+// opens the help over any of it, F4 the overview of what can be done there, and closing either leads back with
+// everything typed. The workbench turns on the CloseOutside option of the
 // kit, so a click beside the input and the notice of the Dialogs tab, the reveal question of the Views tab
 // (it answers no), the help, the explanation, the command line, the list of beds, the sample paths and the
 // path overlays closes them as Esc does, without running what stands behind. The question with the
@@ -120,7 +122,7 @@
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
 // a click or the action's own key as a click on the line to the overview in the help does; Esc, k and F4 close
 // it, F4 also while the filter is typed. It names the actions of the open tab, which carry its page, and those
-// that act everywhere.
+// that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
@@ -129,8 +131,8 @@
 // what is missing; the reset button starts the form again.
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
-// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9 and
-// the command line on f8, by key or click, which close the list first), a file browser over a sample folder
+// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9, over
+// the list, and the command line on f8, which closes the list first, by key or click), a file browser over a sample folder
 // and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.

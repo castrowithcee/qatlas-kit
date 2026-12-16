@@ -121,8 +121,8 @@ func TestDoctorOpensByTheCommandLineFromEveryArea(t *testing.T) {
 		m := testModel(t, uiprefs.IconsNone)
 		m.openArea(g.area.ID)
 		openByCommand(m)
-		if m.area != "views" || m.tab() != "doctor" || m.zone != tui.ZoneRows || m.cmdOpen {
-			t.Fatalf("from %s: area %q, tab %q, zone %q, command line open %v", g.area.ID, m.area, m.tab(), m.zone, m.cmdOpen)
+		if m.area != "views" || m.tab() != "doctor" || m.zone != tui.ZoneRows || topOf(m) == topCommands {
+			t.Fatalf("from %s: area %q, tab %q, zone %q, command line open %v", g.area.ID, m.area, m.tab(), m.zone, topOf(m) == topCommands)
 		}
 		for _, want := range []string{"Garden service", "Free disk space", "Backup target", "Program version", "System clock"} {
 			if !strings.Contains(ansi.Strip(m.view), want) {
@@ -156,8 +156,8 @@ func TestDoctorGoldenScreens(t *testing.T) {
 			checkGolden(t, "doctor.list."+tt.name+".golden", m)
 			mark(t, m, "service")
 			keys(m, "F")
-			if !m.doctor().view.Confirming() || m.kind != kindDoctor {
-				t.Fatalf("F opened no question: confirming %v, kind %d", m.doctor().view.Confirming(), m.kind)
+			if !m.doctor().view.Confirming() || topOf(m) != string(doctorview.TextRepairTitle) {
+				t.Fatalf("F opened no question: confirming %v, kind %q", m.doctor().view.Confirming(), topOf(m))
 			}
 			checkGolden(t, "doctor.confirm."+tt.name+".golden", m)
 			drain(m, keys(m, "y"))
@@ -178,8 +178,8 @@ func TestDoctorRepairsOnlyAfterTheConfirmationAndChecksAgain(t *testing.T) {
 		keys(m, "F")
 		drain(m, keys(m, answer))
 		wantOpen := answer == "enter" || answer == "x" // those answer nothing
-		if (m.modal != nil) != wantOpen || m.doctor().view.Confirming() != wantOpen {
-			t.Fatalf("answer %q: modal %v, confirming %v, want open %v", answer, m.modal != nil, m.doctor().view.Confirming(), wantOpen)
+		if (topOf(m) != "") != wantOpen || m.doctor().view.Confirming() != wantOpen {
+			t.Fatalf("answer %q: open %q, confirming %v, want open %v", answer, topOf(m), m.doctor().view.Confirming(), wantOpen)
 		}
 		if f, _ := m.doctor().view.Selected(); f.Severity != doctor.SeverityError {
 			t.Fatalf("answer %q changed the finding: %v", answer, f.Severity)
@@ -190,7 +190,7 @@ func TestDoctorRepairsOnlyAfterTheConfirmationAndChecksAgain(t *testing.T) {
 	mark(t, m, "service")
 	keys(m, "F")
 	cmd := keys(m, "y")
-	if m.modal != nil {
+	if topOf(m) != "" {
 		t.Error("the question stays open after the answer")
 	}
 	if !m.doctor().view.Busy() {
@@ -245,7 +245,7 @@ func TestDoctorButtonsAndQuestionRunByClick(t *testing.T) {
 	m.refresh()
 	clickAction(t, m, doctorview.ActionRepair)
 	clickAction(t, m, actNo)
-	if m.doctor().view.Confirming() || m.modal != nil {
+	if m.doctor().view.Confirming() || topOf(m) != "" {
 		t.Error("a click on cancel left the question open")
 	}
 }
@@ -256,14 +256,14 @@ func TestDoctorRowClickMarksAndKeysWorkInEveryNarrowSize(t *testing.T) {
 	openByCommand(m)
 	mark(t, m, "service")
 	keys(m, "F")
-	if m.modal == nil || len(ansi.Strip(m.view)) == 0 {
+	if topOf(m) == "" || len(ansi.Strip(m.view)) == 0 {
 		t.Fatal("no question in a narrow terminal")
 	}
 	if !strings.Contains(ansi.Strip(m.view), "Repair") {
 		t.Errorf("the question does not name the repair:\n%s", ansi.Strip(m.view))
 	}
 	keys(m, "n")
-	if m.modal != nil {
+	if topOf(m) != "" {
 		t.Error("n did not close the question")
 	}
 }
@@ -291,7 +291,7 @@ func TestDoctorHelpPageOpensForTheTabInBothLanguages(t *testing.T) {
 		m.setLanguage(language)
 		openByCommand(m)
 		m.openHelp()
-		h, ok := m.modal.(*tui.Help)
+		h, ok := m.windows.Top().(*tui.Help)
 		if !ok {
 			t.Fatal("no help opened")
 		}

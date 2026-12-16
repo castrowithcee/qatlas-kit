@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -21,8 +20,6 @@ type gardenBlock struct {
 	// filter is the state the filter bar shows alone; the zero value shows all.
 	filter gstate
 	next   int
-	// then is what the open question or input does with its answer.
-	then func(m *model, text string)
 	// help is the short name of each action, for the hints of the footer.
 	help map[tui.ActionID]tui.TextID
 	// on says that the tick chain of run gen is going; step is its count, for the wait indicator.
@@ -85,6 +82,7 @@ func (g *gardenBlock) narrowBy(changed []tui.FilterField) {
 		}
 	}
 	g.sync()
+	g.track()
 }
 
 func (g *gardenBlock) key(m *model, msg tea.KeyPressMsg) bool {
@@ -186,7 +184,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		})
 		return nil, true
 	case tui.ActionDelete:
-		g.confirm(m, textGardenDeleteTitle, m.text.Lookup(textGardenDeleteQuestion, e.name), m.text.Lookup(textGardenDeleteConsequence), func(m *model, _ string) {
+		g.confirm(m, textGardenDeleteTitle, m.text.Lookup(textGardenDeleteQuestion, e.name), m.text.Lookup(textGardenDeleteConsequence), func(m *model) {
 			if x := g.find(id); x != nil && gardenCan(tui.ActionDelete, x.state, false) {
 				name := x.name
 				g.sel = g.neighbour(id)
@@ -196,7 +194,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		})
 		return nil, true
 	case tui.ActionApproveAll:
-		g.confirm(m, textGardenApproveAllTitle, m.text.Lookup(textGardenApproveAllQuestion, g.count(stProposed)), m.text.Lookup(textGardenApproveAllConsequence), func(m *model, _ string) {
+		g.confirm(m, textGardenApproveAllTitle, m.text.Lookup(textGardenApproveAllQuestion, g.count(stProposed)), m.text.Lookup(textGardenApproveAllConsequence), func(m *model) {
 			n := 0
 			for i := range g.entries {
 				if g.entries[i].state == stProposed {
@@ -252,27 +250,23 @@ func (g *gardenBlock) ask(m *model, title tui.TextID, question, value string, th
 		Answers: []tui.Answer{{Action: actEnter, Label: textOK}, {Action: actBack, Label: tui.TextKeyBack}},
 		Default: actEnter, Keys: dialogKeys(false), CloseOutside: actBack,
 	}, m.pageKeys(), m.text)
-	if err != nil {
-		m.show(nil, err, 0, 0)
-		return
-	}
-	g.then, m.dialog = then, d
-	m.show(d, nil, kindEntry, d.Input())
+	m.open(d, err, m.entered(d, textRenameEmpty, func(text string) {
+		then(m, text)
+		g.sync()
+	}))
 }
 
 // confirm asks a question with a destroying answer and runs then on yes.
-func (g *gardenBlock) confirm(m *model, title tui.TextID, question, consequence string, then func(*model, string)) {
+func (g *gardenBlock) confirm(m *model, title tui.TextID, question, consequence string, then func(*model)) {
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title: title, Question: question, Consequence: consequence,
 		Answers: []tui.Answer{{Action: actYes, Label: tui.TextKeyYes}, {Action: actNo, Label: tui.TextKeyNo}},
 		Default: actNo, Danger: actYes, Keys: dialogKeys(true),
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		g.then, m.dialog = then, d
-		m.show(d, nil, kindConfirm, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
+	m.open(d, err, m.confirmed(func() {
+		then(m)
+		g.sync()
+	}))
 }
 
 // notice shows the invented output of an entry.
@@ -292,41 +286,7 @@ func (g *gardenBlock) notice(m *model, e *entry) {
 		Title: textGardenLogTitle, Question: m.text.Lookup(textGardenLogHeading, e.name), Notice: true, Details: lines,
 		Answers: []tui.Answer{{Action: actEnter, Label: textOK}}, Default: actEnter, Keys: dialogKeys(true), CloseOutside: actEnter,
 	}, m.pageKeys(), m.text)
-	if err == nil {
-		m.dialog = d
-		m.show(d, nil, kindNotice, d.Input())
-		return
-	}
-	m.show(nil, err, 0, 0)
-}
-
-// finishGarden runs what the answer of a question or an input of the sample list asks for.
-func (m *model) finishGarden(act tui.ActionID) {
-	g := m.garden()
-	then, text, ok := func(*model, string) {}, "", act == actYes
-	if g != nil && g.then != nil {
-		then = g.then
-	}
-	if m.kind == kindEntry {
-		if ok = act == actEnter; ok {
-			if text = strings.TrimSpace(m.dialog.Value()); text == "" {
-				m.dialog.SetMessage(&tui.Message{Kind: tui.MessageError, Text: m.text.Lookup(textRenameEmpty)})
-				return
-			}
-		}
-	}
-	if g != nil {
-		g.then = nil
-	}
-	m.closeModal()
-	if !ok {
-		m.cancelled()
-		return
-	}
-	then(m, text)
-	if g != nil {
-		g.sync()
-	}
+	m.open(d, err, m.read)
 }
 
 // garden is the sample list, nil before the blocks are built.

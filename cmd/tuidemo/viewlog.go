@@ -28,20 +28,15 @@ func newLogBlock(m *model) (*logBlock, error) {
 	return b, nil
 }
 
-// reload supplies the lines of the period the user chose, if the view reports one.
-func (b *logBlock) reload(m *model) {
-	if _, changed := b.view.TakeFilterChange(); changed {
+// sync puts the choice of the period over the screen where the view opened it, and supplies the lines of the period
+// the user chose.
+func (b *logBlock) sync(m *model) {
+	m.windows.OpenLogFilter(b.view, func(tui.LogFilter) tea.Cmd {
 		b.view.Clear()
 		b.view.Append(b.lines...) // the view keeps the lines inside its period only
 		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textLogReloaded, b.view.Len(), len(b.lines))}
-	}
-}
-
-// sync opens the choice of the period as a modal where the view opened it.
-func (b *logBlock) sync(m *model) {
-	if b.view.FilterOpen() && m.modal == nil {
-		m.show(logModal{b, m}, nil, kindLogFilter, b.view.Input())
-	}
+		return nil
+	})
 }
 
 func (b *logBlock) zones() []tui.FocusZone             { return []tui.FocusZone{tui.ZoneRows} }

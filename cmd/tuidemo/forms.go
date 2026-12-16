@@ -241,7 +241,7 @@ func (b *formBlock) asksLeave(m *model, act tui.ActionID) bool {
 	if !b.leave || act != actBack || !b.form.Changed() {
 		return false
 	}
-	m.openLeave()
+	b.openLeave(m)
 	return true
 }
 
