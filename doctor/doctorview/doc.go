@@ -92,5 +92,6 @@
 //   - Command: the name, kind, action and availability of the entry of the command line. Default: "doctor",
 //     kind tui.CommandGo, ActionOpen without a key, available everywhere.
 //   - OpenQuestion: puts the question of a repair on a tui.WindowStack. Default: not called, the application draws
-//     the question and gives it its input.
+//     the question and gives it its input. Its cancelled function runs when the question closes without a repair;
+//     default: nil, nothing runs.
 package doctorview

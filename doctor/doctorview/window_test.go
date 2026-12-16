@@ -24,6 +24,7 @@ type questionStack struct {
 	screen  string
 	targets []tui.Target
 	quits   int
+	cancels int
 	screens []string
 }
 
@@ -40,15 +41,17 @@ func newQuestionStack(t *testing.T, width, height int) *questionStack {
 	}
 	q.stack = stack
 	selectID(t, v, "service")
-	v.OpenQuestion(stack)
+	v.OpenQuestion(stack, q.cancel)
 	if stack.Active() {
 		t.Fatal("a window without a question")
 	}
 	v.Update(press("F"))
-	v.OpenQuestion(stack)
+	v.OpenQuestion(stack, q.cancel)
 	q.draw()
 	return q
 }
+
+func (q *questionStack) cancel() tea.Cmd { q.cancels++; return nil }
 
 func (q *questionStack) help(screens ...string) *tui.Help {
 	q.screens = screens
@@ -132,6 +135,9 @@ func TestTheQuestionOnAWindowStack(t *testing.T) {
 				if got := len(q.fake.fixed) == 1 && q.fake.fixed[0].ID == "service"; got != tt.repairs {
 					t.Errorf("repaired %v", q.fake.fixed)
 				}
+				if want := !tt.open && !tt.repairs && tt.name != "cancelled by the view"; (q.cancels == 1) != want {
+					t.Errorf("cancelled %d times, want %v", q.cancels, want)
+				}
 				if want := strings.HasPrefix(tt.name, "force"); (q.quits == 1) != want {
 					t.Errorf("force quit reported %d times", q.quits)
 				}
@@ -143,17 +149,17 @@ func TestTheQuestionOnAWindowStack(t *testing.T) {
 // A question left on a stack the application dropped opens on the next one, and an answer there is not lost.
 func TestTheQuestionMovesToAnotherStack(t *testing.T) {
 	q := newQuestionStack(t, 100, 30)
-	q.view.OpenQuestion(q.stack) // once more changes nothing
+	q.view.OpenQuestion(q.stack, nil) // once more changes nothing
 	q.send(press("esc"))
 	if q.stack.Active() {
 		t.Fatal("the question stood on the stack twice")
 	}
 	q.view.Update(press("F"))
-	q.view.OpenQuestion(q.stack)
+	q.view.OpenQuestion(q.stack, nil)
 	old := q.stack
 	q.stack = newQuestionStack(t, 100, 30).stack
 	q.stack.Update(press("esc"), nil)
-	q.view.OpenQuestion(q.stack)
+	q.view.OpenQuestion(q.stack, nil)
 	if cmd := q.send(press("y")); cmd == nil || q.stack.Active() {
 		t.Error("the confirmed repair did not start")
 	}

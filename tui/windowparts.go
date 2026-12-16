@@ -343,3 +343,53 @@ func (w *logWindow) applied() (ActionID, bool) {
 	w.period = f
 	return w.spec.Keys.FilterForm.Save, true
 }
+
+// OpenFilterBar opens the filter modal of b while it is open; without one it does nothing, so it may follow every
+// key and click given to b. changed gets the fields whose value changed, for the application to apply, and the action of
+// an action field pressed in the modal, which FilterBar.TakeAction then no longer reports; one of them is set. The
+// window closes with the modal.
+func (s *WindowStack) OpenFilterBar(b *FilterBar, changed func(fields []FilterField, pressed ActionID) tea.Cmd) *Window {
+	w := &filterWindow{FilterBar: b}
+	return s.openOnce(w, func(ActionID) tea.Cmd { return changed(w.changed, w.pressed) })
+}
+
+type filterWindow struct {
+	*FilterBar
+	changed []FilterField
+	pressed ActionID
+}
+
+func (w *filterWindow) windowOpen() bool { return w.modal }
+func (w *filterWindow) windowClose()     { w.modal = false }
+
+func (w *filterWindow) windowTraits() windowTraits {
+	return windowTraits{part: w.FilterBar, keys: w.keys, text: w.text}
+}
+
+func (w *filterWindow) Overlay(styles Styles, screen string, width, height int, room Rect) (string, []Target, bool) {
+	return w.ModalOverlay(styles, screen, width, height, room)
+}
+
+func (w *filterWindow) View(styles Styles, width, height int) (string, []Target) {
+	return w.ModalView(styles, width, height)
+}
+
+// Wheel moves among the fields as up and down do.
+func (w *filterWindow) Wheel(steps int) { w.mfocus = WheelStep(w.mfocus, len(w.fields), steps) }
+
+func (w *filterWindow) Update(msg tea.KeyPressMsg) (ActionID, bool) {
+	return w.applied(w.FilterBar.Update(msg))
+}
+
+func (w *filterWindow) Click(r MouseResult) (ActionID, bool) {
+	return w.applied(w.FilterBar.Click(r))
+}
+
+func (w *filterWindow) applied(changed []FilterField, handled bool) (ActionID, bool) {
+	pressed, _ := w.TakeAction()
+	if len(changed) == 0 && pressed == "" {
+		return "", handled
+	}
+	w.changed, w.pressed = changed, pressed
+	return w.nav.Enter, true
+}

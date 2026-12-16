@@ -88,6 +88,19 @@ func NewWindowStack(spec WindowStackSpec, keys *Keymap, text Translator) (*Windo
 // Active reports whether a window is open.
 func (s *WindowStack) Active() bool { return s.top() != nil }
 
+// Top is the part the top window shows, as it was opened, such as a *Dialog or a *List, for an application that
+// asks what is open; nil for none. The answers and the input still go through the stack.
+func (s *WindowStack) Top() any {
+	w := s.top()
+	if w == nil {
+		return nil
+	}
+	if part := w.traits().part; part != nil {
+		return part
+	}
+	return w.part
+}
+
 // top is the window that takes the input, nil for none. A part that closed itself leaves the stack here.
 func (s *WindowStack) top() *Window {
 	var kept []*Window

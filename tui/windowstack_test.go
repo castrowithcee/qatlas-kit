@@ -335,7 +335,39 @@ func windowKinds() []windowKind {
 				return formState(l.fm.form)
 			}
 		}},
+		{name: "filter bar", key: "right", closer: ActionBack, open: func(a *windowApp) func() string {
+			b := a.newFilterBar()
+			a.stack.OpenFilterBar(b, func(f []FilterField, pressed ActionID) tea.Cmd {
+				a.log = append(a.log, fmt.Sprint("filter ", len(f), pressed))
+				return nil
+			})
+			return func() string {
+				if !b.Open() {
+					return "closed"
+				}
+				return fmt.Sprint(b.draft, b.mfocus)
+			}
+		}},
 	}
+}
+
+func (a *windowApp) newFilterBar() *FilterBar {
+	a.t.Helper()
+	b, err := NewFilterBar(FilterBarSpec{Keys: FilterBarKeys{Left: "left", Right: "right", Next: "next", Prev: "prev", Up: "up", Down: "down",
+		Enter: "enter", Back: ActionBack}, Fields: []FilterField{
+		{ID: "kind", Label: "w.kind", Options: []Choice{{ID: "a", Label: "w.a"}, {ID: "b", Label: "w.b"}}},
+		{ID: "name", Label: "w.name", Options: []Choice{{ID: "a", Label: "w.a"}, {ID: "b", Label: "w.b"}}},
+		{ID: "plant", Label: "w.title", Action: "choose.tab"}}}, a.keys, a.text)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	b.View(looks(a.t)["noneascii"], 10) // a bar this narrow has the button that opens the modal
+	b.Focus(false)
+	b.Update(press("enter"))
+	if !b.modal {
+		a.t.Fatal("the modal is closed")
+	}
+	return b
 }
 
 func (a *windowApp) newList() *List {
@@ -483,7 +515,7 @@ func TestAClickBesideEveryWindow(t *testing.T) {
 	eachWindow(t, func(t *testing.T, a *windowApp, k windowKind, state func() string) {
 		before := state()
 		over := slices.ContainsFunc(a.mouse.targets, func(tg Target) bool { return tg.Zone == ZoneOutside })
-		if want := a.spec.Width > 50 && k.name != "log filter"; want != over && k.name != "explanation" {
+		if want := a.spec.Width > 50 && k.name != "log filter" && k.name != "filter bar"; want != over && k.name != "explanation" {
 			t.Errorf("the screen around it is a target: %v, want %v", over, want)
 		}
 		// The header and the tabs lie behind the window, in both sizes.
@@ -582,6 +614,7 @@ func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 		"list":        {"enter", ActionSave, ActionBack, "link", "up", "down"},
 		"documents":   {"close.tab", "move.left", "move.right", "enter", ActionBack, "up", "down"},
 		"log filter":  {ActionSave, ActionBack, "enter", "next", "prev"},
+		"filter bar":  {"enter", ActionBack, "up", "down", "left", "right"},
 	}
 	eachWindow(t, func(t *testing.T, a *windowApp, k windowKind, _ func() string) {
 		a.press("f4")
@@ -601,7 +634,7 @@ func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 // For every kind and every row of its overview, the choice leads to the state and the answer of the key itself.
 func TestAChosenRowActsAsItsKey(t *testing.T) {
 	names := map[ActionID]string{"yes": "y", "no": "n", "enter": "enter", ActionBack: "esc", "up": "up", "down": "down", ActionSave: "f2",
-		"next": "tab", "prev": "shift+tab", ActionCopy: "c", ActionInfo: "i", "close.tab": "f7"}
+		"next": "tab", "prev": "shift+tab", ActionCopy: "c", ActionInfo: "i", "close.tab": "f7", "left": "left", "right": "right"}
 	for _, how := range []string{"enter", "click"} {
 		for _, k := range windowKinds() {
 			probe := newWindowApp(t, 100, 30)
@@ -970,6 +1003,79 @@ func TestTypedAnswers(t *testing.T) {
 	a.wantLog(t)
 	if l.FilterOpen() {
 		t.Error("discard left the choice open")
+	}
+}
+
+// The changed fields and the pressed action come together, once, and a modal closed without a change answers nothing.
+func TestTheFilterBarAnswersWithItsChanges(t *testing.T) {
+	a := newWindowApp(t, 100, 30)
+	open := func() *FilterBar {
+		b := a.newFilterBar()
+		a.log = nil
+		a.stack.OpenFilterBar(b, func(f []FilterField, pressed ActionID) tea.Cmd {
+			for _, f := range f {
+				a.log = append(a.log, string(f.ID)+" "+string(f.Selected))
+			}
+			a.log = append(a.log, "action "+string(pressed))
+			return nil
+		})
+		a.draw()
+		return b
+	}
+	open()
+	a.press("right", "enter")
+	a.wantLog(t, "kind b", "action ")
+	b := open()
+	a.press("right", "down", "down", "enter")
+	a.wantLog(t, "kind b", "action choose.tab")
+	if _, again := b.TakeAction(); again {
+		t.Error("the action is reported twice")
+	}
+	b = open()
+	a.press("right", "esc")
+	a.wantLog(t)
+	if b.Value("kind") != "a" || a.stack.Active() {
+		t.Errorf("after discard: value %q, window open %v", b.Value("kind"), a.stack.Active())
+	}
+	open()
+	a.press("enter")
+	a.wantLog(t)
+	open()
+	a.press("right")
+	a.clickOn("enter")
+	a.wantLog(t, "kind b", "action ")
+	win := a.stack.OpenFilterBar(a.newFilterBar(), nil)
+	win.Close()
+	if a.stack.Active() {
+		t.Error("the window is still open")
+	}
+}
+
+func TestTopNamesThePartThatWasOpened(t *testing.T) {
+	a := newWindowApp(t, 100, 30)
+	if a.stack.Top() != nil {
+		t.Errorf("%T on an empty stack", a.stack.Top())
+	}
+	d, l, b, p := a.newDialog(nil), a.newList(), a.newFilterBar(), &plainModal{}
+	a.stack.Open(d, nil)
+	if a.stack.Top() != d {
+		t.Errorf("%T, want the dialog", a.stack.Top())
+	}
+	a.stack.OpenList(l, nil)
+	if a.stack.Top() != l {
+		t.Errorf("%T, want the list", a.stack.Top())
+	}
+	a.stack.OpenFilterBar(b, nil)
+	if a.stack.Top() != b {
+		t.Errorf("%T, want the filter bar", a.stack.Top())
+	}
+	a.stack.Open(p, nil)
+	if a.stack.Top() != p {
+		t.Errorf("%T, want the window of the application", a.stack.Top())
+	}
+	a.press("f4")
+	if _, ok := a.stack.Top().(*ActionOverview); !ok {
+		t.Errorf("%T, want the overview", a.stack.Top())
 	}
 }
 

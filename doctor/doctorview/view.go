@@ -446,9 +446,9 @@ func (v *View) closeQuestion() {
 
 // OpenQuestion opens the question of a repair on s while it is open; without one it does nothing, so it may
 // follow every key, click or action given to the view. The command of a confirmed repair comes back from
-// tui.WindowStack.Update, for the application to run; every other answer closes the question. The help over the
-// question opens on ScreenID.
-func (v *View) OpenQuestion(s *tui.WindowStack) {
+// tui.WindowStack.Update, for the application to run; every other answer closes the question and runs cancelled,
+// where that is set. The help over the question opens on ScreenID.
+func (v *View) OpenQuestion(s *tui.WindowStack, cancelled func() tea.Cmd) {
 	asked := v.dialog
 	if asked == nil {
 		return
@@ -457,10 +457,14 @@ func (v *View) OpenQuestion(s *tui.WindowStack) {
 		if v.dialog != asked {
 			return nil, true
 		}
-		if id != v.spec.Keys.Confirm {
-			id = v.spec.Keys.Cancel
+		if id == v.spec.Keys.Confirm {
+			return v.answer(id)
 		}
-		return v.answer(id)
+		v.closeQuestion()
+		if cancelled == nil {
+			return nil, true
+		}
+		return cancelled(), true
 	}).Screen(ScreenID)
 }
 

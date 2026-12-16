@@ -204,15 +204,15 @@
 // without the option. The View drawn in a terminal too small for an overlay has no frame and no such targets.
 //
 // A WindowStack holds the open windows, for an application that does not route input and drawing itself. Open puts
-// any Modal on top; OpenList, OpenPathNav, OpenCommandLine, OpenDocTabs and OpenLogFilter do so for the parts that
-// answer with a value of their own, and package doctorview opens its question with View.OpenQuestion. Each takes a
+// any Modal on top; OpenList, OpenPathNav, OpenCommandLine, OpenDocTabs, OpenLogFilter and OpenFilterBar do so for the
+// parts that answer with a value of their own, and package doctorview opens its question with View.OpenQuestion. Each takes a
 // function that gets the answer of that window and no other, even where it opens further windows. For a Modal and a
 // List it also says whether the window closes, so a refused save keeps its form; Window.Close closes one from
 // elsewhere, such as a form once the question over it is answered. While Active says that a window is open, Update
 // takes every key, paste and mouse event with the MouseMap of the last drawing and hands it to the top window: the
 // key line and the footer act as the keys they name, the wheel scrolls a Dialog under a notch over its details and
 // every other window anywhere, and a window that takes no text drops a paste. A window that closes uncovers the one
-// below as it was. A window that does nothing with the back key answers with WindowStackSpec.Back. Draw draws the frame,
+// below as it was, and Top names the part on top. A window that does nothing with the back key answers with WindowStackSpec.Back. Draw draws the frame,
 // dimmed, and the windows over it; a window without room stands in the workspace with its keys in the footer,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
 //
