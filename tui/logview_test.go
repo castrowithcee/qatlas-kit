@@ -918,3 +918,53 @@ func TestLogViewSearchEditsWithTheLineKeys(t *testing.T) {
 		t.Errorf("a paste after the search gives %q", l.Query())
 	}
 }
+
+func TestEscapeTabs(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                    "",
+		"plain":               "plain",
+		"ok  \ttext":          "ok      text", // the output of go test: text from column 9
+		"\ttext":              "        text",
+		"12345678\ttext":      "12345678        text",
+		"1234567\ttext":       "1234567 text",
+		"a\t\tb":              "a               b",
+		"a\tbb\tc":            "a       bb      c",
+		"漢字\tb":               "漢字    b", // four cells
+		"\x1b[2J\ta\x07":      `\x1b[2J a\a`,
+		"a\u202e\tb\r\nc\xff": `a\u202e b\r\nc` + "�",
+	} {
+		if got := EscapeTabs(in); got != want {
+			t.Errorf("EscapeTabs(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := Escape("a\tb"); got != `a\tb` {
+		t.Errorf("Escape = %q", got)
+	}
+}
+
+// A tab is the space it shows: for the search, for a match over it, for wrapping and for a cut.
+func TestLogViewShowsTabsAsColumns(t *testing.T) {
+	l := newLog(t, LogViewSpec{}, i18n.English)
+	l.Append(LogLine{Text: "ok  \tgarden\t0.2s\x1b\nFAIL\tshed"})
+	rows := viewLines(t, l, 60, 8)
+	if !strings.HasPrefix(rows[0], `  ok      garden  0.2s\x1b`) || !strings.HasPrefix(rows[1], "  FAIL    shed") {
+		t.Fatalf("rows %q", rows[:2])
+	}
+	l.Update(typed('/'))
+	typeText(l, "ok      gar")
+	if len(l.hits) != 1 {
+		t.Errorf("%d matches over a tab, want 1", len(l.hits))
+	}
+
+	l = newLog(t, LogViewSpec{Wrap: true}, i18n.English)
+	l.Append(LogLine{Text: "abcdefghij\tklm"})
+	if rows = viewLines(t, l, 12, 8); strings.TrimRight(rows[0], " ") != "  abcdefghij" || strings.TrimRight(rows[1], " ") != "        klm" {
+		t.Errorf("wrapped rows %q", rows[:3])
+	}
+
+	l = newLog(t, LogViewSpec{}, i18n.English)
+	l.Append(LogLine{Text: strings.Repeat("\t", LogViewMaxLineRunes)})
+	if ln := l.line(0); len(ln.text) != LogViewMaxLineRunes || !ln.cut {
+		t.Errorf("a line of tabs keeps %d characters, cut %v", len(ln.text), ln.cut)
+	}
+}

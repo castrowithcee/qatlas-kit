@@ -37,6 +37,30 @@ func Escape(text string) string {
 	return b.String()
 }
 
+// tabCells is the distance of the tab stops of a terminal.
+const tabCells = 8
+
+// EscapeTabs is Escape for one line of output whose columns tabs set apart, such as that of a program: every tab
+// becomes spaces up to the next tab stop, every 8 cells from the start of text, as a terminal shows it. Every other
+// control character is escaped, so the result is as safe to draw as that of Escape.
+func EscapeTabs(text string) string {
+	parts := strings.Split(text, "\t")
+	var b strings.Builder
+	at := 0
+	for i, part := range parts {
+		esc := Escape(part)
+		b.WriteString(esc)
+		if i == len(parts)-1 {
+			break
+		}
+		at += cells([]rune(esc))
+		gap := tabCells - at%tabCells
+		b.WriteString(strings.Repeat(" ", gap))
+		at += gap
+	}
+	return b.String()
+}
+
 // Status is a status mark: the status glyph in the colour of kind, then the word. The word stays without
 // colour, so the state never depends on colour alone. A busy mark is the exception: glyph and word stand
 // together on the busy fill, so running work stands out.
