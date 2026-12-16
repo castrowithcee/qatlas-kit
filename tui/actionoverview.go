@@ -318,6 +318,16 @@ func (o *ActionOverview) Selected() (ActionID, bool) {
 	return rows[o.cursor].action, true
 }
 
+// Actions are the actions of the rows shown now, in their order. The second ways of an action stand in its row
+// and are not named.
+func (o *ActionOverview) Actions() []ActionID {
+	var ids []ActionID
+	for _, r := range o.shown() {
+		ids = append(ids, r.action)
+	}
+	return ids
+}
+
 // Update handles a key press. act is what the application runs, after it has closed the overview: the action
 // of a listed key, Keys.Back or Keys.Overview, which close without more. Moving, the filter and the end of
 // the filter are handled inside; handled is false for every other key, which the application drops. While a

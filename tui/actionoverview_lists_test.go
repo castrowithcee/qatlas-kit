@@ -101,6 +101,9 @@ func TestActionOverviewListsHandOverTheirAction(t *testing.T) {
 	if got := rowActions(o); !slices.Equal(got, []ActionID{"prune", "water"}) {
 		t.Fatalf("rows %v", got)
 	}
+	if got := o.Actions(); !slices.Equal(got, []ActionID{"prune", "water"}) {
+		t.Errorf("actions %v", got)
+	}
 	// The second way of water shares its row and hands over water.
 	if o.shown()[1].keys != "w/ctrl+w" {
 		t.Errorf("keys %q", o.shown()[1].keys)
