@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -76,7 +77,7 @@ func TestEveryLogoHasItsPictures(t *testing.T) {
 	}
 }
 
-// Every name the workbench uses is an icon of the kit, and every icon of the kit has its label in the list.
+// Every name the workbench uses is an icon of the kit.
 func TestEveryIconNameIsOneOfTheKit(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	names := []tui.IconName{m.frameSpec().IconName}
@@ -91,13 +92,30 @@ func TestEveryIconNameIsOneOfTheKit(t *testing.T) {
 	if err := m.icons.Check(names...); err != nil {
 		t.Error(err)
 	}
-	if len(iconLabels) != len(icons.General()) {
-		t.Errorf("%d labels for %d icons", len(iconLabels), len(icons.General()))
+}
+
+// iconRow reports the name of the icon a line of the list shows at its end.
+func iconRow(line string) (string, bool) {
+	line = strings.TrimRight(line, " ")
+	if strings.HasPrefix(line, "/ ") { // the typed filter
+		return "", false
 	}
 	for _, x := range icons.General() {
-		if iconLabels[x.Name] == "" {
-			t.Errorf("%s has no label", x.Name)
+		if strings.HasSuffix(line, " "+string(x.Name)) {
+			return string(x.Name), true
 		}
+	}
+	return "", false
+}
+
+// eachIconPage calls fn with the lines of the list at its top and after every page down, so each row is seen
+// though not all fit at once.
+func eachIconPage(m *model, fn func(plain []string)) {
+	m.zone = tui.ZoneRows
+	m.Update(tea.KeyPressMsg{Code: tea.KeyHome})
+	for prev := ""; m.view != prev; m.Update(tea.KeyPressMsg{Code: tea.KeyPgDown}) {
+		prev = m.view
+		fn(strings.Split(ansi.Strip(m.view), "\n"))
 	}
 }
 
@@ -126,19 +144,26 @@ func TestIconsShowAsImagesInTheColourOfTheirText(t *testing.T) {
 			}
 		}
 	}
-	rows := 0
-	for y, line := range lines {
-		if slices.ContainsFunc(icons.General(), func(x tui.Icon) bool {
-			return strings.Contains(line, " "+m.text.Lookup(iconLabels[x.Name])+" ") && strings.HasSuffix(strings.TrimSpace(line), " "+string(x.Name))
-		}) {
-			rows++
-			if at(2, y) == nil {
+	// Every row of the list stands behind its image, page by page.
+	rows := map[string]bool{}
+	eachIconPage(m, func(plain []string) {
+		images := m.View().Images
+		for y, line := range plain {
+			name, ok := iconRow(line)
+			if !ok {
+				continue
+			}
+			rows[name] = true
+			x := ansi.StringWidth(line[:len(strings.TrimRight(line, " "))-len(name)])
+			if !slices.ContainsFunc(images, func(im tea.Image) bool {
+				return im.X == x-3 && im.Y == y && im.Width == 2 && im.Height == 1
+			}) {
 				t.Errorf("no image in the row %q", line)
 			}
 		}
-	}
-	if rows != len(icons.General()) {
-		t.Fatalf("%d rows of the list:\n%s", rows, strings.Join(lines, "\n"))
+	})
+	if len(rows) != len(icons.General()) {
+		t.Fatalf("%d rows of the list, want %d", len(rows), len(icons.General()))
 	}
 	seen := map[color.Color]bool{}
 	for _, im := range images {
@@ -329,5 +354,102 @@ func TestLogosScrollWhereTheyDoNotFit(t *testing.T) {
 	m.Update(tea.KeyPressMsg{Code: tea.KeyUp})
 	if m.zone != tui.ZoneSections {
 		t.Errorf("up from the top leads to %s", m.zone)
+	}
+}
+
+// iconsByTopic reads the list page by page into the names of the icons under each topic title.
+func iconsByTopic(m *model) map[string][]string {
+	got := map[string][]string{}
+	topic := ""
+	seen := map[string]bool{}
+	eachIconPage(m, func(plain []string) {
+		for _, line := range plain {
+			if name, ok := iconRow(line); ok {
+				if !seen[name] {
+					seen[name] = true
+					got[topic] = append(got[topic], name)
+				}
+			} else if _, title, ok := strings.Cut(strings.TrimSpace(line), "▾ "); ok {
+				topic = title
+			}
+		}
+	})
+	return got
+}
+
+func TestEveryIconStandsUnderItsTopic(t *testing.T) {
+	for _, language := range []string{"english", "deutsch"} {
+		m := symbolModel(t)
+		m.setLanguage(language)
+		showIcons(m, sectionMotifs)
+		got := iconsByTopic(m)
+		for _, g := range icons.Groups() {
+			var want []string
+			for _, x := range g.Icons {
+				want = append(want, string(x.Name))
+			}
+			if title := m.text.Lookup(iconGroupTexts[g.Name]); !slices.Equal(got[title], want) {
+				t.Errorf("%s: under %q are %v, want %v", language, title, got[title], want)
+			}
+		}
+	}
+}
+
+func TestSearchFindsIconsByNameAndByTopic(t *testing.T) {
+	m := symbolModel(t)
+	showIcons(m, sectionMotifs)
+	search := func(query string) map[string][]string {
+		m.zone = tui.ZoneRows
+		m.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+		for _, r := range query {
+			m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		return iconsByTopic(m)
+	}
+	if got := search("vault"); !reflect.DeepEqual(got, map[string][]string{"Security": {"vault"}}) {
+		t.Errorf("by name: %v", got)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	got := search("business")
+	if want := len(icons.Groups()[9].Icons); len(got) != 1 || len(got["Business and places"]) != want {
+		t.Errorf("by topic: %v, want the %d icons of one topic", got, want)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if got := search("zzz"); len(got) != 0 || !strings.Contains(ansi.Strip(m.view), `No entry matches "zzz"`) {
+		t.Errorf("without a hit: %v\n%s", got, ansi.Strip(m.view))
+	}
+}
+
+// An icon without a symbol shows its name alone, and the names stand in one column.
+func TestIconWithoutSymbolShowsOnlyItsNameInTheColumn(t *testing.T) {
+	m := symbolModel(t)
+	showIcons(m, sectionMotifs)
+	column, bare, marked := -1, 0, 0
+	eachIconPage(m, func(plain []string) {
+		for _, line := range plain {
+			name, ok := iconRow(line)
+			if !ok {
+				continue
+			}
+			line = strings.TrimRight(line, " ")
+			at := ansi.StringWidth(strings.TrimSuffix(line, name))
+			if column < 0 {
+				column = at
+			}
+			if at != column {
+				t.Errorf("%s stands in column %d, want %d", name, at, column)
+			}
+			if icon := icons.General()[slices.IndexFunc(icons.General(), func(x tui.Icon) bool { return string(x.Name) == name })]; icon.Symbol == "" {
+				bare++
+				if strings.Trim(strings.TrimSuffix(line, name), "▌> ") != "" {
+					t.Errorf("%s shows more than its name: %q", name, line)
+				}
+			} else {
+				marked++
+			}
+		}
+	})
+	if bare == 0 || marked == 0 {
+		t.Errorf("%d icons without and %d with a symbol, want both", bare, marked)
 	}
 }

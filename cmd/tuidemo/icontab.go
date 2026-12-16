@@ -13,25 +13,35 @@ import (
 )
 
 const (
-	textTabIcons      tui.TextID = "demo.tab.icons"
-	textSecMotifs     tui.TextID = "demo.section.motifs"
-	textSecLogos      tui.TextID = "demo.section.logos"
-	textKeyPictures   tui.TextID = "demo.key.pictures"
-	textPicturesValue tui.TextID = "demo.pictures.value"
-	textStageImage    tui.TextID = "demo.stage.image"
-	textStageNerdFont tui.TextID = "demo.stage.nerdfont"
-	textStageSymbol   tui.TextID = "demo.stage.symbol"
-	textStageNone     tui.TextID = "demo.stage.none"
-	textIconsState    tui.TextID = "demo.icons.state"
-	textIconsCell     tui.TextID = "demo.icons.cell"
-	textIconsNoCell   tui.TextID = "demo.icons.nocell"
-	textMethodWaiting tui.TextID = "demo.icons.waiting"
-	textMethodNone    tui.TextID = "demo.icons.nomethod"
-	textIconsName     tui.TextID = "demo.icons.name"
-	textIconsKitName  tui.TextID = "demo.icons.kitname"
-	textIconsEmpty    tui.TextID = "demo.icons.empty"
-	textLogosBody     tui.TextID = "demo.logos.body"
-	textSecAnimations tui.TextID = "demo.section.animations"
+	textTabIcons           tui.TextID = "demo.tab.icons"
+	textSecMotifs          tui.TextID = "demo.section.motifs"
+	textSecLogos           tui.TextID = "demo.section.logos"
+	textKeyPictures        tui.TextID = "demo.key.pictures"
+	textPicturesValue      tui.TextID = "demo.pictures.value"
+	textStageImage         tui.TextID = "demo.stage.image"
+	textStageNerdFont      tui.TextID = "demo.stage.nerdfont"
+	textStageSymbol        tui.TextID = "demo.stage.symbol"
+	textStageNone          tui.TextID = "demo.stage.none"
+	textIconsState         tui.TextID = "demo.icons.state"
+	textIconsCell          tui.TextID = "demo.icons.cell"
+	textIconsNoCell        tui.TextID = "demo.icons.nocell"
+	textMethodWaiting      tui.TextID = "demo.icons.waiting"
+	textMethodNone         tui.TextID = "demo.icons.nomethod"
+	textIconsKitName       tui.TextID = "demo.icons.kitname"
+	textIconsEmpty         tui.TextID = "demo.icons.empty"
+	textGroupInterface     tui.TextID = "demo.icons.group.interface"
+	textGroupActions       tui.TextID = "demo.icons.group.actions"
+	textGroupState         tui.TextID = "demo.icons.group.state"
+	textGroupFlow          tui.TextID = "demo.icons.group.flow"
+	textGroupFiles         tui.TextID = "demo.icons.group.files"
+	textGroupSystem        tui.TextID = "demo.icons.group.system"
+	textGroupSecurity      tui.TextID = "demo.icons.group.security"
+	textGroupCommunication tui.TextID = "demo.icons.group.communication"
+	textGroupTime          tui.TextID = "demo.icons.group.time"
+	textGroupBusiness      tui.TextID = "demo.icons.group.business"
+	textGroupEnvironment   tui.TextID = "demo.icons.group.environment"
+	textLogosBody          tui.TextID = "demo.logos.body"
+	textSecAnimations      tui.TextID = "demo.section.animations"
 
 	textKeySymbols     tui.TextID = "demo.key.symbols"
 	textSettingSymbols tui.TextID = "demo.setting.symbols"
@@ -39,12 +49,6 @@ const (
 	textSymbolsOutline tui.TextID = "demo.symbols.outline"
 	textSymbolsBoxes   tui.TextID = "demo.symbols.boxes"
 	textSymbolsSolid   tui.TextID = "demo.symbols.solid"
-
-	textIconFolder  tui.TextID = "demo.icon.folder"
-	textIconFile    tui.TextID = "demo.icon.file"
-	textIconSearch  tui.TextID = "demo.icon.search"
-	textIconWarning tui.TextID = "demo.icon.warning"
-	textIconSuccess tui.TextID = "demo.icon.success"
 )
 
 const (
@@ -70,8 +74,7 @@ type iconsBlock struct {
 }
 
 func iconBlocks(m *model) (map[tui.TabID]block, error) {
-	list, err := tui.NewList(tui.ListSpec{
-		Columns: []tui.Column{{Title: textIconsName}, {Title: textIconsKitName, Dimmed: true, Optional: true}},
+	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textIconsKitName}}, Outline: true,
 		Keys: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch},
 		Empty: textIconsEmpty}, m.tabKeys("overview", "icons"), m.text)
@@ -79,20 +82,29 @@ func iconBlocks(m *model) (map[tui.TabID]block, error) {
 		return nil, err
 	}
 	var items []tui.ListItem
-	for _, x := range icons.General() {
-		items = append(items, tui.ListItem{ID: tui.ItemID(x.Name), Cells: []string{m.text.Lookup(iconLabels[x.Name]), string(x.Name)}, IconName: x.Name})
+	var groups []tui.ListGroup
+	for _, g := range icons.Groups() {
+		title := m.text.Lookup(iconGroupTexts[g.Name])
+		groups = append(groups, tui.ListGroup{Key: g.Name, Title: title})
+		for _, x := range g.Icons {
+			items = append(items, tui.ListItem{ID: tui.ItemID(x.Name), Cells: []string{string(x.Name)}, Group: g.Name, SearchText: title, IconName: x.Name})
+		}
 	}
 	if err := list.SetItems(items); err != nil {
 		return nil, err
 	}
+	if err := list.SetGroups(groups); err != nil {
+		return nil, err
+	}
+	list.SetGrouped(true)
 	return map[tui.TabID]block{"icons": &iconsBlock{model: m, list: list}}, nil
 }
 
-// iconLabels say what the general icons of the kit stand for; the areas of the workbench have most of them.
-var iconLabels = map[tui.IconName]tui.TextID{icons.Home: textAreaOverview, icons.Window: textAreaFrame, icons.Settings: textAreaSettings,
-	icons.Message: textAreaDialogs, icons.Help: textAreaHelp, icons.List: textAreaLists, icons.Edit: textAreaForms,
-	icons.ClipboardList: textAreaPickers, icons.Eye: textAreaViews, icons.Diamond: textProduct, icons.Folder: textIconFolder,
-	icons.File: textIconFile, icons.Search: textIconSearch, icons.Warning: textIconWarning, icons.Success: textIconSuccess}
+// iconGroupTexts titles the groups of the kit, by their English names.
+var iconGroupTexts = map[string]tui.TextID{"Interface": textGroupInterface, "Actions": textGroupActions, "State": textGroupState,
+	"Flow": textGroupFlow, "Files": textGroupFiles, "System": textGroupSystem, "Security": textGroupSecurity,
+	"Communication": textGroupCommunication, "Time and data": textGroupTime, "Business and places": textGroupBusiness,
+	"Environment": textGroupEnvironment}
 
 func (b *iconsBlock) cards() bool              { return b.model.section() != sectionMotifs }
 func (b *iconsBlock) zones() []tui.FocusZone   { return []tui.FocusZone{tui.ZoneRows} }
@@ -314,68 +326,78 @@ func (m *model) logoCard(i int) []string {
 func iconsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
-			textTabIcons:       "Icons",
-			textSecMotifs:      "Kit icons",
-			textSecLogos:       "Logos",
-			textKeyPictures:    "switch pictures",
-			textPicturesValue:  "%s (%s)",
-			textStageImage:     "picture",
-			textStageNerdFont:  "nerd font",
-			textStageSymbol:    "symbol",
-			textStageNone:      "no icon",
-			textIconsState:     "Shown as: %s. Picture method: %s. Cell: %s.",
-			textIconsCell:      "%d×%d pixels",
-			textIconsNoCell:    "unknown",
-			textMethodWaiting:  "not answered yet",
-			textMethodNone:     "none",
-			textIconsName:      "Icon",
-			textIconsKitName:   "Name in the kit",
-			textIconsEmpty:     "No icon matches.",
-			textLogosBody:      "As pictures the logos have the colours of their brand; Infomaniak has one colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
-			textIconFolder:     "Folder",
-			textIconFile:       "File",
-			textIconSearch:     "Search",
-			textIconWarning:    "Warning",
-			textIconSuccess:    "Success",
-			textSecAnimations:  "Animations",
-			textKeySymbols:     "switch symbol set",
-			textSettingSymbols: "symbol set",
-			textSymbolsState:   "Symbol set: %s (%d of %d).",
-			textSymbolsOutline: "outline",
-			textSymbolsBoxes:   "boxes",
-			textSymbolsSolid:   "solid",
+			textTabIcons:           "Icons",
+			textSecMotifs:          "Kit icons",
+			textSecLogos:           "Logos",
+			textKeyPictures:        "switch pictures",
+			textPicturesValue:      "%s (%s)",
+			textStageImage:         "picture",
+			textStageNerdFont:      "nerd font",
+			textStageSymbol:        "symbol",
+			textStageNone:          "no icon",
+			textIconsState:         "Shown as: %s. Picture method: %s. Cell: %s.",
+			textIconsCell:          "%d×%d pixels",
+			textIconsNoCell:        "unknown",
+			textMethodWaiting:      "not answered yet",
+			textMethodNone:         "none",
+			textIconsKitName:       "Name in the kit",
+			textIconsEmpty:         "No icon matches.",
+			textGroupInterface:     "Interface",
+			textGroupActions:       "Actions",
+			textGroupState:         "State",
+			textGroupFlow:          "Flow",
+			textGroupFiles:         "Files",
+			textGroupSystem:        "System",
+			textGroupSecurity:      "Security",
+			textGroupCommunication: "Communication",
+			textGroupTime:          "Time and data",
+			textGroupBusiness:      "Business and places",
+			textGroupEnvironment:   "Environment",
+			textLogosBody:          "As pictures the logos have the colours of their brand; Infomaniak has one colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
+			textSecAnimations:      "Animations",
+			textKeySymbols:         "switch symbol set",
+			textSettingSymbols:     "symbol set",
+			textSymbolsState:       "Symbol set: %s (%d of %d).",
+			textSymbolsOutline:     "outline",
+			textSymbolsBoxes:       "boxes",
+			textSymbolsSolid:       "solid",
 		},
 		i18n.German: {
-			textTabIcons:       "Icons",
-			textSecMotifs:      "Icons des Kits",
-			textSecLogos:       "Logos",
-			textKeyPictures:    "Bilder wechseln",
-			textPicturesValue:  "%s (%s)",
-			textStageImage:     "Bild",
-			textStageNerdFont:  "Nerd Font",
-			textStageSymbol:    "Symbol",
-			textStageNone:      "kein Icon",
-			textIconsState:     "Gezeigt als: %s. Bildverfahren: %s. Zelle: %s.",
-			textIconsCell:      "%d×%d Pixel",
-			textIconsNoCell:    "unbekannt",
-			textMethodWaiting:  "noch keine Antwort",
-			textMethodNone:     "keines",
-			textIconsName:      "Icon",
-			textIconsKitName:   "Name im Kit",
-			textIconsEmpty:     "Kein Icon passt.",
-			textLogosBody:      "Als Bild haben die Logos die Farben ihrer Marke, Infomaniak und Make nur eine Farbe. Ohne Bilder steht nur der Name da, bei einer Nerd Font hinter dem Zeichen, wo die Schrift eines hat.",
-			textIconFolder:     "Ordner",
-			textIconFile:       "Datei",
-			textIconSearch:     "Suche",
-			textIconWarning:    "Warnung",
-			textIconSuccess:    "Erfolg",
-			textSecAnimations:  "Animationen",
-			textKeySymbols:     "Zeichensatz wechseln",
-			textSettingSymbols: "Zeichensatz",
-			textSymbolsState:   "Zeichensatz: %s (%d von %d).",
-			textSymbolsOutline: "Umriss",
-			textSymbolsBoxes:   "Kästen",
-			textSymbolsSolid:   "gefüllt",
+			textTabIcons:           "Icons",
+			textSecMotifs:          "Icons des Kits",
+			textSecLogos:           "Logos",
+			textKeyPictures:        "Bilder wechseln",
+			textPicturesValue:      "%s (%s)",
+			textStageImage:         "Bild",
+			textStageNerdFont:      "Nerd Font",
+			textStageSymbol:        "Symbol",
+			textStageNone:          "kein Icon",
+			textIconsState:         "Gezeigt als: %s. Bildverfahren: %s. Zelle: %s.",
+			textIconsCell:          "%d×%d Pixel",
+			textIconsNoCell:        "unbekannt",
+			textMethodWaiting:      "noch keine Antwort",
+			textMethodNone:         "keines",
+			textIconsKitName:       "Name im Kit",
+			textIconsEmpty:         "Kein Icon passt.",
+			textGroupInterface:     "Oberfläche",
+			textGroupActions:       "Aktionen",
+			textGroupState:         "Status",
+			textGroupFlow:          "Ablauf",
+			textGroupFiles:         "Dateien",
+			textGroupSystem:        "System",
+			textGroupSecurity:      "Sicherheit",
+			textGroupCommunication: "Kommunikation",
+			textGroupTime:          "Zeit und Daten",
+			textGroupBusiness:      "Geschäft und Orte",
+			textGroupEnvironment:   "Umgebung",
+			textLogosBody:          "Als Bild haben die Logos die Farben ihrer Marke, Infomaniak und Make nur eine Farbe. Ohne Bilder steht nur der Name da, bei einer Nerd Font hinter dem Zeichen, wo die Schrift eines hat.",
+			textSecAnimations:      "Animationen",
+			textKeySymbols:         "Zeichensatz wechseln",
+			textSettingSymbols:     "Zeichensatz",
+			textSymbolsState:       "Zeichensatz: %s (%d von %d).",
+			textSymbolsOutline:     "Umriss",
+			textSymbolsBoxes:       "Kästen",
+			textSymbolsSolid:       "gefüllt",
 		},
 	}
 }
