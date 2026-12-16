@@ -29,6 +29,8 @@ const (
 	kindDocChoice
 	kindDocClose
 	kindLeave
+	kindConfirm
+	kindEntry
 )
 
 // explanationURL is an invented address, shown in full and linked where the terminal takes escapes.
@@ -149,7 +151,7 @@ func (m *model) openExplanation() {
 		Keys: tui.ExplanationKeys{Back: actBack, Info: actInfo, Copy: actCopy, Up: actUp, Down: actDown,
 			PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast},
 		CloseOutside: true,
-	}, m.pageKeys(), m.text)
+	}, m.keys.Page(pageExplain), m.text)
 	if err == nil {
 		m.explanation = e
 		m.show(e, nil, kindExplain, tui.InputNavigation)
@@ -282,6 +284,8 @@ func (m *model) finish(act tui.ActionID) tea.Cmd {
 		m.closeModal()
 	case kindNotice:
 		m.closeModal()
+	case kindConfirm, kindEntry:
+		m.finishGarden(act)
 	case kindPick, kindSuggest:
 		if m.kind == kindSuggest && act == actEnter && strings.TrimSpace(m.dialog.Value()) == "" {
 			m.dialog.SetMessage(&tui.Message{Kind: tui.MessageError, Text: m.text.Lookup(textSuggestEmpty)})
