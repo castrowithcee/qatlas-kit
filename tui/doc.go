@@ -638,6 +638,10 @@
 // and returns the targets of the dialog alone; where it does not fit, View fills the workspace and Hints go
 // into the footer, whose targets answer it.
 //
+// A question whose opening key also answers it, such as y that approves and y for yes, names the opening action in
+// DialogSpec.OpenedBy: a double tap or a held key then answers nothing, and the same key answers once it was quiet
+// for 0.8 seconds.
+//
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
 // rest with their position under them; Overlay gives way to View only where not even three detail lines fit.
 // Hints names the scroll keys behind the answers while the details scroll, the first to go where the line is
@@ -1243,6 +1247,8 @@
 //     ExplanationSpec, ActionOverviewSpec, PathNavKeys and DocTabsKeys: a click outside the frame of the open modal gives the named answer of
 //     a dialog, one of its answers, and acts as the back key of the others. Default: empty or false, such a
 //     click does nothing.
+//   - DialogSpec.OpenedBy, Now: the action that opened the dialog, whose key answers only after a pause, and the
+//     clock for it. Default: empty, every answer acts at once; time.Now.
 //   - DialogKeys.Up, Down, PageUp, PageDown, First, Last: scroll keys for details that do not fit. Default:
 //     empty, only the wheel scrolls.
 //   - DialogKeys.Complete, SuggestUp, SuggestDown, Suggestion.Continues: take and move through suggestions,
