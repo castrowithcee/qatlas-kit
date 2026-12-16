@@ -9,7 +9,8 @@ import (
 
 // CheckIcon reports why glyph cannot be an icon: icons are one emoji that draws two cells by itself or one
 // symbol of one cell, so every terminal agrees on their width. It rejects an empty glyph, variation
-// selectors, joiners, skin tone modifiers and regional indicators (flags), control characters, and a glyph
+// selectors, joiners, skin tone modifiers and regional indicators (flags), control characters, the placeholders
+// of Icons, and a glyph
 // whose width differs between grapheme and per-rune measurement. An application checks its icon table with
 // it in a test; an icon stands beside its name, never in its place, and is left out in an ASCII terminal.
 func CheckIcon(glyph string) error {
@@ -28,6 +29,8 @@ func CheckIcon(glyph string) error {
 			return fmt.Errorf("icon %q holds the regional indicator U+%04X", glyph, r)
 		case r < 0x20 || (r >= 0x7f && r < 0xa0):
 			return fmt.Errorf("icon %q holds the control character U+%04X", glyph, r)
+		case isIconPlaceholder(r):
+			return fmt.Errorf("icon %q holds the placeholder U+%04X of Icons", glyph, r)
 		}
 	}
 	if n := len([]rune(glyph)); n != 1 {

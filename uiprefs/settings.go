@@ -16,6 +16,7 @@ const (
 	FieldStart        tui.FieldID = "prefs.start"
 	FieldNavigation   tui.FieldID = "prefs.navigation"
 	FieldIcons        tui.FieldID = "prefs.icons"
+	FieldPictures     tui.FieldID = "prefs.pictures"
 	FieldMouse        tui.FieldID = "prefs.mouse"
 	FieldUsageLine    tui.FieldID = "prefs.usage"
 	FieldFooter       tui.FieldID = "prefs.footer"
@@ -55,8 +56,8 @@ type Settings struct {
 	Section, KeySection tui.SectionID
 }
 
-// Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons, mouse,
-// usage line, footer, editor and release check, then one key per rebindable action in the order of the key
+// Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons,
+// pictures, mouse, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
 // table. A setting Schema does not offer has no field. A value of prefs that is not valid shows as its default.
 // The slice is the caller's: it may reorder or drop fields and put its own between them. An invalid schema is
 // an error.
@@ -109,6 +110,14 @@ func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 	pick(FieldIcons, tui.TextSettingIcons, tui.TextSettingIconsHint, []tui.Choice{
 		{ID: IconsUnicode, Label: tui.TextSettingIconsUnicode}, {ID: IconsNerdFont, Label: tui.TextSettingIconsNerdFont},
 		{ID: IconsNone, Label: tui.TextValueNone}}, prefs.Icons, def.Icons)
+	if s.Schema.Pictures {
+		value := ChoiceOff
+		if prefs.Pictures {
+			value = ChoiceOn
+		}
+		pick(FieldPictures, tui.TextSettingPictures, tui.TextSettingPicturesHint, []tui.Choice{
+			{ID: ChoiceOn, Label: tui.TextSettingPicturesAuto}, {ID: ChoiceOff, Label: tui.TextValueOff}}, string(value), "")
+	}
 	onOff(FieldMouse, tui.TextSettingMouse, tui.TextSettingMouseHint, prefs.MouseEnabled)
 	if s.Schema.UsageLine {
 		onOff(FieldUsageLine, tui.TextKeyUsage, tui.TextSettingUsageHint, prefs.UsageLine)
@@ -202,6 +211,7 @@ func (s Settings) Take(prefs Prefs, values map[tui.FieldID]tui.FormValue, text t
 	choice(FieldStart, s.Schema.Areas, into(&next.Start))
 	choice(FieldNavigation, s.Schema.Navigations, into(&next.Navigation))
 	choice(FieldIcons, []string{IconsUnicode, IconsNerdFont, IconsNone}, into(&next.Icons))
+	choice(FieldPictures, offered(s.Schema.Pictures), onOff(&next.Pictures))
 	choice(FieldMouse, offered(true), onOff(&next.MouseEnabled))
 	choice(FieldUsageLine, offered(s.Schema.UsageLine), onOff(&next.UsageLine))
 	choice(FieldFooter, []string{"1", "2"}, func(v string) { next.FooterRows, _ = strconv.Atoi(v) })

@@ -46,6 +46,9 @@ type Command struct {
 	// Icon is an optional glyph that passes CheckIcon. It stands before the name in a Unicode terminal, never
 	// in its place; once any command has one, every row keeps the column so the names stay aligned.
 	Icon string
+	// IconName is an icon of Styles.WithIcons, which takes the place of Icon where the styles hold one of that
+	// name; empty or unknown shows Icon. It stands in the same column.
+	IconName IconName
 	// Description says what the command does; it names no key, the key stands beside it. DescriptionArgs are
 	// formatted into it; the result is escaped like any text.
 	Description     TextID
@@ -525,12 +528,9 @@ func (c *CommandLine) keyLabel(cmd Command) string {
 // iconWidth is the width of the icon column: the widest icon of any command, so the column does not change
 // with the filter, or 0 in an ASCII terminal and where no command has an icon.
 func (c *CommandLine) iconWidth(styles Styles) int {
-	if styles.charset != CharsetUnicode {
-		return 0
-	}
 	w := 0
 	for _, cmd := range c.commands {
-		w = max(w, lipgloss.Width(cmd.Icon))
+		w = max(w, lipgloss.Width(styles.iconOr(cmd.IconName, cmd.Icon)))
 	}
 	return w
 }
@@ -555,7 +555,7 @@ func (c *CommandLine) row(styles Styles, cmd Command, chosen bool, nameW, keyW, 
 	left := cmd.Name + strings.Repeat(" ", nameW-lipgloss.Width(cmd.Name)) + "  " + desc
 	icon := ""
 	if iconW > 0 {
-		icon = cmd.Icon + strings.Repeat(" ", iconW-lipgloss.Width(cmd.Icon)+1)
+		icon = Pad(styles.iconOr(cmd.IconName, cmd.Icon), iconW+1)
 	}
 	// The prefix stands out like the key column, so it is styled apart from the part that is dimmed or cut.
 	kind := ""

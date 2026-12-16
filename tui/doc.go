@@ -937,9 +937,33 @@
 // the default and the zero value, PanelTinted stays selectable. The application sets the click targets of
 // its panels, as it does for Panel, and Panel itself and all its callers are unchanged.
 //
-// Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode, "|/-\" in ASCII, and
-// the zero value draws ASCII. The application counts the steps on its own tick and redraws on it only while the
-// work runs; the kit starts no timer. A StatusMark with Spin shows the frame for its Step in place of its glyph.
+// Icons gives an application its icons by name, each in the best form the terminal has: a picture where it draws
+// real ones, else the Nerd Font glyph where the user chose that font, else a symbol in a theme colour, and nothing
+// for IconNone and in an ASCII terminal. An icon without one of the forms takes the next. The icons are values: package
+// tui/icons brings a general set with its pictures, and the application adds its own or replaces one by its name.
+//
+//	set, err := tui.NewIcons(tui.IconsSpec{Icons: icons.General(), Own: own, Environ: os.Environ()})
+//	err = set.Check(icons.Home, "shed")                    // in a test or at start
+//	err = set.Choose(prefs.IconChoice())                   // again after the settings changed
+//	cmd := set.Update(msg)                                 // every message, next to what the application does with it
+//	st := styles.WithIcons(set)                            // for each drawing
+//	view, targets := windows.Draw(st, frame, spec)
+//	view, v.Images = set.Place(st, view, width, height)    // the last step, after everything drawn over the screen
+//
+// IconName of FrameSpec, Area, Command and ListItem names an icon before the product name, the title on the tab line and
+// in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In the
+// drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character, and
+// Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its text on
+// a fill and behind a window. A picture of one colour takes the colour of its text; a coloured one shows its form for
+// the ground of its cell, faded behind a window. Update asks the terminal how it draws pictures when the program starts
+// and after each new size, as tmux may have another terminal then. Sixel counts in tmux only where tmux names the
+// feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture otherwise.
+//
+// Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode unless WithSpinner chose
+// other frames, "|/-\" in ASCII, and the zero value draws ASCII. The application counts the steps on its own tick and
+// redraws on it only while the work runs; the kit starts no timer. A StatusMark with Spin shows the frame for its Step
+// in place of its glyph. RunningText draws a word with a light that runs over it, on the same steps; without colour it
+// stands still.
 //
 // Timeline draws entries with a start and an end as rows of exactly the width given, at most as many as the
 // height, the last ones where there are more. A row has a mark, the label, a bar on a scale shared by the shown
@@ -1028,7 +1052,11 @@
 // PathNavKeys and the key of ActionMenu, and a section key that is any other key of the overview, those of
 // the sections of other tabs included, and an overlay opened with areas that fail it shows and acts on no
 // entry key. CheckFrame refuses an unknown navigation form and an icon that fails CheckIcon, and the frame
-// draws no icon that fails it. CheckIcon holds an icon to one code point of a width every terminal agrees on.
+// draws no icon that fails it. CheckIcon holds an icon to one code point of a width every terminal agrees on and
+// refuses the placeholders of Icons. NewIcons holds every glyph to CheckIcon, every name to lower-case letters, digits
+// and hyphens, once per list, and every picture to a square PNG of at most 512 pixels, and refuses more than 2048
+// icons. Icons.Choose refuses an unknown form or symbol set, and WithSpinner frames that fail CheckIcon or differ in
+// width. Drawing leaves an icon of an unknown name out; Icons.Check reports it.
 // Setters such as List.SetItems and FileBrowser.SetEntries refuse data that breaks the contract of the part and
 // change nothing then; an entry of a FileBrowser whose name is empty, ".", "..", or holds "/", "\" or NUL
 // refuses the whole folder, so no step leaves the root, and so does a name listed twice, also across the parts
@@ -1037,9 +1065,9 @@
 // searched folder, or has a part that is empty, ".", "..", or holds "/", "\" or NUL, and reports how many.
 //
 // Escaping and secrets. Control characters and escape sequences never reach the terminal as such: Escape writes
-// every control or otherwise unprintable character as its Go escape, EscapeTabs does so for all but tabs, which
-// it writes as spaces, and widgets and parts escape every plain
-// text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
+// every control or otherwise unprintable character as its Go escape, the placeholders of Icons among them, so no text
+// from outside shows an icon or a picture; EscapeTabs does so for all but tabs, which it writes as spaces, and
+// widgets and parts escape every plain text they take, among them cells, group keys and titles of a List, the empty sentence, the typed filter, the
 // lines, sources and search text of a LogView, every character of a TextView and an Editor, every text of a Chat message, a
 // FileBrowser entry, the suggestions and details of a Dialog and the names of a PathNav, the texts of a DocTabs. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
@@ -1144,14 +1172,34 @@
 //   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; below 2 counts as 1. uiprefs offers it as
 //     the "footer" setting. Default: 0, one line.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
+//   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
+//     first three in place of Icon. Default: empty, Icon or none.
 //   - Area.Short and Tab.Short: a shorter form of the title that inactive tabs take as room runs out. Default:
 //     none, the title.
 //   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header fills
 //     its room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
 //   - StatusMark.Spin and Step: the Spinner frame for Step in place of the glyph. Default: false, the glyph.
+//   - Styles.WithSpinner: the frames of the wait indicator, SpinnerStar, SpinnerArc, SpinnerBox, SpinnerFill or the
+//     application's own. Default: SpinnerBraille.
 //   - StatusMark.Action: the action a click on the drawn mark triggers. Default: none, the mark is no target.
 //   - Hint.Priority, Kind and WhileTyping: the order in which a short line drops hints, the kind of the hint
 //     and whether it names keys that type a character as well. Default: 0, HintNormal, false.
+//
+// Icons:
+//
+//   - Styles.WithIcons: the icons the parts drawn with the styles show by name. Default: none, every screen is as
+//     without this option and no IconName shows.
+//   - IconsSpec.Own: icons of the application, which take the place of one of IconsSpec.Icons with the same name.
+//     Default: none.
+//   - Icon.Boxes, Filled, NerdFont, Role and Picture: the symbol in the other two sets, the glyph of a Nerd Font, the
+//     theme colour of the glyphs and the picture. Default: Symbol in every set and for a Nerd Font, the colour of the
+//     text, no picture.
+//   - Picture.Mono, or OnLight and OnDark: a picture in the colour of its text, or one in its own colours with a form
+//     for a light and for a dark ground. Default: none.
+//   - IconChoice.Form: IconNerdFont or IconNone. Default: IconSymbols.
+//   - IconChoice.Symbols: SymbolsBoxes or SymbolsFilled. Default: SymbolsOutline.
+//   - IconChoice.NoPictures: leaves the pictures out. Default: false, they show where the terminal draws them. uiprefs
+//     offers it as the "pictures" setting.
 //
 // Window stack:
 //

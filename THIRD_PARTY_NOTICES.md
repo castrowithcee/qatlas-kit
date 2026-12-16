@@ -294,6 +294,12 @@ the modules.
 | [`github.com/alecthomas/chroma/v2`](https://pkg.go.dev/github.com/alecthomas/chroma/v2) | Copyright (C) 2017 Alec Thomas | MIT | Lexers of the programming languages |
 | [`github.com/dlclark/regexp2/v2`](https://pkg.go.dev/github.com/dlclark/regexp2/v2) | Copyright (c) Doug Clark | MIT | Regular expressions of the lexers |
 
+## Icon set of the TUI
+
+`tui/icons` embeds pictures made from SVG files of [Tabler Icons](https://github.com/tabler/tabler-icons) `v3.59.0`,
+variant `filled`, Copyright (c) 2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license
+are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity.
+
 ## Icons of the workbench
 
 `cmd/tuidemo` embeds pictures made from SVG files of three collections. The unchanged originals and the license

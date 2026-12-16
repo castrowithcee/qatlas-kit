@@ -21,13 +21,14 @@ const (
 )
 
 // Escape makes untrusted text visible without letting it move the cursor, change the terminal or start a
-// line: every control or otherwise unprintable character is written as its Go escape. Widgets escape the
+// line: every control or otherwise unprintable character is written as its Go escape, the placeholders of Icons
+// among them, so no foreign text can show an icon. Widgets escape the
 // plain-text arguments they take, such as titles, words and labels; content lines are styled text, so an
 // application escapes the data in them before it styles them.
 func Escape(text string) string {
 	var b strings.Builder
 	for _, r := range text {
-		if unicode.IsControl(r) || !unicode.IsPrint(r) {
+		if !unicode.IsPrint(r) || isIconPlaceholder(r) {
 			quoted := strconv.QuoteRune(r)
 			b.WriteString(quoted[1 : len(quoted)-1])
 		} else {

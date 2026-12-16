@@ -34,7 +34,7 @@ func fullSettings(t *testing.T) Settings {
 		Areas: []tui.Area{{ID: "home", Title: "sample.home"}, {ID: "items", Title: "sample.items"}},
 		Schema: Schema{Themes: []string{tui.ThemeTerminal, "sample dark"}, Areas: []string{"home", "items"}, DefaultArea: "home", Keys: keys,
 			Navigations: []string{NavigationTabs, NavigationPathLine, NavigationPathHeader, NavigationHeaderChoice}, DefaultNavigation: NavigationTabs,
-			UsageLine: true, ReleaseCheck: true}}
+			UsageLine: true, ReleaseCheck: true, Pictures: true}}
 }
 
 // translator holds only the texts an application brings itself: its areas and its own field.
@@ -103,6 +103,7 @@ func TestSettingsFieldsFollowTheSchema(t *testing.T) {
 		}, FieldNavigation},
 		{"usage line", func(s *Settings) { s.Schema.UsageLine = true }, FieldUsageLine},
 		{"release check", func(s *Settings) { s.Schema.ReleaseCheck = true }, FieldReleaseCheck},
+		{"pictures", func(s *Settings) { s.Schema.Pictures = true }, FieldPictures},
 		{"editor", func(s *Settings) { s.Editor = true }, FieldEditor},
 	} {
 		s := bare
@@ -200,7 +201,7 @@ func TestTakeChangesOnlyWhatHasAField(t *testing.T) {
 		FooterRows: 2, Editor: "nano", Keys: map[tui.ActionID]string{tui.ActionInfo: "f7"}}
 	got, problems = s.Take(prefs, map[tui.FieldID]tui.FormValue{FieldTheme: {Choice: tui.ThemeTerminal}, FieldStart: {Choice: "items"},
 		FieldIcons: {Choice: IconsNone}, FieldLanguage: {Choice: LanguageSystem}, FieldNavigation: {Choice: NavigationHeaderChoice},
-		FieldMouse: {Choice: ChoiceOff}, FieldUsageLine: {Choice: ChoiceOff}, FieldReleaseCheck: {Choice: ChoiceOff}, FieldFooter: {Choice: "2"},
+		FieldMouse: {Choice: ChoiceOff}, FieldUsageLine: {Choice: ChoiceOff}, FieldReleaseCheck: {Choice: ChoiceOff}, FieldPictures: {Choice: ChoiceOff}, FieldFooter: {Choice: "2"},
 		FieldEditor: {Text: " nano "}, KeyField(tui.ActionInfo): {Text: "f7"}, KeyField(tui.ActionSave): {Text: "f2"}}, text)
 	if !reflect.DeepEqual(got, all) || problems != nil {
 		t.Fatalf("Take() = %+v, %v; want %+v", got, problems, all)
@@ -232,7 +233,7 @@ func TestDefaultKeyTakesTheBindingBack(t *testing.T) {
 func TestTakeReportsAnInvalidValueAtItsField(t *testing.T) {
 	s := fullSettings(t)
 	bare := s
-	bare.Schema.Navigations, bare.Schema.DefaultNavigation, bare.Schema.UsageLine, bare.Schema.ReleaseCheck = nil, "", false, false
+	bare.Schema.Navigations, bare.Schema.DefaultNavigation, bare.Schema.UsageLine, bare.Schema.ReleaseCheck, bare.Schema.Pictures = nil, "", false, false, false
 	noKeys := bare
 	noKeys.Schema.Keys = nil
 	save, help, info := KeyField(tui.ActionSave), KeyField(tui.ActionHelp), KeyField(tui.ActionInfo)
@@ -248,6 +249,7 @@ func TestTakeReportsAnInvalidValueAtItsField(t *testing.T) {
 		{"mouse", s, i18n.German, map[tui.FieldID]tui.FormValue{FieldMouse: {}}, []tui.FieldID{FieldMouse}, "ist kein Wert"},
 		{"navigation not offered", bare, i18n.English, map[tui.FieldID]tui.FormValue{FieldNavigation: {Choice: NavigationTabs}}, []tui.FieldID{FieldNavigation}, "no value"},
 		{"usage line not offered", bare, i18n.English, map[tui.FieldID]tui.FormValue{FieldUsageLine: {Choice: ChoiceOff}}, []tui.FieldID{FieldUsageLine}, "no value"},
+		{"pictures not offered", bare, i18n.English, map[tui.FieldID]tui.FormValue{FieldPictures: {Choice: ChoiceOn}}, []tui.FieldID{FieldPictures}, "no value"},
 		{"release check not offered", bare, i18n.English, map[tui.FieldID]tui.FormValue{FieldReleaseCheck: {Choice: ChoiceOn}}, []tui.FieldID{FieldReleaseCheck}, "no value"},
 		{"editor", s, i18n.English, map[tui.FieldID]tui.FormValue{FieldEditor: {Text: "vi\x07"}}, []tui.FieldID{FieldEditor}, "control character"},
 		{"one key twice", s, i18n.German, map[tui.FieldID]tui.FormValue{save: {Text: "f6"}, info: {Text: "f6"}}, []tui.FieldID{save, info}, "f6 gehört zu „"},

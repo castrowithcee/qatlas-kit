@@ -24,6 +24,9 @@ type Area struct {
 	Title TextID
 	// Icon is one glyph that passes CheckIcon and stands before the title on the tab line; empty shows none.
 	Icon string
+	// IconName is an icon of Styles.WithIcons, which takes the place of Icon where the styles hold one of that
+	// name; empty or unknown shows Icon.
+	IconName IconName
 	// Short is a shorter form of Title for the tab line where it runs short of room; empty gives none, and
 	// the title is kept. The active tab always shows Title.
 	Short TextID
@@ -147,8 +150,10 @@ type FrameSpec struct {
 	ProductShort string
 	// Icon is the logo before the product name: one glyph that passes CheckIcon; empty shows none. The frame
 	// draws no glyph that fails CheckIcon, and CheckFrame reports one.
-	Icon   string
-	Status []StatusMark
+	Icon string
+	// IconName is an icon of Styles.WithIcons in place of Icon; see Area.IconName.
+	IconName IconName
+	Status   []StatusMark
 	// Usage is the usage line: values such as CPU and memory load in one fixed row directly below the header,
 	// in every form of the navigation, so the name never moves when the line comes or goes. Each value has a
 	// fixed width. Where the line is too narrow, every value takes its short label, then the values go by
@@ -447,14 +452,15 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	}
 
 	level(always, 0)
-	product := f.productName(spec.Icon, spec.Product)
+	icon := f.styles.iconOr(spec.IconName, spec.Icon)
+	product := productName(icon, spec.Product)
 	if spec.ProductShort != "" {
 		need := lipgloss.Width(left(product))
 		if hasBack {
 			need += len(headerGap) + lipgloss.Width(back.text)
 		}
 		if need > width {
-			product = f.productName(spec.Icon, spec.ProductShort)
+			product = productName(icon, spec.ProductShort)
 		}
 	}
 	var minPath []pathChip
@@ -547,9 +553,9 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	return line + strings.Repeat(" ", width-lipgloss.Width(back.text)-lipgloss.Width(line)) + back.styled, ts
 }
 
-func (f *frameRun) productName(icon, name string) string {
+func productName(icon, name string) string {
 	name = Escape(name)
-	if icon := f.icon(icon); icon != "" {
+	if icon != "" {
 		return icon + " " + name
 	}
 	return name
@@ -664,12 +670,7 @@ func (f *frameRun) markText(m StatusMark, text string) string {
 
 // icon is glyph where it may stand: the terminal draws UTF-8 and glyph passes CheckIcon. The check runs again
 // here, so text that never went through CheckFrame cannot reach the terminal unescaped.
-func (f *frameRun) icon(glyph string) string {
-	if glyph == "" || f.styles.charset != CharsetUnicode || CheckIcon(glyph) != nil {
-		return ""
-	}
-	return glyph
-}
+func (f *frameRun) icon(glyph string) string { return f.styles.iconOr("", glyph) }
 
 // CheckFrame reports why spec cannot be drawn as it is asked: an icon of the frame or of an area that fails
 // CheckIcon, and a navigation form the frame does not know. With a path form or the choice field it also
@@ -714,7 +715,7 @@ func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
 		if a.Short != "" {
 			c.short = Escape(lookup(f.text, a.Short))
 		}
-		if icon := f.icon(a.Icon); icon != "" {
+		if icon := f.styles.iconOr(a.IconName, a.Icon); icon != "" {
 			c.icon = icon + " " + Escape(lookup(f.text, a.Title))
 		}
 		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
