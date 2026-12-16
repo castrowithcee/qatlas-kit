@@ -2,10 +2,13 @@ package main
 
 import (
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
@@ -31,11 +34,19 @@ func startScreen(place func(*model), pressed ...string) func(testing.TB, tuitest
 		if err != nil {
 			t.Fatal(err)
 		}
+		m.quick = true
 		place(m)
 		p := tuitest.Start(t, m, env, tuitest.Options{
-			Mouse:  func(m tea.Model) *tui.MouseMap { return m.(*model).mouse },
-			Keys:   func(m tea.Model) *tui.Keymap { return m.(*model).pageKeys() },
-			Hints:  func(m tea.Model) []tui.Hint { return shownHints(m.(*model)) },
+			Mouse: func(m tea.Model) *tui.MouseMap { return m.(*model).mouse },
+			Keys:  func(m tea.Model) *tui.Keymap { return m.(*model).pageKeys() },
+			Hints: func(m tea.Model) []tui.Hint { return shownHints(m.(*model)) },
+			Input: func(m tea.Model) tui.InputFocus { return shownInput(m.(*model)) },
+			Look:  func(m tea.Model) string { return m.(*model).prefs.Theme + " " + m.(*model).prefs.Language },
+			State: func(m tea.Model) string { return stateOf(m.(*model)) },
+			Overview: func(m tea.Model) *tui.ActionOverview {
+				o, _ := m.(*model).windows.Top().(*tui.ActionOverview)
+				return o
+			},
 			Attach: func(send func(tea.Msg)) { m.send = send },
 			Ticks: func(msg tea.Msg) bool {
 				switch msg.(type) {
@@ -56,6 +67,29 @@ func shownHints(m *model) []tui.Hint {
 		return top.Hints()
 	}
 	return m.footerHints()
+}
+
+// fileTime is the time of a sample file, which the start of the program sets.
+var fileTime = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
+
+// stateOf is the picture without the times of the sample files and without the line of the Mouse tab that tells
+// where the last click was.
+func stateOf(m *model) string {
+	prefix, _, _ := strings.Cut(m.text.Lookup(textMouseLast, 0, 0, ""), " ")
+	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(m.view, "<time>"), "\n"), func(line string) bool {
+		return strings.HasPrefix(ansi.Strip(line), prefix+" ")
+	}), "\n")
+}
+
+// shownInput is the input focus of the window on top, else that of the tab.
+func shownInput(m *model) tui.InputFocus {
+	if !m.windows.Active() {
+		return m.input()
+	}
+	if top, ok := m.windows.Top().(interface{ Input() tui.InputFocus }); ok {
+		return top.Input()
+	}
+	return tui.InputNavigation
 }
 
 // onTab opens a tab with the focus on zone, empty for the line of the navigation.
@@ -86,6 +120,17 @@ func demoScreens() []tuitest.Screen {
 			}
 		}
 	}
+	// The work area of a tab in a state that gives more of its keys something to do.
+	state := func(id string, area tui.AreaID, tab tui.TabID, zone tui.FocusZone, pressed ...string) {
+		screens = append(screens, tuitest.Screen{ID: string(area) + "/" + string(tab) + "/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
+	}
+	state("search", "views", "text", tui.ZoneRows, "/", "e", "enter")
+	state("search", "views", "log", tui.ZoneRows, "/", "e", "enter")
+	state("selected", "views", "editor", tui.ZoneRows, "x", "alt+a")
+	state("undone", "views", "editor", tui.ZoneRows, "x", "alt+z")
+	state("find", "views", "editor", tui.ZoneRows, "alt+s", "e")
+	state("selected", "pickers", "files", tui.ZoneRows, "space", "end", "g")
+	state("ticked", "lists", "ticks", tui.ZoneRows, "space")
 	window := func(id string, area tui.AreaID, tab tui.TabID, zone tui.FocusZone, pressed ...string) {
 		screens = append(screens, tuitest.Screen{ID: "window/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
 	}
@@ -121,6 +166,7 @@ func demoScreens() []tuitest.Screen {
 	}})
 	for i, s := range screens {
 		if strings.HasPrefix(s.ID, "window/") {
+			screens[i].Window = true
 			screens[i].Open = func(t testing.TB, env tuitest.Env) *tuitest.Program {
 				t.Helper()
 				p := s.Open(t, env)
@@ -135,5 +181,19 @@ func demoScreens() []tuitest.Screen {
 }
 
 func TestScreens(t *testing.T) {
-	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight})
+	// Every form needs a key to save and one to toggle, so the overview of a tab with a form lists both.
+	var exceptions []tuitest.Exception
+	for screen, reason := range map[string]string{
+		"forms/long":       "the form only shows values, so there is nothing to save or toggle",
+		"settings/look":    "the form applies each value at once and has no boxes to tick",
+		"settings/input":   "the form applies each value at once and has no boxes to tick",
+		"views/log":        "both keys belong to the form in the window of the period",
+		"views/log/search": "both keys belong to the form in the window of the period",
+	} {
+		for _, action := range []tui.ActionID{tui.ActionSave, actToggle} {
+			exceptions = append(exceptions, tuitest.Exception{Rule: tuitest.RuleKey, Screen: screen, Item: string(action), Reason: reason})
+		}
+	}
+	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
+		Catalogs: catalog(), Exceptions: exceptions})
 }

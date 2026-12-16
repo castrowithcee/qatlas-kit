@@ -172,5 +172,9 @@ assumption, with the keys as one table per page.
 - No area, switch or key of the demo is left.
 - Theme, language, mouse and icons change on the settings page only.
 - Every fixed key works, and all keys are as recorded.
+- A test of the application runs `tuitest.Check` over all its screens. It finds a key that does nothing, a button that
+  takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
+  keys: the check reports a deviation until the project confirms it with a short reason. It never mentions the suggested
+  keys.
 - Every screen has its help page.
 - What you built without an answer is named to the person as a list of assumptions.

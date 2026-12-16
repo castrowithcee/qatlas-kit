@@ -89,7 +89,9 @@ type model struct {
 
 	// working is the pretend work whose busy mark the header shows; spinStep counts its ticks and gen tells a
 	// tick of the current run from a late one of an earlier run.
-	working       bool
+	working bool
+	// quick makes the ticks come at once, for tests that wait for them.
+	quick         bool
 	spinStep, gen int
 
 	// The measurement: sample measures, snap is the last result (valid once measured), cpuHist the CPU

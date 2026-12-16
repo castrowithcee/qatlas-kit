@@ -12,12 +12,20 @@ import (
 // it only while the work runs.
 const workTickEvery = 100 * time.Millisecond
 
+// every is the time between two ticks, shortened where a test waits for them.
+func (m *model) every(d time.Duration) time.Duration {
+	if m.quick {
+		return time.Microsecond
+	}
+	return d
+}
+
 // workTick is the tick of run gen of the work.
 type workTick struct{ gen int }
 
 func (m *model) tickCmd() tea.Cmd {
 	gen := m.gen
-	return tea.Tick(workTickEvery, func(time.Time) tea.Msg { return workTick{gen} })
+	return tea.Tick(m.every(workTickEvery), func(time.Time) tea.Msg { return workTick{gen} })
 }
 
 // startWork starts the pretend work and its tick; running work is left alone, so one tick runs at a time.

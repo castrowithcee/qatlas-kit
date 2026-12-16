@@ -5,6 +5,7 @@ import (
 	"io"
 	"reflect"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"testing"
@@ -50,13 +51,17 @@ func (e Env) String() string {
 // Options connect a Program with the model it runs; see the package documentation for the defaults. Each function
 // gets the model as its last Update returned it.
 type Options struct {
-	Mouse   func(tea.Model) *tui.MouseMap
-	Keys    func(tea.Model) *tui.Keymap
-	Hints   func(tea.Model) []tui.Hint
-	Ticks   func(tea.Msg) bool
-	Attach  func(send func(tea.Msg))
-	Loading func(tea.Model) bool
-	Timeout time.Duration
+	Mouse    func(tea.Model) *tui.MouseMap
+	Keys     func(tea.Model) *tui.Keymap
+	Hints    func(tea.Model) []tui.Hint
+	Input    func(tea.Model) tui.InputFocus
+	Overview func(tea.Model) *tui.ActionOverview
+	Look     func(tea.Model) string
+	State    func(tea.Model) string
+	Ticks    func(tea.Msg) bool
+	Attach   func(send func(tea.Msg))
+	Loading  func(tea.Model) bool
+	Timeout  time.Duration
 }
 
 // Program is a model that runs without a terminal. Its methods belong to the goroutine of the test.
@@ -66,6 +71,8 @@ type Program struct {
 	env   Env
 	opts  Options
 	quit  bool
+	// answers counts the messages the program gave itself, so a key that only hands something over counts too.
+	answers int
 
 	mu     sync.Mutex
 	posted []tea.Msg
@@ -188,8 +195,18 @@ func (j *job) start() {
 		return
 	}
 	j.done = make(chan tea.Msg, 1)
-	go func() { j.done <- j.cmd() }()
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				j.done <- crash(fmt.Sprintf("%v\n%s", r, debug.Stack()))
+			}
+		}()
+		j.done <- j.cmd()
+	}()
 }
+
+// crash is the panic of a command, which settle raises again on the goroutine of the test.
+type crash string
 
 // jobs turns commands into jobs; with now they start at once, else each when its turn comes.
 func jobs(cmds []tea.Cmd, now bool) []*job {
@@ -217,12 +234,14 @@ func (p *Program) settle(cmd tea.Cmd, msg tea.Msg) {
 	deadline := time.Now().Add(p.opts.Timeout)
 	queue := jobs([]tea.Cmd{cmd}, true)
 	deliver := func(msg tea.Msg) {
-		switch msg.(type) {
+		switch msg := msg.(type) {
 		case nil:
 			return
 		case tea.QuitMsg, tea.InterruptMsg:
 			p.quit = true
 			return
+		case crash:
+			panic(msg)
 		}
 		if p.quit || p.opts.Ticks != nil && p.opts.Ticks(msg) {
 			return
@@ -234,6 +253,7 @@ func (p *Program) settle(cmd tea.Cmd, msg tea.Msg) {
 	deliver(msg)
 	for !p.quit {
 		for _, msg := range p.takePosted() {
+			p.answers++
 			deliver(msg)
 		}
 		loading := p.opts.Loading != nil && p.opts.Loading(p.model)
@@ -259,6 +279,9 @@ func (p *Program) settle(cmd tea.Cmd, msg tea.Msg) {
 			if cmds, ordered, ok := commands(msg); ok {
 				queue = append(jobs(cmds, !ordered), queue...)
 			} else {
+				if msg != nil {
+					p.answers++
+				}
 				deliver(msg)
 			}
 		case <-p.wake:
