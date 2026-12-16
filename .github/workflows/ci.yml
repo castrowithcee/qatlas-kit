@@ -22,7 +22,7 @@ jobs:
           - windows-latest
           - macos-latest
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -31,6 +31,9 @@ jobs:
       - name: Keep line endings as committed
         run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge into the base, whose first parent "Repeat changed tests" needs.
+          fetch-depth: 2
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -58,6 +61,19 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -count=1 -timeout 25m ./...
+      # A new or changed test that fails only now and then shows here instead of in a later pull request. Every run
+      # must pass. changedtests names at most 40 functions, one line per package: "<package><tab><name>|<name>".
+      - name: Repeat changed tests
+        if: github.event_name == 'pull_request'
+        run: |
+          list=$(go run ./cmd/changedtests HEAD^1)
+          [ -n "$list" ] || { echo "no changed test functions"; exit 0; }
+          status=0
+          while IFS=$'\t' read -r pkg names; do
+            echo "5 runs of $pkg: $names"
+            go test -count=5 -timeout 20m -run "^($names)\$" "$pkg" </dev/null || status=1
+          done <<<"$list"
+          exit "$status"
       # Installs a real launchd daemon with its account, which needs root; the step above skips this test.
       - name: Test launchd daemon as root
         if: matrix.os == 'macos-latest'
