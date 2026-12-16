@@ -63,6 +63,15 @@
 // written differently in the HTML, for example with character references, is not found. It is refused
 // above MaxHTML and never cut, because a cut would break the markup.
 //
+// A Message may also carry Images, which the HTML shows with "cid:" and their ID, so an email needs no
+// external address for a logo. Only SMTP sends them, inside the email: the HTML and its images then form a
+// multipart/related part in place of the HTML part, and the text stays first. An image is a PNG or a JPEG,
+// recognised from its content, of at most MaxImage bytes and MaxImages for all together. An image of another
+// type or above a limit, an ID that is not valid or used twice and images without HTML refuse the email
+// before anything is sent. Every other channel ignores images, invalid ones too, and sends the message
+// without them. The content of an image is sent as it is: neither the cleaning nor the redaction looks into
+// it. The kit reads and stores no image file and brings none along.
+//
 // Every failure is an *Error with a shared error code of the output package. Its message, its Original and
 // what OnFailure receives are redacted with the credentials of the channel and the application's
 // Redactor, and never contain an address that carries a credential.
@@ -85,7 +94,8 @@
 //   - Options.Attempts: the number of tries per Send; only a failure that may pass is repeated. Default: 3.
 //   - Options.Backoff: the wait before the second try, doubled for each further one; a Receiver starts its
 //     waits after failed polls with it as well. Default: 2 seconds.
-//   - Options.Timeout: bounds one try. Default: 15 seconds.
+//   - Options.Timeout: bounds one try, which for an email includes the transfer of its images. Default: 15
+//     seconds.
 //   - Options.Interval: the least time between two requests with the same credential. Default: 1 second.
 //   - Options.TLS: the base of every TLS connection, for example with the roots of a private authority. Its
 //     minimum version is at least TLS 1.2 and a configuration that skips verification is refused. Default: the

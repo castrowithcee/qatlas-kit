@@ -32,9 +32,9 @@ const (
 )
 
 // SMTP sends the message as an email: plain text, or multipart/alternative with the text first and the HTML
-// after it when the message carries HTML. An email takes a text up to MaxEmailText instead of MaxText. User
-// and Password are the credential; without a user no login is sent. The login uses PLAIN or, where the
-// server offers only that, LOGIN.
+// after it, together with its images, when the message carries HTML. An email takes a text up to
+// MaxEmailText instead of MaxText. User and Password are the credential; without a user no login is sent.
+// The login uses PLAIN or, where the server offers only that, LOGIN.
 type SMTP struct {
 	Host string
 	// Port is zero for 587 with StartTLS and 465 with ImplicitTLS.
@@ -50,6 +50,7 @@ func (c SMTP) kind() string      { return "smtp" }
 func (c SMTP) secrets() []string { return []string{c.Password, c.User} }
 func (c SMTP) limitKey() string  { return c.Host + "\x00" + c.User }
 func (c SMTP) textLimit() int    { return MaxEmailText }
+func (c SMTP) sendsImages()      {}
 
 func (c SMTP) check() error {
 	if c.Host == "" || strings.ContainsAny(c.Host, " /\r\n") {
@@ -244,15 +245,29 @@ func emailOf(from *mail.Address, to []*mail.Address, m prepared, now time.Time) 
 	parts := multipart.NewWriter(&b)
 	header("Content-Type", mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": parts.Boundary()}))
 	b.WriteString("\r\n")
-	for _, part := range [][2]string{{"plain", m.text}, {"html", m.html}} {
-		w, _ := parts.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {"text/" + part[0] + `; charset="utf-8"`},
-			"Content-Transfer-Encoding": {"quoted-printable"},
-		})
-		writeQuotedPrintable(w, part[1])
+	writeText(parts, "plain", m.text)
+	if len(m.images) == 0 {
+		writeText(parts, "html", m.html)
+	} else {
+		related := multipart.NewWriter(&b)
+		_, _ = parts.CreatePart(textproto.MIMEHeader{"Content-Type": {mime.FormatMediaType("multipart/related",
+			map[string]string{"boundary": related.Boundary(), "type": "text/html"})}})
+		writeText(related, "html", m.html)
+		for _, image := range m.images {
+			writeImage(related, image)
+		}
+		_ = related.Close()
 	}
 	_ = parts.Close()
 	return b.Bytes()
+}
+
+func writeText(parts *multipart.Writer, subtype, text string) {
+	w, _ := parts.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {"text/" + subtype + `; charset="utf-8"`},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	writeQuotedPrintable(w, text)
 }
 
 // writeQuotedPrintable writes s with CRLF line ends and lines of at most 76 characters.
