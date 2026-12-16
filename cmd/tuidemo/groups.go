@@ -1,8 +1,6 @@
 package main
 
 import (
-	"strings"
-
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -32,7 +30,7 @@ func groups() []group {
 				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()},
 					{ID: "icons", Title: textTabIcons, Sections: iconSections()}}},
 			draw:   drawOverview,
-			blocks: iconBlocks,
+			blocks: overviewBlocks,
 		},
 		{
 			area: tui.Area{ID: "frame", Key: "f", Title: textAreaFrame,
@@ -128,7 +126,7 @@ func (m *model) title(id tui.TextID) string {
 func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {
 	switch tab {
 	case "sample":
-		return m.drawSample(room), nil
+		return m.live().draw(m, room)
 	case "metrics":
 		return m.drawMetrics(room), nil
 	case "icons":
@@ -139,33 +137,6 @@ func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Targe
 	lines = append(lines, "")
 	lines = append(lines, m.paragraph(textAboutKeys, room.Width)...)
 	return lines, nil
-}
-
-// drawSample draws the invented rows as a table in a panel.
-func (m *model) drawSample(room tui.Rect) []string {
-	head := []string{m.text.Lookup(textSampleName), m.text.Lookup(textSampleBed), m.text.Lookup(textSampleDate)}
-	rows := sampleRows()
-	widths := make([]int, len(head))
-	for i, h := range head {
-		widths[i] = len([]rune(h))
-	}
-	for _, r := range rows {
-		for i, v := range []string{r.Name, r.Bed, r.Watered} {
-			widths[i] = max(widths[i], len([]rune(v)))
-		}
-	}
-	row := func(cells ...string) string {
-		out := make([]string, len(cells))
-		for i, c := range cells {
-			out[i] = tui.Pad(tui.Escape(c), widths[i])
-		}
-		return strings.Join(out, "  ")
-	}
-	lines := []string{m.styles.Render(tui.StyleHint, strings.ToUpper(row(head...)))}
-	for _, r := range rows {
-		lines = append(lines, row(r.Name, r.Bed, r.Watered))
-	}
-	return m.styles.Panel(m.text.Lookup(textSampleTitle), m.text.Lookup(textSampleNote), lines, room.Width, min(len(lines)+2, room.Height), false)
 }
 
 func drawFrame(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target) {

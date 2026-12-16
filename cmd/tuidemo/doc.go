@@ -4,7 +4,7 @@
 // building on the kit.
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header whose right side stays empty unless pretend work
-// runs, a footer of one line with key hints and the fixed hint of the action overview, a key table, mouse
+// or an entry of the sample list runs or failed, a footer of one line with key hints and the fixed hint of the action overview, a key table, mouse
 // support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
 // icons, images, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
@@ -81,6 +81,15 @@
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level
 // bar and full bars with half block ends. The text right of each bar gives the duration, the last step is
 // running with its mark and open end, and the program names the instant it runs to itself.
+//
+// The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
+// keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
+// reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve, Y approve all after
+// asking, x reject a proposal or cancel a run). The footer and the action overview name only the actions that
+// act on the marked entry in its state, for instance y only on a proposal, and a key of another action does
+// nothing. A run ends by itself on a 100 ms tick of the program that runs only while an entry does; the header shows
+// what runs and what failed, and a click on its mark leads to the first such entry. The mark stays on its entry
+// through every change of the list and moves to the neighbour when it is deleted. Everything lives in memory.
 //
 // The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: s or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
