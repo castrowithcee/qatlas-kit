@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"bytes"
 	"strconv"
 	"strings"
 
@@ -553,16 +554,17 @@ func (f *Form) redact(text string) string {
 		if !field.Kind.secret() {
 			continue
 		}
-		secret := field.line.String()
+		secret := field.line.bytes()
 		text = redactSecret(text, secret)
 		if field.Kind == FieldMaskedBlock {
 			// A problem may quote one line of a block, which redactSecret alone would not find.
-			for _, line := range strings.Split(secret, "\n") {
-				if strings.TrimSpace(line) != "" {
+			for _, line := range bytes.Split(secret, []byte("\n")) {
+				if len(bytes.TrimSpace(line)) > 0 {
 					text = redactSecret(text, line)
 				}
 			}
 		}
+		clear(secret)
 	}
 	return text
 }
@@ -809,7 +811,11 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 	hint := func(id TextID) []string {
 		return []string{styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(id)), width))}
 	}
-	text := field.line.String()
+	// A secret is never turned into a string, here nor in shownValue.
+	var text string
+	if !field.Kind.secret() {
+		text = field.line.String()
+	}
 	switch field.Kind {
 	case FieldText, FieldPath:
 		switch {
@@ -823,7 +829,7 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 		switch {
 		case focused:
 			return []string{field.line.view(width, styles, true, styles.Glyph(GlyphMask))}, nil
-		case text != "":
+		case len(field.line.runes) > 0:
 			return hint(TextFormMaskedEntered), nil
 		case field.Stored:
 			return hint(TextFormMaskedKept), nil
@@ -831,9 +837,14 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 		return hint(TextFormEmpty), nil
 	case FieldMaskedBlock:
 		switch {
-		case text != "":
-			lines := strings.Count(text, "\n")
-			if !strings.HasSuffix(text, "\n") {
+		case len(field.line.runes) > 0:
+			lines := 0
+			for _, r := range field.line.runes {
+				if r == '\n' {
+					lines++
+				}
+			}
+			if field.line.runes[len(field.line.runes)-1] != '\n' {
 				lines++
 			}
 			return []string{styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(TextFormBlockEntered, lines)), width))}, nil

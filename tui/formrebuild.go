@@ -42,6 +42,11 @@ func (f *Form) Rebuild(spec FormSpec) error {
 
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
+	for i := range f.fields {
+		if f.fields[i].Kind.secret() && !kept[f.fields[i].ID] {
+			f.fields[i].line.clear()
+		}
+	}
 	f.fields, f.docs, f.load = fresh, nil, nil
 	for id := range f.problems {
 		if !kept[id] {

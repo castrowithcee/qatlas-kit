@@ -30,7 +30,8 @@ func (t *textLine) String() string { return string(t.runes) }
 // other control characters, invalid UTF-8, direction marks and unprintable characters are dropped.
 func (t *textLine) insert(text string) bool {
 	text = strings.TrimRight(text, "\r\n")
-	var add []rune
+	// Room for every character up front, so add never grows and leaves a copy behind.
+	add := make([]rune, 0, utf8.RuneCountInString(text))
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
 		i += size
@@ -53,7 +54,7 @@ func (t *textLine) insert(text string) bool {
 
 // typed puts the printable characters of a key press at the cursor.
 func (t *textLine) typed(text string) {
-	var add []rune
+	add := make([]rune, 0, utf8.RuneCountInString(text))
 	for _, r := range text {
 		if unicode.IsPrint(r) && !unicode.Is(unicode.Bidi_Control, r) {
 			add = append(add, r)
@@ -62,11 +63,27 @@ func (t *textLine) typed(text string) {
 	t.put(add)
 }
 
+// minLineCap is the room a line takes at its first growth, so a typical secret never outgrows its buffer.
+const minLineCap = 64
+
+// put inserts add at the cursor and overwrites add, which may be a secret. A buffer that must grow is
+// replaced, and the old one is overwritten before it is let go.
 func (t *textLine) put(add []rune) bool {
 	if len(add) == 0 {
 		return false
 	}
-	t.runes = slices.Insert(t.runes, t.cursor, add...)
+	defer clear(add)
+	n := len(t.runes) + len(add)
+	if n > cap(t.runes) {
+		grown := make([]rune, len(t.runes), max(n, 2*cap(t.runes), minLineCap))
+		copy(grown, t.runes)
+		clear(t.runes[:cap(t.runes)])
+		t.runes = grown
+	}
+	old := len(t.runes)
+	t.runes = t.runes[:n]
+	copy(t.runes[t.cursor+len(add):], t.runes[t.cursor:old])
+	copy(t.runes[t.cursor:], add)
 	t.cursor += len(add)
 	return true
 }
@@ -160,7 +177,29 @@ func (t *textLine) wordEnd(masked bool) int {
 
 func (t *textLine) move(to int) { t.cursor = max(min(to, len(t.runes)), 0) }
 
-func (t *textLine) clear() { t.runes, t.cursor, t.offset = nil, 0, 0 }
+// clear empties the line and overwrites its buffer.
+func (t *textLine) clear() {
+	clear(t.runes[:cap(t.runes)])
+	t.runes, t.cursor, t.offset = nil, 0, 0
+}
+
+// byteLen is the length of the text as UTF-8.
+func (t *textLine) byteLen() int {
+	n := 0
+	for _, r := range t.runes {
+		n += utf8.RuneLen(r)
+	}
+	return n
+}
+
+// bytes is the text as UTF-8 in a new slice that the caller owns.
+func (t *textLine) bytes() []byte {
+	out := make([]byte, 0, t.byteLen())
+	for _, r := range t.runes {
+		out = utf8.AppendRune(out, r)
+	}
+	return out
+}
 
 // view draws the line in width cells. A masked line draws mask for every character and never the character.
 // While focused, the cell of the cursor is drawn in reverse video, or as "_" at the end of a line in a

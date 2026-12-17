@@ -38,7 +38,11 @@ func (f *Form) selectableRows(i, width int, styles Styles) ([]string, []Target) 
 func (f *Form) shownValue(i int, rows []string) (text string, masked, ok bool) {
 	field := &f.fields[i]
 	focused := f.showsFocus(i)
-	value := field.line.String()
+	var value string
+	if !field.Kind.secret() {
+		value = field.line.String()
+	}
+	has := len(field.line.runes) > 0
 	switch field.Kind {
 	case FieldText, FieldPath, FieldList, FieldReadOnly:
 		return Escape(value), false, value != "" && !(focused && (field.Kind == FieldText || field.Kind == FieldPath))
@@ -49,10 +53,9 @@ func (f *Form) shownValue(i int, rows []string) (text string, masked, ok bool) {
 	case FieldChoice:
 		return Escape(field.Choices[field.choice].shown(f.text)), false, true
 	case FieldMasked:
-		has := (value != "" || field.Stored) && !focused
-		return strings.TrimRight(ansi.Strip(rows[0]), " "), true, has
+		return strings.TrimRight(ansi.Strip(rows[0]), " "), true, (has || field.Stored) && !focused
 	case FieldMaskedBlock:
-		return strings.TrimRight(ansi.Strip(rows[0]), " "), true, value != "" || field.Stored
+		return strings.TrimRight(ansi.Strip(rows[0]), " "), true, has || field.Stored
 	}
 	return "", false, false
 }

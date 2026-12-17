@@ -779,6 +779,26 @@ func (f *Form) Values() map[FieldID]FormValue {
 	return out
 }
 
+// SecretBytes is the text of a masked or masked block field as UTF-8 in a new slice that the caller owns and
+// may overwrite. It is nil for an unknown field and for one that is not masked.
+func (f *Form) SecretBytes(id FieldID) []byte {
+	i := f.index(id)
+	if i < 0 || !f.fields[i].Kind.secret() {
+		return nil
+	}
+	return f.fields[i].line.bytes()
+}
+
+// WipeSecrets overwrites the text of every masked and masked block field the form holds and empties them. Call
+// it once the secrets are read. Stored stays as it was.
+func (f *Form) WipeSecrets() {
+	for i := range f.fields {
+		if f.fields[i].Kind.secret() {
+			f.fields[i].line.clear()
+		}
+	}
+}
+
 // SetValue gives the field id a new value, such as the summary of a list after its editor, under the rules of
 // NewForm, and retires the problems of the field.
 func (f *Form) SetValue(id FieldID, v FormValue) error {
@@ -798,6 +818,13 @@ func (f *Form) SetValue(id FieldID, v FormValue) error {
 // date holds a text that is no value; leaving a changed form asks first.
 func (f *Form) Changed() bool {
 	for i := range f.fields {
+		if f.fields[i].Kind.secret() {
+			// A secret never has a first value, so typing is the change; its text is not copied to compare.
+			if len(f.fields[i].line.runes) > 0 {
+				return true
+			}
+			continue
+		}
 		if !f.fields[i].value().equal(f.fields[i].initial) || f.fields[i].issue != dateOK {
 			return true
 		}
@@ -928,15 +955,20 @@ func (f *Form) addToBlock(text string, replace bool) bool {
 	if text == "" {
 		return false
 	}
-	value := text
+	size := len(text)
 	if !replace {
-		value = field.line.String() + text
+		size += field.line.byteLen()
 	}
-	if len(value) > maxBlockBytes {
+	if size > maxBlockBytes {
 		f.problems[field.ID] = []FormProblem{{Cause: f.text.Lookup(TextFormBlockTooLong, maxBlockBytes>>10), NextStep: f.text.Lookup(TextFormBlockTooLongNext)}}
 		return false
 	}
-	field.line.reset(value)
+	// The block is edited in place, so no string of the whole secret is built.
+	if replace {
+		field.line.clear()
+	}
+	field.line.move(len(field.line.runes))
+	field.line.put([]rune(text))
 	f.changed(f.focus)
 	return true
 }

@@ -1095,6 +1095,17 @@
 // leaves the view. A Dialog acts only on its answers, the scroll keys and the suggestion keys; every other key
 // goes back to the application, so a stray key neither saves nor destroys.
 //
+// Reading a secret as bytes. Dialog.Value and Form.Values give text, also for a masked input, and a string
+// cannot be overwritten. An application reads a secret with Dialog.ValueBytes or Form.SecretBytes, which give
+// UTF-8 in a new slice the caller owns, and overwrites that slice when it is done. Dialog.Wipe and
+// Form.WipeSecrets overwrite what the dialog or form holds and empty it, as Dialog.ClearInput does for the
+// input; call them once the answer is read. A masked or masked block field is edited in a buffer that is
+// overwritten when it is replaced or emptied, and drawing, redacting a text and Changed work on that buffer
+// without making a string of the secret. Only what the kit holds itself is overwritten: Bubble Tea hands over
+// every key press (KeyPressMsg.Text) and every paste (PasteMsg) as a string, and those copies stay until Go
+// collects them, outside the kit. Dialog.Value, Form.Values and FormValue.Text still make a string of a secret,
+// so read secrets the other way.
+//
 // Limits. A FieldMaskedBlock holds at most 64 KiB, counted after line breaks are normalized. The TextView
 // keeps at most TextViewMaxLines lines of at most TextViewMaxLineRunes characters, a longer line is cut with
 // a visible mark and a negative limit is refused. A LogView buffer holds at most LogViewMaxLines lines, each

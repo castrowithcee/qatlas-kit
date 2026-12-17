@@ -73,6 +73,7 @@ func (s *suggestLine) lead() []Suggestion {
 
 // reset replaces the text, which asks the source anew.
 func (s *suggestLine) reset(text string) {
+	s.textLine.clear()
 	s.textLine = newTextLine(text)
 	s.refresh()
 }
