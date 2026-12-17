@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"strings"
 
 	"filippo.io/age"
 )
@@ -51,10 +50,18 @@ func (v *Vault) RemoveMachineKey() error { return v.removeKey(v.opts.Files.Machi
 // UnlockWithRecoveryKey is Unlock with the recovery key instead of the passphrase. Blanks in recoveryKey
 // and its case do not count.
 func (v *Vault) UnlockWithRecoveryKey(recoveryKey string) (merged int, err error) {
+	k := []byte(recoveryKey)
+	defer clear(k)
+	return v.UnlockWithRecoveryKeyBytes(k)
+}
+
+// UnlockWithRecoveryKeyBytes is UnlockWithRecoveryKey with the recovery key as bytes. The caller keeps
+// recoveryKey, which the vault neither changes nor retains; its own copies are overwritten after use.
+func (v *Vault) UnlockWithRecoveryKeyBytes(recoveryKey []byte) (merged int, err error) {
 	if v.opts.Files.RecoveryKey == "" {
 		return 0, ErrKeyDisabled
 	}
-	return v.unlock(func() (*identity, error) { return v.unwrapRecoveryKey(recoveryKey) }, "")
+	return v.unlock(func() (*identity, error) { return v.unwrapRecoveryKey(recoveryKey) }, nil)
 }
 
 // UnlockWithMachineKey is Unlock with machineKey, the age identity file NewMachineKey returned, instead of
@@ -69,20 +76,34 @@ func (v *Vault) UnlockWithMachineKey(machineKey []byte) (merged int, err error) 
 			return nil, err
 		}
 		return v.unwrapWith(v.opts.Files.MachineKey, key, ErrWrongMachineKey)
-	}, "")
+	}, nil)
 }
 
 // ResetPassphrase wraps the vault key with newPassphrase after verifying recoveryKey fresh against its key
 // file, for a person who forgot the passphrase. Like ChangePassphrase it changes only the key file.
 func (v *Vault) ResetPassphrase(recoveryKey, newPassphrase string) error {
+	k, p := []byte(recoveryKey), []byte(newPassphrase)
+	defer clear(k)
+	defer clear(p)
+	return v.ResetPassphraseBytes(k, p)
+}
+
+// ResetPassphraseBytes is ResetPassphrase with both secrets as bytes, handled as UnlockWithRecoveryKeyBytes
+// does.
+func (v *Vault) ResetPassphraseBytes(recoveryKey, newPassphrase []byte) error {
 	if v.opts.Files.RecoveryKey == "" {
 		return ErrKeyDisabled
 	}
 	return v.rewrapPassphrase(newPassphrase, func() (*identity, error) { return v.unwrapRecoveryKey(recoveryKey) })
 }
 
-func (v *Vault) unwrapRecoveryKey(recoveryKey string) (*identity, error) {
-	key, err := ParseKey(strings.ToUpper(strings.Join(strings.Fields(recoveryKey), "")))
+func (v *Vault) unwrapRecoveryKey(recoveryKey []byte) (*identity, error) {
+	joined := bytes.Join(bytes.Fields(recoveryKey), nil)
+	defer clear(joined)
+	text := bytes.ToUpper(joined)
+	defer clear(text)
+	// ParseKey takes a string, so this copy is the one the kit cannot overwrite.
+	key, err := ParseKey(string(text))
 	if err != nil {
 		return nil, ErrWrongRecoveryKey
 	}

@@ -70,6 +70,20 @@
 // about the passphrase. An application that takes the passphrase as proof of a person calls UnlockVerified,
 // which checks it in every case, or VerifyPassphrase.
 //
+// # Secrets as bytes
+//
+// Every operation that takes a passphrase or a recovery key has a variant that takes it as bytes, so an
+// application that holds the secret in a buffer it overwrites need not copy it into a string, which Go cannot
+// overwrite: CreateBytes, CreateWithUndoBytes, UnlockBytes, UnlockVerifiedBytes, UnlockWithRecoveryKeyBytes,
+// EncryptBytes, DecryptBytes, ChangePassphraseBytes, VerifyPassphraseBytes and ResetPassphraseBytes, and
+// ReadPassphraseBytes for ReadPassphrase. A variant behaves exactly like its string method. The caller keeps
+// the slice it passes: the vault never changes it and never keeps it beyond the call. Every copy the vault
+// makes of a secret is bytes and is overwritten after use, also in the string methods, which copy their
+// argument first. ReadPassphrase overwrites the buffer it read, and the caller of ReadPassphraseBytes owns
+// that buffer and overwrites it. The one limit is age: it takes a passphrase for scrypt, and a recovery key
+// to parse, as a string, so the copy made at that call cannot be overwritten, and a string a caller passes
+// stays in its hands as well.
+//
 // Every way of unlocking opens a vault in each state of its move from its X25519 key X to a hybrid key H: a
 // key file that holds X leads through the bridge file to H, H leads through the previous key file to X, and
 // once both are known the document, the sealed files and the pending entries decrypt with either key,
