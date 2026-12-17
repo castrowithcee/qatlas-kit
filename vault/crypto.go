@@ -41,8 +41,9 @@ func generateIdentity() (*identity, error) {
 }
 
 // wrapKey encrypts the private key to passphrase with age's scrypt recipient, the content of the key file.
-func wrapKey(id *identity, passphrase string, workFactor int) ([]byte, error) {
-	recipient, err := age.NewScryptRecipient(passphrase)
+// age takes the passphrase as a string, so the copy it makes there is the one the kit cannot overwrite.
+func wrapKey(id *identity, passphrase []byte, workFactor int) ([]byte, error) {
+	recipient, err := age.NewScryptRecipient(string(passphrase))
 	if err != nil {
 		return nil, err
 	}
@@ -54,11 +55,11 @@ func wrapKey(id *identity, passphrase string, workFactor int) ([]byte, error) {
 
 // unwrapKey recovers the identity from the key file and checks that it belongs to the recipient file. The
 // age library's own messages are never passed on.
-func (v *Vault) unwrapKey(keyData []byte, passphrase string, recipientText []byte) (*identity, error) {
-	if passphrase == "" {
+func (v *Vault) unwrapKey(keyData []byte, passphrase []byte, recipientText []byte) (*identity, error) {
+	if len(passphrase) == 0 {
 		return nil, ErrWrongPassphrase
 	}
-	scrypt, err := age.NewScryptIdentity(passphrase)
+	scrypt, err := age.NewScryptIdentity(string(passphrase))
 	if err != nil {
 		return nil, ErrWrongPassphrase
 	}
