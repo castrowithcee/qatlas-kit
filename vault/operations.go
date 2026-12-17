@@ -14,6 +14,14 @@ var ErrCreateUndoNeedsRevert = errors.New("the undo of a create needs Files.Lock
 // passphrase, and document encrypted to the recipient. The vault is unlocked afterwards. The key file is
 // written last, so an interrupted Create leaves an absent vault.
 func (v *Vault) Create(passphrase string, document []byte) error {
+	p := []byte(passphrase)
+	defer clear(p)
+	return v.CreateBytes(p, document)
+}
+
+// CreateBytes is Create with the passphrase as bytes. The caller keeps passphrase, which the vault neither
+// changes nor retains; its own copies are overwritten after use.
+func (v *Vault) CreateBytes(passphrase, document []byte) error {
 	_, _, err := v.create(passphrase, document)
 	return err
 }
@@ -27,6 +35,13 @@ func (v *Vault) Create(passphrase string, document []byte) error {
 // nothing; a ChangePassphrase keeps the key. It takes effect once. Without Files.Lock or Options.Revert
 // CreateWithUndo fails with ErrCreateUndoNeedsRevert and writes nothing.
 func (v *Vault) CreateWithUndo(passphrase string, document []byte) (undo func() error, err error) {
+	p := []byte(passphrase)
+	defer clear(p)
+	return v.CreateWithUndoBytes(p, document)
+}
+
+// CreateWithUndoBytes is CreateWithUndo with the passphrase as bytes, handled as CreateBytes does.
+func (v *Vault) CreateWithUndoBytes(passphrase, document []byte) (undo func() error, err error) {
 	if !v.locking() || v.opts.Revert == nil {
 		return nil, ErrCreateUndoNeedsRevert
 	}
@@ -38,8 +53,8 @@ func (v *Vault) CreateWithUndo(passphrase string, document []byte) (undo func() 
 }
 
 // create is Create and returns the new key and the document file it wrote.
-func (v *Vault) create(passphrase string, document []byte) (*identity, []byte, error) {
-	if passphrase == "" {
+func (v *Vault) create(passphrase, document []byte) (*identity, []byte, error) {
+	if len(passphrase) == 0 {
 		return nil, nil, ErrEmptyPassphrase
 	}
 	if err := checkSchema(v.documentPath(), document, v.opts.Schemas); err != nil {
@@ -66,13 +81,13 @@ func (v *Vault) create(passphrase string, document []byte) (*identity, []byte, e
 }
 
 // encryptNew writes a fresh key pair and document and holds both. The caller holds the mutex.
-func (v *Vault) encryptNew(passphrase string, document []byte) error {
+func (v *Vault) encryptNew(passphrase []byte, document []byte) error {
 	_, _, err := v.encryptNewKey(passphrase, document)
 	return err
 }
 
 // encryptNewKey is encryptNew and returns the new key and the document file it wrote.
-func (v *Vault) encryptNewKey(passphrase string, document []byte) (id *identity, wrote []byte, err error) {
+func (v *Vault) encryptNewKey(passphrase []byte, document []byte) (id *identity, wrote []byte, err error) {
 	id, err = generateIdentity()
 	if err != nil {
 		return nil, nil, err
@@ -186,6 +201,14 @@ func (v *Vault) createUndo(id *identity, wrote savedFile) func() error {
 // unlocked the vault in the meantime. UnlockVerified and VerifyPassphrase prove it. A vault with an X25519
 // key moves to a hybrid key on the way, as the package documentation describes.
 func (v *Vault) Unlock(passphrase string) (merged int, err error) {
+	p := []byte(passphrase)
+	defer clear(p)
+	return v.UnlockBytes(p)
+}
+
+// UnlockBytes is Unlock with the passphrase as bytes. The caller keeps passphrase, which the vault neither
+// changes nor retains; its own copies are overwritten after use.
+func (v *Vault) UnlockBytes(passphrase []byte) (merged int, err error) {
 	return v.unlock(func() (*identity, error) { return v.unwrapIdentity(passphrase) }, passphrase)
 }
 
@@ -193,6 +216,13 @@ func (v *Vault) Unlock(passphrase string) (merged int, err error) {
 // ErrWrongPassphrase for a wrong one also when the vault is unlocked already or another call unlocks it at
 // the same time.
 func (v *Vault) UnlockVerified(passphrase string) (merged int, err error) {
+	p := []byte(passphrase)
+	defer clear(p)
+	return v.UnlockVerifiedBytes(p)
+}
+
+// UnlockVerifiedBytes is UnlockVerified with the passphrase as bytes, handled as UnlockBytes does.
+func (v *Vault) UnlockVerifiedBytes(passphrase []byte) (merged int, err error) {
 	checked := false
 	merged, err = v.unlock(func() (*identity, error) {
 		checked = true
@@ -201,7 +231,7 @@ func (v *Vault) UnlockVerified(passphrase string) (merged int, err error) {
 	if err != nil || checked {
 		return merged, err
 	}
-	return 0, v.VerifyPassphrase(passphrase)
+	return 0, v.VerifyPassphraseBytes(passphrase)
 }
 
 // UnlockedFromX25519 tells whether the passphrase unlocked this value with a key file that held the X25519 key
@@ -218,7 +248,7 @@ func (v *Vault) UnlockedFromX25519() bool {
 
 // unlock is Unlock with the key that unwrap recovers from the files on disk; passphrase is the one unwrap
 // verified, or empty.
-func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (merged int, err error) {
+func (v *Vault) unlock(unwrap func() (*identity, error), passphrase []byte) (merged int, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	release, err := v.lockWrites(false)
@@ -251,7 +281,7 @@ func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (mer
 		clear(doc)
 		return 0, err
 	}
-	openedX25519 := passphrase != "" && !id.hybridKeyFile
+	openedX25519 := len(passphrase) > 0 && !id.hybridKeyFile
 	id = v.moveToHybrid(id, next, passphrase)
 	id.openedX25519 = openedX25519
 	v.unlocked, v.identity, v.doc = true, id, next
@@ -260,7 +290,7 @@ func (v *Vault) unlock(unwrap func() (*identity, error), passphrase string) (mer
 
 // unwrapIdentity reads the key and recipient files fresh and verifies passphrase against them, without
 // consulting or changing what this value holds.
-func (v *Vault) unwrapIdentity(passphrase string) (*identity, error) {
+func (v *Vault) unwrapIdentity(passphrase []byte) (*identity, error) {
 	keyData, err := v.readFile(v.keyPath())
 	if err != nil {
 		return nil, fmt.Errorf("cannot read %s: %w", v.keyPath(), err)

@@ -22,20 +22,29 @@ var ErrNoTerminal = errors.New("no terminal is attached to ask for the vault pas
 // terminal itself, so standard input may carry other data. A process none of whose standard streams is a
 // terminal, such as an agent or a CI job, gets ErrNoTerminal and is never asked.
 func ReadPassphrase(prompt string) (string, error) {
+	passphrase, err := ReadPassphraseBytes(prompt)
+	defer clear(passphrase)
+	return string(passphrase), err
+}
+
+// ReadPassphraseBytes is ReadPassphrase and returns the passphrase as bytes, which the caller owns and
+// overwrites once done.
+func ReadPassphraseBytes(prompt string) ([]byte, error) {
 	in, out, closeTTY, err := openTTY()
 	if err != nil {
-		return "", ErrNoTerminal
+		return nil, ErrNoTerminal
 	}
 	defer closeTTY()
 	if _, err := fmt.Fprint(out, prompt); err != nil {
-		return "", ErrNoTerminal
+		return nil, ErrNoTerminal
 	}
 	passphrase, err := term.ReadPassword(int(in.Fd()))
 	fmt.Fprintln(out)
 	if err != nil {
-		return "", ErrNoTerminal
+		clear(passphrase)
+		return nil, ErrNoTerminal
 	}
-	return string(passphrase), nil
+	return passphrase, nil
 }
 
 // ReadHidden shows prompt on the controlling terminal and reads one line back without echo, like

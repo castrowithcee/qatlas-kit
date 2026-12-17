@@ -13,7 +13,7 @@ import (
 // doc, the document, to the hybrid key, writes the hybrid recipient and, with passphrase, the key file, and
 // removes the bridge file once no key file holds the X25519 key. A step that fails ends the move there, in a state every key opens, and the next unlock goes
 // on from it. It returns the identity of the files afterwards. The caller holds the mutex and the write lock.
-func (v *Vault) moveToHybrid(id *identity, doc []byte, passphrase string) *identity {
+func (v *Vault) moveToHybrid(id *identity, doc, passphrase []byte) *identity {
 	// A restore would put the key, recipient and document files back beside sealed files of the hybrid key.
 	if v.checkpointOpen() {
 		return id
@@ -52,7 +52,7 @@ func (v *Vault) moveToHybrid(id *identity, doc []byte, passphrase string) *ident
 		}
 		id = &identity{key: key, recipient: key.recipient, hybridKeyFile: id.hybridKeyFile}
 	}
-	if passphrase != "" && !id.hybridKeyFile {
+	if len(passphrase) > 0 && !id.hybridKeyFile {
 		keyData, err := wrapKey(id, passphrase, v.opts.WorkFactor)
 		if err != nil {
 			return id
