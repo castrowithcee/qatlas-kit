@@ -601,11 +601,17 @@ func (d *Dialog) outside() ActionID {
 	return d.spec.CloseOutside
 }
 
-// Value is the text of the input.
+// Value is the text of the input. Read a masked input with ValueBytes, which leaves no string behind.
 func (d *Dialog) Value() string { return d.input.String() }
 
-// ClearInput empties the input, such as after a wrong passphrase.
+// ValueBytes is the text of the input as UTF-8 in a new slice that the caller owns and may overwrite.
+func (d *Dialog) ValueBytes() []byte { return d.input.bytes() }
+
+// ClearInput empties the input, such as after a wrong passphrase, and overwrites the text the dialog holds.
 func (d *Dialog) ClearInput() { d.input.clear() }
+
+// Wipe overwrites the text of the input the dialog holds and empties it. Call it once the answer is read.
+func (d *Dialog) Wipe() { d.input.clear() }
 
 // SetMessage shows what is still running or the last error inside the dialog; nil removes it. Typing removes
 // an error.
@@ -691,7 +697,9 @@ func (d *Dialog) redact(text string) string {
 	if d.spec.Input == nil || !d.spec.Input.Masked {
 		return text
 	}
-	return redactSecret(text, d.input.String())
+	secret := d.input.bytes()
+	defer clear(secret)
+	return redactSecret(text, secret)
 }
 
 // minRedacted is the shortest secret replaced in other texts: replacing a shorter one would garble the text
@@ -699,11 +707,22 @@ func (d *Dialog) redact(text string) string {
 const minRedacted = 4
 
 // redactSecret replaces secret in text by a mask of fixed length.
-func redactSecret(text, secret string) string {
-	if len([]rune(secret)) < minRedacted {
+func redactSecret(text string, secret []byte) string {
+	if utf8.RuneCount(secret) < minRedacted || len(secret) > len(text) {
 		return text
 	}
-	return strings.ReplaceAll(text, secret, "***")
+	var b strings.Builder
+	for i := 0; i < len(text); {
+		// The conversion in a comparison makes no copy of the secret.
+		if i+len(secret) <= len(text) && text[i:i+len(secret)] == string(secret) {
+			b.WriteString("***")
+			i += len(secret)
+			continue
+		}
+		b.WriteByte(text[i])
+		i++
+	}
+	return b.String()
 }
 
 // dialogParts is the content above the buttons in width cells: what stands above the details, the details
