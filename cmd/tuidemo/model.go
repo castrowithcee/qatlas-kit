@@ -43,6 +43,9 @@ type model struct {
 	term   *tui.TerminalColors
 
 	icons *tui.Icons
+	// image is the view of the Image section; imageWork is the scaling that drawing asked for, until Update runs it.
+	image     *tui.ImageView
+	imageWork tea.Cmd
 	// support is how the terminal draws pictures, as it answered, for the Icons tab to name.
 	support tea.ImageSupportMsg
 	// pictures keeps the finished logos, shown are the pictures of the drawn screen.
@@ -146,7 +149,12 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err != nil {
 		return nil, err
 	}
-	m := &model{prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
+	view, err := set.NewImageView()
+	if err != nil {
+		return nil, err
+	}
+	view.Set(demoImage())
+	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
 		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
@@ -211,7 +219,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd())
 	m.settle(was)
 	m.refresh()
-	return m, cmd
+	return m, tea.Batch(cmd, m.imageCmd())
 }
 
 func (m *model) handle(msg tea.Msg) tea.Cmd {

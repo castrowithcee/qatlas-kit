@@ -509,7 +509,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				gone(t, term, "All areas")
 			}
 			act(t, term, "m", "All areas")                             // m opens the overview from anywhere
-			act(t, term, strings.Repeat("\x1b[B", 11)+"\r", probeBody) // the sections of Metrics and Icons are rows too
+			act(t, term, strings.Repeat("\x1b[B", 12)+"\r", probeBody) // the sections of Metrics and Icons are rows too
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)
