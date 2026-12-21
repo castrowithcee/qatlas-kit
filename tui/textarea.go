@@ -2,7 +2,6 @@ package tui
 
 import (
 	"strings"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -26,8 +25,8 @@ type areaRow struct {
 
 func (t *textArea) String() string { return string(t.runes) }
 
-// cleanText is text as a text area takes it: line breaks as "\n", a tab as a space, and no other control or
-// unprintable character.
+// cleanText is text as a text area takes it: line breaks as "\n", a tab as a space, and of every other
+// character only those keptRune takes.
 func cleanText(text string) []rune {
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
 	var out []rune
@@ -37,7 +36,7 @@ func cleanText(text string) []rune {
 			out = append(out, r)
 		case r == '\t':
 			out = append(out, ' ')
-		case unicode.IsPrint(r):
+		case keptRune(r):
 			out = append(out, r)
 		}
 	}
@@ -179,7 +178,7 @@ func (t *textArea) view(width, n int, styles Styles, focused bool, placeholder s
 			break
 		}
 		for i := row.from; i < row.to; i++ {
-			cell := Escape(string(t.runes[i]))
+			cell := fieldCell(t.runes[i])
 			if focused && i == t.cursor {
 				cell = cursorCell(cell, false)
 			}
