@@ -141,7 +141,8 @@ type DateField struct {
 func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZero() || d.Now != nil }
 
 // FormField is one field of a form. Section names the section it stands in; Hint is the dimmed line under
-// the focused field, and the note in the row of a read-only field. Stored says that a masked field has a
+// the focused field, which is cut short with "…" or left out where the height does not hold the field with it,
+// and the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
@@ -298,6 +299,8 @@ type Form struct {
 	pick      int
 	// listTop is the first value the open list showed, so the list moves only as far as the mark needs.
 	listTop int
+	// hintGives lets the hint of the focused field give way to the height while a layout is drawn.
+	hintGives bool
 	// cal says that the calendar of the focused date field is open, on the day calDay.
 	cal     bool
 	calDay  time.Time
