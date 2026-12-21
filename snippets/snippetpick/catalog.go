@@ -31,6 +31,11 @@ const (
 	TextConfirmYes         tui.TextID = "snippetpick.confirm.yes"
 	TextConfirmNo          tui.TextID = "snippetpick.confirm.no"
 
+	TextLineTitle  tui.TextID = "snippetpick.line.title"
+	TextLineUse    tui.TextID = "snippetpick.line.use"
+	TextLineCancel tui.TextID = "snippetpick.line.cancel"
+	TextLineUnread tui.TextID = "snippetpick.line.unread"
+
 	TextSaveTitle    tui.TextID = "snippetpick.save.title"
 	TextSaveLead     tui.TextID = "snippetpick.save.lead"
 	TextFieldName    tui.TextID = "snippetpick.save.name"
@@ -92,6 +97,11 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextConfirmYes:         "Use",
 			TextConfirmNo:          "Cancel",
 
+			TextLineTitle:  "Edit the line, then use it",
+			TextLineUse:    "use line",
+			TextLineCancel: "cancel",
+			TextLineUnread: "Not read yet: showing more.",
+
 			TextSaveTitle:    "Save as snippet",
 			TextSaveLead:     "Name and command are required. An empty pair of braces stands for the selected entries, a name in double braces for a value asked for later.",
 			TextFieldName:    "Name",
@@ -147,6 +157,11 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextConfirmConsequence: "Dieses Snippet fragt zuerst. Nach deiner Antwort geht es an das Werkzeug, das es ausführt.",
 			TextConfirmYes:         "Verwenden",
 			TextConfirmNo:          "Abbrechen",
+
+			TextLineTitle:  "Zeile ändern, dann verwenden",
+			TextLineUse:    "Zeile verwenden",
+			TextLineCancel: "abbrechen",
+			TextLineUnread: "Noch nicht gelesen: zeige mehr.",
 
 			TextSaveTitle:    "Als Snippet speichern",
 			TextSaveLead:     "Name und Befehl sind Pflicht. Ein leeres Paar geschweifter Klammern steht für die gewählten Einträge, ein Name in doppelten geschweiften Klammern für einen Wert, der später erfragt wird.",

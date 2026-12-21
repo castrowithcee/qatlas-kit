@@ -15,3 +15,9 @@ After you chose, the picker asks for the value of each name in double braces in 
 The result is the command as a script with its arguments. No value is ever read as part of the command, and the picker runs nothing: the tool does.
 
 A snippet whose pattern is invalid or whose placeholder stands in quotes is not offered, and the list counts them above the rows. A collection that cannot be read, or that a newer version wrote, shows the reason instead of the rows.
+
+## In the shell
+
+Where a tool offers the picker under the input line of the shell, it takes a few rows below the cursor and not the screen. What stood above stays as it was, and the rows are gone once you are done. The words you gave the tool are the start of the filter. A single hit is not taken by itself: it is marked, and enter takes it.
+
+After the choice and the questions, the finished line stands there to edit, with the cursor where the entries go. Change it as in any text field. A line longer than the terminal wraps, and enter shows the rows still out of sight before it takes the line, so nothing is handed over that you have not seen whole. Enter hands the line to the tool, {back} ends without any line.

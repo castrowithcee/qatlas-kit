@@ -31,7 +31,30 @@
 // Keys.List.Back where it is cancelled. Overlay draws it framed over the screen. View draws it as the content of a
 // workspace of any width and height without the alternate screen and without colour: a narrow terminal drops the
 // column of tags, a low one the head of the table, and a long command is cut and never the name. The keys of the
-// list and of the question are Hints, for a footer.
+// list and of the question are Hints, for a footer, which View does not draw; Shell draws them in one row.
+//
+// # In the shell
+//
+// Shell runs the picker as a small program under the input line of a shell, as a tool's snippet command does. It
+// does not take the screen: Bubble Tea draws at most ShellSpec.Rows rows below the cursor, fewer in a low
+// terminal, and once the program ends they are gone, so what stood above them stays as it was. A narrow terminal
+// and one without colour draw the same list as View does, since Shell hands it the width and the height it has.
+// Spec.Filter is the start filter, the search words of the call. A single hit is only marked, and enter takes
+// it, then the questions of the snippet follow as in a window. The last row holds the keys of Picker.Hints,
+// which View leaves to the application, and drops the hints with the highest priority number first where they
+// do not fit.
+//
+// After the choice the finished line stands under a title as text to edit: Result.Line, with the cursor where its
+// first {} is, or at its end, and the keys of a text field (left, right, home, end, up and down by row,
+// backspace, delete, ctrl+w, ctrl+u, ctrl+k, typing and pasting). Enter hands the line over, the back key
+// ends without one, as it does in the list, and so does ctrl+c. The line wraps at the width of the terminal. It
+// is handed over only once every row of it was on screen since the text last changed: where enter finds a row
+// unseen it scrolls to it and says so, instead of returning, so a line wider than the room is read to its end
+// first. Every character is drawn escaped, as in the list, while the line returned is the text as it stands.
+//
+// Shell returns the line and whether it was chosen. It never runs the line and does not know the name of a
+// command that calls it. The rows are drawn to the writer it is given, not to standard output, so a tool whose
+// output a shell captures hands it the terminal. The mouse is not read.
 //
 // # Saving a command
 //
@@ -61,6 +84,8 @@
 //
 // # Options
 //
+//   - ShellSpec.Rows: the most rows the list takes under the input line, its key line included. Default: ShellRows, 12.
+//   - ShellSpec.Styles: the look of the rows. Default: the zero Styles, without colour.
 //   - Spec.Entries: the entries {} stands for and the patterns are matched against. Default: none.
 //   - Spec.Filter: the text the filter starts with. Default: empty.
 //   - Spec.Save: the action of the key that saves a command, named in the empty list. Default: none, the list says
