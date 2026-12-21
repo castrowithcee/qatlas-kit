@@ -5,6 +5,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -264,16 +265,21 @@ const (
 	textFormCode4            tui.TextID = "demo.form.code.4"
 	textFormDropCode         tui.TextID = "demo.form.code.drop"
 
-	textAreaPickers     tui.TextID = "demo.area.pickers"
-	textTabPickChoose   tui.TextID = "demo.tab.pick.choose"
-	textTabPickFiles    tui.TextID = "demo.tab.pick.files"
-	textTabPickSuggest  tui.TextID = "demo.tab.pick.suggest"
-	textKeyPick         tui.TextID = "demo.key.pick"
-	textKeySuggest      tui.TextID = "demo.key.suggest"
-	textNotePickChoose  tui.TextID = "demo.note.pick.choose"
-	textNotePickFiles   tui.TextID = "demo.note.pick.files"
-	textNotePickSuggest tui.TextID = "demo.note.pick.suggest"
-	textNone            tui.TextID = "demo.none"
+	textAreaPickers      tui.TextID = "demo.area.pickers"
+	textTabPickChoose    tui.TextID = "demo.tab.pick.choose"
+	textTabPickFiles     tui.TextID = "demo.tab.pick.files"
+	textTabPickSuggest   tui.TextID = "demo.tab.pick.suggest"
+	textKeyPick          tui.TextID = "demo.key.pick"
+	textKeySuggest       tui.TextID = "demo.key.suggest"
+	textKeySnippets      tui.TextID = "demo.key.snippets"
+	textTabPickSnippets  tui.TextID = "demo.tab.pick.snippets"
+	textNotePickSnippets tui.TextID = "demo.note.pick.snippets"
+	textSnippetDone      tui.TextID = "demo.snippet.done"
+	textSnippetLine      tui.TextID = "demo.snippet.line"
+	textNotePickChoose   tui.TextID = "demo.note.pick.choose"
+	textNotePickFiles    tui.TextID = "demo.note.pick.files"
+	textNotePickSuggest  tui.TextID = "demo.note.pick.suggest"
+	textNone             tui.TextID = "demo.none"
 
 	textPickTitle tui.TextID = "demo.pick.title"
 	textPickBed   tui.TextID = "demo.pick.bed"
@@ -337,7 +343,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), gardenCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), snippetpick.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), gardenCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}
@@ -626,16 +632,21 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormCode4:      "Code 4",
 			textFormDropCode:   "Remove code",
 
-			textAreaPickers:     "Pickers",
-			textTabPickChoose:   "Choice",
-			textTabPickFiles:    "Files",
-			textTabPickSuggest:  "Suggestions",
-			textKeyPick:         "choose bed",
-			textKeySuggest:      "enter path",
-			textNotePickChoose:  "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a click on the marked row takes it, {back} closes.",
-			textNotePickFiles:   "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
-			textNotePickSuggest: "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one; a folder keeps the input open.",
-			textNone:            "none yet",
+			textAreaPickers:      "Pickers",
+			textTabPickChoose:    "Choice",
+			textTabPickFiles:     "Files",
+			textTabPickSuggest:   "Suggestions",
+			textKeyPick:          "choose bed",
+			textKeySuggest:       "enter path",
+			textKeySnippets:      "choose snippet",
+			textTabPickSnippets:  "Snippets",
+			textNotePickSnippets: "{snippets} opens the list of stored commands over the screen: typing filters, {up} and {down} move, {enter} takes one and asks for its values, {back} closes. The command is never run. In a shell, run the demo as: tuidemo snippets words. The list then takes a few rows under the input line without the screen, and the finished line stands there to edit: a second {enter} hands it over.",
+			textSnippetDone:      "Snippet %s chosen",
+			textSnippetLine:      "Line: %s",
+			textNotePickChoose:   "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a click on the marked row takes it, {back} closes.",
+			textNotePickFiles:    "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
+			textNotePickSuggest:  "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one; a folder keeps the input open.",
+			textNone:             "none yet",
 
 			textPickTitle: "Choose a bed",
 			textPickBed:   "Bed: %s",
@@ -982,16 +993,21 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormCode4:      "Code 4",
 			textFormDropCode:   "Code entfernen",
 
-			textAreaPickers:     "Picker",
-			textTabPickChoose:   "Auswahl",
-			textTabPickFiles:    "Dateien",
-			textTabPickSuggest:  "Vorschlag",
-			textKeyPick:         "Beet wählen",
-			textKeySuggest:      "Pfad eingeben",
-			textNotePickChoose:  "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Klick auf die markierte Zeile übernimmt sie, {back} schließt.",
-			textNotePickFiles:   "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
-			textNotePickSuggest: "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten; ein Ordner hält die Eingabe offen.",
-			textNone:            "noch keiner",
+			textAreaPickers:      "Picker",
+			textTabPickChoose:    "Auswahl",
+			textTabPickFiles:     "Dateien",
+			textTabPickSuggest:   "Vorschlag",
+			textKeyPick:          "Beet wählen",
+			textKeySuggest:       "Pfad eingeben",
+			textKeySnippets:      "Snippet wählen",
+			textTabPickSnippets:  "Snippets",
+			textNotePickSnippets: "{snippets} öffnet die Liste gespeicherter Befehle über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} nimmt einen und fragt nach seinen Werten, {back} schließt. Der Befehl wird nie ausgeführt. In einer Shell startest du die Demo mit: tuidemo snippets Wörter. Die Liste belegt dann einige Zeilen unter der Eingabezeile ohne den Bildschirm, und die fertige Zeile steht zum Ändern da: Ein zweites {enter} gibt sie weiter.",
+			textSnippetDone:      "Snippet %s gewählt",
+			textSnippetLine:      "Zeile: %s",
+			textNotePickChoose:   "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Klick auf die markierte Zeile übernimmt sie, {back} schließt.",
+			textNotePickFiles:    "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
+			textNotePickSuggest:  "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten; ein Ordner hält die Eingabe offen.",
+			textNone:             "noch keiner",
 
 			textPickTitle: "Beet wählen",
 			textPickBed:   "Beet: %s",
