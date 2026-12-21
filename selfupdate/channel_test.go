@@ -75,7 +75,7 @@ func TestUpdateInstallsThePrereleaseOfItsChannel(t *testing.T) {
 	signer := releasetest.NewSigner(t)
 	api := newReleaseAPI(t)
 	for _, tag := range []string{"v1.1.0", "v1.2.0-rc.1"} {
-		archive := releasetest.Archive(t, tarName(tag), releasetest.File{Name: "bin/" + programFile("sample"), Body: []byte("program " + tag)})
+		archive := releasetest.Archive(t, tarName(tag), releasetest.File{Name: "bin/sample", Body: []byte("program " + tag)})
 		api.publish(tag, releasetest.Release(t, signer, testNamespace, testSignatureAsset, map[string][]byte{tarName(tag): archive}))
 	}
 	_, executable := installation(t)
