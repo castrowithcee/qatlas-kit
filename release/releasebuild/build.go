@@ -81,37 +81,52 @@ func Build(ctx context.Context, c Config, o Options) ([]string, error) {
 	}
 	defer os.RemoveAll(work)
 
-	manpages, err := plan.manpages(ctx, work, plan.Program)
+	assets, err := plan.archives(ctx, work, plan.targets)
+	if err != nil {
+		return nil, err
+	}
+	return plan.finish(assets, o.Output)
+}
+
+// archives builds the archives of targets and returns them by name.
+func (p *plan) archives(ctx context.Context, work string, targets []target) (map[string][]byte, error) {
+	manpages, err := p.manpages(ctx, work, p.Program)
 	if err != nil {
 		return nil, err
 	}
 	var previousManpages map[string][]byte
-	if prev := plan.PreviousArchive; prev != nil {
-		if previousManpages, err = plan.manpages(ctx, work, prev.Program); err != nil {
+	if prev := p.PreviousArchive; prev != nil {
+		if previousManpages, err = p.manpages(ctx, work, prev.Program); err != nil {
 			return nil, err
 		}
 	}
 	assets := map[string][]byte{}
-	for _, t := range plan.targets {
-		body, err := plan.build(ctx, work, t)
+	for _, t := range targets {
+		body, err := p.build(ctx, work, t)
 		if err != nil {
 			return nil, err
 		}
-		name, data, err := plan.archive(t, plan.Program, body, manpages, true)
+		name, data, err := p.archive(t, p.Program, body, manpages, true)
 		if err != nil {
 			return nil, err
 		}
 		assets[name] = data
-		if prev := plan.PreviousArchive; prev != nil {
-			if name, data, err = plan.archive(t, prev.Program, body, previousManpages, false); err != nil {
+		if prev := p.PreviousArchive; prev != nil {
+			if name, data, err = p.archive(t, prev.Program, body, previousManpages, false); err != nil {
 				return nil, err
 			}
 			assets[name] = data
 		}
 	}
-	maps.Copy(assets, plan.installers)
-	if plan.direct != nil {
-		assets[release.DirectUpdateAsset] = plan.direct
+	return assets, nil
+}
+
+// finish adds the installers, the direct update file and checksums.txt to the archives, checks the
+// checksums and writes everything to dir. Build and Merge end the same way.
+func (p *plan) finish(assets map[string][]byte, dir string) ([]string, error) {
+	maps.Copy(assets, p.installers)
+	if p.direct != nil {
+		assets[release.DirectUpdateAsset] = p.direct
 	}
 	names := slices.Sorted(maps.Keys(assets))
 	var checksums strings.Builder
@@ -128,15 +143,19 @@ func Build(ctx context.Context, c Config, o Options) ([]string, error) {
 	}
 	names = append(names, "checksums.txt")
 	slices.Sort(names)
-	if err := os.MkdirAll(o.Output, 0o755); err != nil {
-		return nil, err
+	return names, writeAssets(dir, names, assets)
+}
+
+func writeAssets(dir string, names []string, assets map[string][]byte) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
 	}
 	for _, name := range names {
-		if err := os.WriteFile(filepath.Join(o.Output, name), assets[name], 0o644); err != nil {
-			return nil, err
+		if err := os.WriteFile(filepath.Join(dir, name), assets[name], 0o644); err != nil {
+			return err
 		}
 	}
-	return names, nil
+	return nil
 }
 
 type plan struct {
@@ -245,6 +264,9 @@ func prepare(c Config, o Options) (*plan, error) {
 		return nil, errors.New(`manpage command is required and must take the output directory "{dir}"`)
 	}
 	if err := c.cgoSettings(); err != nil {
+		return nil, err
+	}
+	if err := c.runnerSettings(); err != nil {
 		return nil, err
 	}
 	if err := c.files(); err != nil {

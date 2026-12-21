@@ -269,6 +269,8 @@ func TestLoadConfig(t *testing.T) {
 		"wrong type":            `{"targets": "linux/amd64"}`,
 		"nested unknown":        `{"installer": {"displayName": "X", "trustedKey": "x"}}`,
 		"unknown service field": `{"service": {"unit": "x.service", "user": "root"}}`,
+		"runner of no target":   `{"targets": ["linux/amd64"], "runners": {"linux/arm64": "ubuntu-latest"}}`,
+		"invalid runner":        `{"targets": ["linux/amd64"], "runners": {"linux/amd64": "a b"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := releasebuild.LoadConfig(write(body)); err == nil {
