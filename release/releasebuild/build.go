@@ -244,6 +244,9 @@ func prepare(c Config, o Options) (*plan, error) {
 	if len(c.ManpageCommand) == 0 || c.ManpageCommand[0] == "" || !slices.Contains(c.ManpageCommand, "{dir}") {
 		return nil, errors.New(`manpage command is required and must take the output directory "{dir}"`)
 	}
+	if err := c.cgoSettings(); err != nil {
+		return nil, err
+	}
 	if err := c.files(); err != nil {
 		return nil, err
 	}
@@ -366,10 +369,20 @@ func (p *plan) build(ctx context.Context, work string, t target) ([]byte, error)
 	if t.goos == "windows" {
 		binary += ".exe"
 	}
+	env := p.env("CGO_ENABLED=0", "GOOS="+t.goos, "GOARCH="+t.goarch)
+	if g, ok := p.CGO[t.goos+"/"+t.goarch]; ok {
+		var cleanup func()
+		var err error
+		env, cleanup, err = p.cgoBuild(ctx, g, t)
+		defer cleanup()
+		if err != nil {
+			return nil, err
+		}
+	}
 	cmd := exec.CommandContext(ctx, "go", "build", "-trimpath", "-buildvcs=false",
 		"-ldflags", "-s -w -X "+p.VersionVariable+"="+p.Version, "-o", binary, p.pkg)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = p.Dir, p.log, p.log
-	cmd.Env = p.env("CGO_ENABLED=0", "GOOS="+t.goos, "GOARCH="+t.goarch)
+	cmd.Env = env
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("build %s/%s: %w", t.goos, t.goarch, err)
 	}
