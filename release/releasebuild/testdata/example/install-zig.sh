@@ -15,3 +15,9 @@ curl -fsSL --retry 3 -o "$tmp/zig.tar.xz" "https://ziglang.org/download/$version
 if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp/zig.tar.xz"); else got=$(shasum -a 256 "$tmp/zig.tar.xz"); fi
 [ "${got%% *}" = "$sum" ] || { echo "the Zig download does not match the expected SHA-256" >&2; exit 1; }
 tar -xJf "$tmp/zig.tar.xz" -C "$1" --strip-components=1
+# Zig brings no macOS system libraries such as libresolv; the darwin targets link against the SDK of the
+# machine through this link.
+if [ "$host" = aarch64-macos ]; then
+  sdk=$(xcrun --show-sdk-path)
+  ln -s "$sdk" "$1/sdk"
+fi

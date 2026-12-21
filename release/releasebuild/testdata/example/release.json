@@ -59,6 +59,10 @@
         "sh",
         "release/releasebuild/testdata/example/install-zig.sh",
         "{dir}"
+      ],
+      "ldflags": [
+        "-L{prepare}/sdk/usr/lib",
+        "-F{prepare}/sdk/System/Library/Frameworks"
       ]
     },
     "darwin/arm64": {
@@ -76,6 +80,10 @@
         "sh",
         "release/releasebuild/testdata/example/install-zig.sh",
         "{dir}"
+      ],
+      "ldflags": [
+        "-L{prepare}/sdk/usr/lib",
+        "-F{prepare}/sdk/System/Library/Frameworks"
       ]
     },
     "windows/amd64": {
