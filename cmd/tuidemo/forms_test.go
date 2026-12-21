@@ -303,7 +303,8 @@ func TestPathFormCancelsTheRunningSearchOnANewRequest(t *testing.T) {
 
 func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	// The folder hint wraps over several lines below a field that stands under a section title.
+	// The folder hint wraps over several lines below a field that stands under a section title, and gives way
+	// before the form asks for more.
 	form, err := tui.NewForm(tui.FormSpec{Keys: formKeys(), Sections: []tui.FormSection{{ID: "paths", Title: textFormPathsTitle}},
 		Fields: []tui.FormField{{ID: fieldFolder, Section: "paths", Kind: tui.FieldText, Label: textFormFolder, Hint: textFormFolderHint}}}, m.tabKeys("forms", "paths"), m.text)
 	if err != nil {
@@ -311,10 +312,10 @@ func TestFormAsksForTheSizeItDrawsIn(t *testing.T) {
 	}
 	form.SetFocused(true)
 	need := regexp.MustCompile(`Need (\d+)x(\d+)`)
-	view, _ := form.View(m.styles, 40, 4)
+	view, _ := form.View(m.styles, 40, 3)
 	got := need.FindStringSubmatch(view)
 	if got == nil {
-		t.Fatalf("a form of four lines does not ask for more:\n%s", view)
+		t.Fatalf("a form of three lines does not ask for more:\n%s", view)
 	}
 	h, _ := strconv.Atoi(got[2])
 	if view, _ = form.View(m.styles, 40, h); need.MatchString(view) {

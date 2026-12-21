@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -48,6 +49,11 @@ type formBlock struct {
 	row, x int
 	// top is the line the frame of the field starts on, which a calendar above it ends before.
 	top int
+	// hint are the lines of the hint under the focused field as wrapped, plain, starting at line hintAt and
+	// drawn after indent in width cells, so the hint can give way to the height.
+	hint          []string
+	hintAt, width int
+	indent        string
 }
 
 // formDrawing is a layout drawn into lines, with the position of the focused value.
@@ -65,8 +71,9 @@ type formDrawing struct {
 // A label longer than its column wraps inside it. The frames go only where the width does not hold them; then
 // a value stands on its own surface only in the focused field, so two fields never run together. Where the
 // height is short, the form scrolls: whole fields around the focus stand in the same layout, with "…" above
-// and below where fields are left out, and the focus is always in view. Where even the focused field does not
-// fit, the form asks for a larger terminal; it never drops the frames for the height. Problems stand under
+// and below where fields are left out, and the focus is always in view. Where the focused field does not fit
+// with its hint, the hint is cut short or left out; where even the field does not fit, the form asks for a
+// larger terminal. It never drops the frames for the height. Problems stand under
 // their fields, those without a field above the form. It returns a target for the free area of the form, one
 // per visible field, tick box, section and value of the open list.
 func (f *Form) View(styles Styles, width, height int) (string, []Target) {
@@ -155,8 +162,18 @@ func (f *Form) fieldsView(styles Styles, width, height int) (view string, target
 }
 
 // pickLayout draws the fields in the first layout that holds the width and the height; ok is false where none
-// does.
+// does. Only where none does with the whole hint of the focused field does the hint give way.
 func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) {
+	if d, ok := f.layoutOnce(styles, width, height); ok || f.focus < 0 {
+		return d, ok
+	}
+	f.hintGives = true
+	defer func() { f.hintGives = false }()
+	return f.layoutOnce(styles, width, height)
+}
+
+// layoutOnce is pickLayout with the hint as hintGives allows.
+func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) {
 	try := func(lay formLayout, strict bool) (formDrawing, layoutResult) {
 		return f.draw(lay, width, height, strict, styles)
 	}
@@ -401,6 +418,15 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 		f.maxScroll, f.scroll, f.page = 0, 0, len(blocks)
 	} else if body(0, len(blocks)) > height {
 		start, end = at, at+1
+		over := body(start, end) - height
+		if strict {
+			over = size(start, end) - height
+		}
+		if over > 0 && f.hintGives && len(blocks[at].hint) > 0 {
+			// The hint of the focused field gives way, its end first, before the form asks for more room.
+			blocks = slices.Clone(blocks)
+			blocks[at] = blocks[at].cutHint(min(over, len(blocks[at].hint)), styles)
+		}
 		if body(start, end) > height || strict && size(start, end) > height {
 			return formDrawing{}, false
 		}
@@ -433,6 +459,34 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 		d.lines = append(d.lines, more)
 	}
 	return d, true
+}
+
+// cutHint is b with its last n hint lines left out; the last line that stays ends in "…", and where no line
+// stays the hint is gone. Targets below the hint move up, those on a line left out go.
+func (b formBlock) cutHint(n int, styles Styles) formBlock {
+	keep := len(b.hint) - n
+	end := b.hintAt + len(b.hint)
+	out := b
+	out.lines = append([]string(nil), b.lines[:b.hintAt]...)
+	for j, l := range b.hint[:keep] {
+		if j == keep-1 {
+			l = styles.Truncate(l+styles.Glyph(GlyphEllipsis), max(b.width-len(b.indent), 1))
+		}
+		out.lines = append(out.lines, b.indent+styles.Render(StyleHint, l))
+	}
+	out.lines = append(out.lines, b.lines[end:]...)
+	out.targets = nil
+	for _, t := range b.targets {
+		switch {
+		case t.Rect.Y >= end:
+			t.Rect.Y -= n
+		case t.Rect.Y >= b.hintAt+keep:
+			continue
+		}
+		out.targets = append(out.targets, t)
+	}
+	out.hint = b.hint[:keep]
+	return out
 }
 
 // maxHintHeight bounds the search of sizeHint for the height a form needs.
@@ -682,8 +736,8 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 		b := f.block(i, width, cols[field.Section], boxed, styles)
 		if head != nil {
 			n := len(head.lines)
-			b = formBlock{field: i, lines: append(head.lines, b.lines...), row: n + b.row, top: n + b.top, x: b.x,
-				targets: append(head.targets, OffsetTargets(b.targets, 0, n)...)}
+			b.lines, b.targets = append(head.lines, b.lines...), append(head.targets, OffsetTargets(b.targets, 0, n)...)
+			b.row, b.top, b.hintAt = n+b.row, n+b.top, n+b.hintAt
 			head = nil
 		}
 		out = append(out, b)
@@ -782,6 +836,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 			text = strings.TrimSpace(text + styles.Glyph(GlyphInfo))
 		}
 		lines := Wrap(text, max(width-len(indent), 1))
+		b.hint, b.hintAt, b.width, b.indent = lines, len(b.lines), width, indent
 		for j, l := range lines {
 			b.lines = append(b.lines, indent+styles.Render(StyleHint, l))
 			if showSign && j == len(lines)-1 {
