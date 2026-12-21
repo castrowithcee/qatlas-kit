@@ -232,12 +232,24 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 		}
 	}
 	if f.open {
-		box, ts := f.valueList(styles, width-x)
-		// Below the field, else above it; it never covers the field itself.
-		top := row + 1
-		if top+len(box) > height && row-len(box) >= 0 {
-			top = row - len(box)
+		n := len(f.fields[f.focus].Choices)
+		below, above := height-row-1, row
+		// Below the field, else above it; it never covers the field itself. Where neither side holds every
+		// value, the larger side shows a part of them around the mark, and where neither side holds even a
+		// framed line, the list covers the form from its top.
+		top, rows := row+1, n
+		switch {
+		case n+2 <= below:
+		case n+2 <= above:
+			top = row - n - 2
+		case max(below, above) >= 3 && below >= above:
+			rows = below - 2
+		case max(below, above) >= 3:
+			top, rows = 0, above-2
+		default:
+			top, rows = 0, max(height-2, 1)
 		}
+		box, ts := f.valueList(styles, width-x, rows, height >= 3)
 		for i, line := range box {
 			if y := top + i; y < height {
 				out[y] = ansi.Cut(out[y], 0, x) + line + ansi.Cut(out[y], x+lipgloss.Width(line), width)
@@ -252,9 +264,10 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 	return strings.Join(out, "\n"), all
 }
 
-// valueList draws the open list of values of the focused field in at most width cells and returns a target
-// per value, counted from its top left.
-func (f *Form) valueList(styles Styles, width int) ([]string, []Target) {
+// valueList draws the open list of values of the focused field in at most width cells and rows lines of values,
+// framed where framed, and returns a target per value it shows, counted from its top left. Where the values do
+// not fit, it shows those around the mark, with a line "…" above and below where values are left out.
+func (f *Form) valueList(styles Styles, width, rows int, framed bool) ([]string, []Target) {
 	field := f.fields[f.focus]
 	labels := make([]string, len(field.Choices))
 	inner := 0
@@ -263,14 +276,69 @@ func (f *Form) valueList(styles Styles, width int) ([]string, []Target) {
 		inner = max(inner, lipgloss.Width(labels[j])+2)
 	}
 	inner = max(min(inner, width-4), 1)
-	lines := make([]string, len(labels))
+	start, end, up, down := f.listWindow(len(labels), max(rows, 1))
+	more := styles.Row(styles.Render(StyleHint, styles.Glyph(GlyphEllipsis)), inner, false)
+	var lines []string
 	var targets []Target
-	for j, label := range labels {
-		lines[j] = styles.Row(label, inner, j == f.pick)
-		targets = append(targets, Target{Rect: Rect{X: 2, Y: 1 + j, Width: inner, Height: 1}, Zone: ZoneForm,
+	if up {
+		lines = append(lines, more)
+	}
+	for j := start; j < end; j++ {
+		targets = append(targets, Target{Rect: Rect{X: 2, Y: 1 + len(lines), Width: inner, Height: 1}, Zone: ZoneForm,
 			Action: f.keys.Enter, Item: formOptionRef + string(field.ID) + "\x00" + string(field.Choices[j].ID)})
+		lines = append(lines, styles.Row(labels[j], inner, j == f.pick))
+	}
+	if down {
+		lines = append(lines, more)
+	}
+	if !framed {
+		// Too low for a frame: the values stand alone, each target one line higher.
+		for i := range targets {
+			targets[i].Rect.X, targets[i].Rect.Y = 0, targets[i].Rect.Y-1
+		}
+		return lines, targets
 	}
 	return styles.Panel("", "", lines, inner+4, len(lines)+2, true), targets
+}
+
+// listWindow returns the n values that rows lines show from the first one shown before on, moved just as far
+// as the mark needs to stay in view, and whether a line "…" marks values left out above and below. Below three
+// lines there is no room for a mark.
+func (f *Form) listWindow(n, rows int) (start, end int, up, down bool) {
+	if n <= rows {
+		f.listTop = 0
+		return 0, n, false, false
+	}
+	shown := func(top int) (int, bool, bool) {
+		if rows < 3 {
+			return rows, false, false
+		}
+		up := top > 0
+		slots := rows - boolInt(up)
+		down := top+slots < n
+		return slots - boolInt(down), up, down
+	}
+	top := min(max(f.listTop, 0), n-1)
+	// The window never ends above the last value with room left below it.
+	for top > 0 {
+		if slots, _, _ := shown(top - 1); top-1+slots < n {
+			break
+		}
+		top--
+	}
+	if f.pick < top {
+		top = f.pick
+	}
+	for {
+		slots, _, _ := shown(top)
+		if f.pick < top+slots {
+			break
+		}
+		top++
+	}
+	f.listTop = top
+	slots, up, down := shown(top)
+	return top, top + slots, up, down
 }
 
 // draw lays the form out in lay and cuts it to height. With strict, the focused field must fit with the marks

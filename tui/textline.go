@@ -25,9 +25,30 @@ func newTextLine(text string) textLine {
 
 func (t *textLine) String() string { return string(t.runes) }
 
+// keptRune says whether a text field takes r as typed or pasted: a printable character, a space of any kind or
+// a joiner, never a control character or a direction mark.
+func keptRune(r rune) bool {
+	if unicode.Is(unicode.Bidi_Control, r) {
+		return false
+	}
+	return unicode.IsPrint(r) || unicode.Is(unicode.Zs, r) || r == '\u200c' || r == '\u200d'
+}
+
+// fieldCell draws r of a text field in as many cells as runeCells counts for it: a space of any kind as blanks
+// and a joiner as nothing, since their escape would be wider than the character.
+func fieldCell(r rune) string {
+	switch {
+	case unicode.Is(unicode.Zs, r):
+		return strings.Repeat(" ", runeCells(r))
+	case r == '\u200c' || r == '\u200d':
+		return ""
+	}
+	return Escape(string(r))
+}
+
 // insert puts pasted text at the cursor and reports whether any of it was taken. The text arrives whole and is
 // never a key. Line breaks at its end are dropped, line breaks and tabs inside it become one space each, and
-// other control characters, invalid UTF-8, direction marks and unprintable characters are dropped.
+// other characters keptRune does not take and invalid UTF-8 are dropped.
 func (t *textLine) insert(text string) bool {
 	text = strings.TrimRight(text, "\r\n")
 	// Room for every character up front, so add never grows and leaves a copy behind.
@@ -44,7 +65,7 @@ func (t *textLine) insert(text string) bool {
 			add = append(add, ' ')
 		case r == '\n' || r == '\t':
 			add = append(add, ' ')
-		case unicode.Is(unicode.Bidi_Control, r) || !unicode.IsPrint(r):
+		case !keptRune(r):
 		default:
 			add = append(add, r)
 		}
@@ -52,11 +73,11 @@ func (t *textLine) insert(text string) bool {
 	return t.put(add)
 }
 
-// typed puts the printable characters of a key press at the cursor.
+// typed puts the characters of a key press that keptRune takes at the cursor.
 func (t *textLine) typed(text string) {
 	add := make([]rune, 0, utf8.RuneCountInString(text))
 	for _, r := range text {
-		if unicode.IsPrint(r) && !unicode.Is(unicode.Bidi_Control, r) {
+		if keptRune(r) {
 			add = append(add, r)
 		}
 	}
@@ -213,7 +234,7 @@ func (t *textLine) view(width int, styles Styles, focused bool, mask string) str
 		if mask != "" {
 			cells[i] = mask
 		} else {
-			cells[i] = Escape(string(r))
+			cells[i] = fieldCell(r)
 		}
 	}
 	// The cursor cell is at least one cell wide and never wider than the line: a character of no width gets a
