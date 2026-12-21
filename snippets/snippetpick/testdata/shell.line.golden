@@ -1,0 +1,3 @@
+Edit the line, then use it
+$ cp 'a.log' 'b.txt' 'dir/c.tmp' 'dest'
+enter use line  esc cancel

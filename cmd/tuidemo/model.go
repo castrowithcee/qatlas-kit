@@ -78,6 +78,8 @@ type model struct {
 	// hold what the picker and the suggestion dialog took.
 	root      string
 	bed, path string
+	// snippet is the line the last chosen snippet gave.
+	snippet string
 	// edited is the text the editor saved last, nil before it was first opened.
 	edited *string
 
@@ -464,6 +466,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.openPicker()
 	case actSuggest:
 		m.openSuggest()
+	case actSnippets:
+		m.openSnippets()
 	default:
 		if b := m.live(); b != nil {
 			b.act(m, action)

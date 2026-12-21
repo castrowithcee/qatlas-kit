@@ -1,0 +1,10 @@
+Type to search                                                        
+  ! This snippet cannot be used: value contains a NUL byte            
+  NAME  COMMAND     TAGS                                              
+  ----------------------                                              
+> nul   echo {{x}}                                                    
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      

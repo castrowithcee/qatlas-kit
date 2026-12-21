@@ -1,0 +1,20 @@
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  ba#= Snippets ===========================================================#    
+  ba| Type to search                                                       |    
+  ba|   NAME    COMMAND                                        TAGS        |    
+  ba|   ------------------------------------------------------------------ |    
+  ba| > tail    tail -n 50 {}                                  logs, files |    
+  ba|   greet   echo hello {{who}} and {{who}}, see {{where}}  demo        |    
+  ba|   remove  rm -- {}                                       cleanup     |    
+  ba|   copy    cp {} {{target}}                               files       |    
+  ba|                                                                      |    
+  ba| enter choose  esc back                              up up  down down |    
+  ba#======================================================================#    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    
