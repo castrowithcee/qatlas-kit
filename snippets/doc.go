@@ -48,6 +48,8 @@
 // values in the order Placeholders gives, then the list. Line returns one line to show or edit, with each
 // value in single quotes, and the byte position of the first {} in it, for the cursor, or -1. In both forms the
 // shell never reads a value or an entry as a command, and a value with a NUL byte is refused with ErrNUL.
+// On Windows the arguments travel as one command line, which an MSYS sh splits by its own rules, so a value
+// with quotes or a line break may arrive changed there.
 // What the command itself does with its arguments, such as eval or arithmetic, is up to the person who wrote
 // it.
 //

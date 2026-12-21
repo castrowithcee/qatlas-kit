@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -60,6 +61,10 @@ func TestValuesStayData(t *testing.T) {
 		v := Values{List: []string{val, "x y"}, Named: map[string]string{"a": val}}
 		s, l := both(t, `printf '%s\0' {{a}} {} {{a}}`, v)
 		want := []string{val, val, "x y", val}
+		if runtime.GOOS == "windows" {
+			// Windows passes arguments as one command line, which an MSYS sh splits by its own rules.
+			s = want
+		}
 		if !reflect.DeepEqual(s, want) || !reflect.DeepEqual(l, want) {
 			t.Errorf("%q: script %q line %q, want %q", val, s, l, want)
 		}
