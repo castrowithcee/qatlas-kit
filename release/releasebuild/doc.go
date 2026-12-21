@@ -21,13 +21,39 @@
 //
 // # Build
 //
-// The program is built with CGO_ENABLED=0, -trimpath, -buildvcs=false and -ldflags "-s -w -X
-// <VersionVariable>=<version>", so the same source, Go version and source date give byte-identical assets.
+// The program is built, unless Config.CGO says otherwise, with CGO_ENABLED=0, -trimpath, -buildvcs=false
+// and -ldflags "-s -w -X <VersionVariable>=<version>", so the same source, Go version and source date give
+// byte-identical assets.
 // The manpage command of the Config runs first, once per program name with "{program}" replaced by it, with
 // SOURCE_DATE_EPOCH set, and must write at least one <name>.1 file and nothing else. The version must be a
 // SemVer tag such as v1.2.3 or v1.2.3-rc.1, the signature namespace must have the form <name>-release that
 // Options.Namespace describes, independent of the program name, and the allowed signers file must list
 // only Ed25519 keys for that namespace, without options; the installers embed these keys.
+//
+// # Targets with cgo
+//
+// By default every target is built without cgo and nothing below applies. Config.CGO switches cgo on for the
+// targets it names, keyed as in Targets. The application states everything: the C compiler command, the
+// C and linker flags, more environment variables such as CGO_LDFLAGS_ALLOW, and optionally a preparing
+// command; the build has no default for any of them. LoadConfig and Build reject an empty compiler
+// command, a key that is not a target, a reserved or malformed variable name and "{prepare}" without a
+// preparing command. The build sets CGO_ENABLED=1, CC, CGO_CFLAGS and CGO_LDFLAGS itself, so values from the
+// caller's environment do not leak in, but other variables of the environment such as CXX or PKG_CONFIG_PATH
+// still reach the compiler.
+//
+// The preparing command runs in the module directory before the build of its target, with the environment
+// of that build, as an argument list and never through a shell. It may build a C library or install the
+// compiler. It writes into a fresh directory that "{dir}" names in its arguments and "{prepare}" names in
+// the compiler, flags and variables of the build. A failing command stops the build.
+//
+// Archives of cgo targets are byte-identical across builds as long as the compiler, the C library, the Go
+// version and the source date are the same, because the build passes -trimpath and -ldflags "-s -w". Go
+// hashes the C flags into the identity of the binary, so a changing path in a flag would break this. The
+// directory of the preparing command therefore has a stable name that depends only on the module
+// directory, version and target. Whatever the compiler or the preparing command embeds on its own, such as
+// timestamps, absolute paths or debug information, is the application's to remove, for instance with
+// -ffile-prefix-map. Cross compilers and the C library they link differ between machines and then give
+// different bytes; a cgo target on macOS in particular is only as reproducible as its toolchain.
 //
 // # System service
 //
