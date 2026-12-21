@@ -11,7 +11,7 @@ import (
 )
 
 // known are the keys of a Snippet. Every other key of an entry is left as it is.
-var known = []string{"name", "command", "tags", "files", "confirm", "keys"}
+var known = []string{"name", "command", "tags", "files", "confirm", "shell", "keys"}
 
 // Op is one change of a collection, made by Add, Change, Replace or Remove.
 type Op func(*collection) error

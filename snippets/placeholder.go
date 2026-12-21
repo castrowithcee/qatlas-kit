@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // ListMark stands in a command for a list of entries.
@@ -50,8 +51,33 @@ func named(s string) (string, int) {
 	return s[2:n], n + 2
 }
 
-// parse splits a command into text and placeholders. A backslash keeps the next byte as it is, so \{} stays.
-func parse(command string) ([]part, error) {
+// quoteAt returns the kind of quote that starts s ('\”, '"' or '`') and its size in bytes, or 0. PowerShell has
+// no backtick quote and also takes the typographic quotes as quotes.
+func quoteAt(s string, ps bool) (kind byte, size int) {
+	switch s[0] {
+	case '\'', '"':
+		return s[0], 1
+	case '`':
+		if !ps {
+			return '`', 1
+		}
+	}
+	if ps && s[0] >= 0x80 {
+		r, n := utf8.DecodeRuneInString(s)
+		switch r {
+		case '\u2018', '\u2019', '\u201a', '\u201b':
+			return '\'', n
+		case '\u201c', '\u201d', '\u201e':
+			return '"', n
+		}
+	}
+	return 0, 0
+}
+
+// parse splits a command into text and placeholders. In sh a backslash keeps the next byte as it is, so \{}
+// stays. In PowerShell the backtick does that, and a backslash only before { outside quotes: it is dropped, so
+// \{} is the text {}.
+func parse(command string, ps bool) ([]part, error) {
 	var parts []part
 	var text strings.Builder
 	flush := func(p part) {
@@ -63,19 +89,33 @@ func parse(command string) ([]part, error) {
 			parts = append(parts, p)
 		}
 	}
+	esc := byte('\\')
+	if ps {
+		esc = '`'
+	}
 	var quote byte
 	for i := 0; i < len(command); i++ {
 		c := command[i]
+		kind, size := quoteAt(command[i:], ps)
 		switch {
-		case c == '\\' && quote != '\'' && i+1 < len(command):
+		case c == esc && quote != '\'' && i+1 < len(command):
 			text.WriteByte(c)
 			i++
 			text.WriteByte(command[i])
 			continue
-		case quote == 0 && (c == '\'' || c == '"' || c == '`'):
-			quote = c
-		case c == quote:
-			quote = 0
+		case ps && c == '\\' && quote == 0 && strings.HasPrefix(command[i+1:], "{"):
+			i++
+			text.WriteByte('{')
+			continue
+		case kind != 0 && (quote == 0 || kind == quote):
+			if quote == 0 {
+				quote = kind
+			} else {
+				quote = 0
+			}
+			text.WriteString(command[i : i+size])
+			i += size - 1
+			continue
 		case c == '{':
 			rest := command[i:]
 			if name, n := named(rest); n > 0 {
@@ -104,7 +144,11 @@ func parse(command string) ([]part, error) {
 // Placeholders names the values a command asks for: each {{name}} once, in order of first use, and whether
 // it holds {}. A placeholder in quotes is an ErrQuoted.
 func Placeholders(command string) (names []string, list bool, err error) {
-	parts, err := parse(command)
+	return placeholders(command, false)
+}
+
+func placeholders(command string, ps bool) (names []string, list bool, err error) {
+	parts, err := parse(command, ps)
 	if err != nil {
 		return nil, false, err
 	}
@@ -143,11 +187,11 @@ func (v Values) check(names []string) error {
 // reads an argument and {} expands to the list, so nothing a value holds is ever read as a command. The
 // arguments are the named values in the order Placeholders gives, then the list, if the command has {}.
 func Script(command string, v Values) (script string, args []string, err error) {
-	parts, err := parse(command)
+	parts, err := parse(command, false)
 	if err != nil {
 		return "", nil, err
 	}
-	names, list, _ := Placeholders(command)
+	names, list, _ := placeholders(command, false)
 	if err := v.check(names); err != nil {
 		return "", nil, err
 	}
@@ -181,11 +225,19 @@ func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''
 // the list as quoted entries split by spaces. listAt is the byte position where the first {} stands in the
 // line, or -1 if there is none.
 func Line(command string, v Values) (line string, listAt int, err error) {
-	parts, err := parse(command)
+	return lineIn(command, v, false)
+}
+
+func lineIn(command string, v Values, ps bool) (line string, listAt int, err error) {
+	parts, err := parse(command, ps)
 	if err != nil {
 		return "", -1, err
 	}
-	names, _, _ := Placeholders(command)
+	quote := shellQuote
+	if ps {
+		quote = psQuote
+	}
+	names, _, _ := placeholders(command, ps)
 	if err := v.check(names); err != nil {
 		return "", -1, err
 	}
@@ -196,7 +248,7 @@ func Line(command string, v Values) (line string, listAt int, err error) {
 		case 't':
 			b.WriteString(p.text)
 		case 'n':
-			b.WriteString(shellQuote(v.Named[p.text]))
+			b.WriteString(quote(v.Named[p.text]))
 		case 'l':
 			if listAt < 0 {
 				listAt = b.Len()
@@ -205,7 +257,7 @@ func Line(command string, v Values) (line string, listAt int, err error) {
 				if i > 0 {
 					b.WriteByte(' ')
 				}
-				b.WriteString(shellQuote(e))
+				b.WriteString(quote(e))
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package snippetpick
 
 import (
+	"cmp"
 	"errors"
 	"path"
 	"strings"
@@ -20,6 +21,7 @@ const (
 	FieldFiles   tui.FieldID = "files"
 	FieldConfirm tui.FieldID = "confirm"
 	FieldKey     tui.FieldID = "key"
+	FieldShell   tui.FieldID = "shell"
 )
 
 // SaveSpec is what the form that saves a command as a snippet needs.
@@ -34,6 +36,8 @@ type SaveSpec struct {
 	Seen *snippets.Revision
 	// Command is the command the form starts with, such as the line a person typed. The person may edit it.
 	Command string
+	// Shell is the shell the form starts with: snippets.ShellSh (also where empty) or snippets.ShellPowerShell.
+	Shell string
 	// Tool is the name of the tool the key field is for. Empty leaves the field out.
 	Tool string
 }
@@ -62,6 +66,9 @@ func NewSaveForm(spec SaveSpec, keys *tui.Keymap, text tui.Translator) (*SaveFor
 			return nil, errors.New("the translator lacks the text " + string(id) + "; merge Catalog into the catalog of the application")
 		}
 	}
+	if _, _, err := snippets.PlaceholdersFor(spec.Shell, ""); err != nil {
+		return nil, err
+	}
 	field := func(id tui.FieldID, label, hint tui.TextID, value string) tui.FormField {
 		return tui.FormField{ID: id, Kind: tui.FieldText, Label: label, Hint: hint, Value: tui.FormValue{Text: value}}
 	}
@@ -72,6 +79,9 @@ func NewSaveForm(spec SaveSpec, keys *tui.Keymap, text tui.Translator) (*SaveFor
 		field(FieldFiles, TextFieldFiles, TextHintFiles, ""),
 		{ID: FieldConfirm, Kind: tui.FieldChoice, Label: TextFieldConfirm, Hint: TextHintConfirm,
 			Choices: []tui.Choice{{ID: "no", Label: TextChoiceNo}, {ID: "yes", Label: TextChoiceYes}}, Value: tui.FormValue{Choice: "no"}},
+		{ID: FieldShell, Kind: tui.FieldChoice, Label: TextFieldShell, Hint: TextHintShell,
+			Choices: []tui.Choice{{ID: snippets.ShellSh, Label: TextChoiceSh}, {ID: snippets.ShellPowerShell, Label: TextChoicePowerShell}},
+			Value:   tui.FormValue{Choice: tui.ChoiceID(cmp.Or(spec.Shell, snippets.ShellSh))}},
 	}
 	if spec.Tool != "" {
 		fields = append(fields, field(FieldKey, TextFieldKey, TextHintKey, ""))
@@ -109,6 +119,9 @@ func (f *SaveForm) snippet() snippets.Snippet {
 		Name: strings.TrimSpace(v[FieldName].Text), Command: strings.TrimSpace(v[FieldCommand].Text),
 		Files: strings.TrimSpace(v[FieldFiles].Text), Confirm: v[FieldConfirm].Choice == "yes",
 	}
+	if sh := v[FieldShell].Choice; sh != snippets.ShellSh {
+		s.Shell = string(sh)
+	}
 	for _, tag := range strings.Split(v[FieldTags].Text, ",") {
 		if tag = strings.TrimSpace(tag); tag != "" {
 			s.Tags = append(s.Tags, tag)
@@ -128,7 +141,7 @@ func (f *SaveForm) check(s snippets.Snippet) []tui.FormProblem {
 	}
 	if s.Command == "" {
 		out = append(out, f.problem(FieldCommand, TextProblemCommandEmpty, TextProblemCommandNext))
-	} else if _, _, err := snippets.Placeholders(s.Command); err != nil {
+	} else if _, _, err := snippets.PlaceholdersFor(s.Shell, s.Command); err != nil {
 		out = append(out, f.problem(FieldCommand, TextProblemQuoted, TextProblemQuotedNext, err.Error()))
 	}
 	if _, err := path.Match(s.Files, ""); err != nil {

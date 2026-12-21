@@ -18,6 +18,8 @@ type Snippet struct {
 	Files string `yaml:"files,omitempty"`
 	// Confirm asks the user before the snippet runs.
 	Confirm bool `yaml:"confirm,omitempty"`
+	// Shell is the shell the command is written for: "sh" (the default) or "powershell".
+	Shell string `yaml:"shell,omitempty"`
 	// Keys maps a tool name to the key that runs the snippet in it.
 	Keys map[string]string `yaml:"keys,omitempty"`
 }
@@ -49,6 +51,8 @@ func (s Snippet) check() (key, reason string) {
 		return "command", "command must not be empty"
 	case hasControl(s.Command):
 		return "command", "command must not contain control characters"
+	case s.Shell != "" && s.Shell != ShellSh && s.Shell != ShellPowerShell:
+		return "shell", `shell must be "sh" or "powershell"`
 	case hasControl(s.Files):
 		return "files", "files must not contain control characters"
 	}
