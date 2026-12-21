@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -15,7 +17,7 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "releasebuild:", err)
 		var usage usageError
 		if errors.As(err, &usage) {
@@ -27,7 +29,13 @@ func main() {
 
 type usageError struct{ error }
 
-func run() error {
+// stringList is a repeatable flag.
+type stringList []string
+
+func (l *stringList) String() string     { return strings.Join(*l, ",") }
+func (l *stringList) Set(v string) error { *l = append(*l, v); return nil }
+
+func run(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("releasebuild", flag.ContinueOnError)
 	config := flags.String("config", "", "release configuration file (JSON)")
 	var o releasebuild.Options
@@ -41,11 +49,38 @@ func run() error {
 	flags.StringVar(&o.ReleasesURL, "releases-url", "", "https URL of the release page")
 	flags.StringVar(&o.Version, "version", "", "SemVer tag of the release")
 	flags.StringVar(&o.Output, "out", "", "empty output directory")
-	if err := flags.Parse(os.Args[1:]); err != nil {
+	groups := flags.Bool("groups", false, "print the targets by build machine as JSON and exit")
+	targets := flags.String("targets", "", "build only these comma separated targets and write just their archives")
+	var parts stringList
+	flags.Var(&parts, "part", "output directory of a -targets build to merge into the release assets (repeatable)")
+	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("no arguments are accepted")}
+	}
+	if *groups {
+		var other []string
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name != "groups" && f.Name != "config" {
+				other = append(other, "-"+f.Name)
+			}
+		})
+		if *config == "" || len(other) > 0 {
+			return usageError{errors.New("-groups takes -config and nothing else")}
+		}
+		c, err := releasebuild.LoadConfig(*config)
+		if err != nil {
+			return err
+		}
+		list, err := c.Groups()
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(list)
+	}
+	if *targets != "" && len(parts) > 0 {
+		return usageError{errors.New("-targets and -part cannot be combined")}
 	}
 	for name, value := range map[string]string{"config": *config, "program": o.Program, "namespace": o.Namespace, "signature-asset": o.SignatureAsset,
 		"allowed-signers": o.AllowedSigners, "releases-url": o.ReleasesURL, "version": o.Version, "out": o.Output} {
@@ -68,12 +103,20 @@ func run() error {
 		return err
 	}
 	o.Log = os.Stderr
-	assets, err := releasebuild.Build(ctx, c, o)
+	var assets []string
+	switch {
+	case len(parts) > 0:
+		assets, err = releasebuild.Merge(c, o, parts)
+	case *targets != "":
+		assets, err = releasebuild.BuildTargets(ctx, c, o, strings.Split(*targets, ","))
+	default:
+		assets, err = releasebuild.Build(ctx, c, o)
+	}
 	if err != nil {
 		return err
 	}
 	for _, name := range assets {
-		fmt.Println(name)
+		fmt.Fprintln(stdout, name)
 	}
 	return nil
 }

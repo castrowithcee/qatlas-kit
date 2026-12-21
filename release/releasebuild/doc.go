@@ -21,13 +21,63 @@
 //
 // # Build
 //
-// The program is built with CGO_ENABLED=0, -trimpath, -buildvcs=false and -ldflags "-s -w -X
-// <VersionVariable>=<version>", so the same source, Go version and source date give byte-identical assets.
+// The program is built, unless Config.CGO says otherwise, with CGO_ENABLED=0, -trimpath, -buildvcs=false
+// and -ldflags "-s -w -X <VersionVariable>=<version>", so the same source, Go version and source date give
+// byte-identical assets.
 // The manpage command of the Config runs first, once per program name with "{program}" replaced by it, with
 // SOURCE_DATE_EPOCH set, and must write at least one <name>.1 file and nothing else. The version must be a
 // SemVer tag such as v1.2.3 or v1.2.3-rc.1, the signature namespace must have the form <name>-release that
 // Options.Namespace describes, independent of the program name, and the allowed signers file must list
 // only Ed25519 keys for that namespace, without options; the installers embed these keys.
+//
+// # Targets with cgo
+//
+// By default every target is built without cgo and nothing below applies. Config.CGO switches cgo on for the
+// targets it names, keyed as in Targets. The application states everything: the C compiler command, the
+// C and linker flags, more environment variables such as CGO_LDFLAGS_ALLOW, and optionally a preparing
+// command; the build has no default for any of them. LoadConfig and Build reject an empty compiler
+// command, a key that is not a target, a reserved or malformed variable name and "{prepare}" without a
+// preparing command. The build sets CGO_ENABLED=1, CC, CGO_CFLAGS and CGO_LDFLAGS itself, so values from the
+// caller's environment do not leak in, but other variables of the environment such as CXX or PKG_CONFIG_PATH
+// still reach the compiler.
+//
+// The preparing command runs in the module directory before the build of its target, with the environment
+// of that build, as an argument list and never through a shell. It may build a C library or install the
+// compiler. It writes into a fresh directory that "{dir}" names in its arguments and "{prepare}" names in
+// the compiler, flags and variables of the build. A failing command stops the build.
+//
+// Archives of cgo targets are byte-identical across builds as long as the compiler, the C library, the Go
+// version and the source date are the same, because the build passes -trimpath and -ldflags "-s -w". Go
+// hashes the C flags into the identity of the binary, so a changing path in a flag would break this. The
+// directory of the preparing command therefore has a stable name that depends only on the module
+// directory, version and target. Whatever the compiler or the preparing command embeds on its own, such as
+// timestamps, absolute paths or debug information, is the application's to remove, for instance with
+// -ffile-prefix-map. Cross compilers and the C library they link differ between machines and then give
+// different bytes; a cgo target on macOS in particular is only as reproducible as its toolchain.
+//
+// # Building on several machines
+//
+// One machine cannot always build every target: a target with cgo may need the system libraries of its
+// own platform. BuildTargets builds only the selected targets and writes just their archives, without
+// installers or checksums.txt, to an empty directory. Merge combines the directories of such builds into
+// the assets that Build writes in one run, byte for byte, with the same Options except Output. Both take
+// the same Config and Options as Build and check them in full, so every machine needs the allowed signers
+// file and the module; Merge runs no command and builds nothing.
+//
+// The outputs of other machines are untrusted input. Merge reads only regular files and never follows a
+// symbolic link. It refuses, before it writes anything, a part that holds a file that is no archive of
+// the build, a checksums.txt, installer or direct update file (it takes none from a part and writes them
+// itself, as Build does), an archive that two parts hold, an archive whose entries have an unsafe,
+// non-canonical or repeated path or that lacks its program, an archive above 512 MiB, and a missing
+// archive. It does not compare the other contents of an archive with the Config, so the trust in the
+// machines that built the parts is the trust in the programs they built.
+//
+// Config.Groups tells which machine builds which targets, so a workflow can start one job per machine.
+// Config.Runners names the machine of a target, keyed as in Targets. Without an entry, a darwin target
+// with an entry in Config.CGO builds on "macos-latest" and every other target on "ubuntu-latest", the
+// labels of the GitHub hosted runners. Both are defaults: a machine name is any value of at most 64 letters,
+// digits, dot, underscore and hyphen. Without cgo and without Runners there is one group of all targets,
+// and Build is unchanged. The command line of cmd/releasebuild offers all three steps.
 //
 // # System service
 //
@@ -65,10 +115,16 @@
 //	    secrets:
 //	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
 //
-// The build job checks out the tagged commit, runs gofmt, go vet and go test, and runs the releasebuild
-// command of the kit version that the application's go.mod requires. The sign job runs in the protected
-// environment named by the input environment (default release), checks out nothing, receives only
-// checksums.txt and the allowed signers file, signs with the private key from the secret
+// The plan job checks the inputs and the tag, checks out the tagged commit, runs gofmt, go vet and go test
+// once, and asks the releasebuild command of the kit version that the application's go.mod requires which
+// machine builds which targets (see Groups). One build job per machine then builds only its targets, with
+// the same command, and uploads their archives as the artifact part-<machine>. Build jobs read contents and
+// no secret. Without cgo and Runners in the configuration there is one build job on ubuntu-latest, and the
+// assets are the same as when one job built everything. The merge job on Linux downloads all parts, merges
+// them with the same command and uploads the artifacts release-dist, the assets, and signing-input, which
+// holds only checksums.txt and the allowed signers file. The sign job waits for the merge job, runs in the
+// protected environment named by the input environment (default release), checks out nothing, receives only
+// signing-input, signs with the private key from the secret
 // RELEASE_SIGNING_KEY of the calling repository (passed by the caller or set in that environment),
 // verifies the signature and uploads it as the release file named by the input signature-asset. The
 // publish job creates the GitHub release; a tag with a pre-release suffix becomes a pre-release. The inputs
@@ -126,7 +182,7 @@
 //
 // # Dry run
 //
-// The input dry-run runs only the build job, on any ref, so a release can be tried on a branch before its
+// The input dry-run runs only the plan, build and merge jobs, on any ref, so a release can be tried on a branch before its
 // tag exists. It needs the input version, a SemVer tag name such as v1.2.3, which replaces the tag name as
 // the release version, and takes the source date from HEAD. The sign and publish jobs are skipped: a
 // skipped job neither enters the protected environment nor receives the secret, and no signature or
@@ -154,6 +210,23 @@
 //	      program: tool
 //	      namespace: tool-release
 //	      signature-asset: checksums.txt.example.sig
+//
+// This module tries the workflow itself with a sample program that has a small C file, in
+// .github/workflows/release-dry-run.yml. Its configuration under testdata/example builds all six targets
+// with cgo and the C compiler "zig cc". It runs only when a pull request or a push to main changes the
+// workflow files, release, cmd/releasebuild, a package they import or the module files, and then checks
+// that the assets are the six archives, the installers and checksums.txt without a signature, and that the
+// Linux program runs.
+//
+// # Compiler for a program with cgo
+//
+// An application installs its C compiler with the preparing command of Config.CGO, which runs on the machine
+// of the build job before each target. The sample's script testdata/example/install-zig.sh downloads a fixed
+// Zig release from ziglang.org into the directory "{dir}", refuses any file whose SHA-256 differs from the
+// one fixed in the script, and the compiler of the target is "{prepare}/zig" with cc and -target. Zig brings
+// no macOS system libraries, so on macOS the script also links the SDK of the machine into "{dir}" and the
+// darwin targets pass its library and framework directories with -L and -F. A new Zig release needs the
+// new version and the checksums of its archives for each machine.
 //
 // # Direct update
 //
