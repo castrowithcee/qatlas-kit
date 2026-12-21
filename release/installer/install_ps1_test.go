@@ -45,7 +45,7 @@ type psEnv struct {
 	pathFile string
 }
 
-func newPSEnv(t *testing.T, shell string) *psEnv {
+func newPSEnv(t *testing.T, shell string, tweak ...func(*installer.Params)) *psEnv {
 	t.Helper()
 	e := &psEnv{t: t, shell: shell, server: releasetest.NewServer(t), signer: releasetest.NewSigner(t)}
 	root := t.TempDir()
@@ -55,7 +55,11 @@ func newPSEnv(t *testing.T, shell string) *psEnv {
 	if err := os.MkdirAll(e.home, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	script, err := installer.PowerShell(testParams(t, e.signer, "linux/amd64", hostTarget(t)))
+	params := testParams(t, e.signer, "linux/amd64", hostTarget(t))
+	for _, f := range tweak {
+		f(&params)
+	}
+	script, err := installer.PowerShell(params)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +121,7 @@ func userPathRegistry() string {
 }
 
 // forEachShell runs body once per available PowerShell, with ssh-keygen required.
-func forEachShell(t *testing.T, body func(t *testing.T, e *psEnv)) {
+func forEachShell(t *testing.T, body func(t *testing.T, e *psEnv), tweak ...func(*installer.Params)) {
 	t.Helper()
 	if runtime.GOOS != "windows" {
 		t.Skip("install.ps1 runs on Windows only")
@@ -132,7 +136,7 @@ func forEachShell(t *testing.T, body func(t *testing.T, e *psEnv)) {
 	for _, shell := range shells {
 		t.Run(shellName(shell), func(t *testing.T) {
 			realPath := userPathRegistry()
-			body(t, newPSEnv(t, shell))
+			body(t, newPSEnv(t, shell, tweak...))
 			if got := userPathRegistry(); got != realPath {
 				t.Errorf("the real user PATH changed:\n%s\n-->\n%s", realPath, got)
 			}
@@ -336,4 +340,71 @@ func TestPowerShellPinnedVersions(t *testing.T) {
 			t.Errorf("invalid version: %v\n%s", err, out)
 		}
 	})
+}
+
+// TestPostInstallHelper is the installed program of the post-install tests: the test binary itself, started
+// with the arguments after "--". It logs them to $STEP_LOG and exits with $STEP_EXIT.
+func TestPostInstallHelper(t *testing.T) {
+	log := os.Getenv("STEP_LOG")
+	if log == "" {
+		t.Skip("only runs as the installed program")
+	}
+	var lines []string
+	for i, a := range os.Args {
+		if a == "--" {
+			for _, arg := range os.Args[i+1:] {
+				lines = append(lines, "arg=<"+arg+">\n")
+			}
+			break
+		}
+	}
+	if err := os.WriteFile(log, []byte(strings.Join(lines, "")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("STEP_EXIT") == "3" {
+		os.Exit(3)
+	}
+}
+
+var psStepArgs = []string{"-test.run=^TestPostInstallHelper$", "--", "setup", "it's here", `a"b`, `c d\`, `e\"f`}
+
+func TestPowerShellPostInstall(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forEachShell(t, func(t *testing.T, e *psEnv) {
+		log := filepath.Join(t.TempDir(), "step.log")
+		e.publish("v1.0.0", string(program), nil)
+		out, err := e.run("STEP_LOG="+log, "STEP_EXIT=3")
+		if err == nil {
+			t.Fatalf("install.ps1 succeeded although the step failed:\n%s", out)
+		}
+		// Windows PowerShell wraps the error record at the width of its console, so blanks do not count.
+		squash := func(s string) string { return strings.Join(strings.Fields(s), "") }
+		for _, want := range []string{"is installed, but the post-install step failed", "repeat it with: & '" + e.exe() + "' '-test.run=^TestPostInstallHelper$' '--' 'setup' 'it''s here'"} {
+			if !strings.Contains(squash(out), squash(want)) {
+				t.Errorf("output lacks %q:\n%s", want, out)
+			}
+		}
+		if strings.Contains(out, testNextStep) {
+			t.Errorf("output shows the next step after a failure:\n%s", out)
+		}
+		if _, err := os.Stat(e.exe()); err != nil {
+			t.Errorf("installation was removed: %v", err)
+		}
+
+		out = e.mustRun("STEP_LOG=" + log)
+		want := "arg=<setup>\narg=<it's here>\narg=<a\"b>\narg=<c d\\>\narg=<e\\\"f>\n"
+		if got := readFile(t, log); got != want {
+			t.Errorf("step log = %q, want %q", got, want)
+		}
+		if !strings.Contains(out, testNextStep) {
+			t.Errorf("output lacks the next step:\n%s", out)
+		}
+	}, func(p *installer.Params) { p.PostInstall = psStepArgs })
 }

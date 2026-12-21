@@ -96,6 +96,12 @@ type File struct {
 type Installer struct {
 	DisplayName string `json:"displayName"`
 	NextStep    string `json:"nextStep"`
+	// PostInstall, if set, is the argument list of a step that install.sh and install.ps1 run with the
+	// installed program, as the installing user, after a successful installation. The arguments are passed
+	// one by one, never through a shell. Each is non-empty printable ASCII, and an empty list is an error.
+	// The step reads from the terminal if there is one, else from empty input. If it fails, the installer
+	// reports the installation and the command to repeat, and fails. It cannot be combined with Service.
+	PostInstall []string `json:"postInstall"`
 }
 
 // LoadConfig reads a Config from a JSON file. Unknown fields and trailing data are errors.
@@ -244,13 +250,8 @@ func (c Config) service(program string) error {
 			return fmt.Errorf("service allows only linux/amd64 and linux/arm64 targets, not %q", t)
 		}
 	}
-	if s.PostInstall != nil && len(s.PostInstall) == 0 {
-		return errors.New("service postInstall must not be an empty list")
-	}
-	for _, arg := range s.PostInstall {
-		if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
-			return fmt.Errorf("service postInstall argument %q must be non-empty printable ASCII", arg)
-		}
+	if err := checkPostInstall("service postInstall", s.PostInstall); err != nil {
+		return err
 	}
 	entry := sysservice.UnitEntry(program)
 	for _, f := range c.Files {
@@ -293,4 +294,17 @@ func ParseAllowedSigners(data []byte, namespace string) ([]ssh.PublicKey, error)
 		return nil, errors.New("allowed signers file lists no key")
 	}
 	return keys, nil
+}
+
+// checkPostInstall checks the argument list of a post-install step; nil means no step.
+func checkPostInstall(name string, args []string) error {
+	if args != nil && len(args) == 0 {
+		return fmt.Errorf("%s must not be an empty list", name)
+	}
+	for _, arg := range args {
+		if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+			return fmt.Errorf("%s argument %q must be non-empty printable ASCII", name, arg)
+		}
+	}
+	return nil
 }

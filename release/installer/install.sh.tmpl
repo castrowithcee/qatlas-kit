@@ -24,6 +24,9 @@ signature={{sh .SignatureAsset}}
 signers={{sh .Signers}}
 targets={{sh (join .Unix " ")}}
 next_step={{sh .NextStep}}
+{{- if .PostInstall}}
+post_install_args={{sh .PostInstallArgs}}
+{{- end}}
 marker="# added by the $display installer"
 
 fail() {
@@ -35,6 +38,17 @@ warn() {
 	printf '%s-install: warning: %s\n' "$program" "$*" >&2
 }
 
+{{if .PostInstall -}}
+# post_install runs the installed program as this user. The script itself may be the standard input
+# (curl | sh), so the step gets the terminal if one can be opened, else empty input; never the script.
+# The installation stays in place when the step fails.
+post_install() {
+	if (: </dev/tty) 2>/dev/null; then input=/dev/tty; else input=/dev/null; fi
+	"$bindir/$program"{{range .PostInstall}} {{sh .}}{{end}} <"$input" ||
+		fail "$display $version is installed, but the post-install step failed; repeat it with: $bindir/$program $post_install_args"
+}
+
+{{end -}}
 main() {
 	[ -n "${HOME:-}" ] || fail 'HOME is not set'
 	base=${ {{- .Env}}_INSTALL_BASE_URL:-$repo_url}
@@ -160,6 +174,9 @@ main() {
 	if [ -n "$path_changed" ]; then
 		printf '  PATH:    %s was added to your login profile; open a new terminal to use `%s`.\n' "$bindir" "$program"
 	fi
+{{- if .PostInstall}}
+	post_install
+{{- end}}
 	if [ -n "$next_step" ]; then
 		printf '\n%s\n' "$next_step"
 	fi

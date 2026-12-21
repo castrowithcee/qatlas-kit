@@ -354,3 +354,64 @@ func TestServicePostInstall(t *testing.T) {
 		})
 	}
 }
+
+func TestUserPostInstall(t *testing.T) {
+	signer := releasetest.NewSigner(t)
+	render := func(postInstall []string) (sh, ps string, err error) {
+		p := testParams(t, signer, "linux/amd64", "windows/amd64")
+		p.PostInstall = postInstall
+		out, err := installer.Shell(p)
+		if err != nil {
+			return "", "", err
+		}
+		outPS, err := installer.PowerShell(p)
+		return string(out), string(outPS), err
+	}
+	sh, ps, err := render(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(sh, "post_install") || strings.Contains(ps, "postInstall") {
+		t.Error("installer without PostInstall mentions the post-install step")
+	}
+
+	sh, ps, err = render([]string{"setup", "--name", "it's here", `a"b`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`"$bindir/$program" 'setup' '--name' 'it'\''s here' 'a"b' <"$input" ||`,
+		"post_install_args='",
+		"input=/dev/tty",
+		"input=/dev/null",
+	} {
+		if !strings.Contains(sh, want) {
+			t.Errorf("install.sh lacks %q", want)
+		}
+	}
+	if want := `$postInstall = @('setup', '--name', 'it''s here', 'a"b')`; !strings.Contains(ps, want) {
+		t.Errorf("install.ps1 lacks %q", want)
+	}
+
+	for name, args := range map[string][]string{
+		"empty list":       {},
+		"empty argument":   {"setup", ""},
+		"newline":          {"a\nb"},
+		"escape":           {"\x1b[0m"},
+		"non-ASCII":        {"caf\u00e9"},
+		"delete character": {"a\x7f"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, _, err := render(args); err == nil {
+				t.Errorf("accepted post-install arguments %q", args)
+			}
+		})
+	}
+
+	p := testParams(t, signer, "linux/amd64")
+	p.PostInstall = []string{"setup"}
+	p.Service = &installer.Service{Groups: []string{"sample-data"}}
+	if _, err := installer.Shell(p); err == nil {
+		t.Error("Shell accepted PostInstall together with Service")
+	}
+}

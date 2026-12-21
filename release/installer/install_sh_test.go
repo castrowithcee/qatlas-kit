@@ -25,7 +25,8 @@ type shEnv struct {
 	path   string
 }
 
-func newShEnv(t *testing.T) *shEnv {
+// newShEnv prepares an install.sh for the host; tweak may change the rendered Params.
+func newShEnv(t *testing.T, tweak ...func(*installer.Params)) *shEnv {
 	t.Helper()
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("install.sh supports Linux and macOS only")
@@ -43,7 +44,11 @@ func newShEnv(t *testing.T) *shEnv {
 	if err := os.MkdirAll(e.home, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	script, err := installer.Shell(testParams(t, e.signer, target, "windows/amd64"))
+	params := testParams(t, e.signer, target, "windows/amd64")
+	for _, f := range tweak {
+		f(&params)
+	}
+	script, err := installer.Shell(params)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -28,6 +28,9 @@ function Install-{{.Env}} {
     $signers = {{ps .Signers}}
     $archs = @({{range $i, $a := .Windows}}{{if $i}}, {{end}}{{ps $a}}{{end}})
     $nextStep = {{ps .NextStep}}
+{{- if .PostInstall}}
+    $postInstall = @({{range $i, $a := .PostInstall}}{{if $i}}, {{end}}{{ps $a}}{{end}})
+{{- end}}
     $tmp = $null
     $stage = $null
 
@@ -206,6 +209,25 @@ function Install-{{.Env}} {
         if ($pathChanged) {
             Write-Host "  PATH:    $bindir was added to your user PATH; open a new terminal to use ``$program``."
         }
+{{- if .PostInstall}}
+        # Started directly so it inherits the console of the session. The command line is built here because
+        # Windows PowerShell 5.1 mangles quotes in arguments of native commands.
+        $quoted = foreach ($arg in $postInstall) { '"' + ($arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' }
+        $start = New-Object Diagnostics.ProcessStartInfo
+        $start.FileName = $exe
+        $start.Arguments = $quoted -join ' '
+        $start.UseShellExecute = $false
+        $ok = $false
+        try {
+            $step = [Diagnostics.Process]::Start($start)
+            $step.WaitForExit()
+            $ok = $step.ExitCode -eq 0
+        } catch { }
+        if (-not $ok) {
+            $words = foreach ($arg in $postInstall) { "'" + $arg.Replace("'", "''") + "'" }
+            throw ("$display $version is installed, but the post-install step failed; repeat it with: & '" + $exe.Replace("'", "''") + "' " + ($words -join ' '))
+        }
+{{- end}}
         if ($nextStep) {
             Write-Host ''
             Write-Host $nextStep
