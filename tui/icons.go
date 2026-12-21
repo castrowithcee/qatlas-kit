@@ -106,6 +106,11 @@ type Icons struct {
 
 	// made keeps every finished picture, because Bubble Tea sends one again unless it is the same value.
 	made map[pictureKey]image.Image
+
+	// views are the image views made by NewImageView; cellW and cellH are the size of a cell in pixels as the
+	// terminal reported it, zero until then.
+	views        []*ImageView
+	cellW, cellH int
 }
 
 // iconDefs never changes after NewIcons, so styles can share it.
@@ -142,12 +147,16 @@ const (
 
 // isIconPlaceholder reports whether r stands for an icon in drawn text.
 func isIconPlaceholder(r rune) bool {
-	return r >= iconWide && r < iconWide+iconCodes || r >= iconNarrow && r < iconNarrow+iconCodes
+	return r >= iconWide && r < iconWide+iconCodes || r >= iconNarrow && r < iconNarrow+iconCodes || isImagePlaceholder(r)
 }
 
-// fadeIcons marks the placeholders of text that a window pushes into the background.
+// fadeIcons marks the placeholders of text that a window pushes into the background. An image has no dimmed form, so
+// its area goes blank.
 func fadeIcons(text string) string {
 	return strings.Map(func(r rune) rune {
+		if isImagePlaceholder(r) {
+			return ' '
+		}
 		if isIconPlaceholder(r) {
 			return r | iconFaded
 		}
@@ -303,7 +312,13 @@ func (i *Icons) Choose(c IconChoice) error {
 // Pictures reports whether a terminal with Unicode shows the icons as pictures: it draws real ones, not block graphics,
 // and the choice in force does not leave them out.
 func (i *Icons) Pictures() bool {
-	if i.choice.NoPictures || i.choice.Form == IconNone {
+	return i.choice.Form != IconNone && i.Images()
+}
+
+// Images reports whether the terminal draws real images and the choice does not leave pictures out. Unlike Pictures it
+// does not depend on the form of the icons, as an image is no icon.
+func (i *Icons) Images() bool {
+	if i.choice.NoPictures {
 		return false
 	}
 	switch i.protocol {
@@ -338,8 +353,13 @@ func (i *Icons) Update(msg tea.Msg) tea.Cmd {
 		i.fg = msg.Color
 	case tea.BackgroundColorMsg:
 		i.bg = msg.Color
+	case imageScaled:
+		if msg.view.icons == i {
+			msg.view.take(msg)
+		}
 	case tea.ImageSupportMsg:
 		i.protocol = msg.Protocol
+		i.cellW, i.cellH = msg.CellWidth, msg.CellHeight
 		if msg.Protocol != tea.ImageProtocolSixel || i.features == nil {
 			return nil
 		}
@@ -448,11 +468,13 @@ func (s Styles) iconOr(name IconName, glyph string) string {
 // Place finishes the drawn screen of width by height cells: every icon in it becomes its glyph, or leaves its cells
 // free for a picture, which is returned for tea.View.Images. It is the last step before the screen is shown, after
 // everything that is drawn over it, because an icon below a dialog, the command line or a menu is gone by then and no
-// picture covers them. styles are those the screen was drawn with. A screen without icons comes back as it is.
+// picture covers them. The same holds for the area of an ImageView, whose image shows only while all of its cells are
+// left. styles are those the screen was drawn with. A screen without icons comes back as it is.
 func (i *Icons) Place(styles Styles, view string, width, height int) (string, []tea.Image) {
 	if !strings.ContainsFunc(view, isIconPlaceholder) {
 		return view, nil
 	}
+	seen := make([]imageCells, len(i.views))
 	screen := uv.NewScreenBuffer(max(width, 0), max(height, 0))
 	uv.NewStyledString(view).Draw(screen, screen.Bounds())
 	var images []tea.Image
@@ -467,11 +489,23 @@ func (i *Icons) Place(styles Styles, view string, width, height int) (string, []
 			if !isIconPlaceholder(r) {
 				continue
 			}
+			if isImagePlaceholder(r) {
+				if at := int(r - imageMark); at < len(seen) {
+					seen[at].add(x, y)
+				}
+				drawn[y] = append(drawn[y], " ")
+				continue
+			}
 			text, pic := i.draw(styles, r, cell.Style)
 			if pic != nil {
 				images = append(images, tea.Image{Image: pic, X: x, Y: y, Width: 2, Height: 1})
 			}
 			drawn[y] = append(drawn[y], text)
+		}
+	}
+	for at, v := range i.views {
+		if im, ok := v.placed(seen[at]); ok {
+			images = append(images, im)
 		}
 	}
 	var out strings.Builder
