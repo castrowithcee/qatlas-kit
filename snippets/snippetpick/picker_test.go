@@ -338,8 +338,9 @@ func TestUnreadableAndNewerCollectionsShowTheirReason(t *testing.T) {
 				t.Fatal("the file loads")
 			}
 			spec := Spec{Snippets: items, Err: loadErr, Save: tui.ActionSave}
-			contains(t, plain(t, newPicker(t, spec, i18n.English), 120, 8), tt.want...)
-			contains(t, plain(t, newPicker(t, spec, i18n.German), 120, 8), tt.wantDE...)
+			// Wide enough that a long temporary path, as on macOS, is not wrapped.
+			contains(t, plain(t, newPicker(t, spec, i18n.English), 400, 8), tt.want...)
+			contains(t, plain(t, newPicker(t, spec, i18n.German), 400, 8), tt.wantDE...)
 			p := newPicker(t, spec, i18n.English)
 			if act, _ := p.Update(press("enter")); act != "" || len(shown(p)) != 0 {
 				t.Errorf("a broken collection offers rows: %v", shown(p))
