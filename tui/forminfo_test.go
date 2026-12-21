@@ -178,15 +178,16 @@ func TestNewFormChecksInfoAndMore(t *testing.T) {
 	}
 }
 
-func TestFormInfoSignCountsInTheSizeHint(t *testing.T) {
+func TestFormInfoSignGivesWayWithTheHint(t *testing.T) {
 	st := looks(t)["noneascii"]
 	need := func(edit func(*FormSpec)) string {
 		f := newSampleForm(t, i18n.English, edit)
 		view, _ := f.View(st, 36, 3)
 		return view
 	}
-	// At 36 cells the sign wraps into a line of its own, so the focused field asks for one row more.
-	if plain, marked := need(nil), need(withInfo); plain == marked {
-		t.Errorf("the size hint ignores the sign line:\n%s", marked)
+	// At 36 cells the sign wraps into a line of its own, which gives way with the hint, so the focused field
+	// asks for no row more.
+	if plain, marked := need(nil), need(withInfo); plain != marked {
+		t.Errorf("the size hint counts the sign line:\n%s\n%s", plain, marked)
 	}
 }
