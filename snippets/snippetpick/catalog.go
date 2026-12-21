@@ -1,0 +1,183 @@
+package snippetpick
+
+import (
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/tui"
+)
+
+// The IDs of Catalog. They share the prefix "snippetpick.", which an application leaves to this package.
+const (
+	TextTitle      tui.TextID = "snippetpick.title"
+	TextColName    tui.TextID = "snippetpick.col.name"
+	TextColCommand tui.TextID = "snippetpick.col.command"
+	TextColTags    tui.TextID = "snippetpick.col.tags"
+
+	TextEmptyKey    tui.TextID = "snippetpick.empty.key"
+	TextEmptyBare   tui.TextID = "snippetpick.empty.bare"
+	TextEmptyNoFit  tui.TextID = "snippetpick.empty.nofit"
+	TextErrFormat   tui.TextID = "snippetpick.err.format"
+	TextErrNewer    tui.TextID = "snippetpick.err.newer"
+	TextErrRead     tui.TextID = "snippetpick.err.read"
+	TextNotOffered  tui.TextID = "snippetpick.notoffered"
+	TextUnusable    tui.TextID = "snippetpick.unusable"
+	TextPromptTitle tui.TextID = "snippetpick.prompt.title"
+	TextPromptAsk   tui.TextID = "snippetpick.prompt.ask"
+	TextPromptOK    tui.TextID = "snippetpick.prompt.ok"
+	TextPromptBack  tui.TextID = "snippetpick.prompt.back"
+
+	TextConfirmTitle       tui.TextID = "snippetpick.confirm.title"
+	TextConfirmQuestion    tui.TextID = "snippetpick.confirm.question"
+	TextConfirmConsequence tui.TextID = "snippetpick.confirm.consequence"
+	TextConfirmYes         tui.TextID = "snippetpick.confirm.yes"
+	TextConfirmNo          tui.TextID = "snippetpick.confirm.no"
+
+	TextSaveTitle    tui.TextID = "snippetpick.save.title"
+	TextSaveLead     tui.TextID = "snippetpick.save.lead"
+	TextFieldName    tui.TextID = "snippetpick.save.name"
+	TextFieldCommand tui.TextID = "snippetpick.save.command"
+	TextFieldTags    tui.TextID = "snippetpick.save.tags"
+	TextFieldFiles   tui.TextID = "snippetpick.save.files"
+	TextFieldConfirm tui.TextID = "snippetpick.save.confirm"
+	TextFieldKey     tui.TextID = "snippetpick.save.key"
+	TextHintName     tui.TextID = "snippetpick.save.hint.name"
+	TextHintCommand  tui.TextID = "snippetpick.save.hint.command"
+	TextHintTags     tui.TextID = "snippetpick.save.hint.tags"
+	TextHintFiles    tui.TextID = "snippetpick.save.hint.files"
+	TextHintConfirm  tui.TextID = "snippetpick.save.hint.confirm"
+	TextHintKey      tui.TextID = "snippetpick.save.hint.key"
+	TextChoiceYes    tui.TextID = "snippetpick.save.yes"
+	TextChoiceNo     tui.TextID = "snippetpick.save.no"
+
+	TextProblemNameEmpty    tui.TextID = "snippetpick.problem.nameempty"
+	TextProblemNameNext     tui.TextID = "snippetpick.problem.namenext"
+	TextProblemNameUsed     tui.TextID = "snippetpick.problem.nameused"
+	TextProblemCommandEmpty tui.TextID = "snippetpick.problem.commandempty"
+	TextProblemCommandNext  tui.TextID = "snippetpick.problem.commandnext"
+	TextProblemQuoted       tui.TextID = "snippetpick.problem.quoted"
+	TextProblemQuotedNext   tui.TextID = "snippetpick.problem.quotednext"
+	TextProblemPattern      tui.TextID = "snippetpick.problem.pattern"
+	TextProblemPatternNext  tui.TextID = "snippetpick.problem.patternnext"
+	TextProblemChanged      tui.TextID = "snippetpick.problem.changed"
+	TextProblemChangedNext  tui.TextID = "snippetpick.problem.changednext"
+	TextProblemWrite        tui.TextID = "snippetpick.problem.write"
+	TextProblemWriteNext    tui.TextID = "snippetpick.problem.writenext"
+)
+
+// Catalog returns the texts of this package in English and German, for the application to merge into the
+// catalog it hands tui.NewTranslator. Each call returns a new copy.
+func Catalog() i18n.Catalogs[tui.TextID] {
+	return i18n.Catalogs[tui.TextID]{
+		i18n.English: {
+			TextTitle:      "Snippets",
+			TextColName:    "Name",
+			TextColCommand: "Command",
+			TextColTags:    "Tags",
+
+			TextEmptyKey:    "No snippets yet. Press %s on a command to save it as the first one.",
+			TextEmptyBare:   "No snippets yet. Save a command as a snippet to create the first one.",
+			TextEmptyNoFit:  "No snippet fits the selected entries.",
+			TextErrFormat:   "The snippets cannot be read: %s",
+			TextErrNewer:    "The snippets were written by a newer version: %s",
+			TextErrRead:     "The snippets could not be loaded: %s",
+			TextNotOffered:  "%d not offered: a pattern or a placeholder is invalid.",
+			TextUnusable:    "This snippet cannot be used: %s",
+			TextPromptTitle: "Values",
+			TextPromptAsk:   "Value for %s (%d of %d)",
+			TextPromptOK:    "Next",
+			TextPromptBack:  "Back",
+
+			TextConfirmTitle:       "Confirm",
+			TextConfirmQuestion:    "Use %s?",
+			TextConfirmConsequence: "This snippet asks first. After your answer it goes to the tool, which runs it.",
+			TextConfirmYes:         "Use",
+			TextConfirmNo:          "Cancel",
+
+			TextSaveTitle:    "Save as snippet",
+			TextSaveLead:     "Name and command are required. An empty pair of braces stands for the selected entries, a name in double braces for a value asked for later.",
+			TextFieldName:    "Name",
+			TextFieldCommand: "Command",
+			TextFieldTags:    "Tags",
+			TextFieldFiles:   "Pattern",
+			TextFieldConfirm: "Ask first",
+			TextFieldKey:     "Key",
+			TextHintName:     "Unique in the collection.",
+			TextHintCommand:  "Shown and run as written. Placeholders stay outside quotes.",
+			TextHintTags:     "Separated by commas.",
+			TextHintFiles:    "File name pattern such as *.log. The snippet is offered only if an entry matches.",
+			TextHintConfirm:  "Ask before the snippet is used.",
+			TextHintKey:      "The key that uses the snippet in this tool. Optional.",
+			TextChoiceYes:    "yes",
+			TextChoiceNo:     "no",
+
+			TextProblemNameEmpty:    "The name is empty.",
+			TextProblemNameNext:     "Give the snippet a name.",
+			TextProblemNameUsed:     "A snippet with this name exists.",
+			TextProblemCommandEmpty: "The command is empty.",
+			TextProblemCommandNext:  "Type the command.",
+			TextProblemQuoted:       "A placeholder stands in quotes: %s",
+			TextProblemQuotedNext:   "Move the placeholder out of the quotes, since the shell would not keep its values apart there.",
+			TextProblemPattern:      "The pattern is invalid.",
+			TextProblemPatternNext:  "Use a file name pattern such as *.log or report-?.txt.",
+			TextProblemChanged:      "The snippets changed since they were read. Nothing was written.",
+			TextProblemChangedNext:  "Save again to add the snippet to the current content.",
+			TextProblemWrite:        "The snippet was not saved: %s",
+			TextProblemWriteNext:    "Nothing was written. Fix the cause and save again.",
+		},
+		i18n.German: {
+			TextTitle:      "Snippets",
+			TextColName:    "Name",
+			TextColCommand: "Befehl",
+			TextColTags:    "Tags",
+
+			TextEmptyKey:    "Noch keine Snippets. %s auf einem Befehl speichert ihn als erstes.",
+			TextEmptyBare:   "Noch keine Snippets. Speichere einen Befehl als Snippet, um das erste anzulegen.",
+			TextEmptyNoFit:  "Kein Snippet passt zu den gewählten Einträgen.",
+			TextErrFormat:   "Die Snippets lassen sich nicht lesen: %s",
+			TextErrNewer:    "Die Snippets stammen von einer neueren Version: %s",
+			TextErrRead:     "Die Snippets ließen sich nicht laden: %s",
+			TextNotOffered:  "%d nicht angeboten: Ein Muster oder ein Platzhalter ist ungültig.",
+			TextUnusable:    "Dieses Snippet lässt sich nicht verwenden: %s",
+			TextPromptTitle: "Werte",
+			TextPromptAsk:   "Wert für %s (%d von %d)",
+			TextPromptOK:    "Weiter",
+			TextPromptBack:  "Zurück",
+
+			TextConfirmTitle:       "Bestätigen",
+			TextConfirmQuestion:    "%s verwenden?",
+			TextConfirmConsequence: "Dieses Snippet fragt zuerst. Nach deiner Antwort geht es an das Werkzeug, das es ausführt.",
+			TextConfirmYes:         "Verwenden",
+			TextConfirmNo:          "Abbrechen",
+
+			TextSaveTitle:    "Als Snippet speichern",
+			TextSaveLead:     "Name und Befehl sind Pflicht. Ein leeres Paar geschweifter Klammern steht für die gewählten Einträge, ein Name in doppelten geschweiften Klammern für einen Wert, der später erfragt wird.",
+			TextFieldName:    "Name",
+			TextFieldCommand: "Befehl",
+			TextFieldTags:    "Tags",
+			TextFieldFiles:   "Muster",
+			TextFieldConfirm: "Erst fragen",
+			TextFieldKey:     "Taste",
+			TextHintName:     "Eindeutig in der Sammlung.",
+			TextHintCommand:  "Wird so gezeigt und ausgeführt. Platzhalter stehen nicht in Anführungszeichen.",
+			TextHintTags:     "Durch Kommas getrennt.",
+			TextHintFiles:    "Dateinamenmuster wie *.log. Das Snippet wird nur angeboten, wenn ein Eintrag passt.",
+			TextHintConfirm:  "Vor der Verwendung des Snippets fragen.",
+			TextHintKey:      "Die Taste, die das Snippet in diesem Werkzeug verwendet. Optional.",
+			TextChoiceYes:    "ja",
+			TextChoiceNo:     "nein",
+
+			TextProblemNameEmpty:    "Der Name ist leer.",
+			TextProblemNameNext:     "Gib dem Snippet einen Namen.",
+			TextProblemNameUsed:     "Ein Snippet mit diesem Namen gibt es schon.",
+			TextProblemCommandEmpty: "Der Befehl ist leer.",
+			TextProblemCommandNext:  "Gib den Befehl ein.",
+			TextProblemQuoted:       "Ein Platzhalter steht in Anführungszeichen: %s",
+			TextProblemQuotedNext:   "Setze den Platzhalter außerhalb der Anführungszeichen, denn die Shell hielte seine Werte dort nicht auseinander.",
+			TextProblemPattern:      "Das Muster ist ungültig.",
+			TextProblemPatternNext:  "Nimm ein Dateinamenmuster wie *.log oder bericht-?.txt.",
+			TextProblemChanged:      "Die Snippets haben sich seit dem Lesen geändert. Es wurde nichts geschrieben.",
+			TextProblemChangedNext:  "Speichere erneut, um das Snippet zum aktuellen Stand hinzuzufügen.",
+			TextProblemWrite:        "Das Snippet wurde nicht gespeichert: %s",
+			TextProblemWriteNext:    "Es wurde nichts geschrieben. Behebe die Ursache und speichere erneut.",
+		},
+	}
+}

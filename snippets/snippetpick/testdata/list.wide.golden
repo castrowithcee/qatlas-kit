@@ -1,0 +1,10 @@
+Type to search                                                                  
+  NAME    COMMAND                                        TAGS                   
+  ------------------------------------------------------------------            
+> tail    tail -n 50 {}                                  logs, files            
+  greet   echo hello {{who}} and {{who}}, see {{where}}  demo                   
+  remove  rm -- {}                                       cleanup                
+  copy    cp {} {{target}}                               files                  
+                                                                                
+                                                                                
+                                                                                
