@@ -1,8 +1,9 @@
 // Package selfupdate selects, verifies and installs signed GitHub releases of the running program.
 //
-// A Client reads the releases of one repository through its API. Check reports the newest eligible stable
-// release, List offers versions to choose from, and Target selects an exact one, an older one for a
-// rollback included. Update installs the newest stable release in one call when it is newer. For a chosen
+// A Client reads the releases of one repository through its API. Check reports the newest eligible release
+// of its channel, List offers versions to choose from, and Target selects an exact one, an older one for a
+// rollback included. Update installs the newest release of the channel in one call when it is newer, and
+// never an older one, also not after a change of channel. For a chosen
 // target, Prepare downloads and verifies the release without changing anything, and InstallPrepared
 // installs it. Consequences returns the data the application words its question before an installation
 // from; all texts belong to the application.
@@ -67,6 +68,10 @@
 //
 // # Options
 //
+//   - Client.Channel: ChannelPrerelease makes Check and Update take prereleases too, the newest by SemVer
+//     among prereleases and stable releases, so v1.2.0 wins over v1.2.0-rc.3 and v1.3.0-rc.1 over v1.2.0.
+//     Result.Prerelease tells which kind Latest is. List and Target are the same in both channels.
+//     Default: ChannelStable, stable releases only.
 //   - Client.Token: a bearer token for the repository's API, for example for a private repository.
 //     Default: no token is sent.
 //   - Client.HTTPClient: the HTTP client for the release API and the downloads, copied with its redirect

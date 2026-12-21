@@ -171,7 +171,8 @@ func (c *Client) InstallPrepared(ctx context.Context, p *Prepared) (Result, erro
 			return Result{}, err
 		}
 	}
-	result := Result{Current: c.CurrentVersion, Latest: p.version, UpdateAvailable: version.compare(policy.current) > 0}
+	result := Result{Current: c.CurrentVersion, Latest: p.version, UpdateAvailable: version.compare(policy.current) > 0,
+		Prerelease: len(version.pre) > 0}
 	var replaced []int
 	for i, plan := range plans {
 		if plan.staged == "" {
