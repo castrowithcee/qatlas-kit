@@ -1,0 +1,12 @@
+Zum Suchen tippen                                                     
+  NAME    BEFEHL                                         TAGS         
+  ------------------------------------------------------------------  
+> tail    tail -n 50 {}                                  logs, files  
+  greet   echo hello {{who}} and {{who}}, see {{where}}  demo         
+  remove  rm -- {}                                       cleanup      
+  copy    cp {} {{target}}                               files        
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+enter Auswählen  esc Zurück  up Hoch  down Runter

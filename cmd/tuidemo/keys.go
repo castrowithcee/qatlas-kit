@@ -59,6 +59,7 @@ const (
 	actDropCode tui.ActionID = "code.drop"
 	actPick     tui.ActionID = "pick"
 	actSuggest  tui.ActionID = "suggest"
+	actSnippets tui.ActionID = "snippets"
 	actTake     tui.ActionID = "take"
 	actClear    tui.ActionID = "clear"
 
@@ -189,6 +190,7 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageOf("dialogs", "notice")}, act(actNotice, tui.LevelLetter, textKeyNotice, "o"))...)
 	table = append(table, own([]string{pageOf("pickers", "choose")}, act(actPick, tui.LevelLetter, textKeyPick, "p"))...)
 	table = append(table, own([]string{pageOf("pickers", "suggest")}, act(actSuggest, tui.LevelLetter, textKeySuggest, "s"))...)
+	table = append(table, own([]string{pageOf("pickers", "snippets")}, act(actSnippets, tui.LevelLetter, textKeySnippets, "t"))...)
 	table = append(table, own([]string{pageOf("pickers", "files")},
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),

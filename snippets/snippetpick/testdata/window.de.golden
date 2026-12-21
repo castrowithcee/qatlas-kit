@@ -1,0 +1,20 @@
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  ba#= Snippets ===========================================================#    
+  ba| Zum Suchen tippen                                                    |    
+  ba|   NAME    BEFEHL                                         TAGS        |    
+  ba|   ------------------------------------------------------------------ |    
+  ba| > tail    tail -n 50 {}                                  logs, files |    
+  ba|   greet   echo hello {{who}} and {{who}}, see {{where}}  demo        |    
+  ba|   remove  rm -- {}                                       cleanup     |    
+  ba|   copy    cp {} {{target}}                               files       |    
+  ba|                                                                      |    
+  ba| enter Auswählen  esc Zurück                     up Hoch  down Runter |    
+  ba#======================================================================#    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    
+  background                                                                    

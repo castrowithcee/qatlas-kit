@@ -6,12 +6,13 @@ import (
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/helppages"
 	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
 // helpScreens are the IDs openHelp can name, from the table the frame draws from.
 func helpScreens() []string {
-	ids := []string{doctorview.ScreenID}
+	ids := []string{doctorview.ScreenID, snippetpick.ScreenID, snippetpick.SaveScreenID}
 	for _, g := range groups() {
 		ids = append(ids, string(g.area.ID))
 		for _, t := range g.area.Tabs {
@@ -74,6 +75,7 @@ var helpMissing = []helppages.MissingPage{
 	{Screen: "pickers/choose", Reason: ownText},
 	{Screen: "pickers/files", Reason: ownText},
 	{Screen: "pickers/suggest", Reason: ownText},
+	{Screen: "pickers/snippets", Reason: ownText},
 	{Screen: "views", Reason: ownText},
 	{Screen: "views/text", Reason: ownText},
 	{Screen: "views/editor", Reason: ownText},
