@@ -266,6 +266,9 @@ func prepare(c Config, o Options) (*plan, error) {
 	if err := c.cgoSettings(); err != nil {
 		return nil, err
 	}
+	if err := c.runnerSettings(); err != nil {
+		return nil, err
+	}
 	if err := c.files(); err != nil {
 		return nil, err
 	}

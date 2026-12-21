@@ -55,6 +55,30 @@
 // -ffile-prefix-map. Cross compilers and the C library they link differ between machines and then give
 // different bytes; a cgo target on macOS in particular is only as reproducible as its toolchain.
 //
+// # Building on several machines
+//
+// One machine cannot always build every target: a target with cgo may need the system libraries of its
+// own platform. BuildTargets builds only the selected targets and writes just their archives, without
+// installers or checksums.txt, to an empty directory. Merge combines the directories of such builds into
+// the assets that Build writes in one run, byte for byte, with the same Options except Output. Both take
+// the same Config and Options as Build and check them in full, so every machine needs the allowed signers
+// file and the module; Merge runs no command and builds nothing.
+//
+// The outputs of other machines are untrusted input. Merge reads only regular files and never follows a
+// symbolic link. It refuses, before it writes anything, a part that holds a file that is no archive of
+// the build, a checksums.txt, installer or direct update file (it takes none from a part and writes them
+// itself, as Build does), an archive that two parts hold, an archive whose entries have an unsafe,
+// non-canonical or repeated path or that lacks its program, an archive above 512 MiB, and a missing
+// archive. It does not compare the other contents of an archive with the Config, so the trust in the
+// machines that built the parts is the trust in the programs they built.
+//
+// Config.Groups tells which machine builds which targets, so a workflow can start one job per machine.
+// Config.Runners names the machine of a target, keyed as in Targets. Without an entry, a darwin target
+// with an entry in Config.CGO builds on "macos-latest" and every other target on "ubuntu-latest", the
+// labels of the GitHub hosted runners. Both are defaults: a machine name is any value of at most 64 letters,
+// digits, dot, underscore and hyphen. Without cgo and without Runners there is one group of all targets,
+// and Build is unchanged. The command line of cmd/releasebuild offers all three steps.
+//
 // # System service
 //
 // With Config.Service the build produces the system variant: every archive also holds the unit at
