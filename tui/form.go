@@ -20,7 +20,8 @@ const (
 	// FieldText is one line of text; it scrolls sideways and is never cut.
 	FieldText FieldKind = "text"
 	// FieldChoice is one of known values, never free text: left and right step through them, enter opens
-	// their list.
+	// their list. Where the list does not fit, it shows the values around the mark, with "…" where values are
+	// left out.
 	FieldChoice FieldKind = "choice"
 	// FieldMultiple is any number of known values, each with a tick box; toggle ticks the one under the
 	// cursor.
@@ -295,6 +296,8 @@ type Form struct {
 	warnOther []FormWarning
 	open      bool
 	pick      int
+	// listTop is the first value the open list showed, so the list moves only as far as the mark needs.
+	listTop int
 	// cal says that the calendar of the focused date field is open, on the day calDay.
 	cal     bool
 	calDay  time.Time
@@ -1054,7 +1057,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	case k.Enter:
 		switch field.Kind {
 		case FieldChoice:
-			f.open, f.pick = true, field.choice
+			f.open, f.pick, f.listTop = true, field.choice, 0
 		case FieldKey:
 			f.capture = true
 		case FieldList:

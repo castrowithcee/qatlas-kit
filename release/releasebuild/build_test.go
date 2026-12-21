@@ -38,11 +38,16 @@ const (
 	version        = "v1.2.3"
 	// manpageMode makes the test binary act as the manpage command of the test module.
 	manpageMode = "SAMPLE_MANPAGE_MODE"
+	// prepareMode makes the test binary act as the preparing step of a cgo target.
+	prepareMode = "SAMPLE_PREPARE_MODE"
 )
 
 var sourceDate = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 func TestMain(m *testing.M) {
+	if mode := os.Getenv(prepareMode); mode != "" && len(os.Args) == 3 && os.Args[1] == "prepare" {
+		os.Exit(runPrepare(mode, os.Args[2]))
+	}
 	if mode := os.Getenv(manpageMode); mode != "" && (len(os.Args) == 3 || len(os.Args) == 4) && os.Args[1] == "manpage" {
 		name := program
 		if len(os.Args) == 4 {
