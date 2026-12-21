@@ -64,7 +64,8 @@
 // application keeps it where only its service reads it and passes its bytes to UnlockWithMachineKey, an
 // explicit call that needs no terminal. Where the machine key is kept and who may read it is the
 // application's. NewRecoveryKey and NewMachineKey replace an earlier key of their kind, RemoveRecoveryKey and
-// RemoveMachineKey remove it, and all four need the vault unlocked.
+// RemoveMachineKey remove it, and all four need the vault unlocked, except RemoveMachineKey, which also takes
+// the machine key from a locked vault, such as one another process holds open.
 //
 // Unlock leaves an unlocked vault as it is without checking the passphrase, so its success proves nothing
 // about the passphrase. An application that takes the passphrase as proof of a person calls UnlockVerified,

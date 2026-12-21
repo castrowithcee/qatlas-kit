@@ -252,13 +252,40 @@ func TestAPersonAlwaysKeepsAWayIn(t *testing.T) {
 		"NewRecoveryKey":    func() error { _, err := locked.NewRecoveryKey(); return err },
 		"NewMachineKey":     func() error { _, err := locked.NewMachineKey(); return err },
 		"RemoveRecoveryKey": locked.RemoveRecoveryKey,
-		"RemoveMachineKey":  locked.RemoveMachineKey,
 	} {
 		if err := call(); !errors.Is(err, ErrLocked) {
 			t.Fatalf("%s() of a locked vault = %v, want ErrLocked", name, err)
 		}
 	}
 	unlockEach(t, v.opts, testPassphrase, recoveryKey, machineKey)
+}
+
+func TestALockedVaultLosesItsMachineKey(t *testing.T) {
+	v, recoveryKey, machineKey := withKeys(t, map[string]string{"example": "value"})
+	// Another value, as in a process that never unlocked the vault, which stays unlocked in v.
+	locked := newVault(t, v.opts)
+	if err := locked.RemoveMachineKey(); err != nil {
+		t.Fatalf("RemoveMachineKey() of a locked vault = %v", err)
+	}
+	if exists, _ := fileExists(filepath.Join(v.Dir(), machineName)); exists {
+		t.Fatal("the machine key file is still there")
+	}
+	if _, err := newVault(t, v.opts).UnlockWithMachineKey(machineKey); !errors.Is(err, ErrNoKey) && !errors.Is(err, ErrWrongMachineKey) {
+		t.Fatalf("UnlockWithMachineKey() with the earlier key = %v, want ErrNoKey or ErrWrongMachineKey", err)
+	}
+	if state, err := locked.State(); err != nil || state != StateLocked {
+		t.Fatalf("State() after the removal = %v, %v, want locked", state, err)
+	}
+	// Without a machine key file it is no error either, and passphrase and recovery key still open the vault.
+	if err := locked.RemoveMachineKey(); err != nil {
+		t.Fatalf("a second RemoveMachineKey() of a locked vault = %v", err)
+	}
+	if _, err := newVault(t, v.opts).UnlockWithRecoveryKey(recoveryKey); err != nil {
+		t.Fatalf("UnlockWithRecoveryKey() after the removal = %v", err)
+	}
+	if _, err := newVault(t, v.opts).Unlock(testPassphrase); err != nil {
+		t.Fatalf("Unlock() after the removal = %v", err)
+	}
 }
 
 func TestKeysAreOptIn(t *testing.T) {
