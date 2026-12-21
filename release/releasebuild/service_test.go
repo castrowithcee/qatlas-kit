@@ -167,3 +167,46 @@ func TestBuildPassesPostInstallToInstaller(t *testing.T) {
 		t.Errorf("install.sh lacks %q", want)
 	}
 }
+
+func TestBuildPassesInstallerPostInstall(t *testing.T) {
+	m := newModule(t)
+	c := m.config()
+	c.Installer.PostInstall = []string{"setup", "it's here"}
+	o := m.options(t)
+	if _, err := releasebuild.Build(context.Background(), c, o); err != nil {
+		t.Fatal(err)
+	}
+	assets := readAssets(t, o.Output)
+	if got := string(assets["install.sh"]); !strings.Contains(got, `"$bindir/$program" 'setup' 'it'\''s here' <"$input" ||`) {
+		t.Error("install.sh lacks the post-install step")
+	}
+	if got := string(assets["install.ps1"]); !strings.Contains(got, `$postInstall = @('setup', 'it''s here')`) {
+		t.Error("install.ps1 lacks the post-install step")
+	}
+}
+
+func TestBuildRejectsInvalidInstallerPostInstall(t *testing.T) {
+	for name, mutate := range map[string]func(*releasebuild.Config){
+		"empty list":     func(c *releasebuild.Config) { c.Installer.PostInstall = []string{} },
+		"empty argument": func(c *releasebuild.Config) { c.Installer.PostInstall = []string{""} },
+		"newline":        func(c *releasebuild.Config) { c.Installer.PostInstall = []string{"a\nb"} },
+		"with service": func(c *releasebuild.Config) {
+			c.Installer.PostInstall = []string{"setup"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := newModule(t)
+			c, o := m.config(), m.options(t)
+			if name == "with service" {
+				c, o = serviceConfig(t, m), m.options(t)
+			}
+			mutate(&c)
+			if _, err := releasebuild.Build(context.Background(), c, o); err == nil {
+				t.Fatal("Build accepted invalid input")
+			}
+			if _, err := os.Stat(o.Output); !os.IsNotExist(err) {
+				t.Errorf("output was created: %v", err)
+			}
+		})
+	}
+}

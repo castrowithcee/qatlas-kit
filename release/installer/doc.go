@@ -16,6 +16,19 @@
 // prefix; none of them changes which key is trusted. install.ps1 also reads
 // <PREFIX>_INSTALL_USER_PATH_FILE, a file that stands in for the user PATH in the registry, for tests.
 //
+// # Post-install step
+//
+// With [Params.PostInstall], install.sh and install.ps1 run the installed program as the installing user
+// with exactly those arguments after a successful installation: after the signature and checksum checks,
+// the replacement of the program and the PATH change. The step may ask questions at the terminal, also
+// when install.sh is piped from curl: the script is then its standard input, so install.sh gives the step
+// /dev/tty if that can be opened and empty input otherwise, never the script. install.ps1 starts the step
+// in the console of the session. Each argument is passed as its own word and never evaluated by a shell. It
+// must be non-empty printable ASCII and the list must not be empty; [Params.Service] has its own
+// [Service.PostInstall] and cannot be combined with it. Without it the installers are unchanged. A failing
+// step leaves the installation in place, but the installer says that the step failed, names the command to
+// repeat it and exits non-zero without the next step line.
+//
 // The caller supplies the program name, the releases URL, the signature namespace, the name of the
 // signature file, the trusted Ed25519 keys and the built targets. The installers are release assets
 // themselves, so checksums.txt has to list them and its signature covers them.

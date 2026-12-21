@@ -256,6 +256,12 @@ func prepare(c Config, o Options) (*plan, error) {
 			return nil, fmt.Errorf("source %s is not a regular file", f.Source)
 		}
 	}
+	if err := checkPostInstall("installer postInstall", c.Installer.PostInstall); err != nil {
+		return nil, err
+	}
+	if c.Installer.PostInstall != nil && c.Service != nil {
+		return nil, errors.New("installer postInstall cannot be combined with service; use service postInstall")
+	}
 	if c.Service != nil {
 		if err := c.service(o.Program); err != nil {
 			return nil, err
@@ -290,6 +296,7 @@ func prepare(c Config, o Options) (*plan, error) {
 	params := installer.Params{
 		Program: o.Program, DisplayName: c.Installer.DisplayName, ReleasesURL: o.ReleasesURL,
 		Namespace: o.Namespace, SignatureAsset: o.SignatureAsset, TrustedKeys: keys, Targets: c.Targets, NextStep: c.Installer.NextStep,
+		PostInstall: slices.Clone(c.Installer.PostInstall),
 	}
 	if s := c.Service; s != nil {
 		params.Service = &installer.Service{Groups: slices.Clone(s.Groups), AddInstallingUser: s.AddInstallingUser, WritableConfig: s.WritableConfig, PostInstall: slices.Clone(s.PostInstall)}

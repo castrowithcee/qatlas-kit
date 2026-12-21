@@ -42,6 +42,12 @@
 // checked before anything is built: a list must not be empty and each argument is non-empty printable ASCII.
 // What the step does is up to the application.
 //
+// Installer.PostInstall optionally names the arguments of a step that install.sh and install.ps1 run with the
+// installed program, as the installing user, after a successful installation. It reads from the terminal if
+// there is one, so it may ask questions, also when install.sh is piped from curl. The arguments are checked
+// before anything is built: a list must not be empty, each argument is non-empty printable ASCII, and the list
+// cannot be combined with Service, which has its own PostInstall. What the step does is up to the application.
+//
 // The command github.com/castrowithcee/qatlas-kit/cmd/releasebuild runs Build for the module in the
 // current directory.
 //

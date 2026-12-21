@@ -35,6 +35,11 @@ type Params struct {
 	Targets []string
 	// NextStep is an optional line of printable ASCII shown after a successful installation.
 	NextStep string
+	// PostInstall, if not nil, is the argument list of a step that install.sh and install.ps1 run with the
+	// installed program, as the installing user, after a successful installation. Each argument is non-empty
+	// printable ASCII; an empty list is an error. The step reads from the terminal if there is one, else
+	// from empty input. It cannot be combined with Service, which has its own PostInstall.
+	PostInstall []string
 	// Service, if set, selects the system service variant of install.sh. It allows only linux/amd64 and
 	// linux/arm64 targets, and PowerShell refuses it.
 	Service *Service
@@ -84,6 +89,7 @@ type values struct {
 	AddInstallingUser, WritableConfig bool
 	PostInstall                       []string
 	PostInstallCommand                string // PostInstall as a copyable command line
+	PostInstallArgs                   string // the quoted PostInstall words, for the user variant
 	Paths                             sysservice.Paths
 	UnitEntry                         string
 }
@@ -189,6 +195,16 @@ func (p Params) values() (values, error) {
 	if len(v.Unix)+len(v.Windows) != len(slices.Compact(slices.Sorted(slices.Values(p.Targets)))) {
 		return values{}, errors.New("targets must be unique")
 	}
+	if p.PostInstall != nil {
+		if p.Service != nil {
+			return values{}, errors.New("post-install arguments cannot be combined with a service; use Service.PostInstall")
+		}
+		words, err := quotePostInstall(p.PostInstall)
+		if err != nil {
+			return values{}, err
+		}
+		v.PostInstall, v.PostInstallArgs = slices.Clone(p.PostInstall), strings.Join(words, " ")
+	}
 	if p.Service != nil {
 		if err := v.service(p.Program, p.Service, p.Targets); err != nil {
 			return values{}, err
@@ -207,16 +223,11 @@ func (v *values) service(program string, s *Service, targets []string) error {
 		}
 	}
 	if s.PostInstall != nil {
-		if len(s.PostInstall) == 0 {
-			return errors.New("post-install arguments must not be an empty list")
+		words, err := quotePostInstall(s.PostInstall)
+		if err != nil {
+			return err
 		}
-		command := []string{shellQuote(sysservice.InstallPaths(program).Program)}
-		for _, arg := range s.PostInstall {
-			if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
-				return fmt.Errorf("post-install argument %q must be non-empty printable ASCII", arg)
-			}
-			command = append(command, shellQuote(arg))
-		}
+		command := append([]string{shellQuote(sysservice.InstallPaths(program).Program)}, words...)
 		v.PostInstall, v.PostInstallCommand = slices.Clone(s.PostInstall), strings.Join(command, " ")
 	}
 	v.Groups = slices.Clone(s.Groups)
@@ -224,4 +235,19 @@ func (v *values) service(program string, s *Service, targets []string) error {
 	v.Paths = sysservice.InstallPaths(program)
 	v.UnitEntry = sysservice.UnitEntry(program)
 	return nil
+}
+
+// quotePostInstall checks post-install arguments and returns them as shell words.
+func quotePostInstall(args []string) ([]string, error) {
+	if len(args) == 0 {
+		return nil, errors.New("post-install arguments must not be an empty list")
+	}
+	words := make([]string, len(args))
+	for i, arg := range args {
+		if arg == "" || strings.ContainsFunc(arg, func(r rune) bool { return r < 0x20 || r > 0x7e }) {
+			return nil, fmt.Errorf("post-install argument %q must be non-empty printable ASCII", arg)
+		}
+		words[i] = shellQuote(arg)
+	}
+	return words, nil
 }
