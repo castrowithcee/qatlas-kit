@@ -29,6 +29,9 @@ type Config struct {
 	// Targets are the platforms to build as "goos/goarch", with goos linux, darwin or windows and goarch
 	// amd64 or arm64.
 	Targets []string `json:"targets"`
+	// CGO, if set, builds the listed targets, keyed as in Targets, with cgo; see CGO. A target without an
+	// entry is built without cgo.
+	CGO map[string]CGO `json:"cgo"`
 	// ManpageCommand is the command that writes the manpages. "{version}", "{dir}" and "{program}" in its
 	// arguments are replaced by the version, the output directory and the program name.
 	ManpageCommand []string `json:"manpageCommand"`
@@ -106,6 +109,9 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
 		return Config{}, fmt.Errorf("decode %s: trailing data", file)
+	}
+	if err := c.cgoSettings(); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", file, err)
 	}
 	return c, nil
 }
