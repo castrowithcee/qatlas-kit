@@ -115,10 +115,16 @@
 //	    secrets:
 //	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
 //
-// The build job checks out the tagged commit, runs gofmt, go vet and go test, and runs the releasebuild
-// command of the kit version that the application's go.mod requires. The sign job runs in the protected
-// environment named by the input environment (default release), checks out nothing, receives only
-// checksums.txt and the allowed signers file, signs with the private key from the secret
+// The plan job checks the inputs and the tag, checks out the tagged commit, runs gofmt, go vet and go test
+// once, and asks the releasebuild command of the kit version that the application's go.mod requires which
+// machine builds which targets (see Groups). One build job per machine then builds only its targets, with
+// the same command, and uploads their archives as the artifact part-<machine>. Build jobs read contents and
+// no secret. Without cgo and Runners in the configuration there is one build job on ubuntu-latest, and the
+// assets are the same as when one job built everything. The merge job on Linux downloads all parts, merges
+// them with the same command and uploads the artifacts release-dist, the assets, and signing-input, which
+// holds only checksums.txt and the allowed signers file. The sign job waits for the merge job, runs in the
+// protected environment named by the input environment (default release), checks out nothing, receives only
+// signing-input, signs with the private key from the secret
 // RELEASE_SIGNING_KEY of the calling repository (passed by the caller or set in that environment),
 // verifies the signature and uploads it as the release file named by the input signature-asset. The
 // publish job creates the GitHub release; a tag with a pre-release suffix becomes a pre-release. The inputs
@@ -176,7 +182,7 @@
 //
 // # Dry run
 //
-// The input dry-run runs only the build job, on any ref, so a release can be tried on a branch before its
+// The input dry-run runs only the plan, build and merge jobs, on any ref, so a release can be tried on a branch before its
 // tag exists. It needs the input version, a SemVer tag name such as v1.2.3, which replaces the tag name as
 // the release version, and takes the source date from HEAD. The sign and publish jobs are skipped: a
 // skipped job neither enters the protected environment nor receives the secret, and no signature or
@@ -204,6 +210,23 @@
 //	      program: tool
 //	      namespace: tool-release
 //	      signature-asset: checksums.txt.example.sig
+//
+// This module tries the workflow itself with a sample program that has a small C file, in
+// .github/workflows/release-dry-run.yml. Its configuration under testdata/example builds all six targets
+// with cgo and the C compiler "zig cc". It runs only when a pull request or a push to main changes the
+// workflow files, release, cmd/releasebuild, a package they import or the module files, and then checks
+// that the assets are the six archives, the installers and checksums.txt without a signature, and that the
+// Linux program runs.
+//
+// # Compiler for a program with cgo
+//
+// An application installs its C compiler with the preparing command of Config.CGO, which runs on the machine
+// of the build job before each target. The sample's script testdata/example/install-zig.sh downloads a fixed
+// Zig release from ziglang.org into the directory "{dir}", refuses any file whose SHA-256 differs from the
+// one fixed in the script, and the compiler of the target is "{prepare}/zig" with cc and -target. Zig brings
+// no macOS system libraries, so on macOS the script also links the SDK of the machine into "{dir}" and the
+// darwin targets pass its library and framework directories with -L and -F. A new Zig release needs the
+// new version and the checksums of its archives for each machine.
 //
 // # Direct update
 //
