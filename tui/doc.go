@@ -972,6 +972,21 @@
 // tmux names the feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture
 // otherwise.
 //
+// ImageView shows one decoded image, any image.Image, in an area of cells, on the same terminal answer as the icons, so
+// the terminal is asked once. Icons.NewImageView makes one for each area; Set gives the image, View(width, height)
+// returns the area for the drawn screen, and the screen goes through Icons.Place as before. The image stands in the
+// middle of the area, whole, in its aspect ratio and never larger than its natural size, which follows from the cell
+// size the terminal reported. View also returns a command that scales a larger image to the area with the standard
+// library, off the event loop; the application runs it and passes its message to Icons.Update, and until then the
+// area stays blank. The same image in the same area is scaled and sent to the terminal once, and nothing of it stays
+// when the area leaves the screen. Like an icon, the area is a placeholder in the drawn text, so a dialog, a menu, the
+// command line or any other part drawn over a single cell of it hides the whole image, and the dimmed screen behind
+// a dialog shows none. Decoding files stays with the application. Icons.Images and ImageView.Available tell whether
+// the terminal draws images: Kitty, iTerm2 and Sixel do, and in tmux Sixel only where tmux names that feature for the
+// terminal behind it; the form of the icons does not matter, IconChoice.NoPictures switches the images off too. Where
+// they are not drawn the application shows something else. Set tells a new picture by comparing the values, so it takes
+// a pointer type such as *image.NRGBA, and the application passes the same one for as long as it is the same picture.
+//
 // Spinner gives the frame of a wait indicator for a step number: braille dots in Unicode unless WithSpinner chose
 // other frames, "|/-\" in ASCII, and the zero value draws ASCII. The application counts the steps on its own tick and
 // redraws on it only while the work runs; the kit starts no timer. A StatusMark with Spin shows the frame for its Step
@@ -1228,7 +1243,9 @@
 //   - IconChoice.Form: IconNerdFont or IconNone. Default: IconSymbols.
 //   - IconChoice.Symbols: SymbolsBoxes or SymbolsFilled. Default: SymbolsOutline.
 //   - IconChoice.NoPictures: leaves the pictures out. Default: false, they show where the terminal draws them. uiprefs
-//     offers it as the "pictures" setting.
+//     offers it as the "pictures" setting. It leaves out the images of ImageView too.
+//   - Icons.NewImageView, ImageView.Set and View: an area of cells for an image, the image and the area of the next
+//     drawing. Default: none, no image shows. At most 1024 views for each Icons.
 //
 // Window stack:
 //

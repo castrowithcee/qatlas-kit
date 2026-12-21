@@ -79,7 +79,9 @@
 // left in the finished screen, so nothing that stands over the screen is covered. Animations (y) compares the wait
 // indicators of the kit side by side and a light that runs over a word. The program owns their tick of 100 ms, which
 // ends when the section is left; an ASCII terminal shows one indicator for all. Up and down scroll the logos and the
-// animations where they do not fit.
+// animations where they do not fit. Image (j) shows a picture drawn in code with tui.ImageView in the room below its
+// text: whole, centred and in its aspect ratio; it is gone while a window covers a part of its area, and where the
+// terminal draws no images the section says so.
 //
 // The Timeline tab of the Frame area shows invented steps of a process on one time scale in the forms of
 // tui.TimelineForm, one above the other: segments in braille (the default), segments in blocks like the level

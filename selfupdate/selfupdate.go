@@ -106,14 +106,26 @@ func (e *UnsupportedInstallationError) Error() string {
 	return "unsupported installation at " + e.Path + ": " + e.Reason
 }
 
+// Channel says which releases Check and Update take.
+type Channel int
+
+const (
+	// ChannelStable takes stable releases only.
+	ChannelStable Channel = iota
+	// ChannelPrerelease takes prereleases and stable releases alike, the newest by SemVer first.
+	ChannelPrerelease
+)
+
 // Client holds the release source and policy supplied by the application.
 type Client struct {
 	RepositoryAPI  string
 	CurrentVersion string
 	MinimumVersion string
-	ArchiveName    func(version string) string
-	UserAgent      string
-	HTTPClient     *http.Client
+	// Channel says which releases Check and Update take; the zero value takes stable releases only.
+	Channel     Channel
+	ArchiveName func(version string) string
+	UserAgent   string
+	HTTPClient  *http.Client
 	// Token, when set, is sent as a bearer token to the host of RepositoryAPI and to no other host.
 	Token     string
 	Namespace string
@@ -189,11 +201,13 @@ type Companion struct {
 	Path string
 }
 
-// Result describes the newest eligible stable release or, from InstallPrepared, the installed release.
+// Result describes the newest eligible release of the channel or, from InstallPrepared, the installed release.
 type Result struct {
 	Current         string
 	Latest          string
 	UpdateAvailable bool
+	// Prerelease reports that Latest is a prerelease.
+	Prerelease bool
 	// Updated reports that the program of the release is installed at Client.Executable; after a
 	// TransitionError it is false only once the previous version is back.
 	Updated bool
@@ -247,6 +261,9 @@ func (c *Client) validate() (policy, error) {
 	}
 	if len(c.TransitionArgs) == 0 {
 		return policy{}, errors.New("transition step arguments are required")
+	}
+	if c.Channel != ChannelStable && c.Channel != ChannelPrerelease {
+		return policy{}, fmt.Errorf("unknown channel %d", c.Channel)
 	}
 	if !validAssetName(c.SignatureAsset) || c.SignatureAsset == checksumsAsset {
 		return policy{}, errors.New("a valid signature asset name is required")
@@ -307,14 +324,15 @@ func validAssetName(name string) bool {
 	return true
 }
 
-// Check reports the newest eligible stable release without downloading artifacts.
+// Check reports the newest eligible release of Client.Channel without downloading artifacts.
 func (c *Client) Check(ctx context.Context) (Result, error) {
 	result, _, err := c.newest(ctx)
 	return result, err
 }
 
-// Update installs the newest eligible stable release when it is newer than the running version. It never
-// installs an older release; a rollback goes through Target, Prepare and InstallPrepared.
+// Update installs the newest eligible release of Client.Channel when it is newer than the running version. It
+// never installs an older release, also not after a change of channel; a rollback goes through Target, Prepare
+// and InstallPrepared.
 func (c *Client) Update(ctx context.Context) (Result, error) {
 	result, best, err := c.newest(ctx)
 	if err != nil || !result.UpdateAvailable {
@@ -336,10 +354,10 @@ func (c *Client) newest(ctx context.Context) (Result, *githubRelease, error) {
 	if err != nil {
 		return Result{}, nil, err
 	}
-	best := c.stable(releases, p)
+	best := c.best(releases, p)
 	result := Result{Current: c.CurrentVersion, Latest: c.CurrentVersion}
 	if best != nil {
-		result.Latest = best.TagName
+		result.Latest, result.Prerelease = best.TagName, best.Prerelease
 		v, _ := parseSemver(best.TagName)
 		result.UpdateAvailable = v.compare(p.current) > 0
 	}
@@ -420,13 +438,14 @@ func (c *Client) Target(ctx context.Context, tag string) (Target, error) {
 	return Target{Entry: Entry{tag, r.Prerelease, cmp == 0, cmp < 0}, rel: r}, nil
 }
 
-func (c *Client) stable(releases []githubRelease, p policy) *githubRelease {
+// best is the newest eligible release of the channel, nil where there is none.
+func (c *Client) best(releases []githubRelease, p policy) *githubRelease {
 	var best *githubRelease
 	var bestVersion semver
 	for i := range releases {
 		r := &releases[i]
 		v, ok := c.eligible(*r, p)
-		if ok && !r.Prerelease && (best == nil || v.compare(bestVersion) > 0) {
+		if ok && (!r.Prerelease || c.Channel == ChannelPrerelease) && (best == nil || v.compare(bestVersion) > 0) {
 			best, bestVersion = r, v
 		}
 	}

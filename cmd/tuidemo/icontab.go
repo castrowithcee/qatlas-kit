@@ -61,7 +61,7 @@ const (
 // side by side.
 func iconSections() []tui.NavSection {
 	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
-		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}}
+		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}, {ID: sectionImage, Title: textSecImage, Key: "j"}}
 }
 
 // iconsBlock shows the icons of the kit in a list, or the logos or the animations as cards that scroll where they do not
@@ -259,6 +259,9 @@ func (m *model) setSymbols(set tui.SymbolSet) {
 }
 
 func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
+	if m.section() == sectionImage {
+		return b.drawImage(m, room)
+	}
 	if m.section() == sectionAnimations {
 		return b.drawCards(append(m.paragraph(textAnimationsBody, room.Width), ""), m.animationCards(), animationWidth, room)
 	}

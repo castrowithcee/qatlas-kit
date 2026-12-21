@@ -1,6 +1,7 @@
 package snippetpick
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path"
@@ -38,15 +39,21 @@ type Spec struct {
 	Filter string
 	// Save is the action of the key that saves a command as a snippet; the empty list names it. Optional.
 	Save tui.ActionID
+	// Shell is the shell that runs at the target: snippets.ShellSh (also where empty) or
+	// snippets.ShellPowerShell. Snippets written for another shell are not listed.
+	Shell string
 }
 
 // Result is what the picker hands back: the snippet and its values in both forms of the call.
 type Result struct {
 	Snippet snippets.Snippet
 	Values  snippets.Values
-	// Script and Args are snippets.Script of the command: the script for `sh -c script sh args...` and its arguments.
+	// Script and Args are snippets.Script of the command: the script for `sh -c script sh args...` and its
+	// arguments. For a PowerShell snippet Script is empty, Args and Env are snippets.PowerShell: the arguments of
+	// powershell.exe or pwsh and the environment entry to add to its environment.
 	Script string
 	Args   []string
+	Env    []string
 	// Line is snippets.Line of the command, to show or edit, and ListAt the byte position of the first {} in
 	// it, or -1.
 	Line   string
@@ -120,6 +127,9 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the snippet picker needs a key table and a translator")
 	}
+	if _, _, err := snippets.PlaceholdersFor(spec.Shell, ""); err != nil {
+		return nil, err
+	}
 	for id := range Catalog()[i18n.English] {
 		if _, ok := text.Find(id); !ok {
 			return nil, fmt.Errorf("the translator lacks the text %q; merge Catalog into the catalog of the application", id)
@@ -177,8 +187,11 @@ func (p *Picker) load() error {
 	var items []tui.ListItem
 	if p.spec.Err == nil {
 		for _, s := range p.spec.Snippets {
+			if s.ShellOf() != cmp.Or(p.spec.Shell, snippets.ShellSh) {
+				continue
+			}
 			list, ok, err := applies(s, p.spec.Entries)
-			names, _, perr := snippets.Placeholders(s.Command)
+			names, _, perr := snippets.PlaceholdersFor(s.Shell, s.Command)
 			if err != nil || perr != nil {
 				p.skipped++
 				continue
@@ -284,7 +297,7 @@ func (p *Picker) next() {
 		p.stage = stagePrompt
 	case p.cur.snippet.Confirm:
 		var line string
-		if line, _, err = snippets.Line(p.cur.snippet.Command, p.snippetValues()); err == nil {
+		if line, _, err = snippets.LineFor(p.cur.snippet.Shell, p.cur.snippet.Command, p.snippetValues()); err == nil {
 			p.dialog, err = p.confirmDialog(p.cur.snippet.Name, line)
 			p.stage = stageConfirm
 		}
@@ -301,16 +314,23 @@ func (p *Picker) snippetValues() snippets.Values {
 }
 
 func (p *Picker) finish() error {
-	v := p.snippetValues()
-	script, args, err := snippets.Script(p.cur.snippet.Command, v)
+	v, sn := p.snippetValues(), p.cur.snippet
+	var script string
+	var args, env []string
+	var err error
+	if sn.ShellOf() == snippets.ShellPowerShell {
+		args, env, err = snippets.PowerShell(sn.Command, v)
+	} else {
+		script, args, err = snippets.Script(sn.Command, v)
+	}
 	if err != nil {
 		return err
 	}
-	line, at, err := snippets.Line(p.cur.snippet.Command, v)
+	line, at, err := snippets.LineFor(sn.Shell, sn.Command, v)
 	if err != nil {
 		return err
 	}
-	p.result = &Result{Snippet: p.cur.snippet, Values: v, Script: script, Args: args, Line: line, ListAt: at}
+	p.result = &Result{Snippet: sn, Values: v, Script: script, Args: args, Env: env, Line: line, ListAt: at}
 	p.stage, p.dialog = stageDone, nil
 	return nil
 }

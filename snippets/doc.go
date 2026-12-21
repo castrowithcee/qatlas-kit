@@ -12,10 +12,16 @@
 //	    tags: [files]
 //	    files: "*.log"       # file name pattern, matched by the application
 //	    confirm: true        # ask before it runs
+//	    shell: powershell    # sh (default) or powershell
 //	    keys:                # tool name to key
 //	      viewer: l
 //	  - name: copy
 //	    command: cp {} {{target}}
+//
+// shell names the shell the command is written for, ShellSh (the default) or ShellPowerShell. The key is
+// optional and does not raise the version. A file without it reads as before, every snippet for sh. Any other
+// value is a *FormatError. An older program ignores the key, so it would take a PowerShell command for sh.
+// The application says which shell runs at its target, and a snippet of the other shell is not offered to it.
 //
 // A snippet has a name, unique in the file, and a command, both required. Name, command, tags, pattern and
 // keys hold no control characters. The path of the file comes from the application, the package has no
@@ -41,6 +47,12 @@
 // quotes or in backticks is refused with ErrQuoted, as the shell would not keep its values apart there.
 // Placeholders names what a command asks for, so an application can ask for it first.
 //
+// In a PowerShell command {} is also the empty script block, so \{} keeps it: the backslash is dropped, and
+// {} stays in the command. Elsewhere a backslash is a backslash, as in a path. The backtick keeps the next
+// byte as it is and is no quote. A placeholder in single or double quotes, typographic quotes included,
+// is refused. A placeholder is a word of its own: written against other text, as in {{name}}.txt, PowerShell
+// reads it as a member access or as separate words. PlaceholdersFor and LineFor take the shell.
+//
 // # Calls
 //
 // Script returns a script for `sh -c script sh args...` and the arguments. The script holds no value: each
@@ -50,6 +62,19 @@
 // shell never reads a value or an entry as a command, and a value with a NUL byte is refused with ErrNUL.
 // On Windows the arguments travel as one command line, which an MSYS sh splits by its own rules, so a value
 // with quotes or a line break may arrive changed there.
+//
+// PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
+// PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The
+// arguments hold the script as -EncodedCommand, and the script holds no value. The values travel in the entry,
+// each as base64 of its UTF-8 bytes, and the script decodes them and removes the entry. So neither the command
+// line, whose quotes the two versions treat differently, nor the PowerShell parser ever sees a value. Each
+// {{name}} becomes a variable and {} splats the list, so every value and every entry stays one argument of
+// the command and is never read as code or, with a leading -, as a parameter. LineFor returns the line, with
+// each value in single quotes, in which PowerShell reads nothing but the quote. Known limit: when the command
+// starts a program, Windows PowerShell 5.1 hands an argument with double quotes on to it without escaping
+// them, so the program may read it changed. PowerShell 7 does not do that. Quotes in a value are no problem
+// for cmdlets and functions.
+//
 // What the command itself does with its arguments, such as eval or arithmetic, is up to the person who wrote
 // it.
 //
