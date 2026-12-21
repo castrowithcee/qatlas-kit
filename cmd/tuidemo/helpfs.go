@@ -5,6 +5,7 @@ import (
 	"io/fs"
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 )
 
 //go:embed help
@@ -17,7 +18,7 @@ func helpPages() fs.FS {
 	if err != nil {
 		panic(err) // the directory is embedded above, so it exists
 	}
-	return topics{pages, doctorview.HelpPages()}
+	return topics{pages, doctorview.HelpPages(), snippetpick.HelpPages()}
 }
 
 // topics lists the topic folders of several page trees as one tree; package helppages reads the root and

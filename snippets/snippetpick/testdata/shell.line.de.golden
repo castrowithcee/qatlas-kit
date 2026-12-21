@@ -1,0 +1,3 @@
+Zeile ändern, dann verwenden
+$ cp 'a.log' 'b.txt' 'dir/c.tmp' 'dest'
+enter Zeile verwenden  esc abbrechen

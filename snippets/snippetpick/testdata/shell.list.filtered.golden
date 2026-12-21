@@ -1,0 +1,12 @@
+files_                                                                
+  NAME    COMMAND                                        TAGS         
+  ------------------------------------------------------------------  
+> tail    tail -n 50 {}                                  logs, files  
+  copy    cp {} {{target}}                               files        
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+                                                                      
+enter choose  esc back  up up  down down

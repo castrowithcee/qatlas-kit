@@ -36,7 +36,14 @@ func startDemo(t *testing.T, args string) *ptytest.Terminal {
 // startDemoIn is startDemo with tmp as the temporary directory of the program, so a test sees what it leaves.
 func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 	t.Helper()
-	args += " -usage=false" // the real host's values change every tick, so the screens stay without the line
+	term := startProgram(t, args+" -usage=false", tmp) // the real host's values change every tick, so the screens stay without the line
+	expect(t, term, "Terminal building blocks at work")
+	return term
+}
+
+// startProgram runs the demo with args at a pseudo-terminal of 100 by 30 cells.
+func startProgram(t *testing.T, args, tmp string) *ptytest.Terminal {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the pseudo console of Windows renders the screen itself, so its output differs")
 	}
@@ -54,7 +61,6 @@ func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = term.Close() })
-	expect(t, term, "Terminal building blocks at work")
 	return term
 }
 

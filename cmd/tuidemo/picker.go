@@ -117,8 +117,9 @@ type pickOpener struct {
 
 func pickOpeners() map[tui.TabID]pickOpener {
 	return map[tui.TabID]pickOpener{
-		"choose":  {textNotePickChoose, textKeyPick, textPickBed, actPick, func(m *model) string { return m.bed }},
-		"suggest": {textNotePickSuggest, textKeySuggest, textSuggestPath, actSuggest, func(m *model) string { return m.path }},
+		"choose":   {textNotePickChoose, textKeyPick, textPickBed, actPick, func(m *model) string { return m.bed }},
+		"suggest":  {textNotePickSuggest, textKeySuggest, textSuggestPath, actSuggest, func(m *model) string { return m.path }},
+		"snippets": {textNotePickSnippets, textKeySnippets, textSnippetLine, actSnippets, func(m *model) string { return m.snippet }},
 	}
 }
 

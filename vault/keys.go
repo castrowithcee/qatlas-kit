@@ -42,10 +42,12 @@ func (v *Vault) NewMachineKey() (machineKey []byte, err error) {
 }
 
 // RemoveRecoveryKey removes the recovery key of the unlocked vault. A vault without one is left as it is.
-func (v *Vault) RemoveRecoveryKey() error { return v.removeKey(v.opts.Files.RecoveryKey) }
+func (v *Vault) RemoveRecoveryKey() error { return v.removeKey(v.opts.Files.RecoveryKey, false) }
 
-// RemoveMachineKey removes the machine key of the unlocked vault. A vault without one is left as it is.
-func (v *Vault) RemoveMachineKey() error { return v.removeKey(v.opts.Files.MachineKey) }
+// RemoveMachineKey removes the machine key of the vault, unlocked or locked, so no earlier machine key opens
+// it any more. A locked vault needs no key for this, since taking a way in away gives none, and the
+// passphrase and a recovery key stay as they are. A vault without one is left as it is.
+func (v *Vault) RemoveMachineKey() error { return v.removeKey(v.opts.Files.MachineKey, true) }
 
 // UnlockWithRecoveryKey is Unlock with the recovery key instead of the passphrase. Blanks in recoveryKey
 // and its case do not count.
@@ -176,7 +178,9 @@ func (v *Vault) newKey(name string) (string, error) {
 	return key.Text(), nil
 }
 
-func (v *Vault) removeKey(name string) error {
+// removeKey removes the key file name. With whileLocked, a locked vault removes it too, unread, since without
+// the vault key there is no format to check and no bridge to drop.
+func (v *Vault) removeKey(name string, whileLocked bool) error {
 	if name == "" {
 		return ErrKeyDisabled
 	}
@@ -187,6 +191,15 @@ func (v *Vault) removeKey(name string) error {
 		return err
 	}
 	defer release()
+	if whileLocked {
+		state, err := v.writeState()
+		if err != nil {
+			return err
+		}
+		if state == StateLocked {
+			return v.removeAll(v.path(name))
+		}
+	}
 	if err := v.checkReplaceable(name); err != nil {
 		return err
 	}

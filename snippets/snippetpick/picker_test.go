@@ -1,0 +1,432 @@
+package snippetpick
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"charm.land/lipgloss/v2"
+
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/snippets"
+	"github.com/castrowithcee/qatlas-kit/tui"
+)
+
+func TestFilterReadsNameCommandAndTags(t *testing.T) {
+	for _, tt := range []struct {
+		typed string
+		want  []string
+	}{
+		{"", []string{"tail", "greet", "remove", "copy"}},
+		{"greet", []string{"greet"}},
+		{"TAIL -N", []string{"tail"}},
+		{"cleanup", []string{"remove"}},
+		{"files", []string{"tail", "copy"}},
+		{"nothing like it", nil},
+	} {
+		p := newPicker(t, sampleSpec(), i18n.English)
+		typeText(p, tt.typed)
+		if got := shown(p); !slices.Equal(got, tt.want) {
+			t.Errorf("filter %q shows %v, want %v", tt.typed, got, tt.want)
+		}
+	}
+}
+
+func TestFilterStartsWithTheGivenWords(t *testing.T) {
+	spec := sampleSpec()
+	spec.Filter = "copy"
+	p := newPicker(t, spec, i18n.English)
+	if got := shown(p); !slices.Equal(got, []string{"copy"}) {
+		t.Errorf("shown %v", got)
+	}
+}
+
+// A pattern offers a snippet only where an entry matches, and {} stands for the matching entries.
+func TestPatternSelectsEntries(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		entries []string
+		want    []string
+	}{
+		{"all", sampleEntries, []string{"tail", "greet", "remove", "copy"}},
+		{"base name of a path", []string{`C:\x\a.log`, "b.txt"}, []string{"tail", "greet", "copy"}},
+		{"no match", []string{"b.txt"}, []string{"greet", "copy"}},
+		{"no entries", nil, []string{"greet", "copy"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			spec := sampleSpec()
+			spec.Entries = tt.entries
+			if got := shown(newPicker(t, spec, i18n.English)); !slices.Equal(got, tt.want) {
+				t.Errorf("shown %v, want %v", got, tt.want)
+			}
+		})
+	}
+	p := newPicker(t, sampleSpec(), i18n.English)
+	if got := p.offers["tail"].list; !slices.Equal(got, []string{"a.log"}) {
+		t.Errorf("{} of tail stands for %v", got)
+	}
+	if got := p.offers["copy"].list; !slices.Equal(got, sampleEntries) {
+		t.Errorf("{} of copy stands for %v", got)
+	}
+}
+
+func TestSnippetsThatCannotBeUsedAreCountedNotOffered(t *testing.T) {
+	spec := sampleSpec()
+	spec.Snippets = append(spec.Snippets,
+		snippets.Snippet{Name: "badpattern", Command: "ls {}", Files: "[a"},
+		snippets.Snippet{Name: "quoted", Command: `echo "{{x}}"`})
+	p := newPicker(t, spec, i18n.English)
+	if got := shown(p); len(got) != 4 || slices.Contains(got, "badpattern") || slices.Contains(got, "quoted") {
+		t.Errorf("shown %v", got)
+	}
+	contains(t, plain(t, p, 100, 12), "2 not offered")
+}
+
+func choose(t *testing.T, p *Picker, name string) {
+	t.Helper()
+	typeText(p, name)
+	if _, handled := p.Update(press("enter")); !handled {
+		t.Fatalf("enter on %q is not handled", name)
+	}
+}
+
+// Each name is asked once, and the result holds the values as arguments, never in the script.
+func TestPromptsOncePerNameAndKeepsValuesApart(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	choose(t, p, "greet")
+	if p.stage != stagePrompt {
+		t.Fatal("no question for the value")
+	}
+	contains(t, plain(t, p, 80, 20), "Value for who (1 of 2)")
+	typeText(p, "Ada")
+	if act, _ := p.Update(press("enter")); act != "" {
+		t.Fatalf("done after the first of two values: %q", act)
+	}
+	contains(t, plain(t, p, 80, 20), "Value for where (2 of 2)")
+	typeText(p, `a'; rm -rf /`)
+	act, _ := p.Update(press("enter"))
+	if act != actEnter || !p.Done() {
+		t.Fatalf("answer %q, done %v", act, p.Done())
+	}
+	r, ok := p.Result()
+	if !ok {
+		t.Fatal("no result")
+	}
+	if want := []string{"Ada", `a'; rm -rf /`}; !slices.Equal(r.Args, want) {
+		t.Errorf("args %q, want %q", r.Args, want)
+	}
+	if strings.Contains(r.Script, "rm") || strings.Contains(r.Script, "Ada") {
+		t.Errorf("a value is in the script: %s", r.Script)
+	}
+	if want := `echo hello 'Ada' and 'Ada', see 'a'\''; rm -rf /'`; r.Line != want || r.ListAt != -1 {
+		t.Errorf("line %q at %d, want %q", r.Line, r.ListAt, want)
+	}
+}
+
+func TestBackGoesOneStepBackAndKeepsTheValue(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	choose(t, p, "greet")
+	typeText(p, "Ada")
+	p.Update(press("enter"))
+	if act, handled := p.Update(press("esc")); act != "" || !handled || p.stage != stagePrompt || p.step != 0 {
+		t.Fatalf("back from the second value: %q %v stage %d step %d", act, handled, p.stage, p.step)
+	}
+	if p.dialog.Value() != "Ada" {
+		t.Errorf("the value is %q", p.dialog.Value())
+	}
+	p.Update(press("esc"))
+	if p.stage != stageList || p.Done() {
+		t.Fatalf("stage %d after back from the first value", p.stage)
+	}
+	if got := shown(p); !slices.Equal(got, []string{"greet"}) {
+		t.Errorf("the filter was lost: %v", got)
+	}
+}
+
+func TestListsEntriesInTheResult(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	choose(t, p, "copy")
+	typeText(p, "out dir")
+	if act, _ := p.Update(press("enter")); act != actEnter {
+		t.Fatalf("answer %q", act)
+	}
+	r, _ := p.Result()
+	if want := []string{"out dir", "a.log", "b.txt", "dir/c.tmp"}; !slices.Equal(r.Args, want) {
+		t.Errorf("args %q", r.Args)
+	}
+	if want := `cp 'a.log' 'b.txt' 'dir/c.tmp' 'out dir'`; r.Line != want || r.ListAt != len("cp ") {
+		t.Errorf("line %q at %d", r.Line, r.ListAt)
+	}
+}
+
+func TestSnippetThatConfirmsAsksBeforeItIsGiven(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	choose(t, p, "remove")
+	if p.stage != stageConfirm || p.Done() {
+		t.Fatalf("stage %d", p.stage)
+	}
+	out := plain(t, p, 80, 20)
+	contains(t, out, "Use remove?", "rm -- 'dir/c.tmp'")
+	// Enter answers nothing, a click beside does nothing, and no other key gives the result.
+	for _, k := range []string{"enter", "x"} {
+		if act, _ := p.Update(press(k)); act != "" || p.Done() {
+			t.Fatalf("%q answered: %q", k, act)
+		}
+	}
+	p.Click(tui.MouseResult{Zone: tui.ZoneOutside, Handled: true})
+	if p.Done() {
+		t.Fatal("a click beside answered")
+	}
+	// No: back to the list, nothing given.
+	if act, _ := p.Update(press("n")); act != "" || p.stage != stageList || p.Done() {
+		t.Fatalf("no: %q stage %d", act, p.stage)
+	}
+	choose(t, p, "")
+	if p.stage != stageConfirm {
+		t.Fatalf("stage %d", p.stage)
+	}
+	// Escape goes back to the list too, there is no value to go back to.
+	p.Update(press("esc"))
+	if p.stage != stageList {
+		t.Fatalf("stage %d", p.stage)
+	}
+	choose(t, p, "")
+	if act, _ := p.Update(press("y")); act != actEnter || !p.Done() {
+		t.Fatalf("yes: %q", act)
+	}
+	if r, _ := p.Result(); r.Line != `rm -- 'dir/c.tmp'` || r.Script != `rm -- "$@"` || !slices.Equal(r.Args, []string{"dir/c.tmp"}) {
+		t.Errorf("result %+v", r)
+	}
+}
+
+func TestConfirmAfterValuesGoesBackToTheLastValue(t *testing.T) {
+	spec := sampleSpec()
+	spec.Snippets = []snippets.Snippet{{Name: "send", Command: "mail {{to}}", Confirm: true}}
+	p := newPicker(t, spec, i18n.English)
+	choose(t, p, "")
+	typeText(p, "ada@example.org")
+	p.Update(press("enter"))
+	if p.stage != stageConfirm {
+		t.Fatalf("stage %d", p.stage)
+	}
+	contains(t, plain(t, p, 80, 20), "mail 'ada@example.org'")
+	p.Update(press("esc"))
+	if p.stage != stagePrompt || p.dialog.Value() != "ada@example.org" {
+		t.Fatalf("stage %d value %q", p.stage, p.dialog.Value())
+	}
+}
+
+func TestEscapeCancelsOnlyWithoutAFilter(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	typeText(p, "tai")
+	if act, handled := p.Update(press("esc")); act != "" || !handled {
+		t.Fatalf("esc with a filter: %q %v", act, handled)
+	}
+	if len(shown(p)) != 4 {
+		t.Errorf("the filter stayed: %v", shown(p))
+	}
+	if act, handled := p.Update(press("esc")); act != tui.ActionBack || !handled || p.Done() {
+		t.Fatalf("esc without a filter: %q %v", act, handled)
+	}
+	if _, ok := p.Result(); ok {
+		t.Error("a result after cancel")
+	}
+}
+
+func TestEnterOnNothingChoosesNothing(t *testing.T) {
+	p := newPicker(t, Spec{}, i18n.English)
+	if act, _ := p.Update(press("enter")); act != "" || p.Done() || p.stage != stageList {
+		t.Fatalf("answer %q", act)
+	}
+}
+
+func TestMouseChoosesAndAnswers(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	click := func() {
+		_, targets := p.View(looks(t)["plain"], 80, 12)
+		var row tui.Target
+		for _, tg := range targets {
+			if tg.Item == "greet" {
+				row = tg
+			}
+		}
+		if row.Item == "" {
+			t.Fatalf("no row of greet in %v", targets)
+		}
+		for i := 0; i < 2 && p.stage == stageList; i++ { // the first click marks, the second opens
+			p.Click(tui.NewMouseMap(targets, true).Handle(clickAt(row.Rect.X, row.Rect.Y)))
+		}
+	}
+	click()
+	if p.stage != stagePrompt {
+		t.Fatalf("stage %d after a click", p.stage)
+	}
+	// The answers are buttons of the window; a workspace view leaves them to the footer.
+	screen := strings.Repeat(strings.Repeat(" ", 80)+"\n", 23) + strings.Repeat(" ", 80)
+	_, targets, ok := p.Overlay(looks(t)["plain"], screen, 80, 24, tui.Rect{Width: 80, Height: 24})
+	if !ok {
+		t.Fatal("the question does not fit")
+	}
+	var next tui.Target
+	for _, tg := range targets {
+		if tg.Action == actEnter {
+			next = tg
+		}
+	}
+	if next.Action == "" {
+		t.Fatalf("no button for enter in %v", targets)
+	}
+	p.Click(tui.NewMouseMap(targets, true).Handle(clickAt(next.Rect.X, next.Rect.Y)))
+	if p.step != 1 {
+		t.Errorf("the button did not take the value: step %d", p.step)
+	}
+}
+
+func TestPasteGoesToTheFilterAndToTheValue(t *testing.T) {
+	p := newPicker(t, sampleSpec(), i18n.English)
+	if !p.Paste("greet") || !slices.Equal(shown(p), []string{"greet"}) {
+		t.Fatalf("shown %v", shown(p))
+	}
+	p.Update(press("enter"))
+	if !p.Paste("Ada") || p.dialog.Value() != "Ada" || p.Input() != tui.InputText {
+		t.Errorf("value %q", p.dialog.Value())
+	}
+}
+
+func TestEmptyCollectionNamesTheNextStep(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		spec Spec
+		lang i18n.Lang
+		want string
+	}{
+		{"missing, with key", Spec{Save: tui.ActionSave}, i18n.English, "No snippets yet. Press F2 on a command to save it as the first one."},
+		{"missing, with key in German", Spec{Save: tui.ActionSave}, i18n.German, "Noch keine Snippets. F2 auf einem Befehl speichert ihn als erstes."},
+		{"empty, no key", Spec{Snippets: []snippets.Snippet{}}, i18n.English, "No snippets yet. Save a command as a snippet"},
+		{"none fits", Spec{Snippets: sample()[:1], Entries: []string{"b.txt"}}, i18n.English, "No snippet fits the selected entries."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			contains(t, plain(t, newPicker(t, tt.spec, tt.lang), 100, 8), tt.want)
+		})
+	}
+}
+
+// The reason of a collection that cannot be used is shown, from the real errors of the snippets package.
+func TestUnreadableAndNewerCollectionsShowTheirReason(t *testing.T) {
+	dir := t.TempDir()
+	for _, tt := range []struct {
+		name, content string
+		want, wantDE  []string
+	}{
+		{"damaged", "version: 1\nsnippets: [\n", []string{"The snippets cannot be read:", "damaged.yaml"}, []string{"Die Snippets lassen sich nicht lesen:"}},
+		{"newer", "version: 99\nsnippets: []\n", []string{"written by a newer version", "version 99", "update the program"}, []string{"stammen von einer neueren Version"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(dir, tt.name+".yaml")
+			if err := os.WriteFile(path, []byte(tt.content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			f, err := snippets.New(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			items, _, loadErr := f.Load()
+			if loadErr == nil {
+				t.Fatal("the file loads")
+			}
+			spec := Spec{Snippets: items, Err: loadErr, Save: tui.ActionSave}
+			// Wide enough that a long temporary path, as on macOS, is not wrapped.
+			contains(t, plain(t, newPicker(t, spec, i18n.English), 400, 8), tt.want...)
+			contains(t, plain(t, newPicker(t, spec, i18n.German), 400, 8), tt.wantDE...)
+			p := newPicker(t, spec, i18n.English)
+			if act, _ := p.Update(press("enter")); act != "" || len(shown(p)) != 0 {
+				t.Errorf("a broken collection offers rows: %v", shown(p))
+			}
+		})
+	}
+	p := newPicker(t, Spec{Err: errors.New("disk gone")}, i18n.English)
+	contains(t, plain(t, p, 80, 6), "could not be loaded: disk gone")
+}
+
+// A narrow or low terminal keeps every line within the room, with and without colour, and keeps the marked row.
+func TestSmallTerminalsKeepTheRows(t *testing.T) {
+	for _, look := range []string{"plain", "dark"} {
+		for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
+			for _, size := range [][2]int{{20, 3}, {24, 6}, {30, 4}, {40, 2}, {16, 1}, {60, 12}} {
+				p := newPicker(t, sampleSpec(), lang)
+				out, _ := p.View(looks(t)[look], size[0], size[1])
+				lines := strings.Split(out, "\n")
+				if len(lines) > size[1] {
+					t.Errorf("%s %s %v: %d lines", look, lang, size, len(lines))
+				}
+				for _, l := range lines {
+					if w := lipgloss.Width(l); w > size[0] {
+						t.Errorf("%s %s %v: line of %d cells: %q", look, lang, size, w, l)
+					}
+				}
+				if !strings.Contains(out, "tail") {
+					t.Errorf("%s %s %v: the marked snippet is not shown:\n%s", look, lang, size, out)
+				}
+			}
+		}
+	}
+}
+
+func TestNewRefusesWhatCannotWork(t *testing.T) {
+	keys := keymap(t, tui.CharsetASCII)
+	text := translator(t, i18n.English, keys)
+	for name, tt := range map[string]struct {
+		spec Spec
+		keys *tui.Keymap
+		text tui.Translator
+		want string
+	}{
+		"no keys":           {sampleSpec(), nil, text, "key table"},
+		"no text":           {sampleSpec(), keys, nil, "translator"},
+		"unknown confirm":   {Spec{Keys: Keys{List: exampleKeys().List, Confirm: "nope", Cancel: actNo}}, keys, text, `confirm key "nope"`},
+		"cancel is a list":  {Spec{Keys: Keys{List: exampleKeys().List, Confirm: actYes, Cancel: actUp}}, keys, text, "another key"},
+		"unknown save":      {Spec{Keys: exampleKeys(), Save: "nope"}, keys, text, `save key "nope"`},
+		"list key missing":  {Spec{Keys: Keys{Confirm: actYes, Cancel: actNo}}, keys, text, "list key"},
+		"lacks the catalog": {Spec{Keys: exampleKeys()}, keys, mustTranslator(t, i18n.English, keys), "lacks the text"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := New(tt.spec, tt.keys, tt.text)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func mustTranslator(t *testing.T, lang i18n.Lang, keys *tui.Keymap) tui.Translator {
+	t.Helper()
+	text, err := tui.NewTranslator(lang, nil, keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return text
+}
+
+func TestCatalogHoldsEveryTextInBothLanguages(t *testing.T) {
+	c := Catalog()
+	for id := range c[i18n.English] {
+		if c[i18n.German][id] == "" {
+			t.Errorf("no German text for %q", id)
+		}
+	}
+	for id := range c[i18n.German] {
+		if c[i18n.English][id] == "" {
+			t.Errorf("no English text for %q", id)
+		}
+	}
+	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
+		for id, text := range c[lang] {
+			if strings.Count(text, "%") != strings.Count(c[i18n.English][id], "%") {
+				t.Errorf("%s %q: format verbs differ from English", lang, id)
+			}
+		}
+	}
+}

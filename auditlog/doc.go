@@ -3,7 +3,9 @@
 //
 // # Format
 //
-// A day file is DIR/YYYY-MM-DD.jsonl, named by its UTC date, with one JSON object per line. A line holds
+// A day file is DIR/YYYY-MM-DD.jsonl, named by its UTC date, with one JSON object per line. Append writes into
+// the file of the current date, or into the newest file where the clock went back behind it, so the files in
+// date order always hold the chain in order; the time of a line stays the clock's. A line holds
 // seq, time, kind (markers only), the members of the application's entry, cut or damage (markers only),
 // prev_hash, mac_key (signed lines with a key ID only) and mac, in that order; mac is always last. seq
 // counts every line, markers included, from 1. prev_hash is the hex SHA-256 of the exact bytes of the
