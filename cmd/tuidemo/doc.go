@@ -34,6 +34,12 @@
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
 //
+// The Snippets tab of the Pickers area opens the picker of package snippets/snippetpick over the screen, with
+// invented stored commands: typing filters, enter takes one and asks for its values, and the finished line is
+// shown and run by nothing. The other way of the picker runs in a shell: tuidemo snippets words, with the words as
+// the start filter, draws the list under the input line without taking the screen, lets the chosen line be changed,
+// and prints it once enter is pressed on it a second time; esc ends without a line.
+//
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
 // colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
 // the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the

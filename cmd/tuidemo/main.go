@@ -48,8 +48,11 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
+	if flags.NArg() > 0 && flags.Arg(0) == "snippets" {
+		return runSnippetShell(prefs, flags.Args()[1:], os.Stdin, out, environ)
+	}
 	if flags.NArg() != 0 {
-		return usageError{errors.New("no arguments are accepted")}
+		return usageError{errors.New("the only command is snippets, with search words")}
 	}
 	root, err := newSampleRoot()
 	if err != nil {

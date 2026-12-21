@@ -1,0 +1,136 @@
+{
+  "package": "./release/releasebuild/testdata/example",
+  "versionVariable": "main.version",
+  "targets": [
+    "linux/amd64",
+    "linux/arm64",
+    "darwin/amd64",
+    "darwin/arm64",
+    "windows/amd64",
+    "windows/arm64"
+  ],
+  "cgo": {
+    "linux/amd64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "x86_64-linux-gnu"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ]
+    },
+    "linux/arm64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "aarch64-linux-gnu"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ]
+    },
+    "darwin/amd64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "x86_64-macos"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ],
+      "ldflags": [
+        "-L{prepare}/sdk/usr/lib",
+        "-F{prepare}/sdk/System/Library/Frameworks"
+      ]
+    },
+    "darwin/arm64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "aarch64-macos"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ],
+      "ldflags": [
+        "-L{prepare}/sdk/usr/lib",
+        "-F{prepare}/sdk/System/Library/Frameworks"
+      ]
+    },
+    "windows/amd64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "x86_64-windows-gnu"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ]
+    },
+    "windows/arm64": {
+      "compiler": [
+        "{prepare}/zig",
+        "cc",
+        "-target",
+        "aarch64-windows-gnu"
+      ],
+      "cflags": [
+        "-O2",
+        "-fno-sanitize=undefined"
+      ],
+      "prepare": [
+        "sh",
+        "release/releasebuild/testdata/example/install-zig.sh",
+        "{dir}"
+      ]
+    }
+  },
+  "manpageCommand": [
+    "sh",
+    "-c",
+    "printf '.TH EXAMPLE-TOOL 1\\n.SH NAME\\nexample-tool \\\\- sample program\\n' > \"$1/$2.1\"",
+    "sh",
+    "{dir}",
+    "{program}"
+  ],
+  "installer": {
+    "displayName": "Example Tool",
+    "nextStep": "Run example-tool."
+  }
+}

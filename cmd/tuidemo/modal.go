@@ -7,6 +7,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/helptopics"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -160,6 +161,9 @@ func (m *model) newHelp(screens ...string) *tui.Help {
 	if _, ok := m.live().(*doctorBlock); ok {
 		screens = append(screens, doctorview.ScreenID)
 	}
+	if m.area == "pickers" && m.tab() == "snippets" {
+		screens = append(screens, snippetpick.ScreenID)
+	}
 	h.OpenScreen(append(screens, string(m.area)+"/"+string(m.tab()), string(m.area))...)
 	return h
 }
@@ -263,6 +267,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		{"notice", tui.CommandGo, actNotice, textKeyNotice},
 		{"pick", tui.CommandGo, actPick, textKeyPick},
 		{"suggest", tui.CommandGo, actSuggest, textKeySuggest},
+		{"snippets", tui.CommandGo, actSnippets, textKeySnippets},
 		{"quit", tui.CommandDo, actQuit, tui.TextKeyQuit},
 	} {
 		cmds = append(cmds, tui.Command{Name: c.name, Kind: c.kind, Description: c.text, Action: c.action, Available: tui.Always})

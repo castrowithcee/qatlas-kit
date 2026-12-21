@@ -1,5 +1,5 @@
 # Reusable release workflow for applications built on this module; the releasebuild package documents
-# how to call it. It never runs for this repository itself.
+# how to call it. This repository calls it only for a dry run (release-dry-run.yml) and never releases itself.
 name: Release
 
 on:
@@ -38,7 +38,7 @@ on:
         type: string
         default: release
       dry-run:
-        description: Run only the build job, on any ref; nothing is signed or published and the signing job's environment and secret stay untouched. Requires version, without commit.
+        description: Run only the plan, build and merge jobs, on any ref; nothing is signed or published and the signing job's environment and secret stay untouched. Requires version, without commit.
         type: boolean
         default: false
       version:
@@ -57,8 +57,14 @@ on:
 permissions: {}
 
 jobs:
-  build:
+  # Checks the inputs and the tag, verifies the code once and tells the build jobs which machine builds
+  # which targets, from the release configuration of the application.
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+      version: ${{ steps.release.outputs.version }}
+      epoch: ${{ steps.release.outputs.epoch }}
     permissions:
       contents: read
     steps:
@@ -163,7 +169,54 @@ jobs:
           fi
           go vet ./...
           go test -count=1 ./...
-      - name: Build release assets
+      - name: Release version and source date
+        id: release
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if [ "${DRY_RUN:-false}" = true ]; then
+            release_version=$VERSION
+            epoch=$(git show -s --format=%ct HEAD)
+          elif [ -n "${COMMIT:-}" ]; then
+            release_version=$VERSION
+            epoch=$(git show -s --format=%ct "refs/tags/$VERSION^{commit}")
+          else
+            release_version=$GITHUB_REF_NAME
+            epoch=$(git show -s --format=%ct "refs/tags/$GITHUB_REF_NAME^{commit}")
+          fi
+          printf 'version=%s\nepoch=%s\n' "$release_version" "$epoch" >> "$GITHUB_OUTPUT"
+      - name: Plan builds
+        id: groups
+        env:
+          CONFIG: ${{ inputs.config }}
+        run: |
+          set -euo pipefail
+          groups=$(go run github.com/castrowithcee/qatlas-kit/cmd/releasebuild -groups -config "$CONFIG")
+          printf 'groups=%s\n' "$groups" >> "$GITHUB_OUTPUT"
+
+  # One job per machine of the plan. It builds only its targets and uploads their archives, nothing else.
+  build:
+    name: build (${{ matrix.runner }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build release archives
         env:
           PROGRAM: ${{ inputs.program }}
           NAMESPACE: ${{ inputs.namespace }}
@@ -172,29 +225,69 @@ jobs:
           PREVIOUS_SIGNATURE_ASSET: ${{ inputs.previous-signature-asset }}
           CONFIG: ${{ inputs.config }}
           ALLOWED_SIGNERS: ${{ inputs.allowed-signers }}
-          DRY_RUN: ${{ inputs.dry-run }}
-          VERSION: ${{ inputs.version }}
-          COMMIT: ${{ inputs.commit }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE_DATE_EPOCH: ${{ needs.plan.outputs.epoch }}
+          TARGETS: ${{ join(matrix.targets, ',') }}
         run: |
           set -euo pipefail
-          if [ "${DRY_RUN:-false}" = true ]; then
-            release_version=$VERSION
-            SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
-          elif [ -n "${COMMIT:-}" ]; then
-            release_version=$VERSION
-            SOURCE_DATE_EPOCH=$(git show -s --format=%ct "refs/tags/$VERSION^{commit}")
-          else
-            release_version=$GITHUB_REF_NAME
-            SOURCE_DATE_EPOCH=$(git show -s --format=%ct "refs/tags/$GITHUB_REF_NAME^{commit}")
-          fi
-          export SOURCE_DATE_EPOCH
           previous=()
           if [ -n "$PREVIOUS_NAMESPACE" ]; then
             previous=(-previous-namespace "$PREVIOUS_NAMESPACE" -previous-signature-asset "$PREVIOUS_SIGNATURE_ASSET")
           fi
+          # The empty-array form also works with the bash 3.2 of a macOS runner.
           go run github.com/castrowithcee/qatlas-kit/cmd/releasebuild \
-            "${previous[@]}" -config "$CONFIG" -program "$PROGRAM" -namespace "$NAMESPACE" -signature-asset "$SIGNATURE_ASSET" -allowed-signers "$ALLOWED_SIGNERS" \
-            -releases-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" -version "$release_version" -out dist
+            ${previous[@]+"${previous[@]}"} -config "$CONFIG" -program "$PROGRAM" -namespace "$NAMESPACE" -signature-asset "$SIGNATURE_ASSET" -allowed-signers "$ALLOWED_SIGNERS" \
+            -releases-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" -version "$VERSION" -targets "$TARGETS" -out part
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: part-${{ matrix.runner }}
+          path: part
+          if-no-files-found: error
+
+  # Merges the archives of all machines into the release assets and takes the files for the sign job from the
+  # tagged state.
+  merge:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: part-*
+          path: parts
+      - name: Merge release assets
+        env:
+          PROGRAM: ${{ inputs.program }}
+          NAMESPACE: ${{ inputs.namespace }}
+          SIGNATURE_ASSET: ${{ inputs.signature-asset }}
+          PREVIOUS_NAMESPACE: ${{ inputs.previous-namespace }}
+          PREVIOUS_SIGNATURE_ASSET: ${{ inputs.previous-signature-asset }}
+          CONFIG: ${{ inputs.config }}
+          ALLOWED_SIGNERS: ${{ inputs.allowed-signers }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE_DATE_EPOCH: ${{ needs.plan.outputs.epoch }}
+        run: |
+          set -euo pipefail
+          previous=()
+          if [ -n "$PREVIOUS_NAMESPACE" ]; then
+            previous=(-previous-namespace "$PREVIOUS_NAMESPACE" -previous-signature-asset "$PREVIOUS_SIGNATURE_ASSET")
+          fi
+          parts=()
+          for part in parts/*/; do
+            parts+=(-part "${part%/}")
+          done
+          go run github.com/castrowithcee/qatlas-kit/cmd/releasebuild \
+            ${previous[@]+"${previous[@]}"} -config "$CONFIG" -program "$PROGRAM" -namespace "$NAMESPACE" -signature-asset "$SIGNATURE_ASSET" -allowed-signers "$ALLOWED_SIGNERS" \
+            -releases-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" -version "$VERSION" "${parts[@]}" -out dist
       - name: Collect signing input
         env:
           ALLOWED_SIGNERS: ${{ inputs.allowed-signers }}
@@ -214,10 +307,10 @@ jobs:
           if-no-files-found: error
 
   # The only job that sees the signing key. It checks out and runs no application code and receives only
-  # checksums.txt and the allowed signers file the build job took from the tagged state. Its if: keeps a dry
+  # checksums.txt and the allowed signers file the merge job took from the tagged state. Its if: keeps a dry
   # run out of the environment, because a skipped job enters none.
   sign:
-    needs: build
+    needs: merge
     if: ${{ !inputs.dry-run }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
@@ -238,7 +331,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$RELEASE_SIGNING_KEY" ] || { echo "the secret RELEASE_SIGNING_KEY is not set"; exit 1; }
-          # The names come from the workflow inputs, never from the build job.
+          # The names come from the workflow inputs, never from the merge job.
           printf '%s\n' "$SIGNATURE_ASSET" | grep -Eqx '[A-Za-z0-9][A-Za-z0-9._-]{0,127}' || { echo "invalid signature asset name"; exit 1; }
           case "$SIGNATURE_ASSET" in checksums.txt|allowed-signers|install.sh|install.ps1) echo "signature asset name is reserved"; exit 1 ;; esac
           if [ -n "$PREVIOUS_NAMESPACE$PREVIOUS_SIGNATURE_ASSET" ]; then
@@ -307,7 +400,7 @@ jobs:
           if [ -n "${COMMIT:-}" ]; then
             version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
             [[ "$VERSION" =~ $version_pattern ]] && [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::invalid version or commit"; exit 1; }
-            # The tag may have moved since the build job checked it; an annotated tag is followed to its commit.
+            # The tag may have moved since the plan job checked it; an annotated tag is followed to its commit.
             object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq '.object.type + " " + .object.sha') || { echo "::error::the tag of version cannot be read"; exit 1; }
             for _ in 1 2 3 4 5; do
               [ "${object%% *}" = tag ] || break

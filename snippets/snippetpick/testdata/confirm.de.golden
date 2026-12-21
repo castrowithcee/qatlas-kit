@@ -1,0 +1,14 @@
+  ! remove verwenden?                                       
+                                                            
+  Dieses Snippet fragt zuerst. Nach deiner Antwort geht es  
+  an das Werkzeug, das es ausführt.                         
+  $ rm -- 'dir/c.tmp'                                       
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            

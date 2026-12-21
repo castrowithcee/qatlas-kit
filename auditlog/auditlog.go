@@ -149,10 +149,11 @@ func (l *Log[T]) clock() time.Time {
 	return time.Now().UTC()
 }
 
-// Append writes entry as the next line of the chain, into the day file of the current UTC date, across day
-// files and processes. Under the same lock, retention runs first: day files older than the retention are
-// removed, and if a line was removed, a KindCut marker is written right before the entry. A newest line
-// that does not parse is handled as Options.TornLine says.
+// Append writes entry as the next line of the chain, into the day file of the current UTC date or, where a
+// newer day file exists because the clock went back, into that one, across day files and processes. Under
+// the same lock, retention runs first: day files older than the retention are removed, and if a line was
+// removed, a KindCut marker is written right before the entry. A newest line that does not parse is handled
+// as Options.TornLine says.
 //
 // A returned error means the entry might not be durable. The caller reports it as a warning; it never
 // changes the result of the action the entry records.
@@ -175,7 +176,7 @@ func (l *Log[T]) Append(entry T) error {
 	defer unlock()
 
 	now := l.clock()
-	todayPath := filepath.Join(dir, now.Format(DateLayout)+".jsonl")
+	target := now.Format(DateLayout) + ".jsonl"
 
 	removed, err := l.applyRetention(now)
 	if err != nil {
@@ -185,6 +186,12 @@ func (l *Log[T]) Append(entry T) error {
 	if err != nil {
 		return err
 	}
+	// After the clock went back, the newest file stays the target, so the chain never continues in a file
+	// that sorts before the one holding its end.
+	if len(files) > 0 && files[len(files)-1] > target {
+		target = files[len(files)-1]
+	}
+	targetPath := filepath.Join(dir, target)
 	end, err := l.lastLine(files)
 	if err != nil {
 		return err
@@ -215,7 +222,7 @@ func (l *Log[T]) Append(entry T) error {
 		return nil
 	}
 	if end.damaged != nil {
-		if end.unterminated && end.damagedPath == todayPath {
+		if end.unterminated && end.damagedPath == targetPath {
 			// appendLines writes an empty line as a lone newline, which ends the damaged line.
 			lines = append(lines, nil)
 		}
@@ -231,7 +238,7 @@ func (l *Log[T]) Append(entry T) error {
 	if err := next(header{}, members); err != nil {
 		return err
 	}
-	return appendLines(todayPath, lines)
+	return appendLines(targetPath, lines)
 }
 
 // entryMembers returns the members of entry's JSON object without its braces. It refuses anything but a

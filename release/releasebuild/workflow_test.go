@@ -40,10 +40,31 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 			jobs[job] += line + "\n"
 		}
 	}
-	if len(jobs) != 3 || jobs["build"] == "" || jobs["sign"] == "" || jobs["publish"] == "" {
-		t.Fatalf("jobs = %d, want build, sign and publish", len(jobs))
+	if len(jobs) != 5 || jobs["plan"] == "" || jobs["build"] == "" || jobs["merge"] == "" || jobs["sign"] == "" || jobs["publish"] == "" {
+		t.Fatalf("jobs = %d, want plan, build, merge, sign and publish", len(jobs))
 	}
 	sign := jobs["sign"]
+	if !strings.Contains(sign, "    needs: merge\n") || strings.Count(sign, "download-artifact") != 1 || !strings.Contains(sign, "name: signing-input\n") {
+		t.Error("the sign job must wait for the merge job and download only signing-input")
+	}
+	var steps []string
+	for _, line := range strings.Split(sign, "\n") {
+		if strings.HasPrefix(line, "      - ") {
+			steps = append(steps, strings.TrimPrefix(line, "      - "))
+		}
+	}
+	if len(steps) != 3 || !strings.HasPrefix(steps[0], "uses: actions/download-artifact@") || steps[1] != "name: Sign checksums.txt" || !strings.HasPrefix(steps[2], "uses: actions/upload-artifact@") {
+		t.Errorf("steps of the sign job = %q, want download, sign and upload", steps)
+	}
+	for _, name := range []string{"build", "merge"} {
+		if !strings.Contains(jobs[name], "    needs: ") || !strings.Contains(jobs[name], "      contents: read\n") {
+			t.Errorf("job %s must wait for the plan and read contents only", name)
+		}
+	}
+	if !strings.Contains(jobs["build"], "    runs-on: ${{ matrix.runner }}\n") || !strings.Contains(jobs["build"], "        include: ${{ fromJSON(needs.plan.outputs.groups) }}\n") ||
+		!strings.Contains(jobs["merge"], "    runs-on: ubuntu-latest\n") || !strings.Contains(jobs["merge"], "          pattern: part-*\n") {
+		t.Error("the build job must run on the machines of the plan and the merge job on Linux")
+	}
 	for _, forbidden := range []string{"actions/checkout", "actions/setup-go", "go run", "go build", "go test", "contents: write"} {
 		if strings.Contains(sign, forbidden) {
 			t.Errorf("the sign job must not use %q", forbidden)
@@ -60,14 +81,16 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 	if strings.Count(text, "secrets.") != 1 || !strings.Contains(sign, "${{ secrets.RELEASE_SIGNING_KEY }}") {
 		t.Error("only the sign job may read the signing key secret")
 	}
-	if !strings.Contains(jobs["publish"], "contents: write") || strings.Contains(jobs["build"], "contents: write") {
+	if !strings.Contains(jobs["publish"], "contents: write") || strings.Contains(jobs["plan"]+jobs["build"]+jobs["merge"], "contents: write") {
 		t.Error("only the publish job may write contents")
 	}
 	if !regexp.MustCompile(`(?m)^      signature-asset:\n(        .*\n)*?        required: true\n`).MatchString(text) {
 		t.Error("the signature file name must be a required input")
 	}
-	if !strings.Contains(jobs["build"], `-signature-asset "$SIGNATURE_ASSET"`) {
-		t.Error("the build job must pass the signature file name to releasebuild")
+	for _, name := range []string{"build", "merge"} {
+		if !strings.Contains(jobs[name], `-signature-asset "$SIGNATURE_ASSET"`) {
+			t.Errorf("the %s job must pass the signature file name to releasebuild", name)
+		}
 	}
 	if !strings.Contains(sign, "SIGNATURE_ASSET: ${{ inputs.signature-asset }}") || strings.Contains(sign, "needs.build") {
 		t.Error("the sign job must take the signature file name from the workflow input")
@@ -89,8 +112,10 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 			t.Errorf("Check inputs lacks %q", want)
 		}
 	}
-	if !strings.Contains(jobs["build"], `-previous-namespace "$PREVIOUS_NAMESPACE" -previous-signature-asset "$PREVIOUS_SIGNATURE_ASSET"`) {
-		t.Error("the build job must pass the former signature names to releasebuild")
+	for _, name := range []string{"build", "merge"} {
+		if !strings.Contains(jobs[name], `-previous-namespace "$PREVIOUS_NAMESPACE" -previous-signature-asset "$PREVIOUS_SIGNATURE_ASSET"`) {
+			t.Errorf("the %s job must pass the former signature names to releasebuild", name)
+		}
 	}
 	for _, want := range []string{
 		"PREVIOUS_NAMESPACE: ${{ inputs.previous-namespace }}", "PREVIOUS_SIGNATURE_ASSET: ${{ inputs.previous-signature-asset }}",
@@ -389,7 +414,7 @@ func TestReleaseFromCallWorkflow(t *testing.T) {
 	_, jobsText, _ := strings.Cut(text, "\njobs:\n")
 	build, _, _ := strings.Cut(jobsText, "\n  sign:\n")
 	_, publish, _ := strings.Cut(jobsText, "\n  publish:\n")
-	order := []string{"- name: Check inputs\n", "- name: Check release version\n", "- uses: actions/checkout@", "- name: Check release tag\n", "- name: Build release assets\n"}
+	order := []string{"- name: Check inputs\n", "- name: Check release version\n", "- uses: actions/checkout@", "- name: Check release tag\n", "- name: Release version and source date\n"}
 	last := -1
 	for _, step := range order {
 		i := strings.Index(build, step)
@@ -547,28 +572,19 @@ func TestCheckReleaseTagStep(t *testing.T) {
 	}
 }
 
-// TestBuildStepVersionAndSourceDate runs the build script with a stand-in for the go command and checks the
-// version and source date it passes on.
-func TestBuildStepVersionAndSourceDate(t *testing.T) {
-	// The script relies on bash 4 or later for an empty array under set -u, as on the Linux runner.
+// TestReleaseVersionStep runs the script that takes the release version and the source date and checks
+// what it writes to the outputs of the plan job.
+func TestReleaseVersionStep(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("the build job runs on Linux")
+		t.Skip("the plan job runs on Linux")
 	}
 	for _, tool := range []string{"bash", "git"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s is not available", tool)
 		}
 	}
-	script := stepScript(t, "Build release assets")
+	script := stepScript(t, "Release version and source date")
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "bin")
-	if err := os.MkdirAll(bin, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	fake := "#!/bin/sh\nprintf '%s\\n' \"$SOURCE_DATE_EPOCH\" \"$@\" > \"$RECORD\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(fake), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	// HEAD is the second commit; the first carries the tags v1.2.3 and v1.3.0-rc.1.
 	repo, first, _, env := releaseRepo(t, dir)
 	tests := map[string]struct {
@@ -585,13 +601,68 @@ func TestBuildStepVersionAndSourceDate(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			record := filepath.Join(dir, "record")
-			os.Remove(record)
+			output := filepath.Join(dir, "output")
+			os.Remove(output)
 			cmd := exec.Command("bash", "-c", script)
 			cmd.Dir = repo
-			cmd.Env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "RECORD="+record, "GITHUB_REF_TYPE="+tc.refType, "GITHUB_REF_NAME="+tc.refName,
-				"GITHUB_SERVER_URL=https://example.invalid", "GITHUB_REPOSITORY=example/sample", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release", "SIGNATURE_ASSET=demo.sig",
-				"PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "CONFIG=release.json", "ALLOWED_SIGNERS=signers", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version, "COMMIT="+tc.commit)
+			cmd.Env = append(env, "GITHUB_OUTPUT="+output, "GITHUB_REF_TYPE="+tc.refType, "GITHUB_REF_NAME="+tc.refName, "DRY_RUN="+tc.dryRun, "VERSION="+tc.version, "COMMIT="+tc.commit)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("script: %v\n%s", err, out)
+			}
+			data, err := os.ReadFile(output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "version=" + tc.wantVersion + "\nepoch=" + tc.wantEpoch + "\n"; string(data) != want {
+				t.Errorf("outputs = %q, want %q", data, want)
+			}
+		})
+	}
+}
+
+// TestBuildAndMergeSteps runs the scripts of the build and merge jobs with a stand-in for the go command
+// and checks the arguments of releasebuild.
+func TestBuildAndMergeSteps(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the build and merge jobs run on Linux in this test")
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not available")
+	}
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fake := "#!/bin/sh\nprintf '%s\\n' \"$SOURCE_DATE_EPOCH\" \"$@\" > \"$RECORD\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "parts", "part-macos-latest"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "parts", "part-ubuntu-latest"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		step, previous string
+		want           []string
+	}{
+		"build":               {step: "Build release archives", want: []string{"-version", "v1.2.3", "-targets", "linux/amd64,windows/amd64;touch x", "-out", "part"}},
+		"build with previous": {step: "Build release archives", previous: "old-release", want: []string{"-previous-namespace", "old-release", "-targets", "linux/amd64,windows/amd64;touch x"}},
+		"merge":               {step: "Merge release assets", want: []string{"-version", "v1.2.3", "-part", "parts/part-macos-latest", "-part", "parts/part-ubuntu-latest", "-out", "dist"}},
+		"merge with previous": {step: "Merge release assets", previous: "old-release", want: []string{"-previous-namespace", "old-release", "-part", "parts/part-macos-latest"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			record := filepath.Join(dir, "record")
+			os.Remove(record)
+			cmd := exec.Command("bash", "-c", stepScript(t, tc.step))
+			cmd.Dir = dir
+			cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "RECORD="+record, "GITHUB_SERVER_URL=https://example.invalid",
+				"GITHUB_REPOSITORY=example/sample", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release", "SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE="+tc.previous,
+				"PREVIOUS_SIGNATURE_ASSET=old.sig", "CONFIG=release.json", "ALLOWED_SIGNERS=signers", "VERSION=v1.2.3", "SOURCE_DATE_EPOCH=1000000000",
+				"TARGETS=linux/amd64,windows/amd64;touch x")
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("script: %v\n%s", err, out)
 			}
@@ -599,13 +670,21 @@ func TestBuildStepVersionAndSourceDate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lines := strings.Fields(string(data))
-			if len(lines) == 0 || lines[0] != tc.wantEpoch {
-				t.Errorf("SOURCE_DATE_EPOCH = %v, want %s", lines, tc.wantEpoch)
+			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+			if lines[0] != "1000000000" || !slices.Contains(lines, "-version") {
+				t.Errorf("arguments = %q", lines)
 			}
-			i := slices.Index(lines, "-version")
-			if i < 0 || i+1 >= len(lines) || lines[i+1] != tc.wantVersion {
-				t.Errorf("arguments = %v, want -version %s", lines, tc.wantVersion)
+			isBuild := tc.step == "Build release archives"
+			if slices.Contains(lines, "-targets") != isBuild || slices.Contains(lines, "-part") == isBuild {
+				t.Errorf("arguments = %q, want -targets only for the build and -part only for the merge", lines)
+			}
+			for _, want := range tc.want {
+				if !slices.Contains(lines, want) {
+					t.Errorf("arguments = %q, lack %q", lines, want)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(dir, "x")); err == nil {
+				t.Error("a target list was run as a command")
 			}
 		})
 	}
