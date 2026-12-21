@@ -384,8 +384,10 @@ func TestPowerShellPostInstall(t *testing.T) {
 		if err == nil {
 			t.Fatalf("install.ps1 succeeded although the step failed:\n%s", out)
 		}
+		// Windows PowerShell wraps the error record at the width of its console, so blanks do not count.
+		squash := func(s string) string { return strings.Join(strings.Fields(s), "") }
 		for _, want := range []string{"is installed, but the post-install step failed", "repeat it with: & '" + e.exe() + "' '-test.run=^TestPostInstallHelper$' '--' 'setup' 'it''s here'"} {
-			if !strings.Contains(out, want) {
+			if !strings.Contains(squash(out), squash(want)) {
 				t.Errorf("output lacks %q:\n%s", want, out)
 			}
 		}
