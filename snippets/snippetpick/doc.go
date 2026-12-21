@@ -12,10 +12,16 @@
 // click on the marked row takes it, and the back key clears the filter and, without one, cancels. Spec.Filter
 // sets the text the filter starts with.
 //
+// Spec.Shell names the shell that runs at the target, snippets.ShellSh or snippets.ShellPowerShell. The list
+// shows only the snippets written for it, and a snippet of the other shell is neither listed nor counted. Without
+// a shell it is sh, so a collection without the key behaves as before.
+//
 // Where the command has {{name}} placeholders, the picker asks for each name once, in the order of first use,
 // and the back key goes one question back. A snippet with Confirm set then shows the finished line and waits for
 // an answer; enter answers nothing there. The result is a Result: the snippet, the values, the script and
-// arguments of snippets.Script and the line of snippets.Line with the position of the first {}.
+// arguments of snippets.Script and the line of snippets.Line with the position of the first {}. For a
+// PowerShell snippet the Result holds the arguments and the environment entry of snippets.PowerShell instead of
+// Script, and the line of snippets.LineFor.
 //
 // Spec.Entries are the names the application hands over for {}, such as the selected files. A snippet with a
 // Files pattern is offered only if an entry matches it, and {} then stands for the matching entries; the pattern
@@ -59,10 +65,11 @@
 // # Saving a command
 //
 // NewSaveForm returns a SaveForm, a tui.Modal that saves a command as a snippet with a name, tags, a file name
-// pattern, whether to ask first and the key that uses it in the tool named by SaveSpec.Tool. Save writes through
-// snippets.File.Apply, or through ApplyFrom where SaveSpec.Seen holds the revision a person saw, so a change made
-// meanwhile refuses the save, which then reads the revision again and waits for another. Enter never saves. What
-// is wrong shows under its field with the next step, and nothing is written.
+// pattern, whether to ask first, the shell (sh or PowerShell, sh by default, saved only for PowerShell) and the
+// key that uses it in the tool named by SaveSpec.Tool. Save writes through snippets.File.Apply, or through
+// ApplyFrom where SaveSpec.Seen holds the revision a person saw, so a change made meanwhile refuses the save,
+// which then reads the revision again and waits for another. Enter never saves. What is wrong shows under its
+// field with the next step, and nothing is written.
 //
 // # Texts and help
 //
@@ -91,6 +98,8 @@
 //   - Spec.Save: the action of the key that saves a command, named in the empty list. Default: none, the list says
 //     that a command can be saved without naming a key.
 //   - SaveSpec.Seen: the revision a change is based on. Default: nil, the snippet is added to whatever the file holds.
+//   - Spec.Shell: the shell at the target. Default: empty, sh.
+//   - SaveSpec.Shell: the shell the form starts with. Default: empty, sh.
 //   - SaveSpec.Tool: the tool the key field is for. Default: empty, the form has no key field.
 //   - SaveSpec.Command: the command the form starts with. Default: empty.
 package snippetpick

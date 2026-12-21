@@ -44,14 +44,19 @@ const (
 	TextFieldFiles   tui.TextID = "snippetpick.save.files"
 	TextFieldConfirm tui.TextID = "snippetpick.save.confirm"
 	TextFieldKey     tui.TextID = "snippetpick.save.key"
+	TextFieldShell   tui.TextID = "snippetpick.save.shell"
 	TextHintName     tui.TextID = "snippetpick.save.hint.name"
 	TextHintCommand  tui.TextID = "snippetpick.save.hint.command"
 	TextHintTags     tui.TextID = "snippetpick.save.hint.tags"
 	TextHintFiles    tui.TextID = "snippetpick.save.hint.files"
 	TextHintConfirm  tui.TextID = "snippetpick.save.hint.confirm"
 	TextHintKey      tui.TextID = "snippetpick.save.hint.key"
+	TextHintShell    tui.TextID = "snippetpick.save.hint.shell"
 	TextChoiceYes    tui.TextID = "snippetpick.save.yes"
 	TextChoiceNo     tui.TextID = "snippetpick.save.no"
+
+	TextChoiceSh         tui.TextID = "snippetpick.save.sh"
+	TextChoicePowerShell tui.TextID = "snippetpick.save.powershell"
 
 	TextProblemNameEmpty    tui.TextID = "snippetpick.problem.nameempty"
 	TextProblemNameNext     tui.TextID = "snippetpick.problem.namenext"
@@ -102,22 +107,26 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextLineCancel: "cancel",
 			TextLineUnread: "Not read yet: showing more.",
 
-			TextSaveTitle:    "Save as snippet",
-			TextSaveLead:     "Name and command are required. An empty pair of braces stands for the selected entries, a name in double braces for a value asked for later.",
-			TextFieldName:    "Name",
-			TextFieldCommand: "Command",
-			TextFieldTags:    "Tags",
-			TextFieldFiles:   "Pattern",
-			TextFieldConfirm: "Ask first",
-			TextFieldKey:     "Key",
-			TextHintName:     "Unique in the collection.",
-			TextHintCommand:  "Shown and run as written. Placeholders stay outside quotes.",
-			TextHintTags:     "Separated by commas.",
-			TextHintFiles:    "File name pattern such as *.log. The snippet is offered only if an entry matches.",
-			TextHintConfirm:  "Ask before the snippet is used.",
-			TextHintKey:      "The key that uses the snippet in this tool. Optional.",
-			TextChoiceYes:    "yes",
-			TextChoiceNo:     "no",
+			TextSaveTitle:        "Save as snippet",
+			TextSaveLead:         "Name and command are required. An empty pair of braces stands for the selected entries, a name in double braces for a value asked for later.",
+			TextFieldName:        "Name",
+			TextFieldCommand:     "Command",
+			TextFieldTags:        "Tags",
+			TextFieldFiles:       "Pattern",
+			TextFieldConfirm:     "Ask first",
+			TextFieldKey:         "Key",
+			TextFieldShell:       "Shell",
+			TextHintName:         "Unique in the collection.",
+			TextHintCommand:      "Shown and run as written. Placeholders stay outside quotes.",
+			TextHintTags:         "Separated by commas.",
+			TextHintFiles:        "File name pattern such as *.log. The snippet is offered only if an entry matches.",
+			TextHintConfirm:      "Ask before the snippet is used.",
+			TextHintKey:          "The key that uses the snippet in this tool. Optional.",
+			TextHintShell:        "The shell the command is written for. It is offered only where that shell runs.",
+			TextChoiceYes:        "yes",
+			TextChoiceNo:         "no",
+			TextChoiceSh:         "sh",
+			TextChoicePowerShell: "PowerShell",
 
 			TextProblemNameEmpty:    "The name is empty.",
 			TextProblemNameNext:     "Give the snippet a name.",
@@ -163,22 +172,26 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextLineCancel: "abbrechen",
 			TextLineUnread: "Noch nicht gelesen: zeige mehr.",
 
-			TextSaveTitle:    "Als Snippet speichern",
-			TextSaveLead:     "Name und Befehl sind Pflicht. Ein leeres Paar geschweifter Klammern steht für die gewählten Einträge, ein Name in doppelten geschweiften Klammern für einen Wert, der später erfragt wird.",
-			TextFieldName:    "Name",
-			TextFieldCommand: "Befehl",
-			TextFieldTags:    "Tags",
-			TextFieldFiles:   "Muster",
-			TextFieldConfirm: "Erst fragen",
-			TextFieldKey:     "Taste",
-			TextHintName:     "Eindeutig in der Sammlung.",
-			TextHintCommand:  "Wird so gezeigt und ausgeführt. Platzhalter stehen nicht in Anführungszeichen.",
-			TextHintTags:     "Durch Kommas getrennt.",
-			TextHintFiles:    "Dateinamenmuster wie *.log. Das Snippet wird nur angeboten, wenn ein Eintrag passt.",
-			TextHintConfirm:  "Vor der Verwendung des Snippets fragen.",
-			TextHintKey:      "Die Taste, die das Snippet in diesem Werkzeug verwendet. Optional.",
-			TextChoiceYes:    "ja",
-			TextChoiceNo:     "nein",
+			TextSaveTitle:        "Als Snippet speichern",
+			TextSaveLead:         "Name und Befehl sind Pflicht. Ein leeres Paar geschweifter Klammern steht für die gewählten Einträge, ein Name in doppelten geschweiften Klammern für einen Wert, der später erfragt wird.",
+			TextFieldName:        "Name",
+			TextFieldCommand:     "Befehl",
+			TextFieldTags:        "Tags",
+			TextFieldFiles:       "Muster",
+			TextFieldConfirm:     "Erst fragen",
+			TextFieldKey:         "Taste",
+			TextFieldShell:       "Shell",
+			TextHintName:         "Eindeutig in der Sammlung.",
+			TextHintCommand:      "Wird so gezeigt und ausgeführt. Platzhalter stehen nicht in Anführungszeichen.",
+			TextHintTags:         "Durch Kommas getrennt.",
+			TextHintFiles:        "Dateinamenmuster wie *.log. Das Snippet wird nur angeboten, wenn ein Eintrag passt.",
+			TextHintConfirm:      "Vor der Verwendung des Snippets fragen.",
+			TextHintKey:          "Die Taste, die das Snippet in diesem Werkzeug verwendet. Optional.",
+			TextHintShell:        "Die Shell, für die der Befehl geschrieben ist. Er wird nur angeboten, wo diese Shell läuft.",
+			TextChoiceYes:        "ja",
+			TextChoiceNo:         "nein",
+			TextChoiceSh:         "sh",
+			TextChoicePowerShell: "PowerShell",
 
 			TextProblemNameEmpty:    "Der Name ist leer.",
 			TextProblemNameNext:     "Gib dem Snippet einen Namen.",
