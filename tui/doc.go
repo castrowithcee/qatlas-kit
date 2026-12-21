@@ -1034,7 +1034,8 @@
 // deletion takes everything on that side, so no boundary shows. The Paste of each of these parts and a
 // suggestion a Dialog takes insert whole at the cursor, never as keys: line breaks at the end go, those and
 // tabs inside become one space, and other control characters, invalid UTF-8 and direction marks such as
-// U+202E are dropped, in a masked field too.
+// U+202E are dropped, in a masked field too. Spaces of every kind, such as U+00A0, and the joiners U+200C and
+// U+200D stay, typed or pasted.
 //
 // An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
 // with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
