@@ -20,7 +20,9 @@ const (
 	textKeyThemeBack  tui.TextID = "demo.key.theme.back"
 	textKeyIcons      tui.TextID = "demo.key.icons"
 	textKeyMouse      tui.TextID = "demo.key.mouse"
+	textKeyRightClick tui.TextID = "demo.key.rightclick"
 	textKeyCount      tui.TextID = "demo.key.count"
+	textKeyCountReset tui.TextID = "demo.key.count.reset"
 	textKeyNavigation tui.TextID = "demo.key.navigation"
 	textUsageLeft     tui.TextID = "demo.usage.left"
 	textUsageRight    tui.TextID = "demo.usage.right"
@@ -361,7 +363,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyLanguage:   "switch language",
 			textKeyIcons:      "switch icons",
 			textKeyMouse:      "switch mouse",
+			textKeyRightClick: "switch right click",
 			textKeyCount:      "count",
+			textKeyCountReset: "reset",
 			textKeyNavigation: "switch navigation",
 			textUsageLeft:     "left",
 			textUsageRight:    "right",
@@ -456,15 +460,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabsFocus: "Focus: %s",
 
 			textMouseHeading: "Mouse probe",
-			textMouseBody:    "Click anywhere and turn the wheel: the frame reports what the click hit. {count} or a click on the button counts.",
+			textMouseBody:    "Click anywhere and turn the wheel: the frame reports what the click hit. {count} or a click on the button counts. A right click on the card opens its menu.",
 			textMouseLast:    "Last click: column %d, row %d, hit: %s",
 			textMouseNone:    "nothing",
 			textMouseWheel:   "Wheel notches: %d",
-			textMouseCount:   "Count: %d",
+			textMouseCount:   "Count",
 			textMouseButton:  "Count",
 
 			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. {enter}, {toggle} or a click opens the values.",
-			textSettingsInputBody: "Language and mouse change at once. {enter}, {toggle} or a click opens the values.",
+			textSettingsInputBody: "Language, mouse and right click change at once. {enter}, {toggle} or a click opens the values.",
 
 			textStatusWork: "working",
 
@@ -721,7 +725,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyLanguage:   "Sprache wechseln",
 			textKeyIcons:      "Icons wechseln",
 			textKeyMouse:      "Maus umschalten",
+			textKeyRightClick: "Rechtsklick umschalten",
 			textKeyCount:      "zählen",
+			textKeyCountReset: "zurücksetzen",
 			textKeyNavigation: "Navigation wechseln",
 			textUsageLeft:     "links",
 			textUsageRight:    "rechts",
@@ -816,15 +822,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabsFocus: "Fokus: %s",
 
 			textMouseHeading: "Maus-Sonde",
-			textMouseBody:    "Klicke irgendwo und drehe das Rad: Der Rahmen meldet, was der Klick getroffen hat. {count} oder ein Klick auf die Schaltfläche zählt.",
+			textMouseBody:    "Klicke irgendwo und drehe das Rad: Der Rahmen meldet, was der Klick getroffen hat. {count} oder ein Klick auf die Schaltfläche zählt. Ein Rechtsklick auf die Karte öffnet ihr Menü.",
 			textMouseLast:    "Letzter Klick: Spalte %d, Zeile %d, getroffen: %s",
 			textMouseNone:    "nichts",
 			textMouseWheel:   "Radschritte: %d",
-			textMouseCount:   "Zähler: %d",
+			textMouseCount:   "Zähler",
 			textMouseButton:  "Zählen",
 
 			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
-			textSettingsInputBody: "Sprache und Maus wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
+			textSettingsInputBody: "Sprache, Maus und Rechtsklick wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
 
 			textStatusWork: "arbeitet",
 

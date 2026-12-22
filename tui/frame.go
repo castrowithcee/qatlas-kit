@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"charm.land/lipgloss/v2"
 )
@@ -87,6 +88,10 @@ type Target struct {
 	// Middle is the Item a press of the middle button on the target reports; empty, the default, leaves that
 	// button without effect.
 	Middle string
+	// Menu says that the element has a context menu, which the right button and a click with alt then ask for, see
+	// MouseResult.Menu. MenuHold lets a long press do so too, for an element that a click only marks. The default is an
+	// element without menu, where the right button does nothing and alt changes nothing.
+	Menu, MenuHold bool
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.
@@ -137,7 +142,7 @@ const (
 	MarkAlways
 )
 
-// Message is a message line under the content of the workspace.
+// Message is a message of a part, such as the one inside a Dialog, see Dialog.SetMessage.
 type Message struct {
 	Kind MessageKind
 	Text string
@@ -198,8 +203,16 @@ type FrameSpec struct {
 	// Input is the input focus of the screen; hints show only the keys that act in it.
 	Input     InputFocus
 	Workspace string
-	Message   *Message
-	Footer    []Hint
+	// Toast is drawn over the lower right of the workspace, never over the header or the footer and without
+	// moving the content; in a window stack it stands over the windows too. Default: zero, none.
+	Toast Toast
+	// Now is the time the frame is drawn at, which Toast is measured against. With a zero Now no toast with a
+	// Shown of its own stands.
+	Now time.Time
+	// ToastClearance keeps that many rows at the bottom of the workspace free below the toast, for what the
+	// application draws there. Default: 0.
+	ToastClearance int
+	Footer         []Hint
 	// Bar is the action bar: the most important actions of the page in the order of their weight, as filled
 	// buttons in one fixed row directly below the rule, right-aligned: the first action
 	// stands at the right end, the next ones left of it. The bar keeps the actions that fit the width from
@@ -239,25 +252,27 @@ type frameRun struct {
 }
 
 // Workspace is the room the content of spec has: the full width between the rule below the header and the
-// footer, less the rows of the message. The action bar takes one row below the upper rule. The footer takes
+// footer. The action bar takes one row below the upper rule. The footer takes
 // one row, or two where its hints do not fit one and FooterRows does not keep it to one, and the rule above
 // it one more while the workspace keeps FooterMinWorkspace rows.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
-	// The rows of the footer and the message do not depend on the styles.
+	// The rows of the footer do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
 // drawn note on a newer release, marks, tabs and footer keys. The footer is always the last line or the last
 // two, below a rule where there is room for one; the workspace is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
-// bottom up.
+// bottom up. FrameSpec.Toast is drawn last, its target with it.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
-	return (&frameRun{styles: styles, text: f.text, keys: f.keys}).render(spec)
+	run := &frameRun{styles: styles, text: f.text, keys: f.keys}
+	view, targets := run.render(spec)
+	return run.toast(spec, view, targets)
 }
 
 func (f *frameRun) workspace(spec FrameSpec) Rect {
 	top, rows, _ := f.rows(spec)
-	return Rect{X: 0, Y: top, Width: max(spec.Width, 0), Height: rows - len(f.messageLines(spec, rows))}
+	return Rect{X: 0, Y: top, Width: max(spec.Width, 0), Height: rows}
 }
 
 // rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer with
@@ -283,7 +298,7 @@ func (f *frameRun) footerRows(spec FrameSpec) int {
 }
 
 // footerRule reports whether the rule stands above a footer of rows lines. It gives way before the second
-// line of the footer does; like that line it does not count the usage line and a message.
+// line of the footer does; like that line it does not count the usage line.
 func (f *frameRun) footerRule(spec FrameSpec, rows int) bool {
 	return spec.Height-f.baseRows(spec)-rows-1 >= FooterMinWorkspace
 }
@@ -304,16 +319,6 @@ func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 		top++ // the bar stands below the rule
 	}
 	return top
-}
-
-// messageLines are the lines of the message within room rows; a message longer than the room keeps its
-// end, where the way out stands.
-func (f *frameRun) messageLines(spec FrameSpec, room int) []string {
-	if spec.Message == nil || spec.Message.Text == "" || room <= 0 {
-		return nil
-	}
-	lines := strings.Split(f.styles.Message(spec.Message.Kind, spec.Message.Text, max(spec.Width, 1)), "\n")
-	return lines[max(len(lines)-room, 0):]
 }
 
 func (f *frameRun) render(spec FrameSpec) (string, []Target) {
@@ -369,16 +374,12 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		add(f.barLine(bar, width))
 	}
 	_, rows, footerRows := f.rows(spec)
-	message := f.messageLines(spec, rows)
 	body := strings.Split(spec.Workspace, "\n")
-	for i := 0; i < rows-len(message); i++ {
+	for i := range rows {
 		line := ""
 		if i < len(body) {
 			line = body[i]
 		}
-		add(line, nil)
-	}
-	for _, line := range message {
 		add(line, nil)
 	}
 	footLines := f.footerRows(spec)

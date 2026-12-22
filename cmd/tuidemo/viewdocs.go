@@ -47,7 +47,7 @@ func (b *docsBlock) run(m *model, req tui.DocTabRequest) {
 		b.tabs = slices.Delete(b.tabs, at, at+1)
 	}
 	if err := b.line.Set(b.tabs, active); err != nil {
-		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+		m.say(tui.MessageError, err.Error())
 	}
 	m.windows.OpenDocTabs(b.line, func(req tui.DocTabRequest) tea.Cmd { b.run(m, req); return nil })
 }

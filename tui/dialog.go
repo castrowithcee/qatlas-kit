@@ -1069,6 +1069,16 @@ func (d *Dialog) View(styles Styles, width, height int) (string, []Target) {
 // overlay draws box at top, left over screen, cut or padded to width by height cells, with the rest of the
 // screen dimmed and stripped of its colours, so it stays readable and only the box stands out.
 func overlay(screen string, box []string, width, height, top, left int, styles Styles) string {
+	return overlayOn(screen, box, width, height, top, left, ansi.Strip, func(text string) string {
+		if text == "" {
+			return ""
+		}
+		return styles.Render(StyleHint, fadeIcons(text))
+	})
+}
+
+// overlayOn is overlay with the rest of the screen as before makes its rows and after the pieces beside the box.
+func overlayOn(screen string, box []string, width, height, top, left int, before, after func(string) string) string {
 	rows := strings.Split(screen, "\n")
 	for len(rows) < height {
 		rows = append(rows, "")
@@ -1078,16 +1088,10 @@ func overlay(screen string, box []string, width, height, top, left int, styles S
 	for _, line := range box {
 		boxWidth = max(boxWidth, ansi.StringWidth(line))
 	}
-	dim := func(text string) string {
-		if text == "" {
-			return ""
-		}
-		return styles.Render(StyleHint, fadeIcons(text))
-	}
 	for i, row := range rows {
-		plain := Pad(ansi.Strip(row), width)
+		plain := Pad(before(row), width)
 		if i < top || i >= top+len(box) {
-			rows[i] = dim(ansi.Cut(plain, 0, width))
+			rows[i] = after(ansi.Cut(plain, 0, width))
 			continue
 		}
 		// A character two cells wide that the edge of the box cuts in half leaves a space, so the box stays in line.
@@ -1097,7 +1101,7 @@ func overlay(screen string, box []string, width, height, top, left int, styles S
 			rest = ansi.Cut(plain, left+boxWidth+1, width)
 		}
 		rest = strings.Repeat(" ", max(right-ansi.StringWidth(rest), 0)) + rest
-		rows[i] = dim(Pad(ansi.Cut(plain, 0, left), left)) + box[i-top] + dim(rest)
+		rows[i] = after(Pad(ansi.Cut(plain, 0, left), left)) + box[i-top] + after(rest)
 	}
 	return strings.Join(rows, "\n")
 }

@@ -119,6 +119,9 @@ type FileBrowserSpec struct {
 	Columns *FileColumns
 	// Marks keeps room for FileEntry.Mark before the name of every entry.
 	Marks bool
+	// Menu says that the entries of a folder have a context menu, see MenuEntry. The matches of a search have none,
+	// since enter is all they take. The default has no menu.
+	Menu bool
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -874,6 +877,20 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 	return FileResult{}, false
 }
 
+// MenuEntry marks the entry whose context menu r asks for (MouseResult.Menu), as the user's choice, and returns it.
+// ok is false for any other result and once the browser no longer shows the entry, so ContextMenuSpec.Acts asks it
+// again with the same r.
+func (b *FileBrowser) MenuEntry(r MouseResult) (entry FileEntry, ok bool) {
+	if b.choosing || b.hits {
+		return FileEntry{}, false
+	}
+	if _, ok := b.list.MenuEntry(r); !ok {
+		return FileEntry{}, false
+	}
+	b.vanished = nil
+	return b.Selected()
+}
+
 // BarActions are the actions of the application for the action bar of the frame, in the order of
 // FileBrowserSpec.Actions. The footer folds the hints of these
 // actions away while they stand in the bar. There are none while the columns are chosen, since no entry shows then.
@@ -997,6 +1014,7 @@ func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) 
 	}
 	controls, cts := b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
 	b.drawTitles(styles)
+	b.list.spec.Menu = b.spec.Menu && !b.hits
 	body, ts := b.list.View(styles, width, max(height-1-len(note)-len(controls), 1))
 	lines := append([]string{path}, strings.Split(body, "\n")...)
 	lines = append(lines, note...)

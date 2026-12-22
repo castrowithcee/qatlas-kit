@@ -114,6 +114,7 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 	switch click := msg.(type) {
 	case tea.MouseClickMsg:
 		s.Clear()
+		m.pressed()
 		if !m.presses(event) {
 			return "", false
 		}
@@ -126,7 +127,9 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 			return "", false
 		}
 		s.part, s.origin, s.anchor, s.head, s.pressed, s.click = t.selection, t.Rect, p, p, true, click
+		m.hold(event)
 	case tea.MouseMotionMsg:
+		m.moved(event)
 		if s.pressed {
 			s.drag(event.X, event.Y)
 		}
@@ -140,6 +143,7 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 			return s.part.selectionText(s.selected()), true
 		}
 		s.part, s.replay = nil, true
+		m.replay(event)
 	}
 	return "", false
 }

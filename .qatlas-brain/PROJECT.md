@@ -28,7 +28,7 @@ layout, its areas and its contents, which are named after building blocks.
 
 The fixed keys, the header, the footer and the settings page of the demo follow this file, so that trying it
 shows the pattern: its header shows an invented version, a newer release and what runs or failed, and theme,
-language, icons, pictures, mouse, form of the navigation, usage line and footer are fields of its settings page,
+language, icons, pictures, mouse, right click, form of the navigation, usage line and footer are fields of its settings page,
 with commands but no keys.
 
 To learn how a block is used, read its package documentation, not the source of the demo.
@@ -65,7 +65,7 @@ finds their way in the next.
 
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
-- Theme, language, mouse and icons are changed on a settings page and nowhere else: no key of their own, no
+- Theme, language, mouse, right click and icons are changed on a settings page and nowhere else: no key of their own, no
   place in the header. Where the page lives is your choice, as a main area or as a page beside the settings of
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
@@ -97,6 +97,11 @@ Two questions, two places. "What can I do here?" is answered by the footer and `
   nothing but opening is possible, such as in a menu, one click is enough (`ListSpec.ClickOpens`). "Open" always stands
   in the footer as well, and `enter` does the same. Keep one `tui.Clicks` for the screen and give it to every
   `tui.NewMouseMap`: without it no double click is recognized.
+- **The context menu is a shortcut.** A right click, a click with `alt` or a long press on an element opens a small
+  window at the pointer with the actions that act on this element now (`ListSpec.Menu`, `Target.Menu`,
+  `WindowStack.OpenContextMenu`). Every action in it also stands in `k`, so nobody has to find the menu to find an
+  action, and it asks the same questions as its key. It has nothing to do with the menu `m`, which leads to other
+  pages. Offer the setting for the right click (`uiprefs.Schema.RightClick`), since some terminals take that button.
 - **The footer is the one place for the buttons of a page.** It takes a second line where they do not fit one. An
   action bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and
   splits the actions between two places.
@@ -192,6 +197,9 @@ What sets your application apart from the demo and from other applications. The 
   hive can be weighed.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+- **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`): it fades by itself, takes
+  no room from the content and no focus. A toast is only for what just happened. What the person must not miss
+  stands in the messages as well. Running work is a status mark in the header, not a toast.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed, so notices keep their weight and leave the content its room. "Scale not calibrated"
   stands on the page "Harvest" until the scale is calibrated.
@@ -257,7 +265,7 @@ assumption, with the keys as one table per page.
 ## Before you show it
 
 - No area, switch or key of the demo is left.
-- Theme, language, mouse and icons change on the settings page only.
+- Theme, language, mouse, right click and icons change on the settings page only.
 - Every fixed key works, and all keys are as recorded.
 - A test of the application runs `tuitest.Check` over all its screens. It finds a key that does nothing, a button that
   takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
