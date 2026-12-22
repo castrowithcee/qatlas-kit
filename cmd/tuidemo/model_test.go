@@ -331,13 +331,13 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 	for range 40 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
-	if !strings.Contains(m.view, "22-33 of 33") {
+	if !strings.Contains(m.view, "23-34 of 34") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
 	for range 40 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
-	if !strings.Contains(m.view, "1-12 of 33") {
+	if !strings.Contains(m.view, "1-12 of 34") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
 	if topOf(m) != topCommands || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
