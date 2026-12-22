@@ -101,7 +101,7 @@ var guideRow = regexp.MustCompile("(?m)^\\| `([^`]+)` \\| ([^|]+) \\|")
 // guideRows returns "key name" of every row in the key table of one section of the guide.
 func guideRows(t *testing.T, section string) []string {
 	t.Helper()
-	guide, err := os.ReadFile("../.qatlas-brain/PROJECT.md")
+	guide, err := os.ReadFile("../.qatlas-brain/project/project-terminal.md")
 	if err != nil {
 		t.Fatal(err)
 	}
