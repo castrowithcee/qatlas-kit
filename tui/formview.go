@@ -242,6 +242,8 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 				out[y] = ansi.Cut(out[y], 0, x0) + line + ansi.Cut(out[y], x0+lipgloss.Width(line), width)
 			}
 		}
+		all = append(all, Target{Rect: Rect{X: x0, Y: top, Width: min(boxW, width-x0), Height: min(len(box), height-top)},
+			Zone: ZoneForm, Item: formPanelRef})
 		for _, t := range OffsetTargets(ts, x0, top) {
 			if t.Rect.Y < height && t.Rect.X+t.Rect.Width <= width {
 				all = append(all, t)
@@ -272,6 +274,8 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 				out[y] = ansi.Cut(out[y], 0, x) + line + ansi.Cut(out[y], x+lipgloss.Width(line), width)
 			}
 		}
+		all = append(all, Target{Rect: Rect{X: x, Y: top, Width: min(lipgloss.Width(box[0]), width-x), Height: min(len(box), height-top)},
+			Zone: ZoneForm, Item: formPanelRef})
 		for _, t := range OffsetTargets(ts, x, top) {
 			if t.Rect.Y < height {
 				all = append(all, t)

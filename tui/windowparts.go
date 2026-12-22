@@ -306,8 +306,14 @@ type logWindow struct {
 func (w *logWindow) windowOpen() bool { return w.FilterOpen() }
 func (w *logWindow) windowClose()     { w.fm = nil }
 
+// Unfolded hands the stack's clicks beside an open list or calendar on to the form.
+func (w *logWindow) Unfolded() bool { return w.fm != nil && w.fm.form.Unfolded() }
+
 func (w *logWindow) windowTraits() windowTraits {
-	return windowTraits{part: w.LogView, keys: w.keys, text: w.text}
+	return windowTraits{part: w.LogView, keys: w.keys, text: w.text, act: func(id ActionID) (ActionID, bool) {
+		w.filterAct(id)
+		return w.applied()
+	}}
 }
 
 func (w *logWindow) Overlay(styles Styles, screen string, width, height int, room Rect) (string, []Target, bool) {

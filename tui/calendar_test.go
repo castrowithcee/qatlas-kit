@@ -277,14 +277,16 @@ func TestCalendarBackgroundIsNotClickable(t *testing.T) {
 	}
 	before := f.Values()
 	for _, item := range []string{formFieldRef + "name", formFieldRef + "at", formFieldRef + "when", formCalendarRef + "at", ""} {
+		f.cal = true
 		if act, handled := f.Click(MouseResult{Handled: true, Item: item, Zone: ZoneForm}); act != "" || !handled {
 			t.Errorf("click on %q: %q %v", item, act, handled)
 		}
-		if !f.cal || f.Focused() != "when" || !valuesEqual(before, f.Values()) {
+		if f.cal || f.Focused() != "when" || !valuesEqual(before, f.Values()) {
 			t.Fatalf("a click on %q reached the form under the calendar", item)
 		}
 	}
 	// The symbol of its own field closes it, as back does.
+	f.cal = true
 	f.Click(MouseResult{Handled: true, Item: formCalendarRef + "when"})
 	if f.cal {
 		t.Error("the symbol does not close the calendar")
