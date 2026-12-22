@@ -458,6 +458,63 @@ func TestTextViewSearchHighlightsAndStepsThroughMatches(t *testing.T) {
 	}
 }
 
+// tallLines are lines higher than a page of 6 rows of 40 cells: one with a match at its end, one with two matches of
+// which the first stands in the middle, and one with a match at its start.
+func tallLines() []string {
+	fill := strings.Repeat("abcdefghi ", 60)
+	return []string{"start", fill + "needle-end", "between", fill + "needle-mid " + fill + "needle-second", "needle-top " + fill, "end"}
+}
+
+// bodyText is the text column of the rows above the status row, joined so a match broken across rows reads whole.
+func bodyText(rows []string) string {
+	var b strings.Builder
+	for _, r := range rows[:len(rows)-1] {
+		b.WriteString(r[2 : len(r)-1])
+	}
+	return b.String()
+}
+
+// checkTallJumps steps through the matches of tallLines from the first line on, both ways.
+func checkTallJumps(t *testing.T, act func(ActionID) bool, screen func() string) {
+	t.Helper()
+	for i, step := range []struct {
+		act  ActionID
+		want string
+	}{
+		{"enter", "needle-end"}, {ActionLogNextMatch, "needle-mid"}, {ActionLogNextMatch, "needle-top"},
+		{ActionLogNextMatch, "needle-end"}, {ActionLogPrevMatch, "needle-top"}, {ActionLogPrevMatch, "needle-mid"},
+		{ActionLogPrevMatch, "needle-end"},
+	} {
+		act(step.act)
+		if out := screen(); !strings.Contains(out, step.want) {
+			t.Errorf("step %d, %s: %q is not in view:\n%s", i, step.act, step.want, out)
+		}
+	}
+}
+
+func TestTextViewShowsTheMatchInALineHigherThanTheView(t *testing.T) {
+	v := newText(t, TextViewSpec{}, i18n.English)
+	v.SetText(strings.Join(tallLines(), "\n"), nil)
+	if !v.Wrapping() {
+		v.Act(ActionLogWrap)
+	}
+	screen := func() string { return bodyText(textRows(t, v, "noneascii", 41, 7)) }
+	screen()
+	v.typeQuery("needle")
+	checkTallJumps(t, v.Act, screen)
+
+	// A masked section before the match counts with the glyphs that stand for it, and stays hidden.
+	secret := strings.Repeat("hunter2 ", 100)
+	text := secret + strings.Repeat("abcdefghi ", 60) + "needle-end"
+	v.SetText(text, [][]TextSpan{{{Start: 0, End: len(secret), Masked: true}}})
+	screen()
+	v.Act("enter")
+	v.Act(ActionLogNextMatch)
+	if out := screen(); !strings.Contains(out, "needle-end") || strings.Contains(out, "hunter2") {
+		t.Errorf("the match behind a masked section is not in view, or the section is shown:\n%s", out)
+	}
+}
+
 func TestTextViewReportsItsLimits(t *testing.T) {
 	v := newText(t, TextViewSpec{MaxLines: 3, MaxLineRunes: 10}, i18n.English)
 	v.SetText("0123456789abc\nshort\nlast\nfourth\nfifth\n", nil)
