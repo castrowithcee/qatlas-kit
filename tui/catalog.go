@@ -44,6 +44,8 @@ const (
 	TextKeyActions  TextID = "tui.key.actions"
 	TextKeyUsage    TextID = "tui.key.usage"
 
+	TextHeaderUpdate TextID = "tui.header.update"
+
 	TextKeyTest       TextID = "tui.key.test"
 	TextKeyStart      TextID = "tui.key.start"
 	TextKeyStop       TextID = "tui.key.stop"
@@ -485,6 +487,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyLock:          "lock or unlock",
 			TextKeyActions:       "actions",
 			TextKeyUsage:         "usage line",
+			TextHeaderUpdate:     "Update",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
 			TextExplainCommands:  "Goes to a page or runs an action by its name.",
@@ -910,6 +913,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyLock:          "Sperren oder entsperren",
 			TextKeyActions:       "Aktionen",
 			TextKeyUsage:         "Auslastungszeile",
+			TextHeaderUpdate:     "Update",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
 			TextExplainCommands:  "Öffnet eine Seite oder führt eine Aktion aus, jeweils über den Namen.",

@@ -112,7 +112,6 @@ const (
 
 	textStatusWork tui.TextID = "demo.status.work"
 
-	textReleaseNewer     tui.TextID = "demo.release.newer"
 	textReleaseFound     tui.TextID = "demo.release.found"
 	textReleaseInstalled tui.TextID = "demo.release.installed"
 
@@ -473,7 +472,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textStatusWork: "working",
 
-			textReleaseNewer:     "%s available",
 			textReleaseFound:     "Pretend check: %s is available",
 			textReleaseInstalled: "Pretend update: %s is running now",
 
@@ -836,7 +834,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textStatusWork: "arbeitet",
 
-			textReleaseNewer:     "%s verfügbar",
 			textReleaseFound:     "Gespielte Prüfung: %s ist verfügbar",
 			textReleaseInstalled: "Gespieltes Update: %s läuft jetzt",
 
