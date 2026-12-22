@@ -1,16 +1,16 @@
-General                                 
-          #============================#
-*> name   | basil x_        was: basil |
-          #============================#
-          A short name of the plant.    
-          +----------------------------+
-*  kind   | fern          v  was: herb |
-          +----------------------------+
-          +----------------------------+
-   origin | greenhouse (set by the     |
-          | nursery)                   |
-          +----------------------------+
-  ~                                     
+General                                #
+          #===========================##
+*> name   | basil x_       was: basil |#
+          #===========================##
+          A short name of the plant.   #
+          +---------------------------+#
+*  kind   | fern         v  was: herb ||
+          +---------------------------+|
+          +---------------------------+|
+   origin | greenhouse (set by the    ||
+          | nursery)                  ||
+          +---------------------------+|
+                                       |
                                         
 * 3 unsaved changes                     
 [ F2 save ]  [ esc discard ]            

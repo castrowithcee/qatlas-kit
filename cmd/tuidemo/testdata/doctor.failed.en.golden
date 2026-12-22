@@ -12,11 +12,11 @@ command doctor opens this tab from any area.
   now reports warning.                                                                              
   SEVERITY     SUBJECT          AREA     REPAIR                                                     
   ─────────────────────────────────────────────────                                                 
-  ⚠ warning    Free disk space  storage  available                                                  
-> ⚠ warning    Control socket   service  needs root                                                 
-  ? unchecked  Backup target    storage                                                             
-  i info       Program version  system                                                              
-  ✓ ok         System clock     system                                                              
+  ⚠ warning    Free disk space  storage  available                                                 ▐
+> ⚠ warning    Control socket   service  needs root                                                ▐
+  ? unchecked  Backup target    storage                                                            ▐
+  i info       Program version  system                                                             ▐
+  ✓ ok         System clock     system                                                             ▕
 ╭─ Control socket ───────────────────────────────────────────────────────────────────── ⚠ warning ─╮
 │ ID: socket                                                                                       │
 │ Area: service                                                                                    │

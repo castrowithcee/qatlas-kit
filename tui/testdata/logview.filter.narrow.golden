@@ -1,4 +1,4 @@
-  09:27:00 db     slow query: select * from beds where soil = 'clay~
+  09:27:00 db     slow query: select * from beds where soil = 'cla~ 
   09:27:02 api    POST /plants 201 41ms                             
   09:27:03 worker job 32 started                                    
   09:27:05 worker job 32 finished                                   

@@ -228,6 +228,9 @@ func TestInboxLongDetailsAreReadableAndEscaped(t *testing.T) {
 		a := newWindowApp(t, size[0], size[1])
 		v := openInbox(t, a, b)
 		a.press("home")
+		if _, targets := a.stack.Draw(looks(t)["dark"], a.frame, a.spec); !hasBar(targets) {
+			t.Errorf("%v: no scroll bar", size)
+		}
 		seen := a.plain()
 		for range 80 {
 			a.press("down")

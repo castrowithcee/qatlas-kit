@@ -352,7 +352,7 @@ func TestRowsShowTheKeyInForce(t *testing.T) {
 	}
 }
 
-// At most twelve matches show; the list scrolls with the choice, which stays visible, and says where it is.
+// At most twelve matches show; the list scrolls with the choice, which stays visible, beside a scroll bar.
 func TestTheListScrollsWithTheChoice(t *testing.T) {
 	var many []Command
 	for i := range 20 {
@@ -377,11 +377,11 @@ func TestTheListScrollsWithTheChoice(t *testing.T) {
 			if !strings.Contains(chosen, fmt.Sprintf("entry %02d", i)) {
 				t.Fatalf("height %d, choice %d not visible:\n%s", height, i, strings.Join(rows, "\n"))
 			}
-			if len(targets) > maxCommandRows || height == 40 && len(targets) != maxCommandRows {
-				t.Errorf("height %d: %d rows shown", height, len(targets))
+			if n := len(targets) - 1; n > maxCommandRows || height == 40 && n != maxCommandRows {
+				t.Errorf("height %d: %d rows shown", height, n)
 			}
-			if !strings.Contains(view, " of 20") {
-				t.Errorf("height %d: no position:\n%s", height, view)
+			if !hasBar(targets) {
+				t.Errorf("height %d: no scroll bar:\n%s", height, view)
 			}
 			updateIn(c, downKey, Context{})
 		}
@@ -705,7 +705,7 @@ func TestIconsKeepTheSizeTheCutAndTheTargets(t *testing.T) {
 						t.Fatalf("%s %s %dx%d: %d targets, want %d", lang, look, width, height, len(targets), len(want))
 					}
 					for i := range targets {
-						if targets[i] != want[i] {
+						if withoutPart(targets[i]) != withoutPart(want[i]) && targets[i].bar.part == nil {
 							t.Errorf("%s %s %dx%d: target %+v, want %+v", lang, look, width, height, targets[i], want[i])
 						}
 					}
@@ -937,8 +937,8 @@ func TestTheOverlayNeedsRoom(t *testing.T) {
 		{100, 20, true},
 		{44, 20, true},
 		{43, 20, false},
-		{100, 10, true}, // room of 8: frame, input, blank, one match, position, blank, key line
-		{100, 9, false}, // the position of the list does not fit
+		{100, 9, true}, // room of 7: frame, input, blank, one match, blank, key line
+		{100, 8, false},
 		{100, 0, false},
 	} {
 		view, targets, ok := overlayIn(c, st, tt.width, tt.height, Context{})
@@ -951,7 +951,7 @@ func TestTheOverlayNeedsRoom(t *testing.T) {
 			t.Errorf("%dx%d: not ok but drew something", tt.width, tt.height)
 		}
 	}
-	// One match needs no position: frame, input, blank, the match, blank and key line.
+	// One match needs the same room.
 	typeInto(c, "quit")
 	if _, _, ok := overlayIn(c, st, 100, 9, Context{}); !ok {
 		t.Error("one match does not fit a room of 7")
@@ -961,7 +961,7 @@ func TestTheOverlayNeedsRoom(t *testing.T) {
 	}
 }
 
-func TestTheOverlayShowsPositionAndErrors(t *testing.T) {
+func TestTheOverlayShowsTheScrollBarAndErrors(t *testing.T) {
 	var many []Command
 	for i := range 20 {
 		many = append(many, Command{Name: fmt.Sprintf("entry %02d", i), Description: "cmd.help", Area: AreaID(fmt.Sprint("a", i)), Available: Always})
@@ -969,7 +969,7 @@ func TestTheOverlayShowsPositionAndErrors(t *testing.T) {
 	st := looks(t)["noneascii"]
 	c, _ := sampleCommandLine(t, i18n.English, many)
 	view, targets, ok := overlayIn(c, st, 100, 30, Context{})
-	if !ok || !strings.Contains(view, "1-12 of 20") || len(targets) < maxCommandRows+2 {
+	if !ok || !hasBar(targets) || len(targets) < maxCommandRows+2 {
 		t.Errorf("long list: ok %v, %d targets:\n%s", ok, len(targets), view)
 	}
 	c, _ = sampleCommandLine(t, i18n.English, sampleCommands())
@@ -981,8 +981,8 @@ func TestTheOverlayShowsPositionAndErrors(t *testing.T) {
 	}
 }
 
-// The wheel moves the choice and stops at both ends where the arrow keys wrap round; the window and its
-// position follow, a standing message goes, and without a match the choice stays on the first place.
+// The wheel moves the choice and stops at both ends where the arrow keys wrap round; the window
+// follows, a standing message goes, and without a match the choice stays on the first place.
 func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	var many []Command
 	for i := range 20 {
@@ -1000,7 +1000,7 @@ func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	}
 	c.Wheel(1000)
 	view, _, _ := overlayIn(c, st, 100, 30, Context{})
-	if c.cursor != 19 || !strings.Contains(view, "9-20 of 20") {
+	if c.cursor != 19 || !strings.Contains(view, "entry 08") || !strings.Contains(view, "entry 19") {
 		t.Fatalf("the wheel at the end: choice %d\n%s", c.cursor, view)
 	}
 	c.Wheel(1)
@@ -1009,7 +1009,7 @@ func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	}
 	c.Wheel(-1000)
 	view, _, _ = overlayIn(c, st, 100, 30, Context{})
-	if c.cursor != 0 || !strings.Contains(view, "1-12 of 20") {
+	if c.cursor != 0 || !strings.Contains(view, "entry 00") || !strings.Contains(view, "entry 11") {
 		t.Fatalf("the wheel at the top: choice %d\n%s", c.cursor, view)
 	}
 	updateIn(c, upKey, Context{})

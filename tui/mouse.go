@@ -47,10 +47,17 @@ type MouseMap struct {
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
 // small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
 // others. clicks is the one the application keeps for the screen; with nil no click is a double click, so no row
-// of a list opens by the mouse, and a second click meets whatever the first one brought up.
+// of a list opens by the mouse, a second click meets whatever the first one brought up, and no scroll bar can be
+// dragged.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
 	slices.SortStableFunc(m.targets, func(a, b Target) int { return onTop(a) - onTop(b) })
+	// A bar that went away meanwhile must not follow the button again once it is back.
+	if clicks != nil {
+		if _, ok := m.barOf(clicks.grip.part); !ok || !enabled {
+			clicks.hold(barGrip{})
+		}
+	}
 	return m
 }
 
@@ -78,10 +85,14 @@ func (m *MouseMap) Hit(x, y int) MouseResult {
 // Two clicks on the same target, at most Clicks.Within and one cell apart, are a double click, and the second sets
 // MouseResult.Double. A second click that quick on a cell where the first one brought up something else is no click on
 // it: it goes to the row or field of the first click where that only moved, and else does nothing.
+//
+// Handle also scrolls the part whose scroll bar the left button presses or drags, for which it takes motion and release
+// too. The press reports the zone of the bar, motion and release report nothing.
 func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	if m == nil || !m.enabled {
 		return MouseResult{}
 	}
+	m.scroll(msg)
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:

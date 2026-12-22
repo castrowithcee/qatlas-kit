@@ -383,18 +383,14 @@ func TestSwitchesRunFromTheCommandLine(t *testing.T) {
 	expect(t, term, "Terminal-Bausteine im Betrieb") // the icons are on, so the tab line has a glyph
 }
 
-// footerHint reports whether the footer of the screen shows text; the hints stand as key and label.
-func footerHint(term *ptytest.Terminal, text string) bool {
-	return onScreen(term.Output(), text)
-}
-
-// hintsOf checks that the open tab shows the footer hints in want and none of the others.
+// hintsOf waits until the open tab shows the footer hint want and none of the others. A frame may arrive in parts, so
+// the hints of the tab before can stand beside it for a moment.
 func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 	t.Helper()
 	expect(t, term, want)
 	for _, h := range all {
-		if h != want && footerHint(term, h) {
-			t.Errorf("the footer shows %q beside %q:\n%s", h, want, strings.Join(screen(term.Output(), 100, 31), "\n"))
+		if h != want {
+			gone(t, term, h)
 		}
 	}
 }

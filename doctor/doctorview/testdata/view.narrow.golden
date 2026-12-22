@@ -1,13 +1,13 @@
   x error 2 - ! warning 1               
   ? unchecked 1 - i info 1 - + ok 1     
-  SEVERITY     SUBJECT          AREA    
-  --------------------------------------
-> x error      example.service  services
-  x error      /etc/example/a~  files   
-  ! warning    /srv/example     storage 
-  ? unchecked  nightly backup   storage 
-  i info       example 1.2.3    system  
-  + ok         system clock     system  
+  SEVERITY     SUBJECT         AREA     
+  ------------------------------------- 
+> x error      example.servi~  services 
+  x error      /etc/example/~  files    
+  ! warning    /srv/example    storage  
+  ? unchecked  nightly backup  storage  
+  i info       example 1.2.3   system   
+  + ok         system clock    system   
                                         
 +- example.service ---------- x error -+
 | ID: service                          |

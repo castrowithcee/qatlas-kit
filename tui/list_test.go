@@ -497,12 +497,13 @@ func TestWindowKeepsTheSelectionInView(t *testing.T) {
 // filter is typed.
 func TestColumnsGiveWayInTheirOrder(t *testing.T) {
 	l := filledList(t, nil)
+	// width is the room of the table; the last column of the view belongs to the scroll bar.
 	header := func(width int) string {
-		view, _ := l.View(Styles{}, width, 4)
+		view, _ := l.View(Styles{}, width+1, 7)
 		return strings.TrimRight(strings.Split(view, "\n")[0], " ")
 	}
 	row := func(width int) string {
-		view, _ := l.View(Styles{}, width, 4)
+		view, _ := l.View(Styles{}, width+1, 7)
 		return strings.TrimRight(strings.Split(view, "\n")[2], " ")
 	}
 	if got := header(80); got != "  NAME   STATE     SIZE  NOTE" {
@@ -534,7 +535,7 @@ func TestColumnsGiveWayInTheirOrder(t *testing.T) {
 	}
 	before := header(50)
 	l.SetFilter("thyme")
-	view, _ := l.View(Styles{}, 50, 3)
+	view, _ := l.View(Styles{}, 51, 3)
 	if got := strings.TrimRight(strings.Split(view, "\n")[1], " "); got != before {
 		t.Errorf("the widths change while filtering: %q, was %q", got, before)
 	}
@@ -1134,10 +1135,10 @@ func TestNarrowTerminalKeepsOnlyTheID(t *testing.T) {
 	if got := row(60); got != "> [ ] installation-checker  checks the installation" {
 		t.Errorf("wide: %q", got)
 	}
-	if got := row(26); got != "> [ ] installation-checker" {
+	if got := row(27); got != "> [ ] installation-checker" {
 		t.Errorf("narrow keeps the ID whole and drops the description: %q", got)
 	}
-	view, _ := l.View(Styles{}, 26, 3)
+	view, _ := l.View(Styles{}, 27, 3)
 	if strings.Contains(view, "NOTE") {
 		t.Errorf("the title of the dropped column stays:\n%s", view)
 	}

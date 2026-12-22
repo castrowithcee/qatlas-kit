@@ -800,12 +800,12 @@ func overlayText(t *testing.T, d *Dialog, height int) (string, []Target, bool) {
 }
 
 // Details that do not fit scroll between the consequence and the answers; every detail is reachable, the
-// position is right and the keys stop at both ends.
+// scroll bar tells the place and the keys stop at both ends.
 func TestDialogScrollsLongDetails(t *testing.T) {
 	d := newSampleDialog(t, longDetailsSpec(12), i18n.English)
 	seen := map[int]bool{}
 	for step := 0; step < 20; step++ {
-		text, _, ok := overlayText(t, d, 14)
+		text, targets, ok := overlayText(t, d, 13)
 		if !ok {
 			t.Fatal("the dialog gives up although its details can scroll")
 		}
@@ -821,9 +821,8 @@ func TestDialogScrollsLongDetails(t *testing.T) {
 				shown++
 			}
 		}
-		first := d.scroll.offset + 1
-		if want := fmt.Sprintf("lines %d-%d of 12", first, first+shown-1); !strings.Contains(text, want) {
-			t.Fatalf("step %d: position %q is not right:\n%s", step, want, text)
+		if b := barIn(t, targets); b.at != d.scroll.offset || b.shown != shown || b.total != 12 {
+			t.Fatalf("step %d: %d lines from %d on, the bar says %+v:\n%s", step, shown, d.scroll.offset, b, text)
 		}
 		dialogKey(d, "down")
 	}
@@ -863,7 +862,7 @@ func TestDialogScrollsLongDetails(t *testing.T) {
 	}
 }
 
-// A room the details no longer fill clamps the position, and a dialog whose details fit draws no position, no
+// A room the details no longer fill clamps the position, and a dialog whose details fit draws no scroll bar, no
 // scroll hint and no wheel target.
 func TestDialogClampsPositionWhenRoomGrows(t *testing.T) {
 	d := newSampleDialog(t, longDetailsSpec(12), i18n.English)
@@ -878,7 +877,7 @@ func TestDialogClampsPositionWhenRoomGrows(t *testing.T) {
 		t.Errorf("the end is not in view:\n%s", text)
 	}
 	text, targets, ok = overlayText(t, d, 28)
-	if !ok || strings.Contains(text, "lines ") || d.scroll.offset != 0 || !strings.Contains(text, "plant 01 ") || !strings.Contains(text, "plant 12 ") {
+	if !ok || hasBar(targets) || d.scroll.offset != 0 || !strings.Contains(text, "plant 01 ") || !strings.Contains(text, "plant 12 ") {
 		t.Errorf("details that fit still scroll:\n%s", text)
 	}
 	for _, tg := range targets {
@@ -897,17 +896,17 @@ func TestDialogClampsPositionWhenRoomGrows(t *testing.T) {
 	}
 }
 
-// The overlay gives up only where not even three detail lines and their position fit.
+// The overlay gives up only where not even three detail lines fit.
 func TestDialogOverlayNeedsThreeDetailLines(t *testing.T) {
 	d := newSampleDialog(t, longDetailsSpec(12), i18n.English)
-	if _, _, ok := overlayText(t, d, 10); ok {
+	if _, _, ok := overlayText(t, d, 9); ok {
 		t.Error("the dialog claims to fit with two detail lines")
 	}
-	text, _, ok := overlayText(t, d, 11)
+	text, targets, ok := overlayText(t, d, 10)
 	if !ok {
 		t.Fatal("the dialog gives up with three detail lines")
 	}
-	if n := strings.Count(text, " needs water"); n != 3 || !strings.Contains(text, "lines 1-3 of 12") {
+	if n := strings.Count(text, " needs water"); n != 3 || !hasBar(targets) {
 		t.Errorf("%d detail lines shown:\n%s", n, text)
 	}
 }
@@ -921,7 +920,7 @@ func TestDialogViewScrollsDetails(t *testing.T) {
 	if lines := strings.Split(plain, "\n"); len(lines) != 10 || lipgloss.Width(lines[0]) != 40 {
 		t.Fatalf("the page is not 40x10:\n%s", plain)
 	}
-	for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "plant 01 ", "lines 1-6 of 12"} {
+	for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "plant 01 ", "plant 07 "} {
 		if !strings.Contains(plain, part) {
 			t.Errorf("%q is missing:\n%s", part, plain)
 		}
@@ -929,12 +928,12 @@ func TestDialogViewScrollsDetails(t *testing.T) {
 	if !slices.ContainsFunc(d.Hints(), func(h Hint) bool { return h.Action == "down" }) || !slices.ContainsFunc(d.Hints(), func(h Hint) bool { return h.Action == "yes" }) {
 		t.Errorf("the hints of a scrolling dialog are %+v", d.Hints())
 	}
-	if !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Zone == ZoneDetail }) {
-		t.Error("no wheel target")
+	if !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Zone == ZoneDetail }) || !hasBar(targets) {
+		t.Error("no wheel target or no scroll bar")
 	}
 	dialogKey(d, "end")
 	plain = ansi.Strip(func() string { p, _ := d.View(st, 40, 10); return p }())
-	if !strings.Contains(plain, "plant 12 ") || !strings.Contains(plain, "lines 7-12 of 12") {
+	if !strings.Contains(plain, "plant 12 ") || !strings.Contains(plain, "plant 06 ") || strings.Contains(plain, "plant 05 ") {
 		t.Errorf("the end is not in view:\n%s", plain)
 	}
 }
@@ -984,7 +983,7 @@ func TestDialogWheelScrollsOverTheDialogOnly(t *testing.T) {
 	}
 	box := Rect{}
 	for _, tg := range targets {
-		if tg.Zone == ZoneDetail {
+		if tg.Zone == ZoneDetail && tg.bar.part == nil {
 			box = tg.Rect
 		}
 	}
@@ -1410,7 +1409,7 @@ func shownSuggestions(t *testing.T, d *Dialog, width int) (rows []string, items 
 	t.Helper()
 	lines, targets := d.input.rows(width, looks(t)["noneascii"])
 	for i, l := range lines {
-		rows = append(rows, strings.TrimSpace(ansi.Strip(l)))
+		rows = append(rows, strings.TrimSpace(ansi.Cut(ansi.Strip(l), 0, width-1))) // without the scroll bar
 		items = append(items, targets[i].Item)
 	}
 	return rows, items
@@ -1565,7 +1564,7 @@ func TestDialogSuggestionsLeavePagesWheelAndLineEndsAlone(t *testing.T) {
 	s.Details = longDetailsSpec(12).Details
 	d := newSuggestDialog(t, s)
 	view, targets, ok := overlayText(t, d, 22)
-	if !ok || !strings.Contains(view, "lines 1-") {
+	if !ok || !hasBar(targets) {
 		t.Fatalf("the details do not scroll:\n%s", view)
 	}
 	typeIntoDialog(d, "ab")

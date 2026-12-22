@@ -394,32 +394,26 @@ func (v *InboxView) rows(width int, styles Styles) []textRow {
 	return rows
 }
 
-// window is rows cut to room lines from the scroll position, with the position line where they do not fit. The
-// view keeps its place while messages come and go above the marked one.
-func (v *InboxView) window(width, room int, styles Styles) []textRow {
+// place appends the messages, cut to room lines of width cells, the last one for the scroll bar. The view keeps
+// its place while messages come and go above the marked one.
+func (v *InboxView) place(lines []string, targets []Target, room, width int, styles Styles) ([]string, []Target) {
 	before := v.start
-	rows := v.rows(width, styles)
+	rows := v.rows(max(width-1, 1), styles)
 	if !v.reveal && v.drawn == v.sel {
 		v.scroll.offset += v.start - before
 	}
 	v.drawn = v.sel
-	page := room
-	if len(rows) > room {
-		page = max(room-1, 1)
-	}
 	if v.reveal {
-		if v.end > v.scroll.offset+page {
-			v.scroll.offset = min(v.start, v.end-page)
+		if v.end > v.scroll.offset+room {
+			v.scroll.offset = v.end - room
 		}
 		v.scroll.offset = min(v.scroll.offset, v.start)
 		v.reveal = false
 	}
-	start, end, position := v.scroll.window(len(rows), room, v.text)
-	out := slices.Clone(rows[start:end])
-	if position != "" {
-		out = append(out, textRow{text: styles.Render(StyleHint, styles.Truncate(Escape(position), width))})
-	}
-	return out
+	start, end := v.scroll.window(len(rows), room)
+	top := len(lines)
+	lines, targets = place(lines, targets, rows[start:end], 0)
+	return styles.scrollBar(lines, targets, scrollbar{part: &v.scroll, at: start, shown: end - start, total: len(rows)}, width-1, top, end-start, "")
 }
 
 // Overlay draws the window over screen, centred in room, with its buttons below the messages. ok is false
@@ -431,17 +425,15 @@ func (v *InboxView) Overlay(styles Styles, screen string, width, height int, roo
 	}
 	buttons, bt := v.buttons(inner, styles)
 	avail := room.Height - 2 - 1 - len(buttons)
-	if avail < dialogMinDetails+1 {
+	if avail < dialogMinDetails {
 		return "", nil, false
 	}
-	lines, ts := place(nil, nil, v.window(inner, avail, styles), 0)
+	lines, ts := v.place(nil, nil, avail, inner+1, styles)
 	lines = append(lines, "")
 	ts = append(ts, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, buttons...)
-	for i, l := range lines {
-		lines[i] = Pad(Clip(l, inner), inner)
-	}
-	box := styles.Panel(v.text.Lookup(TextInboxTitle), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: v.text.Lookup(TextInboxTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2,
+		Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	targets = withOutside(v.spec.CloseOutside, v, OffsetTargets(ts, left+2, top+1), width, height,
@@ -458,7 +450,7 @@ func (v *InboxView) View(styles Styles, width, height int) (string, []Target) {
 	lines := []string{styles.TitleLine(v.text.Lookup(TextInboxTitle), "", width), ""}
 	var targets []Target
 	if height > len(lines) {
-		lines, targets = place(lines, targets, v.window(width, height-len(lines), styles), 0)
+		lines, targets = v.place(lines, targets, height-len(lines), width, styles)
 	}
 	return finishPage(lines, targets, width, height)
 }
