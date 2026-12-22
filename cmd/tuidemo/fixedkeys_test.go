@@ -327,7 +327,7 @@ func TestHeaderVersionAndNewerRelease(t *testing.T) {
 	}
 }
 
-// formerSwitch is a value that once had a key: where it lives in the settings, its command and how to read it.
+// formerSwitch is a value without a key of its own: where it lives in the settings, its command and how to read it.
 type formerSwitch struct {
 	name    string
 	action  tui.ActionID
@@ -354,13 +354,14 @@ func formerSwitches() []formerSwitch {
 		{"pictures", actPictures, "pictures", uiprefs.FieldPictures, "look", "off", func(m *model) string { return onOffID(m.prefs.Pictures) }},
 		{"symbol set", actSymbols, "symbols", fieldSymbols, "look", "1", func(m *model) string { return string(rune('0' + int(m.symbols))) }},
 		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "input", "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
+		{"right click", actRightClick, "right-click", uiprefs.FieldRightClick, "input", "off", func(m *model) string { return onOffID(m.prefs.RightClick) }},
 		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "look", "pathline", func(m *model) string { return m.prefs.Navigation }},
 		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "look", "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},
 		{"footer", actFooter, "footer", uiprefs.FieldFooter, "look", "1", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
 	}
 }
 
-// Every value that once had a key is a field of the settings, on the tab that applies it at once and on the
+// Every value without a key of its own is a field of the settings, on the tab that applies it at once and on the
 // page that saves it, and a command of the command line runs the action it names.
 func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 	for _, s := range formerSwitches() {

@@ -18,6 +18,7 @@ var explained = []struct {
 	{actZonePrev, "Moves the focus to the previous part of the screen.", "Setzt den Fokus auf den vorigen Teil des Bildschirms."},
 	{actSymbols, "Steps through the symbol sets, which show where the terminal draws no pictures and the icon set is unicode.", "Schaltet durch die Zeichensätze. Sie erscheinen, wo das Terminal keine Bilder zeichnet und der Symbolsatz auf unicode steht."},
 	{actCount, "Raises the counter of the mouse sample by one.", "Erhöht den Zähler des Mausbeispiels um eins."},
+	{actCountReset, "Sets the counter of the mouse sample back to zero, after asking.", "Setzt den Zähler des Mausbeispiels nach Rückfrage auf null."},
 	{actWork, "Starts a pretend job whose busy mark runs in the header.", "Startet eine vorgetäuschte Arbeit, deren Marke im Kopf läuft."},
 	{actPanelA, "Moves the focus to the first panel.", "Setzt den Fokus auf das erste Panel."},
 	{actPanelB, "Moves the focus to the second panel.", "Setzt den Fokus auf das zweite Panel."},

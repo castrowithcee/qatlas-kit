@@ -49,6 +49,7 @@ type Window struct {
 	part    Modal
 	answer  func(ActionID) (tea.Cmd, bool)
 	screens []string
+	menu    func(MouseResult) tea.Cmd
 	// over is the window a help or an overview of the stack speaks of; it goes with that window.
 	over *Window
 }
@@ -147,6 +148,23 @@ func (w *Window) Screen(ids ...string) *Window {
 	return w
 }
 
+// OnMenu names what opens the context menu of an element of the window: open gets each result with MouseResult.Menu,
+// marks the element and calls OpenContextMenu, with Act to run the choice. Without it no element of the window has one.
+// It returns the window.
+func (w *Window) OnMenu(open func(r MouseResult) tea.Cmd) *Window {
+	w.menu = open
+	return w
+}
+
+// Act runs id in the window as its key does, such as a choice of a context menu over it. In a closed window it does
+// nothing.
+func (w *Window) Act(id ActionID) tea.Cmd {
+	if !slices.Contains(w.stack.windows, w) {
+		return nil
+	}
+	return w.take(w.act(id))
+}
+
 // Close closes the window wherever it stands in its stack, without an answer, such as a form once the question
 // over it was answered or a dialog once its work is done. A closed or nil window stays closed.
 func (w *Window) Close() {
@@ -214,6 +232,11 @@ func (s *WindowStack) mouse(w *Window, r MouseResult) tea.Cmd {
 		return w.take(act)
 	}
 	switch {
+	case r.Menu && w.menu != nil:
+		return w.menu(r)
+	case r.Menu:
+		act, _ := w.part.Click(r) // a context menu closes by one beside it
+		return w.take(act)
 	case !r.Handled:
 		return nil
 	case r.WheelSteps != 0:
@@ -257,6 +280,28 @@ func (s *WindowStack) everywhere(w *Window, id ActionID) (cmd tea.Cmd, ok bool) 
 		return nil, true
 	}
 	return nil, false
+}
+
+// OpenContextMenu opens the context menu of spec at the pointer, over the page or the top window; keys is the view of
+// the key table the actions act in. It opens nothing where none of the actions has a key that acts now. run gets the
+// chosen action, once the menu is closed and ContextMenuSpec.Acts said that it still acts, and runs it as the key of
+// it; for a window Window.Act does.
+func (s *WindowStack) OpenContextMenu(spec ContextMenuSpec, keys *Keymap, run func(ActionID) tea.Cmd) error {
+	if run == nil {
+		return errors.New("context menu: run is missing")
+	}
+	menu, err := NewContextMenu(spec, keys, s.text)
+	if err != nil || len(menu.rows) == 0 {
+		return err
+	}
+	under := s.top()
+	s.openOnce(menu, func(act ActionID) tea.Cmd {
+		if act == spec.Keys.Back || act == s.spec.Back {
+			return nil
+		}
+		return run(act)
+	}).over = under
+	return nil
 }
 
 // openHelp opens the help over w.

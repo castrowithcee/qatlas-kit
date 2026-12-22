@@ -152,6 +152,16 @@ func demoScreens() []tuitest.Screen {
 	window("reveal", "views", "text", tui.ZoneRows, "V")
 	window("period", "views", "log", tui.ZoneRows, "T")
 	window("leave", "settings", "page", tui.ZoneForm, "right", "esc")
+	screens = append(screens, tuitest.Screen{ID: "window/context-menu", Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
+		p := startScreen(onTab("frame", "mouse", "", ""))(t, env)
+		for y := range 60 {
+			if p.Mouse().Hit(4, y).Item == itemCount {
+				p.Send(tea.MouseClickMsg{X: 4, Y: y, Button: tea.MouseRight})
+				break
+			}
+		}
+		return p
+	}})
 	screens = append(screens, tuitest.Screen{ID: "window/repair", Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
 		p := startScreen(onTab("overview", "about", "", ""), append(strings.Split(":doctor", ""), "enter", "home")...)(t, env)
 		for range 10 {
