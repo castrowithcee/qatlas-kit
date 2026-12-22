@@ -10,4 +10,6 @@ In einen anderen Bereich wechselst du über das Menü ({menu}) oder die Befehlsz
 
 Ein geändertes Feld eines Formulars trägt einen Punkt und seinen alten Wert. Solange etwas nicht gespeichert ist, steht unten am Formular eine Leiste mit Speichern ({save}) und Verwerfen, und ein Klick auf die Zahl der Änderungen führt zu den geänderten Feldern.
 
+Im Bereich `Einstellungen` gilt jede Änderung sofort, zu speichern gibt es dort nichts. Eine Taste, die schon eine andere Aktion hat, bleibt mit dem Grund in ihrem Feld stehen, und die bisherige Taste gilt weiter.
+
 Eine Auswahl in einem Formular ändert sich nur durch einen Wert aus ihrer Liste. Enter, Leertaste oder ein Klick öffnet die Liste, links und rechts ändern den Wert nie.

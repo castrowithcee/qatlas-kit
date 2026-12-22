@@ -627,6 +627,20 @@
 // nothing is saved yet, and no field is marked. FormSpec.ButtonsBelow keeps the buttons below the fields of a page in
 // place of the bar, as in a window. A form in a window (Overlay or a WindowStack) always has its buttons below the
 // fields, and its changed fields carry the mark.
+// FormSpec.Apply makes a form whose values take effect at once, such as a page of personal settings, and no page mixes
+// both: such a form marks no change, has no save bar, names no save in Hints, needs no FormKeys.Save, and ends its lead
+// in the sentence that each change applies at once. It calls Apply once for each confirmed change, with the field and
+// its value: a value taken from a list or a calendar, a box ticked, a key taken, and a text (text, masked, date, path)
+// at enter, except in a date or a masked block, or once its field is left by a key, a click, the wheel, an action, Focus
+// or SetFocused(false). Back in a list or a calendar, and a value that is in force already, report nothing. The
+// application checks, saves and puts the value in force within the call and returns nil. Or it returns problems: they
+// stand under the field, whatever field they name, the input stays beside the value still in force, and the focus stays
+// as it is, but enter in a text does not go on. The refused input is reported again only where it is changed or
+// confirmed anew, so a failed write can be tried again; leaving the field does not. A text that is no date is never
+// reported. A masked value comes without its text, which SecretBytes gives, and once accepted it is emptied and stored.
+// A list field reports nothing, since its editor belongs to the application, and SetValue gives the value in force. Apply
+// may change or Rebuild the form, and SetTranslator changes its language with focus and inputs kept. Before the
+// application closes or replaces the form it calls SetFocused(false), so a text still typed is not lost.
 // Tab and shift+tab cycle through the fields and then the buttons on screen, from the last button to the
 // first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
@@ -693,7 +707,8 @@
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
-// Stored comes from the spec; every other kept field takes the value of the spec. A field of another kind is
+// Stored comes from the spec; every other kept field takes the value of the spec. With FormSpec.Apply that is the value in
+// force, and an input not in force yet stays where the spec allows it. A field of another kind is
 // new and keeps nothing. Changed still compares with the values of the first opening or of MarkSaved. The
 // problems of kept fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
 // input from the old place, else to the first; a focused button stays if the new spec has a button with its
@@ -1499,6 +1514,7 @@
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
+//   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

@@ -163,7 +163,7 @@ func doubleClickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 const (
 	tabsBody  = "Tabs and sub-tabs"
 	probeBody = "Mouse probe"
-	lookBody  = "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once"
+	lookBody  = "Theme, icons, pictures, symbol set, navigation, usage line and footer, as on"
 	pageBody  = "The settings page of the kit"
 	aboutBody = "Terminal building blocks at work"
 )
@@ -185,7 +185,7 @@ func TestTabsSwitchByClick(t *testing.T) {
 	clickOn(t, term, "Frame", tabsBody)
 	clickOn(t, term, "Settings", pageBody)
 	clickOn(t, term, "Look", lookBody)
-	clickOn(t, term, "Input", "Language, mouse and right click change at once")
+	clickOn(t, term, "Input", "Language, mouse and right click, as on")
 	clickOn(t, term, "Overview", aboutBody)
 	clickOn(t, term, "Sample data", "PLANT    BED")
 }
@@ -536,7 +536,7 @@ func TestOverviewKeysChooseAndFold(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
 			act(t, term, "m", "All areas")
 			expect(t, term, "Settings") // the key of an area stands at its row
-			act(t, term, "i", "Language, mouse and right click change at once")
+			act(t, term, "i", "Language, mouse and right click, as on")
 			gone(t, term, "All areas")
 			act(t, term, "m", "All areas")
 			act(t, term, "a", lookBody) // a tab key chooses at once

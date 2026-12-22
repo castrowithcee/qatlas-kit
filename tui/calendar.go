@@ -166,6 +166,7 @@ func (f *Form) takeDay(day time.Time) {
 	}
 	field.line.reset(d.format(t))
 	f.changed(f.focus)
+	f.confirm()
 }
 
 // calendarClick handles a click on a target of the open calendar; one beside it has closed it before.

@@ -103,7 +103,7 @@ func windowOpeners() map[string]func(t *testing.T, m *model) {
 		"unsaved":      on("views", "docs", tui.ZoneDocTabs, "right", "ctrl+]"),
 		"reveal":       on("views", "text", tui.ZoneRows, "V"),
 		"period":       on("views", "log", tui.ZoneRows, "T"),
-		"leave":        on("settings", "page", tui.ZoneForm, "enter", "down", "enter", "esc"),
+		"leave":        on("forms", "long", tui.ZoneForm, "x", "esc"),
 		"doctor":       doctorOn,
 	}
 }

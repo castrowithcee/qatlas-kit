@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
-	clickOn(t, term, "Input", "Language, mouse and right click change at once")
+	clickOn(t, term, "Input", "Language, mouse and right click, as on")
 	act(t, term, "\t", "> language")
 	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
 	expect(t, term, "> Sprache") // the focus stays on the field
@@ -89,72 +90,94 @@ func pressKeys(m *model, keys ...rune) {
 	}
 }
 
-func TestSettingsPageAppliesOnSave(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldLanguage)
-	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
-	form().Focus(fieldUsageAl)
-	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
-	if m.prefs.Language != uiprefs.LanguageEnglish || m.usageAlign == tui.UsageLeft {
-		t.Fatal("a value took effect before the save")
+// takeSetting takes a value from the list of a field of a settings tab, as enter there does.
+func takeSetting(t *testing.T, m *model, tab tui.TabID, id tui.FieldID, value tui.ChoiceID) {
+	t.Helper()
+	form := m.blocks[blockKey{"settings", tab}].(*formBlock).form
+	fields, err := m.settingFields()
+	at := slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == id })
+	if err != nil || at < 0 || !form.Focus(id) {
+		t.Fatalf("no field %s on %s: %v", id, tab, err)
 	}
-	pressKeys(m, tea.KeyF2)
-	if m.prefs.Language != uiprefs.LanguageGerman || m.usageAlign != tui.UsageLeft {
-		t.Fatalf("saved %+v, side %v", m.prefs, m.usageAlign)
+	place := func(id tui.ChoiceID) int {
+		return slices.IndexFunc(fields[at].Choices, func(c tui.Choice) bool { return c.ID == id })
 	}
-	if form().Changed() || form().Focused() != fieldUsageAl {
-		t.Fatalf("after the save: changed %v, focus %s", form().Changed(), form().Focused())
+	steps, move := place(value)-place(form.Values()[id].Choice), actDown
+	if steps < 0 {
+		steps, move = -steps, actUp
 	}
-	if view := ansi.Strip(m.view); !strings.Contains(view, "Die Einstellungen gelten") || !strings.Contains(view, "Seite der") {
-		t.Fatalf("no German page after the save:\n%s", view)
+	form.Act(actEnter)
+	for range steps {
+		form.Act(move)
+	}
+	form.Act(actEnter)
+	if got := form.Values()[id].Choice; got != value {
+		t.Fatalf("%s holds %s, want %s", id, got, value)
 	}
 }
 
-func TestSettingsPageFollowsASwitchButKeepsWhatIsChanged(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldTheme)
-	m.run(actTheme, "")
-	m.refresh()
-	if got := form().Values()[uiprefs.FieldTheme].Choice; got != "demo-dark" || form().Changed() {
-		t.Fatalf("the page shows %q after the switch", got)
+func TestSettingsPageAppliesAtOnce(t *testing.T) {
+	m, form := pageModel(t, uiprefs.FieldFooter)
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEscape)
+	if m.prefs.FooterRows != 2 || form().Open() {
+		t.Fatal("esc in the list of values took one")
 	}
-	form().Focus(uiprefs.FieldFooter)
 	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
+	view := ansi.Strip(m.view)
+	if m.prefs.FooterRows != 1 || !strings.Contains(view, "footer: one line") || !strings.Contains(view, "Each change applies at once") {
+		t.Fatalf("footer rows %d:\n%s", m.prefs.FooterRows, view)
+	}
+	form().Focus(uiprefs.FieldStart)
+	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	if m.prefs.Start != "frame" {
+		t.Fatalf("start view %q", m.prefs.Start)
+	}
+	pressKeys(m, tea.KeyEscape)
+	if topOf(m) != "" || m.zone == tui.ZoneForm {
+		t.Fatal("esc asks although every value applies")
+	}
+}
+
+func TestSettingsPageKeepsItsPlaceOverALanguageSwitch(t *testing.T) {
+	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
+	pressKeys(m, tea.KeyEnter, tea.KeyF9) // refused
+	was := form()
+	form().Focus(uiprefs.FieldLanguage)
+	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	if m.prefs.Language != uiprefs.LanguageGerman || form() != was || form().Focused() != uiprefs.FieldLanguage {
+		t.Fatalf("language %s, focus %s", m.prefs.Language, form().Focused())
+	}
+	if view := ansi.Strip(m.view); !strings.Contains(view, "Sprache") || !strings.Contains(view, "Jede Änderung gilt sofort") {
+		t.Fatalf("no German page:\n%s", view)
+	}
+	if got := form().Values()[uiprefs.KeyField(tui.ActionSave)].Text; got != "f9" || len(m.prefs.Keys) != 0 {
+		t.Fatalf("the refused key is %q, bound %v", got, m.prefs.Keys)
+	}
+}
+
+func TestSettingsPageFollowsASwitchButKeepsARefusedInput(t *testing.T) {
+	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
+	pressKeys(m, tea.KeyEnter, tea.KeyF9)
 	m.run(actTheme, "")
 	m.refresh()
-	if got := form().Values()[uiprefs.FieldFooter].Choice; got != "1" || m.prefs.FooterRows == 1 {
-		t.Fatalf("the changed footer is %q", got)
+	values := form().Values()
+	if values[uiprefs.FieldTheme].Choice != "demo-dark" || values[uiprefs.KeyField(tui.ActionSave)].Text != "f9" {
+		t.Fatalf("the page shows %+v after the switch", values)
 	}
 }
 
 func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
-	pressKeys(m, tea.KeyEnter, tea.KeyF9, tea.KeyF2)
-	if len(m.prefs.Keys) != 0 || !strings.Contains(ansi.Strip(m.view), "f9 belongs to “help”") {
-		t.Fatalf("keys %v:\n%s", m.prefs.Keys, ansi.Strip(m.view))
+	pressKeys(m, tea.KeyEnter, tea.KeyF9)
+	view := ansi.Strip(m.view)
+	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "F2" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: f2") {
+		t.Fatalf("keys %v:\n%s", m.prefs.Keys, view)
 	}
-	pressKeys(m, tea.KeyEnter, tea.KeyF6+10, tea.KeyF2) // f16 is free
-	if m.prefs.Keys[tui.ActionSave] != "f16" || m.keys.Label(tui.ActionSave) != "F16" || form().Changed() {
-		t.Fatalf("keys %v, label %s:\n%s", m.prefs.Keys, m.keys.Label(tui.ActionSave), ansi.Strip(m.view))
-	}
-}
-
-func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldFooter)
-	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter, tea.KeyEscape)
-	if topOf(m) != string(tui.TextLeaveTitle) {
-		t.Fatal("esc did not ask")
-	}
-	pressKeys(m, 'n')
-	if m.zone != tui.ZoneForm || !form().Changed() {
-		t.Fatal("no did not keep the changed form")
-	}
-	pressKeys(m, tea.KeyEscape, 'y')
-	if m.zone == tui.ZoneForm || form().Changed() || m.prefs.FooterRows == 1 {
-		t.Fatalf("yes left zone %s, changed %v", m.zone, form().Changed())
-	}
-	m.zone = tui.ZoneForm
-	pressKeys(m, tea.KeyEscape)
-	if topOf(m) != "" || m.zone == tui.ZoneForm {
-		t.Fatal("esc on an unchanged form asks or stays")
+	pressKeys(m, tea.KeyEnter, tea.KeyF6+10) // f16 is free
+	view = ansi.Strip(m.view)
+	if m.prefs.Keys[tui.ActionSave] != "f16" || m.keys.Label(tui.ActionSave) != "F16" || form().Focused() != uiprefs.KeyField(tui.ActionSave) ||
+		strings.Contains(view, "belongs to") || strings.Contains(view, "in force") {
+		t.Fatalf("keys %v, label %s:\n%s", m.prefs.Keys, m.keys.Label(tui.ActionSave), view)
 	}
 }
 
@@ -171,12 +194,11 @@ func TestSettingsPageByClick(t *testing.T) {
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool {
 		return strings.Contains(r.Item, string(uiprefs.FieldFooter)+"\x00") && strings.HasSuffix(r.Item, "1")
-	}) {
-		t.Fatal("no value to click")
+	}) || m.prefs.FooterRows != 1 {
+		t.Fatalf("a click on the value left %d footer lines", m.prefs.FooterRows)
 	}
-	m.refresh()
-	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && r.Action == tui.ActionSave }) || m.prefs.FooterRows != 1 {
-		t.Fatalf("a click on save left %d footer lines", m.prefs.FooterRows)
+	if clickWhere(m, func(r tui.MouseResult) bool { return r.Action == tui.ActionSave }) {
+		t.Fatal("something saves on the page")
 	}
 }
 

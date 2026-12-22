@@ -42,7 +42,7 @@ func KeyAction(id tui.FieldID) (tui.ActionID, bool) {
 	return tui.ActionID(action), ok
 }
 
-// Settings makes the preferences the fields of a tui.Form and takes the values of that form back, for a
+// Settings makes the preferences the fields of a tui.Form and takes the values of that form back, one by one or all, for a
 // settings page of the application. It reads and writes no file and changes nothing that is in force.
 type Settings struct {
 	// Schema says which fields there are. It is the one Save gets.
@@ -234,11 +234,7 @@ func (s Settings) Take(prefs Prefs, values map[tui.FieldID]tui.FormValue, text t
 		if _, ok := values[field]; !ok {
 			field = "" // the key has no field, so the problem stands above the form
 		}
-		if owner, ok := s.action(err.Owner); ok {
-			refuse(field, tui.TextSettingKeyNext, tui.TextSettingKeyTaken, err.Key, text.Lookup(owner.Help))
-		} else {
-			refuse(field, tui.TextSettingKeyNext, tui.TextSettingKeyInvalid, err.Key, err.Reason)
-		}
+		problems = append(problems, s.keyProblem(field, err, text))
 	}
 	if len(problems) == 0 {
 		// What is left concerns a value without a field.
