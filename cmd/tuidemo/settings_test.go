@@ -63,7 +63,7 @@ func TestSettingsFormSwitchesMouseOffAndOnByKeyboard(t *testing.T) {
 func pageModel(t *testing.T, id tui.FieldID) (*model, func() *tui.Form) {
 	t.Helper()
 	m := testModel(t, uiprefs.IconsNone)
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 50})
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 51})
 	m.openArea("settings")
 	m.tabs["settings"] = "page"
 	m.zone = tui.ZoneForm

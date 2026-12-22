@@ -23,8 +23,8 @@ command doctor opens this tab from any area.
 │ Cause: The socket ctl.sock can be read by every user.                                            │
 │ Next step: Restrict the socket to its group.                                                     │
 │ Repair: Restrict the control socket to its group.                                                │
-│   - chmod 660 /run/example-garden/ctl.sock                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m menu ] [ F repair ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ]       
-[ ? help ] [ q quit ] [ k actions ]                                          tab focus  ↑ up  ↓ down
+[ ? help ] [ q quit ] [ k actions ]                                                                 

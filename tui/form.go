@@ -1411,7 +1411,7 @@ func (f *Form) Hints() []Hint {
 	}
 	var hints []Hint
 	if f.btn >= 0 {
-		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label, Button: f.buttons[f.btn].kind()})
+		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label})
 	} else {
 		hints = append(hints, f.fieldHints()...)
 	}

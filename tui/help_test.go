@@ -297,7 +297,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	for _, text := range []string{"[start]", "watering", "harvest", "All keys: k/F4", "tab/shift+tab topic", "pgup/pgdown page", "esc/? close"} {
+	for _, text := range []string{"[start]", "watering", "harvest", "All keys: k/F4", "tab/shift+tab topic", "esc/? close"} {
 		x, y := find(text)
 		for i := range len(text) {
 			if text[i] != ' ' && text[i] != '/' && !covered(x+i, y) {

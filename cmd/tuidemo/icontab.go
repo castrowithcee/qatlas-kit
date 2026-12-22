@@ -188,7 +188,7 @@ func (b *iconsBlock) bar() []tui.BarAction {
 	if b.cards() {
 		return nil
 	}
-	return []tui.BarAction{{Action: actSymbols, Label: textKeySymbols, Kind: tui.ButtonPrimary}}
+	return []tui.BarAction{{Action: actSymbols, Label: textKeySymbols}}
 }
 
 func (b *iconsBlock) hints(tui.FocusZone) []tui.Hint {

@@ -11,7 +11,6 @@ command doctor opens this tab from any area.
   The repair of Garden service ran. The check now reports ok.                                       
   SEVERITY     SUBJECT          AREA     REPAIR                                                     
   ─────────────────────────────────────────────────                                                 
-  ⚠ warning    Free disk space  storage  available                                                  
   ⚠ warning    Control socket   service  needs root                                                 
   ? unchecked  Backup target    storage                                                             
   i info       Program version  system                                                              
@@ -26,5 +25,6 @@ command doctor opens this tab from any area.
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 language: english                                                                                   
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m menu ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ] [ ? help ]         
-[ q quit ] [ k actions ]                                                     tab focus  ↑ up  ↓ down
+[ q quit ] [ k actions ]                                                                            

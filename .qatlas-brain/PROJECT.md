@@ -88,9 +88,10 @@ Two questions, two places. "What can I do here?" is answered by the footer and `
 - **`k` relieves the footer.** A page may have many actions, and a narrow window has no room for them. Do not squeeze
   them into the footer: name the important ones there. The hint of `k` always stays, and the rest stands behind it. A
   key acts on its page whether or not the footer names it.
-- **Every action in the footer is a button** and looks like one: a click on it does what its key does. Mark the most
-  important action of the page as primary and one that destroys as danger (`Hint.Button`), leave all others neutral.
-  Keys that only move stay plain text.
+- **Every action in the footer is a button** and looks like one: a click on it does what its key does. All look
+  alike, one quiet fill with the key in the accent colour, so put the most important action of the page first. An
+  action that deletes is marked in the question it asks, not in the footer. Keys that only move or scroll
+  (`HintNavigation`) are not shown; the help names them.
 - **The footer is the one place for the buttons of a page.** It takes a second line where they do not fit one. An
   action bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and
   splits the actions between two places.

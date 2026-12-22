@@ -648,19 +648,14 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 	}
 }
 
-func TestAFooterHintOfABlockMovesTheBlock(t *testing.T) {
+func TestFooterNamesNoMoveOfABlock(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 300, Height: 30}) // wide enough for every footer hint on its one line
 	m.openArea("lists")
 	m.zone = tui.ZoneRows
 	m.refresh()
-	b := m.live().(*listBlock)
-	before, _ := b.list.Current()
-	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actDown && m.inBlock(r.Zone) == nil }) {
-		t.Fatal("no footer hint for down in the list")
-	}
-	if after, _ := b.list.Current(); after.ID == before.ID || m.zone != tui.ZoneRows {
-		t.Errorf("a click on the down hint left the list on %s, focus at %s", after.ID, m.zone)
+	if clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actDown && m.inBlock(r.Zone) == nil }) {
+		t.Error("a footer hint moves down in the list")
 	}
 }
 

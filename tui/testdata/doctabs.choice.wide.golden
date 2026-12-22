@@ -20,5 +20,5 @@ Garden  ok
   basil  resting  | [ F7 close ]  [ shift+pgup move left ]                       |                  
   basil  resting  | [ shift+pgdown move right ]                                  |                  
   basil  resting  |                                                              |                  
-  basil  resting  | enter choose  esc back                          ↑ up  ↓ down |                  
+  basil  resting  | enter choose  esc back                                       |                  
   basil  resting  #==============================================================#                  

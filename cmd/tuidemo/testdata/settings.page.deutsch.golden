@@ -46,5 +46,6 @@ wirkt hier nicht.
                   ╚════════════════════════════════════════════════════════════════════════════════╝
                                                                                                     
 [ F2 Speichern ]  [ ctrl+r Zurücksetzen ]                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m Menü ] [ enter Auswählen ] [ F2 Speichern ] [ : Befehle ] [ i Info ] [ ? Hilfe ] [ q Beenden ]  
-[ k Aktionen ]                                  tab Fokus  tab Nächstes Feld  shift+tab Voriges Feld
+[ k Aktionen ]                                                                                      

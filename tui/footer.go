@@ -17,7 +17,8 @@ const (
 	HintAnswer
 	// HintAlways stays at every width, such as the help key.
 	HintAlways
-	// HintNavigation moves through the screen: it stands dimmed at the right and is dropped first.
+	// HintNavigation names keys that only move through the screen or scroll it. No key line shows such a hint,
+	// neither the footer nor that of a window; the keys act all the same, and the help names them.
 	HintNavigation
 )
 
@@ -34,17 +35,14 @@ type Hint struct {
 	// WhileTyping names every key of Action, also the keys that type a character, for a screen that acts on
 	// them before it reads text. Only a screen that does so sets it.
 	WhileTyping bool
-	// Button is the look of the hint where a line draws it as a button, as the footer of the frame does: the most
-	// important action of the page is ButtonPrimary, one that destroys ButtonDanger. It never changes the place.
-	Button ButtonKind
 }
 
 // FooterLook says how the footer of the frame draws its hints.
 type FooterLook uint8
 
 const (
-	// FooterButtons draws every hint with a key and a label as a button, as KeyButton does. Hints that move
-	// through the screen and the position stay dimmed text.
+	// FooterButtons draws every hint with a key and a label as a button, as KeyButton does. The position stays
+	// dimmed text.
 	FooterButtons FooterLook = iota
 	// FooterPlain draws the key and beside it the dimmed label, without a fill.
 	FooterPlain
@@ -65,8 +63,6 @@ type HintGroup struct {
 	Label    string
 	Kind     HintKind
 	Priority int
-	// Button is the heaviest look of the folded hints, danger before primary before normal.
-	Button ButtonKind
 }
 
 // Text is the group as plain text: its keys joined by "/", a blank and the label.
@@ -128,13 +124,12 @@ func (k *Keymap) Hints(hints []Hint, focus InputFocus, text Translator) []HintGr
 		if i, ok := at[fold]; ok && label != "" {
 			g := &groups[i]
 			g.Priority = min(g.Priority, h.Priority)
-			g.Button = max(g.Button, h.Button)
 			if key != nil && !slices.ContainsFunc(g.Keys, func(k HintKey) bool { return k.Action == key.Action }) {
 				g.Keys = append(g.Keys, *key)
 			}
 			continue
 		}
-		g := HintGroup{Label: label, Kind: h.Kind, Priority: h.Priority, Button: h.Button}
+		g := HintGroup{Label: label, Kind: h.Kind, Priority: h.Priority}
 		if key != nil {
 			g.Keys = []HintKey{*key}
 		}
@@ -173,8 +168,8 @@ type footerItem struct {
 	index  int
 }
 
-// cells is the width of the item in every colour profile: a button counts as its plain form "[ key label ]",
-// which is one cell wider than the filled one, so the rows of the footer do not depend on the styles.
+// cells is the width of the item in every colour profile: a button is as wide filled as in its plain form
+// "[ key label ]", so the rows of the footer do not depend on the styles.
 func (it footerItem) cells() int {
 	if it.button {
 		return lipgloss.Width(it.group.Text()) + 4
@@ -182,7 +177,7 @@ func (it footerItem) cells() int {
 	return lipgloss.Width(it.group.Text())
 }
 
-// gap is the number of blanks after the item. A filled button leaves the last of its cells blank.
+// gap is the number of blanks after the item: one cell without fill parts two buttons.
 func (it footerItem) gap() int {
 	if it.button {
 		return 1
@@ -196,12 +191,16 @@ const footerGap = "  "
 // minAnswerLabel is the number of cells an answer's label keeps at least before the line is cut instead.
 const minAnswerLabel = 1
 
-// footerItems are the groups of the footer in order and the position at the right end.
+// footerItems are the groups of a key line in order and the position at the right end. Groups of kind
+// HintNavigation are left out.
 func footerItems(groups []HintGroup, position string, look FooterLook) []footerItem {
 	items := make([]footerItem, 0, len(groups)+1)
 	for i, g := range groups {
-		items = append(items, footerItem{group: g, right: g.Kind == HintNavigation, index: i,
-			button: look != FooterPlain && g.Kind != HintNavigation && len(g.Keys) > 0 && g.Label != ""})
+		if g.Kind == HintNavigation {
+			continue
+		}
+		items = append(items, footerItem{group: g, index: i,
+			button: look != FooterPlain && len(g.Keys) > 0 && g.Label != ""})
 	}
 	if position = Escape(position); position != "" {
 		items = append(items, footerItem{group: HintGroup{Label: position}, right: true, position: true, index: len(groups)})
@@ -209,13 +208,11 @@ func footerItems(groups []HintGroup, position string, look FooterLook) []footerI
 	return items
 }
 
-// dropOrder ranks an item for dropping, higher first: navigation before the position before the normal
+// dropOrder ranks an item for dropping, higher first: the position before the normal
 // hints, the normal hints by priority, and among equals the later one. Answers and hints that always stay
 // are never dropped.
 func (it footerItem) dropOrder() (class, rank int, droppable bool) {
 	switch {
-	case it.group.Kind == HintNavigation:
-		return 2, 0, true
 	case it.position:
 		return 1, 0, true
 	case it.group.Kind == HintNormal:
@@ -230,8 +227,8 @@ func (it footerItem) dropOrder() (class, rank int, droppable bool) {
 const FooterMinWorkspace = 8
 
 // footerRows is the number of lines the footer takes at width: one where max is 1 or the groups at the left fit,
-// else two. Navigation and position open no line of their own, they give way first. It depends on the plain texts
-// alone, so it needs no styles.
+// else two. The position opens no line of its own, it gives way first. It depends on the plain texts alone, so it
+// needs no styles.
 func footerRows(items []footerItem, width, max int) int {
 	if max == 1 || width <= 0 || sideWidth(items, false, false) <= width {
 		return 1
@@ -332,6 +329,19 @@ func sideWidth(items []footerItem, right, trail bool) int {
 	return total
 }
 
+// keyLines is the key line of a window as the lines to append to it, below a blank one with gap, and the
+// targets counted from the first of them. Without a key to show there is no line at all.
+func (s Styles) keyLines(groups []HintGroup, width int, gap bool) ([]string, []Target) {
+	if len(footerItems(groups, "", FooterPlain)) == 0 {
+		return nil, nil
+	}
+	line, targets := s.footer(groups, "", width)
+	if gap {
+		return []string{"", line}, OffsetTargets(targets, 0, 1)
+	}
+	return []string{line}, targets
+}
+
 // footer draws a key line of plain hints as one line of width cells, as the dialogs and lists do.
 func (s Styles) footer(groups []HintGroup, position string, width int) (string, []Target) {
 	lines, targets := s.footerLines(footerItems(groups, position, FooterPlain), width, 1)
@@ -339,7 +349,7 @@ func (s Styles) footer(groups []HintGroup, position string, width int) (string, 
 }
 
 // footerLines draws items in exactly rows lines (1 or 2) of width cells: the buttons and plain hints at the
-// left, navigation and position dimmed at the right end of the last line. Each key of a group is a target for
+// left, the position dimmed at the right end of the last line. Each key of a group is a target for
 // its action, the label one for the first action of the group; the targets of a button cover it whole, and all
 // count their Y from the first line. What does not fit leaves in the order of dropOrder, and a line too narrow
 // for the groups that stay is cut.
@@ -377,7 +387,7 @@ func (s Styles) footerRow(items []footerItem, width int) (string, []Target) {
 			}
 			b.WriteString(strings.Repeat(" ", gap))
 			x += gap
-			line, spans := s.hintGroup(it.group, it.right)
+			line, spans := s.hintGroup(it.group)
 			if it.button {
 				line, spans = s.hintButton(it.group)
 			}
@@ -408,14 +418,14 @@ func (s Styles) footerRow(items []footerItem, width int) (string, []Target) {
 // the first key begins with the button, every further one with the stroke before it, and the label belongs to
 // the first action.
 func (s Styles) hintButton(g HintGroup) (string, []actionSpan) {
-	line := s.KeyButton(g.Button, g.keyText(), g.Label)
+	line := s.KeyButton(g.keyText(), g.Label)
 	width := lipgloss.Width(line)
-	label := width - lipgloss.Width(g.Label) - 2 // the fill of the label has a blank on each side
+	label := width - lipgloss.Width(g.Label) - 3 // a blank before the label and two cells behind it
 	spans := make([]actionSpan, 0, len(g.Keys)+1)
 	if len(g.Keys) == 1 {
 		return line, append(spans, actionSpan{0, width, g.Keys[0].Action})
 	}
-	x := label - 1 - lipgloss.Width(g.keyText()) // a blank stands between the keys and the fill
+	x := label - lipgloss.Width(g.keyText())
 	start := 0
 	for i, k := range g.Keys {
 		x += lipgloss.Width(k.Keys)
@@ -436,22 +446,18 @@ type actionSpan struct {
 	action     ActionID
 }
 
-// hintGroup draws one group, dimmed as a whole where dim is set, and returns the cells of its actions.
-func (s Styles) hintGroup(g HintGroup, dim bool) (string, []actionSpan) {
-	keyStyle := StyleFooterKey
-	if dim {
-		keyStyle = StyleHint
-	}
+// hintGroup draws one group as text and returns the cells of its actions.
+func (s Styles) hintGroup(g HintGroup) (string, []actionSpan) {
 	var b strings.Builder
 	var spans []actionSpan
 	x := 0
 	for i, k := range g.Keys {
 		if i > 0 {
-			b.WriteString(s.Render(keyStyle, "/"))
+			b.WriteString(s.Render(StyleFooterKey, "/"))
 			x++
 		}
 		w := lipgloss.Width(k.Keys)
-		b.WriteString(s.Render(keyStyle, k.Keys))
+		b.WriteString(s.Render(StyleFooterKey, k.Keys))
 		spans = append(spans, actionSpan{x, x + w, k.Action})
 		x += w
 	}
