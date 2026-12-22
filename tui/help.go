@@ -446,10 +446,10 @@ func (h *Help) Hints() []Hint {
 		add(TextKeySearch, 0, HintNormal, k.Search)
 	}
 	add(TextHelpTopic, 0, HintNormal, k.Left, k.Right, k.Next, k.Prev)
-	add(TextHelpScroll, 1, HintNormal, k.Up, k.Down)
-	add(TextHelpPage, 2, HintNormal, k.PageUp, k.PageDown)
-	add(TextKeyFirst, 3, HintNormal, k.First)
-	add(TextKeyLast, 3, HintNormal, k.Last)
+	add(TextHelpScroll, 0, HintNavigation, k.Up, k.Down)
+	add(TextHelpPage, 0, HintNavigation, k.PageUp, k.PageDown)
+	add(TextKeyFirst, 0, HintNavigation, k.First)
+	add(TextKeyLast, 0, HintNavigation, k.Last)
 	add(TextHelpClose, 0, HintAlways, k.Back, k.Help)
 	return hints
 }
@@ -614,10 +614,9 @@ func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rec
 		lines, ts = place(lines, ts, note, 0)
 		lines, ts = h.scroll.place(lines, ts, h.rows(inner, styles), textRoom-len(note), inner+1, &h.doc, "", styles)
 	}
-	keyLine, kt := styles.footer(h.keys.Hints(h.Hints(), h.Input(), h.text), "", inner)
-	lines = append(lines, "")
+	keyLine, kt := styles.keyLines(h.keys.Hints(h.Hints(), h.Input(), h.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	box := styles.PanelWith(PanelSpec{Title: h.text.Lookup(TextHelpTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2

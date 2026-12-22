@@ -102,9 +102,9 @@ func (m *model) navHints() []tui.Hint {
 		hints = append(hints, tui.Hint{Action: actUp, Label: tui.TextKeyUp, Kind: tui.HintNavigation})
 	}
 	if m.zone == tui.ZonePath || m.onChoice() {
-		hints = append(hints, tui.Hint{Action: actEnter, Label: textHintOpen, Kind: tui.HintNavigation})
+		hints = append(hints, tui.Hint{Action: actEnter, Label: textHintOpen})
 	} else if m.onButtons() || m.workZone() != "" {
-		hints = append(hints, tui.Hint{Action: actEnter, Label: tui.TextKeyEnter, Kind: tui.HintNavigation})
+		hints = append(hints, tui.Hint{Action: actEnter, Label: tui.TextKeyEnter})
 	}
 	return hints
 }

@@ -138,11 +138,7 @@ func (g *gardenBlock) own(ids []tui.ActionID) []tui.Hint {
 	for _, id := range ids {
 		if gardenCan(id, st, open) {
 			// What belongs to the state of the entry stays longer than what every entry has.
-			h := tui.Hint{Action: id, Label: g.help[id], Priority: 1 + min(slices.Index(gardenCommon, id)+1, 1)}
-			if id == tui.ActionDelete {
-				h.Button = tui.ButtonDanger
-			}
-			hints = append(hints, h)
+			hints = append(hints, tui.Hint{Action: id, Label: g.help[id], Priority: 1 + min(slices.Index(gardenCommon, id)+1, 1)})
 		}
 	}
 	return hints

@@ -195,6 +195,7 @@ const (
 	GlyphSortDown                   // a column sorted in descending order
 	GlyphScrollTrack                // a row of a scroll bar
 	GlyphScrollThumb                // a row of a scroll bar where the part in sight stands
+	GlyphNotice                     // leads the title of an information
 	glyphCount
 )
 
@@ -220,6 +221,7 @@ var glyphs = [glyphCount][2]string{
 	GlyphSortDown:      {"▼", "v"},
 	GlyphScrollTrack:   {"▕", "|"},
 	GlyphScrollThumb:   {"▐", "#"},
+	GlyphNotice:        {"ⓘ", "i"},
 }
 
 // Glyph is the form of g in the character set of the styles.

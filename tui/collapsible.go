@@ -24,6 +24,8 @@ type Section struct {
 	Closed bool
 	// Fixed keeps the section open: no arrow, no click target and untouched by folding all.
 	Fixed bool
+	// lead stands before the title of a Notice, whose title wraps behind it instead of being shortened.
+	lead string
 }
 
 // Target items of the section parts; section IDs hold no control character, so they never collide.
@@ -106,15 +108,25 @@ func sectionRows(s Section, open bool, width int, styles Styles, focused bool, d
 		}
 		mark = styles.Render(StyleActive, styles.Glyph(g)) + " "
 	}
-	title := mark + styles.Render(StyleTitle, Escape(s.Title))
-	if s.Note != "" {
-		title += "  " + styles.Render(StyleHint, Escape(s.Note))
+	titles := []string{Escape(s.Title)}
+	if s.lead != "" {
+		titles = Wrap(titles[0], width-4-lipgloss.Width(s.lead))
 	}
-	head := textRow{text: styles.Row(title, width, focused && !s.Fixed)}
-	if !s.Fixed {
-		head.targets = []Target{{Rect: Rect{Width: width, Height: 1}, Zone: ZoneRows, Item: sectionRef + s.ID}}
+	var rows []textRow
+	for i, t := range titles {
+		title := mark + s.lead + styles.Render(StyleTitle, t)
+		if i > 0 {
+			title = strings.Repeat(" ", 2+lipgloss.Width(s.lead)) + styles.Render(StyleTitle, t)
+		}
+		if s.Note != "" {
+			title += "  " + styles.Render(StyleHint, Escape(s.Note))
+		}
+		head := textRow{text: styles.Row(title, width, focused && !s.Fixed)}
+		if !s.Fixed {
+			head.targets = []Target{{Rect: Rect{Width: width, Height: 1}, Zone: ZoneRows, Item: sectionRef + s.ID}}
+		}
+		rows = append(rows, head)
 	}
-	rows := []textRow{head}
 	if !open {
 		return rows
 	}

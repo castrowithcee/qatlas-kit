@@ -898,7 +898,7 @@ func (b *FileBrowser) MenuEntry(r MouseResult) (entry FileEntry, ok bool) {
 }
 
 // BarActions are the actions of the application for the action bar of the frame, in the order of
-// FileBrowserSpec.Actions; the primary one is drawn as a primary button. The footer folds the hints of these
+// FileBrowserSpec.Actions. The footer folds the hints of these
 // actions away while they stand in the bar. There are none while the columns are chosen, since no entry shows then.
 func (b *FileBrowser) BarActions() []BarAction {
 	if b.choosing {
@@ -907,9 +907,6 @@ func (b *FileBrowser) BarActions() []BarAction {
 	out := make([]BarAction, len(b.spec.Actions))
 	for i, a := range b.spec.Actions {
 		out[i] = BarAction{Action: a.Action, Label: a.Label}
-		if a.Primary {
-			out[i].Kind = ButtonPrimary
-		}
 	}
 	return out
 }
@@ -929,7 +926,7 @@ func (b *FileBrowser) Hints() []Hint {
 	}
 	var hints []Hint
 	for _, a := range b.BarActions() {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Button: a.Kind})
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label})
 	}
 	if b.spec.Keys.Reload != "" {
 		hints = append(hints, Hint{Action: b.spec.Keys.Reload, Label: TextKeyReload})

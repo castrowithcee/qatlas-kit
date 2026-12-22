@@ -457,9 +457,9 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 		return "", nil, false
 	}
 	lines, ts := c.content(styles, inner+1, textRoom)
-	keyLine, kt := styles.footer(c.keys.Hints(c.Hints(), InputText, c.text), "", inner)
-	ts = append(ts, OffsetTargets(kt, 0, len(lines)+1)...)
-	lines = append(lines, "", keyLine)
+	keyLine, kt := styles.keyLines(c.keys.Hints(c.Hints(), InputText, c.text), inner, true)
+	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
+	lines = append(lines, keyLine...)
 	box := styles.PanelWith(PanelSpec{Title: c.text.Lookup(TextCommandTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	if len(box) > room.Height {
 		return "", nil, false

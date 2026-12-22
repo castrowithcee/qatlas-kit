@@ -1,5 +1,6 @@
 Garden  ok                                          
   1 Plants  2 Beds                                  
+  basil  resting                                    
   #= Pick plants ================================#  
   | Type to search                               |  
   |       NAME     STATE     SIZE  NOTE          |  
@@ -17,6 +18,5 @@ Garden  ok
   |                                              |  
   | [ enter take ]  [ ctrl+r reload ]            |  
   | [ esc drop ]                                 |  
-  |                                              |  
-  |                             up up  down down |  
   #==============================================#  
+  basil  resting                                    

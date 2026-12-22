@@ -207,7 +207,7 @@ type FrameSpec struct {
 	Message   *Message
 	Footer    []Hint
 	// Bar is the action bar: the most important actions of the page in the order of their weight, as filled
-	// buttons with a key pad in one fixed row directly below the rule, right-aligned: the first action
+	// buttons in one fixed row directly below the rule, right-aligned: the first action
 	// stands at the right end, the next ones left of it. The bar keeps the actions that fit the width from
 	// the front, so the last ones leave at the left, and never wraps; what does not fit stands in Footer as
 	// before, and an action that stands in the bar is left out of the footer. Without a button there is no
@@ -216,8 +216,8 @@ type FrameSpec struct {
 	// Position is the position in a list, such as "3/12", dimmed at the right end of the footer.
 	Position string
 	// FooterRows is the most lines the footer may take: 1, or 2 for every other value. With 2 the footer
-	// takes a second line only where the hints at the left do not fit one; for navigation and position alone it
-	// opens none, they give way. No group is split between the lines, and only where two lines do not suffice
+	// takes a second line only where the hints at the left do not fit one; for the position alone it opens none,
+	// it gives way. No group is split between the lines, and only where two lines do not suffice
 	// other hints give way. The workspace gives up the second line only while
 	// it is used and while it keeps FooterMinWorkspace rows. Default: up to two lines.
 	FooterRows int
@@ -244,9 +244,10 @@ type frameRun struct {
 	keys   *Keymap
 }
 
-// Workspace is the room the content of spec has: the full width between the rule and the footer, less the
-// rows of the message. The action bar takes one row below the rule. The footer takes one row, or two where
-// its hints do not fit one and FooterRows does not keep it to one.
+// Workspace is the room the content of spec has: the full width between the rule below the header and the
+// footer, less the rows of the message. The action bar takes one row below the upper rule. The footer takes
+// one row, or two where its hints do not fit one and FooterRows does not keep it to one, and the rule above
+// it one more while the workspace keeps FooterMinWorkspace rows.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
 	// The rows of the footer and the message do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
@@ -254,7 +255,7 @@ func (f *Frame) Workspace(spec FrameSpec) Rect {
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
 // drawn note on a newer release, marks, tabs and footer keys. The footer is always the last line or the last
-// two; the workspace is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
+// two, below a rule where there is room for one; the workspace is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
 // bottom up.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
 	return (&frameRun{styles: styles, text: f.text, keys: f.keys}).render(spec)
@@ -265,13 +266,17 @@ func (f *frameRun) workspace(spec FrameSpec) Rect {
 	return Rect{X: 0, Y: top, Width: max(spec.Width, 0), Height: rows - len(f.messageLines(spec, rows))}
 }
 
-// rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer.
+// rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer with
+// the rule above it.
 func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	top = f.baseRows(spec)
 	if _, _, ok := f.usage(spec, max(spec.Width, 0)); ok {
 		top++ // the usage line stands below the header
 	}
 	footer = f.footerRows(spec)
+	if f.footerRule(spec, footer) {
+		footer++
+	}
 	return top, max(spec.Height-top-footer, 0), footer
 }
 
@@ -281,6 +286,12 @@ func (f *frameRun) footerRows(spec FrameSpec) int {
 		return 1
 	}
 	return footerRows(f.footerItems(spec), max(spec.Width, 0), spec.FooterRows)
+}
+
+// footerRule reports whether the rule stands above a footer of rows lines. It gives way before the second
+// line of the footer does; like that line it does not count the usage line and a message.
+func (f *frameRun) footerRule(spec FrameSpec, rows int) bool {
+	return spec.Height-f.baseRows(spec)-rows-1 >= FooterMinWorkspace
 }
 
 // baseRows are the rows above the workspace without the usage line.
@@ -359,7 +370,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	if docs {
 		add(spec.DocTabs.View(f.styles, width, spec.Focus == ZoneDocTabs))
 	}
-	add(f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width)), nil)
+	add(f.rule(width), nil)
 	if bar := f.actionBar(spec); len(bar) > 0 {
 		add(f.barLine(bar, width))
 	}
@@ -376,7 +387,12 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	for _, line := range message {
 		add(line, nil)
 	}
-	foot, footTargets := f.styles.footerLines(f.footerItems(spec), width, footerRows)
+	footLines := f.footerRows(spec)
+	foot, footTargets := f.styles.footerLines(f.footerItems(spec), width, footLines)
+	if footerRows > footLines {
+		foot = append([]string{f.rule(width)}, foot...)
+		footTargets = OffsetTargets(footTargets, 0, 1)
+	}
 	// A terminal lower than the frame loses the rows above the footer first, then the first footer row.
 	if drop := len(foot) - spec.Height; drop > 0 {
 		foot = foot[drop:]
@@ -400,6 +416,11 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	}
 	lines = append(lines, foot...)
 	return strings.Join(lines, "\n"), targets
+}
+
+// rule is the thin line below the header and above the footer.
+func (f *frameRun) rule(width int) string {
+	return f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width))
 }
 
 func (f *frameRun) ruleChar() string {

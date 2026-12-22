@@ -477,7 +477,7 @@ func (v *View) Hints() []tui.Hint {
 	}
 	var hints []tui.Hint
 	for _, b := range v.BarActions() {
-		hints = append(hints, tui.Hint{Action: b.Action, Label: b.Label, Button: b.Kind})
+		hints = append(hints, tui.Hint{Action: b.Action, Label: b.Label})
 	}
 	for _, h := range v.list.Hints() {
 		// Enter opens nothing here, the details stand below the list; it only keeps a typed filter.

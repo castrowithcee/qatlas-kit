@@ -1078,10 +1078,10 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 	}
 	// The last column of the form, for its scroll bar, is the padding of the frame.
 	body, ts := f.View(styles, inner+1, formH)
-	lines := append(strings.Split(body, "\n"), "")
-	keyLine, kt := styles.footer(keys.Hints(hints, f.Input(), text), "", inner)
+	lines := strings.Split(body, "\n")
+	keyLine, kt := styles.keyLines(keys.Hints(hints, f.Input(), text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, line := range lines {
 		lines[i] = Pad(Clip(line, inner+1), inner+1)
 	}

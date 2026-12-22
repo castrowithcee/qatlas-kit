@@ -226,10 +226,10 @@ func (e *Explanation) Hints() []Hint {
 	k := e.spec.Keys
 	var hints []Hint
 	if e.scroll.last > 0 {
-		hints = append(hints, Hint{Action: k.Up, Label: TextHelpScroll}, Hint{Action: k.Down, Label: TextHelpScroll})
-		// Navigation drops out before Link, Copy and the closing keys where the line is short.
-		for _, h := range []Hint{{Action: k.PageUp, Label: TextHelpPage, Priority: 3}, {Action: k.PageDown, Label: TextHelpPage, Priority: 3},
-			{Action: k.First, Label: TextKeyFirst, Priority: 4}, {Action: k.Last, Label: TextKeyLast, Priority: 4}} {
+		for _, h := range []Hint{{Action: k.Up, Label: TextHelpScroll}, {Action: k.Down, Label: TextHelpScroll},
+			{Action: k.PageUp, Label: TextHelpPage}, {Action: k.PageDown, Label: TextHelpPage},
+			{Action: k.First, Label: TextKeyFirst}, {Action: k.Last, Label: TextKeyLast}} {
+			h.Kind = HintNavigation
 			if h.Action != "" {
 				hints = append(hints, h)
 			}
@@ -354,10 +354,9 @@ func (e *Explanation) Overlay(styles Styles, screen string, width, height int, r
 		return "", nil, false
 	}
 	lines, ts := e.place(nil, nil, textRoom, inner+1, "", styles, StyleText)
-	keyLine, kt := styles.footer(e.keys.Hints(e.Hints(), InputNavigation, e.text), "", inner)
-	lines = append(lines, "")
+	keyLine, kt := styles.keyLines(e.keys.Hints(e.Hints(), InputNavigation, e.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	box := styles.PanelWith(PanelSpec{Title: e.title(), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2

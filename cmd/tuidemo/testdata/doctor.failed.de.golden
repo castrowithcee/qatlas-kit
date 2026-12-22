@@ -23,8 +23,8 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │ Ursache: Der Socket ctl.sock kann von jedem Benutzer gelesen werden.                             │
 │ Nächster Schritt: Den Socket auf seine Gruppe beschränken.                                       │
 │ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.                                       │
-│   - chmod 660 /run/example-garden/ctl.sock                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m Menü ] [ F reparieren ] [ R erneut prüfen ] [ / Suchen ] [ esc Zurück ] [ : Befehle ] [ i Info ]
-[ ? Hilfe ] [ q Beenden ] [ k Aktionen ]                                 tab Fokus  ↑ Hoch  ↓ Runter
+[ ? Hilfe ] [ q Beenden ] [ k Aktionen ]                                                            

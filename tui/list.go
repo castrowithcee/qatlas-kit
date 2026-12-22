@@ -1983,7 +1983,7 @@ func (l *List) Hints() []Hint {
 	k := l.spec.Keys
 	var hints []Hint
 	for _, b := range l.spec.Buttons {
-		hints = append(hints, Hint{Action: b.Action, Label: b.Label, Button: b.kind()})
+		hints = append(hints, Hint{Action: b.Action, Label: b.Label})
 	}
 	own := []Hint{{Action: k.Enter, Label: TextKeyChoose}}
 	if _, entry := l.Selected(); entry && !l.searching && l.part.from == "" {
@@ -2103,10 +2103,11 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 		return "", nil, false
 	}
 	body, ts := l.view(styles, inner, listH, true)
-	lines := append(strings.Split(body, "\n"), "")
+	lines := strings.Split(body, "\n")
 	if len(rows) > 0 {
+		lines = append(lines, "")
 		ts = append(ts, OffsetTargets(bt, 0, len(lines))...)
-		lines = append(append(lines, rows...), "")
+		lines = append(lines, rows...)
 	}
 	var hints []Hint
 	for _, h := range l.Hints() {
@@ -2114,9 +2115,9 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 			hints = append(hints, h)
 		}
 	}
-	keyLine, kt := styles.footer(l.keys.Hints(hints, l.Input(), l.text), "", inner)
+	keyLine, kt := styles.keyLines(l.keys.Hints(hints, l.Input(), l.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, line := range lines {
 		lines[i] = Pad(Clip(line, inner), inner)
 	}
