@@ -68,6 +68,9 @@ func checkOutside(t *testing.T, width, height int, draw func(on bool) (string, [
 }
 
 func withoutPart(t Target) Target {
+	if t.bar.part != nil {
+		t.bar.part = &List{}
+	}
 	if t.selection != nil {
 		t.selection = selectable(&List{})
 	}

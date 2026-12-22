@@ -193,6 +193,8 @@ const (
 	GlyphClose                      // closes a tab
 	GlyphSortUp                     // a column sorted in ascending order
 	GlyphSortDown                   // a column sorted in descending order
+	GlyphScrollTrack                // a row of a scroll bar
+	GlyphScrollThumb                // a row of a scroll bar where the part in sight stands
 	GlyphNotice                     // leads the title of an information
 	glyphCount
 )
@@ -217,6 +219,8 @@ var glyphs = [glyphCount][2]string{
 	GlyphClose:         {"×", "x"},
 	GlyphSortUp:        {"▲", "^"},
 	GlyphSortDown:      {"▼", "v"},
+	GlyphScrollTrack:   {"▕", "|"},
+	GlyphScrollThumb:   {"▐", "#"},
 	GlyphNotice:        {"ⓘ", "i"},
 }
 

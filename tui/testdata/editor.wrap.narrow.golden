@@ -3,8 +3,8 @@
 3 port: 8080                            
 4 enabled: true                         
 5     notes: "a rather long note that   
-  does not fit into a narrow view and   
-  has to be wrapped or clipped"         
+   does not fit into a narrow view an   
+  d has to be wrapped or clipped"       
 6 title: 漢字 \x1b[31m                  
 7 |                                     
 [ F2 save ]  [ +8 > ]   line 7, column 1

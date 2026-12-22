@@ -96,6 +96,8 @@ type Target struct {
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.
 	editor *Editor
+	// bar is the scroll bar the target is, with a part where it is one.
+	bar scrollbar
 	// owner is the part or window that drew the target, where a click has to tell it from another one.
 	owner any
 }

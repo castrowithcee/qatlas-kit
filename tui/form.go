@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -22,7 +23,7 @@ const (
 	// FieldChoice is one of known values, never free text. It changes only by a value taken from its list,
 	// which enter, toggle or a click opens: up and down move there, enter or a click takes a value and back
 	// closes it unchanged. Left, right and the wheel never change the value. Where the list does not fit, it
-	// shows the values around the mark, with "…" where values are left out.
+	// shows the values around the mark beside a scroll bar.
 	FieldChoice FieldKind = "choice"
 	// FieldMultiple is any number of known values, each with a tick box; toggle ticks the one under the
 	// cursor.
@@ -317,8 +318,13 @@ type Form struct {
 	warnOther []FormWarning
 	open      bool
 	pick      int
-	// listTop is the first value the open list showed, so the list moves only as far as the mark needs.
-	listTop int
+	// listTop is the first value the open list showed, so the list moves only as far as the mark needs, and listRows
+	// how many it showed.
+	listTop, listRows int
+	// stops are the places the scroll bar leads to, line the first line shown and lastLine that at the end of the
+	// fields, as the last drawing found them.
+	stops          []formStop
+	line, lastLine int
 	// hintGives lets the hint of the focused field give way to the height while a layout is drawn.
 	hintGives bool
 	// cal says that the calendar of the focused date field is open, on the day calDay.
@@ -1437,6 +1443,56 @@ func (f *Form) Wheel(steps int) {
 	for range steps {
 		f.step(by)
 	}
+}
+
+// formStop is a field that may take the focus, or where none does a field that may stand first, and the first line
+// the form then shows.
+type formStop struct{ field, line int }
+
+// scrollTo gives the focus to the field that shows the form from about line at on. The focus moves no further than
+// that takes, so a form at one of its ends keeps it.
+func (f *Form) scrollTo(at int) {
+	if len(f.stops) == 0 || f.Unfolded() || f.capture {
+		return
+	}
+	at = max(min(at, f.lastLine), 0)
+	if at == f.line {
+		return
+	}
+	now := f.focus
+	if now < 0 {
+		now = f.scroll
+	}
+	to := slices.MinFunc(f.stops, func(a, b formStop) int {
+		return cmp.Or(cmp.Compare(max(a.line-at, at-a.line), max(b.line-at, at-b.line)),
+			cmp.Compare(max(a.field-now, now-a.field), max(b.field-now, now-b.field)))
+	}).field
+	// The hint of the field that takes the focus may push the end out of view, so only the outermost field is sure
+	// to show it.
+	switch at {
+	case 0:
+		to = f.stops[0].field
+	case f.lastLine:
+		to = f.stops[len(f.stops)-1].field
+	}
+	if f.focus < 0 {
+		f.scroll = to
+	} else {
+		f.setFocus(to)
+	}
+}
+
+// formValues is the scroll bar of the open list of values, apart from that of the form.
+type formValues struct{ *Form }
+
+// scrollTo makes value at the first one shown; the marked one keeps its place on the screen.
+func (f formValues) scrollTo(at int) {
+	if !f.open {
+		return
+	}
+	n := len(f.fields[f.focus].Choices)
+	at = max(min(at, n-f.listRows), 0)
+	f.pick, f.listTop = WheelStep(f.pick, n, at-f.listTop), at
 }
 
 // Hints are the keys of the focused field for the footer: what enter does there, toggle on a multiple

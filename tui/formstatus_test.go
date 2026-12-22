@@ -65,7 +65,7 @@ func TestFormStatusDropsUnderTheValueWhenItIsNarrow(t *testing.T) {
 	})
 	for _, focus := range []FieldID{"name", "kind"} {
 		f.Focus(focus)
-		view, _ := f.View(looks(t)["noneascii"], 28, 40)
+		view, _ := f.View(looks(t)["noneascii"], 29, 40)
 		lines := plainLines(view)
 		for i, l := range lines {
 			if strings.Contains(l, "basil") {

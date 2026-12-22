@@ -56,6 +56,8 @@ type ContextMenu struct {
 	rows   []menuRow
 	cursor int
 	offset int
+	// shown is how many rows the last drawing had room for.
+	shown int
 }
 
 // NewContextMenu checks spec and returns the menu with the action of the enter key marked, else the first. keys is the
@@ -174,6 +176,12 @@ func (c *ContextMenu) Click(r MouseResult) (act ActionID, handled bool) {
 // Wheel moves the mark by the notches of the wheel and stops at the ends.
 func (c *ContextMenu) Wheel(steps int) { c.cursor = WheelStep(c.cursor, len(c.rows), steps) }
 
+// scrollTo makes the row at the first one shown; the marked one keeps its place on the screen.
+func (c *ContextMenu) scrollTo(at int) {
+	at = max(min(at, len(c.rows)-c.shown), 0)
+	c.cursor, c.offset = WheelStep(c.cursor, len(c.rows), at-c.offset), at
+}
+
 // Hints are the listed actions and the keys of the menu, for the footer below View; the menu over the screen shows
 // its keys itself.
 func (c *ContextMenu) Hints() []Hint {
@@ -200,13 +208,12 @@ func (c *ContextMenu) inner() (key, width int) {
 	return key, max(width+2, contextMenuMinInner)
 }
 
-// body is the rows in width by room cells, the marked one among them, and under them the position where they go on.
+// body is the rows in width by room cells, the marked one among them, with the last column for the scroll bar.
 func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) {
+	barAt := width - 1
+	width = max(width-1, 1)
 	view := min(len(c.rows), room)
-	scrolls := view < len(c.rows) && room > 1
-	if scrolls {
-		view--
-	}
+	c.shown = view
 	c.offset = max(min(c.offset, c.cursor, len(c.rows)-view), c.cursor-view+1, 0)
 	key, _ := c.inner()
 	var lines []string
@@ -216,26 +223,22 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Item: menuRowRef + string(r.hint.Action)})
 		lines = append(lines, styles.Row(styles.Render(StyleFooterKey, Pad(r.key, key))+" "+r.name, width, i == c.cursor))
 	}
-	if scrolls {
-		pos := c.text.Lookup(TextListPosition, c.offset+1, c.offset+view, len(c.rows))
-		lines = append(lines, styles.Render(StyleHint, styles.Truncate("  "+Escape(pos), width)))
-	}
-	return lines, targets
+	return styles.scrollBar(lines, targets, scrollbar{part: c, at: c.offset, shown: view, total: len(c.rows)}, barAt, 0, view, "")
 }
 
 // Overlay draws the menu with styles over screen, the drawn screen of width by height cells, which keeps its colours:
 // below the pointer and to its right, above it or to its left where room ends there, and always whole within room,
-// the part of the screen it may cover. Where the actions do not fit they scroll. Each row is a target and so is the
-// screen around the menu. ok is false where room holds no row; the application then draws View in the workspace and
-// Hints in the footer.
+// the part of the screen it may cover. Where the actions do not fit they scroll beside a scroll bar. Each row is
+// a target and so is the screen around the menu. ok is false where room holds no row; the application then draws View
+// in the workspace and Hints in the footer.
 func (c *ContextMenu) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	_, inner := c.inner()
 	inner = min(inner, room.Width-4)
 	if inner < contextMenuMinInner || room.Height < 3 {
 		return "", nil, false
 	}
-	lines, ts := c.body(styles, inner, room.Height-2)
-	box := styles.Panel("", "", lines, inner+4, len(lines)+2, true)
+	lines, ts := c.body(styles, inner+1, room.Height-2)
+	box := styles.PanelWith(PanelSpec{Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	frame := Rect{X: c.spec.X, Y: c.spec.Y + 1, Width: inner + 4, Height: len(box)}
 	if frame.X+frame.Width > room.X+room.Width {
 		frame.X = c.spec.X - frame.Width + 1

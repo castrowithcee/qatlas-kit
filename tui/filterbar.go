@@ -86,6 +86,7 @@ type FilterBar struct {
 	modal   bool
 	draft   []int
 	mfocus  int
+	mshown  int // fields with room in the last ModalView
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -450,6 +451,20 @@ func (b *FilterBar) matches() []int {
 	return out
 }
 
+// scrollTo makes at the first match in sight of the open list of values. The cursor moves with the matches.
+func (b *FilterBar) scrollTo(at int) {
+	if !b.open {
+		return
+	}
+	match := b.matches()
+	if len(match) == 0 {
+		return
+	}
+	at = max(min(at, len(match)-b.page), 0)
+	i := max(slices.Index(match, b.choice), 0) + at - b.scroll
+	b.choice, b.scroll = match[max(min(i, len(match)-1), 0)], at
+}
+
 // updateList handles a key while the list of values is open: the cursor keys move among the matches, enter
 // takes the value under the cursor, back closes without change, and any other key edits the search text.
 func (b *FilterBar) updateList(msg tea.KeyPressMsg) []FilterField {
@@ -528,6 +543,19 @@ func (b *FilterBar) updateModal(is func(ActionID) bool) []FilterField {
 
 func (b *FilterBar) step(i, by int) {
 	b.draft[i] = wrap(b.draft[i]+by, len(b.fields[i].Options))
+}
+
+// filterRows is the scroll bar of the fields in the modal, apart from that of the list of values.
+type filterRows struct{ *FilterBar }
+
+// scrollTo makes the field at the first one shown, by the field in focus, which ModalView keeps in view.
+func (b filterRows) scrollTo(at int) {
+	last := len(b.fields) - b.mshown
+	if at = max(min(at, last), 0); at == 0 {
+		b.mfocus = min(b.mfocus, b.mshown-1)
+	} else {
+		b.mfocus = at + b.mshown - 1
+	}
 }
 
 func (b *FilterBar) clickModal(r MouseResult) ([]FilterField, bool) {
@@ -793,12 +821,13 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 const maxValueRows = 8
 
 // ValueList draws the open list of values of the focused field as a panel to place under the field: the
-// label as its title, the position of the cursor among the matches at the right of the top edge, the search
-// line as the first row and below it at most eight values, which scroll with the cursor in view. The value in
+// label as its title, the search line as the first row and below it at most eight values, which scroll with the
+// cursor in view and then show a scroll bar at the right edge. The value in
 // force carries a check mark, which shows without colour, the value under the cursor is marked as a selected
 // row, and a search without match shows a sentence with the way out in place of the values. It is empty while
 // no list is open and never larger than width by height cells, the room the application leaves for it. It
-// returns a target for the panel and, above it, one per drawn value, counted from the top left of the panel.
+// returns a target for the panel and, above it, one per drawn value and one for the scroll bar, counted from the
+// top left of the panel.
 func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Target) {
 	if !b.open || b.focus < 0 || width < 5 || height < 3 {
 		return "", nil
@@ -806,14 +835,8 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	f := b.fields[b.focus]
 	title := b.text.Lookup(f.Label)
 	match := b.matches()
-	noteOf := func(pos, shown int) string {
-		if len(b.query.runes) > 0 {
-			return b.text.Lookup(TextListFiltered, pos, shown, len(f.Options))
-		}
-		return fmt.Sprintf("%d/%d", pos, len(f.Options))
-	}
 	mark, blank := styles.Glyph(GlyphOK)+" ", strings.Repeat(" ", lipgloss.Width(styles.Glyph(GlyphOK)+" "))
-	inner := lipgloss.Width(Escape(title)) + lipgloss.Width(noteOf(len(match), len(match))) + 6
+	inner := lipgloss.Width(Escape(title)) + 2
 	labels := make([]string, len(f.Options))
 	for j, o := range f.Options {
 		labels[j] = Escape(o.shown(b.text))
@@ -854,16 +877,18 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 			lead = mark
 		}
 		lines = append(lines, styles.Row(lead+labels[j], inner, j == b.choice))
-		targets = append(targets, Target{Rect: Rect{X: 2, Y: 2 + k, Width: inner, Height: 1}, Zone: ZoneFilters,
+		targets = append(targets, Target{Rect: Rect{Y: 1 + k, Width: inner, Height: 1}, Zone: ZoneFilters,
 			Action: b.nav.Enter, Item: optionRef + string(f.ID) + "\x00" + string(f.Options[j].ID)})
 	}
-	pos := at + 1
-	if len(match) == 0 {
-		pos = 0
+	if bar := (scrollbar{part: b, at: b.scroll, shown: rows, total: len(match)}); rows > 0 && bar.last() > 0 {
+		t := bar.target(Rect{X: inner, Y: 1, Width: 1, Height: rows}, ZoneFilters)
+		t.Item = panelRef // a click beside the panel closes it, and this one is none
+		targets = append(targets, t)
+		styles.drawBars(lines, targets)
 	}
-	box := styles.Panel(title, noteOf(pos, len(match)), lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	panel := Target{Rect: Rect{Width: inner + 4, Height: len(box)}, Zone: ZoneFilters, Item: panelRef}
-	return strings.Join(box, "\n"), append([]Target{panel}, targets...)
+	return strings.Join(box, "\n"), append([]Target{panel}, OffsetTargets(targets, 2, 1)...)
 }
 
 // Hints are the keys of the open modal for the key line: the answers, which stand in the modal itself where it
@@ -960,13 +985,15 @@ func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int
 
 // ModalView draws the open modal with styles as the content of a workspace of width by height cells, for a
 // terminal too small to draw it over the screen: the fields without frame and key line, which stand in the
-// footer, scrolled so the field in focus is in view. Empty while the modal is closed.
+// footer, scrolled so the field in focus is in view, with the last column for the scroll bar. Empty while the modal
+// is closed.
 func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if !b.modal || height == 0 {
 		return "", nil
 	}
-	rows, targets := b.modalRows(styles, max(width-2, 1))
+	rows, targets := b.modalRows(styles, max(width-3, 1))
+	b.mshown = height
 	start := max(min(b.mfocus-height+1, len(rows)-height), 0)
 	out := make([]string, height)
 	for i := range out {
@@ -983,5 +1010,6 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 			kept = append(kept, t)
 		}
 	}
+	out, kept = styles.scrollBar(out, kept, scrollbar{part: filterRows{b}, at: start, shown: height, total: len(rows)}, width-1, 0, height, ZoneFilters)
 	return strings.Join(out, "\n"), kept
 }

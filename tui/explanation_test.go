@@ -160,7 +160,10 @@ func TestExplanationOverTheScreen(t *testing.T) {
 			plain := strings.Join(strings.Fields(ansi.Strip(view)), " ")
 			wants := []string{"Bed", "its soil decides", "Bed: A bed is one patch", "Dokumentation:", "Schließen"}
 			if size.width < 100 {
-				wants = []string{"Bed", "Zeilen 1-", "Schließen"}
+				wants = []string{"Bed", "Schließen"}
+			}
+			if scrolls := size.width < 100; hasBar(targets) != scrolls {
+				t.Errorf("%s %dx%d: a scroll bar: %v", name, size.width, size.height, !scrolls)
 			}
 			for _, want := range wants {
 				if !strings.Contains(plain, want) {

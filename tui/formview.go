@@ -70,12 +70,12 @@ type formDrawing struct {
 // its value in a frame, the focused one behind the marker ">" with the frame and label in the accent colour.
 // A label longer than its column wraps inside it. The frames go only where the width does not hold them; then
 // a value stands on its own surface only in the focused field, so two fields never run together. Where the
-// height is short, the form scrolls: whole fields around the focus stand in the same layout, with "…" above
-// and below where fields are left out, and the focus is always in view. Where the focused field does not fit
+// height is short, the form scrolls: whole fields around the focus stand in the same layout beside a scroll bar, in
+// the last column or in the padding of the panel, and the focus is always in view. Where the focused field does not fit
 // with its hint, the hint is cut short or left out; where even the field does not fit, the form asks for a
 // larger terminal. It never drops the frames for the height. Problems stand under
 // their fields, those without a field above the form. It returns a target for the free area of the form, one
-// per visible field, tick box, section and value of the open list.
+// per visible field, tick box, section and value of the open list, and one per scroll bar.
 func (f *Form) View(styles Styles, width, height int) (string, []Target) {
 	view, targets, _ := f.viewLead(styles, width, height)
 	return view, ownedBy(targets, f)
@@ -95,12 +95,12 @@ func (f *Form) viewLead(styles Styles, width, height int) (string, []Target, boo
 	return f.viewFields(styles, width, height)
 }
 
-// leadRows are the lines of the lead wrapped to width, empty without one.
+// leadRows are the lines of the lead in width cells, the last one free as beside the fields, empty without one.
 func (f *Form) leadRows(styles Styles, width int) []string {
 	if f.lead == "" || width < 1 {
 		return nil
 	}
-	lines := wrapWords(Escape(f.text.Lookup(f.lead)), width)
+	lines := wrapWords(Escape(f.text.Lookup(f.lead)), max(width-1, 1))
 	for i, l := range lines {
 		lines[i] = Pad(styles.Render(StyleHint, l), width)
 	}
@@ -120,11 +120,11 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 		rows, targets := f.barRows(width, styles)
 		return f.barView(rows, targets, f.barStands(), f.SaveBarRows, styles, width, height)
 	case !f.window && f.focus >= 0 && len(f.buttons) > 0:
-		rows, targets := f.buttonRows(width, styles)
-		count := func(width int) int { rows, _ := f.buttonRows(width, styles); return len(rows) }
+		rows, targets := f.buttonRows(max(width-1, 1), styles)
+		count := func(width int) int { rows, _ := f.buttonRows(max(width-1, 1), styles); return len(rows) }
 		return f.barView(rows, targets, true, count, styles, width, height)
 	}
-	if rows, targets := f.buttonRows(width, styles); len(rows) > 0 {
+	if rows, targets := f.buttonRows(max(width-1, 1), styles); len(rows) > 0 {
 		// The buttons keep the bottom rows. A field with the focus gives way to them only if it cannot be drawn
 		// above them; a button with the focus never does, and the fields get what is left.
 		need := len(rows) + 1
@@ -190,35 +190,33 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 
 // layoutOnce is pickLayout with the hint as hintGives allows.
 func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) {
-	try := func(lay formLayout, strict bool) (formDrawing, layoutResult) {
-		return f.draw(lay, width, height, strict, styles)
-	}
+	try := func(lay formLayout) (formDrawing, layoutResult) { return f.draw(lay, width, height, styles) }
 	if len(f.sections) >= 2 && width >= formListMinWidth && f.focus >= 0 {
-		if d, res := try(formLayout{list: true, boxed: true}, true); res == layoutDrawn {
+		if d, res := try(formLayout{list: true, boxed: true}); res == layoutDrawn {
 			return d, true
 		} else if res == layoutNarrow {
-			if d, res := try(formLayout{list: true}, true); res == layoutDrawn {
+			if d, res := try(formLayout{list: true}); res == layoutDrawn {
 				return d, true
 			}
 		}
 	}
-	d, res := try(formLayout{boxed: true, headings: true}, true)
+	d, res := try(formLayout{boxed: true, headings: true})
 	if res == layoutDrawn {
 		return d, true
 	}
 	// The frames and headings give way to the width alone; where the height is short, the form asks for more.
 	if res == layoutNarrow {
-		if d, res = try(formLayout{headings: true}, true); res == layoutDrawn {
+		if d, res = try(formLayout{headings: true}); res == layoutDrawn {
 			return d, true
 		}
-		if d, res = try(formLayout{}, false); res == layoutDrawn {
+		if d, res = try(formLayout{}); res == layoutDrawn {
 			return d, true
 		}
 	}
 	// Where another open section needs more width than the focused one, only the focused section stands with
 	// its heading; the others come when the focus moves there.
 	if res == layoutNarrow && f.focus >= 0 {
-		if d, res = try(formLayout{headings: true, focused: true}, true); res == layoutDrawn {
+		if d, res = try(formLayout{headings: true, focused: true}); res == layoutDrawn {
 			return d, true
 		}
 	}
@@ -246,11 +244,14 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 	if f.cal {
 		box, ts := f.calendar(styles)
 		boxW := lipgloss.Width(box[0])
-		x0 := max(min(x, width-boxW), 0)
+		x0 := max(min(x, width-1-boxW), 0)
 		// Below the field, else above it; it never covers the field itself.
 		top := row + 1
 		if top+len(box) > height && above-len(box) >= 0 {
 			top = above - len(box)
+		}
+		if top >= height {
+			top = 0 // nothing of it would show below the field
 		}
 		for i, line := range box {
 			if y := top + i; y < height {
@@ -284,7 +285,7 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 		default:
 			top, rows = 0, max(height-2, 1)
 		}
-		box, ts := f.valueList(styles, width-x, rows, height >= 3)
+		box, ts := f.valueList(styles, width-1-x, rows, height >= 3)
 		for i, line := range box {
 			if y := top + i; y < height {
 				out[y] = ansi.Cut(out[y], 0, x) + line + ansi.Cut(out[y], x+lipgloss.Width(line), width)
@@ -302,8 +303,8 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 }
 
 // valueList draws the open list of values of the focused field in at most width cells and rows lines of values,
-// framed where framed, and returns a target per value it shows, counted from its top left. Where the values do
-// not fit, it shows those around the mark, with a line "…" above and below where values are left out.
+// framed where framed, and returns a target per value it shows and one for the scroll bar, counted from its top left.
+// Where the values do not fit, it shows those around the mark.
 func (f *Form) valueList(styles Styles, width, rows int, framed bool) ([]string, []Target) {
 	field := f.fields[f.focus]
 	labels := make([]string, len(field.Choices))
@@ -313,77 +314,32 @@ func (f *Form) valueList(styles Styles, width, rows int, framed bool) ([]string,
 		inner = max(inner, lipgloss.Width(labels[j])+2)
 	}
 	inner = max(min(inner, width-4), 1)
-	start, end, up, down := f.listWindow(len(labels), max(rows, 1))
-	more := styles.Row(styles.Render(StyleHint, styles.Glyph(GlyphEllipsis)), inner, false)
+	// The window moves just as far as the mark needs to stay in view, and never ends above the last value with room
+	// left below it.
+	f.listRows = min(max(rows, 1), len(labels))
+	f.listTop = max(min(f.listTop, f.pick, len(labels)-f.listRows), f.pick-f.listRows+1, 0)
 	var lines []string
 	var targets []Target
-	if up {
-		lines = append(lines, more)
-	}
-	for j := start; j < end; j++ {
-		targets = append(targets, Target{Rect: Rect{X: 2, Y: 1 + len(lines), Width: inner, Height: 1}, Zone: ZoneForm,
+	for j := f.listTop; j < f.listTop+f.listRows; j++ {
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: inner, Height: 1}, Zone: ZoneForm,
 			Action: f.keys.Enter, Item: formOptionRef + string(field.ID) + "\x00" + string(field.Choices[j].ID)})
 		lines = append(lines, styles.Row(labels[j], inner, j == f.pick))
 	}
-	if down {
-		lines = append(lines, more)
+	bar := scrollbar{part: formValues{f}, at: f.listTop, shown: f.listRows, total: len(labels)}
+	if lines, targets = styles.scrollBar(lines, targets, bar, inner, 0, f.listRows, ZoneForm); bar.last() > 0 {
+		targets[len(targets)-1].Item = formPanelRef // a click beside the list closes it, and this one is none
 	}
 	if !framed {
-		// Too low for a frame: the values stand alone, each target one line higher.
-		for i := range targets {
-			targets[i].Rect.X, targets[i].Rect.Y = 0, targets[i].Rect.Y-1
-		}
 		return lines, targets
 	}
-	return styles.Panel("", "", lines, inner+4, len(lines)+2, true), targets
+	return styles.PanelWith(PanelSpec{Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}), OffsetTargets(targets, 2, 1)
 }
 
-// listWindow returns the n values that rows lines show from the first one shown before on, moved just as far
-// as the mark needs to stay in view, and whether a line "…" marks values left out above and below. Below three
-// lines there is no room for a mark.
-func (f *Form) listWindow(n, rows int) (start, end int, up, down bool) {
-	if n <= rows {
-		f.listTop = 0
-		return 0, n, false, false
-	}
-	shown := func(top int) (int, bool, bool) {
-		if rows < 3 {
-			return rows, false, false
-		}
-		up := top > 0
-		slots := rows - boolInt(up)
-		down := top+slots < n
-		return slots - boolInt(down), up, down
-	}
-	top := min(max(f.listTop, 0), n-1)
-	// The window never ends above the last value with room left below it.
-	for top > 0 {
-		if slots, _, _ := shown(top - 1); top-1+slots < n {
-			break
-		}
-		top--
-	}
-	if f.pick < top {
-		top = f.pick
-	}
+// draw lays the form out in lay and cuts it to height.
+func (f *Form) draw(lay formLayout, width, height int, styles Styles) (formDrawing, layoutResult) {
+	problems := f.otherProblems(max(width-1, 1), styles)
 	for {
-		slots, _, _ := shown(top)
-		if f.pick < top+slots {
-			break
-		}
-		top++
-	}
-	f.listTop = top
-	slots, up, down := shown(top)
-	return top, top + slots, up, down
-}
-
-// draw lays the form out in lay and cuts it to height. With strict, the focused field must fit with the marks
-// of the fields left out; otherwise the marks give way before the field does.
-func (f *Form) draw(lay formLayout, width, height int, strict bool, styles Styles) (formDrawing, layoutResult) {
-	problems := f.otherProblems(width, styles)
-	for {
-		d, res := f.drawBelow(lay, problems, width, height-len(problems), strict, styles)
+		d, res := f.drawBelow(lay, problems, width, height-len(problems), styles)
 		if res != layoutShort || len(problems) == 0 {
 			return d, res
 		}
@@ -393,18 +349,18 @@ func (f *Form) draw(lay formLayout, width, height int, strict bool, styles Style
 }
 
 // drawBelow is draw under the lines of the problems without a field, in the height that is left.
-func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, strict bool, styles Styles) (formDrawing, layoutResult) {
+func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, styles Styles) (formDrawing, layoutResult) {
 	top := len(problems)
 	if !lay.list {
 		var only SectionID
 		if lay.focused {
 			only = f.fields[f.focus].Section
 		}
-		blocks, ok := f.blocks(width, lay.boxed, lay.headings, only, styles)
+		blocks, ok := f.blocks(max(width-1, 1), lay.boxed, lay.headings, only, styles)
 		if !ok {
 			return formDrawing{}, layoutNarrow
 		}
-		body, ok := f.fit(blocks, height, strict, styles)
+		body, ok := f.fit(blocks, height, width-1, styles)
 		if !ok {
 			return formDrawing{}, layoutShort
 		}
@@ -432,14 +388,14 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	if len(list) > height {
 		return formDrawing{}, layoutShort
 	}
-	body, ok := f.fit(blocks, height-2-len(head), strict, styles)
+	body, ok := f.fit(blocks, height-2-len(head), inner, styles)
 	if !ok {
 		return formDrawing{}, layoutShort
 	}
 	content := append(head, body.lines...)
 	x0 := listWidth + 1 + 2
 	d := formDrawing{lines: problems, row: top + 1 + len(head) + body.row, top: top + 1 + len(head) + body.top, x: x0 + body.x}
-	panel := styles.Panel("", "", content, inner+4, len(content)+2, f.focused)
+	panel := styles.PanelWith(PanelSpec{Lines: content, Width: inner + 4, Height: len(content) + 2, Focused: f.focused, flush: true})
 	for i := range max(len(panel), len(list)) {
 		left := strings.Repeat(" ", listWidth)
 		if i < len(list) {
@@ -455,87 +411,59 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	return d, layoutDrawn
 }
 
-// fit cuts blocks to height lines: all of them where they fit, otherwise whole fields around the focus with a
-// line "…" above and below where fields are left out. It is not ok where the focused field does not fit.
-func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (formDrawing, bool) {
-	if height < 0 {
-		return formDrawing{}, false
+// fit cuts blocks to height lines: all of them where they fit, otherwise whole fields around the focus beside a scroll
+// bar in column barAt. It is not ok where the focused field does not fit.
+func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDrawing, bool) {
+	at := max(slices.IndexFunc(blocks, func(b formBlock) bool { return b.field == f.focus }), 0)
+	above := []int{0}
+	for _, b := range blocks {
+		above = append(above, above[len(above)-1]+len(b.lines))
 	}
-	at := 0
-	for i, b := range blocks {
-		if b.field == f.focus {
-			at = i
+	total := above[len(blocks)]
+	if over := above[min(at+1, len(blocks))] - above[at] - height; over > 0 && f.focus >= 0 && f.hintGives && len(blocks[at].hint) >= over {
+		// The hint of the focused field gives way, its end first, before the form asks for more room.
+		blocks = slices.Clone(blocks)
+		blocks[at] = blocks[at].cutHint(over, styles)
+		for i := at + 1; i < len(above); i++ {
+			above[i] -= over
 		}
 	}
-	body := func(s, e int) int {
-		n := 0
-		for _, b := range blocks[s:e] {
-			n += len(b.lines)
-		}
-		return n
-	}
-	// Each side that leaves fields out takes one line for its mark.
-	size := func(s, e int) int {
-		n := body(s, e)
-		if s > 0 {
-			n++
-		}
-		if e < len(blocks) {
-			n++
-		}
-		return n
-	}
-	start, end := 0, len(blocks)
-	if f.focus < 0 && body(0, len(blocks)) > height {
-		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
-		last := len(blocks) - 1
-		for last > 0 && size(last-1, len(blocks)) <= height {
-			last--
-		}
-		f.maxScroll = last
-		start = max(min(f.scroll, last), 0)
-		end = start + 1
-		if body(start, end) > height || strict && size(start, end) > height {
-			return formDrawing{}, false
-		}
-		for end < len(blocks) && size(start, end+1) <= height {
-			end++
-		}
-		f.scroll, f.page = start, end-start
-	} else if f.focus < 0 {
-		f.maxScroll, f.scroll, f.page = 0, 0, len(blocks)
-	} else if body(0, len(blocks)) > height {
-		start, end = at, at+1
-		over := body(start, end) - height
-		if strict {
-			over = size(start, end) - height
-		}
-		if over > 0 && f.hintGives && len(blocks[at].hint) > 0 {
-			// The hint of the focused field gives way, its end first, before the form asks for more room.
-			blocks = slices.Clone(blocks)
-			blocks[at] = blocks[at].cutHint(min(over, len(blocks[at].hint)), styles)
-		}
-		if body(start, end) > height || strict && size(start, end) > height {
-			return formDrawing{}, false
-		}
+	// around are the whole blocks shown with block i in view, below it first.
+	around := func(i int) (start, end int) {
+		start, end = i, i+1
 		for grew := true; grew; {
 			grew = false
-			if end < len(blocks) && size(start, end+1) <= height {
+			if end < len(blocks) && above[end+1]-above[start] <= height {
 				end, grew = end+1, true
 			}
-			if start > 0 && size(start-1, end) <= height {
+			if f.focus >= 0 && start > 0 && above[end]-above[start-1] <= height {
 				start, grew = start-1, true
 			}
 		}
+		return start, end
 	}
-	more := styles.Render(StyleHint, "  "+styles.Glyph(GlyphEllipsis))
-	shown := body(start, end)
-	top := start > 0 && shown+1 <= height
-	bottom := end < len(blocks) && shown+1+boolInt(top) <= height
+	start, end := 0, len(blocks)
+	f.stops, f.line, f.lastLine = nil, 0, 0
+	if f.focus < 0 {
+		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
+		last := max(len(blocks)-1, 0)
+		for last > 0 && total-above[last-1] <= height {
+			last--
+		}
+		f.maxScroll, f.scroll = last, max(min(f.scroll, last), 0)
+	}
+	if total > height && height >= 0 {
+		if start, end = around(at); f.focus < 0 {
+			start, end = around(f.scroll)
+		}
+	}
+	if height < above[end]-above[start] {
+		return formDrawing{}, false
+	}
+	if f.focus < 0 {
+		f.page = end - start
+	}
 	var d formDrawing
-	if top {
-		d.lines = append(d.lines, more)
-	}
 	for _, b := range blocks[start:end] {
 		if b.field == f.focus {
 			d.row, d.x, d.top = len(d.lines)+b.row, b.x, len(d.lines)+b.top
@@ -543,9 +471,20 @@ func (f *Form) fit(blocks []formBlock, height int, strict bool, styles Styles) (
 		d.targets = append(d.targets, OffsetTargets(b.targets, 0, len(d.lines))...)
 		d.lines = append(d.lines, b.lines...)
 	}
-	if bottom {
-		d.lines = append(d.lines, more)
+	if total <= height {
+		return d, true
 	}
+	for i, b := range blocks {
+		if f.focus < 0 && i <= f.maxScroll {
+			f.stops = append(f.stops, formStop{i, above[i]})
+		} else if f.focus >= 0 && b.field >= 0 && f.takes(b.field) {
+			first, _ := around(i)
+			f.stops = append(f.stops, formStop{b.field, above[first]})
+		}
+	}
+	bar := scrollbar{part: f, at: above[start], shown: above[end] - above[start], total: above[len(blocks)]}
+	f.line, f.lastLine = bar.at, bar.last()
+	d.lines, d.targets = styles.scrollBar(d.lines, d.targets, bar, barAt, 0, height, ZoneForm)
 	return d, true
 }
 
@@ -597,7 +536,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 	} else {
 		label = f.labelWidth(f.fields[f.focus].Section)
 	}
-	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue
+	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue + 1
 	needH := 0
 	if f.focus >= 0 && (bar != nil || !f.onButton()) {
 		needH = f.neededHeight(max(width, needW), styles)
@@ -605,7 +544,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 	if needH == 0 {
 		// No field has the focus, or a button has it: the height is that of the tallest field in question.
 		needH = 1
-		if blocks, ok := f.blocks(max(width, f.markWidth()+2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
+		if blocks, ok := f.blocks(max(width-1, f.markWidth()+2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
 			for _, b := range blocks {
 				if b.field == f.focus || f.focus < 0 {
 					needH = max(needH, len(b.lines))
@@ -1137,7 +1076,7 @@ func (f *Form) fieldRows(styles Styles, width int) int {
 	// The buttons keep the bottom rows of the form, so they are measured apart from the fields, and with the
 	// focus on a field, which may add the line of its hint.
 	c.open, c.cal, c.btn = false, false, -1
-	buttons, _ := c.buttonRows(width, styles)
+	buttons, _ := c.buttonRows(max(width-1, 1), styles)
 	c.buttons = nil
 	view, _ := c.View(styles, width, 60)
 	rows := strings.Split(view, "\n")
@@ -1180,19 +1119,20 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 	case f.open:
 		extra = len(f.fields[f.focus].Choices) + 2
 	}
-	formH := f.fieldRows(styles, inner) + extra
+	formH := f.fieldRows(styles, inner+1) + extra
 	if formH+2+2 > room.Height {
 		return "", nil, false
 	}
-	body, ts := f.View(styles, inner, formH)
+	// The last column of the form, for its scroll bar, is the padding of the frame.
+	body, ts := f.View(styles, inner+1, formH)
 	lines := strings.Split(body, "\n")
 	keyLine, kt := styles.keyLines(keys.Hints(hints, f.Input(), text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
 	for i, line := range lines {
-		lines[i] = Pad(Clip(line, inner), inner)
+		lines[i] = Pad(Clip(line, inner+1), inner+1)
 	}
-	box := styles.Panel(title, "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	ts = withOutside(f.outside, f, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
