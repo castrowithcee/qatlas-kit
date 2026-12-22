@@ -1,0 +1,211 @@
+---
+description: >
+  Rules for applications with a terminal user interface: fixed and suggested keys, the settings page, what footer,
+  action overview, menu, command line and context menu are for, help, header, feedback, calm pages and clear texts,
+  the questions to settle before building with their defaults, and what to check before showing it.
+type: policy
+edit: locked
+---
+
+# Terminal interfaces
+
+For every application with a terminal user interface, on top of [PROJECT.md](../PROJECT.md). The examples come from
+an invented tool for a beekeeper.
+
+## Fixed in every terminal interface
+
+These points are the same in every application, so that a person who knows one finds their way in the next.
+
+| Key | Action | Meaning |
+| --- | --- | --- |
+| `?` | help | The help page of the current screen |
+| `f9` | help | The same from a text field, a dialog and a form |
+| `k` | actions | Action overview: a dialog over the screen with what can be done here |
+| `f4` | actions | The same from a text field |
+| `:` | commands | Command line: goes to an area or page, or runs an action, by name |
+| `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
+| `esc` | back | One step back, or closes what is open |
+| `q` | quit | Quits |
+| `ctrl+c` | quit | Quits at once, without asking |
+| `ctrl+l` | lock or unlock | Locks the screen |
+| `f2` | save | Saves the changes |
+| `/` | search | Searches the text or list in view |
+| `f` | filter | Shows only matching entries |
+| `i` | info | Details of the selected item |
+| `n` | new | Creates an item |
+| `e` | edit | Edits the selected item |
+| `r` | rename | Renames the selected item |
+| `c` | copy | Copies the selected item or its text to the clipboard |
+| `C` | clone | Duplicates the selected item |
+| `d` | delete | Deletes the selected item, after asking |
+| `R` | reload | Reads the data again |
+| `U` | update | Checks for a new version and installs it |
+
+- `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
+  your application has and leave out the others, but never put another action on their keys.
+- **The settings page** is the only place to change theme, language, mouse, right click and icons: they have no key of
+  their own and no place in the header. It is a main area or a page beside the settings of your domain, as you choose.
+  Package `uiprefs` brings its fields and texts and keeps the values. Offer the setting for the right click, since some
+  terminals take that button themselves.
+- **A page applies at once or saves, never both.** Personal settings of the device apply at once (`FormSpec.Apply`).
+  Everything that changes a system or shared data applies only once it is saved. Such a form shows unsaved changes at
+  the field and in a save bar that stands only while there are any.
+
+### Acting on a page, moving between pages
+
+| Place | Answers | Holds |
+| --- | --- | --- |
+| Footer | What do I use most here? | Only actions of the current page, the most important ones, and the fixed keys, as key and short name |
+| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere |
+| Menu, `m` | Where can I go? | All areas and their pages, no actions |
+| Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
+
+- **`k` is no reference of all keys.** It holds nothing of other pages, not even dimmed, and never becomes a way to
+  them. A list over all pages grows until nobody can use it.
+- **`k` relieves the footer.** Name the important actions in the footer, the most important first, and do not squeeze in
+  the rest: it stands behind the hint of `k`, which always stays. A key acts whether or not the footer names it.
+- **Every action in the footer is a button**: a click does what its key does. All buttons look alike. An action that
+  deletes is marked in the question it asks, not in the footer. Keys that only move or scroll are not shown; the help
+  names them.
+- **The footer is the one place for the buttons of a page** and takes a second line where one is too short. An action
+  bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and splits the
+  actions between two places.
+- **A click marks, a double click opens**, wherever another action can act on an element before it is opened, such as a
+  row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
+  opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the
+  footer.
+- **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
+  shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
+  nobody has to find it to find an action. It is not the menu `m`, which leads to other pages.
+- **Every command has a kind**, a prefix before its name that is not translated. `go` leads to an area or a page, or
+  only opens something, such as a view, a log or a form. `do` triggers or switches something: "go harvest" opens the
+  area, "do weigh" weighs the selected hive. The kind is `Command.Kind`, never a part of the name.
+- **Every area and every page has a `go` command.** An action gets a command where running it by name helps. It runs
+  the same action as its key, and where that key does not act the line says why.
+
+## Suggested keys
+
+Common actions sit on the same key in every application. The kit accepts any other key, but the suggestion holds until
+the person you build for has decided something else.
+
+| Key | Action | Meaning |
+| --- | --- | --- |
+| `t` | test | Tries out a connection, a channel or a setting |
+| `s` | start | Starts the selected item |
+| `S` | stop | Stops the selected item |
+| `ctrl+r` | restart | Stops it and starts it again |
+| `l` | logs | Opens the output or log of the selected item |
+| `y` | approve | Approves or accepts the selected item |
+| `Y` | approve all | Approves everything that is open at once, only after asking |
+| `x` | reject | Rejects the selected proposal |
+| `x` | cancel | Cancels the running operation |
+
+`tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
+its own pages.
+
+A question that `y` or `Y` opens names that action in `tui.DialogSpec.OpenedBy`, because `y` also answers yes:
+otherwise a double tap or a held key confirms a question nobody has read.
+
+To try the fixed and the suggested keys together, open the Sample data tab of the demo.
+
+**An action of your own** gets the first free key in this order and keeps it on every page: the standard action that
+fits, the suggested key, the first letter of its name in lower case, then in upper case, the first letter of the next
+word in lower case, then in upper case, `ctrl` with the first letter, a character that speaks for itself, another
+letter of the name. Upper case stands for rare or far-reaching actions. "Weigh" is `w` wherever a hive can be weighed.
+
+## Help
+
+The kit brings the display, the search, the overview and the placeholders for keys. The content is yours.
+
+- The help of the terminal interface describes the terminal interface only, not the commands.
+- Every screen has a page: area, sub-tab, a state of its own, dialog and form. Closing it returns without losing any
+  input.
+- The start page says what the application is for, which areas it has, how to move between them, and names `:`,
+  `k` and `?`.
+- A page says what one does there and what each answer causes, in at most about 40 lines and in every language of
+  the application. Keys appear as placeholders only, and no page lists the keys of all pages.
+- Details stay out: the last line of a page points to the topic or man page.
+- New screens and dialogs come together with their help. A test of the application checks that with one call of
+  `helppages.CheckCoverage`; the package documentation says what gets an ID.
+
+## The face of your application
+
+From here on the application chooses. Icons, animations, arrangement and charts of the kit are suggestions, too.
+
+- **Areas** are named after the tasks or things of its users, never after building blocks, and an area without a
+  function does not appear: "Hives", "Harvest" and "Treatments", not "Lists" and "Forms".
+- **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
+  opens the list of these two hives.
+- **The header** is one line. At its left always stand logo and name of your own and the running version. When a newer release
+  is out, a note stands in place of the version, "Update v1.4.0 → v1.5.0", and a click on it runs `update` (`U`). At
+  the right stand only states the user must react to, such as locked, running or failed, each with its next step:
+  "Scale offline" appears when the scale stops reporting and goes when it is back. The header holds no key hints, so
+  the way back stands in the footer, and paths belong on the overview.
+- **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
+  person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
+  (`tui.Inbox`); a success never does. Running work is a status mark in the header.
+- **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
+  goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
+- **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
+  a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+
+## Calm pages and clear texts
+
+Recommendations for what a page shows and how it says it. No check of the kit asks for them. The rule for punctuation
+is in [PROJECT.md](../PROJECT.md), "Texts and help on commands".
+
+- **Calm before complete.** A page shows only what has to be read, otherwise nobody sees what matters. What only serves
+  to operate it steps back.
+- **One caption per card.** A second one stands only where it says something new. A card titled "Scale" needs no line
+  "Scale status" inside.
+- **Key figures are tiles** (`Styles.Card`), and labels and values stand in one column each. The eye finds a figure by
+  its place, not by reading a sentence.
+- **Lists instead of runs of commas.** Several entries stand one below the other or as a group with their number: "9
+  hives" says more than nine names in a row, and "daily" more than seven weekdays.
+- **Empty states and errors** say in one sentence what is missing or went wrong, and name the next step in the
+  interface: "No hives yet. Press n to add the first one." instead of "No data". They name no shell commands and do
+  not replace the help.
+- **Fold in moderation** (`Sections`, `Collapsible`). Only single longer parts that are not always needed fold, such as
+  the harvest notes of earlier years, not every small part and not half the page. What is short or important stays
+  visible. Most parts start open, only those rarely needed start closed.
+- **Wide tables** show few columns in the list and all values in the opened view of the entry, instead of cutting them.
+- **Text can be selected** and copied with the mouse (`TextSelection`), because an error or a serial number is often
+  needed somewhere else.
+
+## Settle before building
+
+The questions for a terminal interface. How they are settled, and that a missing answer makes the default mandatory, is
+in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
+
+1. Which areas are there, in which order? What is the start page? Is there an overview, and what does it show?
+   *Default:* the overview first, as the start page, showing what matters now; then one area per task or thing;
+   settings last.
+2. Which pages lie below the areas? Which form does the navigation have? Do digit keys open the areas? Better not:
+   the digits shift with every new area.
+   *Default:* the tab line, no digit keys.
+3. What does the header show?
+   *Default:* the header described above, with the note on a newer release where the application updates itself.
+4. Which actions does each page have, and on which keys? Which of them stand in the footer, and which one is the most
+   important? Which commands does `:` offer?
+   *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
+   every area and page, a `do` command for the actions that help by name.
+5. Which settings belong to the device, to the application and to a single object, and where does each live?
+   *Default:* one page with the fields of `uiprefs.Settings`. Settings that change a system or shared data stand on
+   pages of their own.
+6. What does the help cover?
+   *Default:* the structure under "Help".
+
+Before the first code, the project records the keys as one table per page.
+
+## Before you show it
+
+- No area, switch or key of the demo is left.
+- Every fixed key works, and all keys are as recorded.
+- A test of the application runs `tuitest.Check` over all its screens. It finds a key that does nothing, a button that
+  takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
+  keys: the check reports a deviation until the project confirms it with a short reason. It never mentions the suggested
+  keys.
+- Theme, language, mouse, right click and icons change on the settings page only.
+- `k` names only actions of the current page and those that work everywhere, and every command is a `go` or a `do`.
+- Every screen has its help page.
+- Pages and texts follow "Calm pages and clear texts", or you know why they do not.
