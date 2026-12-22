@@ -42,6 +42,17 @@ func TestCatalogIsCompleteInBothLanguages(t *testing.T) {
 	}
 }
 
+func TestTextsHaveNoSemicolonOrDash(t *testing.T) {
+	mark := regexp.MustCompile(`;|\x{2014}| [-\x{2013}] `)
+	for lang, texts := range catalog() {
+		for id, text := range texts {
+			if found := mark.FindString(text); found != "" {
+				t.Errorf("%s %s: %q joins sentences with %q", lang, id, text, found)
+			}
+		}
+	}
+}
+
 func TestEveryIconSetPassesTheFrameChecks(t *testing.T) {
 	for _, icons := range []string{uiprefs.IconsUnicode, uiprefs.IconsNerdFont, uiprefs.IconsNone} {
 		m := testModel(t, icons)

@@ -172,7 +172,7 @@ func (r *Registry) runOne(ctx context.Context, c Check, root bool, okByCheck map
 		if err := validateFinding(c.ID, f); err != nil {
 			return []Finding{{
 				ID: c.ID, Check: c.ID, Area: c.Area, Severity: SeverityError, Subject: c.Title, Cause: err.Error(),
-				NextStep: "Report the cause; the check returned an invalid finding.",
+				NextStep: "Report the cause. The check returned an invalid finding.",
 			}}
 		}
 		f.Check, f.Area = c.ID, c.Area

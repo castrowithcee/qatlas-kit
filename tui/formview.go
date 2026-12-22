@@ -664,7 +664,11 @@ func (f *Form) warningLines(w FormWarning, width int, indent string, styles Styl
 func (f *Form) problemLines(p FormProblem, width int, indent string, styles Styles) []string {
 	text := p.Cause
 	if p.NextStep != "" {
-		text += " - " + p.NextStep
+		sep := ": "
+		if strings.HasSuffix(text, ".") {
+			sep = " "
+		}
+		text += sep + p.NextStep
 	}
 	var lines []string
 	for _, l := range Wrap(problemMark+" "+Escape(f.redact(text)), max(width-len(indent), 1)) {

@@ -193,7 +193,7 @@ func (c *Client) recipient() (age.Recipient, error) {
 	}
 	recipient, err := vault.ParseRecipient(text)
 	if err != nil {
-		return nil, errors.New("vaultproc: the vault recipient cannot be read; the vault process is not asked")
+		return nil, errors.New("vaultproc: the vault recipient cannot be read, so the vault process is not asked")
 	}
 	return recipient, nil
 }

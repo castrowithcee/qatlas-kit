@@ -356,7 +356,7 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textGroupTime:          "Time and data",
 			textGroupBusiness:      "Business and places",
 			textGroupEnvironment:   "Environment",
-			textLogosBody:          "As pictures the logos have the colours of their brand; Infomaniak has one colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
+			textLogosBody:          "As pictures the logos have the colours of their brand. Infomaniak has one colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph where the font has one.",
 			textSecAnimations:      "Animations",
 			textKeySymbols:         "switch symbol set",
 			textSettingSymbols:     "symbol set",

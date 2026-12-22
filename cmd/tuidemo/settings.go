@@ -34,14 +34,14 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabSettings:       "Kit page",
-			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 or the save button applies the values until the program ends; the start view has no effect here.",
+			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 or the save button applies the values until the program ends. The start view has no effect here.",
 			textSettingsTaken:     "The settings apply until the program ends.",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
 		},
 		i18n.German: {
 			textTabSettings:       "Kit-Seite",
-			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die Startansicht wirkt hier nicht.",
+			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende. Die Startansicht wirkt hier nicht.",
 			textSettingsTaken:     "Die Einstellungen gelten bis zum Programmende.",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",

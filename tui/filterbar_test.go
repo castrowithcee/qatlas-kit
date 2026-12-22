@@ -1136,7 +1136,7 @@ func TestFilterBarValueListSearch(t *testing.T) {
 func TestFilterBarValueListNoMatch(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for lang, want := range map[i18n.Lang][]string{
-		i18n.English: {`No value matches "zz"`, "delete the search", "esc to close", "0/0"},
+		i18n.English: {`No value matches "zz"`, "Delete the search", "esc to close", "0/0"},
 		i18n.German:  {`Kein Wert passt zu "zz"`, "Suche", "esc", "(21 gesamt)"},
 	} {
 		b, _ := longBar(t, lang, pagedKeys())

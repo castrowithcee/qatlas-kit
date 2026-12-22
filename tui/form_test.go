@@ -468,12 +468,12 @@ func TestProblemsStandUnderTheirFieldUntilItChanges(t *testing.T) {
 	}
 	view, _ := f.View(Styles{}, 70, 30)
 	lines := strings.Split(view, "\n")
-	if !strings.HasPrefix(lines[0], "[!] the garden file is newer - reload") {
+	if !strings.HasPrefix(lines[0], "[!] the garden file is newer: reload") {
 		t.Errorf("a problem without a field does not stand above the form:\n%s", view)
 	}
 	under := -1
 	for i, l := range lines {
-		if strings.Contains(l, "[!] the name is taken - choose another") {
+		if strings.Contains(l, "[!] the name is taken: choose another") {
 			under = i
 		}
 	}

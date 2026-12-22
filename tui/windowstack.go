@@ -338,7 +338,7 @@ func (w *Window) draw(styles Styles, frame *Frame, spec FrameSpec, screen string
 		return view, targets
 	}
 	spec.Footer, spec.Input, spec.Focus = w.part.Hints(), w.input(), ""
-	spec.Bar, spec.Back, spec.Position = nil, nil, ""
+	spec.Bar, spec.Position = nil, ""
 	room := frame.Workspace(spec)
 	body, targets := w.part.View(styles, room.Width, room.Height)
 	spec.Workspace = body

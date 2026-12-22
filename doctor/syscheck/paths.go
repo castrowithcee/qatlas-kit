@@ -108,7 +108,7 @@ func (s PathsSpec) examine(p PathSpec) (*doctor.Finding, error) {
 			return suffix(bad("owner "+strconv.Quote(p.Owner)+" cannot be resolved: "+err.Error(), "Create the account or fix the specification.")), nil
 		}
 		if uid != id {
-			causes = append(causes, fmt.Sprintf("owner is uid %d, want %s (%d)", uid, p.Owner, id))
+			causes = append(causes, fmt.Sprintf("owner is uid %d instead of %s (%d)", uid, p.Owner, id))
 		}
 	}
 	if p.Group != "" {
@@ -117,16 +117,16 @@ func (s PathsSpec) examine(p PathSpec) (*doctor.Finding, error) {
 			return suffix(bad("group "+strconv.Quote(p.Group)+" cannot be resolved: "+err.Error(), "Create the group or fix the specification.")), nil
 		}
 		if gid != id {
-			causes = append(causes, fmt.Sprintf("group is gid %d, want %s (%d)", gid, p.Group, id))
+			causes = append(causes, fmt.Sprintf("group is gid %d instead of %s (%d)", gid, p.Group, id))
 		}
 	}
 	if got := info.Mode() & modeMask; got != p.Mode&modeMask {
-		causes = append(causes, fmt.Sprintf("mode is %04o, want %04o", unixMode(got), unixMode(p.Mode&modeMask)))
+		causes = append(causes, fmt.Sprintf("mode is %04o instead of %04o", unixMode(got), unixMode(p.Mode&modeMask)))
 	}
 	if len(causes) == 0 {
 		return nil, nil
 	}
-	f := suffix(bad(strings.Join(causes, "; "), "Set the owner, group and mode as listed."))
+	f := suffix(bad(strings.Join(causes, ", "), "Set the owner, group and mode as listed."))
 	f.Repair = s.repair(p, full)
 	return f, nil
 }
@@ -163,7 +163,7 @@ func (s PathsSpec) repair(p PathSpec, full string) *doctor.Repair {
 	r.Run = func(ctx context.Context) error {
 		// The chown and chmod follow a link, so refuse a path that became one after the plan was shown.
 		if info, err := os.Lstat(full); err != nil || info.Mode().Type() == fs.ModeSymlink {
-			return fmt.Errorf("%s is no longer a plain path; run the check again", p.Path)
+			return fmt.Errorf("%s is no longer a plain path. Run the check again", p.Path)
 		}
 		return run(ctx)
 	}

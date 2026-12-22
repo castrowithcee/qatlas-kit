@@ -1,10 +1,10 @@
-Kit workbench                                                             v1.2.0  ● v1.3.0 available
+Kit workbench  Update v1.2.0 → v1.3.0                                                               
    Overview   Frame   Settings   Dialogs   Help   Lists   Forms   Pickers  [Views]                  
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
-again, / filters. Repairs only set a flag in memory; the control socket one fails on purpose. The   
+again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. The   
 command doctor opens this tab from any area.                                                        
                                                                                                     
   ✗ error 0 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 2                                       
