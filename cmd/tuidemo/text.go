@@ -344,7 +344,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), snippetpick.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), imageCatalog(), gardenCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), snippetpick.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), foldingCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), imageCatalog(), gardenCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}
@@ -467,8 +467,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Count",
 			textMouseButton:  "Count",
 
-			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. Pick a value with left and right or a click.",
-			textSettingsInputBody: "Language, mouse and right click change at once. Pick a value with left and right or a click.",
+			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. {enter}, {toggle} or a click opens the values.",
+			textSettingsInputBody: "Language, mouse and right click change at once. {enter}, {toggle} or a click opens the values.",
 
 			textStatusWork: "working",
 
@@ -829,8 +829,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Zähler",
 			textMouseButton:  "Zählen",
 
-			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
-			textSettingsInputBody: "Sprache, Maus und Rechtsklick wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
+			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
+			textSettingsInputBody: "Sprache, Maus und Rechtsklick wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
 
 			textStatusWork: "arbeitet",
 

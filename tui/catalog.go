@@ -95,6 +95,10 @@ const (
 	TextFilterApply    TextID = "tui.filter.apply"
 	TextFilterNoValue  TextID = "tui.filter.novalue"
 
+	TextSectionsFold        TextID = "tui.sections.fold"
+	TextSectionsCollapseAll TextID = "tui.sections.collapseall"
+	TextSectionsExpandAll   TextID = "tui.sections.expandall"
+
 	TextCommandTitle   TextID = "tui.command.title"
 	TextCommandPrompt  TextID = "tui.command.prompt"
 	TextCommandNoMatch TextID = "tui.command.nomatch"
@@ -569,6 +573,10 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextDocTabsNext:      "next tab",
 			TextDocTabsAll:       "all tabs",
 
+			TextSectionsFold:        "open or close",
+			TextSectionsCollapseAll: "Collapse all",
+			TextSectionsExpandAll:   "Expand all",
+
 			TextCommandTitle:   "Commands",
 			TextCommandPrompt:  "search or run a command…",
 			TextCommandNoMatch: "no command matches",
@@ -994,6 +1002,10 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextDocTabsPrev:      "voriger Tab",
 			TextDocTabsNext:      "nächster Tab",
 			TextDocTabsAll:       "alle Tabs",
+
+			TextSectionsFold:        "auf- oder zuklappen",
+			TextSectionsCollapseAll: "Alle einklappen",
+			TextSectionsExpandAll:   "Alle ausklappen",
 
 			TextCommandTitle:   "Befehle",
 			TextCommandPrompt:  "Befehl suchen oder ausführen…",

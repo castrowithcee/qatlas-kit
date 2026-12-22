@@ -322,14 +322,50 @@ func TestTextFieldEditsAndScrollsWithoutCutting(t *testing.T) {
 	}
 }
 
-func TestChoiceStepsInPlaceAndOpensItsValues(t *testing.T) {
+// Only a value taken from the open list changes a choice: neither an arrow nor the wheel does, and left and
+// right stay on the field.
+func TestChoiceChangesOnlyByAValueOfItsList(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
 	f.Focus("kind")
-	formKeys(f, "left")
-	if got := f.Values()["kind"].Choice; got != "fern" {
-		t.Errorf("left from the first value wraps to %q", got)
+	f.SetProblems([]FormProblem{{Field: "kind", Cause: "taken"}})
+	for _, k := range []string{"left", "right", "right"} {
+		if act, handled := f.Update(keyOf(k)); act != "" || !handled || f.Focused() != "kind" || f.Open() {
+			t.Errorf("%s: %q %v, focus %q, open %v", k, act, handled, f.Focused(), f.Open())
+		}
 	}
-	formKeys(f, "right", "enter", "down")
+	if f.Changed() || len(f.problems["kind"]) == 0 {
+		t.Error("left and right count as a change")
+	}
+	for _, k := range []string{"up", "down"} {
+		formKeys(f, k)
+		f.Focus("kind")
+	}
+	for _, steps := range []int{-1, 1} {
+		f.Wheel(steps)
+		f.Focus("kind")
+	}
+	if f.Changed() || f.Values()["kind"].Choice != "herb" {
+		t.Errorf("up, down or the wheel changed the value to %q", f.Values()["kind"].Choice)
+	}
+	for name, open := range map[string]func(){
+		"enter": func() { formKeys(f, "enter") },
+		"space": func() { formKeys(f, "space") },
+		"click": func() { pressOn(t, f, formFieldRef+"kind") },
+	} {
+		if open(); !f.Open() {
+			t.Errorf("%s does not open the values", name)
+		}
+		formKeys(f, "down", "esc")
+		if f.Open() || f.Changed() {
+			t.Errorf("%s and esc: open %v, changed %v", name, f.Open(), f.Changed())
+		}
+	}
+}
+
+func TestChoiceOpensItsValues(t *testing.T) {
+	f := newSampleForm(t, i18n.English, nil)
+	f.Focus("kind")
+	formKeys(f, "enter", "down")
 	if !f.Open() || f.Input() != InputNavigation {
 		t.Fatal("enter does not open the values")
 	}
@@ -422,7 +458,7 @@ func TestAdvancedSectionStaysClosedUntilItHoldsSomething(t *testing.T) {
 func TestProblemsStandUnderTheirFieldUntilItChanges(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
 	f.Focus("kind")
-	formKeys(f, "right")
+	formKeys(f, "enter", "down", "enter")
 	f.SetProblems([]FormProblem{
 		{Field: "name", Cause: "the name is taken", NextStep: "choose another"},
 		{Cause: "the garden file is newer", NextStep: "reload"},
@@ -456,7 +492,7 @@ func TestChangedFollowsTheValues(t *testing.T) {
 		t.Fatal("a fresh form is changed")
 	}
 	f.Focus("kind")
-	formKeys(f, "right", "left")
+	formKeys(f, "enter", "down", "enter", "enter", "up", "enter")
 	if f.Changed() {
 		t.Error("a value changed and changed back counts")
 	}
@@ -1183,7 +1219,7 @@ func TestFormLiteralChoice(t *testing.T) {
 		if !strings.Contains(view, w) || strings.Contains(view, "\x1b") {
 			t.Errorf("choice %d: %q lacks %q", i, view, w)
 		}
-		formKeys(f, "right")
+		formKeys(f, "enter", "down", "enter")
 	}
 	formKeys(f, "enter")
 	view, _ := f.View(Styles{}, 60, 30)
