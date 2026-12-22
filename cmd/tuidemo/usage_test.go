@@ -130,14 +130,14 @@ func TestUsageLineSwitchesByCommandAndSettingsForm(t *testing.T) {
 	b := m.blocks[blockKey{"settings", "look"}].(*formBlock)
 	b.form.Focus(uiprefs.FieldUsageLine)
 	m.refresh()
-	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft}) // on comes before off
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter) // on comes before off
 	if !m.prefs.UsageLine || !m.usageOn {
 		t.Fatalf("the form did not switch the line on: %v", b.form.Values()[uiprefs.FieldUsageLine])
 	}
 
 	b.form.Focus(fieldUsageAl)
 	m.refresh()
-	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
 	if m.usageAlign != tui.UsageLeft {
 		t.Fatalf("the form did not move the line to the left: %v", m.usageAlign)
 	}

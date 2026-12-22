@@ -88,6 +88,10 @@
 // bar and full bars with half block ends. The text right of each bar gives the duration, the last step is
 // running with its mark and open end, and the program names the instant it runs to itself.
 //
+// The Folding tab of the Lists area shows invented release notes and packages in tui.Sections: open and
+// closed sections, a long one with its count and one that stays open. Up and down move between the title lines
+// and scroll, enter or a click on a title line folds, and - and + or the buttons close or open all of them.
+//
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
 // reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
@@ -105,9 +109,8 @@
 // program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
 // save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
 // before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language and
-// mouse) show some of the same fields: left and right step through the
-// values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
-// is the step back. The form shows the value a command sets elsewhere; a change of the language builds the form
+// mouse) show some of the same fields: enter, space or a click opens the list of
+// values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports as a status message
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language

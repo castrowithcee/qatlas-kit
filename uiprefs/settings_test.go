@@ -336,7 +336,10 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 	press(tea.KeyF6)
 
 	form.Focus(FieldTheme)
-	press(tea.KeyRight) // the arrows step the value
+	press(tea.KeyRight) // the arrows leave the value alone
+	press(tea.KeyEnter)
+	press(tea.KeyDown)
+	press(tea.KeyEnter)
 	click(string(FieldIcons))
 	if !form.Open() {
 		t.Fatal("a click does not open the values")

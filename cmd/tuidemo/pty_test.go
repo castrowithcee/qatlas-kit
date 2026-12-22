@@ -487,12 +487,12 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 	act(t, term, "\x1b[B\x1b[C", lookBody) // down to the sub-tab line, right to the Look tab
 	act(t, term, "\x1b[B", "> theme")      // into the form
 	act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B", "> navigation")
-	act(t, term, "\x1b[C", "navigation: pathline")
+	act(t, term, "\r\x1b[B\r", "navigation: pathline")
 	expect(t, term, "Settings ▾")
 	expect(t, term, "> navigation ║ path line") // the form keeps the focus and shows the value
-	act(t, term, "\x1b[C", "║ path in the header")
-	act(t, term, "\x1b[D", "navigation: pathline")
-	act(t, term, "\x1b[D", "navigation: tabs")
+	act(t, term, "\r\x1b[B\r", "║ path in the header")
+	act(t, term, "\r\x1b[A\r", "navigation: pathline")
+	act(t, term, "\r\x1b[A\r", "navigation: tabs")
 	expect(t, term, "[Settings]")
 }
 

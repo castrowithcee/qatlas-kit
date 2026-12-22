@@ -248,6 +248,17 @@
 // help. An application that opens the overview or the help of its page with Open gets these two actions as answers.
 // The second ways act as the first, so f9 and f4 serve a text field.
 //
+// A Sections folds long content of a page, such as the release notes of several versions or long lists of
+// packages, under title lines. It is a means to read long content and no aim of its own: neither every small
+// part nor the whole page is a section. Each Section has a stable ID, a title, an optional note, styled lines
+// and a default, open unless Closed. The arrow before the title says open or closed, also without colour, and
+// the whole title line is the click target; a Fixed section has no arrow, is no target and stays open. Up and
+// down move between the title lines and scroll, enter or a click folds, and from two foldable sections on
+// buttons fold all of them or none, which SectionsKeys may also name for keys and commands. What the person
+// folded stays with the ID for the life of the instance, also through SetSections, and the title line keeps
+// its place on the screen. A single Collapsible sets one section into a page of the application, such as a
+// block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
+//
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
 // the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
 // text of a part that supports it selects characters of that part, over several lines too, and the part highlights
@@ -268,8 +279,9 @@
 //	if _, ok := msg.(tea.MouseClickMsg); ok && sel.Holds() { return }
 //	if click, ok := sel.Replay(); ok { msg = click }
 //
-// TextView and LogView support the selection, and so do List, with the file browser and the path overlays that
-// draw one, the values a Form shows, Dialog, Help and Explanation. The text holds content only. In TextView and
+// TextView, LogView, Sections and Collapsible support the selection, and so do List, with the file browser and
+// the path overlays that draw one, the values a Form shows, Dialog, Help and Explanation. The text holds content
+// only. In TextView and
 // LogView, line numbers, the mark, time and source columns, the mark of a cut line, the ellipsis and the fill
 // right of a line never come with it; a line break ends each line of the content, never a row where the view
 // wraps, and a drag right of the end of a line or onto its ellipsis takes the line to its end. A List gives the
@@ -516,8 +528,9 @@
 // A Form shows the fields an application hands it, each with a stable ID, a kind, a label and a value, and
 // knows no schema: the application checks the values when the save key is pressed, from any field, and hands
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
-// choice, starts taking a key, or yields the enter key on a list field, whose editor the application opens. A
-// choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
+// the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 // FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
@@ -754,7 +767,7 @@
 // ModalOverlay draws it over the screen, whose targets then take no click; ModalView, with the buttons of the
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
-// choice steps with left and right, and its list opens by a click on the field; a list or the calendar takes
+// choice opens its list by the toggle key or a click on the field; a list or the calendar takes
 // every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
@@ -1042,6 +1055,9 @@
 //
 // # Always enforced
 //
+// Sections. NewCollapsible, SetSection and SetSections reject a section without ID, with a control character
+// in its ID, or an ID listed twice. Titles and notes are escaped; the lines are the application's.
+//
 // Catalogs. NewTranslator rejects a catalog that would draw wrong text: an empty ID, an ID under the reserved
 // prefix "tui.", a text in a language other than English without an English text, format verbs that differ
 // from the English text, and a key placeholder that names no action of the table, of any page. CheckCatalogs is the stricter
@@ -1192,6 +1208,11 @@
 //
 // Key table:
 //
+//   - SectionsKeys.PageUp, PageDown, First, Last, CollapseAll, ExpandAll: the keys that scroll a page, jump to
+//     the ends and fold or unfold all sections. Default: empty, those moves have no key, and the buttons for all
+//     sections still take clicks.
+//   - Section.Note, Closed and Fixed: the note behind a title, folded by default and always open. Default: no
+//     note, open and foldable.
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,

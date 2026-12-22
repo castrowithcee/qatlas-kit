@@ -93,8 +93,7 @@ func (m *model) symbolsOf(v tui.FormValue) tui.SymbolSet {
 }
 
 // settingsBlocks makes the page, which applies its values on save, and the tabs Look and Input, forms of some
-// of the same fields whose choices take effect at once. There the theme field steps back with left and forward
-// with right, and the form shows the value a global switch sets at its next drawing.
+// of the same fields whose choices take effect at once. The form shows the value a global switch sets at its next drawing.
 func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	out := map[tui.TabID]block{}
 	for _, t := range []struct {
