@@ -74,6 +74,18 @@ func (s Styles) drawBars(lines []string, targets []Target) {
 	}
 }
 
+// scrollBar puts bar beside lines, height rows of column x from row y on, where not everything is in sight. Where the
+// width leaves nothing beside it, x is 0 and there is none.
+func (s Styles) scrollBar(lines []string, targets []Target, bar scrollbar, x, y, height int, zone FocusZone) ([]string, []Target) {
+	if bar.last() == 0 || x < 1 || height < 1 {
+		return lines, targets
+	}
+	t := bar.target(Rect{X: x, Y: y, Width: 1, Height: height}, zone)
+	lines = padLines(lines, y+height)
+	s.drawBars(lines, []Target{t})
+	return lines, append(targets, t)
+}
+
 // barGrip is the scroll bar the left button holds: the row of its thumb under the pointer and the row of the screen
 // the pointer was on last.
 type barGrip struct {

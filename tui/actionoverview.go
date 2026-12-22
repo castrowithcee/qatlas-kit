@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -82,6 +83,10 @@ type ActionOverview struct {
 	page      int
 	query     textLine
 	searching bool
+	// spans are the rows of the last drawing and drawn its width and height in lines. placed is the drawn in which
+	// the scroll bar chose offset, which then stays as it is until the selection moves.
+	spans         []keySpan
+	drawn, placed [2]int
 }
 
 // keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group, its
@@ -348,7 +353,7 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	}
 	handled, changed := o.query.edit(msg, false)
 	if changed {
-		o.cursor = 0
+		o.cursor, o.placed = 0, [2]int{}
 	}
 	return "", handled
 }
@@ -361,6 +366,7 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 	if id == "" {
 		return "", false
 	}
+	o.placed = [2]int{}
 	switch id = o.keys.firstWay(id); id {
 	case k.Overview:
 		return id, true
@@ -427,7 +433,27 @@ func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 }
 
 // Wheel moves the selection by the notches of the wheel and stops at the ends.
-func (o *ActionOverview) Wheel(steps int) { o.cursor = WheelStep(o.cursor, len(o.shown()), steps) }
+func (o *ActionOverview) Wheel(steps int) {
+	o.cursor, o.placed = WheelStep(o.cursor, len(o.shown()), steps), [2]int{}
+}
+
+// scrollTo makes the line at the first one shown and selects the row nearest to where the selected one stood on the
+// screen, a whole one where there is any.
+func (o *ActionOverview) scrollTo(at int) {
+	view := o.drawn[1]
+	if len(o.spans) == 0 || o.cursor >= len(o.spans) {
+		return
+	}
+	at = max(min(at, o.spans[len(o.spans)-1].to-view), 0)
+	want, best := o.spans[o.cursor].start+at-o.offset, [2]int{math.MaxInt, 0}
+	for i, sp := range o.spans {
+		hidden := max(at-sp.start, 0) + max(sp.to-at-view, 0)
+		if d := [2]int{hidden, max(sp.start-want, want-sp.start)}; slices.Compare(d[:], best[:]) < 0 {
+			o.cursor, best = i, d
+		}
+	}
+	o.offset, o.placed = at, o.drawn
+}
 
 // Hints are the keys of the overview as hints of a key line. The overview drawn over the screen shows them
 // itself; in the workspace, the application puts them into the footer.
@@ -548,9 +574,11 @@ func (o *ActionOverview) build(styles Styles, width int, rows []keyRow, cols key
 	return lines, spans
 }
 
-// body is the list in width by room cells: the rows that fit with the selected one among them, and under them
-// the position where the rows go on. The targets are counted from its top left.
+// body is the list in width by room cells: the rows that fit with the selected one among them, and the last column
+// for the scroll bar. The targets are counted from its top left.
 func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Target) {
+	barAt := width - 1
+	width = max(width-1, 1)
 	all := o.rows()
 	rows := o.shown()
 	o.clamp(len(rows))
@@ -566,18 +594,16 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 		return lines[:min(len(lines), max(room, 0))], nil
 	}
 	lines, spans := o.build(styles, width, rows, actionOverviewColumns(all, width))
-	view := room
-	if len(lines) > room {
-		view = room - 1
+	view := max(room, 1)
+	if at := spans[o.cursor]; o.placed != [2]int{width, view} {
+		if at.from < o.offset {
+			o.offset = at.from
+		}
+		if at.to > o.offset+view {
+			o.offset = at.to - view
+		}
 	}
-	view = max(view, 1)
-	at := spans[o.cursor]
-	if at.from < o.offset {
-		o.offset = at.from
-	}
-	if at.to > o.offset+view {
-		o.offset = at.to - view
-	}
+	o.spans, o.drawn = spans, [2]int{width, view}
 	o.offset = max(min(o.offset, len(lines)-view), 0)
 	var targets []Target
 	first, last := -1, -1
@@ -598,11 +624,7 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 	if first >= 0 {
 		o.page = last - first + 1
 	}
-	if len(lines) > view && room > view {
-		pos := o.text.Lookup(TextListPosition, max(first, 0)+1, max(last, 0)+1, len(rows))
-		out = append(out, styles.Render(StyleHint, styles.Truncate(Escape(pos), width)))
-	}
-	return out, targets
+	return styles.scrollBar(out, targets, scrollbar{part: o, at: o.offset, shown: len(out), total: len(lines)}, barAt, 0, len(out), "")
 }
 
 // wanted is the height the list asks for in the frame: every row of every group, so the frame keeps its size
@@ -618,7 +640,7 @@ func (o *ActionOverview) wanted(styles Styles, width int) int {
 
 // Overlay draws the overview with styles over screen, the drawn screen of width by height cells: the screen
 // dimmed and the overview in its frame titled TextActionsTitle, centred in room, the part of the screen it may
-// cover, with the filter, the rows in their groups, the position where they scroll, and the key line. The
+// cover, with the filter, the rows in their groups, a scroll bar where they do not fit, and the key line. The
 // frame is as high as all rows need and room allows and keeps that height while the filter changes. Every
 // row and key is a target, and with CloseOutside so is the screen around the frame. ok is false where room is
 // too small; the application then draws View in the workspace and Hints in the footer.
@@ -632,7 +654,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	bodyH := min(o.wanted(styles, inner), avail)
 	filter := Target{Rect: Rect{Width: inner, Height: 1}, Action: o.spec.Keys.Search}
 	lines := []string{o.filterLine(styles, inner), ""}
-	body, bt := o.body(styles, inner, bodyH)
+	body, bt := o.body(styles, inner+1, bodyH)
 	ts := append([]Target{filter}, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < 2+bodyH {
@@ -642,7 +664,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	keyLine, kt := styles.footer(o.keys.Hints(o.Hints(), o.Input(), o.text), "", inner)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine)
-	box := styles.Panel(o.title(), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: o.title(), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	frame := Rect{X: left, Y: top, Width: inner + 4, Height: len(box)}

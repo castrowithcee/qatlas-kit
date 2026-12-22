@@ -101,6 +101,7 @@ type CommandLine struct {
 
 	line   textLine
 	cursor int
+	shown  int // matches with room in the last drawing
 	msg    string
 	ctx    Context
 }
@@ -380,6 +381,20 @@ func (c *CommandLine) Wheel(steps int) {
 	c.cursor, c.msg = WheelStep(c.cursor, len(c.Matches()), steps), ""
 }
 
+// scrollTo makes the match at the first one shown, by the choice, which stands in the middle of the matches shown.
+func (c *CommandLine) scrollTo(at int) {
+	n := len(c.Matches())
+	last, half := max(n-c.shown, 0), c.shown/2
+	from, to := at+half, at+half
+	if at <= 0 {
+		from, to = 0, half
+	}
+	if at >= last {
+		from, to = last+half, n-1
+	}
+	c.cursor, c.msg = max(min(max(c.cursor, from), to), 0), ""
+}
+
 // Hints are the keys of the open command line for a key line, for the input focus InputText.
 func (c *CommandLine) Hints() []Hint {
 	return []Hint{
@@ -410,7 +425,7 @@ func (c *CommandLine) run(matches []Command) (Command, bool) {
 
 // View draws the command line with styles as a panel of width by height cells: the input line, the matches
 // with name and description at the left and the key in force at the right, where at most twelve show and the
-// list scrolls with the choice, the position where not all show, and the message of a refusal. A command that
+// list scrolls with the choice beside a scroll bar, and the message of a refusal. A command that
 // does not act where the line was opened is dimmed. It returns one target per drawn match, counted from the
 // top left of the panel.
 func (c *CommandLine) View(styles Styles, width, height int) (string, []Target) {
@@ -418,20 +433,21 @@ func (c *CommandLine) View(styles Styles, width, height int) (string, []Target) 
 	if width <= 0 || height <= 0 {
 		return strings.Join(styles.Panel(title, "", nil, width, height, true), "\n"), nil
 	}
-	x0, y0, inner, room := 2, 1, width-4, height-2
+	x0, y0, inner, room := 2, 1, width-3, height-2
 	if width < 4 || height < 2 {
 		// Without room for a frame the panel draws the lines alone.
 		x0, y0, inner, room = 0, 0, width, height
 	}
 	lines, targets := c.content(styles, inner, room)
-	return strings.Join(styles.Panel(title, "", lines, width, height, true), "\n"), OffsetTargets(targets, x0, y0)
+	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: width, Height: height, Focused: true, flush: true})
+	return strings.Join(box, "\n"), OffsetTargets(targets, x0, y0)
 }
 
 // Overlay draws the command line with styles over screen, the drawn screen of width by height cells: the
 // screen dimmed and the line in its frame at the top of room, the part of the screen it may cover, centred
 // across it, with the content of View and the key line under it. The box is as high as its content and at
 // most room is. The targets are the line's alone. ok is false where room is too small for the frame, the
-// input line, one match and the key line, or for the position or message that belong to them; the
+// input line, one match and the key line, or for the message that belongs to them; the
 // application then draws View in the workspace and Hints in the footer.
 func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
@@ -440,11 +456,11 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 	if inner < dialogMinInner || textRoom < 3 {
 		return "", nil, false
 	}
-	lines, ts := c.content(styles, inner, textRoom)
+	lines, ts := c.content(styles, inner+1, textRoom)
 	keyLine, kt := styles.footer(c.keys.Hints(c.Hints(), InputText, c.text), "", inner)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines)+1)...)
 	lines = append(lines, "", keyLine)
-	box := styles.Panel(c.text.Lookup(TextCommandTitle), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: c.text.Lookup(TextCommandTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	if len(box) > room.Height {
 		return "", nil, false
 	}
@@ -453,9 +469,11 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 	return overlay(screen, box, width, height, room.Y, left, styles), ts, true
 }
 
-// content is the lines inside the frame: the input line, the matches that fit in room lines, the position
-// and the message of a refusal, with one target per drawn match, counted from the top left of the lines.
-func (c *CommandLine) content(styles Styles, inner, room int) ([]string, []Target) {
+// content is the lines inside the frame: the input line, the matches that fit in room lines and the message of a
+// refusal, with one target per drawn match, counted from the top left of the lines. The last of the width cells is
+// for the scroll bar.
+func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Target) {
+	inner := max(width-1, 1)
 	matches := c.Matches()
 	lines := []string{c.inputLine(styles, inner), ""}
 	var msg []string
@@ -470,10 +488,7 @@ func (c *CommandLine) content(styles Styles, inner, room int) ([]string, []Targe
 	default:
 		avail := max(room-len(lines)-len(msg), 1)
 		rows := min(avail, maxCommandRows, len(matches))
-		if len(matches) > rows && rows == avail && rows > 1 {
-			// A list that goes on shows its position in a line of its own.
-			rows--
-		}
+		c.shown = rows
 		cursor := min(c.cursor, len(matches)-1)
 		start := max(min(cursor-rows/2, len(matches)-rows), 0)
 		end := min(start+rows, len(matches))
@@ -487,10 +502,8 @@ func (c *CommandLine) content(styles Styles, inner, room int) ([]string, []Targe
 				Zone: ZoneRows, Action: matches[i].Action, Area: matches[i].Area, Tab: matches[i].Tab})
 			lines = append(lines, c.row(styles, matches[i], i == cursor, nameW, keyW, iconW, kindW, inner))
 		}
-		if len(matches) > end-start {
-			pos := c.text.Lookup(TextListPosition, start+1, end, len(matches))
-			lines = append(lines, styles.Render(StyleHint, styles.Truncate(Escape(pos), inner)))
-		}
+		bar := scrollbar{part: c, at: start, shown: rows, total: len(matches)}
+		lines, targets = styles.scrollBar(lines, targets, bar, width-1, len(lines)-rows, rows, ZoneRows)
 	}
 	lines = append(lines, msg...)
 	var kept []Target

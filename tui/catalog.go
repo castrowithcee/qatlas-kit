@@ -82,7 +82,6 @@ const (
 	TextResizeNeed     TextID = "tui.resize.need"
 	TextResizeHave     TextID = "tui.resize.have"
 	TextScrollPosition TextID = "tui.scroll.position"
-	TextListPosition   TextID = "tui.list.position"
 	TextListFiltered   TextID = "tui.list.filtered"
 	TextListNoMatch    TextID = "tui.list.nomatch"
 	TextListNoGroup    TextID = "tui.list.nogroup"
@@ -542,7 +541,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextResizeNeed:     "Need %dx%d",
 			TextResizeHave:     "Have %dx%d",
 			TextScrollPosition: "lines %d-%d of %d",
-			TextListPosition:   "%d-%d of %d",
 			TextListFiltered:   "%d/%d (%d total)",
 			TextListNoMatch:    "No entry matches %q. %s clears the filter.",
 			TextListNoGroup:    "no group",
@@ -972,7 +970,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextResizeNeed:     "Benötigt: %dx%d",
 			TextResizeHave:     "Aktuell: %dx%d",
 			TextScrollPosition: "Zeilen %d-%d von %d",
-			TextListPosition:   "%d-%d von %d",
 			TextListFiltered:   "%d/%d (%d gesamt)",
 			TextListNoMatch:    "Kein Eintrag passt zu %q. %s leert den Filter.",
 			TextListNoGroup:    "ohne Gruppe",

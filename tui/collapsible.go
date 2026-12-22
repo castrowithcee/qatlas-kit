@@ -217,7 +217,7 @@ type Sections struct {
 	cursor  string
 	focused bool
 	// scroll holds the first shown line; floor lets it stay past the end after folding, so a title line keeps
-	// its place. width and height are those of the last drawing.
+	// its place. width is that of the text and height that of the page in the last drawing.
 	scroll        textScroll
 	floor         int
 	width, height int
@@ -352,25 +352,15 @@ func (s *Sections) head(styles Styles) (lines []string, targets []Target) {
 	return lines, targets
 }
 
-// room is the rows of the scrolled area and whether a line below it gives the position. The line is kept
-// where the sections would not fit all open, so folding never moves the area.
-func (s *Sections) room() (rows int, position bool) {
+// room is the rows of the scrolled area.
+func (s *Sections) room() int {
 	head, _ := s.head(Styles{})
-	rows = s.height - len(head)
-	_, inner := sectionInner(s.width)
-	all := 0
-	for _, sec := range s.sections {
-		all += 1 + countPieces(sec, inner)
-	}
-	if all > rows && rows > 1 {
-		return rows - 1, true
-	}
-	return max(rows, 1), false
+	return max(s.height-len(head), 1)
 }
 
 // clamp keeps the first shown line within the sections.
 func (s *Sections) clamp() {
-	room, _ := s.room()
+	room := s.room()
 	_, total := s.layout()
 	s.floor = min(s.floor, max(total-1, 0))
 	s.scroll.last = max(total-room, s.floor, 0)
@@ -378,9 +368,12 @@ func (s *Sections) clamp() {
 	s.scroll.offset = max(min(s.scroll.offset, s.scroll.last), 0)
 }
 
-func (s *Sections) scrollBy(n int) {
+func (s *Sections) scrollBy(n int) { s.scrollTo(s.scroll.offset + n) }
+
+// scrollTo makes at the first line and stops at both ends.
+func (s *Sections) scrollTo(at int) {
 	s.clamp()
-	s.scroll.by(n)
+	s.scroll.scrollTo(at)
 	s.floor = min(s.floor, s.scroll.offset)
 }
 
@@ -390,7 +383,7 @@ func (s *Sections) row(i int) (int, bool) {
 		return 0, false
 	}
 	pos, _ := s.layout()
-	room, _ := s.room()
+	room := s.room()
 	row := pos[i] - s.scroll.offset
 	return row, row >= 0 && row < room
 }
@@ -442,7 +435,7 @@ func (s *Sections) move(dir int) bool {
 	s.clamp()
 	next := func() bool {
 		pos, _ := s.layout()
-		room, _ := s.room()
+		room := s.room()
 		from := s.index(s.cursor)
 		if from < 0 {
 			return false
@@ -576,30 +569,29 @@ func (s *Sections) Hints() []Hint {
 }
 
 // View draws the page with styles in width by height cells: the buttons for all sections from two foldable
-// ones on, the sections from the scroll position, and the position where they do not fit. The targets are
-// those of the title lines and buttons, of the text for the selection with the mouse and of the area.
+// ones on, and the sections from the scroll position, with the last column for the scroll bar where they do not
+// fit. The targets are those of the title lines and buttons, of the text for the selection with the mouse, of the
+// scroll bar and of the area.
 func (s *Sections) View(styles Styles, width, height int) (string, []Target) {
-	s.width, s.height = max(width, 0), max(height, 0)
-	if s.width == 0 || s.height == 0 {
-		return finishPage(nil, nil, s.width, s.height)
+	width, s.height = max(width, 0), max(height, 0)
+	s.width = max(width-1, min(width, 1))
+	if width == 0 || s.height == 0 {
+		return finishPage(nil, nil, width, s.height)
 	}
 	s.clamp()
 	lines, targets := s.head(styles)
-	targets = append([]Target{{Rect: Rect{Width: s.width, Height: s.height}, Zone: ZoneRows}}, targets...)
+	targets = append([]Target{{Rect: Rect{Width: width, Height: s.height}, Zone: ZoneRows}}, targets...)
 	s.doc.reset("")
 	var rows []textRow
 	for _, sec := range s.sections {
 		rows = append(rows, sectionRows(sec, s.folds.open(sec), s.width, styles, s.focused && sec.ID == s.cursor, &s.doc)...)
 	}
-	room, position := s.room()
+	room, top := s.room(), len(lines)
 	start := min(s.scroll.offset, len(rows))
 	end := min(start+room, len(rows))
 	lines, targets = placeText(lines, targets, rows[start:end], &s.doc, s.width)
-	if position && (len(rows) > room || start > 0) {
-		for i := end - start; i < room; i++ {
-			lines = append(lines, "")
-		}
-		lines = append(lines, styles.Render(StyleHint, styles.Truncate(Escape(s.text.Lookup(TextScrollPosition, start+1, end, len(rows))), s.width)))
-	}
-	return finishPage(lines, targets, s.width, s.height)
+	// The page may stand past its end after folding, so the end of the bar is the last place it scrolls to.
+	bar := scrollbar{part: s, at: start, shown: room, total: s.scroll.last + room}
+	lines, targets = styles.scrollBar(lines, targets, bar, width-1, top, room, ZoneRows)
+	return finishPage(lines, targets, width, s.height)
 }

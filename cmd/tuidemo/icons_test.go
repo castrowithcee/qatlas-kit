@@ -108,14 +108,14 @@ func iconRow(line string) (string, bool) {
 	return "", false
 }
 
-// eachIconPage calls fn with the lines of the list at its top and after every page down, so each row is seen
-// though not all fit at once.
+// eachIconPage calls fn with the lines of the list, without its scroll bar, at its top and after every page down, so
+// each row is seen though not all fit at once.
 func eachIconPage(m *model, fn func(plain []string)) {
 	m.zone = tui.ZoneRows
 	m.Update(tea.KeyPressMsg{Code: tea.KeyHome})
 	for prev := ""; m.view != prev; m.Update(tea.KeyPressMsg{Code: tea.KeyPgDown}) {
 		prev = m.view
-		fn(strings.Split(ansi.Strip(m.view), "\n"))
+		fn(strings.Split(strings.NewReplacer("▐", " ", "▕", " ").Replace(ansi.Strip(m.view)), "\n"))
 	}
 }
 

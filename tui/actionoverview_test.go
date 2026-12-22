@@ -242,7 +242,7 @@ func TestActionOverviewRowHasKeysNameAndSentence(t *testing.T) {
 		t.Errorf("row of help: %q", r)
 	}
 	// An action without a sentence shows its name only.
-	if r := find("prune"); strings.TrimSpace(strings.TrimRight(strings.SplitN(r, "prune", 2)[1], "| ")) != "" {
+	if r := find("prune"); strings.TrimSpace(strings.TrimRight(strings.SplitN(r, "prune", 2)[1], "|# ")) != "" {
 		t.Errorf("row of prune holds more than the name: %q", r)
 	}
 }
@@ -570,11 +570,8 @@ func TestActionOverviewScrollsToTheSelectionAndStaysInItsFrame(t *testing.T) {
 		}
 		o.Act("down")
 	}
-	if !strings.Contains(ansi.Strip(func() string {
-		v, _, _ := o.Overlay(st, sampleScreen(80, 16), 80, 16, Rect{Y: 2, Width: 80, Height: 14})
-		return v
-	}()), " of ") {
-		t.Error("a list that scrolls shows no position")
+	if _, targets, _ := o.Overlay(st, sampleScreen(80, 16), 80, 16, Rect{Y: 2, Width: 80, Height: 14}); !hasBar(targets) {
+		t.Error("a list that scrolls has no scroll bar")
 	}
 	for _, h := range heights {
 		if h != 16 {

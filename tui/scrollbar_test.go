@@ -230,6 +230,18 @@ func hasBar(targets []Target) bool {
 	return slices.ContainsFunc(targets, func(tg Target) bool { return tg.bar.part != nil })
 }
 
+// barIn is the last scroll bar of targets.
+func barIn(t *testing.T, targets []Target) scrollbar {
+	t.Helper()
+	for _, tg := range slices.Backward(targets) {
+		if tg.bar.part != nil {
+			return tg.bar
+		}
+	}
+	t.Fatal("no scroll bar")
+	return scrollbar{}
+}
+
 // sameText compares rows but for the last column, where the bar stands.
 func sameText(t *testing.T, what string, got, want []string) {
 	t.Helper()

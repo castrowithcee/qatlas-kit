@@ -86,6 +86,7 @@ type FilterBar struct {
 	modal   bool
 	draft   []int
 	mfocus  int
+	mshown  int // fields with room in the last ModalView
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -544,6 +545,19 @@ func (b *FilterBar) step(i, by int) {
 	b.draft[i] = wrap(b.draft[i]+by, len(b.fields[i].Options))
 }
 
+// filterRows is the scroll bar of the fields in the modal, apart from that of the list of values.
+type filterRows struct{ *FilterBar }
+
+// scrollTo makes the field at the first one shown, by the field in focus, which ModalView keeps in view.
+func (b filterRows) scrollTo(at int) {
+	last := len(b.fields) - b.mshown
+	if at = max(min(at, last), 0); at == 0 {
+		b.mfocus = min(b.mfocus, b.mshown-1)
+	} else {
+		b.mfocus = at + b.mshown - 1
+	}
+}
+
 func (b *FilterBar) clickModal(r MouseResult) ([]FilterField, bool) {
 	if id, ok := strings.CutPrefix(r.Item, modalFieldRef); ok {
 		if i := b.field(FieldID(id)); i >= 0 {
@@ -972,13 +986,15 @@ func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int
 
 // ModalView draws the open modal with styles as the content of a workspace of width by height cells, for a
 // terminal too small to draw it over the screen: the fields without frame and key line, which stand in the
-// footer, scrolled so the field in focus is in view. Empty while the modal is closed.
+// footer, scrolled so the field in focus is in view, with the last column for the scroll bar. Empty while the modal
+// is closed.
 func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if !b.modal || height == 0 {
 		return "", nil
 	}
-	rows, targets := b.modalRows(styles, max(width-2, 1))
+	rows, targets := b.modalRows(styles, max(width-3, 1))
+	b.mshown = height
 	start := max(min(b.mfocus-height+1, len(rows)-height), 0)
 	out := make([]string, height)
 	for i := range out {
@@ -995,5 +1011,6 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 			kept = append(kept, t)
 		}
 	}
+	out, kept = styles.scrollBar(out, kept, scrollbar{part: filterRows{b}, at: start, shown: height, total: len(rows)}, width-1, 0, height, ZoneFilters)
 	return strings.Join(out, "\n"), kept
 }

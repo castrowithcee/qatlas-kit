@@ -569,9 +569,9 @@ func TestFormLayoutsGiveWayAndKeepTheFocus(t *testing.T) {
 	}{
 		{120, 30, []string{"1 General", "> 2 Care", "How the plant is kept.", "╭"}, []string{"Extra (closed)\n"}},
 		{80, 30, []string{"General", "Care", "Extra (closed)", "╭"}, []string{"1 General"}},
-		{80, 10, []string{"> feeder token", "╭", "…"}, []string{"General"}},
-		{80, 6, []string{"> feeder token", "╭", "…"}, []string{"General"}},
-		{80, 4, []string{"Resize terminal"}, []string{"> ", "╭"}},
+		{80, 10, []string{"> feeder token", "╭", "▐"}, []string{"General"}},
+		{80, 4, []string{"> feeder token", "╭", "▐"}, []string{"General"}},
+		{80, 2, []string{"Resize terminal"}, []string{"> ", "╭"}},
 		{80, 1, []string{"Resize terminal"}, []string{"> ", "╭"}},
 		{18, 3, []string{"Resize terminal"}, []string{"> "}},
 		{18, 10, []string{"Resize terminal"}, []string{"> "}},
@@ -673,12 +673,8 @@ func TestTallFormKeepsItsFramesAndScrollsWithTheFocus(t *testing.T) {
 			if len(seen) == 0 || !slices.Contains(seen, focus) || !strings.Contains(view, "> "+fieldLabel(focus)) {
 				t.Fatalf("%s: the focus is out of view (%v):\n%s", name, seen, view)
 			}
-			first, below := strings.TrimSpace(lines[0]), slices.Contains(trimmed(lines[1:]), "~")
-			if hasMore := first == "~"; hasMore != (seen[0] > 0) {
-				t.Errorf("%s: mark above %v with fields %v:\n%s", name, hasMore, seen, view)
-			}
-			if hasMore := below; hasMore != (seen[len(seen)-1] < 14) {
-				t.Errorf("%s: mark below %v with fields %v:\n%s", name, hasMore, seen, view)
+			if b := barIn(t, targets); (b.at == 0) != (seen[0] == 0) || (b.at == b.last()) != (seen[len(seen)-1] == 14) {
+				t.Errorf("%s: the bar says %+v with fields %v:\n%s", name, b, seen, view)
 			}
 			m := NewMouseMap(targets, true, nil)
 			for _, tg := range targets[1:] {
@@ -713,15 +709,9 @@ func TestListViewScrollsInsideItsPanel(t *testing.T) {
 			!strings.Contains(view, "> "+fieldLabel(focus)) || !strings.Contains(view, "#==") {
 			t.Fatalf("focus %d:\n%s", focus, view)
 		}
-		inPanel := 0
-		for _, l := range lines {
-			if strings.Contains(l, "~") {
-				inPanel++
-			}
-		}
 		seen := visibleFields(lines)
-		if want := boolInt(seen[0]%5 > 0) + boolInt(seen[len(seen)-1]%5 < 4); inPanel != want {
-			t.Errorf("focus %d: %d marks for fields %v:\n%s", focus, inPanel, seen, view)
+		if b := barIn(t, targets); (b.at == 0) != (seen[0]%5 == 0) || (b.at == b.last()) != (seen[len(seen)-1]%5 == 4) {
+			t.Errorf("focus %d: the bar says %+v with fields %v:\n%s", focus, b, seen, view)
 		}
 		for _, tg := range targets {
 			if tg.Rect.Y+tg.Rect.Height > 12 {
@@ -737,11 +727,11 @@ func TestLowHeightKeepsFramesOrAsksForRoom(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f := newTallForm(t, fieldLabel)
 	f.Focus("f07")
-	wide, targets := f.View(st, 80, 4)
+	wide, targets := f.View(st, 80, 2)
 	if !strings.Contains(wide, "Resize") || strings.Contains(wide, "> Field") || len(targets) > 0 {
 		t.Errorf("a wide, low terminal:\n%s", wide)
 	}
-	narrow, _ := f.View(st, 20, 3)
+	narrow, _ := f.View(st, 21, 3)
 	if strings.Contains(narrow, "Resize") || !strings.Contains(narrow, "> Field 07") || strings.Contains(narrow, "+--") {
 		t.Errorf("a narrow, low terminal:\n%s", narrow)
 	}
@@ -810,7 +800,7 @@ func TestLongLabelWrapsInItsColumn(t *testing.T) {
 	for _, boxed := range []bool{true, false} {
 		width := 40
 		if !boxed {
-			width = 24
+			width = 25
 		}
 		view, targets := f.View(looks(t)["noneascii"], width, 40)
 		lines := strings.Split(view, "\n")

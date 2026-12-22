@@ -458,7 +458,7 @@ func (h *Help) Hints() []Hint {
 type textRow struct {
 	text    string
 	targets []Target
-	// sel is the selection row of a row of text, nil for what is no content: a blank line, a key, a position.
+	// sel is the selection row of a row of text, nil for what is no content: a blank line or a key.
 	sel *selRow
 }
 
@@ -561,16 +561,6 @@ func (h *Help) noteRows(styles Styles, width, room int) []textRow {
 	return append(rows, textRow{})
 }
 
-// window is rows cut to room lines from the scroll position, with the position line where they do not fit.
-func (h *Help) window(rows []textRow, room, width int, styles Styles) []textRow {
-	start, end, position := h.scroll.window(len(rows), room, h.text)
-	out := slices.Clone(rows[start:end])
-	if position != "" {
-		out = append(out, textRow{text: styles.Render(StyleHint, styles.Truncate(Escape(position), width))})
-	}
-	return out
-}
-
 // place appends rows to lines and their targets, moved to the rows' place, to targets.
 func place(lines []string, targets []Target, rows []textRow, x int) ([]string, []Target) {
 	for _, r := range rows {
@@ -599,7 +589,7 @@ func placeText(lines []string, targets []Target, rows []textRow, doc *selDoc, wi
 
 // Overlay draws the help with styles over screen, the drawn screen of width by height cells: the screen
 // dimmed and the help in its frame centred in room, the part of the screen it may cover, with the topic tabs
-// (none over pages), the text of the topic or page shown, the position where it scrolls, and the key line.
+// (none over pages), the text of the topic or page shown, a scroll bar where it does not fit, and the key line.
 // The targets are the help's alone. ok is false where room is too small; the application then draws View in
 // the workspace and Hints in the footer.
 func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
@@ -616,19 +606,19 @@ func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rec
 	}
 	switch {
 	case h.search != nil:
-		lines, ts = h.placeSearch(lines, ts, inner, textRoom, styles)
+		lines, ts = h.placeSearch(lines, ts, inner+1, textRoom, styles)
 	case h.outline != nil:
-		lines, ts = h.placeOutline(lines, ts, inner, textRoom, styles)
+		lines, ts = h.placeOutline(lines, ts, inner+1, textRoom, styles)
 	default:
 		note := h.noteRows(styles, inner, textRoom)
 		lines, ts = place(lines, ts, note, 0)
-		lines, ts = placeText(lines, ts, h.window(h.rows(inner, styles), textRoom-len(note), inner, styles), &h.doc, inner)
+		lines, ts = h.scroll.place(lines, ts, h.rows(inner, styles), textRoom-len(note), inner+1, &h.doc, "", styles)
 	}
 	keyLine, kt := styles.footer(h.keys.Hints(h.Hints(), h.Input(), h.text), "", inner)
 	lines = append(lines, "")
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine)
-	box := styles.Panel(h.text.Lookup(TextHelpTitle), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: h.text.Lookup(TextHelpTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	targets = withOutside(h.spec.CloseOutside, h, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
@@ -659,7 +649,7 @@ func (h *Help) View(styles Styles, width, height int) (string, []Target) {
 	default:
 		note := h.noteRows(styles, width, height-len(lines))
 		lines, targets = place(lines, targets, note, 0)
-		lines, targets = placeText(lines, targets, h.window(h.rows(width, styles), height-len(lines), width, styles), &h.doc, width)
+		lines, targets = h.scroll.place(lines, targets, h.rows(max(width-1, 1), styles), height-len(lines), width, &h.doc, "", styles)
 	}
 	return finishPage(lines, targets, width, height)
 }
@@ -688,22 +678,27 @@ func finishPage(lines []string, targets []Target, width, height int) (string, []
 // the rows of a page.
 type textScroll struct{ offset, last, page int }
 
-// by moves the first line by n and stops at both ends.
-func (s *textScroll) by(n int) { s.offset = max(min(s.offset+n, s.last), 0) }
+// scrollTo makes at the first line and stops at both ends.
+func (s *textScroll) scrollTo(at int) { s.offset = max(min(at, s.last), 0) }
+
+func (s *textScroll) by(n int) { s.scrollTo(s.offset + n) }
 
 // step is the move of a page key: a page less one line, so a line of the old page stays in view.
 func (s *textScroll) step() int { return max(s.page-1, 1) }
 
-// window is the lines from start up to end of a text of n lines shown in room rows, and the position line
-// where the text does not fit, which takes one of the rows.
-func (s *textScroll) window(n, room int, text Translator) (start, end int, position string) {
+// window is the lines from start up to end of a text of n lines shown in room rows.
+func (s *textScroll) window(n, room int) (start, end int) {
 	room = max(room, 1)
-	if n <= room {
-		s.offset, s.last, s.page = 0, 0, room
-		return 0, n, ""
-	}
-	room = max(room-1, 1)
-	s.last, s.page = n-room, room
-	s.offset = max(min(s.offset, s.last), 0)
-	return s.offset, s.offset + room, text.Lookup(TextScrollPosition, s.offset+1, s.offset+room, n)
+	s.last, s.page = max(n-room, 0), room
+	s.scrollTo(s.offset)
+	return s.offset, min(s.offset+room, n)
+}
+
+// place appends the rows of a text, wrapped to width less one, cut to room lines and with their targets. The last of
+// the width cells is for the scroll bar, so no row changes where it comes or goes.
+func (s *textScroll) place(lines []string, targets []Target, rows []textRow, room, width int, doc *selDoc, zone FocusZone, styles Styles) ([]string, []Target) {
+	start, end := s.window(len(rows), room)
+	top := len(lines)
+	lines, targets = placeText(lines, targets, rows[start:end], doc, max(width-1, 1))
+	return styles.scrollBar(lines, targets, scrollbar{part: s, at: start, shown: end - start, total: len(rows)}, width-1, top, end-start, zone)
 }

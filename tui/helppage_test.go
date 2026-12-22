@@ -305,8 +305,8 @@ func TestHelpPageDrawsLikeATopic(t *testing.T) {
 	assertSize(t, view, 100, 20)
 	plain := ansi.Strip(view)
 	if strings.Contains(plain, "[start]") || lineIndex(plain, "new plant") >= lineIndex(plain, "Getting started") ||
-		!strings.Contains(plain, "lines 1-") {
-		t.Errorf("tabs, note or position wrong:\n%s", plain)
+		!hasBar(targets) {
+		t.Errorf("tabs, note or scroll bar wrong:\n%s", plain)
 	}
 	m := NewMouseMap(targets, true, nil)
 	lines := strings.Split(plain, "\n")

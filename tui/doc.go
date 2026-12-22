@@ -217,11 +217,15 @@
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
-// padding holds it, its column stays free, so no text moves when it comes or goes. A List, with the file
-// browser and the overlays that draw one, the list of values of a FilterBar and a TextView have it. A press on the
+// padding holds it, its column stays free, so no text moves when it comes or goes. Every part that scrolls up
+// and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
+// and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
+// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu
+// and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
-// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a List and the cursor of
-// a list of values keep their line of the screen, so they move along as with the wheel. MouseMap.Handle scrolls the
+// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
+// list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
+// goes to the nearest field in sight, and a LogView stops and resumes to follow as with the wheel. MouseMap.Handle scrolls the
 // part itself: the application hands it every mouse event, motion and release included, or hands them to
 // WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
 // to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
@@ -519,7 +523,7 @@
 // second ways, while the filter is typed those that type no character, and the key line names the one that
 // acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
-// room allows, with the filter above the rows, the position under them where they scroll and its own key line;
+// room allows, with the filter above the rows, a scroll bar beside them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the footer. Keys are drawn in the footer
@@ -620,7 +624,7 @@
 // An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
-// stand around it, with "…" above and below where fields are left out. Each section has its own label column,
+// stand around it, beside a scroll bar. Each section has its own label column,
 // in which a longer label wraps. Where the width holds the section of the focused field but not another open
 // one, only the focused section stands, under its heading, and another one follows when the focus moves there.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
@@ -630,8 +634,8 @@
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
-// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
-// below, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
+// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, beside a scroll
+// bar, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
 // no save key, and the form asks for a larger terminal only where not even one field fits.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
@@ -718,7 +722,7 @@
 // for 0.8 seconds.
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
-// rest with their position under them; Overlay gives way to View only where not even three detail lines fit.
+// rest beside a scroll bar; Overlay gives way to View only where not even three detail lines fit.
 // Hints names the scroll keys behind the answers while the details scroll, the first to go where the line is
 // short. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
 // give way before the answers and that Update and Click leave to the application.

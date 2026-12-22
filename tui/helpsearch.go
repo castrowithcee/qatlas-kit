@@ -148,6 +148,12 @@ func (h *Help) research() {
 // move marks the hit by steps from the one marked and stops at both ends.
 func (s *helpSearch) move(by int) { s.cursor = WheelStep(s.cursor, len(s.hits), by) }
 
+// scrollTo makes at the first hit shown; the one marked keeps its place on the screen.
+func (s *helpSearch) scrollTo(at int) {
+	at = max(min(at, len(s.hits)-s.shown), 0)
+	s.cursor, s.top = WheelStep(s.cursor, len(s.hits), at-s.top), at
+}
+
 // searchAct runs a help key while the search is open: back closes the search, the help key the whole help,
 // enter opens the hit marked, and up, down and the page keys move among the hits.
 func (h *Help) searchAct(id ActionID) (ActionID, bool) {
@@ -219,9 +225,10 @@ func (s Styles) mark(text string) string {
 
 // placeSearch draws the search in width by at most room cells below lines: the field, then the hits two lines
 // each, a blank line between two and the one marked in view, or the sentence of no hit. Only the lines it needs
-// are drawn.
+// are drawn. The last column is for the scroll bar.
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
-	s := h.search
+	s, barAt := h.search, width-1
+	width = max(width-1, 1)
 	field := s.query.view(width, styles, true, "")
 	if len(s.query.runes) == 0 {
 		hint := styles.placeholder(styles.Truncate(Escape(h.text.Lookup(TextSearchPrompt)), max(width-1, 0)))
@@ -237,14 +244,16 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 		s.shown = max((room+1)/3, 1)
 		s.top = max(min(s.top, s.cursor), s.cursor-s.shown+1)
 		s.top = max(min(s.top, len(s.hits)-s.shown), 0)
+		first := len(lines)
 		for i := s.top; i < min(len(s.hits), s.top+s.shown); i++ {
-			first, second := h.hitLines(s.hits[i], i == s.cursor, width, styles)
+			head, snippet := h.hitLines(s.hits[i], i == s.cursor, width, styles)
 			if i > s.top {
 				lines = append(lines, "")
 			}
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 2}, Item: searchRef + strconv.Itoa(i)})
-			lines = append(lines, first, second)
+			lines = append(lines, head, snippet)
 		}
+		lines, targets = styles.scrollBar(lines, targets, scrollbar{part: s, at: s.top, shown: s.shown, total: len(s.hits)}, barAt, first, min(len(lines)-first, room), "")
 	}
 	return lines, targets
 }

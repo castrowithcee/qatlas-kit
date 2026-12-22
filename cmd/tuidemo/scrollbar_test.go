@@ -28,22 +28,29 @@ func scrollBar(t *testing.T, m *model) (x, y int, bar string) {
 	return x, y, bar
 }
 
-// The bar of a list on the page and of a list in a window follow the pointer from the press to the release, beyond
+// The bar of a part on the page and of a part in a window follow the pointer from the press to the release, beyond
 // the bar too, and copy, open and answer nothing.
-func TestAListScrollsByItsBar(t *testing.T) {
-	for name, open := range map[string]func(*testing.T) *model{
-		"page": func(t *testing.T) *model {
-			m := tabModel(t, "lists", "ticks")
+func TestAPartScrollsByItsBar(t *testing.T) {
+	page := func(area tui.AreaID, tab tui.TabID) func(*testing.T) *model {
+		return func(t *testing.T) *model {
+			m := tabModel(t, area, tab)
 			m.Update(tea.WindowSizeMsg{Width: 80, Height: 18})
 			return m
-		},
-		"window": func(t *testing.T) *model {
+		}
+	}
+	window := func(act tui.ActionID) func(*testing.T) *model {
+		return func(t *testing.T) *model {
 			m := testModel(t, "none")
 			m.Update(tea.WindowSizeMsg{Width: 80, Height: 18})
-			m.run(actMenu, "")
+			m.run(act, "")
 			m.refresh()
 			return m
-		},
+		}
+	}
+	for name, open := range map[string]func(*testing.T) *model{
+		"list": page("lists", "ticks"), "sections": page("lists", "folding"), "form": page("forms", "long"), "settings": page("settings", "page"),
+		"text": page("views", "text"), "editor": page("views", "editor"),
+		"menu": window(actMenu), "help": window(actHelp), "action overview": window(tui.ActionActions), "command line": window(actCommands),
 	} {
 		m := open(t)
 		x, y, bar := scrollBar(t, m)

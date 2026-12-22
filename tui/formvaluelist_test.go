@@ -122,18 +122,17 @@ func TestOpenValueListClickChoosesTheShownValue(t *testing.T) {
 	}
 }
 
-func TestOpenValueListMarksLeftOutValues(t *testing.T) {
+func TestOpenValueListHasAScrollBarForLeftOutValues(t *testing.T) {
 	f := longChoiceForm(t, 60)
 	f.Focus("kind")
 	formKeys(f, "enter")
 	for range 30 {
 		formKeys(f, "down")
 	}
-	view, _ := f.View(Styles{}, 80, 24)
+	view, targets := f.View(Styles{}, 80, 24)
 	plain := ansi.Strip(view)
-	mark := Styles{}.Glyph(GlyphEllipsis)
-	if strings.Count(plain, mark) != 2 {
-		t.Errorf("a list cut at both ends wants a mark above and below:\n%s", plain)
+	if b := barIn(t, targets); b.at == 0 || b.at == b.last() {
+		t.Errorf("a list cut at both ends, and the bar says %+v:\n%s", b, plain)
 	}
 	if strings.Contains(plain, "value 01") || strings.Contains(plain, "value 59") {
 		t.Errorf("values far from the mark stand on the screen:\n%s", plain)
@@ -141,8 +140,7 @@ func TestOpenValueListMarksLeftOutValues(t *testing.T) {
 	short := longChoiceForm(t, 3)
 	short.Focus("kind")
 	formKeys(short, "enter")
-	view, _ = short.View(Styles{}, 80, 24)
-	if strings.Contains(ansi.Strip(view), mark) {
-		t.Errorf("a list that fits has no mark:\n%s", ansi.Strip(view))
+	if view, targets = short.View(Styles{}, 80, 24); hasBar(targets) {
+		t.Errorf("a list that fits has a scroll bar:\n%s", ansi.Strip(view))
 	}
 }

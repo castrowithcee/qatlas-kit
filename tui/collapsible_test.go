@@ -190,7 +190,7 @@ func TestSectionsScrollLongContentAndMarkTitlesInView(t *testing.T) {
 	for range 30 {
 		lines, _ := draw(s, 30, 8)
 		for _, l := range lines {
-			seen[strings.TrimSpace(l)] = true
+			seen[strings.TrimSpace(ansi.Cut(l, 0, 29))] = true // without the scroll bar
 		}
 		if !s.Update(press("down")) {
 			break
