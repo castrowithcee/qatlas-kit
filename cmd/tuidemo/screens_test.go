@@ -188,7 +188,6 @@ func TestScreens(t *testing.T) {
 			exceptions = append(exceptions, tuitest.Exception{Rule: tuitest.RuleKey, Screen: screen, Item: string(action), Reason: reason})
 		}
 	}
-	except("forms/long", "the form only shows values, so there is nothing to save", tui.ActionSave)
 	except("views/log", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	except("views/log/search", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
