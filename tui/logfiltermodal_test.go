@@ -13,10 +13,24 @@ import (
 func keyEnter() tea.KeyPressMsg { return tea.KeyPressMsg{Code: tea.KeyEnter} }
 func keyEsc() tea.KeyPressMsg   { return tea.KeyPressMsg{Code: tea.KeyEscape} }
 func keySave() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: tea.KeyF2} }
-func keyTab() tea.KeyPressMsg   { return tea.KeyPressMsg{Code: tea.KeyTab} }
-func keyRight() tea.KeyPressMsg { return tea.KeyPressMsg{Code: tea.KeyRight} }
-func keyDown() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: tea.KeyDown} }
-func keyBack() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: tea.KeyBackspace} }
+
+// nextValue takes the value after the one in force of the choice with the focus, the first one behind the last.
+func nextValue(l *LogView) {
+	send(l, keyOf("space"))
+	f := l.fm.form
+	if f.pick == len(f.fields[f.focus].Choices)-1 {
+		for range f.pick {
+			send(l, keyOf("up"))
+		}
+	} else {
+		send(l, keyOf("down"))
+	}
+	send(l, keyEnter())
+}
+
+func keyTab() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: tea.KeyTab} }
+func keyDown() tea.KeyPressMsg { return tea.KeyPressMsg{Code: tea.KeyDown} }
+func keyBack() tea.KeyPressMsg { return tea.KeyPressMsg{Code: tea.KeyBackspace} }
 
 // modalClock is the time of the modal tests: a local time, so the tests do not depend on the zone.
 func modalClock() *clock { return &clock{lt(2026, time.November, 3, 15, 0, 0)} }
@@ -106,7 +120,7 @@ func TestFilterModalOpensWithTheCurrentPeriod(t *testing.T) {
 	// Only the units on offer are listed.
 	l2, _ := modalLog(t, LogViewSpec{Units: []LogFilterUnit{LogUnitDays, LogUnitMonths}}, i18n.English)
 	l2.Update(typed('T'))
-	send(l2, keyRight())
+	nextValue(l2)
 	clickItem(t, l2, 80, 24, item(mFieldRef(logFieldUnit)))
 	out, _ = modalDraw(t, l2, 80, 24)
 	if !strings.Contains(out, "days") || !strings.Contains(out, "months") || strings.Contains(out, "hours") || strings.Contains(out, "minutes") {
@@ -194,7 +208,7 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	l.fm.form.Focus(logFieldUnit)
 	send(l, keyTab())
 	typeModal(l, "x")
-	send(l, keyRight(), keyDown())
+	send(l, keyOf("right"), keyDown())
 	if !l.fm.form.onButton() || l.fm.form.Values()[logFieldCount].Text != "5" || l.fm.form.Values()[logFieldUnit].Choice != "hours" {
 		t.Errorf("a button took typing: %+v", l.fm.form.Values())
 	}
@@ -239,7 +253,10 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 		keys func(l *LogView)
 		mice func(t *testing.T, l *LogView)
 	}{
-		{"all", LogFilter{}, func(l *LogView) { l.Update(typed('T')); send(l, keyRight(), keyRight(), keySave()) }, func(t *testing.T, l *LogView) {
+		{"all", LogFilter{}, func(l *LogView) {
+			l.Update(typed('T'))
+			send(l, keyOf("space"), keyOf("up"), keyOf("enter"), keySave())
+		}, func(t *testing.T, l *LogView) {
 			l.Update(typed('T'))
 			clickItem(t, l, w, h, item(mFieldRef(logFieldKind)))
 			clickItem(t, l, w, h, item(mOptionRef(logFieldKind, logKindAll)))
@@ -250,7 +267,9 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 			send(l, keyTab())
 			clearText(l, 3)
 			typeModal(l, "45")
-			send(l, keyTab(), keyRight(), keySave())
+			send(l, keyTab())
+			nextValue(l)
+			send(l, keySave())
 		}, func(t *testing.T, l *LogView) {
 			l.Update(typed('T'))
 			clickItem(t, l, w, h, item(mFieldRef(logFieldCount)))
@@ -262,7 +281,8 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 		}},
 		{"range", LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 14, 45, 0)}, func(l *LogView) {
 			l.Update(typed('T'))
-			send(l, keyRight(), keyTab())
+			nextValue(l)
+			send(l, keyTab())
 			typeModal(l, "2026-11-03 14:00")
 			send(l, keyTab())
 			typeModal(l, "2026-11-03 14:45")
@@ -307,23 +327,29 @@ func TestFilterModalRefusesWhatIsInvalid(t *testing.T) {
 		keys func(l *LogView)
 		hint string
 	}{
-		{"count empty", func(l *LogView) { send(l, keyRight(), keyTab()); clearText(l, 3) }, "not a whole number from 1 to 9999"},
-		{"count zero", func(l *LogView) { send(l, keyRight(), keyTab()); clearText(l, 3); typeModal(l, "0") }, "not a whole number from 1 to 9999"},
-		{"count too high", func(l *LogView) { send(l, keyRight(), keyTab()); clearText(l, 3); typeModal(l, "10000") }, "not a whole number from 1 to 9999"},
-		{"count not a number", func(l *LogView) { send(l, keyRight(), keyTab()); clearText(l, 3); typeModal(l, "2x") }, "not a whole number from 1 to 9999"},
-		{"dates empty", func(l *LogView) { send(l, keyRight(), keyRight()) }, "no date or time"},
+		{"count empty", func(l *LogView) { nextValue(l); send(l, keyTab()); clearText(l, 3) }, "not a whole number from 1 to 9999"},
+		{"count zero", func(l *LogView) { nextValue(l); send(l, keyTab()); clearText(l, 3); typeModal(l, "0") }, "not a whole number from 1 to 9999"},
+		{"count too high", func(l *LogView) { nextValue(l); send(l, keyTab()); clearText(l, 3); typeModal(l, "10000") }, "not a whole number from 1 to 9999"},
+		{"count not a number", func(l *LogView) { nextValue(l); send(l, keyTab()); clearText(l, 3); typeModal(l, "2x") }, "not a whole number from 1 to 9999"},
+		{"dates empty", func(l *LogView) { nextValue(l); nextValue(l) }, "no date or time"},
 		{"end empty", func(l *LogView) {
-			send(l, keyRight(), keyRight(), keyTab())
+			nextValue(l)
+			nextValue(l)
+			send(l, keyTab())
 			typeModal(l, "2026-11-03 10:00")
 		}, "no date or time"},
 		{"end before start", func(l *LogView) {
-			send(l, keyRight(), keyRight(), keyTab())
+			nextValue(l)
+			nextValue(l)
+			send(l, keyTab())
 			typeModal(l, "2026-11-03 10:00")
 			send(l, keyTab())
 			typeModal(l, "2026-11-03 09:59")
 		}, "the end is before the start"},
 		{"date is no date", func(l *LogView) {
-			send(l, keyRight(), keyRight(), keyTab())
+			nextValue(l)
+			nextValue(l)
+			send(l, keyTab())
 			typeModal(l, "2026-13-45 10:00")
 		}, "that date or time does not exist"},
 	} {
@@ -355,7 +381,8 @@ func TestFilterModalRefusesWhatIsInvalid(t *testing.T) {
 	// A refused period can be corrected and applied.
 	l, _ := modalLog(t, LogViewSpec{}, i18n.English)
 	l.Update(typed('T'))
-	send(l, keyRight(), keyTab())
+	nextValue(l)
+	send(l, keyTab())
 	clearText(l, 3)
 	l.Update(keySave())
 	typeModal(l, "3")
@@ -370,7 +397,8 @@ func TestFilterModalEscDiscards(t *testing.T) {
 	for _, byClick := range []bool{false, true} {
 		l, _ := modalLog(t, LogViewSpec{Filter: start}, i18n.English)
 		l.Update(typed('T'))
-		send(l, keyRight(), keyTab())
+		nextValue(l)
+		send(l, keyTab())
 		typeModal(l, "7")
 		if byClick {
 			clickItem(t, l, 80, 24, item(formButtonRef+"1"))
@@ -407,7 +435,7 @@ func TestFilterModalEscDiscards(t *testing.T) {
 }
 
 func TestFilterModalEnterRule(t *testing.T) {
-	// Enter applies from the count, and from a choice, which stays closed: it steps with left and right.
+	// Enter applies from the count, and from a choice, which stays closed: space opens it.
 	l, _ := modalLog(t, LogViewSpec{Filter: LogFilter{Kind: LogFilterLast, Count: 5, Unit: LogUnitHours}}, i18n.English)
 	l.Update(typed('T'))
 	send(l, keyTab())
@@ -418,13 +446,16 @@ func TestFilterModalEnterRule(t *testing.T) {
 		t.Errorf("enter in the count: open %v, %+v", l.FilterOpen(), l.Filter())
 	}
 	l.Update(typed('T'))
-	send(l, keyTab(), keyTab(), keyRight(), keyEnter())
+	send(l, keyTab(), keyTab())
+	nextValue(l)
+	send(l, keyEnter())
 	if l.FilterOpen() || l.Filter().Unit != LogUnitDays || l.Filter().Count != 9 {
 		t.Errorf("enter in the unit: open %v, %+v", l.FilterOpen(), l.Filter())
 	}
 	// With the kind all, the modal holds only the choice and enter applies there.
 	l.Update(typed('T'))
-	send(l, keyRight(), keyRight())
+	nextValue(l)
+	nextValue(l)
 	if l.fm.form.Open() {
 		t.Fatal("stepping opened the list")
 	}
@@ -443,7 +474,8 @@ func TestFilterModalEnterRule(t *testing.T) {
 		t.Errorf("enter in the list: open %v, kind %v", l.FilterOpen(), l.fm.kind)
 	}
 	// In a date enter opens the calendar, and in the calendar it takes the day.
-	send(l, keyRight(), keyTab(), keyEnter())
+	nextValue(l)
+	send(l, keyTab(), keyEnter())
 	if !l.FilterOpen() || !l.fm.form.cal {
 		t.Fatal("enter in a date does not open the calendar")
 	}
@@ -529,7 +561,7 @@ func TestFilterModalControlsAreTargets(t *testing.T) {
 		l, _ := modalLog(t, LogViewSpec{}, i18n.English)
 		l.Update(typed('T'))
 		for range map[string]int{"all": 0, "last": 1, "range": 2}[kind] {
-			l.Update(keyRight())
+			nextValue(l)
 		}
 		out, targets := modalDraw(t, l, 80, 24)
 		want := []string{mFieldRef(logFieldKind), formButtonRef + "0", formButtonRef + "1"}
@@ -586,7 +618,8 @@ func TestFilterModalClickIsItsKey(t *testing.T) {
 	setup := func() *LogView {
 		l, _ := modalLog(t, LogViewSpec{}, i18n.English)
 		l.Update(typed('T'))
-		send(l, keyRight(), keyTab())
+		nextValue(l)
+		send(l, keyTab())
 		clearText(l, 3)
 		typeModal(l, "4")
 		return l
@@ -680,7 +713,8 @@ func TestFilterChangeResumesFollowing(t *testing.T) {
 				}
 			case "modal":
 				l.Update(typed('T'))
-				send(l, keyRight(), keyTab())
+				nextValue(l)
+				send(l, keyTab())
 				clearText(l, 3)
 				typeModal(l, "3")
 				l.Update(keySave())
@@ -690,12 +724,15 @@ func TestFilterChangeResumesFollowing(t *testing.T) {
 				}
 				l.Update(typed('T'))
 				if to.Kind == LogFilterAll {
-					send(l, keyRight(), keyRight())
+					nextValue(l)
+					nextValue(l)
 				} else {
 					send(l, keyTab())
 					clearText(l, 3)
 					typeModal(l, "2")
-					send(l, keyTab(), keyRight(), keyRight())
+					send(l, keyTab())
+					nextValue(l)
+					nextValue(l)
 				}
 				l.Update(keySave())
 			}
@@ -707,7 +744,9 @@ func TestFilterChangeResumesFollowing(t *testing.T) {
 	}
 	l, c := modalLog(t, LogViewSpec{}, i18n.English)
 	l.Update(typed('T'))
-	send(l, keyRight(), keyRight(), keyTab())
+	nextValue(l)
+	nextValue(l)
+	send(l, keyTab())
 	typeModal(l, c.at.Add(-3*time.Hour).Format(dateTimeLayout))
 	send(l, keyTab())
 	typeModal(l, c.at.Add(-2*time.Hour).Format(dateTimeLayout))
@@ -742,10 +781,11 @@ func TestFilterModalHints(t *testing.T) {
 		return strings.Join(parts, "|")
 	}
 	l.Update(typed('T'))
-	if got := plain(); !strings.Contains(got, "F2/enter apply") || !strings.Contains(got, "esc discard") || strings.Contains(got, "choose") {
+	if got := plain(); !strings.Contains(got, "F2/enter apply") || !strings.Contains(got, "esc discard") || !strings.Contains(got, "space choose") {
 		t.Errorf("hints: %s", got)
 	}
-	send(l, keyRight(), keyTab())
+	nextValue(l)
+	send(l, keyTab())
 	if got := plain(); !strings.Contains(got, "enter apply") || l.Input() != InputText {
 		t.Errorf("hints in the count: %s (input %v)", got, l.Input())
 	}
@@ -783,7 +823,7 @@ func TestFilterModalSweep(t *testing.T) {
 						}
 					}
 				}
-				send(l, keyRight())
+				nextValue(l)
 			}
 		}
 	}
@@ -795,14 +835,18 @@ func modalGolden(t *testing.T, kind string) *LogView {
 	l.Update(typed('T'))
 	switch kind {
 	case "last":
-		send(l, keyRight(), keyTab())
+		nextValue(l)
+		send(l, keyTab())
 		clearText(l, 3)
 		typeModal(l, "30")
 	case "range":
-		send(l, keyRight(), keyRight(), keyTab())
+		nextValue(l)
+		nextValue(l)
+		send(l, keyTab())
 		typeModal(l, "2026-11-03 14:00")
 	case "button":
-		send(l, keyRight(), keyTab(), keyTab(), keyTab())
+		nextValue(l)
+		send(l, keyTab(), keyTab(), keyTab())
 	}
 	return l
 }
