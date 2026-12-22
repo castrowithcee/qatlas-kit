@@ -87,18 +87,23 @@ func TestThemeStepsBackAndWrapsAtBothEnds(t *testing.T) {
 	}
 }
 
-func TestThemeStepsBackByLeftInTheFormAndCommand(t *testing.T) {
+func TestThemeStepsBackByCommandAndNotByLeftInTheForm(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	m.openArea("settings")
 	m.tabs["settings"] = "look"
 	m.refresh()
-	names := m.themes.Names()
+	names, was := m.themes.Names(), m.prefs.Theme
 	m.zone = tui.ZoneForm
 	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
-	if m.prefs.Theme != names[len(names)-1] {
-		t.Fatalf("theme %q after left in the theme field, want %q", m.prefs.Theme, names[len(names)-1])
+	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	if m.prefs.Theme != was || m.zone != tui.ZoneForm {
+		t.Fatalf("left and right in the theme field: theme %q, zone %s", m.prefs.Theme, m.zone)
 	}
 	m.run(actThemeBack, "")
+	if m.prefs.Theme != names[len(names)-1] {
+		t.Fatalf("theme %q after a step back, want %q", m.prefs.Theme, names[len(names)-1])
+	}
 	if i := slices.IndexFunc(commands(m.groups, m.text), func(c tui.Command) bool { return c.Action == actThemeBack }); i < 0 {
 		t.Fatal("no command steps the theme back")
 	}

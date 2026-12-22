@@ -324,7 +324,7 @@ func windowKinds() []windowKind {
 				return fmt.Sprint(d.list.Query(), d.list.cursor)
 			}
 		}},
-		{name: "log filter", key: "right", closer: ActionBack, open: func(a *windowApp) func() string {
+		{name: "log filter", key: "space", closer: ActionBack, open: func(a *windowApp) func() string {
 			l := a.newLog()
 			l.Act(ActionLogFilter)
 			a.stack.OpenLogFilter(l, func(f LogFilter) tea.Cmd { a.log = append(a.log, fmt.Sprint("log ", f.Kind, f.Count)); return nil })
@@ -613,7 +613,7 @@ func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 		"command":     {"enter", ActionBack},
 		"list":        {"enter", ActionSave, ActionBack, "link", "up", "down"},
 		"documents":   {"close.tab", "move.left", "move.right", "enter", ActionBack, "up", "down"},
-		"log filter":  {ActionSave, ActionBack, "enter", "next", "prev"},
+		"log filter":  {ActionSave, ActionBack, "enter", "toggle", "next", "prev"},
 		"filter bar":  {"enter", ActionBack, "up", "down", "left", "right"},
 	}
 	eachWindow(t, func(t *testing.T, a *windowApp, k windowKind, _ func() string) {
