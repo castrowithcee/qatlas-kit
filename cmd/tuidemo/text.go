@@ -204,6 +204,7 @@ const (
 	textTabFormCodes  tui.TextID = "demo.tab.form.codes"
 	textKeyReset      tui.TextID = "demo.key.reset"
 	textKeyAddCode    tui.TextID = "demo.key.code.add"
+	textKeyInWindow   tui.TextID = "demo.key.form.window"
 	textKeyDropCode   tui.TextID = "demo.key.code.drop"
 
 	textNoteFormFields tui.TextID = "demo.note.form.fields"
@@ -260,6 +261,11 @@ const (
 	textFormCodesSaved       tui.TextID = "demo.form.codes.saved"
 	textFormCodesLimit       tui.TextID = "demo.form.codes.limit"
 	textFormAddCode          tui.TextID = "demo.form.code.add"
+	textFormSoil             tui.TextID = "demo.form.soil"
+	textFormInWindow         tui.TextID = "demo.form.window"
+	textFormWindowTitle      tui.TextID = "demo.form.window.title"
+	textFormLongSaved        tui.TextID = "demo.form.long.saved"
+	textFormWindowSaved      tui.TextID = "demo.form.window.saved"
 	textFormCode1            tui.TextID = "demo.form.code.1"
 	textFormCode2            tui.TextID = "demo.form.code.2"
 	textFormCode3            tui.TextID = "demo.form.code.3"
@@ -574,7 +580,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteFormPaths: "Type a path: the entries of the level show below the field, the known folders first. {up} and {down} mark an entry, " +
 				"{zone.next} takes it, and with a * the field searches over several levels. The entries come from the folders of this machine.",
 			textNoteFormStatic: "No field takes input: the focus lies on the button, and {zone.next} cycles over the buttons.",
-			textNoteFormLong:   "No field takes input and no button: nothing has the focus, and {up}, {down}, {page.up}, {page.down} and the wheel scroll the rows.",
+			textNoteFormLong:   "Change a bed and scroll: the bar at the foot stays. Empty the soil and go to a bed: its section closes, and a click on the number of changes opens it.",
 
 			textFormBedTitle:         "Add a bed",
 			textFormDatesTitle:       "Planting dates",
@@ -621,18 +627,24 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormCleared:          "Form cleared",
 			textTabFormCodes:         "Codes",
 			textKeyAddCode:           "add code",
+			textKeyInWindow:          "in a window",
 			textKeyDropCode:          "remove code",
 			textNoteFormCodes: "Type invented codes, then {code.add} adds a field and {code.drop} removes the last one. The form is built anew each time, " +
 				"yet what is typed into the other fields stays. It is masked and the workbench never reads it back.",
-			textFormCodesTitle: "Shed codes",
-			textFormCodesSaved: "Saved %d codes",
-			textFormCodesLimit: "The form holds between one and four codes",
-			textFormAddCode:    "Add code",
-			textFormCode1:      "Code 1",
-			textFormCode2:      "Code 2",
-			textFormCode3:      "Code 3",
-			textFormCode4:      "Code 4",
-			textFormDropCode:   "Remove code",
+			textFormCodesTitle:  "Shed codes",
+			textFormCodesSaved:  "Saved %d codes",
+			textFormCodesLimit:  "The form holds between one and four codes",
+			textFormAddCode:     "Add code",
+			textFormSoil:        "Soil",
+			textFormInWindow:    "In a window",
+			textFormWindowTitle: "Bed in a window",
+			textFormLongSaved:   "Bed list saved",
+			textFormWindowSaved: "Bed saved",
+			textFormCode1:       "Code 1",
+			textFormCode2:       "Code 2",
+			textFormCode3:       "Code 3",
+			textFormCode4:       "Code 4",
+			textFormDropCode:    "Remove code",
 
 			textAreaPickers:      "Pickers",
 			textTabPickChoose:    "Choice",
@@ -936,7 +948,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteFormPaths: "Einen Pfad tippen: unter dem Feld stehen die Einträge der Ebene, zuerst die bekannten Ordner. {up} und {down} markieren einen Eintrag, " +
 				"{zone.next} übernimmt ihn, und mit einem * sucht das Feld über mehrere Ebenen. Die Einträge stammen aus den Ordnern dieses Rechners.",
 			textNoteFormStatic: "Kein Feld nimmt Eingabe: der Fokus liegt auf dem Knopf, und {zone.next} läuft über die Knöpfe.",
-			textNoteFormLong:   "Kein Feld nimmt Eingabe und es gibt keinen Knopf: nichts hat den Fokus, und {up}, {down}, {page.up}, {page.down} und das Rad scrollen die Zeilen.",
+			textNoteFormLong:   "Ändere ein Beet und scrolle: die Leiste unten bleibt stehen. Leere den Boden und geh zu einem Beet: sein Abschnitt klappt ein, und ein Klick auf die Zahl der Änderungen öffnet ihn.",
 
 			textFormBedTitle:         "Beet anlegen",
 			textFormDatesTitle:       "Pflanzdaten",
@@ -983,18 +995,24 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormCleared:          "Formular geleert",
 			textTabFormCodes:         "Codes",
 			textKeyAddCode:           "Code hinzufügen",
+			textKeyInWindow:          "im Fenster",
 			textKeyDropCode:          "Code entfernen",
 			textNoteFormCodes: "Erfundene Codes tippen, dann fügt {code.add} ein Feld hinzu und {code.drop} entfernt das letzte. Das Formular wird jedes Mal neu gebaut, " +
 				"doch Getipptes in den anderen Feldern bleibt. Es ist maskiert und die Werkbank liest es nie zurück.",
-			textFormCodesTitle: "Schuppencodes",
-			textFormCodesSaved: "%d Codes gespeichert",
-			textFormCodesLimit: "Das Formular hält ein bis vier Codes",
-			textFormAddCode:    "Code hinzufügen",
-			textFormCode1:      "Code 1",
-			textFormCode2:      "Code 2",
-			textFormCode3:      "Code 3",
-			textFormCode4:      "Code 4",
-			textFormDropCode:   "Code entfernen",
+			textFormCodesTitle:  "Schuppencodes",
+			textFormCodesSaved:  "%d Codes gespeichert",
+			textFormCodesLimit:  "Das Formular hält ein bis vier Codes",
+			textFormAddCode:     "Code hinzufügen",
+			textFormSoil:        "Boden",
+			textFormInWindow:    "Im Fenster",
+			textFormWindowTitle: "Beet im Fenster",
+			textFormLongSaved:   "Beetliste gespeichert",
+			textFormWindowSaved: "Beet gespeichert",
+			textFormCode1:       "Code 1",
+			textFormCode2:       "Code 2",
+			textFormCode3:       "Code 3",
+			textFormCode4:       "Code 4",
+			textFormDropCode:    "Code entfernen",
 
 			textAreaPickers:      "Picker",
 			textTabPickChoose:    "Auswahl",

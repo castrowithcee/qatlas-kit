@@ -111,9 +111,10 @@
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
 // command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
 // fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side and the symbol set as fields of the
-// program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
-// save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
-// before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
+// program between the common ones and the keys of save, help, commands and info in a section of their own. A changed
+// field is marked, and while one is, the save bar stands at the foot: F2 or its save button applies all values at
+// once, in memory only, a key that is taken is refused at its field, and Esc or discard asks before it drops changed
+// values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
 // mouse and right click) show some of the same fields: enter, space or a click opens the list of
 // values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
@@ -141,8 +142,10 @@
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
 // others mark at a click and open at a double click or a click on open in the footer) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
-// their calendar, opened by enter or a click on its symbol. F2 or the save button checks the values and reports
-// what is missing; the reset button starts the form again.
+// their calendar, opened by enter or a click on its symbol. A form marks its changed fields and shows save and
+// discard in a bar at its foot while there are any; the one that adds a bed always shows it. F2 or save checks the
+// values and reports what is missing; the reset key in the footer starts the form again. The Long tab holds a form
+// larger than the screen with a section that closes once it is empty, and f6 opens a form in a window there.
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
 // width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over
