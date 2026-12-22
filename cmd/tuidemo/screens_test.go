@@ -50,7 +50,7 @@ func startScreen(place func(*model), pressed ...string) func(testing.TB, tuitest
 			Attach: func(send func(tea.Msg)) { m.send = send },
 			Ticks: func(msg tea.Msg) bool {
 				switch msg.(type) {
-				case animationTick, workTick, gardenTick:
+				case animationTick, workTick, gardenTick, toastTick:
 					return true
 				}
 				return false

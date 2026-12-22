@@ -52,7 +52,7 @@ func (m *model) openPicker() {
 		switch act {
 		case actEnter:
 			m.bed = string(row)
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textPickDone, tui.Escape(m.bed))}
+			m.say(tui.MessageResult, m.text.Lookup(textPickDone, tui.Escape(m.bed)))
 		case actCmdF8:
 			// A command may lead to another tab, so the list does not stay open behind the command line.
 			return m.run(act, ""), true
@@ -103,7 +103,7 @@ func (m *model) openSuggest() {
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.entered(d, textSuggestEmpty, func(path string) {
 		m.path = path
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textSuggestDone, tui.Escape(path))}
+		m.say(tui.MessageResult, m.text.Lookup(textSuggestDone, tui.Escape(path)))
 	}))
 }
 

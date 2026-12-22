@@ -172,7 +172,7 @@ func (b *listBlock) openFilters(m *model) {
 // opened says which entry was opened.
 func (b *listBlock) opened(m *model) {
 	if it, ok := b.list.Current(); ok {
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textListOpened, it.Cells[0])}
+		m.say(tui.MessageResult, m.text.Lookup(textListOpened, it.Cells[0]))
 	}
 }
 

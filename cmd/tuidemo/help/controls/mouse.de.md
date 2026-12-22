@@ -11,3 +11,5 @@ Ein Rechtsklick, ein Klick mit alt oder langes Drücken auf einen Eintrag der Be
 Nutzt dein Terminal den Rechtsklick selbst, schalte ihn in den Einstellungen aus. Alt mit Klick und langes Drücken öffnen das Menü weiter.
 
 Die Maus schaltest du in den Einstellungen, auch die Befehlszeile schaltet sie.
+
+Was gerade passiert ist, zeigt ein Toast unten rechts, etwa nach dem Kopieren. Er blendet sich nach wenigen Sekunden selbst aus, sein Balken zeigt, wann. Ein Klick auf ihn schließt ihn sofort.

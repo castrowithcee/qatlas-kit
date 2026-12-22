@@ -47,7 +47,7 @@ func (m *model) openSnippets() {
 		}
 		res, _ := p.Result()
 		m.snippet = res.Line
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textSnippetDone, tui.Escape(res.Snippet.Name))}
+		m.say(tui.MessageResult, m.text.Lookup(textSnippetDone, tui.Escape(res.Snippet.Name)))
 		return nil, true
 	})
 }

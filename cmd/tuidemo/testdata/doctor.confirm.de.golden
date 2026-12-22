@@ -21,10 +21,10 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │ Bereich: service                                                                                 │
 │ Ursache: Der Dienst example-garden.service ist gestoppt.                                         │
 │ Nächster Schritt: Den Dienst starten.                                                            │
-│ Reparatur: Den Dienst neu starten.                                                               │
-│   - systemctl restart example-garden.service                                                     │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-Sprache: deutsch                                                                                    
+│ Reparatur: Den Dienst neu starten.                                       ╭──────────────────────╮│
+│   - systemctl restart example-garden.service                             │ ● Sprache: deutsch   ││
+│ Die Reparatur braucht root-Rechte.                                       │ ━━━━━━━━━━━━━━━━━━━━ ││
+╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m Menü ] [ y Reparieren ] [ n Abbrechen ] [ : Befehle ] [ i Info ] [ ? Hilfe ] [ q Beenden ]      
 [ k Aktionen ]                                                                                      

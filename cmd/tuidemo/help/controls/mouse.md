@@ -13,3 +13,5 @@ A right click, a click with alt or a long press on an entry of the sample list o
 If your terminal takes the right click itself, switch the right click off in the settings. Alt with a click and the long press still open the menu.
 
 The mouse is switched in the settings, and the command line switches it too.
+
+What just happened shows in a toast at the lower right, for example after copying. It fades out by itself after a few seconds, and its bar shows when. A click on it closes it at once.

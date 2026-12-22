@@ -411,7 +411,8 @@ func TestForeignPlaceholdersAreMasked(t *testing.T) {
 	f, _ := sampleFrame(t, st, i18n.English)
 	spec := sampleSpec(100, 12)
 	spec.Product, spec.Icon, spec.Areas[0].Icon, spec.Position = evil, st.Icon("pot"), st.Icon("pot"), evil
-	spec.Status[0].Text, spec.Message = evil, &Message{Kind: MessageError, Text: evil}
+	spec.Status[0].Text = evil
+	spec.Toast, spec.Now = Toast{Kind: MessageError, Text: evil, Shown: toastStart}, toastStart
 	frame, _ := f.Render(spec)
 	l, _ := newSampleList(t, st, i18n.English, nil)
 	plants := samplePlants()
