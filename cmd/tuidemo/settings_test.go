@@ -16,14 +16,14 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 	act(t, term, goArea("settings"), pageBody)
 	act(t, term, "\x1b[B\x1b[C", lookBody) // the sub-tab line, then the Look tab
 	act(t, term, "\x1b[B", "> theme")      // the form
-	act(t, term, "\x1b[C", "theme: demo-dark")
-	act(t, term, "\x1b[C", "theme: demo-light")
-	act(t, term, "\x1b[D", "theme: demo-dark")           // left steps the theme back
+	act(t, term, "\r\x1b[B\r", "theme: demo-dark")
+	act(t, term, " \x1b[B\r", "theme: demo-light")
+	act(t, term, "\r\x1b[A\r", "theme: demo-dark")
 	act(t, term, "\x1b[19~theme\r", "theme: demo-light") // the command shows in the form
 	expect(t, term, "demo-light ")
 	act(t, term, "\x1b[19~icons\r", "icons: unicode")
 	act(t, term, "\t", "> icons")
-	act(t, term, "\x1b[C", "icons: nerdfont")
+	act(t, term, "\r\x1b[B\r", "icons: nerdfont")
 	clickOn(t, term, "│ demo-light", "demo-dark") // a click on the field opens its values
 	clickOn(t, term, "demo-dark", "theme: demo-dark")
 }
@@ -33,7 +33,7 @@ func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
 	act(t, term, goArea("settings"), pageBody)
 	clickOn(t, term, "Input", "Language and mouse change at once")
 	act(t, term, "\t", "> language")
-	act(t, term, "\x1b[C", "Sprache: deutsch")
+	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
 	expect(t, term, "> Sprache") // the focus stays on the field
 	act(t, term, "\t", "> Maus")
 	act(t, term, "\x1b[19~language\r", "language: english")
@@ -46,14 +46,18 @@ func TestSettingsFormSwitchesMouseOffAndOnByKeyboard(t *testing.T) {
 	m.zone = tui.ZoneForm
 	key := func(code rune) { m.Update(tea.KeyPressMsg{Code: code}) }
 	key(tea.KeyDown) // the mouse field
-	key(tea.KeyRight)
+	key(tea.KeyEnter)
+	key(tea.KeyDown)
+	key(tea.KeyEnter)
 	if m.prefs.MouseEnabled {
 		t.Fatal("the mouse stays on after the form switched it off")
 	}
 	if clickWhere(m, func(r tui.MouseResult) bool { return r.Handled }) {
 		t.Fatal("a click acts while the mouse is off")
 	}
-	key(tea.KeyLeft)
+	key(tea.KeyEnter)
+	key(tea.KeyUp)
+	key(tea.KeyEnter)
 	if !m.prefs.MouseEnabled || m.blocks[blockKey{"settings", "input"}].(*formBlock).form.Values()[uiprefs.FieldMouse].Choice != "on" {
 		t.Fatal("the form did not switch the mouse on again")
 	}
@@ -87,9 +91,9 @@ func pressKeys(m *model, keys ...rune) {
 
 func TestSettingsPageAppliesOnSave(t *testing.T) {
 	m, form := pageModel(t, uiprefs.FieldLanguage)
-	pressKeys(m, tea.KeyRight)
+	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
 	form().Focus(fieldUsageAl)
-	pressKeys(m, tea.KeyLeft)
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
 	if m.prefs.Language != uiprefs.LanguageEnglish || m.usageAlign == tui.UsageLeft {
 		t.Fatal("a value took effect before the save")
 	}
@@ -113,7 +117,7 @@ func TestSettingsPageFollowsASwitchButKeepsWhatIsChanged(t *testing.T) {
 		t.Fatalf("the page shows %q after the switch", got)
 	}
 	form().Focus(uiprefs.FieldFooter)
-	pressKeys(m, tea.KeyRight)
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
 	m.run(actTheme, "")
 	m.refresh()
 	if got := form().Values()[uiprefs.FieldFooter].Choice; got != "1" || m.prefs.FooterRows == 1 {
@@ -135,7 +139,7 @@ func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 
 func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 	m, form := pageModel(t, uiprefs.FieldFooter)
-	pressKeys(m, tea.KeyRight, tea.KeyEscape)
+	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter, tea.KeyEscape)
 	if topOf(m) != string(tui.TextLeaveTitle) {
 		t.Fatal("esc did not ask")
 	}

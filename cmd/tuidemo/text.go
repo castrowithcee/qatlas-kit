@@ -463,8 +463,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Count: %d",
 			textMouseButton:  "Count",
 
-			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. Pick a value with left and right or a click.",
-			textSettingsInputBody: "Language and mouse change at once. Pick a value with left and right or a click.",
+			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. {enter}, {toggle} or a click opens the values.",
+			textSettingsInputBody: "Language and mouse change at once. {enter}, {toggle} or a click opens the values.",
 
 			textStatusWork: "working",
 
@@ -823,8 +823,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Zähler: %d",
 			textMouseButton:  "Zählen",
 
-			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
-			textSettingsInputBody: "Sprache und Maus wechseln sofort. Wähle einen Wert mit links und rechts oder per Klick.",
+			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
+			textSettingsInputBody: "Sprache und Maus wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
 
 			textStatusWork: "arbeitet",
 

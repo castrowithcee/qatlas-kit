@@ -51,7 +51,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	act(t, term, "\t", "lines 41-60")
 	act(t, term, "T", "Time period")
 	// Last 1 hour: the count is the first text field, its unit the choice behind it.
-	act(t, term, "\x1b[C", "last n units")
+	act(t, term, " \x1b[B\r", "last n units")
 	act(t, term, "\t", "Count")
 	act(t, term, "\x1b[3~", "Count") // delete the default count
 	act(t, term, "\b", "Count")
@@ -63,7 +63,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	clickOn(t, term, "T period", "Time period")
 	clickOn(t, term, "discard", "period: last 3")
 	clickOn(t, term, "T period", "Time period")
-	act(t, term, "\x1b[D", "all")
+	act(t, term, " \x1b[A\r", "all")
 	clickOn(t, term, "apply", "Period applied")
 	expect(t, term, "period: all")
 }

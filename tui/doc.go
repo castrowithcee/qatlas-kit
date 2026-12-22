@@ -520,8 +520,9 @@
 // A Form shows the fields an application hands it, each with a stable ID, a kind, a label and a value, and
 // knows no schema: the application checks the values when the save key is pressed, from any field, and hands
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
-// choice, starts taking a key, or yields the enter key on a list field, whose editor the application opens. A
-// choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
+// the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 // FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
@@ -755,7 +756,7 @@
 // ModalOverlay draws it over the screen, whose targets then take no click; ModalView, with the buttons of the
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
-// choice steps with left and right, and its list opens by a click on the field; a list or the calendar takes
+// choice opens its list by the toggle key or a click on the field; a list or the calendar takes
 // every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
