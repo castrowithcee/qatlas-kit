@@ -151,7 +151,7 @@ func demoScreens() []tuitest.Screen {
 	window("unsaved", "views", "docs", tui.ZoneDocTabs, "right", "ctrl+]")
 	window("reveal", "views", "text", tui.ZoneRows, "V")
 	window("period", "views", "log", tui.ZoneRows, "T")
-	window("leave", "settings", "page", tui.ZoneForm, "enter", "down", "enter", "esc")
+	window("leave", "forms", "long", tui.ZoneForm, "x", "esc")
 	screens = append(screens, tuitest.Screen{ID: "window/repair", Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
 		p := startScreen(onTab("overview", "about", "", ""), append(strings.Split(":doctor", ""), "enter", "home")...)(t, env)
 		for range 10 {
@@ -189,8 +189,6 @@ func TestScreens(t *testing.T) {
 		}
 	}
 	except("forms/long", "the form only shows values, so there is nothing to save", tui.ActionSave)
-	except("settings/look", "the form applies each value at once", tui.ActionSave)
-	except("settings/input", "the form applies each value at once", tui.ActionSave)
 	except("views/log", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	except("views/log/search", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,

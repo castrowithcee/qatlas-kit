@@ -469,8 +469,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Count: %d",
 			textMouseButton:  "Count",
 
-			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer change at once. {enter}, {toggle} or a click opens the values.",
-			textSettingsInputBody: "Language and mouse change at once. {enter}, {toggle} or a click opens the values.",
+			textSettingsLookBody:  "Theme, icons, pictures, symbol set, navigation, usage line and footer, as on the Kit page. {enter}, {toggle} or a click opens the values.",
+			textSettingsInputBody: "Language and mouse, as on the Kit page. {enter}, {toggle} or a click opens the values.",
 
 			textStatusWork: "working",
 
@@ -835,8 +835,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseCount:   "Zähler: %d",
 			textMouseButton:  "Zählen",
 
-			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
-			textSettingsInputBody: "Sprache und Maus wechseln sofort. {enter}, {toggle} oder ein Klick öffnet die Werte.",
+			textSettingsLookBody:  "Theme, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile und Fußzeile, wie auf der Kit-Seite. {enter}, {toggle} oder ein Klick öffnet die Werte.",
+			textSettingsInputBody: "Sprache und Maus, wie auf der Kit-Seite. {enter}, {toggle} oder ein Klick öffnet die Werte.",
 
 			textStatusWork: "arbeitet",
 

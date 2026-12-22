@@ -16,18 +16,32 @@
 // save writes so that an earlier version still reads the file.
 //
 // Settings makes the same values the fields of a tui.Form, with labels, hints and values in English and German from
-// tui.ModuleCatalog, so a settings page needs no texts of its own for them. Place, title, buttons and keys of the
-// page are the application's, and an application may build its page without it:
+// tui.ModuleCatalog, so a settings page needs no texts of its own for them. Place, title and keys of the page are the
+// application's, and an application may build its page without it. Each value takes effect at once and is saved at once,
+// through tui.FormSpec.Apply, so the page has no save key:
 //
 //	page := uiprefs.Settings{Schema: schema, Areas: areas, Section: "general", KeySection: "keys"}
 //	fields, err := page.Fields(prefs)                  // reorder them, drop some, insert your own
-//	form, err := tui.NewForm(tui.FormSpec{Fields: fields, Sections: sections, Buttons: buttons, Keys: keys}, keymap, text)
-//	// on the save key:
-//	next, problems := page.Take(prefs, form.Values(), text)
-//	form.SetProblems(problems)                         // with a problem, save nothing
-//	err = uiprefs.Save(path, next, schema)
+//	form, err := tui.NewForm(tui.FormSpec{Fields: fields, Sections: sections, Keys: keys, Apply: apply}, keymap, text)
 //
-// The application puts the saved values in force; the start view holds from the next start, as its hint says. A key
+//	func apply(id tui.FieldID, value tui.FormValue) []tui.FormProblem {
+//		next, problems := page.TakeOne(prefs, id, value, text)
+//		if len(problems) > 0 {
+//			return problems
+//		}
+//		if err := uiprefs.Save(path, next, schema); err != nil {
+//			return []tui.FormProblem{{Cause: text.Lookup(tui.TextSettingsNotSaved), NextStep: text.Lookup(tui.TextSettingsNotSavedNext)}}
+//		}
+//		prefs = next                                   // and put the value of id in force
+//		return nil
+//	}
+//
+// A value that is refused or cannot be written stays in its field with the reason, and the one before it stays in force.
+// After a change of the language the application hands the form its new translator with tui.Form.SetTranslator, so
+// the focus stays. A page that saves all its values together leaves Apply out and, on the save key, gives the values of
+// tui.Form.Values to Take and its problems to tui.Form.SetProblems.
+//
+// The start view holds from the next start, as its hint says. A key
 // field shows the key in force, and entering the default key of its action takes the binding back. While one waits
 // for a key (tui.Form.Capturing), the application switches the mouse off.
 //
@@ -71,6 +85,7 @@
 // Settings.Take accepts what Save accepts and nothing else: a value outside the schema, an editor command line Save
 // refuses or a key that breaks a rule of the key table or collides is a problem at its field, and then every value
 // stays as it was. It changes only values that have a field in the form and ignores the fields of the application.
+// Settings.TakeOne does the same for a single value.
 //
 // # Options
 //

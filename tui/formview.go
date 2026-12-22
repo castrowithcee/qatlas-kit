@@ -95,12 +95,20 @@ func (f *Form) viewLead(styles Styles, width, height int) (string, []Target, boo
 	return f.viewFields(styles, width, height)
 }
 
-// leadRows are the lines of the lead wrapped to width, empty without one.
+// leadRows are the lines of the lead wrapped to width, empty without one. With FormSpec.Apply it ends in the sentence
+// that says so.
 func (f *Form) leadRows(styles Styles, width int) []string {
-	if f.lead == "" || width < 1 {
+	text := ""
+	if f.lead != "" {
+		text = f.text.Lookup(f.lead)
+	}
+	if f.apply != nil && f.focus >= 0 {
+		text = strings.TrimSpace(text + " " + f.text.Lookup(TextFormAtOnce))
+	}
+	if text == "" || width < 1 {
 		return nil
 	}
-	lines := wrapWords(Escape(f.text.Lookup(f.lead)), width)
+	lines := wrapWords(Escape(text), width)
 	for i, l := range lines {
 		lines[i] = Pad(styles.Render(StyleHint, l), width)
 	}
@@ -114,7 +122,7 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 		return "", nil, true
 	}
 	switch {
-	case !f.below() && f.focus < 0:
+	case !f.below() && (f.focus < 0 || f.apply != nil):
 		return f.fieldsView(styles, width, height) // nothing to save, and Hints names the buttons
 	case !f.below():
 		rows, targets := f.barRows(width, styles)

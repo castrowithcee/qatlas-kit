@@ -3,10 +3,11 @@ package tui
 import "slices"
 
 // Rebuild replaces the fields, sections, buttons, title, lead, keys, CloseOutside, ClickFocuses, Creates
-// and ButtonsBelow of the form with spec, which it checks as NewForm does; for an error the form stays as it
+// and ButtonsBelow, and Apply of the form with spec, which it checks as NewForm does; for an error the form stays as it
 // was. The key table and the translator stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
 // the text typed into it with its cursor, which Rebuild never hands back and never takes from spec; its
-// Stored comes from spec. Every other kept field takes the value of spec. Changed still compares with the
+// Stored comes from spec. Every other kept field takes the value of spec, but where spec has Apply that is the value in
+// force, and an input not in force yet stays if the field of spec allows it. Changed still compares with the
 // values of the first opening or of the last MarkSaved, new fields with their value in spec. The problems of
 // kept fields stay, those of removed ones go. The focus stays on the field with its ID if that takes input, else it goes to the next
 // field that takes input from the old place, else to the first; a focused button stays where spec has a
@@ -31,6 +32,9 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		n.typed, n.edited = o.typed, o.edited
 		if n.Kind.secret() {
 			n.line, n.cursor = o.line, o.cursor
+			n.pending = o.pending
+		} else if spec.Apply != nil {
+			n.keepInput(o)
 		}
 	}
 	oldID, oldAt, oldButton := FieldID(""), max(f.focus, 0), ActionID("")
@@ -44,6 +48,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
 	f.creates, f.buttonsBelow, f.bar = spec.Creates, spec.ButtonsBelow, barButtons(spec)
+	f.apply = spec.Apply
 	for i := range f.fields {
 		if f.fields[i].Kind.secret() && !kept[f.fields[i].ID] {
 			f.fields[i].line.clear()
@@ -87,3 +92,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 	}
 	return nil
 }
+
+// SetTranslator replaces the translator, for a change of the language while the form is open. Focus, values, inputs,
+// open sections and an open list of values stay, as do the finished texts of problems, warnings and statuses.
+func (f *Form) SetTranslator(text Translator) { f.text = text }

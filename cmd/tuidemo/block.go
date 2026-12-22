@@ -37,9 +37,9 @@ type blockKey struct {
 }
 
 // rebuildBlocks builds the blocks of every tab again, with the key table and the language in force. The
-// blocks start from their first state, so a switch of the language resets them.
+// blocks start from their first state, so a switch of the language resets them, but for the settings.
 func (m *model) rebuildBlocks() error {
-	m.blocks = map[blockKey]block{}
+	blocks := map[blockKey]block{}
 	for _, g := range m.groups {
 		if g.blocks == nil {
 			continue
@@ -49,9 +49,10 @@ func (m *model) rebuildBlocks() error {
 			return err
 		}
 		for tab, b := range bs {
-			m.blocks[blockKey{g.area.ID, tab}] = b
+			blocks[blockKey{g.area.ID, tab}] = b
 		}
 	}
+	m.blocks = blocks
 	return nil
 }
 

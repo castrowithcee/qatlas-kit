@@ -119,9 +119,12 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 	return actions
 }
 
-// formPages are the tabs with a form, whose keys a form needs; the filter of the log view is one too.
-var formPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
-	pageOf("forms", "long"), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"), pageOf("views", "log")}
+// savedPages are the tabs with a form that is saved; the filter of the log view is one too.
+var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
+	pageOf("forms", "long"), pageOf("views", "log")}
+
+// formPages are the tabs with a form, whose keys a form needs.
+var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))
 
 // keyTable is the key table of the program: the standard actions of the kit that the program has, the fixed
 // keys every terminal interface shares, then the actions of single tabs, each bound to its page.
@@ -143,7 +146,7 @@ func keyTable() []tui.Action {
 		case tui.ActionFilter:
 			a.Pages = append(sample[a.ID], pageOf("lists", "filter"))
 		case tui.ActionSave:
-			a.Pages = append(slices.Clone(formPages), pageOf("views", "editor"))
+			a.Pages = append(slices.Clone(savedPages), pageOf("views", "editor"))
 		case tui.ActionReload:
 			a.Pages = append(sample[a.ID], pageOf("views", "doctor"))
 		default:
@@ -210,7 +213,7 @@ func keyTable() []tui.Action {
 		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
 		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
 	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
-		pageOf("settings", "page"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
+		pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
 	table = append(table, own([]string{pageOf("forms", "long")}, act(actInWindow, tui.LevelGlobal, textKeyInWindow, "f6"))...)
 	table = append(table, own([]string{pageOf("forms", "codes")},
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),

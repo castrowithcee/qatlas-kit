@@ -69,9 +69,11 @@ finds their way in the next.
   place in the header. Where the page lives is your choice, as a main area or as a page beside the settings of
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
+- Personal settings of the device apply at once, without a save (`FormSpec.Apply`). Everything that changes a system or
+  shared data applies only once it is saved. A page never mixes the two.
 - The footer shows only actions of the current page and the fixed keys, each as a button.
-- A form shows unsaved changes at the field and in a save bar that stands only while there are any. The application
-  calls `Form.MarkSaved` after a successful save.
+- A form that is saved shows unsaved changes at the field and in a save bar that stands only while there are any. The
+  application calls `Form.MarkSaved` after a successful save.
 
 ### Acting on a page, moving between pages
 
@@ -223,7 +225,8 @@ deviation with its reason.
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
    every area and page, a `do` command for the actions that help by name.
 6. Which settings belong to the device, to the application and to a single object, and where does each live?
-   *Default:* one page with the fields of `uiprefs.Settings`.
+   *Default:* one page with the fields of `uiprefs.Settings`, whose changes apply at once. Settings that change a system
+   or shared data stand on pages of their own and are saved.
 7. What does the help cover?
    *Default:* the structure under "Help".
 
