@@ -336,6 +336,7 @@ const (
 	TextSettingPictures           TextID = "tui.setting.pictures"
 	TextSettingLanguage           TextID = "tui.setting.language"
 	TextSettingMouse              TextID = "tui.setting.mouse"
+	TextSettingRightClick         TextID = "tui.setting.rightclick"
 	TextSettingDefault            TextID = "tui.setting.default"
 	TextSettingsSaved             TextID = "tui.settings.saved"
 	TextSettingsNotSaved          TextID = "tui.settings.notsaved"
@@ -352,6 +353,7 @@ const (
 	TextPrefsUsageNotOffered      TextID = "tui.prefs.usage.notoffered"
 	TextPrefsReleaseNotOffered    TextID = "tui.prefs.releasecheck.notoffered"
 	TextPrefsPicturesNotOffered   TextID = "tui.prefs.pictures.notoffered"
+	TextPrefsRightClickNotOffered TextID = "tui.prefs.rightclick.notoffered"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
@@ -370,6 +372,7 @@ const (
 	TextSettingIconsHint            TextID = "tui.setting.icons.hint"
 	TextSettingPicturesHint         TextID = "tui.setting.pictures.hint"
 	TextSettingMouseHint            TextID = "tui.setting.mouse.hint"
+	TextSettingRightClickHint       TextID = "tui.setting.rightclick.hint"
 	TextSettingUsageHint            TextID = "tui.setting.usage.hint"
 	TextSettingFooterHint           TextID = "tui.setting.footer.hint"
 	TextSettingEditorHint           TextID = "tui.setting.editor.hint"
@@ -830,6 +833,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingPictures:           "pictures",
 			TextSettingLanguage:           "language",
 			TextSettingMouse:              "mouse",
+			TextSettingRightClick:         "right click",
 			TextSettingDefault:            "(default)",
 			TextSettingsSaved:             "Saved on this device.",
 			TextSettingsNotSaved:          "The preferences could not be written.",
@@ -846,6 +850,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUsageNotOffered:      "usage: this application does not offer the setting, using its own choice",
 			TextPrefsReleaseNotOffered:    "release_check: this application does not offer the setting, ignoring the value",
 			TextPrefsPicturesNotOffered:   "pictures: this application does not offer the setting, ignoring the value",
+			TextPrefsRightClickNotOffered: "right_click: this application does not offer the setting, ignoring the value",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
@@ -863,6 +868,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingIconsHint:            "Nerd Font needs a patched font. A terminal without UTF-8 shows no icons.",
 			TextSettingPicturesHint:         "Automatic shows the icons as pictures where the terminal draws them. Off always keeps characters.",
 			TextSettingMouseHint:            "Clicks and the wheel in the program. Off leaves the mouse to the terminal. The keys always work.",
+			TextSettingRightClickHint:       "Opens the menu of what lies under the pointer. Off ignores it, for a terminal that takes the right click itself.",
 			TextSettingUsageHint:            "The load of this machine in a line under the header.",
 			TextSettingFooterHint:           "How many lines the buttons at the bottom may take.",
 			TextSettingEditorHint:           "The command line of your editor. Empty takes VISUAL, then EDITOR, then micro, nano or vi.",
@@ -1264,6 +1270,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingPictures:           "Bilder",
 			TextSettingLanguage:           "Sprache",
 			TextSettingMouse:              "Maus",
+			TextSettingRightClick:         "Rechtsklick",
 			TextSettingDefault:            "(Standard)",
 			TextSettingsSaved:             "Auf diesem Gerät gespeichert.",
 			TextSettingsNotSaved:          "Die Einstellungen ließen sich nicht schreiben.",
@@ -1280,6 +1287,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsUsageNotOffered:      "usage: Diese Anwendung bietet die Einstellung nicht an, verwendet wird ihre eigene Wahl",
 			TextPrefsReleaseNotOffered:    "release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextPrefsPicturesNotOffered:   "pictures: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
+			TextPrefsRightClickNotOffered: "right_click: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",
@@ -1297,6 +1305,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingIconsHint:            "Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8 zeigt keine Symbole.",
 			TextSettingPicturesHint:         "Automatisch zeigt die Symbole als Bilder, wo das Terminal sie zeichnet. Aus bleibt immer bei Schriftzeichen.",
 			TextSettingMouseHint:            "Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal. Die Tasten gehen immer.",
+			TextSettingRightClickHint:       "Öffnet das Menü dessen, was unter dem Zeiger liegt. Aus ignoriert ihn, für ein Terminal, das den Rechtsklick selbst nutzt.",
 			TextSettingUsageHint:            "Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.",
 			TextSettingFooterHint:           "Wie viele Zeilen die Schaltflächen unten belegen dürfen.",
 			TextSettingEditorHint:           "Die Befehlszeile Ihres Editors. Leer nimmt VISUAL, dann EDITOR, dann micro, nano oder vi.",

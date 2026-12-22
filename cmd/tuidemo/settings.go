@@ -101,7 +101,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 		{"page", textSettingsPageBody, nil},
 		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
-		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse}},
+		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
 		if b, ok := m.blocks[blockKey{"settings", t.tab}].(*formBlock); ok {
 			b.form.SetTranslator(m.text)
@@ -158,7 +158,7 @@ func syncSettings(m *model, b *formBlock) {
 func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem {
 	next, problems := m.settings().TakeOne(m.prefs, id, v, m.text)
 	if len(problems) > 0 {
-		m.message = nil // it names an earlier change
+		m.toast = tui.Toast{} // it names an earlier change
 		return problems
 	}
 	switch id {
@@ -179,6 +179,8 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 		m.setSymbols(m.symbolsOf(v))
 	case uiprefs.FieldMouse:
 		m.setMouse(next.MouseEnabled)
+	case uiprefs.FieldRightClick:
+		m.setRightClick(next.RightClick)
 	case uiprefs.FieldUsageLine:
 		m.setUsage(next.UsageLine)
 	case fieldUsageAl:

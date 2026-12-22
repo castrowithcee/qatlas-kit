@@ -18,6 +18,7 @@ const (
 	FieldIcons        tui.FieldID = "prefs.icons"
 	FieldPictures     tui.FieldID = "prefs.pictures"
 	FieldMouse        tui.FieldID = "prefs.mouse"
+	FieldRightClick   tui.FieldID = "prefs.right_click"
 	FieldUsageLine    tui.FieldID = "prefs.usage"
 	FieldFooter       tui.FieldID = "prefs.footer"
 	FieldEditor       tui.FieldID = "prefs.editor"
@@ -57,7 +58,7 @@ type Settings struct {
 }
 
 // Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons, pictures,
-// mouse, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
+// mouse, right click, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
 // table. A setting Schema does not offer has no field. A value of prefs that is not valid shows as its default. The
 // slice is the caller's: it may reorder or drop fields and put its own between them. An invalid schema is an error.
 func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
@@ -118,6 +119,9 @@ func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 			{ID: ChoiceOn, Label: tui.TextSettingPicturesAuto}, {ID: ChoiceOff, Label: tui.TextValueOff}}, string(value), "")
 	}
 	onOff(FieldMouse, tui.TextSettingMouse, tui.TextSettingMouseHint, prefs.MouseEnabled)
+	if s.Schema.RightClick {
+		onOff(FieldRightClick, tui.TextSettingRightClick, tui.TextSettingRightClickHint, prefs.RightClick)
+	}
 	if s.Schema.UsageLine {
 		onOff(FieldUsageLine, tui.TextKeyUsage, tui.TextSettingUsageHint, prefs.UsageLine)
 	}
@@ -212,6 +216,7 @@ func (s Settings) Take(prefs Prefs, values map[tui.FieldID]tui.FormValue, text t
 	choice(FieldIcons, []string{IconsUnicode, IconsNerdFont, IconsNone}, into(&next.Icons))
 	choice(FieldPictures, offered(s.Schema.Pictures), onOff(&next.Pictures))
 	choice(FieldMouse, offered(true), onOff(&next.MouseEnabled))
+	choice(FieldRightClick, offered(s.Schema.RightClick), onOff(&next.RightClick))
 	choice(FieldUsageLine, offered(s.Schema.UsageLine), onOff(&next.UsageLine))
 	choice(FieldFooter, []string{"1", "2"}, func(v string) { next.FooterRows, _ = strconv.Atoi(v) })
 	if v, ok := values[FieldEditor]; ok {

@@ -47,6 +47,7 @@ func drain(m *model, cmd tea.Cmd) {
 	}
 	switch msg := cmd().(type) {
 	case nil:
+	case toastTick: // under the fixed clock a toast never ends, and neither would its ticks
 	case tea.BatchMsg:
 		for _, c := range msg {
 			drain(m, c)

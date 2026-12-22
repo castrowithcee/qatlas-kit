@@ -16,15 +16,15 @@ command doctor opens this tab from any area.
   ? unchecked  Bac║ - systemctl restart example-garden.service                   ║                  
   i info       Pro║                                                              ║                  
   ✓ ok         Sys║ [ Repair ]  [ Cancel ]                                       ║                  
-╭─ Garden service ║ y Repair  n Cancel                                           ║─────── ✗ error ─╮
-│ ID: service     ╚══════════════════════════════════════════════════════════════╝                 │
+                  ║ y Repair  n Cancel                                           ║                  
+╭─ Garden service ╚══════════════════════════════════════════════════════════════╝─────── ✗ error ─╮
+│ ID: service                                                                                      │
 │ Area: service                                                                                    │
 │ Cause: The service example-garden.service is stopped.                                            │
 │ Next step: Start the service.                                                                    │
-│ Repair: Restart the service.                                                                     │
-│   - systemctl restart example-garden.service                                                     │
-│ The repair needs root.                                                                           │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-language: english                                                                                   
+│ Repair: Restart the service.                                             ╭──────────────────────╮│
+│   - systemctl restart example-garden.service                             │ ● language: english  ││
+│ The repair needs root.                                                   │ ━━━━━━━━━━━━━━━━━━━━ ││
+╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m menu ] [ y Repair ] [ n Cancel ] [ : commands ] [ i info ] [ ? help ] [ q quit ] [ k actions ]  

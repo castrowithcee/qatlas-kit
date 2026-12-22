@@ -39,7 +39,7 @@ func (m *model) newWindows() (*tui.WindowStack, error) {
 
 // fail reports why a part cannot be opened.
 func (m *model) fail(err error) {
-	m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+	m.say(tui.MessageError, err.Error())
 }
 
 // open puts part over the screen, or reports why it cannot be drawn.
@@ -106,7 +106,7 @@ func (m *model) openQuestion() {
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.confirmed(func() {
 		m.count = 0
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textAskDone)}
+		m.say(tui.MessageResult, m.text.Lookup(textAskDone))
 	}))
 }
 
@@ -123,7 +123,7 @@ func (m *model) openInput() {
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.entered(d, textRenameEmpty, func(name string) {
 		m.journal = name
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textRenameDone, name)}
+		m.say(tui.MessageResult, m.text.Lookup(textRenameDone, name))
 	}))
 }
 
@@ -195,7 +195,7 @@ func (m *model) openExplanation() {
 		if act != actCopy {
 			return nil, true
 		}
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
+		m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
 		return tea.SetClipboard(e.Text()), false
 	})
 }
@@ -218,12 +218,12 @@ func (m *model) openActionOverview() {
 }
 
 func (m *model) cancelled() {
-	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCancelled)}
+	m.say(tui.MessageStatus, m.text.Lookup(tui.TextCancelled))
 }
 
 // linkOpened reports what the application would do with the address; the kit and the demo open nothing.
 func (m *model) linkOpened() {
-	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textLinkOpened, explanationURL)}
+	m.say(tui.MessageStatus, m.text.Lookup(textLinkOpened, explanationURL))
 }
 
 // commands are what the command line runs: every tab and sub-tab, and the actions that have a name of their own. A
@@ -254,6 +254,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		{"symbols", tui.CommandDo, actSymbols, textKeySymbols},
 		{"pictures", tui.CommandDo, actPictures, textKeyPictures},
 		{"mouse", tui.CommandDo, actMouse, textKeyMouse},
+		{"right-click", tui.CommandDo, actRightClick, textKeyRightClick},
 		{"usage", tui.CommandDo, tui.ActionUsage, tui.TextCommandUsage},
 		{"footer", tui.CommandDo, actFooter, textKeyFooter},
 		{"update", tui.CommandDo, tui.ActionUpdate, tui.TextKeyUpdate},
