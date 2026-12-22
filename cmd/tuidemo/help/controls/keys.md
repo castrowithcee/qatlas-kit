@@ -12,4 +12,6 @@ To move to another area, open the menu ({menu}) or the command line ({command}).
 
 A changed field of a form carries a dot and its old value. While something is unsaved, a bar at the foot of the form holds save ({save}) and discard, and a click on its number of changes goes to the changed fields.
 
+In the `Settings` area each change applies at once, so there is nothing to save. A key another action holds stays in its field with the reason, and the key before it stays in force.
+
 A choice in a form changes only by a value taken from its list. Enter, space or a click opens the list, and left and right never change the value.

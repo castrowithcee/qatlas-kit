@@ -43,7 +43,7 @@ func (f *Form) changes() []int {
 }
 
 // marks reports whether the form marks its changed fields, for which every field keeps a column free.
-func (f *Form) marks() bool { return !f.creates && f.focus >= 0 }
+func (f *Form) marks() bool { return !f.creates && f.apply == nil && f.focus >= 0 }
 
 // changeMark is the sign of an unsaved change. It is not in the accent colour, which says where the focus is.
 func (f *Form) changeMark(styles Styles) string {
@@ -104,7 +104,7 @@ func (f *Form) below() bool { return f.buttonsBelow || f.window }
 
 // barStands reports whether the save bar is drawn.
 func (f *Form) barStands() bool {
-	return !f.below() && f.focus >= 0 && (f.creates || f.Changed())
+	return !f.below() && f.apply == nil && f.focus >= 0 && (f.creates || f.Changed())
 }
 
 // barButtons are the buttons of the save bar, with the labels spec gives its own save and back button.
@@ -176,27 +176,33 @@ func (f *Form) nextChange() bool {
 
 // buttonHints are the hints of the actions no button on screen shows. Save stands in the save bar alone, so
 // without a change it is named nowhere. In a window the buttons may give way to the fields, so save stays a hint.
+// With FormSpec.Apply there is no save and no bar.
 func (f *Form) buttonHints() []Hint {
 	if f.below() {
-		if f.focus < 0 || !f.window && slices.ContainsFunc(f.buttons, func(b FormButton) bool { return b.Action == f.keys.Save }) {
+		if f.focus < 0 || f.apply != nil || !f.window && slices.ContainsFunc(f.buttons, func(b FormButton) bool { return b.Action == f.keys.Save }) {
 			return nil
 		}
 		return []Hint{{Action: f.keys.Save, Label: TextKeySave, Kind: HintAlways}}
 	}
 	var hints []Hint
 	for _, b := range f.buttons {
-		if f.focus < 0 || b.Action != f.keys.Save && b.Action != f.keys.Back {
+		if f.focus < 0 || f.apply != nil || b.Action != f.keys.Save && b.Action != f.keys.Back {
 			hints = append(hints, Hint{Action: b.Action, Label: b.Label})
 		}
 	}
 	return hints
 }
 
-// beforeText is what field i shows of its last saved value, empty for nothing.
+// beforeText is what field i shows of its last saved value, or of the one in force beside an input FormSpec.Apply
+// refused, empty for nothing.
 func (f *Form) beforeText(i int) string {
 	field := &f.fields[i]
-	if !f.marks() || field.Kind.secret() || !field.unsaved() {
+	if !f.marks() && (f.apply == nil || field.pending) || field.Kind.secret() || !field.unsaved() {
 		return ""
+	}
+	label := TextFormBefore
+	if f.apply != nil {
+		label = TextFormInForce
 	}
 	text, none := field.initial.Text, TextFormEmpty
 	switch field.Kind {
@@ -225,7 +231,7 @@ func (f *Form) beforeText(i int) string {
 	if text == "" {
 		text = f.text.Lookup(none)
 	}
-	return Escape(f.text.Lookup(TextFormBefore, text))
+	return Escape(f.text.Lookup(label, text))
 }
 
 // valueNeed is the width at which the value of field i stands whole in one line.
@@ -287,10 +293,10 @@ func (f *Form) barButtonRows(width int, styles Styles) ([]string, []Target) {
 
 // SaveBarRows is the number of rows View keeps at its bottom in width cells for the save bar. They stay blank
 // while nothing is unsaved, so nothing moves when the bar comes or goes. It is 0 for a form without a save bar:
-// in a window, with FormSpec.ButtonsBelow and where no field takes input. An application keeps these rows free
+// in a window, with FormSpec.ButtonsBelow or Apply and where no field takes input. An application keeps these rows free
 // of what it draws over the form, such as a toast.
 func (f *Form) SaveBarRows(width int) int {
-	if f.below() || f.focus < 0 || width < 1 {
+	if f.below() || f.apply != nil || f.focus < 0 || width < 1 {
 		return 0
 	}
 	rows, _ := f.barButtonRows(width, Styles{})

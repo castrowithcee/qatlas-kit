@@ -195,7 +195,8 @@ type FormWarning struct {
 // PageUp and PageDown between the sections, Left and Right through a text or the boxes of a multiple
 // choice, never through the values of a choice, First and Last to the ends of a text, Enter opens a choice, a
 // list or a key and otherwise goes on, Toggle ticks a value or opens a choice,
-// Save saves from any field, and Back closes an open list of values or ends taking a key. Info is optional:
+// Save saves from any field, and Back closes an open list of values or ends taking a key. A form with FormSpec.Apply
+// may leave Save empty; set, it confirms the text typed into the focused field there. Info is optional:
 // it is the action of the application that explains the focused field, which the form never reads as a key.
 // Set, it must be an action of the key table that no other form key and no button has, and it lets the
 // sign of a field with More report it as a click. Left empty, the form draws no sign.
@@ -244,6 +245,14 @@ type FormSpec struct {
 	// ButtonsBelow keeps the Buttons below the fields in View too, changed or not, in place of the save bar. The
 	// default is the save bar.
 	ButtonsBelow bool
+	// Apply makes a form whose values take effect at once, such as a page of personal settings. The form calls it
+	// once for each confirmed change, within the call that confirmed it: a value taken from a list or a calendar, a
+	// box ticked, a key taken, and a text at enter or once its field is left. The application checks, saves and puts
+	// the value in force, or returns why not: then the input stays with the problems under its field, and the value
+	// before it stays in force. A secret comes without its text; SecretBytes gives it. Such a form marks no change,
+	// has no save bar and names no save, and its lead says that changes apply at once. The default, nil, leaves the
+	// values to a save.
+	Apply func(field FieldID, value FormValue) []FormProblem
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -277,6 +286,9 @@ type formField struct {
 	issue dateIssue
 	// refused says that a save was refused over the text, so its problem shows in the focused field too.
 	refused bool
+	// pending says that the input was not handed to FormSpec.Apply yet, and confirmed that this need not wait until
+	// the field is left.
+	pending, confirmed bool
 }
 
 // Form is an open form: its fields, the focus, the values typed and chosen, an open list of values and
@@ -331,6 +343,9 @@ type Form struct {
 	outside, clickFocuses bool
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
+	// apply is FormSpec.Apply, and reporting says that it runs.
+	apply     func(FieldID, FormValue) []FormProblem
+	reporting bool
 	// window says that the form stands in a window: a WindowStack holds it or Overlay drew it.
 	window bool
 	// beforeGives lets the last saved value below a changed one give way to the height while a layout is drawn.
@@ -357,7 +372,7 @@ type Form struct {
 // names no action of the key table or that two form keys share, and a button without label, with an action that
 // is no action of the key table or that another button has, or with a key that moves in the form (every form
 // key but save and back), and a status on a field of another kind, with another style or with a control
-// character. The fields stand in the order of their sections.
+// character, and Apply together with Creates or a button for save. The fields stand in the order of their sections.
 func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the form needs a key table and a translator")
@@ -368,7 +383,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
 	f.focus = f.firstTaking()
@@ -403,6 +418,9 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 	}
 	used := map[ActionID]string{}
 	for _, n := range named {
+		if n.name == "save" && n.id == "" && spec.Apply != nil {
+			continue
+		}
 		if !keys.known(n.id) {
 			errs = append(errs, fmt.Errorf("form key %s %q is no action of the key table", n.name, n.id))
 		}
@@ -410,6 +428,9 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("form keys %s and %s are both %q", other, n.name, n.id))
 		}
 		used[n.id] = n.name
+	}
+	if spec.Apply != nil && spec.Creates {
+		errs = append(errs, errors.New("a form for a new entry is saved as a whole, so it takes no Apply"))
 	}
 	badID := func(id string) bool { return id == "" || strings.IndexFunc(id, unicode.IsControl) >= 0 }
 	order := map[SectionID]int{}
@@ -436,6 +457,9 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("button %d: %q is a key that moves in the form", i, b.Action))
 		case pressed[b.Action]:
 			errs = append(errs, fmt.Errorf("button %d: action %q is on another button", i, b.Action))
+		}
+		if spec.Apply != nil && b.Action == k.Save {
+			errs = append(errs, fmt.Errorf("button %d: a form with Apply has nothing to save", i))
 		}
 		if k.Info != "" && b.Action == k.Info {
 			errs = append(errs, fmt.Errorf("button %d: %q is the info key of the form", i, b.Action))
@@ -752,8 +776,14 @@ func (f *Form) fieldFocused(i int) bool { return i == f.focus && !f.onButton() }
 // then only gives the form the focus. A click or key the form reports as handled, or with an action, is
 // the application's cue to give the form the focus; the form never does it itself.
 // Overlay always draws the focus. A new form has the focus. The application sets it when the focus enters or
-// leaves the form.
-func (f *Form) SetFocused(on bool) { f.focused = on }
+// leaves the form. With FormSpec.Apply, SetFocused(false) also confirms a text typed into the focused field, so the
+// application calls it too before it closes or replaces the form.
+func (f *Form) SetFocused(on bool) {
+	f.focused = on
+	if !on {
+		f.report(true)
+	}
+}
 
 // SetExplained says that the application shows an explanation of the focused field beside the form. While it
 // is on, the form draws no info sign. The default is off.
@@ -780,6 +810,7 @@ func (f *Form) Focused() FieldID {
 
 // Focus gives the focus to the field id and opens its section; false for a field that cannot take it.
 func (f *Form) Focus(id FieldID) bool {
+	defer f.report(false)
 	i := f.index(id)
 	if i < 0 || f.fields[i].Kind == FieldReadOnly {
 		return false
@@ -857,7 +888,7 @@ func (f *Form) WipeSecrets() {
 }
 
 // SetValue gives the field id a new value, such as the summary of a list after its editor, under the rules of
-// NewForm, and retires the problems of the field.
+// NewForm, and retires the problems of the field. With FormSpec.Apply it is the value in force, so it is not reported.
 func (f *Form) SetValue(id FieldID, v FormValue) error {
 	i := f.index(id)
 	if i < 0 {
@@ -868,14 +899,17 @@ func (f *Form) SetValue(id FieldID, v FormValue) error {
 	}
 	f.fields[i].set(v.clone())
 	f.changed(i)
+	if f.apply != nil {
+		f.fields[i].inForce()
+	}
 	return nil
 }
 
 // Changed reports whether a value differs from the one the form opened with or MarkSaved took as saved, a masked
 // field was typed in or a date holds a text that is no value; leaving a changed form asks first. A read-only field
-// never counts.
+// never counts, and nothing does with FormSpec.Apply, where no value waits for a save.
 func (f *Form) Changed() bool {
-	return slices.ContainsFunc(f.fields, func(field formField) bool { return field.unsaved() })
+	return f.apply == nil && slices.ContainsFunc(f.fields, func(field formField) bool { return field.unsaved() })
 }
 
 // SetLead replaces the lead; values, focus and an open list of values stay.
@@ -919,6 +953,7 @@ func (f *Form) SetWarnings(warnings []FormWarning) {
 
 func (f *Form) changed(i int) {
 	f.fields[i].edited = true
+	f.fields[i].pending, f.fields[i].confirmed = true, false
 	delete(f.problems, f.fields[i].ID)
 	if f.fields[i].Kind == FieldDate {
 		f.fields[i].recheck()
@@ -933,6 +968,7 @@ func (f *Form) changed(i int) {
 // shift+tab cycle through the fields and the buttons and are always handled. The key of a button gives its
 // action; while a button has the focus, typing changes no field and up and down stay on it.
 func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+	defer f.report(false)
 	f.settle()
 	if f.capture {
 		f.capture = false
@@ -1047,6 +1083,8 @@ func (f *Form) Paste(text string) bool {
 // stands for the key, and reports as Update does. Enter on a focused button runs the action of that button and
 // nothing more, back included: act is Keys.Back with handled false.
 func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
+	// An action of the application and up above the first field lead away from what was typed.
+	defer func() { f.report(act != "" || id == f.keys.Up && !handled) }()
 	f.settle()
 	k := f.keys
 	if id == "" {
@@ -1085,6 +1123,10 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	}
 	switch id {
 	case k.Save:
+		if f.apply != nil {
+			f.confirm()
+			return "", true
+		}
 		// A date with a text that is no value is not saved as the value before it.
 		refused := false
 		for i := range f.fields {
@@ -1115,6 +1157,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		case FieldMaskedBlock:
 			f.addToBlock("\n", false)
 		default:
+			if !f.confirm() {
+				return "", true
+			}
 			f.step(1)
 		}
 	case k.Toggle:
@@ -1232,6 +1277,7 @@ func (f *Form) choose(j int) {
 		field.choice = j
 		f.changed(f.focus)
 	}
+	f.confirm()
 }
 
 // jumpSection moves the focus to the first field of the section by places on, opening it.
@@ -1279,6 +1325,7 @@ func (f *Form) enterSection(id SectionID) bool {
 // button or first field of the section clicked and reports ("", true), the info sign and the targets of the open
 // list or calendar included.
 func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
+	defer f.report(false)
 	if !r.Handled && !r.Missed || f.capture {
 		return "", false
 	}
@@ -1409,6 +1456,7 @@ func (f *Form) clickFocus(item string) bool {
 // Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
 // the ends.
 func (f *Form) Wheel(steps int) {
+	defer f.report(false)
 	f.settle()
 	if f.focus < 0 {
 		f.scrollBy(steps)
@@ -1448,6 +1496,7 @@ type formStop struct{ field, line int }
 // scrollTo gives the focus to the field that shows the form from about line at on. The focus moves no further than
 // that takes, so a form at one of its ends keeps it.
 func (f *Form) scrollTo(at int) {
+	defer f.report(false)
 	if len(f.stops) == 0 || f.Unfolded() || f.capture {
 		return
 	}

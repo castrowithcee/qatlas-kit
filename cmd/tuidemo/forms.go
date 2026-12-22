@@ -36,9 +36,10 @@ type formBlock struct {
 	build func() (*tui.Form, error) // builds the form again for the reset button
 	check func(m *model, v map[tui.FieldID]tui.FormValue) (problems []tui.FormProblem, saved string)
 	note  tui.TextID
-	// before runs at every drawing and after at every key, click and action, for a form whose values the
-	// workbench keeps in step with its own state; see settingsBlocks.
-	before, after func(m *model, b *formBlock)
+	// before runs at every drawing, for a form the workbench keeps in step with its own state.
+	before func(m *model, b *formBlock)
+	// inForce are the values a settings form was last given, see syncSettings.
+	inForce map[tui.FieldID]tui.FormValue
 	// leave makes esc on changed values ask first, see openLeave.
 	leave bool
 	// creates says that a save adds an entry, after which the form is empty for the next one.
@@ -248,9 +249,6 @@ func (b *formBlock) warnNote(m *model) {
 
 // done runs what the form reported: the check on the save action, a fresh form on reset.
 func (b *formBlock) done(m *model, act tui.ActionID) {
-	if b.after != nil {
-		defer b.after(m, b)
-	}
 	if b.check == nil && act != actReset {
 		return
 	}
