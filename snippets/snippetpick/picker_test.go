@@ -322,7 +322,7 @@ func TestUnreadableAndNewerCollectionsShowTheirReason(t *testing.T) {
 		want, wantDE  []string
 	}{
 		{"damaged", "version: 1\nsnippets: [\n", []string{"The snippets cannot be read:", "damaged.yaml"}, []string{"Die Snippets lassen sich nicht lesen:"}},
-		{"newer", "version: 99\nsnippets: []\n", []string{"written by a newer version", "version 99", "update the program"}, []string{"stammen von einer neueren Version"}},
+		{"newer", "version: 99\nsnippets: []\n", []string{"written by a newer version", "version 99", "Update the program"}, []string{"stammen von einer neueren Version"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			path := filepath.Join(dir, tt.name+".yaml")

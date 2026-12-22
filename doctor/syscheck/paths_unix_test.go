@@ -62,7 +62,7 @@ func TestPathsViolations(t *testing.T) {
 			t.Errorf("finding = %+v", f)
 		}
 	}
-	if !strings.Contains(fs[0].Cause, "mode is 0755, want 0750") {
+	if !strings.Contains(fs[0].Cause, "mode is 0755 instead of 0750") {
 		t.Errorf("cause = %q", fs[0].Cause)
 	}
 	rep := fs[0].Repair

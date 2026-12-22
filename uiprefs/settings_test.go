@@ -324,7 +324,7 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 	if _, ok := savePage(t, s, path, prefs, form, text); ok || form.Focused() != KeyField(tui.ActionSave) {
 		t.Fatalf("the taken key passed, focus %s", form.Focused())
 	}
-	if view, _ := form.View(styles, 100, 80); !strings.Contains(ansi.Strip(view), "f9 belongs to “help”. - Choose another key.") {
+	if view, _ := form.View(styles, 100, 80); !strings.Contains(ansi.Strip(view), "f9 belongs to “help”. Choose another key.") {
 		t.Fatalf("no problem at the key:\n%s", ansi.Strip(view))
 	}
 	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {

@@ -271,7 +271,7 @@ func restoreCompanions(plans []companionPlan, replaced []int, cause error) error
 		case err != nil && cause == nil:
 			cause = fmt.Errorf("restore %s: %w", plan.path, err)
 		case err != nil:
-			cause = fmt.Errorf("%w; restore %s: %v", cause, plan.path, err)
+			cause = fmt.Errorf("%w. Restoring %s failed: %v", cause, plan.path, err)
 		}
 	}
 	return cause
@@ -365,7 +365,7 @@ func replaceWindows(ops fileOps, staged, target string) error {
 	}
 	if err := ops.move(staged, target); err != nil {
 		if restore := ops.move(old, target); restore != nil {
-			return fmt.Errorf("%w; restore old executable: %v", err, restore)
+			return fmt.Errorf("%w. Restoring the old executable failed: %v", err, restore)
 		}
 		return err
 	}

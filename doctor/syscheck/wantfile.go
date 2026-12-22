@@ -68,7 +68,7 @@ func writeRepair(summary, full string, want []byte, run Runner, cmds ...command)
 // file now, so a link that appeared after the plan was shown is never written through or replaced.
 func replaceFile(full string, want []byte) error {
 	if info, err := os.Lstat(full); err == nil && !info.Mode().IsRegular() {
-		return fmt.Errorf("%s is no longer a regular file; run the check again", full)
+		return fmt.Errorf("%s is no longer a regular file. Run the check again", full)
 	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

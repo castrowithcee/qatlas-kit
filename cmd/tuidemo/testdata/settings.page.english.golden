@@ -4,7 +4,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 
-or the save button applies the values until the program ends; the start view has no effect here.    
+or the save button applies the values until the program ends. The start view has no effect here.    
                                                                                                     
 ╭─────────────╮ ╔══════════════════════════════════════════════════════════════════════════════════╗
 │ > 1 General │ ║ General                                                                          ║
@@ -12,7 +12,7 @@ or the save button applies the values until the program ends; the start view has
 ╰─────────────╯ ║              ╔═════════════════════════════════════════════════════════════════╗ ║
                 ║ > theme      ║ terminal                                                      ▾ ║ ║
                 ║              ╚═════════════════════════════════════════════════════════════════╝ ║
-                ║              The colors of the interface; terminal takes those of your terminal. ║
+                ║              Interface colors. The value terminal uses those of your terminal.   ║
                 ║              ╭─────────────────────────────────────────────────────────────────╮ ║
                 ║   language   │ English                                                       ▾ │ ║
                 ║              ╰─────────────────────────────────────────────────────────────────╯ ║

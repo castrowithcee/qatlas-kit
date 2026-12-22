@@ -203,6 +203,9 @@ func (f *SaveForm) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 // Click handles a click on a target the form drew; the save button acts as the save key.
 func (f *SaveForm) Click(r tui.MouseResult) (tui.ActionID, bool) { return f.take(f.form.Click(r)) }
 
+// Unfolded reports whether a list of values is open, which closes at a click beside it; see tui.Form.Unfolded.
+func (f *SaveForm) Unfolded() bool { return f.form.Unfolded() }
+
 // Wheel scrolls the form.
 func (f *SaveForm) Wheel(steps int) { f.form.Wheel(steps) }
 

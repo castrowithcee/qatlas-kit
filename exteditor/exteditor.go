@@ -22,7 +22,7 @@ var (
 	// ErrInvalidRequest reports a request that is incomplete or contradicts itself.
 	ErrInvalidRequest = errors.New("invalid edit request")
 	// ErrRoot reports a process with effective user ID 0 and no target user.
-	ErrRoot = errors.New("refusing to run the editor as root; a target user is required")
+	ErrRoot = errors.New("refusing to run the editor as root without a target user")
 	// ErrUnsafeDir reports a private directory that is no directory, a symbolic link, belongs to another
 	// user or is open to others.
 	ErrUnsafeDir = errors.New("unsafe private directory")

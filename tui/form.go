@@ -230,7 +230,7 @@ type FormSpec struct {
 	Buttons  []FormButton
 	// CloseOutside makes a click outside the frame of Overlay act as Back does: it reports Keys.Back with
 	// handled false, so the application asks before it discards a changed form, and it closes an open list of
-	// values or calendar first. The default leaves such a click to do nothing.
+	// values or calendar first. The default leaves such a click to close only an open list or calendar.
 	CloseOutside bool
 	// ClickFocuses makes a click on the form, while SetFocused(false) holds, only give it the focus: the
 	// field, button or section clicked takes it, and nothing opens, ticks or reports an action. The default
@@ -249,6 +249,8 @@ const (
 	formCalendarRef = "\x00C"
 	// formInfoRef is the sign of a field with More; it reports FormKeys.Info.
 	formInfoRef = "\x00I"
+	// formPanelRef is the panel of the open list of values or calendar, below its own targets.
+	formPanelRef = "\x00L"
 )
 
 // formField is a field with what the form holds for it while it is edited.
@@ -775,6 +777,23 @@ func (f *Form) Capturing() bool { return f.capture }
 // Open reports whether the list of values of the focused choice field is open.
 func (f *Form) Open() bool { return f.open }
 
+// Unfolded reports whether the list of values or the calendar of the focused field is open. Either closes at a
+// click beside it, so while it is open the application hands Click the result of every click before
+// anything else reads it, wherever on the screen it lies and also where only MouseResult.Missed is set. A
+// WindowStack does so for a form in a window.
+func (f *Form) Unfolded() bool { return f.open || f.cal }
+
+// foldAway closes the open list of values or calendar where r hit none of its own targets, and reports whether
+// it did.
+func (f *Form) foldAway(r MouseResult) bool {
+	if !f.Unfolded() || slices.ContainsFunc([]string{formPanelRef, formOptionRef, formDayRef, formCalBtnRef},
+		func(ref string) bool { return strings.HasPrefix(r.Item, ref) }) {
+		return false
+	}
+	f.open, f.cal = false, false
+	return true
+}
+
 // Values are the values of every field by ID, each a copy. A masked field holds what was typed; empty keeps
 // a stored value. A date holds its last valid value while its text is not one, which the save key refuses.
 func (f *Form) Values() map[FieldID]FormValue {
@@ -1223,15 +1242,22 @@ func (f *Form) enterSection(id SectionID) bool {
 // list field it is enter. A key field takes a key from the second click on, as enter does. A click on a tick
 // box ticks its value, one on a value of the open list takes it, and one on a section goes to its first field.
 // The calendar symbol of a date field gives the field the focus and opens its calendar, as enter does; a click
-// on a day or a button of the open calendar does what its key does, and one anywhere else does nothing. A
+// on a day or a button of the open calendar does what its key does. While a list of values or the calendar is
+// open, a click on none of its targets only closes it, on another field, a button, a section or outside the
+// form alike: it takes no value and reports ("", true), which is no cue for the focus, and the next click acts; see Unfolded. A
 // click on a button of the form gives its action, as its key does, and leaves the focus where it is. The info
-// sign gives FormKeys.Info and changes nothing in the form. A click on a section closes an open list of
-// values. While the form lacks the focus a click acts as with it, which handled or an action tells the
+// sign gives FormKeys.Info and changes nothing in the form. While the form lacks the focus a click acts as with it, which handled or an action tells the
 // application to give the form the focus; with FormSpec.ClickFocuses it only moves the focus to the field,
-// button or first field of the section clicked and reports ("", true), the info sign and the open list or
-// calendar included.
+// button or first field of the section clicked and reports ("", true), the info sign and the targets of the open
+// list or calendar included.
 func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
-	if !r.Handled || f.capture {
+	if !r.Handled && !r.Missed || f.capture {
+		return "", false
+	}
+	if f.foldAway(r) {
+		return "", true
+	}
+	if !r.Handled {
 		return "", false
 	}
 	if r.Zone == ZoneOutside {
@@ -1255,11 +1281,8 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 			return "", false
 		}
 		again := f.fieldFocused(i)
-		wasOpen := f.open
 		f.setFocus(i)
 		switch kind := f.fields[i].Kind; {
-		case kind == FieldChoice && again && wasOpen:
-			f.open = false
 		case kind == FieldChoice, kind == FieldList, kind == FieldKey && again:
 			return f.Act(f.keys.Enter)
 		}
@@ -1279,6 +1302,8 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 				return f.Act(f.keys.Toggle)
 			}
 		}
+	case strings.HasPrefix(r.Item, formPanelRef):
+		return "", true
 	case strings.HasPrefix(r.Item, formOptionRef):
 		id, value, _ := strings.Cut(strings.TrimPrefix(r.Item, formOptionRef), "\x00")
 		if !f.open || f.index(FieldID(id)) != f.focus {
@@ -1344,7 +1369,7 @@ func (f *Form) clickFocus(item string) bool {
 		id := SectionID(strings.TrimPrefix(item, formSectionRef))
 		_, ok := f.section(id)
 		return ok && f.enterSection(id)
-	case strings.HasPrefix(item, formInfoRef), strings.HasPrefix(item, formOptionRef), strings.HasPrefix(item, formPathRef):
+	case strings.HasPrefix(item, formInfoRef), strings.HasPrefix(item, formPanelRef), strings.HasPrefix(item, formOptionRef), strings.HasPrefix(item, formPathRef):
 		return true
 	}
 	return false
