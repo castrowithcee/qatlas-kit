@@ -4,4 +4,4 @@ Type to search
 > tail    tail -n 50 {}     
   greet   echo hello {{who}~
   remove  rm -- {}          
-enter choose  esc back
+enter open  esc back  up up

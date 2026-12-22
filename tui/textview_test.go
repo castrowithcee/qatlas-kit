@@ -531,7 +531,7 @@ func TestTextViewButtonsWorkByClick(t *testing.T) {
 		_, tg := v.View(looks(t)["noneascii"], 120, 8)
 		for _, c := range tg[2:] {
 			if c.Action == id {
-				res := NewMouseMap(tg, true).Handle(click(c.Rect.X, c.Rect.Y))
+				res := NewMouseMap(tg, true, nil).Handle(click(c.Rect.X, c.Rect.Y))
 				return v.Click(res)
 			}
 		}

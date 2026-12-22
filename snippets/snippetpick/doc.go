@@ -9,7 +9,7 @@
 // New returns a Picker for the collection snippets.File.Load returned. The list shows each snippet with its
 // name, command and tags. Every typed character filters, over name, command and tags alike and whatever the
 // case, also where a narrow terminal leaves the tags out. The arrow keys and the mouse mark a row, enter or a
-// click on the marked row takes it, and the back key clears the filter and, without one, cancels. Spec.Filter
+// double click takes it, and the back key clears the filter and, without one, cancels. Spec.Filter
 // sets the text the filter starts with.
 //
 // Spec.Shell names the shell that runs at the target, snippets.ShellSh or snippets.ShellPowerShell. The list

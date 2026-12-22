@@ -669,7 +669,7 @@ func (b *FileBrowser) Selected() (FileEntry, bool) {
 	return b.entries[i], true
 }
 
-// SetFocused says whether the rows have the focus; a click on the marked row opens it only then.
+// SetFocused says whether the rows have the focus; the marked row is drawn as marked only then.
 func (b *FileBrowser) SetFocused(on bool) {
 	b.list.SetFocused(on)
 	if b.chooser != nil {
@@ -830,7 +830,7 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 }
 
 // Click handles a click on a target the browser drew, as the MouseMap of its targets reports it: a part of
-// the path line goes to that folder, a row is the list's own click, a box selects or unselects its entry and
+// the path line goes to that folder, a click on a row marks it and a double click opens it, a box selects or unselects its entry and
 // never opens it, a column title sorts by the column or turns the direction, and a control of the status line
 // acts as its key. While a range is chosen a click on a row or its box ends the range there. A button of the action bar is no target
 // of the browser: its click comes as MouseResult.Action, which the application runs with Act.
@@ -893,7 +893,13 @@ func (b *FileBrowser) BarActions() []BarAction {
 // that stand in the bar.
 func (b *FileBrowser) Hints() []Hint {
 	if b.choosing {
-		return append(b.chooser.Hints(), Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
+		hints := b.chooser.Hints()
+		for i := range hints {
+			if hints[i].Action == b.spec.Keys.Enter {
+				hints[i].Label = TextKeyChoose // enter switches the column
+			}
+		}
+		return append(hints, Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
 	}
 	var hints []Hint
 	for _, a := range b.BarActions() {

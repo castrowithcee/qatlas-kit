@@ -1243,7 +1243,7 @@ func (f *Form) enterSection(id SectionID) bool {
 
 // Click handles a click on a target the form drew, as the MouseMap of its targets reports it. A click on a
 // field gives it the focus and types nothing; on a choice field it also opens the list of values, and on a
-// list field it is enter. A key field takes a key from the second click on, as enter does. A click on a tick
+// list field it is enter. A double click on a key field starts taking a key, as enter does. A click on a tick
 // box ticks its value, one on a value of the open list takes it, and one on a section goes to its first field.
 // The calendar symbol of a date field gives the field the focus and opens its calendar, as enter does; a click
 // on a day or a button of the open calendar does what its key does. While a list of values or the calendar is
@@ -1284,10 +1284,9 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		if i < 0 || !f.takes(i) {
 			return "", false
 		}
-		again := f.fieldFocused(i)
 		f.setFocus(i)
 		switch kind := f.fields[i].Kind; {
-		case kind == FieldChoice, kind == FieldList, kind == FieldKey && again:
+		case kind == FieldChoice, kind == FieldList, kind == FieldKey && r.Double:
 			return f.Act(f.keys.Enter)
 		}
 		return "", true

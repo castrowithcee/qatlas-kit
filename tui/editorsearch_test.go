@@ -511,7 +511,7 @@ func TestEditorSearchByClick(t *testing.T) {
 			t.Errorf("the hint of %s does nothing", h.Action)
 		}
 	}
-	m := NewMouseMap(func() []Target { _, targets := e.View(looks(t)["dark"], 80, 8); return targets }(), true)
+	m := NewMouseMap(func() []Target { _, targets := e.View(looks(t)["dark"], 80, 8); return targets }(), true, nil)
 	if !e.Mouse(m, tea.MouseClickMsg{X: 5, Y: 0, Button: tea.MouseLeft}) || e.field() != editorInText || !e.search.open {
 		t.Error("a click on the text does not give it the focus")
 	}
