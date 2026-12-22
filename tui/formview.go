@@ -113,6 +113,17 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 	if height == 0 {
 		return "", nil, true
 	}
+	switch {
+	case !f.below() && f.focus < 0:
+		return f.fieldsView(styles, width, height) // nothing to save, and Hints names the buttons
+	case !f.below():
+		rows, targets := f.barRows(width, styles)
+		return f.barView(rows, targets, f.barStands(), f.SaveBarRows, styles, width, height)
+	case !f.window && f.focus >= 0 && len(f.buttons) > 0:
+		rows, targets := f.buttonRows(width, styles)
+		count := func(width int) int { rows, _ := f.buttonRows(width, styles); return len(rows) }
+		return f.barView(rows, targets, true, count, styles, width, height)
+	}
 	if rows, targets := f.buttonRows(width, styles); len(rows) > 0 {
 		// The buttons keep the bottom rows. A field with the focus gives way to them only if it cannot be drawn
 		// above them; a button with the focus never does, and the fields get what is left.
@@ -133,7 +144,7 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 			ts[0].Rect.Height = height
 			return strings.Join(lines, "\n"), append(ts, OffsetTargets(targets, 0, height-len(rows))...), true
 		}
-		if f.btn >= 0 {
+		if f.onButton() {
 			if height < len(rows) {
 				return f.sizeHint(width, height, styles), nil, false
 			}
@@ -162,13 +173,18 @@ func (f *Form) fieldsView(styles Styles, width, height int) (view string, target
 }
 
 // pickLayout draws the fields in the first layout that holds the width and the height; ok is false where none
-// does. Only where none does with the whole hint of the focused field does the hint give way.
+// does. Only where none does with the whole hint of the focused field does the hint give way, and then the line of
+// the last saved value.
 func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) {
 	if d, ok := f.layoutOnce(styles, width, height); ok || f.focus < 0 {
 		return d, ok
 	}
 	f.hintGives = true
-	defer func() { f.hintGives = false }()
+	defer func() { f.hintGives, f.beforeGives = false, false }()
+	if d, ok := f.layoutOnce(styles, width, height); ok {
+		return d, ok
+	}
+	f.beforeGives = true
 	return f.layoutOnce(styles, width, height)
 }
 
@@ -567,6 +583,11 @@ const maxHintHeight = 1 << 12
 // sizeHint asks for a terminal large enough for the focused field. The height is the least the layouts of
 // the form draw in, found by drawing them, so every line they add to the field counts.
 func (f *Form) sizeHint(width, height int, styles Styles) string {
+	return f.sizeHintOver(width, height, nil, styles)
+}
+
+// sizeHintOver is sizeHint for fields over a save bar or buttons, whose rows bar counts for a width; nil for none.
+func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles Styles) string {
 	label := 0
 	if f.focus < 0 {
 		// Without a focused field the tallest one has to fit.
@@ -576,21 +597,24 @@ func (f *Form) sizeHint(width, height int, styles Styles) string {
 	} else {
 		label = f.labelWidth(f.fields[f.focus].Section)
 	}
-	needW := 2 + min(label, minLabelColumn) + 1 + minFlatValue
+	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue
 	needH := 0
-	if f.btn < 0 && f.focus >= 0 {
+	if f.focus >= 0 && (bar != nil || !f.onButton()) {
 		needH = f.neededHeight(max(width, needW), styles)
 	}
 	if needH == 0 {
 		// No field has the focus, or a button has it: the height is that of the tallest field in question.
 		needH = 1
-		if blocks, ok := f.blocks(max(width, 2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
+		if blocks, ok := f.blocks(max(width, f.markWidth()+2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
 			for _, b := range blocks {
 				if b.field == f.focus || f.focus < 0 {
 					needH = max(needH, len(b.lines))
 				}
 			}
 		}
+	}
+	if bar != nil {
+		needH += bar(max(width, needW))
 	}
 	lines := []string{
 		styles.Render(StyleTitle, Escape(f.text.Lookup(TextResizeTitle))),
@@ -750,16 +774,29 @@ func (f *Form) sectionList(styles Styles) ([]string, []Target, int) {
 		texts[i], dim[i] = strconv.Itoa(i+1)+" "+title, closed
 		inner = max(inner, 2+lipgloss.Width(texts[i]))
 	}
+	mark := 0
+	if f.marks() {
+		mark = 2 // a blank and the mark, kept free so the list keeps its width
+	}
+	inner += mark
 	lines := make([]string, len(texts))
 	var targets []Target
 	for i, s := range f.sections {
-		line := Pad("  "+texts[i], inner)
-		switch {
-		case s.ID == current && f.focused:
-			line = styles.Render(StyleActiveRow, Pad("> "+texts[i], inner))
-		case dim[i]:
+		text := Pad(texts[i], inner-2-mark)
+		changed := mark > 0 && f.marked(s.ID)
+		line := "  " + text
+		if dim[i] {
 			line = styles.Render(StyleHint, line)
 		}
+		switch {
+		case s.ID == current && f.focused && changed:
+			line = styles.Render(StyleActiveRow, "> "+text+" "+styles.Glyph(GlyphStatus))
+		case s.ID == current && f.focused:
+			line = styles.Render(StyleActiveRow, Pad("> "+text, inner))
+		case changed:
+			line += " " + f.changeMark(styles)
+		}
+		line = Pad(line, inner)
 		lines[i] = line
 		targets = append(targets, Target{Rect: Rect{X: 2, Y: 1 + i, Width: inner, Height: 1}, Zone: ZoneForm,
 			Item: formSectionRef + string(s.ID)})
@@ -778,7 +815,7 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 		if _, ok := cols[section]; !ok {
 			cols[section] = min(f.labelWidth(section), max(minLabelColumn, width/3))
 		}
-		valueW := width - (2 + cols[section] + 1)
+		valueW := width - (f.markWidth() + 2 + cols[section] + 1)
 		if (only == "" || section == only) && !f.closed(section) &&
 			(boxed && valueW-4 < minBoxInner || valueW < minFlatValue) {
 			return nil, false
@@ -802,7 +839,10 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 			flush()
 			last = field.Section
 			s, _ := f.section(field.Section)
-			title, _ := f.sectionTitle(s, styles)
+			title, closed := f.sectionTitle(s, styles)
+			if closed && f.marked(s.ID) {
+				title += " " + f.changeMark(styles)
+			}
 			head = &formBlock{field: -1, lines: []string{styles.Render(StyleTitle, title)},
 				targets: []Target{{Rect: Rect{Width: width, Height: 1}, Zone: ZoneForm, Item: formSectionRef + string(s.ID)}}}
 		}
@@ -822,12 +862,12 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 	return out, true
 }
 
-// block draws field i: the marker and label in their column, the value framed or on its surface, the hint
-// under the focused field and the problems of the field. A label longer than the column wraps inside it.
+// block draws field i: the mark of a changed field, the marker and label in their column, the value framed or on
+// its surface, the hint under the focused field and the problems of the field. A label longer than the column wraps inside it.
 func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBlock {
 	field := &f.fields[i]
 	focused := f.showsFocus(i)
-	headW := 2 + labelCol + 1
+	headW := f.markWidth() + 2 + labelCol + 1
 	valueW := width - headW
 	labels := Wrap(f.label(i), max(labelCol, 1))
 	heads := make([]string, len(labels))
@@ -839,6 +879,12 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		heads[j] = marker + Pad(l, labelCol) + " "
 		if focused {
 			heads[j] = styles.Render(StyleActive, heads[j])
+		}
+		switch {
+		case j == 0 && f.marks() && field.unsaved():
+			heads[j] = f.changeMark(styles) + heads[j]
+		case f.marks():
+			heads[j] = " " + heads[j]
 		}
 	}
 	blank := strings.Repeat(" ", headW)
@@ -1112,6 +1158,7 @@ func (f *Form) Overlay(styles Styles, screen string, width, height int, room Rec
 	if f.title != "" {
 		title = f.text.Lookup(f.title)
 	}
+	f.window = true
 	return f.drawModal(styles, title, f.Hints(), f.table, f.text, screen, width, height, room)
 }
 

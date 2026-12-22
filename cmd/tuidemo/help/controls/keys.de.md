@@ -8,4 +8,6 @@ Die Tastentabelle hat für jede Taste einen Platz. Die Fußzeile nennt die wicht
 
 In einen anderen Bereich wechselst du über das Menü ({menu}) oder die Befehlszeile ({command}). In der Befehlszeile öffnet `go` einen Bereich, einen Reiter oder eine Ansicht, und `do` führt eine Aktion aus, etwa `theme`, `language` und `mouse`, die keine Taste haben.
 
+Ein geändertes Feld eines Formulars trägt einen Punkt und seinen alten Wert. Solange etwas nicht gespeichert ist, steht unten am Formular eine Leiste mit Speichern ({save}) und Verwerfen, und ein Klick auf die Zahl der Änderungen führt zu den geänderten Feldern.
+
 Eine Auswahl in einem Formular ändert sich nur durch einen Wert aus ihrer Liste. Enter, Leertaste oder ein Klick öffnet die Liste, links und rechts ändern den Wert nie.

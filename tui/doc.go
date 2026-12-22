@@ -572,15 +572,36 @@
 // A choice changes only by a value taken from its list; left, right and the wheel never change it.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
-// FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
-// key in force. Tab and shift+tab cycle through the fields and then the buttons, from the last button to the
+//
+// A changed field carries a mark before its label (GlyphStatus, ASCII "*") and beside its value, or below it where
+// the width is short, the dimmed last saved value ("was: basil"), masked and cut with "…". Both go once the old value
+// is back. A secret shows the mark alone. A section whose fields are not on screen carries the mark in its title or
+// in the list of the sections. The last saved value is the one the form opened with, until the application calls
+// Form.MarkSaved after a save that succeeded. A refused save keeps every input and mark. A read-only field never
+// counts as changed.
+// While a value is unsaved, View shows the save bar in its bottom rows, which never scroll: the number of changes at the
+// left, save and discard at the right. The rows stay blank without a change, so nothing moves when the bar comes or
+// goes, and SaveBarRows tells how many they are, for what the application draws over the form. A click on the number
+// goes to the first changed field, a further one to the next, and opens a closed section. Save gives FormKeys.Save and
+// discard FormKeys.Back, as their keys do. The bar keeps its rows before the fields do: where the focused field does
+// not fit above it, the form asks for a larger terminal over the bar.
+// FormSpec.Buttons are the buttons of the form, each an action of the key table and a label drawn behind the key in
+// force. On a page the save bar takes the labels of the ones for save and back, and Hints names the others for the
+// footer, where one stands only while its key acts, so a letter gives none while a text is typed. Hints names
+// neither save nor discard there, so no page shows them twice, and an application that names back in the footer itself
+// leaves it out while Changed. FormSpec.Creates marks a form for a new entry: its bar always stands and says that
+// nothing is saved yet, and no field is marked. FormSpec.ButtonsBelow keeps the buttons below the fields of a page in
+// place of the bar, as in a window. A form in a window (Overlay or a WindowStack) always has its buttons below the
+// fields, and its changed fields carry the mark.
+// Tab and shift+tab cycle through the fields and then the buttons on screen, from the last button to the
 // first field and back; the focused button reads "> label <" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
 // focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
 // focus. A button with the focus is always in view: the fields get the height that is left, or none, and only
-// where not even the buttons fit does the form ask for a larger terminal. With a field focused, the form is
-// drawn without the buttons where they do not fit beside it. While the focus of the screen lies elsewhere,
+// where not even the buttons fit does the form ask for a larger terminal. With a field focused, a form in a window
+// is drawn without the buttons where they do not fit beside it, and Hints names save.
+// While the focus of the screen lies elsewhere,
 // SetFocused(false) draws the form without any sign of its focus: no marker, accent, frame, cursor or hint at
 // the focused field, no mark at its section and no focused button, so only one focus shows. It only draws: the
 // focused field or button, open lists and what is typed stay, and keys, clicks and paste act as before, as the
@@ -629,16 +650,17 @@
 // double click on a key field; on a tick
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
-// without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
+// without buttons on screen, so Focused is empty and no field or button is drawn as focused, and Input is
 // InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
-// below, and stop at the ends; up at the top is left to the application, as above the first field. Hints name
-// no save key, and the form asks for a larger terminal only where not even one field fits.
+// below, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
+// bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
+// where not even one field fits.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
 // Stored comes from the spec; every other kept field takes the value of the spec. A field of another kind is
-// new and keeps nothing. Changed still compares with the values of the first opening. The problems of kept
-// fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
+// new and keeps nothing. Changed still compares with the values of the first opening or of MarkSaved. The
+// problems of kept fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
 // input from the old place, else to the first; a focused button stays if the new spec has a button with its
 // action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
 // is dropped and an answer to an earlier request stays stale.
@@ -1430,8 +1452,10 @@
 // Form, calendar, command line, help:
 //
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
-//     the buttons below the fields. Default: none each; FormButton.Primary and FormSection.Advanced default
+//     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false.
+//   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
+//     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

@@ -85,7 +85,12 @@ func (l *LogView) filterForm(m *logFilterModal) (*Form, error) {
 	}
 	fk := l.spec.Keys.FilterForm
 	buttons := []FormButton{{Action: fk.Save, Label: TextFilterApply, Primary: true}, {Action: fk.Back, Label: TextKeyDiscard}}
-	return NewForm(FormSpec{Fields: fields, Keys: fk, Buttons: buttons}, l.keys, l.text)
+	// A new kind builds the form again, so a mark would compare with the wrong value.
+	form, err := NewForm(FormSpec{Fields: fields, Keys: fk, Buttons: buttons, Creates: true}, l.keys, l.text)
+	if err == nil {
+		form.window = true
+	}
+	return form, err
 }
 
 // openFilter opens the choice of the period with the current period filled in.

@@ -70,6 +70,8 @@ finds their way in the next.
   your domain. Package `uiprefs` loads and saves the values, and its `Settings` gives the form fields of the page
   with their texts.
 - The footer shows only actions of the current page and the fixed keys, each as a button.
+- A form shows unsaved changes at the field and in a save bar that stands only while there are any. The application
+  calls `Form.MarkSaved` after a successful save.
 
 ### Acting on a page, moving between pages
 

@@ -2,13 +2,13 @@ package tui
 
 import "slices"
 
-// Rebuild replaces the fields, sections, buttons, title, lead, keys, CloseOutside and ClickFocuses of the
-// form with spec, which it checks as NewForm does; for an error the form stays as it was. The key table and
-// the translator stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
+// Rebuild replaces the fields, sections, buttons, title, lead, keys, CloseOutside, ClickFocuses, Creates
+// and ButtonsBelow of the form with spec, which it checks as NewForm does; for an error the form stays as it
+// was. The key table and the translator stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
 // the text typed into it with its cursor, which Rebuild never hands back and never takes from spec; its
 // Stored comes from spec. Every other kept field takes the value of spec. Changed still compares with the
-// values of the first opening, new fields with their value in spec. The problems of kept fields stay, those
-// of removed ones go. The focus stays on the field with its ID if that takes input, else it goes to the next
+// values of the first opening or of the last MarkSaved, new fields with their value in spec. The problems of
+// kept fields stay, those of removed ones go. The focus stays on the field with its ID if that takes input, else it goes to the next
 // field that takes input from the old place, else to the first; a focused button stays where spec has a
 // button with its action. An open list of values, the calendar and the wait for a key end, advanced sections
 // the person opened stay open if they remain. A request of a path field not yet taken is dropped, the
@@ -27,7 +27,8 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		}
 		o := &f.fields[j]
 		kept[n.ID] = true
-		n.initial, n.refused = o.initial, o.refused
+		n.initial, n.refused, n.asked = o.initial, o.refused, o.asked
+		n.typed, n.edited = o.typed, o.edited
 		if n.Kind.secret() {
 			n.line, n.cursor = o.line, o.cursor
 		}
@@ -37,11 +38,12 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		oldID = f.fields[f.focus].ID
 	}
 	if f.btn >= 0 {
-		oldButton = f.buttons[f.btn].Action
+		oldButton = f.button(f.btn).Action
 	}
 
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
+	f.creates, f.buttonsBelow, f.bar = spec.Creates, spec.ButtonsBelow, barButtons(spec)
 	for i := range f.fields {
 		if f.fields[i].Kind.secret() && !kept[f.fields[i].ID] {
 			f.fields[i].line.clear()
@@ -77,8 +79,8 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		f.setFocus(at)
 	}
 	if oldButton != "" {
-		for j, b := range f.buttons {
-			if b.Action == oldButton {
+		for _, j := range f.shownButtons() {
+			if f.button(j).Action == oldButton {
 				f.btn, f.load = j, nil
 			}
 		}
