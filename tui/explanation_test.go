@@ -210,7 +210,7 @@ func TestExplanationClicks(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for text, want := range map[string]ActionID{"c copy": "copy", "esc/i close": "back", "o open link": "open",
 		"https://garden": "open", "its soil": "back", "Bed:": "back"} {
 		x, y := find(text)

@@ -334,6 +334,7 @@ func (s *WindowStack) Draw(styles Styles, frame *Frame, spec FrameSpec) (view st
 	under := page
 	for _, w := range s.windows {
 		view, targets, under = w.draw(styles, frame, page, under, view)
+		ownedBy(targets, w)
 	}
 	under.Toast = spec.Toast
 	return (&frameRun{styles: styles, text: frame.text, keys: frame.keys}).toast(under, view, targets)

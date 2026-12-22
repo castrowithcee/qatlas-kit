@@ -519,8 +519,8 @@ func (c *Chat) send() (ChatResult, bool) {
 }
 
 // Click handles a click on a target the chat drew, as the MouseMap of its targets reports it. A click on a
-// message selects it, and only a click on the selected message while the messages have the focus unfolds or
-// folds its details, as enter does; a click on the details line does so at once. A click on a quick reply
+// message selects it, and a double click unfolds or folds its details, as enter does; a click on the details
+// line does so at once. A click on a quick reply
 // answers the selected message, one on the field gives it the focus and types nothing, and one on the send
 // button sends.
 func (c *Chat) Click(r MouseResult) (ChatResult, bool) {
@@ -554,10 +554,9 @@ func (c *Chat) Click(r MouseResult) (ChatResult, bool) {
 		if i < 0 {
 			return ChatResult{}, false
 		}
-		again := i == c.sel && c.active && c.at == chatAtRows
 		c.at, c.active = chatAtRows, true
 		c.choose(i)
-		if again && len(c.msgs[i].Details) > 0 {
+		if r.Double && len(c.msgs[i].Details) > 0 {
 			c.open[c.msgs[i].ID] = !c.open[c.msgs[i].ID]
 		}
 	case r.Item == "" && r.Zone == ZoneRows:

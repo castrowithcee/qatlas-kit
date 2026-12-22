@@ -110,9 +110,8 @@
 // program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
 // save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
 // before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language and
-// mouse) show some of the same fields: left and right step through the
-// values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
-// is the step back. The form shows the value a command sets elsewhere; a change of the language builds the form
+// mouse) show some of the same fields: enter, space or a click opens the list of
+// values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
@@ -136,18 +135,18 @@
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
-// others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
+// others mark at a click and open at a double click or a click on open in the footer) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. F2 or the save button checks the values and reports
 // what is missing; the reset button starts the form again.
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
-// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9, over
+// width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over
 // the list, and the command line on f8, which closes the list first, by key or click), a file browser over a sample folder
 // and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.
-// The file browser runs with every option on, each by its key or a click: space or a box selects an entry, v starts
+// The file browser opens an entry at a double click and runs with every option on, each by its key or a click: space or a box selects an entry, v starts
 // and ends a range and u clears the selection, which spans folders and is counted under the list; O steps
 // the order through name, size, date and type, Z turns it, as a click on a column title does, A switches folders
 // first, the dot the hidden entries, and K opens the choice of columns. Rights, owner, group and the signs before the names
@@ -216,7 +215,8 @@
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click
 // on its field switches the mouse off, and only the keyboard (the field of the Settings area or the command
-// mouse) switches it on again, since a switched-off mouse takes no click.
+// mouse) switches it on again, since a switched-off mouse takes no click. One tui.Clicks for the whole program
+// tells a double click from two single ones, on the clock the program was started with.
 //
 // The program uses the public API of the kit packages only, as a tool built on them would. Each tab belongs
 // to one group of blocks and is one entry of the list returned by groups, so a further group adds a tab

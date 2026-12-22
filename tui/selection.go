@@ -114,7 +114,7 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 	switch click := msg.(type) {
 	case tea.MouseClickMsg:
 		s.Clear()
-		if m == nil || !m.enabled || event.Button != tea.MouseLeft {
+		if !m.presses(event) {
 			return "", false
 		}
 		t, ok := m.top(event.X, event.Y)
