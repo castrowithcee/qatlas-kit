@@ -165,7 +165,7 @@ func (m *model) drawMouse(room tui.Rect) ([]string, []tui.Target) {
 	lines = append(lines, m.styles.Card(m.text.Lookup(textMouseCount), strconv.Itoa(m.count), "", cardWidth, cardHeight, true)...)
 	lines = append(lines, "")
 	label := m.text.Lookup(textMouseButton)
-	button := m.styles.Button(tui.ButtonPrimary, label, m.focused(0))
+	button := m.styles.Button(tui.ButtonNormal, label, m.focused(0))
 	target := tui.Target{Rect: tui.Rect{X: 0, Y: len(lines), Width: len([]rune(label)) + 4, Height: 1}, Action: actCount}
 	return append(lines, button), []tui.Target{card, target}
 }
@@ -207,5 +207,5 @@ func (m *model) drawOpener(tab tui.TabID, room tui.Rect) ([]string, []tui.Target
 	lines := m.paragraph(o.body, room.Width)
 	label := tui.Escape(m.text.Lookup(o.label))
 	target := tui.Target{Rect: tui.Rect{Y: len(lines) + 1, Width: len([]rune(label)) + 4, Height: 1}, Action: o.action}
-	return append(lines, "", m.styles.Button(tui.ButtonPrimary, label, m.focused(0))), []tui.Target{target}
+	return append(lines, "", m.styles.Button(tui.ButtonNormal, label, m.focused(0))), []tui.Target{target}
 }

@@ -206,18 +206,12 @@ type FormKeys struct {
 
 // FormButton is a button of a form, see FormSpec.Buttons. Action is the action of the key table it stands for: its
 // key, its click and enter on the focused button all give it, as Update and Click report it. Label is its
-// text, drawn behind the key now in force. Primary makes it the main button.
+// text, drawn behind the key now in force. Primary marks the main button; it looks like the others, since only
+// the focus and the answer to enter take a fill.
 type FormButton struct {
 	Action  ActionID
 	Label   TextID
 	Primary bool
-}
-
-func (b FormButton) kind() ButtonKind {
-	if b.Primary {
-		return ButtonPrimary
-	}
-	return ButtonNormal
 }
 
 // FormSpec is the content of a form. The application supplies every text and checks the values when it
@@ -294,6 +288,8 @@ type Form struct {
 	fields   []formField
 	sections []FormSection
 	buttons  []FormButton
+	// enter is the button that enter gives from a field other than a date; empty for none.
+	enter ActionID
 	// bar are the buttons of the save bar.
 	bar   []FormButton
 	title TextID

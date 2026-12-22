@@ -1,5 +1,6 @@
   line                                        
   line                                        
+  line                                        
   #= Time period ==========================#  
   |         +----------------------------+ |  
   |   Show  | last n units             v | |  
@@ -12,9 +13,8 @@
   |         +----------------------------+ |  
   |                                        |  
   | > F2 apply <  [ esc discard ]          |  
-  |                                        |  
-  | F2 apply  esc discard  enter apply     |  
   #========================================#  
+                                              
                                               
                                               
 [ L on ]  [ / ]  [ T all ]      lines 1-6 of 6

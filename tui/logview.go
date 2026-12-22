@@ -977,14 +977,13 @@ func hitMask(hay, needle []rune) []bool {
 type logButton struct {
 	action ActionID
 	rank   int
-	kind   ButtonKind
-	// full and short are the button texts: with its label and without it. Both name the key and, for a
-	// switch, its state in words.
-	full, short string
+	// key stands before the text, which is full with its label and short without it; both name the state of
+	// a switch in words.
+	key, full, short string
 }
 
 // logButtons are the buttons the view offers now, in the order they stand. A switch shows its state as
-// the word on or off, so the state reads without colour; a switch that is on is drawn as a primary button.
+// the word on or off.
 func (l *LogView) logButtons(styles Styles) []logButton {
 	k := l.spec.Keys
 	key := func(a ActionID) string { return l.keys.Label(a) }
@@ -1003,12 +1002,6 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 		}
 		return l.text.Lookup(TextLogOff)
 	}
-	kind := func(on bool) ButtonKind {
-		if on {
-			return ButtonPrimary
-		}
-		return ButtonNormal
-	}
 	word := l.text.Lookup(TextLogFollowing)
 	if !l.following {
 		word = l.text.Lookup(TextLogPaused)
@@ -1016,38 +1009,34 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 			word = l.text.Lookup(TextLogPausedNew, l.unseen)
 		}
 	}
-	followShort := join(key(k.Follow), state(l.following))
+	followShort := state(l.following)
 	if !l.canFollow() {
 		word = l.text.Lookup(TextLogRangeEnded)
 	} else if !l.following && l.unseen > 0 {
 		followShort += ", " + l.text.Lookup(TextLogNew, l.unseen)
 	}
-	btns := []logButton{{action: k.Follow, rank: 0, kind: kind(l.following),
-		full: join(key(k.Follow), word), short: followShort}}
-	search := logButton{action: k.Search, rank: 1, kind: ButtonNormal,
-		full: join(key(k.Search), l.text.Lookup(TextKeySearch)), short: key(k.Search)}
+	btns := []logButton{{action: k.Follow, rank: 0, key: key(k.Follow), full: word, short: followShort}}
+	search := logButton{action: k.Search, rank: 1, key: key(k.Search), full: l.text.Lookup(TextKeySearch)}
 	if l.needle != "" {
 		info := l.matchInfo()
 		q := logQueryTail(l.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(key(k.Search), q, info)
-		search.short = join(key(k.Search), q, info)
+		search.full = join(q, info)
+		search.short = search.full
 	}
 	btns = append(btns, search)
 	if k.Filter != "" {
 		sum := l.filterSummary()
-		btns = append(btns, logButton{action: k.Filter, rank: 2, kind: kind(l.filter.Kind != LogFilterAll),
-			full: join(key(k.Filter), l.text.Lookup(TextLogFilter)+":", sum), short: join(key(k.Filter), sum)})
+		btns = append(btns, logButton{action: k.Filter, rank: 2, key: key(k.Filter),
+			full: join(l.text.Lookup(TextLogFilter)+":", sum), short: sum})
 	}
 	if l.needle != "" && len(l.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 4, full: join(key(k.PrevMatch), l.text.Lookup(TextLogPrevMatch)), short: key(k.PrevMatch)},
-			logButton{action: k.NextMatch, rank: 3, full: join(key(k.NextMatch), l.text.Lookup(TextLogNextMatch)), short: key(k.NextMatch)})
+			logButton{action: k.PrevMatch, rank: 4, key: key(k.PrevMatch), full: l.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 3, key: key(k.NextMatch), full: l.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 5, kind: kind(l.wrap),
-			full: join(key(k.Wrap), l.text.Lookup(TextLogWrap), state(l.wrap)), short: join(key(k.Wrap), state(l.wrap))},
-		logButton{action: k.Timestamps, rank: 6, kind: kind(l.stamps),
-			full: join(key(k.Timestamps), l.text.Lookup(TextLogTimestamps), state(l.stamps)), short: join(key(k.Timestamps), state(l.stamps))})
+		logButton{action: k.Wrap, rank: 5, key: key(k.Wrap), full: join(l.text.Lookup(TextLogWrap), state(l.wrap)), short: state(l.wrap)},
+		logButton{action: k.Timestamps, rank: 6, key: key(k.Timestamps), full: join(l.text.Lookup(TextLogTimestamps), state(l.stamps)), short: state(l.stamps)})
 }
 
 // filterSummary names the period in few words: all, the last count and unit, or the range with the dates in
@@ -1187,7 +1176,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 		if b.rank >= shortFrom {
 			text = b.short
 		}
-		return statusItem{styles.Button(b.kind, text, false), b.action}
+		return statusItem{styles.button(ButtonNormal, b.key, text, false), b.action}
 	}
 	keep := func(cut int) []logButton {
 		var out []logButton
@@ -1232,9 +1221,14 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 	}
 	// Not even the first button fits: its key and state, cut to the width.
 	f := btns[0]
-	text := styles.Truncate(Escape(f.short), width)
+	both := strings.TrimSpace(f.key + " " + f.short)
+	text := styles.Truncate(Escape(both), width)
 	if width >= 5 {
-		text = styles.Button(ButtonNormal, styles.Truncate(f.short, width-4), false)
+		key, label := "", styles.Truncate(both, width-4)
+		if rest, ok := strings.CutPrefix(label, f.key); ok && f.key != "" {
+			key, label = f.key, strings.TrimPrefix(rest, " ")
+		}
+		text = styles.button(ButtonNormal, key, label, false)
 	}
 	return []statusItem{{text, f.action}}, ""
 }

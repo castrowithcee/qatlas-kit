@@ -1055,19 +1055,42 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, the main one
-// bold, and returns a target per button, counted from the top left of the rows.
+// enterAnswers reports whether enter now gives the button of the action id without it having the focus.
+func (f *Form) enterAnswers(id ActionID) bool {
+	return f.enter == id && !f.onButton() && !f.open && !f.cal && !f.capture && f.focus >= 0 &&
+		f.fields[f.focus].Kind != FieldDate
+}
+
+// buttonRows draws the buttons in rows of at most width cells, each behind the keys now in force, and returns
+// a target per button, counted from the top left of the rows.
 func (f *Form) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range f.buttons {
-		label := f.text.Lookup(b.Label)
-		if key := f.table.Label(b.Action); key != "" {
-			label = key + " " + label
+		kind, key := ButtonNormal, f.table.Label(b.Action)
+		if f.enterAnswers(b.Action) {
+			kind = ButtonPrimary
+			if enter := f.table.Label(f.keys.Enter); enter != "" {
+				key += "/" + enter
+			}
 		}
-		cells = append(cells, buttonCell{styles.Button(b.kind(), label, f.focused && f.btn == j),
+		cells = append(cells, buttonCell{styles.button(kind, key, f.text.Lookup(b.Label), f.focused && f.btn == j),
 			Target{Zone: ZoneForm, Action: b.Action, Item: formButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
+}
+
+// unanswered is hints without those the buttons already show. An open list, the calendar and a captured key
+// give the keys another meaning, so their hints all stay.
+func (f *Form) unanswered(hints []Hint) []Hint {
+	if f.open || f.cal || f.capture {
+		return hints
+	}
+	return slices.DeleteFunc(slices.Clone(hints), func(h Hint) bool {
+		if h.Action == f.keys.Enter && (f.onButton() || f.enterAnswers(f.enter)) {
+			return true
+		}
+		return slices.ContainsFunc(f.buttons, func(b FormButton) bool { return b.Action == h.Action })
+	})
 }
 
 // fieldRows is the height the form needs at width with no list or calendar open.
@@ -1102,7 +1125,8 @@ func (f *Form) Overlay(styles Styles, screen string, width, height int, room Rec
 }
 
 // drawModal is the form in its frame over screen, shared by Form.Overlay and the modal of the log view: the
-// fields with the open list or calendar, the buttons, a gap and the key line made of hints.
+// fields with the open list or calendar, the buttons, a gap and the key line made of the hints no button
+// shows.
 func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap, text Translator, screen string, width, height int, room Rect) (string, []Target, bool) {
 	// The modal always has the focus; SetFocused concerns View alone.
 	defer func(on bool) { f.focused = on }(f.focused)
@@ -1126,7 +1150,7 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 	// The last column of the form, for its scroll bar, is the padding of the frame.
 	body, ts := f.View(styles, inner+1, formH)
 	lines := strings.Split(body, "\n")
-	keyLine, kt := styles.keyLines(keys.Hints(hints, f.Input(), text), inner, true)
+	keyLine, kt := styles.keyLines(keys.Hints(f.unanswered(hints), f.Input(), text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
 	for i, line := range lines {

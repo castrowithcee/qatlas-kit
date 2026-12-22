@@ -2005,16 +2005,11 @@ func (l *List) Hints() []Hint {
 	return append(hints, l.spec.Extra...)
 }
 
-// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, the main one
-// bold, with a target per button, counted from the top left of the rows.
+// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, with a target per button, counted from the top left of the rows.
 func (l *List) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range l.spec.Buttons {
-		label := l.text.Lookup(b.Label)
-		if key := l.keys.Label(b.Action); key != "" {
-			label = key + " " + label
-		}
-		cells = append(cells, buttonCell{styles.Button(b.kind(), label, false),
+		cells = append(cells, buttonCell{styles.button(ButtonNormal, l.keys.Label(b.Action), l.text.Lookup(b.Label), false),
 			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
