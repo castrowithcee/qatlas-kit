@@ -987,7 +987,7 @@ func TestTypedAnswers(t *testing.T) {
 	l := a.newLog()
 	l.Act(ActionLogFilter)
 	a.stack.OpenLogFilter(l, func(f LogFilter) tea.Cmd { a.log = []string{fmt.Sprint(f.Kind, f.Count)}; return nil })
-	a.press("right", "tab")
+	a.press("space", "down", "enter", "tab")
 	a.send(tea.PasteMsg{Content: "2"}) // a text field of the choice takes a paste as that of any form
 	a.press("enter")
 	a.wantLog(t, fmt.Sprint(LogFilterLast, 12))
