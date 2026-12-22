@@ -63,28 +63,6 @@ func TestFooterButtonsOfTheFilesPageRunLikeTheirKeys(t *testing.T) {
 	}
 }
 
-// The most important action of a page is the primary button, deleting the dangerous one, and the fixed keys are neutral.
-func TestFooterMarksTheMainAndTheDangerousAction(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
-	kinds := func(area tui.AreaID, tab tui.TabID) map[tui.ActionID]tui.ButtonKind {
-		m.openArea(area)
-		m.tabs[area] = tab
-		m.zone = tui.ZoneRows
-		m.refresh()
-		got := map[tui.ActionID]tui.ButtonKind{}
-		for _, h := range m.footerHints() {
-			got[h.Action] = h.Button
-		}
-		return got
-	}
-	if got := kinds("dialogs", "question"); got[actAsk] != tui.ButtonPrimary || got[actHelp] != tui.ButtonNormal || got[actMenu] != tui.ButtonNormal {
-		t.Errorf("question page: %v", got)
-	}
-	if got := kinds("overview", "sample"); got[tui.ActionDelete] != tui.ButtonDanger {
-		t.Errorf("sample page: %v", got)
-	}
-}
-
 // A button of a page that has no block opens the part as its key does.
 func TestFooterButtonOfTheDialogsPageRuns(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)

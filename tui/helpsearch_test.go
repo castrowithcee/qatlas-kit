@@ -394,10 +394,8 @@ func TestHelpSearchOverlayAndHints(t *testing.T) {
 		t.Fatalf("the search over the screen:\n%s", plain)
 	}
 	keyLine := strings.Split(plain, "\n")[lineIndex(plain, "enter choose")]
-	for _, want := range []string{"esc back", "up", "down"} {
-		if !strings.Contains(keyLine, want) {
-			t.Errorf("the key line of the search lacks %q: %q", want, keyLine)
-		}
+	if !strings.Contains(keyLine, "esc back") || strings.Contains(keyLine, "up") || strings.Contains(keyLine, "down") {
+		t.Errorf("the key line of the search = %q", keyLine)
 	}
 	if strings.Contains(keyLine, "? close") {
 		t.Errorf("the key line offers the help key that types: %q", keyLine)

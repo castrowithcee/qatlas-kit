@@ -46,5 +46,6 @@ or the save button applies the values until the program ends. The start view has
                                                                                                     
                                                                                                     
 [ F2 Save ]  [ ctrl+r Reset ]                                                                       
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m menu ] [ enter choose ] [ F2 save ] [ : commands ] [ i info ] [ ? help ] [ q quit ]             
-[ k actions ]                                    tab focus  tab next field  shift+tab previous field
+[ k actions ]                                                                                       

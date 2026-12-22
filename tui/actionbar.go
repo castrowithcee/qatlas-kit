@@ -12,8 +12,6 @@ import (
 type BarAction struct {
 	Action ActionID
 	Label  TextID
-	// Kind is the look of the button; it never changes the place in the bar.
-	Kind ButtonKind
 }
 
 // barGap stands between two buttons of the bar.
@@ -22,7 +20,6 @@ const barGap = " "
 // barButton is a button of the bar with the key and label it shows.
 type barButton struct {
 	action     ActionID
-	kind       ButtonKind
 	key, label string
 }
 
@@ -44,37 +41,45 @@ func reachContrast(c, other, toward Color) Color {
 	return t.hex()
 }
 
-// width is the cells of the button as the styles draw it: the plain form "[ key label ]" is wider than the
-// filled one.
-func (b barButton) width(s Styles) int { return lipgloss.Width(s.KeyButton(b.kind, b.key, b.label)) }
+// width is the cells of the button, the same in every look.
+func (b barButton) width(s Styles) int { return lipgloss.Width(s.KeyButton(b.key, b.label)) }
 
-// KeyButton draws a button as a filled block: the key in its own pad, the same in every kind, in the footer
-// key style, then the label on the fill of kind: a neutral fill with the text colour, the accent fill for
-// primary and the failure fill for danger, each of those bold on the base colour. Without colour the label
-// is reversed and the key stands bold before it, not reversed; primary and danger add bold. A palette that
-// lacks a fill draws as without colour, and ProfileNone draws "[ key label ]".
-func (s Styles) KeyButton(kind ButtonKind, key, label string) string {
+// buttonColors are the colours of a filled button: the quiet fill every one of them stands on, the text on
+// it and the accent of its key, moved towards the text as far as it has to be read on the fill. ok is false
+// where no fill tells a button from the ground, as without colour or in a palette of 16 colours whose surface
+// is its ground.
+func (s Styles) buttonColors() (fill, text, key Color, ok bool) {
+	p := s.palette
+	fill, text = p.Surface, p.Text
+	if s.profile.Colorless() || fill == "" || fill == p.Base || text == "" {
+		return "", "", "", false
+	}
+	key = reachContrast(p.Accent, fill, text)
+	// An indexed colour cannot be moved in steps, so one that does not read gives way to the text colour.
+	if k, okK := rgbOfColor(key); okK {
+		if f, okF := rgbOfColor(fill); okF && contrast(k, f) < textContrast {
+			key = text
+		}
+	}
+	return fill, text, key, true
+}
+
+// KeyButton draws a button as a filled block: the key, bold in the accent colour, and the label in the text
+// colour, on one quiet fill that is the same for every button. Where no fill can be told from the ground, the
+// block is reversed and the key bold, and ProfileNone draws "[ key label ]". All forms are equally wide.
+func (s Styles) KeyButton(key, label string) string {
 	key, label = Escape(key), Escape(label)
 	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
 		return "[ " + key + " " + label + " ]"
 	}
-	p := s.palette
-	fill, text := p.Surface, p.Text
-	switch kind {
-	case ButtonPrimary:
-		fill, text = p.Accent, p.Base
-	case ButtonDanger:
-		fill, text = p.Fail, p.Base
+	fill, text, keyColor, ok := s.buttonColors()
+	if !ok {
+		body := lipgloss.NewStyle().Reverse(true)
+		return body.Render("  ") + body.Bold(true).Render(key) + body.Render(" "+label+"  ")
 	}
-	bold := kind != ButtonNormal
-	if s.profile.Colorless() || fill == "" || p.Panel == "" || text == "" {
-		return s.Render(StyleFooterKey, " "+key+" ") + lipgloss.NewStyle().Reverse(true).Bold(bold).Render(" "+label+" ")
-	}
-	fill = reachContrast(fill, text, p.Text)
-	keyColor := reachContrast(p.Accent, p.Panel, p.Text)
-	pad := s.Style(StyleFooterKey).Background(lipgloss.Color(string(p.Panel))).Foreground(lipgloss.Color(string(keyColor)))
-	body := lipgloss.NewStyle().Bold(bold).Background(lipgloss.Color(string(fill))).Foreground(lipgloss.Color(string(text)))
-	return pad.Render(" "+key+" ") + body.Render(" "+label+" ")
+	body := lipgloss.NewStyle().Background(lipgloss.Color(string(fill))).Foreground(lipgloss.Color(string(text)))
+	return body.Render("  ") + body.Bold(true).Foreground(lipgloss.Color(string(keyColor))).Render(key) +
+		body.Render(" "+label+"  ")
 }
 
 // actionBar resolves the actions of the bar of spec: an action without a key that acts in the input focus
@@ -90,7 +95,7 @@ func (f *frameRun) actionBar(spec FrameSpec) []barButton {
 		if !ok || label == "" || seen[a.Action] {
 			continue
 		}
-		b := barButton{a.Action, a.Kind, Escape(key), label}
+		b := barButton{a.Action, Escape(key), label}
 		w := b.width(f.styles)
 		if len(out) > 0 {
 			w += len(barGap)
@@ -138,7 +143,7 @@ func (f *frameRun) barLine(buttons []barButton, width int) (string, []Target) {
 	b.WriteString(strings.Repeat(" ", x))
 	for i := len(buttons) - 1; i >= 0; i-- {
 		btn := buttons[i]
-		b.WriteString(f.styles.KeyButton(btn.kind, btn.key, btn.label))
+		b.WriteString(f.styles.KeyButton(btn.key, btn.label))
 		w := btn.width(f.styles)
 		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: btn.action})
 		x += w

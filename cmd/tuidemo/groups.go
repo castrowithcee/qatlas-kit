@@ -48,7 +48,7 @@ func groups() []group {
 				return nil
 			},
 			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}, {Action: actCountReset, Label: textKeyCountReset, Priority: 1}},
-				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1, Button: tui.ButtonPrimary}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
+				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
 				"panels": panelHints()},
 		},
 		{
@@ -63,9 +63,9 @@ func groups() []group {
 			draw:    drawDialogs,
 			actions: openerAction,
 			hints: map[tui.TabID][]tui.Hint{
-				"question": {{Action: actAsk, Label: textKeyAsk, Priority: 1, Button: tui.ButtonPrimary}},
-				"input":    {{Action: actRename, Label: tui.TextKeyRename, Priority: 1, Button: tui.ButtonPrimary}},
-				"notice":   {{Action: actNotice, Label: textKeyNotice, Priority: 1, Button: tui.ButtonPrimary}},
+				"question": {{Action: actAsk, Label: textKeyAsk, Priority: 1}},
+				"input":    {{Action: actRename, Label: tui.TextKeyRename, Priority: 1}},
+				"notice":   {{Action: actNotice, Label: textKeyNotice, Priority: 1}},
 			},
 		},
 		{
@@ -93,9 +93,9 @@ func groups() []group {
 			draw:    drawPicker,
 			actions: pickAction,
 			hints: map[tui.TabID][]tui.Hint{
-				"choose":   {{Action: actPick, Label: textKeyPick, Priority: 1, Button: tui.ButtonPrimary}},
-				"suggest":  {{Action: actSuggest, Label: textKeySuggest, Priority: 1, Button: tui.ButtonPrimary}},
-				"snippets": {{Action: actSnippets, Label: textKeySnippets, Priority: 1, Button: tui.ButtonPrimary}},
+				"choose":   {{Action: actPick, Label: textKeyPick, Priority: 1}},
+				"suggest":  {{Action: actSuggest, Label: textKeySuggest, Priority: 1}},
+				"snippets": {{Action: actSnippets, Label: textKeySnippets, Priority: 1}},
 			},
 			blocks: pickBlocks,
 		},

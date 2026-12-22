@@ -27,9 +27,10 @@
 // keys first while it has the focus, so a letter typed into its filter runs no action; up from its top leads
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
-// to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only. Each action there is a button, the most important one of a page filled in the accent colour and deleting in red.
-// What does not fit two lines leaves the footer, the moves first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
+// to close. The footer shows the keys of the focused block, or else enter where it acts, and each
+// sub-tab adds the keys of its own actions only. Each action there is a button, all alike: one quiet fill with the key in the accent colour, the most important
+// one first; keys that only move or scroll are not shown, and a thin line stands above the footer where the screen
+// is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
 // lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.

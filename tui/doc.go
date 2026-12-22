@@ -65,7 +65,9 @@
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
 // cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
-// where FrameSpec.FooterRows allows them. Workspace gives the room the content has, less the footer rows, and Render returns the click
+// where FrameSpec.FooterRows allows them, below a second rule like the one under the header. That rule stands only
+// while the workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does.
+// Workspace gives the room the content has, less the footer rows and their rule, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width and draws
 // no key hint; the way back a level is a Hint of the footer. FrameSpec.Version stands directly after the product
 // name, before a path or choice field: the running version dimmed, or with a newer release a highlighted
@@ -155,20 +157,21 @@
 // The footer shows hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. The footer draws every hint with a key and a label as a filled button, as Styles.KeyButton
-// does, so what takes a click looks like it: neutral, or in the look of Hint.Button, primary for the most important
-// action of the page and danger for one that destroys; the answers of a Dialog bring theirs. Navigation, the position
-// and a hint without key or label stay dimmed text, and FooterPlain as FrameSpec.FooterLook draws all of them as
-// text. Each button is a click target over its whole width, and of several folded keys each yields its own action.
+// never by an empty one. A hint of kind HintNavigation, a key that only moves or scrolls, appears in no key line,
+// neither the footer nor that of a window; the key acts all the same, and help and action overview name it. The
+// footer draws every other hint with a key and a label as a filled button, as Styles.KeyButton does, so what takes
+// a click looks like it. All buttons look alike, without a kind: the most important action of a page stands first,
+// and one with consequences asks in a Dialog, which is where warning and danger show. The position and a hint
+// without key or label stay dimmed text, and FooterPlain as FrameSpec.FooterLook draws all hints as text. Each
+// button is a click target over its whole width, and of several folded keys each yields its own action.
 // The footer takes a second
-// line only where the groups at the left do not fit one, never for navigation and the position alone, and only while
+// line only where the groups at the left do not fit one, never for the position alone, and only while
 // the workspace keeps FooterMinWorkspace rows; FrameSpec.FooterRows 1 keeps it to one. A group is
 // never split between the lines; the groups at the left fill the first line, the rest and the groups at the right
 // end stand in the second, so the fixed hint of the action overview ends the last line. Where the groups do not fit
-// the lines there are, navigation goes first, then the position, then the normal
+// the lines there are, the position goes first, then the normal
 // hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
-// dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
-// right end. Where the key table holds ActionActions or a second way of it with a key that acts in the input focus,
+// dropped, and the answers of an open question are shortened instead. The position stands at the right end. Where the key table holds ActionActions or a second way of it with a key that acts in the input focus,
 // the frame adds a fixed hint of the first such way, as an always-staying hint after the others: "k actions" in
 // the default table where nothing is typed and "F4 actions" in a text field, each with the key bound now. A click
 // on it or on its key yields the action of that way, which opens the action overview, so what the line cannot
@@ -179,17 +182,17 @@
 // footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
 // lower while the bar has a button. The first action is the most important and stands at the right end, the
-// next ones left of it. Each BarAction draws through Styles.KeyButton as a filled button without brackets:
-// first a pad with the first key of the action that acts in the input focus of the screen, as the footer
-// spells it and so after a rebinding the new one, in the footer key colour, then the label on the fill of its
-// kind: a neutral fill, the accent for primary and the failure colour for danger. The fills and the key move
-// towards the text colour as far as readable text needs. Without colour the label is reversed and the key
-// stands bold before it, primary and danger add bold; ProfileNone shows "[ key label ]". An action without
+// next ones left of it. Each BarAction draws through Styles.KeyButton as a filled button without brackets, the
+// same one the footer draws: one quiet fill, the Surface of the palette, with the first key of the action that acts
+// in the input focus of the screen, bold in the accent colour and spelled as the footer spells it, so after a
+// rebinding the new one, and then the label in the text colour. The key colour moves towards the text colour as far
+// as readable text needs. Where no fill can be told from the ground, without colour or where the surface is the
+// ground as in 16 colours, the block is reversed with the key bold; ProfileNone shows "[ key label ]". An action without
 // such a key, an unknown one and one without a label do not appear. The bar never wraps: it keeps the actions
 // that fit the width from the front, so the last ones give way at the left, and without a button there is no
 // row. Render folds the footer by action ID: a hint whose action stands in the bar is left out, so no action
 // stands in both, and an action the bar cut stays in the footer as far as the footer has room for it. Each button is a click target with its
-// action over its whole width, pad included, and no focus zone; the keys stay the way to every action without
+// action over its whole width and no focus zone; the keys stay the way to every action without
 // a mouse.
 //
 // The mouse is a second way to the same actions and never stronger than a key. Render and the other drawing
@@ -706,8 +709,7 @@
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
 // rest with their position under them; Overlay gives way to View only where not even three detail lines fit.
-// Hints names the scroll keys behind the answers while the details scroll, the first to go where the line is
-// short. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
+// Hints names the scroll keys while the details scroll, as moves, so no key line shows them. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
 // give way before the answers and that Update and Click leave to the application.
 //
 // DialogInput.Suggest hands an input suggestions, such as from a projectpath.Suggester; tui reads no file
@@ -1285,14 +1287,13 @@
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
 //   - FrameSpec.Usage, UsageAlign and UsageAction: the values of the usage line, their side of the row and
 //     the action a click on a value triggers. Default: empty, no row; UsageRight; empty, no click target.
-//   - FrameSpec.Bar: the actions of the action bar, each with its text and ButtonKind. Default: empty, no bar
+//   - FrameSpec.Bar: the actions of the action bar, each with its text. Default: empty, no bar
 //     row.
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
 //   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; any other value counts as 2. uiprefs offers
 //     it as the "footer" setting. Default: 0, up to two lines.
 //   - FrameSpec.FooterLook: FooterButtons or FooterPlain, hints as buttons or as text. Default: FooterButtons.
-//   - Hint.Button: the look of a hint drawn as a button. Default: ButtonNormal.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.

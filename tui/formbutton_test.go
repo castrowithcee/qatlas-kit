@@ -375,7 +375,7 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	if !strings.Contains(strings.Join(plain, "\n"), "[ F2 save ]") {
 		t.Errorf("no save button:\n%s", ansi.Strip(view))
 	}
-	if !strings.Contains(plain[bottom-1], "tab") {
+	if !strings.Contains(plain[bottom-1], "F2 save") || strings.Contains(plain[bottom-1], "tab") {
 		t.Errorf("no key line above the frame: %q", plain[bottom-1])
 	}
 	if len(targets) == 0 {
