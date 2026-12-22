@@ -23,10 +23,10 @@ var (
 
 // withOutside returns targets and, where on, the targets of ZoneOutside that cover the screen of width by
 // height cells around frame, the box of the modal. They lie beside the box, so a click inside it, on a target
-// or not, never reports ZoneOutside.
-func withOutside(on bool, targets []Target, width, height int, frame Rect) []Target {
+// or not, never reports ZoneOutside. All of them belong to owner, the modal.
+func withOutside(on bool, owner any, targets []Target, width, height int, frame Rect) []Target {
 	if !on {
-		return targets
+		return ownedBy(targets, owner)
 	}
 	right, bottom := frame.X+frame.Width, frame.Y+frame.Height
 	var out []Target
@@ -40,5 +40,5 @@ func withOutside(on bool, targets []Target, width, height int, frame Rect) []Tar
 			out = append(out, Target{Rect: r, Zone: ZoneOutside})
 		}
 	}
-	return append(out, targets...)
+	return ownedBy(append(out, targets...), owner)
 }

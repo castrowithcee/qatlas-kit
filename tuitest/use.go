@@ -429,7 +429,7 @@ func (u *user) targets(p *Program) []target {
 	mouse := p.Mouse()
 	for y := range u.env.Height {
 		for x := range u.env.Width {
-			hit := mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+			hit := mouse.Hit(x, y)
 			if hit.Handled && !seen[hit] {
 				seen[hit] = true
 				out = append(out, target{hit, place{x, y}})

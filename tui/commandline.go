@@ -449,7 +449,7 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 		return "", nil, false
 	}
 	left := room.X + (room.Width-inner-4)/2
-	ts = withOutside(c.outside, OffsetTargets(ts, left+2, room.Y+1), width, height, Rect{X: left, Y: room.Y, Width: inner + 4, Height: len(box)})
+	ts = withOutside(c.outside, c, OffsetTargets(ts, left+2, room.Y+1), width, height, Rect{X: left, Y: room.Y, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, room.Y, left, styles), ts, true
 }
 

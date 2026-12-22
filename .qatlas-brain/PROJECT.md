@@ -92,6 +92,11 @@ Two questions, two places. "What can I do here?" is answered by the footer and `
   alike, one quiet fill with the key in the accent colour, so put the most important action of the page first. An
   action that deletes is marked in the question it asks, not in the footer. Keys that only move or scroll
   (`HintNavigation`) are not shown; the help names them.
+- **A click marks, a double click opens.** This holds wherever another action can act on an element before it is
+  opened, such as a row of a list or a table: a single click never opens it, not even when it is marked already. Where
+  nothing but opening is possible, such as in a menu, one click is enough (`ListSpec.ClickOpens`). "Open" always stands
+  in the footer as well, and `enter` does the same. Keep one `tui.Clicks` for the screen and give it to every
+  `tui.NewMouseMap`: without it no double click is recognized.
 - **The footer is the one place for the buttons of a page.** It takes a second line where they do not fit one. An
   action bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and
   splits the actions between two places.

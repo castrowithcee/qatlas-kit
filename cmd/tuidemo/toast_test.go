@@ -42,7 +42,7 @@ func TestToastClickClosesOnly(t *testing.T) {
 	m.refresh()
 	for y := range m.height {
 		for x := range m.width {
-			if m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Item != tui.ItemToast {
+			if m.mouse.Hit(x, y).Item != tui.ItemToast {
 				continue
 			}
 			before := m.hit

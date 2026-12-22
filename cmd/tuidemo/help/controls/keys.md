@@ -9,3 +9,5 @@ screens: [help/commands]
 The key table has one place for every key. The footer names the most important keys of the screen you see. The action overview ({keys}) names every action of this screen and those that work everywhere, each with a short name and a sentence. It does not list the keys of other screens.
 
 To move to another area, open the menu ({menu}) or the command line ({command}). In the command line `go` opens an area, a tab or a view, and `do` runs an action, such as `theme`, `language` and `mouse`, which have no key.
+
+A choice in a form changes only by a value taken from its list. Enter, space or a click opens the list, and left and right never change the value.

@@ -100,6 +100,8 @@ type model struct {
 	pathArea bool
 
 	mouse *tui.MouseMap
+	// clicks tells a double click from two single ones, over every frame.
+	clicks *tui.Clicks
 	// The text the mouse selects in the text and log views.
 	sel  tui.TextSelection
 	view string
@@ -158,7 +160,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 		return nil, err
 	}
 	view.Set(demoImage())
-	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
+	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, clicks: &tui.Clicks{Now: now}, icons: set,
 		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {
@@ -288,8 +290,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			return m.run(action, tui.KeyName(msg))
 		}
 	case tea.MouseMsg:
-		// A click on the toast closes it and reaches nothing below.
-		if _, ok := msg.(tea.MouseClickMsg); ok && m.toast.Click(m.mouse.Handle(msg)) {
+		// A click on the toast closes it and reaches nothing below. Hit does not count as a click.
+		if c, ok := msg.(tea.MouseClickMsg); ok && c.Button == tea.MouseLeft && m.toast.Click(m.mouse.Hit(c.X, c.Y)) {
 			return nil
 		}
 		// The selection reads every mouse event first. A press on selectable text is held back, so a drag never

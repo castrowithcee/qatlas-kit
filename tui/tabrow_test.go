@@ -142,7 +142,7 @@ func TestTabCountersOpenTheChoiceOfTheirLevel(t *testing.T) {
 	spec := rowSpec(23, "c", ZoneTabs)
 	out, targets := f.Render(spec)
 	rows := plainRows(out)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, c := range []struct {
 		zone FocusZone
 		row  int

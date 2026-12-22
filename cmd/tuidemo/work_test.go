@@ -10,11 +10,15 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
+// forgetClick parts the next click from the last one, as the clock of the model stands still.
+func forgetClick(m *model) { *m.clicks = tui.Clicks{Now: m.clicks.Now} }
+
 // clickForCmd clicks the first cell that carries action and returns the command the click leaves.
 func clickForCmd(m *model, action tui.ActionID) (tea.Cmd, bool) {
+	forgetClick(m)
 	for y := range m.height {
 		for x := range m.width {
-			if m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action == action {
+			if m.mouse.Hit(x, y).Action == action {
 				_, cmd := m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 				return cmd, true
 			}

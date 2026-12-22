@@ -198,7 +198,7 @@ func TestPathFieldClickTakesAnEntry(t *testing.T) {
 	if row.Item == "" {
 		t.Fatalf("no target for the fourth entry in %v", targets)
 	}
-	res := NewMouseMap(targets, true).Handle(click(row.Rect.X+1, row.Rect.Y))
+	res := NewMouseMap(targets, true, nil).Handle(click(row.Rect.X+1, row.Rect.Y))
 	if act, handled := f.Click(res); act != "" || !handled {
 		t.Fatalf("click: %q %v", act, handled)
 	}

@@ -84,9 +84,10 @@ func keys(m *model, s ...string) tea.Cmd {
 // clickAction clicks the first cell that carries action and returns the command of the click.
 func clickAction(t *testing.T, m *model, action tui.ActionID) tea.Cmd {
 	t.Helper()
+	forgetClick(m)
 	for y := range m.height {
 		for x := range m.width {
-			if m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action == action {
+			if m.mouse.Hit(x, y).Action == action {
 				_, cmd := m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 				return cmd
 			}
@@ -229,7 +230,7 @@ func TestDoctorButtonsAndQuestionRunByClick(t *testing.T) {
 		t.Fatalf("a click on repair opened no question:\n%s", ansi.Strip(m.view))
 	}
 	// Only the question's targets are live, and a click beside it answers nothing.
-	if m.mouse.Handle(tea.MouseClickMsg{X: 0, Y: 0, Button: tea.MouseLeft}).Action != "" {
+	if m.mouse.Hit(0, 0).Action != "" {
 		t.Error("the screen behind the question has a target")
 	}
 	m.Update(tea.MouseClickMsg{X: 0, Y: 0, Button: tea.MouseLeft})

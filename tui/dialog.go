@@ -552,7 +552,7 @@ func (d *Dialog) clearError() {
 
 // Click handles a click on a target the dialog drew, as the MouseMap of its targets reports it: a button or
 // a key of the key line gives its answer, as its key does, and a click on the input does nothing more than
-// keep it. A click on a suggestion marks it, and one on the marked suggestion takes it as the complete key
+// keep it. A click on a suggestion marks it, and a double click takes it as the complete key
 // does. A click on an extra hint is not handled, as its key is not: r.Action is the action for the
 // application to run.
 func (d *Dialog) Click(r MouseResult) (answer ActionID, handled bool) {
@@ -566,7 +566,7 @@ func (d *Dialog) Click(r MouseResult) (answer ActionID, handled bool) {
 		return "", true
 	}
 	if i, ok := d.input.suggestionOf(r.Item); ok {
-		if d.input.marked && i == d.input.mark {
+		if r.Double {
 			d.input.take(i)
 			d.clearError()
 		} else {
@@ -1039,7 +1039,7 @@ func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room R
 	}
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	targets = withOutside(d.outside() != "", OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
+	targets = withOutside(d.outside() != "", d, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }
 

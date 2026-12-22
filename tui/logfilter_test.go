@@ -307,7 +307,7 @@ func TestLogViewFilterButton(t *testing.T) {
 	byKey := clockLog(t, LogViewSpec{}, c, i18n.English)
 	byKey.Append(numbered(30)...)
 	byKey.View(plainLog(t), 160, 8)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if !l.Click(m.Handle(tea.MouseClickMsg{X: hit.Rect.X + 1, Y: 7, Button: tea.MouseLeft})) || !byKey.Update(typed('T')) {
 		t.Fatal("click or key not handled")
 	}

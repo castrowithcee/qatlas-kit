@@ -14,7 +14,7 @@ import (
 func pressOn(t *testing.T, f *Form, item string) (ActionID, bool) {
 	t.Helper()
 	_, targets := f.View(looks(t)["dark"], 100, 40)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, tg := range slices.Backward(targets) {
 		if strings.HasPrefix(tg.Item, item) {
 			return f.Click(m.Handle(click(tg.Rect.X, tg.Rect.Y)))
@@ -137,7 +137,7 @@ func TestAClickBesideTheValuesOfAFilterOnlyClosesThem(t *testing.T) {
 	b.Focus(false)
 	b.openList(0)
 	_, targets := b.ValueList(looks(t)["dark"], 60, 12)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	// The search line and the frame belong to the list.
 	for _, y := range []int{0, 1} {
 		if _, handled := b.Click(m.Handle(click(3, y))); !handled || !b.Unfolded() {
@@ -151,7 +151,7 @@ func TestAClickBesideTheValuesOfAFilterOnlyClosesThem(t *testing.T) {
 
 func TestAPressWithoutTargetIsMissed(t *testing.T) {
 	targets := []Target{{Rect: Rect{Width: 4, Height: 1}, Zone: ZoneRows}}
-	on, off := NewMouseMap(targets, true), NewMouseMap(targets, false)
+	on, off := NewMouseMap(targets, true, nil), NewMouseMap(targets, false, nil)
 	for _, c := range []struct {
 		name string
 		m    *MouseMap

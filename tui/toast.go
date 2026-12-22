@@ -42,7 +42,8 @@ type Toast struct {
 func (t Toast) Active(now time.Time) bool { return t.left(now) > 0 }
 
 // Click closes the toast where r is a click on it, and reports whether it was one. The application asks before
-// it hands r to anything else, so the click does nothing more.
+// it hands the click to anything else, so it does nothing more. Take r from MouseMap.Hit where MouseMap.Handle
+// reads the same click afterwards: Handle twice for one click makes it a double click.
 func (t *Toast) Click(r MouseResult) bool {
 	if r.Item != ItemToast {
 		return false
