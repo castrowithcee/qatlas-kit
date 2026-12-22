@@ -200,6 +200,11 @@ func TestInboxWindowByMouse(t *testing.T) {
 		t.Errorf("open button: %v", a.log)
 	}
 	openInbox(t, a, b)
+	if act, handled := v.Click(MouseResult{Handled: true, Item: inboxRef + "backup", Double: true}); act != actPage || !handled {
+		t.Errorf("a double click gives %q, %v", act, handled)
+	}
+	a.press("esc")
+	openInbox(t, a, b)
 	a.clickText("remove all")
 	if len(b.Entries()) != 0 {
 		t.Errorf("after remove all: %q", inboxIDs(b))

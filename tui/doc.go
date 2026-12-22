@@ -155,8 +155,9 @@
 // InboxLimit bounds how many are kept, the oldest going first. The inbox lives in memory only. Inbox.Mark is
 // the mark of the header, with the number behind the glyph of the most severe kind, and nothing stands there
 // without a message. InboxView is the window: open it on a WindowStack, where it lists the newest first with
-// every detail in full, marks one message, removes it or all of them, and closes by Back. Where a toast
-// reports a failure, the application puts the same failure into the inbox. InboxAction has no standard key.
+// every detail in full, marks one message, leads to its cause by Enter or a double click, removes it or all of
+// them, and closes by Back. Where a toast reports a failure, the application puts the same failure into the
+// inbox. InboxAction has no standard key.
 //
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has

@@ -243,7 +243,8 @@ func (v *InboxView) Act(id ActionID) (act ActionID, handled bool) {
 	return "", true
 }
 
-// Click handles a click on a target the window drew: a message marks it, a button acts as its key.
+// Click handles a click on a target the window drew: a message marks it, a double click runs its action as
+// Enter does, and a button acts as its key.
 func (v *InboxView) Click(r MouseResult) (act ActionID, handled bool) {
 	switch {
 	case !r.Handled:
@@ -257,6 +258,9 @@ func (v *InboxView) Click(r MouseResult) (act ActionID, handled bool) {
 	if id, ok := strings.CutPrefix(r.Item, inboxRef); ok {
 		if i := slices.IndexFunc(v.inbox.entries, func(e InboxEntry) bool { return e.ID == id }); i >= 0 {
 			v.sel, v.at = id, i
+			if r.Double {
+				return v.Act(v.spec.Keys.Enter)
+			}
 		}
 		return "", true
 	}
@@ -440,7 +444,7 @@ func (v *InboxView) Overlay(styles Styles, screen string, width, height int, roo
 	box := styles.Panel(v.text.Lookup(TextInboxTitle), "", lines, inner+4, len(lines)+2, true)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	targets = withOutside(v.spec.CloseOutside, OffsetTargets(ts, left+2, top+1), width, height,
+	targets = withOutside(v.spec.CloseOutside, v, OffsetTargets(ts, left+2, top+1), width, height,
 		Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }
