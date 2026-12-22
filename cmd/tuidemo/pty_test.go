@@ -185,17 +185,21 @@ func TestTabsSwitchByClick(t *testing.T) {
 	clickOn(t, term, "Frame", tabsBody)
 	clickOn(t, term, "Settings", pageBody)
 	clickOn(t, term, "Look", lookBody)
-	clickOn(t, term, "Input", "Language and mouse change at once")
+	clickOn(t, term, "Input", "Language, mouse and right click change at once")
 	clickOn(t, term, "Overview", aboutBody)
 	clickOn(t, term, "Sample data", "PLANT    BED")
 }
+
+// The title of the card reads "> Count" too, so the focused button is looked for at the start of a line.
+// cardCount1 is the 1 in the middle of the card that counts.
+const cardCount1 = "    1    "
 
 func TestMouseProbeCountsClicks(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("frame"), tabsBody)
 	clickOn(t, term, "Mouse", probeBody)
-	clickOn(t, term, "  Count", "Count: 1")
-	act(t, term, "+", "Count: 2")
+	clickOn(t, term, "  Count", cardCount1)
+	act(t, term, "+", "    2    ")
 }
 
 func TestThemeAndLanguageSwitchByCommand(t *testing.T) {
@@ -414,14 +418,14 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("frame"), tabsBody)
-	act(t, term, "\x1b[B", "(Tabs)")  // down: tab line to sub-tab line
-	act(t, term, "\x1b[C", probeBody) // right: the Mouse sub-tab
-	act(t, term, "\x1b[B", "> Count") // down: into the work area, the button shows the focus
-	act(t, term, "\r", "Count: 1")    // enter triggers it like a click
-	act(t, term, "\x1b[A", "(Mouse)") // up: back to the sub-tab line
-	act(t, term, "\r", "> Count")     // enter: into the work area again
-	act(t, term, "\x1b[C", "> Count") // right does not leave the work area
-	act(t, term, "\x1b[Z", "(Mouse)") // shift+tab: back to the sub-tab line
+	act(t, term, "\x1b[B", "(Tabs)")    // down: tab line to sub-tab line
+	act(t, term, "\x1b[C", probeBody)   // right: the Mouse sub-tab
+	act(t, term, "\x1b[B", "\n> Count") // down: into the work area, the button shows the focus
+	act(t, term, "\r", cardCount1)      // enter triggers it like a click
+	act(t, term, "\x1b[A", "(Mouse)")   // up: back to the sub-tab line
+	act(t, term, "\r", "\n> Count")     // enter: into the work area again
+	act(t, term, "\x1b[C", "\n> Count") // right does not leave the work area
+	act(t, term, "\x1b[Z", "(Mouse)")   // shift+tab: back to the sub-tab line
 }
 
 func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
@@ -536,7 +540,7 @@ func TestOverviewKeysChooseAndFold(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
 			act(t, term, "m", "All areas")
 			expect(t, term, "Settings") // the key of an area stands at its row
-			act(t, term, "i", "Language and mouse change at once")
+			act(t, term, "i", "Language, mouse and right click change at once")
 			gone(t, term, "All areas")
 			act(t, term, "m", "All areas")
 			act(t, term, "a", lookBody) // a tab key chooses at once
@@ -592,10 +596,10 @@ func TestPathLeadsDownIntoTheWorkAreaAndBackByKeyboardOnly(t *testing.T) {
 			act(t, term, goArea("frame"), tabsBody)
 			act(t, term, "\r", "PLACE")
 			act(t, term, "\x1b[B\r", probeBody)
-			act(t, term, "\x1b[B", "> Count") // down: into the buttons
-			act(t, term, "\r", "Count: 1")
+			act(t, term, "\x1b[B", "\n> Count") // down: into the buttons
+			act(t, term, "\r", cardCount1)
 			send(t, term, "\x1b[A") // up: back on the path
-			gone(t, term, "> Count")
+			gone(t, term, "\n> Count")
 			act(t, term, "\r", "PLACE") // enter on the path opens the choice again
 			act(t, term, "\x1b", probeBody)
 			gone(t, term, "PLACE")

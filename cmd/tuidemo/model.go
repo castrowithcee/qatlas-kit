@@ -328,6 +328,10 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	res := m.mouse.Handle(msg)
+	if res.Menu {
+		m.openContextMenu(res)
+		return nil
+	}
 	// An open list of values or calendar takes every click first, since one beside it only closes it.
 	if b, ok := m.live().(interface{ unfolded() bool }); ok && b.unfolded() && (res.Handled || res.Missed) && res.WheelSteps == 0 {
 		m.live().click(m, res)
@@ -391,6 +395,9 @@ func hitName(res tui.MouseResult) string {
 	case res.Area != "":
 		return string(res.Area)
 	}
+	if res.Item == itemCount {
+		return itemCount
+	}
 	return string(res.Zone)
 }
 
@@ -446,6 +453,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.setPictures(!m.prefs.Pictures)
 	case actMouse:
 		m.setMouse(!m.prefs.MouseEnabled)
+	case actRightClick:
+		m.setRightClick(!m.prefs.RightClick)
 	case actFooter:
 		if m.prefs.FooterRows == 1 {
 			m.setFooterRows(2)
@@ -462,6 +471,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.focusPanel(action)
 	case actCount:
 		m.count++
+	case actCountReset:
+		m.openQuestion()
 	case actWork:
 		return m.startWork()
 	case actWorkStop:
@@ -538,6 +549,11 @@ func (m *model) setNavigation(form string) {
 func (m *model) setMouse(on bool) {
 	m.prefs.MouseEnabled = on
 	m.changed(tui.TextSettingMouse, m.onOff(on))
+}
+
+func (m *model) setRightClick(on bool) {
+	m.prefs.RightClick = on
+	m.changed(tui.TextSettingRightClick, m.onOff(on))
 }
 
 func (m *model) changed(label tui.TextID, value string) {

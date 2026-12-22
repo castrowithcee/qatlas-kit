@@ -31,7 +31,7 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
-	clickOn(t, term, "Input", "Language and mouse change at once")
+	clickOn(t, term, "Input", "Language, mouse and right click change at once")
 	act(t, term, "\t", "> language")
 	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
 	expect(t, term, "> Sprache") // the focus stays on the field
@@ -160,6 +160,7 @@ func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 
 func TestSettingsPageByClick(t *testing.T) {
 	m, form := pageModel(t, uiprefs.FieldTheme)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 60}) // high enough to show the last field
 	open := func(id tui.FieldID) func(tui.MouseResult) bool {
 		return func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && strings.HasSuffix(r.Item, string(id)) }
 	}

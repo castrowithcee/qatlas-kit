@@ -11,6 +11,9 @@ import (
 type Palette struct {
 	Base, Surface, Panel, Border, BorderFocus        Color
 	Text, TextDim, Accent, Selection, OK, Warn, Fail Color
+	// Info is the colour of an information, such as the frame of a Notice. An empty one takes the accent
+	// colour, so a palette written before it existed stays valid.
+	Info Color
 	// Heat are the levels of a heatmap: 0 is an empty cell, 4 the strongest.
 	Heat [5]Color
 	// The syntax roles colour the sections of a text view that carry a role. An empty one takes the text colour,
@@ -27,6 +30,7 @@ func (p *Palette) roles() []namedColor {
 		{"borderFocus", &p.BorderFocus, false}, {"text", &p.Text, false}, {"textDim", &p.TextDim, false}, {"accent", &p.Accent, false},
 		{"selection", &p.Selection, false}, {"ok", &p.OK, false}, {"warn", &p.Warn, false}, {"fail", &p.Fail, false},
 	}
+	out = append(out, namedColor{"info", &p.Info, true})
 	for _, r := range p.syntaxRoles() {
 		out = append(out, namedColor{r.name, r.color, true})
 	}
@@ -182,6 +186,7 @@ func mixPalette(fg, bg rgb, ansi *[16]rgb) (Palette, bool) {
 		TextDim: dim.hex(),
 		Accent:  slot(slotAccent), OK: slot(slotOK), Fail: slot(slotFail), Warn: slot(slotWarn),
 		Selection: selection.hex(),
+		Info:      slot(slotAccent),
 	}
 	p.SyntaxComment = dim.hex()
 	green := fg
@@ -223,7 +228,7 @@ func plainPalette() Palette {
 	slot := func(i int) Color { return Color(strconv.Itoa(i)) }
 	p := Palette{
 		Border: slot(slotDim), BorderFocus: slot(slotAccent), TextDim: slot(slotDim),
-		Accent: slot(slotAccent), OK: slot(slotOK), Fail: slot(slotFail), Warn: slot(slotWarn),
+		Accent: slot(slotAccent), OK: slot(slotOK), Fail: slot(slotFail), Warn: slot(slotWarn), Info: slot(slotAccent),
 		SyntaxKey: slot(slotAccent), SyntaxString: slot(slotSyntaxString), SyntaxNumber: slot(slotSyntaxNumber),
 		SyntaxComment: slot(slotDim), SyntaxKeyword: slot(slotSyntaxKeyword),
 		SyntaxType: slot(slotSyntaxType), SyntaxFunction: slot(slotSyntaxFunction),
@@ -274,7 +279,7 @@ func DarkTheme(name string) Theme {
 			Base: "#0b141d", Surface: "#1a2b3c", Panel: "#14212f",
 			Border: "#2a3d52", BorderFocus: "#3b82f6",
 			Text: "#d6e2ee", TextDim: "#7f93a8",
-			Accent: "#4c9aff", OK: "#3fb56b", Fail: "#f0525a", Warn: "#e7b84c",
+			Accent: "#4c9aff", OK: "#3fb56b", Fail: "#f0525a", Warn: "#e7b84c", Info: "#4c9aff",
 			Selection: "#14336b",
 			SyntaxKey: "#7fb4ff", SyntaxString: "#8fd694", SyntaxNumber: "#f2b36b", SyntaxComment: "#7f93a8", SyntaxKeyword: "#c79bf0",
 			SyntaxType: "#5ecfc4", SyntaxFunction: "#e3cf6d",
@@ -285,7 +290,7 @@ func DarkTheme(name string) Theme {
 			Base: "233", Surface: "236", Panel: "235",
 			Border: "240", BorderFocus: "69",
 			Text: "253", TextDim: "246",
-			Accent: "75", OK: "71", Fail: "203", Warn: "179",
+			Accent: "75", OK: "71", Fail: "203", Warn: "179", Info: "75",
 			Selection: "24",
 			SyntaxKey: "111", SyntaxString: "114", SyntaxNumber: "215", SyntaxComment: "246", SyntaxKeyword: "183",
 			SyntaxType: "80", SyntaxFunction: "186",
@@ -297,7 +302,7 @@ func DarkTheme(name string) Theme {
 			Base: "0", Surface: "0", Panel: "0",
 			Border: "8", BorderFocus: "12",
 			Text: "15", TextDim: "7",
-			Accent: "12", OK: "10", Fail: "9", Warn: "11",
+			Accent: "12", OK: "10", Fail: "9", Warn: "11", Info: "12",
 			Selection: "4",
 			SyntaxKey: "12", SyntaxString: "10", SyntaxNumber: "14", SyntaxComment: "7", SyntaxKeyword: "13",
 			SyntaxType: "6", SyntaxFunction: "11",
@@ -315,7 +320,7 @@ func LightTheme(name string) Theme {
 			Base: "#f6f8fb", Surface: "#e0e7ef", Panel: "#edf1f6",
 			Border: "#b8c4d2", BorderFocus: "#1d5fd6",
 			Text: "#14202e", TextDim: "#566778",
-			Accent: "#1d5fd6", OK: "#1a7f43", Fail: "#c62828", Warn: "#9a6700",
+			Accent: "#1d5fd6", OK: "#1a7f43", Fail: "#c62828", Warn: "#9a6700", Info: "#1d5fd6",
 			Selection: "#cfe0fb",
 			SyntaxKey: "#1d5fd6", SyntaxString: "#17703b", SyntaxNumber: "#8a4b00", SyntaxComment: "#566778", SyntaxKeyword: "#7b3fc4",
 			SyntaxType: "#0b6b70", SyntaxFunction: "#6f5a00",
@@ -326,7 +331,7 @@ func LightTheme(name string) Theme {
 			Base: "255", Surface: "253", Panel: "254",
 			Border: "250", BorderFocus: "26",
 			Text: "234", TextDim: "241",
-			Accent: "26", OK: "28", Fail: "160", Warn: "130",
+			Accent: "26", OK: "28", Fail: "160", Warn: "130", Info: "26",
 			Selection: "153",
 			SyntaxKey: "25", SyntaxString: "22", SyntaxNumber: "94", SyntaxComment: "241", SyntaxKeyword: "90",
 			SyntaxType: "23", SyntaxFunction: "58",
@@ -337,7 +342,7 @@ func LightTheme(name string) Theme {
 			Base: "15", Surface: "15", Panel: "15",
 			Border: "8", BorderFocus: "4",
 			Text: "0", TextDim: "8",
-			Accent: "4", OK: "2", Fail: "1", Warn: "3",
+			Accent: "4", OK: "2", Fail: "1", Warn: "3", Info: "4",
 			Selection: "7",
 			SyntaxKey: "4", SyntaxString: "2", SyntaxNumber: "6", SyntaxComment: "8", SyntaxKeyword: "5",
 			SyntaxType: "6", SyntaxFunction: "3",

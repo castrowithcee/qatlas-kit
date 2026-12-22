@@ -2,7 +2,7 @@ package tui
 
 import tea "charm.land/bubbletea/v2"
 
-// Modal is the shape Dialog, Help, Explanation, Form and ActionOverview share: they answer with an ActionID and stand over
+// Modal is the shape Dialog, Help, Explanation, Form, ActionOverview and ContextMenu share: they answer with an ActionID and stand over
 // the screen with Overlay.
 type Modal interface {
 	Update(msg tea.KeyPressMsg) (ActionID, bool)
@@ -19,6 +19,7 @@ var (
 	_ Modal = (*Explanation)(nil)
 	_ Modal = (*Form)(nil)
 	_ Modal = (*ActionOverview)(nil)
+	_ Modal = (*ContextMenu)(nil)
 )
 
 // withOutside returns targets and, where on, the targets of ZoneOutside that cover the screen of width by
