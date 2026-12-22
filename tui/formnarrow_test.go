@@ -17,10 +17,10 @@ func targetsHold(targets []Target, item string) bool {
 	return false
 }
 
-// In the sample form "general" fits in 16 columns and "care" needs 22, the last one for the scroll bar: below that, only the focused section
-// stands, with its heading.
+// In the sample form "general" fits in 17 columns and "care" needs 23, one for the mark of a change and one for the
+// scroll bar: below that, only the focused section stands, with its heading.
 func TestNarrowFormDrawsOnlyTheFocusedSection(t *testing.T) {
-	for width := 16; width <= 21; width++ {
+	for width := 17; width <= 22; width++ {
 		f := newSampleForm(t, i18n.English, nil)
 		f.SetFocused(true)
 		f.Focus("name")
@@ -38,8 +38,8 @@ func TestNarrowFormDrawsOnlyTheFocusedSection(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
 	f.SetFocused(true)
 	f.Focus("water")
-	if w, _, asks := formNeed(f, 18, 24); !asks || w != 22 {
-		t.Errorf("a focus in care at width 18 asks for width %d (asks %v), want 22", w, asks)
+	if w, _, asks := formNeed(f, 18, 24); !asks || w != 23 {
+		t.Errorf("a focus in care at width 18 asks for width %d (asks %v), want 23", w, asks)
 	}
 }
 
@@ -64,7 +64,7 @@ func TestNarrowFormFollowsTheFocusAcrossSections(t *testing.T) {
 				t.Errorf("after %s the focused field %s is not drawn:\n%s", step, f.Focused(), view)
 			}
 		case "care":
-			if w, _, asks := formNeed(f, 18, 24); !asks || w != 22 {
+			if w, _, asks := formNeed(f, 18, 24); !asks || w != 23 {
 				t.Errorf("after %s the focus in care asks for width %d (asks %v)", step, w, asks)
 			}
 		}
@@ -86,8 +86,8 @@ func TestNarrowFormFollowsTheFocusAcrossSections(t *testing.T) {
 	}
 	check("click")
 	// Wide enough for care, every open section stands again.
-	if _, targets := f.View(Styles{}, 22, 40); !targetsHold(targets, formFieldRef+"water") {
-		t.Error("at width 22 the care section is missing")
+	if _, targets := f.View(Styles{}, 23, 40); !targetsHold(targets, formFieldRef+"water") {
+		t.Error("at width 23 the care section is missing")
 	}
 }
 

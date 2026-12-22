@@ -316,7 +316,7 @@ func TestTextFieldEditsAndScrollsWithoutCutting(t *testing.T) {
 		t.Errorf("the focused text does not scroll to its cursor: %q", row)
 	}
 	formKeys(f, "tab")
-	view, _ = f.View(Styles{}, 26, 14)
+	view, _ = f.View(Styles{}, 26, 40)
 	if plain := strings.Join(strings.Fields(view), ""); !strings.Contains(plain, "sweetsil![31mredleaf") {
 		t.Errorf("an unfocused long text is cut:\n%s", view)
 	}
@@ -731,7 +731,7 @@ func TestLowHeightKeepsFramesOrAsksForRoom(t *testing.T) {
 	if !strings.Contains(wide, "Resize") || strings.Contains(wide, "> Field") || len(targets) > 0 {
 		t.Errorf("a wide, low terminal:\n%s", wide)
 	}
-	narrow, _ := f.View(st, 21, 3)
+	narrow, _ := f.View(st, 21, 3+f.SaveBarRows(21))
 	if strings.Contains(narrow, "Resize") || !strings.Contains(narrow, "> Field 07") || strings.Contains(narrow, "+--") {
 		t.Errorf("a narrow, low terminal:\n%s", narrow)
 	}
@@ -800,11 +800,11 @@ func TestLongLabelWrapsInItsColumn(t *testing.T) {
 	for _, boxed := range []bool{true, false} {
 		width := 40
 		if !boxed {
-			width = 25
+			width = 26
 		}
 		view, targets := f.View(looks(t)["noneascii"], width, 40)
 		lines := strings.Split(view, "\n")
-		first := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "> a ") || strings.HasPrefix(l, "> a rather") })
+		first := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, " > a ") })
 		if first < 0 {
 			t.Fatalf("no wrapped label:\n%s", view)
 		}

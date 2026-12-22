@@ -13,12 +13,12 @@ for later.
   Command   | tail -n 50 {}     |#
             +-------------------+#
             +-------------------+#
-  Tags      | empty             |#
+  Tags      | empty             ||
             +-------------------+|
             +-------------------+|
   Pattern   | empty             ||
             +-------------------+|
                                  |
-                                 |
                                   
-[ F2 save ]                       
+* not saved yet                   
+[ F2 save ]  [ esc discard ]      

@@ -1,24 +1,24 @@
-General                    #
-         #================##
-> name   | basil_         |#
-         |     unresolved |#
-         #================##
-         A short name of   #
-         the plant.        #
-         +----------------+#
-  kind   | herb         v |#
-         +----------------+#
-         +----------------+#
-  origin | greenhou fixed |#
-         | se (set        |#
-         | by the         |#
-         | nursery)       |#
-         +----------------+#
-Care                       #
-               +----------+#
-  watering     |  [ ] Mon ||
-               |  [x] Wed ||
-               |  [ ] Fri ||
-               +----------+|
-                           |
-                           |
+General                     
+ > name   basil_ unresolved 
+          A short name of   
+          the plant.        
+   kind   herb            v 
+   origin greenhouse  fixed 
+          (set by the       
+          nursery)          
+Care                        
+   watering      [ ] Monday 
+                 [x] Wednes 
+                 [ ] Friday 
+   feeder token (store~ set 
+   notes        2 notes     
+Extra (closed)              
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            

@@ -61,6 +61,7 @@ const (
 	actToggle   tui.ActionID = "toggle"
 	actReset    tui.ActionID = "reset"
 	actAddCode  tui.ActionID = "code.add"
+	actInWindow tui.ActionID = "form.window"
 	actDropCode tui.ActionID = "code.drop"
 	actPick     tui.ActionID = "pick"
 	actSuggest  tui.ActionID = "suggest"
@@ -213,6 +214,7 @@ func keyTable() []tui.Action {
 		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
 	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
 		pageOf("settings", "page"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
+	table = append(table, own([]string{pageOf("forms", "long")}, act(actInWindow, tui.LevelGlobal, textKeyInWindow, "f6"))...)
 	table = append(table, own([]string{pageOf("forms", "codes")},
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
 		act(actDropCode, tui.LevelGlobal, textKeyDropCode, "f7"))...)
