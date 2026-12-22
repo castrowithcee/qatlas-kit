@@ -186,6 +186,9 @@ What sets your application apart from the demo and from other applications. The 
   hive can be weighed.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+- **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
+  goes once its cause is fixed, so notices keep their weight and leave the content its room. "Scale not calibrated"
+  stands on the page "Harvest" until the scale is calibrated.
 - **Empty states and errors** name the next step. "No hives yet. Press n to add the first one." instead of
   "No data".
 
