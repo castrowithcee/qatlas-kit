@@ -69,7 +69,7 @@ func TestGradientRunsOverTheWordOfABusyMark(t *testing.T) {
 			f, _ := sampleFrame(t, st, i18n.English)
 			spec := sampleSpec(width, 12)
 			mark.Step = step
-			spec.Back, spec.Status = nil, []StatusMark{mark}
+			spec.Status = []StatusMark{mark}
 			out, targets := f.Render(spec)
 			for _, tg := range targets {
 				if tg.Action == "info" && tg.Rect.Y == 0 {
