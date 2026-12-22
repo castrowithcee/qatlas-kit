@@ -953,9 +953,13 @@ func TestEveryFormControlHasATargetAndClicksAsItsKey(t *testing.T) {
 func pressFor(t *testing.T, f *Form, tg Target) ActionID {
 	t.Helper()
 	id, rest, _ := strings.Cut(tg.Item[2:], "\x00")
-	if f.Open() && tg.Item[:2] != formOptionRef && FieldID(id) != f.Focused() {
-		// A click outside the open values closes them, as back does.
-		f.Act("back")
+	if f.Open() && tg.Item[:2] == formPanelRef {
+		return ""
+	}
+	if f.Open() && tg.Item[:2] != formOptionRef {
+		// A click beside the open values closes them and does nothing else, as back does.
+		act, _ := f.Act("back")
+		return act
 	}
 	switch tg.Item[:2] {
 	case formSectionRef:

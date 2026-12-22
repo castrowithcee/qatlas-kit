@@ -56,7 +56,7 @@ func TestFormClickFocusesOnlyWithoutFocus(t *testing.T) {
 		{"key field twice", formFieldRef + "key", func(f *Form) { f.Focus("key") }, "key", ""},
 		{"tick box", formTickRef + "water\x00mon", nil, "water", ""},
 		{"section", formSectionRef + "care", nil, "water", ""},
-		{"section of an open list", formSectionRef + "care", func(f *Form) { f.Focus("kind"); formKeys(f, "enter") }, "water", ""},
+		{"section of an open list", formSectionRef + "care", func(f *Form) { f.Focus("kind"); formKeys(f, "enter") }, "kind", ""},
 		{"button", formButtonRef + "1", nil, "name", "back"},
 		{"open list value", formOptionRef + "kind\x00tree", func(f *Form) { f.Focus("kind"); formKeys(f, "enter") }, "kind", ""},
 		{"info sign", formInfoRef, nil, "name", ""},

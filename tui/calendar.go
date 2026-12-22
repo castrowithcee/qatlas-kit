@@ -12,7 +12,7 @@ import (
 // The targets of the open calendar start with a control character, which no ID holds.
 const (
 	formDayRef    = "\x00D"
-	formCalBtnRef = "\x00B"
+	formCalBtnRef = "\x00M"
 )
 
 const (
@@ -168,8 +168,7 @@ func (f *Form) takeDay(day time.Time) {
 	f.changed(f.focus)
 }
 
-// calendarClick handles a click while the calendar is open: only its own targets and the symbol of the field
-// act, the rest of the screen under it does nothing.
+// calendarClick handles a click on a target of the open calendar; one beside it has closed it before.
 func (f *Form) calendarClick(r MouseResult) (act ActionID, handled bool) {
 	switch {
 	case strings.HasPrefix(r.Item, formDayRef):
@@ -184,10 +183,6 @@ func (f *Form) calendarClick(r MouseResult) (act ActionID, handled bool) {
 		key := map[string]ActionID{calPrev: f.keys.PageUp, calNext: f.keys.PageDown, calToday: f.keys.First}[button]
 		if FieldID(id) == f.Focused() && key != "" {
 			return f.calendarAct(key)
-		}
-	case strings.HasPrefix(r.Item, formCalendarRef):
-		if FieldID(strings.TrimPrefix(r.Item, formCalendarRef)) == f.Focused() {
-			return f.calendarAct(f.keys.Back)
 		}
 	}
 	return "", true
