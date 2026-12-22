@@ -58,7 +58,7 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 				if hint == "k actions" {
 					want = ActionActions
 				}
-				if got := NewMouseMap(targets, true).Handle(click(x, ws.Y+ws.Height+y)); got.Action != want {
+				if got := NewMouseMap(targets, true, nil).Handle(click(x, ws.Y+ws.Height+y)); got.Action != want {
 					t.Errorf("%d columns: click on %q in footer line %d = %+v", width, hint, y, got)
 				}
 			}

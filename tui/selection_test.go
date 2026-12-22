@@ -20,7 +20,7 @@ func framed(t *testing.T, view func(Styles, int, int) (string, []Target), look s
 	for i := range rows {
 		rows[i] = "|" + rows[i] + "|"
 	}
-	return rows, NewMouseMap(OffsetTargets(targets, 1, 1), true)
+	return rows, NewMouseMap(OffsetTargets(targets, 1, 1), true, nil)
 }
 
 // at is the screen cell of the first occurrence of sub in the screen rows, ASCII before it.
@@ -215,8 +215,8 @@ func TestTextSelectionClickStaysAClick(t *testing.T) {
 		t.Errorf("the button reports %+v", res)
 	}
 	// A part drawn later over the text and a disabled map take no selection.
-	over := NewMouseMap(append(OffsetTargets(targets, 1, 1), Target{Rect: Rect{Width: 40, Height: 10}, Zone: ZoneOutside}), true)
-	off := NewMouseMap(OffsetTargets(targets, 1, 1), false)
+	over := NewMouseMap(append(OffsetTargets(targets, 1, 1), Target{Rect: Rect{Width: 40, Height: 10}, Zone: ZoneOutside}), true, nil)
+	off := NewMouseMap(OffsetTargets(targets, 1, 1), false, nil)
 	for name, mm := range map[string]*MouseMap{"covered": over, "disabled": off} {
 		if _, ok := drag(&s, mm, 3, 1, 8, 2); ok || s.Active() {
 			t.Errorf("%s: selected", name)

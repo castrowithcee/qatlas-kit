@@ -172,7 +172,7 @@ func TestPathNavClickChooses(t *testing.T) {
 	if !ok {
 		t.Fatal("no overlay")
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	rows := plainRows(view)
 	find := func(word string) (int, int) {
 		for y, r := range rows {

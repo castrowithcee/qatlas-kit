@@ -20,5 +20,5 @@ Garden  ok
   | [ F7 close ]  [ shift+pgup move left ]               |  
   | [ shift+pgdown move right ]                          |  
   |                                                      |  
-  | enter choose  esc back                  ↑ up  ↓ down |  
+  | enter open  esc back                    ↑ up  ↓ down |  
   #======================================================#  

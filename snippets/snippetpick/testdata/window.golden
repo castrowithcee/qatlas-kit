@@ -11,7 +11,7 @@
   ba|   remove  rm -- {}                                       cleanup     |    
   ba|   copy    cp {} {{target}}                               files       |    
   ba|                                                                      |    
-  ba| enter choose  esc back                              up up  down down |    
+  ba| enter open  esc back                                up up  down down |    
   ba#======================================================================#    
   background                                                                    
   background                                                                    

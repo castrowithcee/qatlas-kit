@@ -357,7 +357,7 @@ func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 	if !strings.Contains(ansi.Strip(out), "y/enter  Water") {
 		t.Fatalf("the footer lacks the answers:\n%s", ansi.Strip(out))
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	answered := map[ActionID]bool{}
 	for _, tg := range targets {
 		if answer, ok := d.Click(m.Handle(click(tg.Rect.X, tg.Rect.Y))); ok {
@@ -406,7 +406,7 @@ func TestEveryDialogControlHasATargetAndClicksAsItsKey(t *testing.T) {
 				t.Errorf("%s: the input line has no target", spec.Title)
 			}
 		}
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		for _, tg := range targets {
 			got := m.Handle(click(tg.Rect.X, tg.Rect.Y))
 			answer, handled := d.Click(got)
@@ -976,7 +976,7 @@ func TestDialogWheelScrollsOverTheDialogOnly(t *testing.T) {
 	if !ok {
 		t.Fatal("no overlay")
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	wheel := func(x, y int, b tea.MouseButton) {
 		if r := m.Handle(tea.MouseWheelMsg{X: x, Y: y, Button: b}); r.Zone == ZoneDetail {
 			d.Wheel(r.WheelSteps)
@@ -1243,7 +1243,7 @@ func TestDialogClickOnExtraHintGivesTheActionToTheApplication(t *testing.T) {
 	if !ok {
 		t.Fatal("no overlay")
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	found := map[ActionID]bool{}
 	for _, tg := range targets {
 		if tg.Action != "help" && tg.Action != "command" {
@@ -1585,7 +1585,7 @@ func TestDialogSuggestionsLeavePagesWheelAndLineEndsAlone(t *testing.T) {
 	if d.scroll.offset != 0 {
 		t.Errorf("page up scrolled to %d", d.scroll.offset)
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, tg := range targets {
 		if tg.Zone == ZoneDetail {
 			if r := m.Handle(tea.MouseWheelMsg{X: tg.Rect.X + 1, Y: tg.Rect.Y + 1, Button: tea.MouseWheelDown}); r.Zone == ZoneDetail {
@@ -1638,16 +1638,21 @@ func TestDialogSuggestionClickMarksThenTakes(t *testing.T) {
 				t.Errorf("width %d: target %d lies on %q", roomWidth, i, cells)
 			}
 		}
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		at := rows[2].Rect
 		if a, ok := d.Click(m.Handle(click(at.X+1, at.Y))); a != "" || !ok || d.input.mark != 2 || !d.input.marked || d.Value() != "" {
 			t.Errorf("width %d: first click gives %q, %v, mark %d, value %q", roomWidth, a, ok, d.input.mark, d.Value())
 		}
 		_, targets, _ = d.Overlay(st, sampleScreen(100, 30), 100, 30, Rect{Y: 2, Width: roomWidth, Height: 27})
-		m = NewMouseMap(targets, true)
+		m = NewMouseMap(targets, true, nil)
 		at = suggestionTargets(targets)[2].Rect
-		if a, ok := d.Click(m.Handle(click(at.X+at.Width-1, at.Y))); a != "" || !ok || d.Value() != "plant-03" {
-			t.Errorf("width %d: second click gives %q, %v, value %q", roomWidth, a, ok, d.Value())
+		r := m.Handle(click(at.X+at.Width-1, at.Y))
+		if a, ok := d.Click(r); a != "" || !ok || d.Value() != "" {
+			t.Errorf("width %d: a single click on the marked row gives %q, %v, value %q", roomWidth, a, ok, d.Value())
+		}
+		r.Double = true
+		if a, ok := d.Click(r); a != "" || !ok || d.Value() != "plant-03" {
+			t.Errorf("width %d: double click gives %q, %v, value %q", roomWidth, a, ok, d.Value())
 		}
 	}
 }
@@ -1752,7 +1757,7 @@ func TestDialogKeyLineNamesTheSuggestionKeys(t *testing.T) {
 	if !strings.Contains(view, "tab complete") {
 		t.Errorf("the dialog does not draw the complete key:\n%s", view)
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, action := range []ActionID{"down", "down", "up", "next"} {
 		tg := targets[slices.IndexFunc(targets, func(tg Target) bool { return tg.Action == action })]
 		if a, ok := d.Click(m.Handle(click(tg.Rect.X, tg.Rect.Y))); a != "" || !ok {
@@ -1976,7 +1981,7 @@ func TestDialogLinkActionComesBackToTheApplication(t *testing.T) {
 		t.Fatal("no overlay")
 	}
 	rows := strings.Split(view, "\n")
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	n := 0
 	for _, tg := range targets {
 		if tg.Action != "open" || !strings.HasPrefix(rows[tg.Rect.Y][tg.Rect.X:], "http") && !strings.Contains(rows[tg.Rect.Y][tg.Rect.X:tg.Rect.X+tg.Rect.Width], "/") {

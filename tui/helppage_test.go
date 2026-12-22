@@ -308,7 +308,7 @@ func TestHelpPageDrawsLikeATopic(t *testing.T) {
 		!strings.Contains(plain, "lines 1-") {
 		t.Errorf("tabs, note or position wrong:\n%s", plain)
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	lines := strings.Split(plain, "\n")
 	y := lineIndex(plain, "pgup/pgdown page")
 	if y < 0 {

@@ -82,7 +82,7 @@ func clickItem(t *testing.T, l *LogView, w, h int, match func(Target) bool) bool
 	if hit == nil {
 		t.Fatalf("no target in %+v", targets)
 	}
-	r := NewMouseMap(targets, true).Handle(click(hit.Rect.X+hit.Rect.Width/2, hit.Rect.Y))
+	r := NewMouseMap(targets, true, nil).Handle(click(hit.Rect.X+hit.Rect.Width/2, hit.Rect.Y))
 	return l.Click(r)
 }
 
@@ -538,7 +538,7 @@ func TestFilterModalTakesEveryKeyAndClick(t *testing.T) {
 		t.Error("a key reached the view behind the modal")
 	}
 	// A click on the view behind, with the targets of that drawing, and one on nothing do nothing.
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, tg := range targets {
 		if tg.Action == "" {
 			continue
@@ -645,7 +645,7 @@ func TestFilterModalClickIsItsKey(t *testing.T) {
 	_, targets := l.View(plainLog(t), 160, 12)
 	for _, tg := range targets {
 		if tg.Action == ActionLogFilter {
-			l.Click(NewMouseMap(targets, true).Handle(click(tg.Rect.X+1, tg.Rect.Y)))
+			l.Click(NewMouseMap(targets, true, nil).Handle(click(tg.Rect.X+1, tg.Rect.Y)))
 		}
 	}
 	if !l.FilterOpen() {

@@ -646,7 +646,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	frame := Rect{X: left, Y: top, Width: inner + 4, Height: len(box)}
-	all := withOutside(o.spec.CloseOutside, OffsetTargets(ts, left+2, top+1), width, height, frame)
+	all := withOutside(o.spec.CloseOutside, o, OffsetTargets(ts, left+2, top+1), width, height, frame)
 	return overlay(screen, box, width, height, top, left, styles), all, true
 }
 

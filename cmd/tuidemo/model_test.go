@@ -124,7 +124,7 @@ func TestThemeStepsBackByCommandAndNotByLeftInTheForm(t *testing.T) {
 func clickable(m *model, action tui.ActionID) bool {
 	for y := range m.height {
 		for x := range m.width {
-			if m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action == action {
+			if m.mouse.Hit(x, y).Action == action {
 				return true
 			}
 		}
@@ -138,7 +138,7 @@ func TestNoClickActsWhileTheMouseIsOff(t *testing.T) {
 	m.refresh()
 	for y := range 30 {
 		for x := range 100 {
-			if m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Handled {
+			if m.mouse.Hit(x, y).Handled {
 				t.Fatalf("a click at %d,%d acted with the mouse off", x, y)
 			}
 		}
@@ -154,7 +154,7 @@ func TestSmallTerminalShowsOnlyTheHintAndTakesNoClick(t *testing.T) {
 	if !strings.Contains(m.view, "Terminal too small") {
 		t.Fatalf("view %q", m.view)
 	}
-	if m.mouse.Handle(tea.MouseClickMsg{X: 1, Y: 1, Button: tea.MouseLeft}).Handled {
+	if m.mouse.Hit(1, 1).Handled {
 		t.Fatal("a click acted on a screen that is not drawn")
 	}
 }
@@ -218,7 +218,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 			}
 			for y := range size[1] {
 				for x := range size[0] {
-					res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+					res := m.mouse.Hit(x, y)
 					// The line to the action overview is part of the help: a click on it runs the action of the overview.
 					own := topOf(m) == topHelp || topOf(m) == topOverview || slices.ContainsFunc(m.windows.Top().(interface{ Hints() []tui.Hint }).Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
@@ -273,7 +273,7 @@ func TestCommandLineStandsOverTheScreenAndTakesOnlyItsOwnClicks(t *testing.T) {
 	}
 	for y := range m.height {
 		for x := range m.width {
-			res := m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+			res := m.mouse.Hit(x, y)
 			if res.Area != "" && res.Zone != tui.ZoneRows || res.Handled && res.Zone != tui.ZoneRows && slices.Contains([]tui.ActionID{actTheme, actCommands, actHelp, actQuit}, res.Action) {
 				t.Fatalf("a click at %d,%d reaches the screen behind: %+v", x, y, res)
 			}
@@ -285,7 +285,7 @@ func TestCommandLineStandsOverTheScreenAndTakesOnlyItsOwnClicks(t *testing.T) {
 func clickWhere(m *model, match func(tui.MouseResult) bool) bool {
 	for y := range m.height {
 		for x := range m.width {
-			if match(m.mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})) {
+			if match(m.mouse.Hit(x, y)) {
 				m.handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 				return true
 			}

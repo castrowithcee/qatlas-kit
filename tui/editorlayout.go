@@ -505,7 +505,7 @@ func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 	switch msg.(type) {
 	case tea.MouseClickMsg:
 		e.dragging = false
-		if m == nil || !m.enabled || event.Button != tea.MouseLeft {
+		if !m.presses(event) {
 			return false
 		}
 		t, ok := m.top(event.X, event.Y)

@@ -52,7 +52,7 @@ func checkOutside(t *testing.T, width, height int, draw func(on bool) (string, [
 	if !reflect.DeepEqual(rest, off2) {
 		t.Error("the option changed the targets of the frame")
 	}
-	off, on := NewMouseMap(offTargets, true), NewMouseMap(onTargets, true)
+	off, on := NewMouseMap(offTargets, true, nil), NewMouseMap(onTargets, true, nil)
 	for y := range height {
 		for x := range width {
 			res := clickAt(on, x, y)
@@ -71,6 +71,7 @@ func withoutPart(t Target) Target {
 	if t.selection != nil {
 		t.selection = selectable(&List{})
 	}
+	t.owner = nil
 	return t
 }
 

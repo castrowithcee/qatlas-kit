@@ -123,7 +123,7 @@ func TestFormInfoClickReportsTheInfoActionAndChangesNothing(t *testing.T) {
 		t.Fatal("no info target")
 	}
 	before := f.Values()
-	got := NewMouseMap(targets, true).Handle(click(tg.Rect.X, tg.Rect.Y))
+	got := NewMouseMap(targets, true, nil).Handle(click(tg.Rect.X, tg.Rect.Y))
 	act, handled := f.Click(got)
 	if act != "info" || !handled {
 		t.Errorf("click gave %q, %v", act, handled)
