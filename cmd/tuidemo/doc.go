@@ -89,6 +89,10 @@
 // bar and full bars with half block ends. The text right of each bar gives the duration, the last step is
 // running with its mark and open end, and the program names the instant it runs to itself.
 //
+// The Folding tab of the Lists area shows invented release notes and packages in tui.Sections: open and
+// closed sections, a long one with its count and one that stays open. Up and down move between the title lines
+// and scroll, enter or a click on a title line folds, and - and + or the buttons close or open all of them.
+//
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
 // reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
