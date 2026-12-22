@@ -61,6 +61,6 @@ func (b *textBlock) openReveal(m *model) {
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.confirmed(func() {
 		b.view.SetRevealed(true)
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textRevealDone)}
+		m.say(tui.MessageStatus, m.text.Lookup(textRevealDone))
 	}))
 }

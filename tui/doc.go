@@ -64,7 +64,7 @@
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
-// cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
+// cut or padded to its rows; and the footer in the last row, or in the last two
 // where FrameSpec.FooterRows allows them, below a second rule like the one under the header. That rule stands only
 // while the workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does.
 // Workspace gives the room the content has, less the footer rows and their rule, and Render returns the click
@@ -137,6 +137,16 @@
 // StepArea and StepTab do for the tabs, and StepSection for the sections. ZoneSections follows ZoneSubtabs and
 // stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
+//
+// A Toast is a short card about what just happened, such as that something was copied or saved. The application
+// sets FrameSpec.Toast with its own clock in Shown and Now; Frame.Render and WindowStack.Draw draw it at the
+// lower right of the workspace, over the content and over open windows, never over the header or the footer and
+// without moving anything. It shows the sentence, a glyph and colour of its kind and a bar that shrinks until
+// it expires; where the room is small the bar goes first, then the frame of the card. The kit starts no timer:
+// while Toast.Active holds, the application draws again on its own tick, and only then. It takes no focus and no
+// key. Its target is ItemToast, which a MouseMap puts above all others: the application hands every click to
+// Toast.Click first, which closes the toast, and goes on only where that reports false. A new toast replaces the
+// old one. What runs is shown by a StatusMark, not by a toast.
 //
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
@@ -217,6 +227,29 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// An element can have a context menu: a small window at the pointer with the key and the name of each action that acts
+// on it now. A Target asks for it with Menu, as the entries of a List with ListSpec.Menu, those of a FileBrowser with
+// FileBrowserSpec.Menu and any target of the application do, such as a card. The right button and a click with alt, or
+// ctrl with Clicks.MenuCtrl, then come back as MouseResult.Menu with the element and the cell of the pointer, and so
+// does a long press, held at least HoldTime without leaving its cell, where a click only marks (Target.MenuHold). The
+// press itself still acts at once, and Handle needs the motions and the release too. Shift stays with the terminal.
+// Clicks.NoRightClick makes the right button do nothing, which uiprefs offers as the "right_click" setting; the other
+// two ways stay. The application marks the element first, with MenuEntry of the list or the browser, and opens the
+// menu with WindowStack.OpenContextMenu:
+//
+//	if id, ok := list.MenuEntry(r); ok { // r.Menu is set
+//		err := stack.OpenContextMenu(tui.ContextMenuSpec{X: r.X, Y: r.Y, Keys: keys, Actions: actionsOf(id),
+//			Acts: func(act tui.ActionID) bool { id, ok := list.MenuEntry(r); return ok && acts(act, id) }}, page, run)
+//	}
+//
+// The menu is a shortcut and no place of its own: every action in it also stands in the action overview of the page,
+// and run is the function the key of the action calls, so a question comes as with the key. Acts is asked before that:
+// it marks the element again, which another entry may have pushed away meanwhile, and says whether the action still
+// acts. Up, down and enter, a click on a row and the key of a listed action choose; the back key and a click beside the
+// menu close it and do nothing else. It opens below and right of the pointer, above or left where the screen ends, and
+// scrolls where it does not fit. Unlike the other windows it leaves the screen behind it undimmed. An element without an
+// action opens none.
+//
 // With CloseOutside, a click outside the frame of an open modal acts as Esc, the back key of the overlay, does
 // (for a dialog the answer Esc gives): the overlay then adds targets of ZoneOutside, which cover the screen
 // around the frame and none of the frame itself, to the targets its Overlay returns, and Click reads a
@@ -241,6 +274,9 @@
 // below as it was, and Top names the part on top. A window that does nothing with the back key answers with WindowStackSpec.Back. Draw draws the frame,
 // dimmed, and the windows over it; a window without room stands in the workspace with its keys in the footer,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
+//
+// Window.OnMenu gives the elements of a window their context menu, whose choice Window.Act runs as the key in that
+// window. A right click while a window is open concerns that window alone.
 //
 // Over a window the help action opens the help that WindowStackSpec.NewHelp builds for the screen IDs
 // (Window.Screen) of the open windows, and the overview action the overview of that window: its Hints, the buttons and
@@ -868,7 +904,7 @@
 //
 // The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
 // list, a control to click. With Select a box stands before every entry: its click or the toggle key selects the
-// entry and never opens it, and the mark stays apart from the selection. The mouse reports no modifier keys, so
+// entry and never opens it, and the mark stays apart from the selection. A click with shift belongs to the terminal, so
 // a range is a mode: the range key or its control starts it at the marked entry, and the key again, enter, or a
 // click on a row or its box ends it there; a range selected already is unselected, and back drops it. The
 // selection holds paths of name parts and survives a change of folder, order, filter and a reload; Selection
@@ -1224,6 +1260,8 @@
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
 // mouse acts on a press of the left button and on the wheel, beside the dragging of a TextSelection, an Editor and
 // a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
+// on the right button, a click with alt and a long press only where a target has a context menu (Target.Menu). A
+// ContextMenu runs an action only after ContextMenuSpec.Acts said that it still acts on the element. And
 // a MouseMap holds the targets of one
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
@@ -1280,8 +1318,12 @@
 //
 // Frame and hints:
 //
-//   - FrameSpec.ProductShort, Icon, ModeTab and Message: the short product name, the logo glyph, the text of
-//     the mode tab and the message line. Default: empty or nil, each is left out.
+//   - FrameSpec.ProductShort, Icon and ModeTab: the short product name, the logo glyph and the text of the mode
+//     tab. Default: empty, each is left out.
+//   - FrameSpec.Toast and Now: the toast to draw and the time it is measured against. Default: zero, none.
+//   - FrameSpec.ToastClearance: rows at the bottom of the workspace the toast keeps free. Default: 0.
+//   - Toast.Kind and Duration: the glyph and colour, and how long the toast stands. Default: an information,
+//     ToastDuration.
 //   - FrameSpec.Version: the running version beside the product name, a newer release and the action of a
 //     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
 //     click target.
@@ -1291,6 +1333,8 @@
 //     the forms without a tab line. Default: nil, no such line.
 //   - Target.Middle: the element a press of the middle button on the target names. Default: empty, that button
 //     does nothing.
+//   - Target.Menu, MenuHold: the element has a context menu, and a long press opens it too. Default: false, the right
+//     button does nothing, alt makes no difference and a long press is a click.
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
@@ -1343,6 +1387,9 @@
 //     it. Default: empty and nil, the key does nothing over a window.
 //   - WindowStackSpec.Overview and OverviewCloseOutside: the keys of the overview over a window, whose Overview key
 //     opens it, and whether a click outside closes it. Default: empty, no overview over a window; false.
+//   - Window.OnMenu: opens the context menu of an element of the window. Default: none, no element of a window has one.
+//   - WindowStack.OpenContextMenu, ContextMenuSpec: a context menu over the page or the top window. Default: not used,
+//     no menu.
 //   - Window.Screen: the screen IDs of the window for NewHelp. Default: none, the help gets those of the windows
 //     below, if any.
 //   - Input and Paste on a Modal of the application: the input focus and the paste of its window. Default: without
@@ -1391,6 +1438,7 @@
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
 //     false, a click marks the row and a double click opens it.
+//   - ListSpec.Menu: the entries have a context menu, see List.MenuEntry. Default: false, none.
 //   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
 //     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
@@ -1486,6 +1534,7 @@
 //     entry shows and there is no switch.
 //   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
 //     room for one.
+//   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
 //   - FileFound.End, Limit: why a search stopped and the limit it hit, for the line under the matches. Default:
@@ -1514,7 +1563,9 @@
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
 //   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
-//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click.
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and no long press.
+//   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
+//     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

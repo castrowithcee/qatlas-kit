@@ -45,7 +45,7 @@ func newGardenBlock(m *model) (*gardenBlock, error) {
 		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}
 	list, err := tui.NewList(tui.ListSpec{
 		Columns: []tui.Column{{Title: textSampleName}, {Title: textSampleBed, Flex: true}, {Title: textGardenState}, {Title: textSampleDate, Dimmed: true}},
-		Keys:    keys, Empty: textGardenEmpty, SearchInBar: true}, m.tabKeys("overview", "sample"), m.text)
+		Keys:    keys, Empty: textGardenEmpty, SearchInBar: true, Menu: true}, m.tabKeys("overview", "sample"), m.text)
 	if err != nil {
 		return nil, err
 	}
@@ -116,17 +116,32 @@ func (g *gardenBlock) hints(zone tui.FocusZone) []tui.Hint {
 	if zone != tui.ZoneRows {
 		return g.listBlock.hints(zone)
 	}
+	// Enter opens nothing here, so the footer does not offer it.
+	rest := slices.DeleteFunc(g.listBlock.hints(zone), func(h tui.Hint) bool { return h.Action == actEnter })
+	return append(g.own(gardenActions), rest...)
+}
+
+// menu marks the entry res names and returns what the context menu offers on it, nothing where it no longer shows.
+func (g *gardenBlock) menu(m *model, res tui.MouseResult) []tui.Hint {
+	if _, ok := g.list.MenuEntry(res); !ok {
+		return nil
+	}
+	m.zone = tui.ZoneRows
+	g.track()
+	return g.own(slices.DeleteFunc(slices.Clone(gardenActions), func(id tui.ActionID) bool { return gardenCan(id, stNone, true) }))
+}
+
+// own are the hints of those of ids that act now.
+func (g *gardenBlock) own(ids []tui.ActionID) []tui.Hint {
 	st, open := g.state(), g.count(stProposed) > 0
 	var hints []tui.Hint
-	for _, id := range gardenActions {
+	for _, id := range ids {
 		if gardenCan(id, st, open) {
 			// What belongs to the state of the entry stays longer than what every entry has.
 			hints = append(hints, tui.Hint{Action: id, Label: g.help[id], Priority: 1 + min(slices.Index(gardenCommon, id)+1, 1)})
 		}
 	}
-	// Enter opens nothing here, so the footer does not offer it.
-	rest := slices.DeleteFunc(g.listBlock.hints(zone), func(h tui.Hint) bool { return h.Action == actEnter })
-	return append(hints, rest...)
+	return hints
 }
 
 // run does an action of the sample page; done is false for one that is not its own, which the screen runs as
@@ -153,7 +168,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		return nil, true
 	}
 	say := func(id tui.TextID, args ...any) {
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(id, args...)}
+		m.say(tui.MessageStatus, m.text.Lookup(id, args...))
 	}
 	set := func(st gstate, id tui.TextID) {
 		e.state, e.ticks = st, 0
@@ -209,7 +224,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		g.notice(m, e)
 		return nil, true
 	case tui.ActionCopy:
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
+		m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
 		return tea.SetClipboard(e.name), true
 	case tui.ActionClone:
 		g.next++
@@ -220,9 +235,9 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		say(textGardenCloned, twin.name)
 	case tui.ActionTest:
 		if e.state == stFailed {
-			m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textGardenTestFails, e.name)}
+			m.say(tui.MessageWarning, m.text.Lookup(textGardenTestFails, e.name))
 		} else {
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textGardenTestOK, e.name)}
+			m.say(tui.MessageResult, m.text.Lookup(textGardenTestOK, e.name))
 		}
 	case tui.ActionStart:
 		set(stRunning, textGardenStarted)

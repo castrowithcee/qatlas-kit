@@ -183,7 +183,7 @@ func (g *gardenBlock) tick(m *model, t gardenTick) tea.Cmd {
 		if e.blocked {
 			e.state, kind, text = stFailed, tui.MessageError, textGardenBroke
 		}
-		m.message = &tui.Message{Kind: kind, Text: m.text.Lookup(text, e.name)}
+		m.say(kind, m.text.Lookup(text, e.name))
 	}
 	g.sync()
 	if g.count(stRunning) == 0 {

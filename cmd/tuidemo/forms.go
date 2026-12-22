@@ -156,7 +156,7 @@ func checkCodes(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, s
 // resize adds or removes the last code field with Rebuild, which keeps the codes typed into the others.
 func (b *formBlock) resize(m *model, by int) {
 	if n := b.codes + by; n < 1 || n > len(codeLabels) {
-		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormCodesLimit)}
+		m.say(tui.MessageWarning, m.text.Lookup(textFormCodesLimit))
 	} else if err := b.form.Rebuild(codesSpec(n)); err == nil {
 		b.codes = n
 	}
@@ -222,7 +222,7 @@ func (b *formBlock) openWindow(m *model) {
 		switch {
 		case act == tui.ActionSave:
 			form.MarkSaved()
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textFormWindowSaved)}
+			m.say(tui.MessageResult, m.text.Lookup(textFormWindowSaved))
 		case act != actBack:
 			return nil, false
 		case form.Changed():
@@ -269,14 +269,14 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 			if form, err := b.build(); b.creates && err == nil {
 				b.form = form
 			}
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: saved}
+			m.say(tui.MessageResult, saved)
 		} else {
-			m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormRefused)}
+			m.say(tui.MessageWarning, m.text.Lookup(textFormRefused))
 		}
 	case actReset:
 		if form, err := b.build(); err == nil {
 			b.form = form
-			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textFormCleared)}
+			m.say(tui.MessageStatus, m.text.Lookup(textFormCleared))
 		}
 	}
 }

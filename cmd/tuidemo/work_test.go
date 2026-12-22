@@ -11,7 +11,9 @@ import (
 )
 
 // forgetClick parts the next click from the last one, as the clock of the model stands still.
-func forgetClick(m *model) { *m.clicks = tui.Clicks{Now: m.clicks.Now} }
+func forgetClick(m *model) {
+	*m.clicks = tui.Clicks{Now: m.clicks.Now, NoRightClick: m.clicks.NoRightClick}
+}
 
 // clickForCmd clicks the first cell that carries action and returns the command the click leaves.
 func clickForCmd(m *model, action tui.ActionID) (tea.Cmd, bool) {
@@ -35,6 +37,7 @@ func TestWorkStartsByKeyCommandAndButtonAndTicksRaiseTheStep(t *testing.T) {
 	if cmd := m.run(actWork, "s"); cmd == nil || !m.working {
 		t.Fatal("the key did not start the work with a tick")
 	}
+	m.toasting = true // a tick of the toast is on its way, so every command here is one of the work
 	m.refresh()
 	if !strings.Contains(m.view, "working") {
 		t.Fatalf("no busy mark after the start:\n%s", m.view)
@@ -70,6 +73,7 @@ func TestWorkStartsByKeyCommandAndButtonAndTicksRaiseTheStep(t *testing.T) {
 func TestClickOnTheBusyMarkStopsTheWorkAndItsTick(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.run(actWork, "s")
+	m.toasting = true
 	m.refresh()
 	cmd, ok := clickForCmd(m, actWorkStop)
 	if !ok {
@@ -91,6 +95,7 @@ func TestTickOfAnEarlierRunIsIgnored(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.run(actWork, "s")
 	old := m.gen
+	m.toasting = true
 	m.run(actWorkStop, "S")
 	m.run(actWork, "s")
 	if _, cmd := m.Update(workTick{old}); cmd != nil || m.spinStep != 0 {

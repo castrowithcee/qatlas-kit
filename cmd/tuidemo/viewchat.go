@@ -54,7 +54,7 @@ func (b *chatBlock) took(m *model, res tui.ChatResult) {
 	switch {
 	case res.Send:
 		b.said(m, res.Text)
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textChatSent)}
+		m.say(tui.MessageResult, m.text.Lookup(textChatSent))
 	case res.Action == actChatThanks:
 		b.said(m, m.text.Lookup(textChatThanksText))
 	case res.Action == actChatLater:

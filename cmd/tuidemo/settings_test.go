@@ -31,7 +31,7 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
-	clickOn(t, term, "Input", "Language and mouse change at once")
+	clickOn(t, term, "Input", "Language, mouse and right click change at once")
 	act(t, term, "\t", "> language")
 	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
 	expect(t, term, "> Sprache") // the focus stays on the field
@@ -184,7 +184,7 @@ func TestSettingsPageGolden(t *testing.T) {
 	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
 		m, _ := pageModel(t, uiprefs.FieldTheme)
 		m.setLanguage(language)
-		m.message = nil
+		m.toast = tui.Toast{}
 		m.refresh()
 		checkGolden(t, "settings.page."+language+".golden", m)
 	}

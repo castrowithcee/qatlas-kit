@@ -16,7 +16,7 @@ func TestSnippetsWindowChoosesAsksAndKeepsTheLine(t *testing.T) {
 	m.openArea("pickers")
 	m.openSnippets()
 	if topOf(m) == "" {
-		t.Fatalf("did not open: %v", m.message)
+		t.Fatalf("did not open: %v", m.toast)
 	}
 	type_ := func(s string) {
 		for _, r := range s {
@@ -35,8 +35,8 @@ func TestSnippetsWindowChoosesAsksAndKeepsTheLine(t *testing.T) {
 	if want := "echo hello 'Ada' from 'Lyon'"; m.snippet != want {
 		t.Fatalf("line %q, want %q", m.snippet, want)
 	}
-	if m.message == nil || !strings.Contains(m.message.Text, "greet") {
-		t.Fatalf("message %+v", m.message)
+	if m.toast.Text == "" || !strings.Contains(m.toast.Text, "greet") {
+		t.Fatalf("message %+v", m.toast)
 	}
 }
 

@@ -34,7 +34,7 @@ func (b *logBlock) sync(m *model) {
 	m.windows.OpenLogFilter(b.view, func(tui.LogFilter) tea.Cmd {
 		b.view.Clear()
 		b.view.Append(b.lines...) // the view keeps the lines inside its period only
-		m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textLogReloaded, b.view.Len(), len(b.lines))}
+		m.say(tui.MessageResult, m.text.Lookup(textLogReloaded, b.view.Len(), len(b.lines)))
 		return nil
 	})
 }

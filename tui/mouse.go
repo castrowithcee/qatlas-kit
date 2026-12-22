@@ -1,6 +1,10 @@
 package tui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 // WheelTextLines is how many lines one notch of the wheel moves in a text area; in lists and forms a notch
 // is one step.
@@ -13,6 +17,9 @@ const WheelTextLines = 3
 // target; the first one was reported as any click. Handled is false where the event does nothing. Missed then says
 // that it was a press of the left button that hit no target, which an open list of values or calendar closes
 // on; see Form.Unfolded and FilterBar.Unfolded.
+//
+// Menu asks for the context menu of the element the result names, at the cell X, Y of the pointer. Handled is false
+// with it, so what reads clicks alone does nothing.
 type MouseResult struct {
 	Action     ActionID
 	Zone       FocusZone
@@ -24,6 +31,8 @@ type MouseResult struct {
 	Double     bool
 	Handled    bool
 	Missed     bool
+	Menu       bool
+	X, Y       int
 }
 
 // MouseMap holds the click targets of one drawn frame. A frame drawn later replaces it, so a target that is
@@ -36,11 +45,20 @@ type MouseMap struct {
 
 // NewMouseMap returns the map of targets, the targets of one drawing run in the order they were drawn.
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
-// small for the screen; such a map handles no event. clicks is the one the application keeps for the screen; with
-// nil no click is a double click, so no row of a list opens by the mouse, and a second click meets whatever the first
-// one brought up.
+// small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
+// others. clicks is the one the application keeps for the screen; with nil no click is a double click, so no row
+// of a list opens by the mouse, and a second click meets whatever the first one brought up.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
-	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	slices.SortStableFunc(m.targets, func(a, b Target) int { return onTop(a) - onTop(b) })
+	return m
+}
+
+func onTop(t Target) int {
+	if t.Item == ItemToast {
+		return 1
+	}
+	return 0
 }
 
 // Hit is what a click of the left button on the cell x, y would report, without counting as one, for a test that
@@ -52,8 +70,9 @@ func (m *MouseMap) Hit(x, y int) MouseResult {
 	return m.spot(x, y).hit
 }
 
-// Handle reads one mouse event. Only a press of the left button and the wheel act, and a press of the
-// middle button on a target that sets Target.Middle; motion, release and the other buttons do nothing. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
+// Handle reads one mouse event. Only a press of the left button and the wheel act, a press of the middle button on a
+// target that sets Target.Middle, and on a target that sets Target.Menu the right button, a click with alt and a long
+// press. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
 // every target that names an action, area or tab, so a click on an element inside a zone reaches the element.
 //
 // Two clicks on the same target, at most Clicks.Within and one cell apart, are a double click, and the second sets
@@ -66,6 +85,13 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:
+		replay := m.pressed()
+		if m.asksMenu(event) {
+			if m.appeared(event.X, event.Y) {
+				return MouseResult{}
+			}
+			return m.menu(m.spot(event.X, event.Y), event.X, event.Y)
+		}
 		if event.Button != tea.MouseLeft {
 			m.clicks.forget()
 		}
@@ -78,7 +104,20 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 		if event.Button != tea.MouseLeft {
 			return MouseResult{}
 		}
-		return m.click(event.X, event.Y)
+		if replay.long {
+			return m.menu(replay.spot, event.X, event.Y)
+		}
+		r := m.click(event.X, event.Y)
+		if !replay.on && r == m.spot(event.X, event.Y).hit {
+			m.hold(event) // the second click of two opened the element, so it holds nothing
+		}
+		return r
+	case tea.MouseMotionMsg:
+		m.moved(event)
+	case tea.MouseReleaseMsg:
+		if spot, long := m.released(event); long {
+			return m.menu(spot, event.X, event.Y)
+		}
 	case tea.MouseWheelMsg:
 		steps := 0
 		switch event.Button {

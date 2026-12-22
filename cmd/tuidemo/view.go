@@ -197,7 +197,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
-		Message: m.message, Footer: m.footerHints(),
+		Toast: m.toast, Now: m.now(), Footer: m.footerHints(),
 	}
 }
 
@@ -206,6 +206,9 @@ func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
 	room := m.frame.Workspace(*spec)
 	lines, targets := m.group().draw(m, m.tab(), room)
 	spec.Workspace = strings.Join(lines, "\n")
+	if b, ok := m.live().(*formBlock); ok {
+		spec.ToastClearance = b.form.SaveBarRows(room.Width)
+	}
 	return tui.OffsetTargets(targets, room.X, room.Y)
 }
 
@@ -238,6 +241,7 @@ func (m *model) refresh() {
 	m.view, m.shown = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
 	m.view, logos = m.placeLogos(m.view, covered)
 	m.shown = append(m.shown, logos...)
+	m.clicks.NoRightClick = !m.prefs.RightClick
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
 }

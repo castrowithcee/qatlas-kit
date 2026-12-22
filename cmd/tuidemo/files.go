@@ -157,12 +157,12 @@ func (b *filesBlock) run(m *model, res tui.FileResult) {
 		return
 	}
 	if _, gone := b.browser.Vanished(); gone || !a.HasEntry || a.Entry.Kind == tui.FileDir {
-		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFileNeedFile)}
+		m.say(tui.MessageWarning, m.text.Lookup(textFileNeedFile))
 		return
 	}
 	parts := append(slices.Clone(a.Dir), a.Entry.Name)
 	if _, err := below(b.root, parts); err != nil {
-		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+		m.say(tui.MessageError, err.Error())
 		return
 	}
 	if a.Entry.Kind == tui.FileLink {
@@ -172,12 +172,12 @@ func (b *filesBlock) run(m *model, res tui.FileResult) {
 			if err != nil {
 				text = m.text.Lookup(textFileLinkOut, tui.Escape(a.Entry.Name))
 			}
-			m.message = &tui.Message{Kind: tui.MessageWarning, Text: text}
+			m.say(tui.MessageWarning, text)
 			return
 		}
 	}
 	b.chosen = path.Join(parts...)
-	m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textFileChosenMsg, tui.Escape(b.chosen))}
+	m.say(tui.MessageResult, m.text.Lookup(textFileChosenMsg, tui.Escape(b.chosen)))
 }
 
 func (b *filesBlock) zones() []tui.FocusZone             { return []tui.FocusZone{tui.ZoneRows} }
