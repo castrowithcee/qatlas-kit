@@ -18,6 +18,7 @@ const (
 	StatusWarn StatusKind = "warn"
 	StatusFail StatusKind = "fail"
 	StatusBusy StatusKind = "busy"
+	StatusInfo StatusKind = "info"
 )
 
 // Escape makes untrusted text visible without letting it move the cursor, change the terminal or start a
@@ -85,6 +86,8 @@ func statusStyle(kind StatusKind) TextStyle {
 		return StyleWarn
 	case StatusFail:
 		return StyleFail
+	case StatusInfo:
+		return StyleActive
 	}
 	return StyleHint
 }

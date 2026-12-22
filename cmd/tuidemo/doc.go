@@ -16,6 +16,10 @@
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
 //
+// A run of the sample list that fails shows a toast and stays in the messages: the header counts them, a click
+// on the count or N opens the window, where enter leads to the sample list, d takes the marked message out and D
+// all of them.
+//
 // Operation: m opens the overview of all areas in every form of the navigation, and q or ctrl+c quits. The focus stands on the tab line, the
 // sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads

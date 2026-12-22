@@ -380,7 +380,7 @@ func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 // A command is a go where it leads to a tab or only opens a window, else a do, and every tab and sub-tab has its go.
 func TestCommandsAreGoWhereTheyOnlyOpenAndDoElsewhere(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, doctorview.ActionOpen}
+	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, tui.ActionInbox, doctorview.ActionOpen}
 	reached := map[blockKey]bool{}
 	for _, c := range commands(m.groups, m.text) {
 		want := tui.CommandDo

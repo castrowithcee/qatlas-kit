@@ -43,6 +43,19 @@ const (
 	TextKeyLock     TextID = "tui.key.lock"
 	TextKeyActions  TextID = "tui.key.actions"
 	TextKeyUsage    TextID = "tui.key.usage"
+	TextKeyInbox    TextID = "tui.key.messages"
+
+	TextInboxTitle     TextID = "tui.messages.title"
+	TextInboxOne       TextID = "tui.messages.one"
+	TextInboxMany      TextID = "tui.messages.many"
+	TextInboxShort     TextID = "tui.messages.short"
+	TextInboxEmpty     TextID = "tui.messages.empty"
+	TextInboxOpen      TextID = "tui.messages.open"
+	TextInboxRemove    TextID = "tui.messages.remove"
+	TextInboxRemoveAll TextID = "tui.messages.removeall"
+	TextInboxError     TextID = "tui.messages.error"
+	TextInboxWarning   TextID = "tui.messages.warning"
+	TextInboxInfo      TextID = "tui.messages.info"
 
 	TextHeaderUpdate TextID = "tui.header.update"
 
@@ -423,6 +436,7 @@ const (
 	TextExplainUpdate    TextID = "tui.explain.update"
 	TextExplainActions   TextID = "tui.explain.actions"
 	TextExplainUsage     TextID = "tui.explain.usage"
+	TextExplainInbox     TextID = "tui.explain.messages"
 
 	// The sentences of the suggested actions, one per action.
 	TextExplainTest       TextID = "tui.explain.test"
@@ -452,6 +466,7 @@ const (
 	TextExplainEditorReplaceAll  TextID = "tui.explain.editor.replaceall"
 
 	TextCommandUsage TextID = "tui.command.usage"
+	TextCommandInbox TextID = "tui.command.messages"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -498,6 +513,20 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyLock:          "lock or unlock",
 			TextKeyActions:       "actions",
 			TextKeyUsage:         "usage line",
+			TextKeyInbox:         "messages",
+			TextInboxTitle:       "Messages",
+			TextInboxOne:         "1 message",
+			TextInboxMany:        "%d messages",
+			TextInboxShort:       "%d",
+			TextInboxEmpty:       "No messages.",
+			TextInboxOpen:        "open",
+			TextInboxRemove:      "remove",
+			TextInboxRemoveAll:   "remove all",
+			TextInboxError:       "error",
+			TextInboxWarning:     "warning",
+			TextInboxInfo:        "info",
+			TextExplainInbox:     "Shows the messages with their details.",
+			TextCommandInbox:     "Shows the messages with their details.",
 			TextHeaderUpdate:     "Update",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
@@ -934,6 +963,20 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyLock:          "Sperren oder entsperren",
 			TextKeyActions:       "Aktionen",
 			TextKeyUsage:         "Auslastungszeile",
+			TextKeyInbox:         "Meldungen",
+			TextInboxTitle:       "Meldungen",
+			TextInboxOne:         "1 Meldung",
+			TextInboxMany:        "%d Meldungen",
+			TextInboxShort:       "%d",
+			TextInboxEmpty:       "Keine Meldungen.",
+			TextInboxOpen:        "öffnen",
+			TextInboxRemove:      "entfernen",
+			TextInboxRemoveAll:   "alle entfernen",
+			TextInboxError:       "Fehler",
+			TextInboxWarning:     "Warnung",
+			TextInboxInfo:        "Info",
+			TextExplainInbox:     "Zeigt die Meldungen mit ihren Details.",
+			TextCommandInbox:     "Zeigt die Meldungen mit ihren Details.",
 			TextHeaderUpdate:     "Update",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",

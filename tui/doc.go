@@ -148,6 +148,17 @@
 // Toast.Click first, which closes the toast, and goes on only where that reports false. A new toast replaces the
 // old one. What runs is shown by a StatusMark, not by a toast.
 //
+// An Inbox holds what the person must not miss: warnings, errors and important information that belong to no
+// page. A success never goes there, and no text of a message may hold a secret. Each InboxEntry has a stable ID,
+// a kind, a title, optional details, the time the application gives it and optionally an action that leads to
+// the cause. Put with the same ID replaces a message, Remove takes it back once its cause is gone, and
+// InboxLimit bounds how many are kept, the oldest going first. The inbox lives in memory only. Inbox.Mark is
+// the mark of the header, with the number behind the glyph of the most severe kind, and nothing stands there
+// without a message. InboxView is the window: open it on a WindowStack, where it lists the newest first with
+// every detail in full, marks one message, leads to its cause by Enter or a double click, removes it or all of
+// them, and closes by Back. Where a toast reports a failure, the application puts the same failure into the
+// inbox. InboxAction has no standard key.
+//
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
 // a stable ID, a long and a short label, its text, a fixed Width in cells so nothing moves while numbers change,
@@ -239,8 +250,8 @@
 // padding holds it, its column stays free, so no text moves when it comes or goes. Every part that scrolls up
 // and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
 // and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
-// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu
-// and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
+// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
+// an InboxView and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
 // that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
 // list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
@@ -1362,6 +1373,12 @@
 //   - FrameSpec.ProductShort, Icon and ModeTab: the short product name, the logo glyph and the text of the mode
 //     tab. Default: empty, each is left out.
 //   - FrameSpec.Toast and Now: the toast to draw and the time it is measured against. Default: zero, none.
+//   - InboxViewSpec.CloseOutside: whether a click beside the window of the messages closes it. Default: false.
+//   - InboxKeys.PageUp, PageDown, First and Last: the keys that scroll a page and jump to the ends.
+//     Default: none, the wheel and Up and Down reach everything.
+//   - InboxEntry.Kind, Details, Time, Action and ActionLabel: the glyph, the lines below the title, the time
+//     shown and the way to the cause. Default: an information, none, no time, none, "open".
+//   - StatusMark.Glyph: the glyph before the text of a mark. Default: the status glyph.
 //   - FrameSpec.ToastClearance: rows at the bottom of the workspace the toast keeps free. Default: 0.
 //   - Toast.Kind and Duration: the glyph and colour, and how long the toast stands. Default: an information,
 //     ToastDuration.
