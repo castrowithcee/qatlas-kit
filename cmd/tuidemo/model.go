@@ -96,6 +96,8 @@ type model struct {
 	pathArea bool
 
 	mouse *tui.MouseMap
+	// clicks tells a double click from two single ones, over every frame.
+	clicks *tui.Clicks
 	// The text the mouse selects in the text and log views.
 	sel  tui.TextSelection
 	view string
@@ -154,7 +156,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 		return nil, err
 	}
 	view.Set(demoImage())
-	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, icons: set,
+	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, clicks: &tui.Clicks{Now: now}, icons: set,
 		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
 	if err := m.rebuildText(); err != nil {

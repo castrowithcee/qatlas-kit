@@ -66,7 +66,7 @@
 // another state, such as a list with a ticked entry; a key that acts in none of them is dead.
 //
 // RuleMouse: every key a page names takes a click, at a width that leaves none out; in a window that holds for the
-// hints that always stay (tui.HintAlways). A click on the target of an action does what its key does. A target with an
+// hints that always stay (tui.HintAlways). A move (tui.HintNavigation) stands in no key line and needs none. A click on the target of an action does what its key does. A target with an
 // item, such as a row of a list, belongs to its part and is only clicked. No click and no turn of the wheel on a target
 // or on cells all over the screen panics.
 //

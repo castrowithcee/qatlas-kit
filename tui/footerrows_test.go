@@ -17,10 +17,14 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 	sawTwo := false
 	for width := 12; width <= 160; width++ {
 		spec := wrapFooterSpec(width)
+		spec.Height += 4 // room for the rule with two footer lines too
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
-		foot := rows[ws.Y+ws.Height:]
+		foot, footTop := rows[ws.Y+ws.Height:], ws.Y+ws.Height
+		if len(foot) > 0 && strings.Trim(foot[0], "─-") == "" {
+			foot, footTop = foot[1:], footTop+1
+		}
 		if len(rows) != spec.Height || len(foot) < 1 || len(foot) > 2 {
 			t.Fatalf("%d columns: %d rows, %d footer rows", width, len(rows), len(foot))
 		}
@@ -58,7 +62,7 @@ func TestFooterTakesASecondLineOnlyWhenOneDoesNotFit(t *testing.T) {
 				if hint == "k actions" {
 					want = ActionActions
 				}
-				if got := NewMouseMap(targets, true).Handle(click(x, ws.Y+ws.Height+y)); got.Action != want {
+				if got := NewMouseMap(targets, true, nil).Handle(click(x, footTop+y)); got.Action != want {
 					t.Errorf("%d columns: click on %q in footer line %d = %+v", width, hint, y, got)
 				}
 			}

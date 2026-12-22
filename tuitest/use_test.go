@@ -150,7 +150,7 @@ func (k *keeper) targets() []tui.Target {
 	return append(out, tui.Target{Rect: tui.Rect{Width: 5, Height: 1}, Item: "logo"})
 }
 
-func (k *keeper) mouse() *tui.MouseMap { return tui.NewMouseMap(k.targets(), true) }
+func (k *keeper) mouse() *tui.MouseMap { return tui.NewMouseMap(k.targets(), true, nil) }
 
 func (k *keeper) View() tea.View {
 	name := "Hives"

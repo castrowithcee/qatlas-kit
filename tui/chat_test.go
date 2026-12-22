@@ -421,7 +421,7 @@ func findTarget(t *testing.T, targets []Target, match func(Target) bool) Target 
 func TestChatMouseTargets(t *testing.T) {
 	c := goldenChat(t, i18n.English)
 	_, targets := chatView(t, c, "noneascii", 100, 30)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	click := func(tg Target) (ChatResult, bool) {
 		return c.Click(clickAt(m, tg.Rect.X, tg.Rect.Y))
 	}
@@ -437,7 +437,7 @@ func TestChatMouseTargets(t *testing.T) {
 	if _, ok := click(field); !ok || c.Focused() != ZoneForm || c.Draft() != "Thanks,\nsee you" {
 		t.Errorf("click on the field: focus %q, draft %q", c.Focused(), c.Draft())
 	}
-	// A click on a message selects it; a second one unfolds nothing without details, and the details line folds.
+	// A click on a message selects it, and the details line folds.
 	m2 := findTarget(t, targets, func(tg Target) bool { return tg.Item == chatMsgRef+"m2" })
 	click(m2)
 	if id, _ := c.Selected(); id != "m2" || c.Focused() != ZoneRows {
@@ -449,11 +449,15 @@ func TestChatMouseTargets(t *testing.T) {
 		t.Error("click on the details line does not fold them")
 	}
 	_, targets = chatView(t, c, "noneascii", 100, 30)
-	m = NewMouseMap(targets, true)
+	m = NewMouseMap(targets, true, nil)
 	m1 := findTarget(t, targets, func(tg Target) bool { return tg.Item == chatMsgRef+"m1" })
-	click(m1)
-	if !c.open["m1"] {
-		t.Error("a click on the selected message does not unfold its details")
+	if click(m1); c.open["m1"] {
+		t.Error("a single click on the selected message unfolds its details")
+	}
+	row := m.Hit(m1.Rect.X, m1.Rect.Y)
+	row.Double = true
+	if c.Click(row); !c.open["m1"] {
+		t.Error("a double click does not unfold the details")
 	}
 	// The free area of the messages takes the focus, and the send button sends.
 	c.Focus(ZoneForm)

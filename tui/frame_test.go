@@ -452,11 +452,11 @@ func TestFooterGivesWayByRank(t *testing.T) {
 	}
 }
 
-// Navigation and position stand at the right end of the footer, the hints at the left.
-func TestFooterPutsNavigationRight(t *testing.T) {
+// The position stands at the right end of the footer, the hints at the left, and the moves of the spec nowhere.
+func TestFooterPutsPositionRight(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	row := plainRows(first(f.Render(sampleSpec(100, 8))))[7]
-	if !strings.HasPrefix(row, "[ ? help ] [ enter open ]") || !strings.HasSuffix(row, "up move  3/12") {
+	if !strings.HasPrefix(row, "[ ? help ] [ enter open ]") || !strings.HasSuffix(row, "  3/12") || strings.Contains(row, "move") {
 		t.Errorf("footer = %q", row)
 	}
 	spec := sampleSpec(40, 8)
@@ -523,7 +523,7 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 			}
 		}
 		if width == 100 {
-			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head update", "foot help", "foot enter", "foot up"} {
+			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head update", "foot help", "foot enter"} {
 				if !found[want] {
 					t.Errorf("no target %q", want)
 				}

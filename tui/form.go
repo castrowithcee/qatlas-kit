@@ -19,9 +19,10 @@ type FieldKind string
 const (
 	// FieldText is one line of text; it scrolls sideways and is never cut.
 	FieldText FieldKind = "text"
-	// FieldChoice is one of known values, never free text: left and right step through them, enter opens
-	// their list. Where the list does not fit, it shows the values around the mark, with "…" where values are
-	// left out.
+	// FieldChoice is one of known values, never free text. It changes only by a value taken from its list,
+	// which enter, toggle or a click opens: up and down move there, enter or a click takes a value and back
+	// closes it unchanged. Left, right and the wheel never change the value. Where the list does not fit, it
+	// shows the values around the mark, with "…" where values are left out.
 	FieldChoice FieldKind = "choice"
 	// FieldMultiple is any number of known values, each with a tick box; toggle ticks the one under the
 	// cursor.
@@ -190,8 +191,9 @@ type FormWarning struct {
 }
 
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
-// PageUp and PageDown between the sections, Left and Right through a value or a text, First and Last to
-// the ends of a text, Enter opens a choice, a list or a key and otherwise goes on, Toggle ticks a value,
+// PageUp and PageDown between the sections, Left and Right through a text or the boxes of a multiple
+// choice, never through the values of a choice, First and Last to the ends of a text, Enter opens a choice, a
+// list or a key and otherwise goes on, Toggle ticks a value or opens a choice,
 // Save saves from any field, and Back closes an open list of values or ends taking a key. Info is optional:
 // it is the action of the application that explains the focused field, which the form never reads as a key.
 // Set, it must be an action of the key table that no other form key and no button has, and it lets the
@@ -1092,6 +1094,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			f.step(1)
 		}
 	case k.Toggle:
+		if field.Kind == FieldChoice {
+			return f.Act(k.Enter)
+		}
 		if field.Kind != FieldMultiple {
 			return "", false
 		}
@@ -1119,8 +1124,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		}
 		switch field.Kind {
 		case FieldChoice:
-			field.choice = wrap(field.choice+by, len(field.Choices))
-			f.changed(f.focus)
+			// Handled without effect, so a slip neither changes the value nor leaves the field.
 		case FieldMultiple:
 			field.cursor = wrap(field.cursor+by, len(field.Choices))
 		case FieldText, FieldMasked, FieldDate, FieldPath:
@@ -1239,7 +1243,7 @@ func (f *Form) enterSection(id SectionID) bool {
 
 // Click handles a click on a target the form drew, as the MouseMap of its targets reports it. A click on a
 // field gives it the focus and types nothing; on a choice field it also opens the list of values, and on a
-// list field it is enter. A key field takes a key from the second click on, as enter does. A click on a tick
+// list field it is enter. A double click on a key field starts taking a key, as enter does. A click on a tick
 // box ticks its value, one on a value of the open list takes it, and one on a section goes to its first field.
 // The calendar symbol of a date field gives the field the focus and opens its calendar, as enter does; a click
 // on a day or a button of the open calendar does what its key does. While a list of values or the calendar is
@@ -1280,10 +1284,9 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		if i < 0 || !f.takes(i) {
 			return "", false
 		}
-		again := f.fieldFocused(i)
 		f.setFocus(i)
 		switch kind := f.fields[i].Kind; {
-		case kind == FieldChoice, kind == FieldList, kind == FieldKey && again:
+		case kind == FieldChoice, kind == FieldList, kind == FieldKey && r.Double:
 			return f.Act(f.keys.Enter)
 		}
 		return "", true
@@ -1436,7 +1439,7 @@ func (f *Form) Hints() []Hint {
 	}
 	var hints []Hint
 	if f.btn >= 0 {
-		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label, Button: f.buttons[f.btn].kind()})
+		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label})
 	} else {
 		hints = append(hints, f.fieldHints()...)
 	}

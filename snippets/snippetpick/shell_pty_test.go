@@ -109,7 +109,7 @@ func rows(term *ptytest.Terminal) []string {
 // leaves the rows above as they were, with nothing returned.
 func TestShellPtyKeepsTheScreenAboveAndCancelReturnsNothing(t *testing.T) {
 	term := startShell(t, "files")
-	expect(t, term, "enter choose")
+	expect(t, term, "enter open")
 	lines := screen(term.Output(), ptyColumns, ptyRows)
 	if lines[0] != "above one" || lines[1] != "above two" || !strings.HasPrefix(lines[2], "files") {
 		t.Fatalf("the list is not under the rows:\n%s", strings.Join(lines, "\n"))
@@ -132,7 +132,7 @@ func TestShellPtyKeepsTheScreenAboveAndCancelReturnsNothing(t *testing.T) {
 // The finished line stands there before it is returned, can be changed, and goes back only with a second enter.
 func TestShellPtyShowsTheLineBeforeItIsReturnedAndTakesChanges(t *testing.T) {
 	term := startShell(t, "copy")
-	expect(t, term, "enter choose")
+	expect(t, term, "enter open")
 	typeInto(t, term, "\r") // one hit does not go on by itself, the choice does
 	expect(t, term, "Value for target")
 	typeInto(t, term, "dest\r")
@@ -157,7 +157,7 @@ func TestShellPtyShowsTheLineBeforeItIsReturnedAndTakesChanges(t *testing.T) {
 // A cancel in the line returns nothing either.
 func TestShellPtyCancelInTheLineReturnsNothing(t *testing.T) {
 	term := startShell(t, "tail")
-	expect(t, term, "enter choose")
+	expect(t, term, "enter open")
 	typeInto(t, term, "\r")
 	expect(t, term, "use line")
 	typeInto(t, term, "zz\x1b")

@@ -6,7 +6,7 @@ screens: [snippets]
 ---
 # Choose a snippet
 
-The list shows each stored command with its name, the command and its tags. Type to filter: the list keeps the snippets whose name, command or tags contain what you typed, whatever the case. The arrow keys or the mouse choose one, enter takes it, and {back} clears the filter and, without one, closes the list.
+The list shows each stored command with its name, the command and its tags. Type to filter: the list keeps the snippets whose name, command or tags contain what you typed, whatever the case. The arrow keys or the mouse mark one, enter or a double click takes it, and {back} clears the filter and, without one, closes the list.
 
 A snippet that stands for a list of entries, written `{}`, is offered with the entries the tool handed over. If it has a pattern, only the entries whose name matches the pattern count, and without a match the snippet is not offered.
 

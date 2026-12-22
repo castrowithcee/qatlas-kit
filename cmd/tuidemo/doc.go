@@ -27,9 +27,10 @@
 // keys first while it has the focus, so a letter typed into its filter runs no action; up from its top leads
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
-// to close. The footer shows the keys of the focused block, or else the moves that act there, and each
-// sub-tab adds the keys of its own actions only. Each action there is a button, the most important one of a page filled in the accent colour and deleting in red.
-// What does not fit two lines leaves the footer, the moves first, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
+// to close. The footer shows the keys of the focused block, or else enter where it acts, and each
+// sub-tab adds the keys of its own actions only. Each action there is a button, all alike: one quiet fill with the key in the accent colour, the most important
+// one first; keys that only move or scroll are not shown, and a thin line stands above the footer where the screen
+// is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
 // lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
@@ -92,6 +93,10 @@
 // closed sections, a long one with its count and one that stays open. Up and down move between the title lines
 // and scroll, enter or a click on a title line folds, and - and + or the buttons close or open all of them.
 //
+// The Notices tab of the Lists area shows one tui.Notice of each kind, two short and two long ones. Up and down
+// move between the notices that fold, enter or a click on a title line folds, and the wheel scrolls. The button
+// of the warning, also t, removes its cause and the notice with it.
+//
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
 // reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
@@ -109,9 +114,8 @@
 // program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
 // save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
 // before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language and
-// mouse) show some of the same fields: left and right step through the
-// values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
-// is the step back. The form shows the value a command sets elsewhere; a change of the language builds the form
+// mouse) show some of the same fields: enter, space or a click opens the list of
+// values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports as a status message
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
@@ -135,18 +139,18 @@
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
-// others mark first and open on a click on the marked row) and a list with tick boxes. The Forms
+// others mark at a click and open at a double click or a click on open in the footer) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. F2 or the save button checks the values and reports
 // what is missing; the reset button starts the form again.
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
-// width, enter or a click on the marked row takes it, esc closes; its key line also offers the help on f9, over
+// width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over
 // the list, and the command line on f8, which closes the list first, by key or click), a file browser over a sample folder
 // and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.
-// The file browser runs with every option on, each by its key or a click: space or a box selects an entry, v starts
+// The file browser opens an entry at a double click and runs with every option on, each by its key or a click: space or a box selects an entry, v starts
 // and ends a range and u clears the selection, which spans folders and is counted under the list; O steps
 // the order through name, size, date and type, Z turns it, as a click on a column title does, A switches folders
 // first, the dot the hidden entries, and K opens the choice of columns. Rights, owner, group and the signs before the names
@@ -215,7 +219,8 @@
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click
 // on its field switches the mouse off, and only the keyboard (the field of the Settings area or the command
-// mouse) switches it on again, since a switched-off mouse takes no click.
+// mouse) switches it on again, since a switched-off mouse takes no click. One tui.Clicks for the whole program
+// tells a double click from two single ones, on the clock the program was started with.
 //
 // The program uses the public API of the kit packages only, as a tool built on them would. Each tab belongs
 // to one group of blocks and is one entry of the list returned by groups, so a further group adds a tab

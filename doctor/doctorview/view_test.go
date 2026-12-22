@@ -351,7 +351,7 @@ func TestClicksDoWhatTheKeysDo(t *testing.T) {
 		_, targets := frame.Render(st, spec)
 		for _, tg := range targets {
 			if tg.Action == action {
-				r := tui.NewMouseMap(targets, true).Handle(clickAt(tg.Rect.X, tg.Rect.Y))
+				r := tui.NewMouseMap(targets, true, nil).Handle(clickAt(tg.Rect.X, tg.Rect.Y))
 				cmd, handled := v.Click(r)
 				if r.Action != action || !handled {
 					t.Errorf("click on %s: %+v handled %v", action, r, handled)
@@ -387,7 +387,7 @@ func TestClicksDoWhatTheKeysDo(t *testing.T) {
 		var cmd = func() bool {
 			for _, tg := range targets {
 				if tg.Action == answer.action {
-					c, _ := v.Click(tui.NewMouseMap(targets, true).Handle(clickAt(tg.Rect.X, tg.Rect.Y)))
+					c, _ := v.Click(tui.NewMouseMap(targets, true, nil).Handle(clickAt(tg.Rect.X, tg.Rect.Y)))
 					if c != nil {
 						run(t, v, c)
 					}
@@ -414,7 +414,7 @@ func TestClicksDoWhatTheKeysDo(t *testing.T) {
 	_, targets := v.View(st, 100, 30)
 	for _, tg := range targets {
 		if tg.Item == strconv.Quote("config") {
-			v.Click(tui.NewMouseMap(targets, true).Handle(clickAt(tg.Rect.X+3, tg.Rect.Y)))
+			v.Click(tui.NewMouseMap(targets, true, nil).Handle(clickAt(tg.Rect.X+3, tg.Rect.Y)))
 		}
 	}
 	byKeys, _ := newView(t, i18n.English)

@@ -153,8 +153,8 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 	for _, area := range []tui.AreaID{"overview", "settings", "lists", "forms"} {
 		m.openArea(area)
 		m.refresh()
-		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height-1 {
-			t.Errorf("%s: the footer takes %d rows", area, m.height-ws.Y-ws.Height)
+		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height-2 { // the rule and one footer line
+			t.Errorf("%s: %d rows below the workspace", area, m.height-ws.Y-ws.Height)
 		}
 		rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
 		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k actions") {

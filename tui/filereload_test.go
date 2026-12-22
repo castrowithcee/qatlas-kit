@@ -271,15 +271,20 @@ func TestFileBrowserSparesTheNeighbourOfAVanishedEntry(t *testing.T) {
 	if i < 0 {
 		t.Fatal("no row for c")
 	}
-	click := func() FileResult {
-		res, _ := b.Click(clickOn(t, targets, targets[i].Rect.X+10, targets[i].Rect.Y))
+	click := func(double bool) FileResult {
+		r := clickOn(t, targets, targets[i].Rect.X+10, targets[i].Rect.Y)
+		r.Double = double
+		res, _ := b.Click(r)
 		return res
 	}
-	if res := click(); res != (FileResult{}) {
+	if res := click(true); res != (FileResult{}) {
 		t.Errorf("the second click opened the neighbour: %+v", res)
 	}
-	if res := click(); res.Load == nil {
-		t.Error("the next click opens nothing")
+	if res := click(false); res != (FileResult{}) {
+		t.Errorf("a single click on the marked folder opened it: %+v", res)
+	}
+	if res := click(true); res.Load == nil || !slices.Equal(res.Load.Dir, []string{"c"}) {
+		t.Errorf("the double click = %+v", res)
 	}
 }
 
