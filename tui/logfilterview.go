@@ -190,13 +190,17 @@ func (l *LogView) filterAct(id ActionID) bool {
 	return true
 }
 
-// clickFilter handles a click while the modal is open; a click outside its targets does nothing.
+// clickFilter handles a click while the modal is open; a click outside its targets does nothing
+// but close an open list or calendar of the form.
 func (l *LogView) clickFilter(r MouseResult) bool {
 	m := l.fm
-	if !r.Handled {
+	unfolded := m.form.Unfolded()
+	if !r.Handled && !unfolded {
 		return true
 	}
 	switch {
+	case unfolded:
+		m.form.Click(r)
 	case strings.HasPrefix(r.Item, formButtonRef) && r.Action != "":
 		if !m.inner() {
 			return l.filterAct(r.Action)

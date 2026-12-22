@@ -320,6 +320,11 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	res := m.mouse.Handle(msg)
+	// An open list of values or calendar takes every click first, since one beside it only closes it.
+	if b, ok := m.live().(interface{ unfolded() bool }); ok && b.unfolded() && (res.Handled || res.Missed) && res.WheelSteps == 0 {
+		m.live().click(m, res)
+		return nil
+	}
 	if !res.Handled {
 		return nil
 	}

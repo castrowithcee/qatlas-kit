@@ -133,7 +133,7 @@ func TestFormInfoClickReportsTheInfoActionAndChangesNothing(t *testing.T) {
 	}
 }
 
-func TestFormInfoOpenListStaysOpenOnClick(t *testing.T) {
+func TestFormInfoClickOnlyClosesAnOpenList(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f := newSampleForm(t, i18n.English, withInfo)
 	f.Focus("name")
@@ -144,7 +144,7 @@ func TestFormInfoOpenListStaysOpenOnClick(t *testing.T) {
 	if !f.Open() {
 		t.Fatal("list not open")
 	}
-	if act, ok := f.Click(MouseResult{Handled: true, Zone: ZoneForm, Item: tg.Item, Action: tg.Action}); act != "info" || !ok || !f.Open() {
+	if act, ok := f.Click(MouseResult{Handled: true, Zone: ZoneForm, Item: tg.Item, Action: tg.Action}); act != "" || !ok || f.Open() {
 		t.Errorf("click gave %q, %v, open %v", act, ok, f.Open())
 	}
 }

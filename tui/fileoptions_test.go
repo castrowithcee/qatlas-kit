@@ -492,7 +492,7 @@ func TestFileBrowserSwitchesHiddenEntries(t *testing.T) {
 	}
 	// A folder that seems empty says why.
 	answerWith(t, b, nil, []FileEntry{{Name: ".a"}})
-	if got := strings.Join(plainView(t, b, 100, 16), "\n"); !strings.Contains(got, "Only hidden entries here; . shows them.") {
+	if got := strings.Join(plainView(t, b, 100, 16), "\n"); !strings.Contains(got, "Only hidden entries here. Press . to show them.") {
 		t.Errorf("view:\n%s", got)
 	}
 	b = optionBrowser(t, i18n.English, func(s *FileBrowserSpec) { s.Hidden = FileHiddenShown })

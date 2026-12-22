@@ -123,7 +123,9 @@ func (s *WindowStack) top() *Window {
 // answer closes the window on any action. A part that is open already stays as it is, and its window is returned.
 //
 // A Modal of the application may have Input() InputFocus and Paste(string) bool as Dialog has them. Without the
-// first the stack reads its keys under InputNavigation, without the second a paste is dropped.
+// first the stack reads its keys under InputNavigation, without the second a paste is dropped. One that wraps a
+// Form may also have its Unfolded() bool: while it is true, part gets every click, also one beside
+// the window, and no key of a key line acts. Without it a click beside the window leaves an open list open.
 func (s *WindowStack) Open(part Modal, answer func(act ActionID) (cmd tea.Cmd, done bool)) *Window {
 	s.top()
 	w := &Window{stack: s, part: part, answer: answer}
@@ -207,6 +209,10 @@ func (s *WindowStack) key(w *Window, msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (s *WindowStack) mouse(w *Window, r MouseResult) tea.Cmd {
+	if w.unfolded() && r.WheelSteps == 0 && (r.Handled || r.Missed) {
+		act, _ := w.part.Click(r)
+		return w.take(act)
+	}
 	switch {
 	case !r.Handled:
 		return nil
@@ -406,12 +412,24 @@ func (w *Window) click(r MouseResult) ActionID {
 	return ""
 }
 
-// act is press for the key of id: the click on that key in the key line.
+// unfolded reports whether the part shows an open list of values or calendar, which a click beside it closes.
+func (w *Window) unfolded() bool {
+	p, ok := w.part.(interface{ Unfolded() bool })
+	return ok && p.Unfolded()
+}
+
+// act is press for the key of id: the click on that key in the key line, or the key itself in an open list of
+// values or calendar, which such a click would close.
 func (w *Window) act(id ActionID) ActionID {
-	if first := w.traits().first; first != nil {
-		if act, handled := first(id); act != "" || handled {
+	t := w.traits()
+	if t.first != nil {
+		if act, handled := t.first(id); act != "" || handled {
 			return act
 		}
+	}
+	if t.act != nil && w.unfolded() {
+		act, _ := t.act(id)
+		return act
 	}
 	return w.click(MouseResult{Action: id, Handled: true})
 }

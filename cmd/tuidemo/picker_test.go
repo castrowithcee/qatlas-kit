@@ -258,8 +258,8 @@ func TestPickerModalIsWiderThanADialog(t *testing.T) {
 
 func TestPickerShowsTheWideColumnsInBothLanguages(t *testing.T) {
 	for _, tt := range []struct{ switchLang, body, text, filtered string }{
-		{"", pickBody, "Last watered on 2031-05-06; plants in this bed: 2", "Last watered on 2031-05-06; plants in this bed: 1"},
-		{"language", "öffnet die Liste der Beete", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 2", "Zuletzt gegossen am 2031-05-06; Pflanzen im Beet: 1"},
+		{"", pickBody, "Last watered on 2031-05-06. Plants in this bed: 2", "Last watered on 2031-05-06. Plants in this bed: 1"},
+		{"language", "öffnet die Liste der Beete", "Zuletzt gegossen am 2031-05-06. Pflanzen im Beet: 2", "Zuletzt gegossen am 2031-05-06. Pflanzen im Beet: 1"},
 	} {
 		term := startDemo(t, "-icons none")
 		if tt.switchLang != "" {

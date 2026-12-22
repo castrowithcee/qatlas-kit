@@ -247,14 +247,14 @@ func TestAnUnknownCommandSaysWhy(t *testing.T) {
 	}
 	view, _ := viewIn(c, looks(t)["noneascii"], 70, 12, Context{})
 	plain := ansi.Strip(view)
-	if c.Query() != "frobnicate" || !strings.Contains(plain, `unknown command "frobnicate"`) || !strings.Contains(plain, "clear the line") {
+	if c.Query() != "frobnicate" || !strings.Contains(plain, `Unknown command "frobnicate"`) || !strings.Contains(plain, "Clear the line") {
 		t.Errorf("input %q, view:\n%s", c.Query(), plain)
 	}
 	if strings.Contains(plain, "no command matches") {
 		t.Errorf("the refusal and the empty list both show:\n%s", plain)
 	}
 	typeInto(c, "x")
-	if view, _ := viewIn(c, looks(t)["noneascii"], 70, 12, Context{}); strings.Contains(ansi.Strip(view), "unknown command") {
+	if view, _ := viewIn(c, looks(t)["noneascii"], 70, 12, Context{}); strings.Contains(ansi.Strip(view), "Unknown command") {
 		t.Errorf("typing does not clear the refusal:\n%s", ansi.Strip(view))
 	}
 }
@@ -976,7 +976,7 @@ func TestTheOverlayShowsPositionAndErrors(t *testing.T) {
 	typeInto(c, "nonsense")
 	updateIn(c, enterKey, Context{})
 	view, targets, ok = overlayIn(c, st, 100, 20, Context{})
-	if !ok || !strings.Contains(view, "unknown command") || slices.ContainsFunc(targets, func(tg Target) bool { return tg.Zone == ZoneRows }) {
+	if !ok || !strings.Contains(view, "Unknown command") || slices.ContainsFunc(targets, func(tg Target) bool { return tg.Zone == ZoneRows }) {
 		t.Errorf("unknown command: ok %v, %d targets:\n%s", ok, len(targets), view)
 	}
 }
@@ -1022,7 +1022,7 @@ func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	updateIn(c, enterKey, Context{})
 	c.Wheel(2)
 	view, _ = viewIn(c, st, 70, 12, Context{})
-	if c.cursor != 0 || strings.Contains(ansi.Strip(view), "unknown command") {
+	if c.cursor != 0 || strings.Contains(ansi.Strip(view), "Unknown command") {
 		t.Errorf("without a match: choice %d\n%s", c.cursor, view)
 	}
 }

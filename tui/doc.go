@@ -495,7 +495,8 @@
 // action once to TakeAction, which the application runs, and it never counts as a changed filter. Its values
 // change only what the application hands to the list, never its data. SetOptions replaces a field's values; the
 // value, the open list with its search and the modal's draft stay on their IDs, and a call that drops the value
-// is rejected unchanged. A click opens a field's values, one on a value takes it; the search field of a list may
+// is rejected unchanged. A click opens a field's values, one on a value takes it and one anywhere else only closes
+// them, for which the application hands Click every click while FilterBar.Unfolded is true; the search field of a list may
 // stand at its right end. On a narrow terminal the values are cut first; where the fields still do not fit, a
 // single button with the number of fields off their first value takes their place, always, with the search field
 // beside it or, with little room, only the search key. The button is one stop of the focus. Enter or a click
@@ -528,8 +529,11 @@
 // application hands them on. A click that Click reports as handled or with an action is the cue for the
 // application to give the form the focus, which the form never takes itself. With FormSpec.ClickFocuses a
 // click while SetFocused(false) holds only moves the focus to the field, button or section clicked, opens
-// nothing, ticks nothing and gives no action, and the application then hands the form the focus. A click on
-// a section closes an open list of values. A new form has the focus, and Overlay always draws it.
+// nothing, ticks nothing and gives no action, and the application then hands the form the focus. While
+// Form.Unfolded says that a list of values or the calendar is open, the application hands Click every click
+// first, also one that MouseMap reports only as Missed: a click on none of its targets closes it, takes no
+// value and does nothing else, wherever it lies, and the next one acts. Such a click is handled but gives the form
+// no focus. A new form has the focus, and Overlay always draws it.
 // Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
 // Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
@@ -631,8 +635,8 @@
 // a week. A day outside Min and Max is drawn as dashes, has no target, and no key lands on it. A day taken
 // keeps the hour and minute of the field, 00:00 where it is empty, moved into the bounds where the day has no
 // such time. The week starts on the day of tui.calendar.weekstart and the names of months and weekdays come
-// from the catalog, so a language sets them. While the calendar is open it takes every key, and a click on
-// anything but the calendar and the symbol of its field does nothing. A click on the row of a date field
+// from the catalog, so a language sets them. While the calendar is open it takes every key, and a click
+// beside it only closes it. A click on the row of a date field
 // only focuses it.
 //
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what

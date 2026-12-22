@@ -4,7 +4,7 @@ Kit-Werkbank                                                              v1.2.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile
-und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende; die Startansicht
+und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende. Die Startansicht
 wirkt hier nicht.                                                                                   
                                                                                                     
 ╭───────────────╮ ╔════════════════════════════════════════════════════════════════════════════════╗
@@ -13,8 +13,8 @@ wirkt hier nicht.
 ╰───────────────╯ ║                              ╔═══════════════════════════════════════════════╗ ║
                   ║ > Theme                      ║ terminal                                    ▾ ║ ║
                   ║                              ╚═══════════════════════════════════════════════╝ ║
-                  ║                              Die Farben der Oberfläche; terminal übernimmt die ║
-                  ║                              Ihres Terminals.                                  ║
+                  ║                              Farben der Oberfläche. Der Wert terminal          ║
+                  ║                              übernimmt die Ihres Terminals.                    ║
                   ║                              ╭───────────────────────────────────────────────╮ ║
                   ║   Sprache                    │ Deutsch                                     ▾ │ ║
                   ║                              ╰───────────────────────────────────────────────╯ ║

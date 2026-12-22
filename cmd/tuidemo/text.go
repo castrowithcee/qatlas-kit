@@ -402,7 +402,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textHeatHeading:      "Heatmap over days",
 			textHeatBody: "Invented values per day, shown in both forms of a day: in the braille block the dots rise with the level, in the square only the colour tells it. The level, from the empty cell " +
 				"to the strongest, follows the quartiles of the days with a value. Without colour, with 16 colours and in ASCII a " +
-				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap; both stand in " +
+				"character carries the level. A cross marks a flagged day and an ellipsis a day the tool marks as a gap. Both stand in " +
 				"place of the level. Days after today stay empty.",
 			textHeatBraille:   "Braille block",
 			textHeatSquare:    "Square (default)",
@@ -453,7 +453,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabsHeading: "Tabs and sub-tabs",
 			textTabsBody: "The tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
 				"tab. Both can be clicked. A narrow terminal first gives the inactive tabs their short form, then shows a " +
-				"window around the open one; the counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
+				"window around the open one. The counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
 
 			textMouseHeading: "Mouse probe",
@@ -539,15 +539,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textNoteListFilter: "{search} types a filter, {filter} moves to the filter bar: {left} and {right} change a value, " +
 				"{enter} opens its values. A click marks a row, a double click or {enter} opens it, and so does a click on open in the footer.",
-			textNoteListGroups: "{left} and {right} fold a group, so do {enter} and a click on its row. {search} types a filter; " +
-				"a filter opens the groups with hits. A click on an entry opens it at once.",
-			textNoteListTicks: "Typing filters. {toggle} ticks the marked row, a group or the row of all; a click on a box does the same. " +
-				"The rows under the row of all tick by a trait across the groups; Thyme stays out of the pot row. {back} clears the filter.",
+			textNoteListGroups: "{left} and {right} fold a group, so do {enter} and a click on its row. {search} types a filter. " +
+				"A filter opens the groups with hits. A click on an entry opens it at once.",
+			textNoteListTicks: "Typing filters. {toggle} ticks the marked row, a group or the row of all. A click on a box does the same. " +
+				"The rows under the row of all tick by a trait across the groups. Thyme stays out of the pot row. {back} clears the filter.",
 
 			textListTickRecent: "Recently watered",
 			textListTickPot:    "In a pot",
 
-			textListEmpty:     "No plants here; {back} clears the filter.",
+			textListEmpty:     "No plants here. {back} clears the filter.",
 			textListBarGroup:  "Group",
 			textListBarNone:   "none",
 			textListBarPlace:  "by place",
@@ -566,9 +566,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyReset:      "reset",
 
 			textNoteFormFields: "A bed to add: {enter} goes on, opens the values of a choice, and {toggle} ticks an extra. {save} checks the form " +
-				"and reports what is missing; the name is required. The code is a masked field: what is typed never shows.",
+				"and reports what is missing. The name is required. The code is a masked field: what is typed never shows.",
 			textNoteFormDates: "{enter}, or a click on the calendar symbol, opens the month: {left} and {right} move a day, {up} and {down} a week, " +
-				"{page.up} and {page.down} a month, {first} goes to today. The planting day is required; a harvest has a time.",
+				"{page.up} and {page.down} a month, {first} goes to today. The planting day is required. A harvest has a time.",
 			textNoteFormPaths: "Type a path: the entries of the level show below the field, the known folders first. {up} and {down} mark an entry, " +
 				"{zone.next} takes it, and with a * the field searches over several levels. The entries come from the folders of this machine.",
 			textNoteFormStatic: "No field takes input: the focus lies on the button, and {zone.next} cycles over the buttons.",
@@ -583,7 +583,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormFolder:           "Folder",
 			textFormFolderHint:       "Type a path: the entries of the level show below. Add * to search, as in ~/*notes.",
 			textFormFile:             "File",
-			textFormFileHint:         "Folders to go on in and files; a * searches below the folder typed before it.",
+			textFormFileHint:         "Folders to go on in and files. A * searches below the folder typed before it.",
 			textFormPathsSaved:       "Paths taken: folder %s, file %s",
 			textFormSave:             "Save",
 			textFormReset:            "Reset",
@@ -601,7 +601,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormExtraNet:         "Net",
 			textFormExtraFrame:       "Frame",
 			textFormCode:             "Shed code",
-			textFormCodeHint:         "An invented code; it is never shown.",
+			textFormCodeHint:         "An invented code. It is never shown.",
 			textFormPlanted:          "Planting day",
 			textFormPlantedHint:      "Required, as YYYY-MM-DD, or pick it in the calendar.",
 			textFormHarvest:          "Harvest",
@@ -621,7 +621,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyAddCode:           "add code",
 			textKeyDropCode:          "remove code",
 			textNoteFormCodes: "Type invented codes, then {code.add} adds a field and {code.drop} removes the last one. The form is built anew each time, " +
-				"yet what is typed into the other fields stays; it is masked and the workbench never reads it back.",
+				"yet what is typed into the other fields stays. It is masked and the workbench never reads it back.",
 			textFormCodesTitle: "Shed codes",
 			textFormCodesSaved: "Saved %d codes",
 			textFormCodesLimit: "The form holds between one and four codes",
@@ -645,7 +645,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSnippetLine:      "Line: %s",
 			textNotePickChoose:   "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a double click takes the marked row, {back} closes.",
 			textNotePickFiles:    "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} or a double click opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
-			textNotePickSuggest:  "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one; a folder keeps the input open.",
+			textNotePickSuggest:  "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one. A folder keeps the input open.",
 			textNone:             "none yet",
 
 			textPickTitle: "Choose a bed",
@@ -655,7 +655,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textPickPlants: "Plants",
 			textPickAbout:  "About",
-			textPickBedRow: "Last watered on %s; plants in this bed: %d",
+			textPickBedRow: "Last watered on %s. Plants in this bed: %d",
 
 			textFileRoot:      "sample folder",
 			textFileTake:      "choose file",
@@ -687,7 +687,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteViewLog: "Lines over time with a fixed clock. {log.follow} follows the newest line, {search} searches, {log.wrap} wraps, " +
 				"{log.time} shows the time column. {log.filter} opens the period: all, the last n units or a range with dates and calendar.",
 			textNoteViewChat: "Messages above a field for several lines: {enter} adds a line break, {zone.next} leads to the send button, " +
-				"where {enter} sends; {chat.thanks} and {chat.later} answer the selected message, {enter} on a message unfolds its details.",
+				"where {enter} sends. {chat.thanks} and {chat.later} answer the selected message, and {enter} on a message unfolds its details.",
 
 			textTabViewDocs: "Documents",
 			textNoteViewDocs: "Tabs of open documents that come and go: {doc.prev} and {doc.next} or the wheel switch, {doc.left}, {doc.right} or a drag move, " +
@@ -704,7 +704,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textLogReloaded: "Period applied: %d of %d lines",
 
-			textChatEmpty:      "No messages yet; type one and send it.",
+			textChatEmpty:      "No messages yet. Type one and send it.",
 			textChatThanks:     "thanks",
 			textChatLater:      "later",
 			textChatThanksText: "Thanks, that helps.",
@@ -900,15 +900,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textNoteListFilter: "{search} tippt einen Filter, {filter} geht zur Filterleiste: {left} und {right} ändern einen Wert, " +
 				"{enter} öffnet seine Werte. Ein Klick markiert eine Zeile, ein Doppelklick oder {enter} öffnet sie, ebenso ein Klick auf Öffnen in der Fußzeile.",
-			textNoteListGroups: "{left} und {right} falten eine Gruppe, ebenso {enter} und ein Klick auf ihre Zeile. {search} tippt einen Filter; " +
-				"ein Filter öffnet die Gruppen mit Treffern. Ein Klick auf einen Eintrag öffnet ihn sofort.",
-			textNoteListTicks: "Tippen filtert. {toggle} kreuzt die markierte Zeile, eine Gruppe oder die Zeile für alle an; ein Klick auf ein Kästchen tut dasselbe. " +
+			textNoteListGroups: "{left} und {right} falten eine Gruppe, ebenso {enter} und ein Klick auf ihre Zeile. {search} tippt einen Filter. " +
+				"Ein Filter öffnet die Gruppen mit Treffern. Ein Klick auf einen Eintrag öffnet ihn sofort.",
+			textNoteListTicks: "Tippen filtert. {toggle} kreuzt die markierte Zeile, eine Gruppe oder die Zeile für alle an. Ein Klick auf ein Kästchen tut dasselbe. " +
 				"Die Zeilen unter der Zeile für alle kreuzen nach einem Merkmal quer durch die Gruppen an, die Topfzeile lässt Thyme aus. {back} löscht den Filter.",
 
 			textListTickRecent: "Zuletzt gegossen",
 			textListTickPot:    "Im Topf",
 
-			textListEmpty:     "Hier gibt es keine Pflanzen; {back} löscht den Filter.",
+			textListEmpty:     "Hier gibt es keine Pflanzen. {back} löscht den Filter.",
 			textListBarGroup:  "Gruppe",
 			textListBarNone:   "keine",
 			textListBarPlace:  "nach Ort",
@@ -927,9 +927,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyReset:      "zurücksetzen",
 
 			textNoteFormFields: "Ein Beet anlegen: {enter} geht weiter und öffnet die Werte eines Wahlfelds, {toggle} kreuzt ein Extra an. " +
-				"{save} prüft das Formular und meldet, was fehlt; der Name ist Pflicht. Der Code ist ein maskiertes Feld: Getipptes erscheint nie.",
+				"{save} prüft das Formular und meldet, was fehlt. Der Name ist Pflicht. Der Code ist ein maskiertes Feld: Getipptes erscheint nie.",
 			textNoteFormDates: "{enter} oder ein Klick auf das Kalendersymbol öffnet den Monat: {left} und {right} bewegen einen Tag, {up} und {down} eine Woche, " +
-				"{page.up} und {page.down} einen Monat, {first} geht zu heute. Der Pflanztag ist Pflicht; die Ernte hat eine Uhrzeit.",
+				"{page.up} und {page.down} einen Monat, {first} geht zu heute. Der Pflanztag ist Pflicht. Die Ernte hat eine Uhrzeit.",
 			textNoteFormPaths: "Einen Pfad tippen: unter dem Feld stehen die Einträge der Ebene, zuerst die bekannten Ordner. {up} und {down} markieren einen Eintrag, " +
 				"{zone.next} übernimmt ihn, und mit einem * sucht das Feld über mehrere Ebenen. Die Einträge stammen aus den Ordnern dieses Rechners.",
 			textNoteFormStatic: "Kein Feld nimmt Eingabe: der Fokus liegt auf dem Knopf, und {zone.next} läuft über die Knöpfe.",
@@ -944,7 +944,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormFolder:           "Ordner",
 			textFormFolderHint:       "Pfad tippen: darunter stehen die Einträge der Ebene. Mit * wird gesucht, etwa ~/*notizen.",
 			textFormFile:             "Datei",
-			textFormFileHint:         "Ordner zum Weitergehen und Dateien; ein * sucht unterhalb des davor getippten Ordners.",
+			textFormFileHint:         "Ordner zum Weitergehen und Dateien. Ein * sucht unterhalb des davor getippten Ordners.",
 			textFormPathsSaved:       "Pfade übernommen: Ordner %s, Datei %s",
 			textFormSave:             "Speichern",
 			textFormReset:            "Zurücksetzen",
@@ -962,7 +962,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFormExtraNet:         "Netz",
 			textFormExtraFrame:       "Rahmen",
 			textFormCode:             "Schuppencode",
-			textFormCodeHint:         "Ein erfundener Code; er wird nie gezeigt.",
+			textFormCodeHint:         "Ein erfundener Code. Er wird nie gezeigt.",
 			textFormPlanted:          "Pflanztag",
 			textFormPlantedHint:      "Pflicht, als JJJJ-MM-TT, oder im Kalender wählen.",
 			textFormHarvest:          "Ernte",
@@ -982,7 +982,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyAddCode:           "Code hinzufügen",
 			textKeyDropCode:          "Code entfernen",
 			textNoteFormCodes: "Erfundene Codes tippen, dann fügt {code.add} ein Feld hinzu und {code.drop} entfernt das letzte. Das Formular wird jedes Mal neu gebaut, " +
-				"doch Getipptes in den anderen Feldern bleibt; es ist maskiert und die Werkbank liest es nie zurück.",
+				"doch Getipptes in den anderen Feldern bleibt. Es ist maskiert und die Werkbank liest es nie zurück.",
 			textFormCodesTitle: "Schuppencodes",
 			textFormCodesSaved: "%d Codes gespeichert",
 			textFormCodesLimit: "Das Formular hält ein bis vier Codes",
@@ -1006,7 +1006,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSnippetLine:      "Zeile: %s",
 			textNotePickChoose:   "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Doppelklick übernimmt die markierte Zeile, {back} schließt.",
 			textNotePickFiles:    "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} oder ein Doppelklick öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
-			textNotePickSuggest:  "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten; ein Ordner hält die Eingabe offen.",
+			textNotePickSuggest:  "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten. Ein Ordner hält die Eingabe offen.",
 			textNone:             "noch keiner",
 
 			textPickTitle: "Beet wählen",
@@ -1016,7 +1016,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textPickPlants: "Pflanzen",
 			textPickAbout:  "Hinweis",
-			textPickBedRow: "Zuletzt gegossen am %s; Pflanzen im Beet: %d",
+			textPickBedRow: "Zuletzt gegossen am %s. Pflanzen im Beet: %d",
 
 			textFileRoot:      "Beispielordner",
 			textFileTake:      "Datei wählen",
@@ -1048,7 +1048,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNoteViewLog: "Zeilen über die Zeit mit fester Uhr. {log.follow} folgt der neuesten Zeile, {search} sucht, {log.wrap} bricht um, " +
 				"{log.time} zeigt die Zeitspalte. {log.filter} öffnet den Zeitraum: alle, die letzten n Einheiten oder ein Bereich mit Datum und Kalender.",
 			textNoteViewChat: "Nachrichten über einem Feld für mehrere Zeilen: {enter} macht einen Zeilenumbruch, {zone.next} führt zur Sendetaste, " +
-				"dort sendet {enter}; {chat.thanks} und {chat.later} antworten auf die markierte Nachricht, {enter} auf einer Nachricht klappt ihre Details auf.",
+				"dort sendet {enter}. {chat.thanks} und {chat.later} antworten auf die markierte Nachricht, und {enter} auf einer Nachricht klappt ihre Details auf.",
 
 			textTabViewDocs: "Dokumente",
 			textNoteViewDocs: "Tabs geöffneter Dokumente, die kommen und gehen: {doc.prev} und {doc.next} oder das Rad wechseln, {doc.left}, {doc.right} oder Ziehen verschieben, " +
@@ -1065,7 +1065,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textLogReloaded: "Zeitraum übernommen: %d von %d Zeilen",
 
-			textChatEmpty:      "Noch keine Nachrichten; schreibe eine und sende sie.",
+			textChatEmpty:      "Noch keine Nachrichten. Schreibe eine und sende sie.",
 			textChatThanks:     "danke",
 			textChatLater:      "später",
 			textChatThanksText: "Danke, das hilft.",

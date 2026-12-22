@@ -99,7 +99,7 @@ func appliedVersion(ctx context.Context, q queryer, subject string, known []migr
 		}
 		if applied >= len(known) {
 			return 0, newError(output.CodeConfigInvalid,
-				fmt.Sprintf("the schema of %s is at version %d, newer than the %d this program knows; upgrade the program",
+				fmt.Sprintf("the schema of %s is at version %d, newer than the %d this program knows. Upgrade the program",
 					subject, lastVersion(rows, version), len(known)), nil)
 		}
 		if known[applied].name != name {

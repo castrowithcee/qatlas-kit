@@ -117,7 +117,7 @@ func TestFilterModalOpensWithTheCurrentPeriod(t *testing.T) {
 	l3, _ := modalLog(t, LogViewSpec{Filter: LogFilter{Kind: LogFilterRange, From: from, Until: until}}, i18n.German)
 	l3.Update(typed('T'))
 	out, _ = modalDraw(t, l3, 80, 24)
-	for _, want := range []string{"Zeitraum", "von - bis", "2026-11-03 09:00", "2026-11-03 10:30", "übernehmen", "Verwerfen"} {
+	for _, want := range []string{"Zeitraum", "von … bis", "2026-11-03 09:00", "2026-11-03 10:30", "übernehmen", "Verwerfen"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q missing in\n%s", want, out)
 		}

@@ -183,7 +183,7 @@ func TestShellRejectsBadReleaseWithoutChange(t *testing.T) {
 			if err == nil {
 				t.Fatalf("install succeeded:\n%s", out)
 			}
-			if !strings.Contains(out, tc.message) || !strings.Contains(out, "nothing was installed") {
+			if !strings.Contains(out, tc.message) || !strings.Contains(out, "Nothing was installed") {
 				t.Errorf("output lacks %q:\n%s", tc.message, out)
 			}
 			if got := readFile(t, e.binary()); got != "old program" {

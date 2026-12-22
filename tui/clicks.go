@@ -73,7 +73,7 @@ func (m *MouseMap) spot(x, y int) clickSpot {
 		t, ok = m.at(x, y, func(t Target) bool { return t.Zone != "" })
 	}
 	if !ok {
-		return clickSpot{}
+		return clickSpot{hit: MouseResult{Missed: true}}
 	}
 	return clickSpot{MouseResult{Action: t.Action, Zone: t.Zone, Area: t.Area, Tab: t.Tab, Section: t.Section, Item: t.Item, Handled: true}, t.owner}
 }

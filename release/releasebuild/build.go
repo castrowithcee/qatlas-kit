@@ -285,7 +285,7 @@ func prepare(c Config, o Options) (*plan, error) {
 		return nil, err
 	}
 	if c.Installer.PostInstall != nil && c.Service != nil {
-		return nil, errors.New("installer postInstall cannot be combined with service; use service postInstall")
+		return nil, errors.New("installer postInstall cannot be combined with service. Use service postInstall")
 	}
 	if c.Service != nil {
 		if err := c.service(o.Program); err != nil {

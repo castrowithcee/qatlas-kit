@@ -10,7 +10,9 @@ const WheelTextLines = 3
 // runs it, an area, tab or section to open as a tab click opens it, an item for the Click of the part that drew it, or
 // a bare zone to focus as tab focuses it. A notch of the wheel names the zone under the pointer, empty where
 // none is, and WheelSteps is -1 up or 1 down. Double says that the click is the second of a double click on the same
-// target; the first one was reported as any click. Handled is false where the event does nothing.
+// target; the first one was reported as any click. Handled is false where the event does nothing. Missed then says
+// that it was a press of the left button that hit no target, which an open list of values or calendar closes
+// on; see Form.Unfolded and FilterBar.Unfolded.
 type MouseResult struct {
 	Action     ActionID
 	Zone       FocusZone
@@ -21,6 +23,7 @@ type MouseResult struct {
 	WheelSteps int
 	Double     bool
 	Handled    bool
+	Missed     bool
 }
 
 // MouseMap holds the click targets of one drawn frame. A frame drawn later replaces it, so a target that is
