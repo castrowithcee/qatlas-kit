@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -354,14 +355,124 @@ func TestFormClickWithoutFocusOnlyFocusesInTheDemo(t *testing.T) {
 	}
 }
 
-func TestFormsWithoutInputShowAButtonAndScroll(t *testing.T) {
+func TestFormWithoutInputShowsAButton(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Read-only", "Herb corner")
-	clickOn(t, term, "Long", "Bed 1")
-	gone(t, term, "Bed 30")
-	act(t, term, "\t", "Bed 1")                          // from the sub-tab line into the form
-	act(t, term, strings.Repeat("\x1b[6~", 8), "Bed 30") // page down scrolls to the last row
+}
+
+// The long page keeps its save bar while it scrolls, names save and discard only there, and saves and
+// discards by key and by click.
+func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("forms")
+	m.tabs["forms"] = "long"
+	m.zone = tui.ZoneForm
+	m.refresh()
+	b := m.live().(*formBlock)
+	press := func(codes ...rune) {
+		for _, c := range codes {
+			msg := tea.KeyPressMsg{Code: c}
+			if c >= ' ' && c < 127 {
+				msg.Text = string(c)
+			}
+			m.Update(msg)
+		}
+		m.refresh()
+	}
+	screen := func() string { return ansi.Strip(m.view) }
+	clickAction := func(a tui.ActionID) {
+		t.Helper()
+		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && r.Action == a }) {
+			t.Fatalf("no button for %s:\n%s", a, screen())
+		}
+		m.refresh()
+	}
+	once := func() {
+		t.Helper()
+		view := strings.ToLower(screen())
+		for _, word := range []string{"f2 save", "esc discard"} {
+			if n := strings.Count(view, word); n != 1 {
+				t.Fatalf("%q stands %d times:\n%s", word, n, screen())
+			}
+		}
+		if strings.Contains(view, "esc back") {
+			t.Fatalf("the footer repeats esc:\n%s", screen())
+		}
+	}
+	if strings.Contains(strings.ToLower(screen()), "f2 save") {
+		t.Fatalf("save without a change:\n%s", screen())
+	}
+	press('x')
+	once()
+	for range 29 {
+		press(tea.KeyTab)
+	}
+	if !strings.Contains(screen(), "1 unsaved change") || !strings.Contains(screen(), "Bed 30") {
+		t.Fatalf("the bar left while scrolling:\n%s", screen())
+	}
+	once()
+	press(tea.KeyF2)
+	if b.form.Changed() || strings.Contains(screen(), "unsaved") {
+		t.Fatalf("f2 did not save:\n%s", screen())
+	}
+	press('x')
+	clickAction(tui.ActionSave)
+	if b.form.Changed() {
+		t.Fatal("a click on save did not save")
+	}
+
+	// Emptied, the soil section closes over its change, and the number of changes leads back into it.
+	b.form.Focus(fieldSoil)
+	press(tea.KeyBackspace, tea.KeyBackspace, tea.KeyBackspace, tea.KeyBackspace)
+	b.form.Focus("row1")
+	m.refresh()
+	if strings.Contains(screen(), "was: loam") || !strings.Contains(screen(), "(closed)") {
+		t.Fatalf("the soil section did not close:\n%s", screen())
+	}
+	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && strings.HasSuffix(r.Item, "\x00N") }) {
+		t.Fatalf("no number to click:\n%s", screen())
+	}
+	m.refresh()
+	if b.form.Focused() != fieldSoil || !strings.Contains(screen(), "was: loam") {
+		t.Fatalf("focus %q:\n%s", b.form.Focused(), screen())
+	}
+
+	press(tea.KeyEscape)
+	press('n')
+	if !b.form.Changed() {
+		t.Fatal("no dropped the change")
+	}
+	clickAction(actBack)
+	press('y')
+	if b.form.Changed() {
+		t.Fatal("discard kept the change")
+	}
+}
+
+func TestLongFormOpensAFormInAWindow(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("forms")
+	m.tabs["forms"] = "long"
+	m.zone = tui.ZoneForm
+	m.refresh()
+	press := func(msg tea.KeyPressMsg) { m.Update(msg); m.refresh() }
+	press(tea.KeyPressMsg{Code: tea.KeyF6})
+	press(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	if view := ansi.Strip(m.view); !strings.Contains(view, "Bed in a window") || !strings.Contains(view, "was: Herb corner") {
+		t.Fatalf("no window with a marked field:\n%s", view)
+	}
+	press(tea.KeyPressMsg{Code: tea.KeyF2})
+	if topOf(m) != "" {
+		t.Fatalf("save left %q open", topOf(m))
+	}
+	press(tea.KeyPressMsg{Code: tea.KeyF6})
+	press(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	press(tea.KeyPressMsg{Code: tea.KeyEscape})
+	press(tea.KeyPressMsg{Code: 'y', Text: "y"})
+	if topOf(m) != "" || m.live().(*formBlock).window != nil {
+		t.Fatalf("discard left %q open", topOf(m))
+	}
 }
 
 func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {

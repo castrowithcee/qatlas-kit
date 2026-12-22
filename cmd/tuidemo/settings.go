@@ -34,14 +34,14 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabSettings:       "Kit page",
-			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. F2 or the save button applies the values until the program ends. The start view has no effect here.",
+			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. A changed value shows a dot, and F2 or save in the bar at the foot applies all until the program ends. The start view has no effect here.",
 			textSettingsTaken:     "The settings apply until the program ends.",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
 		},
 		i18n.German: {
 			textTabSettings:       "Kit-Seite",
-			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende. Die Startansicht wirkt hier nicht.",
+			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. Ein geänderter Wert trägt einen Punkt, und F2 oder Speichern in der Leiste unten übernimmt alles bis zum Programmende. Die Startansicht wirkt hier nicht.",
 			textSettingsTaken:     "Die Einstellungen gelten bis zum Programmende.",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",
@@ -207,6 +207,16 @@ func usageSide(v tui.FormValue) tui.UsageAlign {
 
 // openLeave asks before esc leaves the page with changed values; yes drops them and leads up, as esc does.
 func (b *formBlock) openLeave(m *model) {
+	m.askLeave(func() {
+		if form, err := b.build(); err == nil {
+			b.form = form
+		}
+		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
+	})
+}
+
+// askLeave asks whether to discard changed values and runs discard on yes.
+func (m *model) askLeave(discard func()) {
 	d, err := tui.NewDialog(tui.DialogSpec{
 		Title:        tui.TextLeaveTitle,
 		Question:     m.text.Lookup(textSettingsLeave),
@@ -217,12 +227,7 @@ func (b *formBlock) openLeave(m *model) {
 		Keys:         dialogKeys(true),
 		CloseOutside: actNo,
 	}, m.pageKeys(), m.text)
-	m.open(d, err, m.confirmed(func() {
-		if form, err := b.build(); err == nil {
-			b.form = form
-		}
-		m.zone = tui.StepZoneLevel(m.zones(), m.zone, -1)
-	}))
+	m.open(d, err, m.confirmed(discard))
 }
 
 // applySettings takes the values the form holds into the switches. A new language builds the blocks again,

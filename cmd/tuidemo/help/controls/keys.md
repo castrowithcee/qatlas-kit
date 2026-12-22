@@ -10,4 +10,6 @@ The key table has one place for every key. The footer names the most important k
 
 To move to another area, open the menu ({menu}) or the command line ({command}). In the command line `go` opens an area, a tab or a view, and `do` runs an action, such as `theme`, `language` and `mouse`, which have no key.
 
+A changed field of a form carries a dot and its old value. While something is unsaved, a bar at the foot of the form holds save ({save}) and discard, and a click on its number of changes goes to the changed fields.
+
 A choice in a form changes only by a value taken from its list. Enter, space or a click opens the list, and left and right never change the value.

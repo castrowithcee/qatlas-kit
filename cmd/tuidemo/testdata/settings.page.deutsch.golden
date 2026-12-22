@@ -4,8 +4,8 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile
-und Zeichensatz. F2 oder die Schaltfläche übernimmt die Werte bis zum Programmende. Die Startansicht
-wirkt hier nicht.                                                                                   
+und Zeichensatz. Ein geänderter Wert trägt einen Punkt, und F2 oder Speichern in der Leiste unten   
+übernimmt alles bis zum Programmende. Die Startansicht wirkt hier nicht.                            
                                                                                                     
 ╭─────────────────╮ ╔══════════════════════════════════════════════════════════════════════════════╗
 │ > 1 Allgemein   │ ║ Allgemein                                                                    ║
