@@ -3,8 +3,8 @@ description: >
   What the kit is and is not, why its demo is no template, which keys and places are fixed in every terminal
   interface built on it, how the action overview, the menu and the command line differ, which keys are suggested,
   how its help is built, what an application chooses, how it adapts or replaces a block without a change to the kit,
-  what it shapes itself, what to settle before building one, with the default that holds without an answer, and what
-  to check before showing it.
+  what it shapes itself, how its pages stay calm and its texts clear, what to settle before building one, with the
+  default that holds without an answer, and what to check before showing it.
 type: policy
 edit: locked
 ---
@@ -177,7 +177,7 @@ What sets your application apart from the demo and from other applications. The 
 - **The header** always shows the running version at its right. When a newer release is out, a note on it stands
   beside the version, and a click on the note runs `update` (`U`). Everything else in the header is a state its user
   must react to, such as locked, running or failed: "Scale offline" appears when the scale stops reporting and goes
-  when it is back. Each state names its next step. The header is one line; paths belong on the overview. Logo and name
+  when it is back. Each state names its next step. The header is one line, and paths belong on the overview. Logo and name
   are your own.
 - **An action of your own** gets the first free key in this order and keeps it on every page: the standard action
   that fits, the suggested key, the first letter of its name in lower case, then in upper case, the first letter of
@@ -186,8 +186,34 @@ What sets your application apart from the demo and from other applications. The 
   hive can be weighed.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
-- **Empty states and errors** name the next step. "No hives yet. Press n to add the first one." instead of
-  "No data".
+
+## Calm pages and clear texts
+
+Recommendations for what a page shows and how it says it. They are no duties and no check of the kit asks for them.
+
+- **Calm before complete.** A page shows only what has to be read, and what only serves to operate it steps back.
+  Otherwise nobody sees what matters.
+- **One caption per card.** A second one stands only where it says something the card does not show already, because a
+  repeated caption is read twice and tells nothing. A card titled "Scale" needs no line "Scale status" inside.
+- **Key figures are tiles** (`Styles.Card`) instead of values strung together in a line, and labels and values stand in
+  one column each. The eye finds a figure by its place, not by reading a sentence.
+- **Lists instead of runs of commas.** Several entries stand one below the other, or as a group with their number,
+  because nobody counts or compares names in a line. "9 hives" says more than nine names in a row, and "daily" more
+  than seven weekdays.
+- **Empty states and errors** say in one sentence what is missing or went wrong, and name the next step in the
+  interface: "No hives yet. Press n to add the first one." instead of "No data". They name no shell commands
+  and do not replace the help, because whoever stands there wants to go on, not to read.
+- **Fold in moderation.** Single longer parts that are not always needed can fold (`Sections`, `Collapsible`), such as
+  the harvest notes of earlier years. Folding is there to structure long content. Where every small part folds, people
+  search and click instead of reading. Where too much sits in a single part, half the page disappears when it is
+  closed, and open it is as long as before. What is short or important always stays visible. Most parts start open,
+  and only those rarely needed start closed.
+- **Wide tables** show few columns in the list and all values in the opened view of the entry. Values that are cut off
+  help nobody.
+- **Text can be selected.** People select and copy content with the mouse (`TextSelection`), because an error or a
+  serial number is often needed somewhere else.
+- **Punctuation:** no semicolons, and no dashes or hyphens in their place. A statement of its own is a sentence of its
+  own, because short sentences are understood at the first reading.
 
 ## Settle before building
 
@@ -230,4 +256,5 @@ assumption, with the keys as one table per page.
   keys.
 - `k` names only actions of the current page and those that work everywhere, and every command is a `go` or a `do`.
 - Every screen has its help page.
+- Pages and texts follow "Calm pages and clear texts", or you know why they do not.
 - What you built without an answer is named to the person as a list of assumptions.
