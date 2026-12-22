@@ -28,7 +28,7 @@ func main() {
 
 // schema is what the workbench offers the preferences check besides themes and areas, which newModel adds.
 func schema() uiprefs.Schema {
-	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true, Pictures: true,
+	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true, Pictures: true, RightClick: true,
 		Navigations: []string{uiprefs.NavigationTabs, uiprefs.NavigationPathLine, uiprefs.NavigationPathHeader,
 			uiprefs.NavigationHeaderChoice}}
 }
