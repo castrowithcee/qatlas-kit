@@ -1,8 +1,8 @@
 // Package userservice runs a caller-supplied program as a service of the user who runs the calling process:
 // a systemd user service on Linux, a launch agent on macOS and a value under the Run key of the user's
-// registry on Windows. The service starts when the user logs in and ends when the user logs out. Setting it
-// up, running and removing it needs no administrator rights and writes only below the user's home directory
-// and registry, so every user of a computer has a service of their own.
+// registry on Windows. The service starts when the user logs in and ends when the user logs out, unless the user
+// lingers on Linux. Setting it up, running and removing it needs no administrator rights and writes only below
+// the user's home directory and registry, so every user of a computer has a service of their own.
 //
 // [Config] names the program, the service and the arguments; the service name defaults to the program name.
 // [New] validates them and derives the [Paths] on the running system: the program in ~/.local/bin on Linux
@@ -41,6 +41,18 @@
 //		err = svc.RestartAfterUpdate(ctx, result)
 //	}
 //
+// On Linux the services of a user end with the last logout and start after a boot only once the user logs in.
+// On a computer nobody logs in to they need lingering, which systemd-logind keeps for each user. It applies to
+// all services of the user, not only to this one, so no other call of the package enables or disables it:
+// [Service.Linger] reads it and [Service.EnableLinger] enables it, once the application has asked the user.
+// Some systems leave that to an administrator, then the error is a [*LingerRefusedError] with the command to
+// run. On macOS and Windows both report errors.ErrUnsupported.
+//
+//	var refused *userservice.LingerRefusedError
+//	if err := svc.EnableLinger(ctx); errors.As(err, &refused) {
+//		fmt.Println("An administrator has to run:", refused.Command)
+//	}
+//
 // # Always enforced
 //
 // The program name is lowercase letters, digits and hyphens, starts with a letter and has at most 32
@@ -62,7 +74,8 @@
 //
 // Status and RestartAfterUpdate refuse an installed definition that fails its check, and Install
 // refuses a program path that is not a regular file. Errors name the failed command and step but never the
-// output of systemctl or launchctl. A relative XDG_CONFIG_HOME or XDG_STATE_HOME is ignored, and a relative
+// output of systemctl, loginctl or launchctl. EnableLinger acts only for the calling user, asks for no password
+// on the terminal and never runs sudo. A relative XDG_CONFIG_HOME or XDG_STATE_HOME is ignored, and a relative
 // HOME or USERPROFILE is an error. On other systems New returns an error that wraps errors.ErrUnsupported.
 //
 // The checks verify the definition text; they do not sandbox the program, which runs with the rights of the
@@ -73,7 +86,7 @@
 //   - Config.Name: the name of the unit, launch agent label, Run value and directories. Default: the
 //     program name.
 //   - Config.Args: the arguments the service starts the program with. Default: none.
-//   - WithRunner: replaces running systemctl and launchctl, for tests. Default: the commands run.
+//   - WithRunner: replaces running systemctl, loginctl and launchctl, for tests. Default: the commands run.
 //   - WithEnv: replaces reading HOME, XDG_CONFIG_HOME, XDG_STATE_HOME, USERPROFILE, LOCALAPPDATA and APPDATA,
 //     for tests. Default: the environment of the process.
 package userservice
