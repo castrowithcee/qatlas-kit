@@ -18,6 +18,7 @@ const (
 
 	textGardenFinished    tui.TextID = "demo.garden.finished"
 	textGardenBroke       tui.TextID = "demo.garden.broke"
+	textGardenBrokeDetail tui.TextID = "demo.garden.brokedetail"
 	textGardenMarkRunning tui.TextID = "demo.garden.mark.running"
 	textGardenMarkFailed  tui.TextID = "demo.garden.mark.failed"
 
@@ -82,6 +83,7 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 
 			textGardenFinished:    "%s finished",
 			textGardenBroke:       "%s failed: the valve is blocked",
+			textGardenBrokeDetail: "The bed %s was not watered. Restart the job once the valve moves.",
 			textGardenMarkRunning: "%d running",
 			textGardenMarkFailed:  "%d failed",
 
@@ -139,6 +141,7 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 
 			textGardenFinished:    "%s ist fertig",
 			textGardenBroke:       "%s ist fehlgeschlagen: Das Ventil klemmt",
+			textGardenBrokeDetail: "Das Beet %s wurde nicht gegossen. Die Aufgabe neu starten, sobald sich das Ventil bewegt.",
 			textGardenMarkRunning: "%d laufen",
 			textGardenMarkFailed:  "%d fehlgeschlagen",
 

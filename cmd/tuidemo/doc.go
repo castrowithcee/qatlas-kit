@@ -16,8 +16,12 @@
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
 //
+// A run of the sample list that fails shows a toast and stays in the messages: the header counts them, a click
+// on the count or N opens the window, where enter leads to the sample list, d takes the marked message out and D
+// all of them.
+//
 // Operation: m opens the overview of all areas in every form of the navigation, and q or ctrl+c quits. The focus stands on the tab line, the
-// sub-tab line or the work area of the open tab: its buttons, shown as "> label <", or its live block. Tab and
+// sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
 // into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
 // terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the
@@ -112,13 +116,13 @@
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
 // command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
 // fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side and the symbol set as fields of the
-// program between the common ones and the keys of save, help, commands and info in a section of their own. A changed
-// field is marked, and while one is, the save bar stands at the foot: F2 or its save button applies all values at
-// once, in memory only, a key that is taken is refused at its field, and Esc or discard asks before it drops changed
-// values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
+// program between the common ones and the keys of save, help, commands and info in a section of their own. Each value
+// takes effect at once, in memory only, so nothing saves there, and a key that is taken is refused at its field while the
+// one before stays in force. The long form of the Forms area shows the other kind, a page that is saved: a changed field
+// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
 // mouse and right click) show some of the same fields: enter, space or a click opens the list of
-// values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
-// again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
+// values. The form shows the value a command sets elsewhere; a change of the language keeps the field in focus and what
+// was refused. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
 // of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command

@@ -113,6 +113,8 @@ type StatusMark struct {
 	Short []string
 	// Rank says what the mark gives way to; the zero value gives way first.
 	Rank MarkRank
+	// Glyph takes the place of the status glyph, such as GlyphWarning; the zero value is GlyphStatus.
+	Glyph Glyph
 	// NoGlyph draws the text in the colour of Kind without the status glyph, for a mark whose words carry its
 	// state alone.
 	NoGlyph bool
@@ -676,7 +678,7 @@ func (f *frameRun) markText(m StatusMark, text string) string {
 	if m.Spin {
 		return f.styles.statusGlyph(m.Kind, f.styles.Spinner(m.Step), text)
 	}
-	return f.styles.Status(m.Kind, text)
+	return f.styles.statusGlyph(m.Kind, f.styles.Glyph(m.Glyph), text)
 }
 
 // icon is glyph where it may stand: the terminal draws UTF-8 and glyph passes CheckIcon. The check runs again

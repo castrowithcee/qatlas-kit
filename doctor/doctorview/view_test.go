@@ -211,7 +211,7 @@ func TestQuestionShowsThePlan(t *testing.T) {
 		t.Fatal("the question does not fit")
 	}
 	contains(t, out, "Repair example.service?", "These changes are made with root rights",
-		"Start the example service.", "- systemctl start example.service", "[ Repair ]", "[ Cancel ]", "y Repair", "n Cancel")
+		"Start the example service.", "- systemctl start example.service", "[!y Repair ]", "[ n Cancel ]")
 	if strings.Contains(out, "enter") {
 		t.Errorf("the question has a default:\n%s", out)
 	}

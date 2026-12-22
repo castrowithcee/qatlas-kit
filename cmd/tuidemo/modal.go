@@ -269,6 +269,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		{"pick", tui.CommandGo, actPick, textKeyPick},
 		{"suggest", tui.CommandGo, actSuggest, textKeySuggest},
 		{"snippets", tui.CommandGo, actSnippets, textKeySnippets},
+		{"messages", tui.CommandGo, tui.ActionInbox, tui.TextCommandInbox},
 		{"quit", tui.CommandDo, actQuit, tui.TextKeyQuit},
 	} {
 		cmds = append(cmds, tui.Command{Name: c.name, Kind: c.kind, Description: c.text, Action: c.action, Available: tui.Always})

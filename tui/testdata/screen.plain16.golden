@@ -5,5 +5,5 @@
 [34m│[m   [94m■[m beta   [1;31m●[m stopped                 [34m│[m
 [34m│[m   [1;32m[x][m [90ma very long description tha[m…   [34m│[m
 [34m╰──────────────────────────────────────╯[m
-[ Cancel ] [1;7;41m> Delete <[m
+[7m  [m[7mCancel  [m [1;41m  [m[1;41mDelete  [m
 [1;33mwarning: two items share one name[m

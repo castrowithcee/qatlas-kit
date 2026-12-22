@@ -12,7 +12,7 @@ import (
 
 // helpScreens are the IDs openHelp can name, from the table the frame draws from.
 func helpScreens() []string {
-	ids := []string{doctorview.ScreenID, snippetpick.ScreenID, snippetpick.SaveScreenID}
+	ids := []string{pageMessages, doctorview.ScreenID, snippetpick.ScreenID, snippetpick.SaveScreenID}
 	for _, g := range groups() {
 		ids = append(ids, string(g.area.ID))
 		for _, t := range g.area.Tabs {

@@ -815,15 +815,7 @@ func (c *Chat) stamp(at time.Time) string {
 func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range c.spec.Actions {
-		kind := ButtonNormal
-		if b.Primary {
-			kind = ButtonPrimary
-		}
-		label := c.text.Lookup(b.Label)
-		if key := c.keys.Label(b.Action); key != "" {
-			label = key + " " + label
-		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, c.active && c.at == j),
+		cells = append(cells, buttonCell{styles.button(ButtonNormal, c.keys.Label(b.Action), c.text.Lookup(b.Label), c.active && c.at == j),
 			Target{Zone: ZoneRows, Action: b.Action, Item: chatReplyRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
@@ -835,7 +827,7 @@ func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 // for the button below the field, and the next key still reaches it.
 func (c *Chat) input(styles Styles, width, height int) ([]string, []Target) {
 	focused := c.active && c.at == chatAtField
-	btn := styles.Button(ButtonPrimary, c.text.Lookup(TextChatSend), c.active && c.at == chatAtSend)
+	btn := styles.Button(ButtonNormal, c.text.Lookup(TextChatSend), c.active && c.at == chatAtSend)
 	bw := lipgloss.Width(btn)
 	gutter := 0
 	if width >= 6 {

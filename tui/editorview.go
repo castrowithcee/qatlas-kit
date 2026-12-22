@@ -236,55 +236,54 @@ func (e *Editor) drawRow(styles Styles, p *editorPainter, r editorRow, current, 
 func (e *Editor) buttons() []logButton {
 	k := e.spec.Keys
 	var btns []logButton
-	add := func(id ActionID, rank int, kind ButtonKind, label TextID, state string) {
+	add := func(id ActionID, rank int, label TextID, state string) {
 		key, _ := e.keys.barKey(id, e.Input())
-		full := strings.TrimSpace(key + " " + e.text.Lookup(label))
+		full, short := e.text.Lookup(label), ""
 		if state != "" {
-			full += " " + state
-			key += " " + state
+			full, short = full+" "+state, state
 		}
-		btns = append(btns, logButton{action: id, rank: rank, kind: kind, full: full, short: strings.TrimSpace(key)})
+		btns = append(btns, logButton{action: id, rank: rank, key: key, full: full, short: short})
 	}
 	toggle := func(id ActionID, rank int, label TextID, on bool) {
 		if on {
-			add(id, rank, ButtonPrimary, label, e.text.Lookup(TextLogOn))
+			add(id, rank, label, e.text.Lookup(TextLogOn))
 		} else {
-			add(id, rank, ButtonNormal, label, e.text.Lookup(TextLogOff))
+			add(id, rank, label, e.text.Lookup(TextLogOff))
 		}
 	}
 	inText := e.field() == editorInText
 	if e.search.open {
-		add(k.NextMatch, -9, ButtonNormal, TextLogNextMatch, "")
-		add(k.PrevMatch, -8, ButtonNormal, TextLogPrevMatch, "")
+		add(k.NextMatch, -9, TextLogNextMatch, "")
+		add(k.PrevMatch, -8, TextLogPrevMatch, "")
 		if !e.readOnly {
-			add(k.Replace, -7, ButtonNormal, TextEditorReplace, "")
-			add(k.ReplaceAll, -6, ButtonNormal, TextEditorReplaceAll, "")
+			add(k.Replace, -7, TextEditorReplace, "")
+			add(k.ReplaceAll, -6, TextEditorReplaceAll, "")
 		}
 		toggle(k.MatchCase, -5, TextEditorMatchCase, e.search.matchCase)
 		toggle(k.Regexp, -4, TextEditorRegexp, e.search.isRegexp)
 		toggle(k.InSelection, -3, TextEditorInSelection, e.search.inSelection)
-		add(k.Back, -2, ButtonNormal, TextKeyBack, "")
+		add(k.Back, -2, TextKeyBack, "")
 	} else if k.Find != "" {
-		add(k.Find, 2, ButtonNormal, TextKeySearch, "")
+		add(k.Find, 2, TextKeySearch, "")
 	}
 	if k.Save != "" {
-		add(k.Save, 0, ButtonNormal, TextKeySave, "")
+		add(k.Save, 0, TextKeySave, "")
 	}
 	if !e.readOnly {
-		add(k.Undo, 1, ButtonNormal, TextEditorUndo, "")
-		add(k.Redo, 5, ButtonNormal, TextEditorRedo, "")
+		add(k.Undo, 1, TextEditorUndo, "")
+		add(k.Redo, 5, TextEditorRedo, "")
 	}
 	if from, to := e.m.sel.span(); from != to {
-		add(k.Copy, 3, ButtonNormal, TextKeyCopy, "")
+		add(k.Copy, 3, TextKeyCopy, "")
 		if !e.readOnly {
-			add(k.Cut, 4, ButtonNormal, TextEditorCut, "")
+			add(k.Cut, 4, TextEditorCut, "")
 		}
 	}
 	if !e.readOnly && inText {
-		add(k.Indent, 8, ButtonNormal, TextEditorIndent, "")
-		add(k.Outdent, 9, ButtonNormal, TextEditorOutdent, "")
+		add(k.Indent, 8, TextEditorIndent, "")
+		add(k.Outdent, 9, TextEditorOutdent, "")
 	}
-	add(k.SelectAll, 10, ButtonNormal, TextEditorSelectAll, "")
+	add(k.SelectAll, 10, TextEditorSelectAll, "")
 	toggle(k.Wrap, 6, TextLogWrap, e.wrap)
 	toggle(k.Numbers, 7, TextViewNumbers, e.numbers)
 	return btns
@@ -305,7 +304,9 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 	}
 	btns := e.buttons()
 	slices.SortStableFunc(btns, func(a, b logButton) int { return a.rank - b.rank })
-	draw := func(b logButton) statusItem { return statusItem{styles.Button(b.kind, b.full, false), b.action} }
+	draw := func(b logButton) statusItem {
+		return statusItem{styles.button(ButtonNormal, b.key, b.full, false), b.action}
+	}
 	var items []statusItem
 	for _, b := range btns {
 		items = append(items, draw(b))

@@ -166,7 +166,7 @@ func TestNoSwitchHasAKeyAndNoDigitOpensAnArea(t *testing.T) {
 }
 
 // Every page named in the table is a tab of the program, a state of the sample list below its tab, or the
-// explanation, so a key is never tied to a page that is not there.
+// explanation or the window of the messages, so a key is never tied to a page that is not there.
 func TestEveryPageOfTheTableIsATab(t *testing.T) {
 	var pages []string
 	for _, p := range allPages(testModel(t, uiprefs.IconsNone)) {
@@ -176,7 +176,7 @@ func TestEveryPageOfTheTableIsATab(t *testing.T) {
 		for _, page := range a.Pages {
 			tab, _, _ := strings.Cut(strings.TrimPrefix(page, pageOf("overview", "sample")+"/"), "/")
 			state := page != pageOf("overview", "sample") && strings.HasPrefix(page, pageOf("overview", "sample")+"/") && slices.Contains(slices.Collect(maps.Values(gardenNames)), tab)
-			if !slices.Contains(pages, page) && !state && page != pageExplain {
+			if !slices.Contains(pages, page) && !state && page != pageExplain && page != pageMessages {
 				t.Errorf("%s: no tab %q", a.ID, page)
 			}
 		}
@@ -363,8 +363,8 @@ func formerSwitches() []formerSwitch {
 	}
 }
 
-// Every value without a key of its own is a field of the settings, on the tab that applies it at once and on the
-// page that saves it, and a command of the command line runs the action it names.
+// Every value that once had a key is a field of the settings, on its tab and on the page, and a command of the
+// command line runs the action it names.
 func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 	for _, s := range formerSwitches() {
 		start := func() *model {
@@ -377,27 +377,13 @@ func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 		if err != nil || !slices.ContainsFunc(fields, func(f tui.FormField) bool { return f.ID == s.field }) {
 			t.Errorf("%s: the settings page has no field %s (%v)", s.name, s.field, err)
 		}
-		b, ok := m.blocks[blockKey{"settings", s.tab}].(*formBlock)
-		if !ok {
-			t.Fatalf("%s: no form on the tab %s", s.name, s.tab)
-		}
-		was := s.read(m)
-		if err := b.form.SetValue(s.field, tui.FormValue{Choice: s.value}); err != nil {
-			t.Errorf("%s: %v", s.name, err)
-			continue
-		}
-		b.after(m, b)
-		if s.read(m) == was {
-			t.Errorf("%s: the field %s of the tab %s does not change it", s.name, s.field, s.tab)
-		}
-		page := start()
-		pb := page.blocks[blockKey{"settings", "page"}].(*formBlock)
-		if err := pb.form.SetValue(s.field, tui.FormValue{Choice: s.value}); err != nil {
-			t.Errorf("%s: %v", s.name, err)
-			continue
-		}
-		if problems, _ := pb.check(page, pb.form.Values()); len(problems) > 0 || s.read(page) == was {
-			t.Errorf("%s: the page does not save %s: %v", s.name, s.field, problems)
+		for _, tab := range []tui.TabID{s.tab, "page"} {
+			m := start()
+			was := s.read(m)
+			takeSetting(t, m, tab, s.field, s.value)
+			if s.read(m) == was {
+				t.Errorf("%s: the field %s of the tab %s does not change it", s.name, s.field, tab)
+			}
 		}
 		cmd := slices.IndexFunc(commands(m.groups, m.text), func(c tui.Command) bool { return c.Name == s.command })
 		if cmd < 0 {

@@ -18,6 +18,7 @@ const (
 	StatusWarn StatusKind = "warn"
 	StatusFail StatusKind = "fail"
 	StatusBusy StatusKind = "busy"
+	StatusInfo StatusKind = "info"
 )
 
 // Escape makes untrusted text visible without letting it move the cursor, change the terminal or start a
@@ -85,6 +86,8 @@ func statusStyle(kind StatusKind) TextStyle {
 		return StyleWarn
 	case StatusFail:
 		return StyleFail
+	case StatusInfo:
+		return StyleActive
 	}
 	return StyleHint
 }
@@ -231,51 +234,86 @@ const (
 	ButtonDanger
 )
 
-// Button draws a label as a button: "[ label ]", or "> label <" in reverse video while it has the focus, so
-// the focus reads without colour. Primary and danger buttons are bold and filled where there is colour.
+// Button draws a label as a button, a filled block in the look of KeyButton. Only the focused button and
+// ButtonPrimary, the one that answers enter, take the accent fill; ButtonDanger takes the fail fill. Where
+// colour cannot show it, a ">" leads the focused button, a "!" the destroying one, and the answer to enter
+// is bold. ProfileNone draws "[ label ]", "> label <" with the focus and "[!label ]" for danger. All forms
+// are equally wide.
 func (s Styles) Button(kind ButtonKind, label string, focused bool) string {
-	label = Escape(label)
-	text := "[ " + label + " ]"
-	if focused {
-		text = "> " + label + " <"
-	}
-	style, ok := s.buttonStyle(kind)
-	if !ok {
-		return text
-	}
-	if focused {
-		style = style.Bold(true).Reverse(true)
-	}
-	return style.Render(text)
+	return s.button(kind, "", label, focused)
 }
 
-// buttonStyle is the style of a button of kind; false where the profile draws no style at all.
-func (s Styles) buttonStyle(kind ButtonKind) (lipgloss.Style, bool) {
-	style := lipgloss.NewStyle()
+// button is Button with a key, which stands before the label and, on the quiet fill, in the accent colour.
+func (s Styles) button(kind ButtonKind, key, label string, focused bool) string {
+	key, label = Escape(key), Escape(label)
+	between := ""
+	if key != "" && label != "" {
+		between = " "
+	}
+	danger := kind == ButtonDanger
 	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
-		return style, false
+		lead, trail := "[ ", " ]"
+		switch {
+		case focused:
+			lead, trail = "> ", " <"
+		case danger:
+			lead = "[!"
+		}
+		return lead + key + between + label + trail
 	}
-	p := s.palette
-	colored := !s.profile.Colorless()
-	switch kind {
-	case ButtonPrimary, ButtonDanger:
-		style = style.Bold(true)
-		fill := p.Accent
-		if kind == ButtonDanger {
-			fill = p.Fail
+	lead := "  "
+	var body, keyStyle lipgloss.Style
+	accent := focused || kind != ButtonNormal
+	fill := s.palette.Accent
+	if danger {
+		fill = s.palette.Fail
+	}
+	quiet, text, keyColor, hasQuiet := s.buttonColors()
+	switch {
+	case accent && !s.profile.Colorless() && fill != "":
+		body = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color(string(fill)))
+		if fg := s.onFill(fill); fg != "" {
+			body = body.Foreground(lipgloss.Color(string(fg)))
 		}
-		if colored && fill != "" {
-			style = style.Background(lipgloss.Color(string(fill)))
-			if p.Base != "" {
-				style = style.Foreground(lipgloss.Color(string(p.Base)))
-			}
-		}
+		keyStyle = body
+	case !accent && hasQuiet:
+		body = lipgloss.NewStyle().Background(lipgloss.Color(string(quiet))).Foreground(lipgloss.Color(string(text)))
+		keyStyle = body.Bold(true).Foreground(lipgloss.Color(string(keyColor)))
 	default:
-		if colored && p.Text != "" {
-			style = style.Foreground(lipgloss.Color(string(p.Text)))
+		body = lipgloss.NewStyle().Reverse(true).Bold(accent)
+		keyStyle = body.Bold(true)
+		switch {
+		case focused:
+			lead = "> "
+		case danger:
+			lead = "! "
 		}
 	}
-	return style, true
+	out := body.Render(lead)
+	if key != "" {
+		out += keyStyle.Render(key)
+	}
+	return out + body.Render(between+label+"  ")
+}
+
+// onFill is the colour of text on fill: the ground of the palette where it reads there, else black or white.
+func (s Styles) onFill(fill Color) Color {
+	base := s.palette.Base
+	f, okF := rgbOfColor(fill)
+	b, okB := rgbOfColor(base)
+	if s.profile < ProfileANSI256 || !okF || !okB || contrast(b, f) >= textContrast {
+		return base
+	}
+	black, white := Color("16"), Color("231")
+	k, _ := rgbOfColor(black)
+	w, _ := rgbOfColor(white)
+	if contrast(k, f) > contrast(w, f) {
+		white, w = black, k
+	}
+	if fill.isHex() {
+		return w.hex()
+	}
+	return white
 }
 
 // TickBox is the box of an entry of a multiple choice: "[x]" in the OK colour or "[ ]". The characters alone

@@ -148,6 +148,17 @@
 // Toast.Click first, which closes the toast, and goes on only where that reports false. A new toast replaces the
 // old one. What runs is shown by a StatusMark, not by a toast.
 //
+// An Inbox holds what the person must not miss: warnings, errors and important information that belong to no
+// page. A success never goes there, and no text of a message may hold a secret. Each InboxEntry has a stable ID,
+// a kind, a title, optional details, the time the application gives it and optionally an action that leads to
+// the cause. Put with the same ID replaces a message, Remove takes it back once its cause is gone, and
+// InboxLimit bounds how many are kept, the oldest going first. The inbox lives in memory only. Inbox.Mark is
+// the mark of the header, with the number behind the glyph of the most severe kind, and nothing stands there
+// without a message. InboxView is the window: open it on a WindowStack, where it lists the newest first with
+// every detail in full, marks one message, leads to its cause by Enter or a double click, removes it or all of
+// them, and closes by Back. Where a toast reports a failure, the application puts the same failure into the
+// inbox. InboxAction has no standard key.
+//
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
 // a stable ID, a long and a short label, its text, a fixed Width in cells so nothing moves while numbers change,
@@ -187,6 +198,12 @@
 // on it or on its key yields the action of that way, which opens the action overview, so what the line cannot
 // name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
 // frame adds nothing, so the hint stands once.
+//
+// Every button of the kit has this look, so what has a fill takes a click and plain text does not;
+// Styles.Button draws one without a key. Only the focused button and the one that answers enter take the
+// accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
+// show it, a ">" leads the focused button, a "!" the destroying one and the answer to enter names its key and
+// is bold; only ProfileNone draws brackets.
 //
 // FrameSpec.Bar is the action bar, an option for an application that wants buttons above its content too; the
 // footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
@@ -233,8 +250,8 @@
 // padding holds it, its column stays free, so no text moves when it comes or goes. Every part that scrolls up
 // and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
 // and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
-// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu
-// and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
+// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
+// an InboxView and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
 // that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
 // list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
@@ -610,8 +627,22 @@
 // nothing is saved yet, and no field is marked. FormSpec.ButtonsBelow keeps the buttons below the fields of a page in
 // place of the bar, as in a window. A form in a window (Overlay or a WindowStack) always has its buttons below the
 // fields, and its changed fields carry the mark.
+// FormSpec.Apply makes a form whose values take effect at once, such as a page of personal settings, and no page mixes
+// both: such a form marks no change, has no save bar, names no save in Hints, needs no FormKeys.Save, and ends its lead
+// in the sentence that each change applies at once. It calls Apply once for each confirmed change, with the field and
+// its value: a value taken from a list or a calendar, a box ticked, a key taken, and a text (text, masked, date, path)
+// at enter, except in a date or a masked block, or once its field is left by a key, a click, the wheel, an action, Focus
+// or SetFocused(false). Back in a list or a calendar, and a value that is in force already, report nothing. The
+// application checks, saves and puts the value in force within the call and returns nil. Or it returns problems: they
+// stand under the field, whatever field they name, the input stays beside the value still in force, and the focus stays
+// as it is, but enter in a text does not go on. The refused input is reported again only where it is changed or
+// confirmed anew, so a failed write can be tried again; leaving the field does not. A text that is no date is never
+// reported. A masked value comes without its text, which SecretBytes gives, and once accepted it is emptied and stored.
+// A list field reports nothing, since its editor belongs to the application, and SetValue gives the value in force. Apply
+// may change or Rebuild the form, and SetTranslator changes its language with focus and inputs kept. Before the
+// application closes or replaces the form it calls SetFocused(false), so a text still typed is not lost.
 // Tab and shift+tab cycle through the fields and then the buttons on screen, from the last button to the
-// first field and back; the focused button reads "> label <" without colour. Enter on a button, its click and
+// first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
 // focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
@@ -630,8 +661,9 @@
 // first, also one that MouseMap reports only as Missed: a click on none of its targets closes it, takes no
 // value and does nothing else, wherever it lies, and the next one acts. Such a click is handled but gives the form
 // no focus. A new form has the focus, and Overlay always draws it.
-// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
-// Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
+// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its
+// buttons and a key line of the Hints no button shows, and no line where none is left. An open list, the
+// calendar and a captured key keep all their hints. Overlay ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
 // sentences under the title, wrapped and never cut. It stays in view at every focus, in View as in the modal,
 // counts for ok, and SetLead changes it and keeps values, focus and open list.
@@ -675,7 +707,8 @@
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
-// Stored comes from the spec; every other kept field takes the value of the spec. A field of another kind is
+// Stored comes from the spec; every other kept field takes the value of the spec. With FormSpec.Apply that is the value in
+// force, and an input not in force yet stays where the spec allows it. A field of another kind is
 // new and keeps nothing. Changed still compares with the values of the first opening or of MarkSaved. The
 // problems of kept fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
 // input from the old place, else to the first; a focused button stays if the new spec has a button with its
@@ -737,8 +770,9 @@
 // only focuses it.
 //
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
-// follows, the details, one button per answer and the key line of the same answers, so no dialog names one
-// twice. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
+// follows, the details and one button per answer with all its keys, such as "y/enter OK", so no dialog names
+// one twice. Answers whose labels read the same share a button. Under the buttons a key line names the other
+// Hints, and there is none where nothing is left. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
 // wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
 // may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
 // where the terminal takes hyperlinks and without any escape sequence where it does not, in the overlay and
@@ -746,8 +780,8 @@
 // hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
 // the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
-// carries the enter key, "[ enter OK ]"; "> label <" marks a focus only, which a dialog has none of. The
-// destroying answer is drawn in the fail colour. A dialog with an input is a text field, shows what runs and
+// names the enter key and takes the accent fill; a dialog has no focus. The destroying answer takes the fail
+// fill. A dialog with an input is a text field, shows what runs and
 // the last error inside itself and drops the error when the text changes. Overlay dims the screen behind it
 // and returns the targets of the dialog alone; where it does not fit, View fills the workspace and Hints go
 // into the footer, whose targets answer it.
@@ -845,7 +879,8 @@
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
 // choice opens its list by the toggle key or a click on the field; a list or the calendar takes
-// every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
+// every key, enter chooses, and back closes only that. The apply button takes the accent fill and names enter
+// while enter applies from a field. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
 // applied period that differs from the current one is reported once.
@@ -1267,7 +1302,7 @@
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
-// brackets, a bar button its bold key and reversed label and a focused frame its double line without colour, a
+// brackets, a button its reversed block or, in ProfileNone, its brackets and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every
 // glyph has an ASCII form for a terminal
@@ -1338,6 +1373,12 @@
 //   - FrameSpec.ProductShort, Icon and ModeTab: the short product name, the logo glyph and the text of the mode
 //     tab. Default: empty, each is left out.
 //   - FrameSpec.Toast and Now: the toast to draw and the time it is measured against. Default: zero, none.
+//   - InboxViewSpec.CloseOutside: whether a click beside the window of the messages closes it. Default: false.
+//   - InboxKeys.PageUp, PageDown, First and Last: the keys that scroll a page and jump to the ends.
+//     Default: none, the wheel and Up and Down reach everything.
+//   - InboxEntry.Kind, Details, Time, Action and ActionLabel: the glyph, the lines below the title, the time
+//     shown and the way to the cause. Default: an information, none, no time, none, "open".
+//   - StatusMark.Glyph: the glyph before the text of a mark. Default: the status glyph.
 //   - FrameSpec.ToastClearance: rows at the bottom of the workspace the toast keeps free. Default: 0.
 //   - Toast.Kind and Duration: the glyph and colour, and how long the toast stands. Default: an information,
 //     ToastDuration.
@@ -1470,9 +1511,10 @@
 //
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
-//     to false.
+//     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
+//   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

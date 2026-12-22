@@ -11,8 +11,8 @@ Garden  ok
   basil  resting  |   https://garden.example/guide/watering-the-beds-in-dry-weat |                  
   basil  resting  |   her?plant=basil&bed=3#schedule                             |                  
   basil  resting  |                                                              |                  
-  basil  resting  | [ enter Close ]                                              |                  
-  basil  resting  | n/enter Close  o open link                                   |                  
+  basil  resting  | [ n/enter Close ]                                            |                  
+  basil  resting  | o open link                                                  |                  
   basil  resting  #==============================================================#                  
   basil  resting                                                                                    
   basil  resting                                                                                    

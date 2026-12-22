@@ -282,7 +282,7 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 		t.Error("the screen behind keeps its colours")
 	}
 	text := strings.Join(plain, "\n")
-	order := []string{"⚠ Delete \"basil\"?", "Its notes go with it.", "[ Delete ]", "y Delete"}
+	order := []string{"⚠ Delete \"basil\"?", "Its notes go with it.", "y Delete"}
 	at := 0
 	for _, part := range order {
 		i := strings.Index(text[at:], part)
@@ -291,8 +291,8 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 		}
 		at += i
 	}
-	if strings.Count(text, "[ Keep ]") != 1 || !strings.Contains(text, "n/esc Keep") {
-		t.Errorf("answers that read the same share one button and one key group:\n%s", text)
+	if strings.Count(text, "Keep") != 1 || !strings.Contains(text, "n/esc Keep") || strings.Count(text, "y Delete") != 1 {
+		t.Errorf("every answer stands once, with all its keys:\n%s", text)
 	}
 	if strings.Contains(text, "> Delete <") {
 		t.Error("a question that enter does not answer shows a default")
@@ -302,29 +302,29 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 			t.Errorf("target %+v lies outside the dialog", tg)
 		}
 	}
-	danger := st.Button(ButtonDanger, "Delete", false)
-	if !strings.Contains(view, danger) {
+	danger := st.button(ButtonDanger, "y", "Delete", false)
+	if !holdsButton(view, danger) {
 		t.Error("the destroying answer is not the danger button")
 	}
-	keep := st.Button(ButtonNormal, "Keep", false)
-	if !strings.Contains(view, keep) {
+	keep := st.button(ButtonNormal, "n/esc", "Keep", false)
+	if !holdsButton(view, keep) {
 		t.Error("the keeping answer is not a normal button")
 	}
 	{
 		c := newSampleDialog(t, confirmSpec(), i18n.English)
 		view, _, _ := c.Overlay(st, sampleScreen(100, 30), 100, 30, room)
 		plain := ansi.Strip(view)
-		if strings.Contains(view, st.Button(ButtonDanger, "Water", false)) || !strings.Contains(plain, "[ enter Water ]") {
+		if holdsButton(view, st.button(ButtonDanger, "y/enter", "Water", false)) || !strings.Contains(plain, "y/enter Water") {
 			t.Errorf("a question without danger draws one, or its default does not show the enter key:\n%s", plain)
 		}
-		if !strings.Contains(view, st.Button(ButtonPrimary, "enter Water", false)) {
+		if !holdsButton(view, st.button(ButtonPrimary, "y/enter", "Water", false)) {
 			t.Error("the default is not the primary button")
 		}
 		if strings.Contains(plain, "> ") && strings.Contains(plain, " <") {
 			t.Errorf("a dialog has no focus, so no button reads \"> label <\":\n%s", plain)
 		}
-		if !strings.Contains(ansi.Strip(view), "y/enter Water") {
-			t.Errorf("the key line does not name enter beside the default:\n%s", ansi.Strip(view))
+		if strings.Count(plain, "Water") != 2 || strings.Count(plain, "y/enter") != 1 {
+			t.Errorf("the question and one button name the default, nothing else:\n%s", ansi.Strip(view))
 		}
 	}
 }
@@ -499,7 +499,7 @@ func TestDialogReadsWithoutColourAndInGerman(t *testing.T) {
 			if spec.Input != nil && strings.Contains(plain, "⚠") {
 				t.Errorf("%s: an input dialog carries the warning mark", look)
 			}
-			if spec.Input == nil && (!strings.Contains(plain, "[ Löschen ]") || !strings.Contains(plain, "Pflanze löschen")) {
+			if spec.Input == nil && (!strings.Contains(plain, "y Löschen") || !strings.Contains(plain, "! ") && !strings.Contains(plain, "[!y ") || !strings.Contains(plain, "Pflanze löschen")) {
 				t.Errorf("%s: German question:\n%s", look, plain)
 			}
 			for _, line := range strings.Split(plain, "\n") {
@@ -805,11 +805,11 @@ func TestDialogScrollsLongDetails(t *testing.T) {
 	d := newSampleDialog(t, longDetailsSpec(12), i18n.English)
 	seen := map[int]bool{}
 	for step := 0; step < 20; step++ {
-		text, targets, ok := overlayText(t, d, 14)
+		text, targets, ok := overlayText(t, d, 13)
 		if !ok {
 			t.Fatal("the dialog gives up although its details can scroll")
 		}
-		for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "[ enter Water ]", "[ Not now ]", "y/enter Water", "n Not now"} {
+		for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "[ y/enter Water ]", "[ n Not now ]"} {
 			if !strings.Contains(text, part) {
 				t.Fatalf("step %d: %q is missing:\n%s", step, part, text)
 			}
@@ -899,10 +899,10 @@ func TestDialogClampsPositionWhenRoomGrows(t *testing.T) {
 // The overlay gives up only where not even three detail lines fit.
 func TestDialogOverlayNeedsThreeDetailLines(t *testing.T) {
 	d := newSampleDialog(t, longDetailsSpec(12), i18n.English)
-	if _, _, ok := overlayText(t, d, 10); ok {
+	if _, _, ok := overlayText(t, d, 9); ok {
 		t.Error("the dialog claims to fit with two detail lines")
 	}
-	text, targets, ok := overlayText(t, d, 11)
+	text, targets, ok := overlayText(t, d, 10)
 	if !ok {
 		t.Fatal("the dialog gives up with three detail lines")
 	}
@@ -1794,7 +1794,7 @@ func TestDialogOverlayMakesRoomForSuggestions(t *testing.T) {
 		}
 		return -1
 	}
-	if a, b := smallest(with), smallest(without); a != b+3 {
+	if a, b := smallest(with), smallest(without); a != b+4 {
 		t.Errorf("the overlay needs %d rows with three suggestions and %d without", a, b)
 	}
 	text, _, _ := overlayText(t, with, smallest(with))
@@ -1803,7 +1803,7 @@ func TestDialogOverlayMakesRoomForSuggestions(t *testing.T) {
 	}
 	a, _, _ := overlayText(t, with, 16)
 	b, _, _ := overlayText(t, without, 16)
-	if na, nb := strings.Count(a, " needs water"), strings.Count(b, " needs water"); na != nb-3 {
+	if na, nb := strings.Count(a, " needs water"), strings.Count(b, " needs water"); na != nb-4 {
 		t.Errorf("the details show %d lines with suggestions and %d without", na, nb)
 	}
 	// Details that fit: the box grows by the suggestions and shrinks when they go.
@@ -1816,7 +1816,7 @@ func TestDialogOverlayMakesRoomForSuggestions(t *testing.T) {
 		}
 		lines := strings.Split(text, "\n")
 		top := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Unlock the shed") })
-		bottom := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "[ Cancel ]") })
+		bottom := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Cancel ]") })
 		return bottom - top
 	}
 	tall := height()
@@ -2100,4 +2100,15 @@ func TestOverlayKeepsItsColumnsOverWideCharacters(t *testing.T) {
 			}
 		}
 	}
+}
+
+// holdsButton reports whether view draws button: every styled piece of it, since a frame reopens its own
+// colour behind each reset.
+func holdsButton(view, button string) bool {
+	for _, piece := range strings.SplitAfter(button, "\x1b[m") {
+		if !strings.Contains(view, piece) {
+			return false
+		}
+	}
+	return true
 }

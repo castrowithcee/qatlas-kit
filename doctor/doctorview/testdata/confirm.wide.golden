@@ -4,16 +4,16 @@
 > x error      example.service        services  needs root                                          
   x error      /etc/example/app.conf  files     available                                           
   ! warning    /srv/example           storage                                                       
-  ? unchecked  nig#= Repair =====================================================#                  
-  i info       exa| ! Repair example.service?                                    |                  
-  + ok         sys|                                                              |                  
-                  | These changes are made with root rights, then the check runs |                  
-+- example.service| again.                                                       |------- x error -+
-| ID: service     | Start the example service.                                   |                 |
-| Area: services  | - systemctl start example.service                            |                 |
-| Cause: The servi|                                                              |                 |
-| Next step: Start| [ Repair ]  [ Cancel ]                                       |                 |
-| Repair: Start th| y Repair  n Cancel                                           |                 |
+  ? unchecked  nightly backup         storage                                                       
+  i info       exa#= Repair =====================================================#                  
+  + ok         sys| ! Repair example.service?                                    |                  
+                  |                                                              |                  
++- example.service| These changes are made with root rights, then the check runs |------- x error -+
+| ID: service     | again.                                                       |                 |
+| Area: services  | Start the example service.                                   |                 |
+| Cause: The servi| - systemctl start example.service                            |                 |
+| Next step: Start|                                                              |                 |
+| Repair: Start th| [!y Repair ]  [ n Cancel ]                                   |                 |
 |   - systemctl st#==============================================================#                 |
 | The repair needs root.                                                                           |
 |                                                                                                  |

@@ -51,11 +51,7 @@ func TestFooterLinesByCommandAndSettings(t *testing.T) {
 	m.run(actFooter, "")
 	m.openArea("settings")
 	m.refresh()
-	b := m.blocks[blockKey{"settings", "look"}].(*formBlock)
-	if err := b.form.SetValue(uiprefs.FieldFooter, tui.FormValue{Choice: "1"}); err != nil {
-		t.Fatal(err)
-	}
-	b.after(m, b)
+	takeSetting(t, m, "look", uiprefs.FieldFooter, "1")
 	m.refresh()
 	if m.prefs.FooterRows != 1 || footerRows(m) != 1 {
 		t.Errorf("the settings field: %d, %d lines", m.prefs.FooterRows, footerRows(m))

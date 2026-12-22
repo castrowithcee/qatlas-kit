@@ -184,6 +184,12 @@ func (g *gardenBlock) tick(m *model, t gardenTick) tea.Cmd {
 			e.state, kind, text = stFailed, tui.MessageError, textGardenBroke
 		}
 		m.say(kind, m.text.Lookup(text, e.name))
+		if e.state == stFailed {
+			m.report(tui.InboxEntry{ID: runID(e.id), Kind: kind, Title: m.text.Lookup(text, e.name),
+				Details: m.text.Lookup(textGardenBrokeDetail, e.bed), Action: actShowSample})
+		} else {
+			m.inbox.Remove(runID(e.id)) // the cause is gone
+		}
 	}
 	g.sync()
 	if g.count(stRunning) == 0 {

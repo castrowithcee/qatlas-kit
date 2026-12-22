@@ -25,7 +25,6 @@ const (
 const (
 	textTabSettings       tui.TextID = "demo.tab.settings"
 	textSettingsPageBody  tui.TextID = "demo.settings.page"
-	textSettingsTaken     tui.TextID = "demo.settings.taken"
 	textSettingsLeave     tui.TextID = "demo.settings.leave"
 	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
 )
@@ -34,15 +33,13 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabSettings:       "Kit page",
-			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. A changed value shows a dot, and F2 or save in the bar at the foot applies all until the program ends. The start view has no effect here.",
-			textSettingsTaken:     "The settings apply until the program ends.",
+			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. The program keeps the values only until it ends, so the start view has no effect here.",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
 		},
 		i18n.German: {
 			textTabSettings:       "Kit-Seite",
-			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. Ein geänderter Wert trägt einen Punkt, und F2 oder Speichern in der Leiste unten übernimmt alles bis zum Programmende. Die Startansicht wirkt hier nicht.",
-			textSettingsTaken:     "Die Einstellungen gelten bis zum Programmende.",
+			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. Das Programm behält die Werte nur bis zu seinem Ende, deshalb wirkt die Startansicht hier nicht.",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",
 		},
@@ -92,110 +89,123 @@ func (m *model) symbolsOf(v tui.FormValue) tui.SymbolSet {
 	return m.symbols
 }
 
-// settingsBlocks makes the page, which applies its values on save, and the tabs Look and Input, forms of some
-// of the same fields whose choices take effect at once. The form shows the value a global switch sets at its next drawing.
+// settingsBlocks makes the page and the tabs Look and Input, forms of some of the same fields. Every value takes effect
+// at once. After a change of the language the forms that stand keep their focus and inputs.
 func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	out := map[tui.TabID]block{}
 	for _, t := range []struct {
 		tab  tui.TabID
 		note tui.TextID
-		ids  []tui.FieldID
+		ids  []tui.FieldID // all where empty
 	}{
+		{"page", textSettingsPageBody, nil},
 		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
 		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
+		if b, ok := m.blocks[blockKey{"settings", t.tab}].(*formBlock); ok {
+			b.form.SetTranslator(m.text)
+			out[t.tab] = b
+			continue
+		}
 		all, err := m.settingFields()
 		if err != nil {
 			return nil, err
 		}
-		var fields []tui.FormField
-		for _, id := range t.ids {
-			at := slices.IndexFunc(all, func(f tui.FormField) bool { return f.ID == id })
-			if at < 0 {
-				return nil, fmt.Errorf("no settings field %q", id)
+		spec := tui.FormSpec{Keys: formKeys(), Fields: all, Apply: m.applySetting,
+			Sections: []tui.FormSection{{ID: sectionGeneral, Title: tui.TextSettingsGeneral}, {ID: sectionKeys, Title: tui.TextSettingsKeys}}}
+		spec.Keys.Save = ""
+		if len(t.ids) > 0 {
+			spec.Fields, spec.Sections = nil, nil
+			for _, id := range t.ids {
+				at := slices.IndexFunc(all, func(f tui.FormField) bool { return f.ID == id })
+				if at < 0 {
+					return nil, fmt.Errorf("no settings field %q", id)
+				}
+				f := all[at]
+				f.Section = ""
+				spec.Fields = append(spec.Fields, f)
 			}
-			f := all[at]
-			f.Section = ""
-			fields = append(fields, f)
 		}
-		form, err := tui.NewForm(tui.FormSpec{Keys: formKeys(), Fields: fields}, m.tabKeys("settings", t.tab), m.text)
-		if err != nil {
+		b := &formBlock{note: t.note, before: syncSettings, inForce: map[tui.FieldID]tui.FormValue{}}
+		for _, f := range spec.Fields {
+			b.inForce[f.ID] = f.Value
+		}
+		if b.form, err = tui.NewForm(spec, m.tabKeys("settings", t.tab), m.text); err != nil {
 			return nil, err
 		}
-		out[t.tab] = &formBlock{form: form, note: t.note, before: syncSettings, after: applySettings(t.tab)}
+		out[t.tab] = b
 	}
-	page := &formBlock{note: textSettingsPageBody, check: saveSettings, before: renewPage, leave: true, build: func() (*tui.Form, error) {
-		fields, err := m.settingFields()
-		if err != nil {
-			return nil, err
-		}
-		return tui.NewForm(tui.FormSpec{Keys: formKeys(), Buttons: formButtons(), Fields: fields, Sections: []tui.FormSection{
-			{ID: sectionGeneral, Title: tui.TextSettingsGeneral}, {ID: sectionKeys, Title: tui.TextSettingsKeys}}}, m.tabKeys("settings", "page"), m.text)
-	}}
-	var err error
-	if page.form, err = page.build(); err != nil {
-		return nil, err
-	}
-	out["page"] = page
 	return out, nil
 }
 
-// strayed are the fields of form whose value is not the one in force, with the value in force.
-func (m *model) strayed(form *tui.Form) []tui.FormField {
+// syncSettings shows the values a key, a command or another tab changed. It runs at every drawing and touches no
+// other field, so a refused input stays.
+func syncSettings(m *model, b *formBlock) {
 	fields, err := m.settingFields()
 	if err != nil {
-		return nil
-	}
-	values := form.Values()
-	return slices.DeleteFunc(fields, func(f tui.FormField) bool {
-		v, ok := values[f.ID]
-		return !ok || v.Choice == f.Value.Choice && v.Text == f.Value.Text
-	})
-}
-
-// syncSettings shows the values the switches hold; it runs at every drawing, so a key, a command or a click
-// elsewhere shows in the form. The values apply at once, so none of them is ever unsaved.
-func syncSettings(m *model, b *formBlock) {
-	for _, f := range m.strayed(b.form) {
-		_ = b.form.SetValue(f.ID, f.Value)
-	}
-	b.form.MarkSaved()
-}
-
-// renewPage builds the page again after a save and after a switch elsewhere, so the form compares with the
-// values in force. Values changed and not yet saved stay.
-func renewPage(m *model, b *formBlock) {
-	if (len(m.strayed(b.form)) == 0) != b.form.Changed() {
 		return
 	}
-	if form, err := b.build(); err == nil {
-		form.Focus(b.form.Focused())
-		b.form = form
+	for _, f := range fields {
+		if was, ok := b.inForce[f.ID]; ok && (was.Choice != f.Value.Choice || was.Text != f.Value.Text) {
+			b.inForce[f.ID] = f.Value
+			_ = b.form.SetValue(f.ID, f.Value)
+		}
 	}
 }
 
-// saveSettings puts the values of the page in force; the program keeps them in memory only.
-func saveSettings(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, string) {
-	next, problems := m.settings().Take(m.prefs, v, m.text)
+// applySetting puts one value of a settings form in force; the program keeps it in memory only.
+func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem {
+	next, problems := m.settings().TakeOne(m.prefs, id, v, m.text)
 	if len(problems) > 0 {
-		return problems, ""
+		m.toast = tui.Toast{} // it names an earlier change
+		return problems
 	}
+	switch id {
+	case uiprefs.FieldTheme:
+		m.setTheme(next.Theme)
+	case uiprefs.FieldLanguage:
+		m.setLanguage(next.Language)
+	case uiprefs.FieldStart:
+		m.prefs.Start = next.Start
+		m.changed(tui.TextSettingStart, next.Start)
+	case uiprefs.FieldNavigation:
+		m.setNavigation(next.Navigation)
+	case uiprefs.FieldIcons:
+		m.setIcons(next.Icons)
+	case uiprefs.FieldPictures:
+		m.setPictures(next.Pictures)
+	case fieldSymbols:
+		m.setSymbols(m.symbolsOf(v))
+	case uiprefs.FieldMouse:
+		m.setMouse(next.MouseEnabled)
+	case uiprefs.FieldRightClick:
+		m.setRightClick(next.RightClick)
+	case uiprefs.FieldUsageLine:
+		m.setUsage(next.UsageLine)
+	case fieldUsageAl:
+		m.setUsageAlign(usageSide(v))
+	case uiprefs.FieldFooter:
+		m.setFooterRows(next.FooterRows)
+	default:
+		return m.setKey(id, next)
+	}
+	return nil
+}
+
+// setKey binds the key of the field id as next has it.
+func (m *model) setKey(id tui.FieldID, next uiprefs.Prefs) []tui.FormProblem {
 	if err := m.keys.Bind(next.Keys); err != nil {
-		return []tui.FormProblem{{Cause: err.Error()}}, ""
+		return []tui.FormProblem{{Cause: err.Error()}}
 	}
-	language := m.prefs.Language
-	m.prefs, m.usageAlign = next, usageSide(v[fieldUsageAl])
-	m.symbols = m.symbolsOf(v[fieldSymbols])
-	m.restyle()
-	if next.Language != language {
-		focused := m.blocks[blockKey{"settings", "page"}].(*formBlock).form.Focused()
-		if err := m.rebuildText(); err != nil {
-			return []tui.FormProblem{{Cause: err.Error()}}, ""
+	m.prefs = next
+	action, _ := uiprefs.KeyAction(id)
+	for _, a := range m.keys.Actions() {
+		if a.ID == action {
+			m.changed(a.Help, m.keys.Label(action))
 		}
-		m.blocks[blockKey{"settings", "page"}].(*formBlock).form.Focus(focused)
 	}
-	return nil, m.text.Lookup(textSettingsTaken)
+	return nil
 }
 
 func usageSide(v tui.FormValue) tui.UsageAlign {
@@ -228,49 +238,6 @@ func (m *model) askLeave(discard func()) {
 		CloseOutside: actNo,
 	}, m.pageKeys(), m.text)
 	m.open(d, err, m.confirmed(discard))
-}
-
-// applySettings takes the values the form holds into the switches. A new language builds the blocks again,
-// so the form that now stands gets the focus the old one had.
-func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
-	return func(m *model, b *formBlock) {
-		focused := b.form.Focused()
-		v := b.form.Values()
-		next, problems := m.settings().Take(m.prefs, v, m.text)
-		if len(problems) > 0 {
-			return
-		}
-		for _, f := range m.strayed(b.form) {
-			switch f.ID {
-			case uiprefs.FieldTheme:
-				m.setTheme(next.Theme)
-			case uiprefs.FieldIcons:
-				m.setIcons(next.Icons)
-			case uiprefs.FieldNavigation:
-				m.setNavigation(next.Navigation)
-			case uiprefs.FieldLanguage:
-				m.setLanguage(next.Language)
-			case uiprefs.FieldMouse:
-				m.setMouse(next.MouseEnabled)
-			case uiprefs.FieldRightClick:
-				m.setRightClick(next.RightClick)
-			case uiprefs.FieldUsageLine:
-				m.setUsage(next.UsageLine)
-			case uiprefs.FieldFooter:
-				m.setFooterRows(next.FooterRows)
-			case fieldUsageAl:
-				m.setUsageAlign(usageSide(v[fieldUsageAl]))
-			case uiprefs.FieldPictures:
-				m.setPictures(next.Pictures)
-			case fieldSymbols:
-				m.setSymbols(m.symbolsOf(v[fieldSymbols]))
-			}
-		}
-		b.form.MarkSaved()
-		if nb, ok := m.blocks[blockKey{"settings", tab}].(*formBlock); ok && nb != b {
-			nb.form.Focus(focused)
-		}
-	}
 }
 
 func (m *model) onOff(on bool) string {
