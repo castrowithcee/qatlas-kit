@@ -3,7 +3,7 @@ module github.com/castrowithcee/qatlas-kit
 go 1.26.0
 
 require (
-	charm.land/bubbletea/v2 v2.3.0
+	charm.land/bubbletea/v2 v2.4.1
 	charm.land/lipgloss/v2 v2.1.1
 	filippo.io/age v1.4.0
 	github.com/alecthomas/chroma/v2 v2.27.0
