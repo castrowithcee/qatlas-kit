@@ -48,6 +48,7 @@ type FilterBarSpec struct {
 const (
 	fieldRef      = "\x00f"
 	optionRef     = "\x00o"
+	panelRef      = "\x00p"
 	buttonRef     = "\x00b"
 	modalFieldRef = "\x00mf"
 	modalValueRef = "\x00mv"
@@ -314,6 +315,11 @@ func (b *FilterBar) Focused() bool { return b.focus >= 0 }
 // every key.
 func (b *FilterBar) Open() bool { return b.open || b.modal }
 
+// Unfolded reports whether the list of values of the focused field is open. It closes at a click beside it, so
+// while it is open the application hands Click the result of every click before anything else reads
+// it, wherever on the screen it lies and also where only MouseResult.Missed is set.
+func (b *FilterBar) Unfolded() bool { return b.open }
+
 // Update handles a key while the bar has the focus. changed holds the fields whose value the key changed, in
 // the order of the bar, nil where none did; handled is false for a key the bar leaves to the application: tab
 // past the last field or shift+tab before the first, which go on to the next zone, and up, down and back on a
@@ -367,13 +373,18 @@ func (b *FilterBar) Update(msg tea.KeyPressMsg) (changed []FilterField, handled 
 }
 
 // Click handles a click on a target the bar drew, as the MouseMap of its targets reports it: a click on a
-// field focuses it and opens its list of values, as enter does, a second one closes it, and a click on a
-// value of the open list takes it. A click on the filter button opens the modal; in the modal a click on a
+// field focuses it and opens its list of values, as enter does, and a click on a value of the open list takes
+// it. While the list is open, a click on none of its targets only closes it, on another field or outside the bar
+// alike: it changes no value and is handled, and the next click acts; see Unfolded. A click on the filter button opens the modal; in the modal a click on a
 // field focuses it, one on its value takes the next value, and one on a key of the key line acts as the key.
 // A click on an action field focuses it and reports its action, as enter does; in the modal a click on its
 // value does, after the pending changes are taken. A click on the search field is the search key of the list;
 // List.Click runs it.
 func (b *FilterBar) Click(r MouseResult) (changed []FilterField, handled bool) {
+	if b.open && (r.Handled || r.Missed) && !strings.HasPrefix(r.Item, panelRef) && !strings.HasPrefix(r.Item, optionRef) {
+		b.open = false
+		return nil, true
+	}
 	if !r.Handled {
 		return nil, false
 	}
@@ -394,15 +405,14 @@ func (b *FilterBar) Click(r MouseResult) (changed []FilterField, handled bool) {
 			return nil, false
 		}
 		if f := b.fields[i]; f.Action != "" {
-			b.focus, b.open, b.pending = i, false, f.Action
-			return nil, true
-		}
-		if b.open && b.focus == i {
-			b.open = false
+			b.focus, b.pending = i, f.Action
 			return nil, true
 		}
 		b.focus = i
 		b.openList(i)
+		return nil, true
+	}
+	if r.Item == panelRef {
 		return nil, true
 	}
 	if rest, ok := strings.CutPrefix(r.Item, optionRef); ok {
@@ -788,7 +798,7 @@ const maxValueRows = 8
 // force carries a check mark, which shows without colour, the value under the cursor is marked as a selected
 // row, and a search without match shows a sentence with the way out in place of the values. It is empty while
 // no list is open and never larger than width by height cells, the room the application leaves for it. It
-// returns one target per drawn value, counted from the top left of the panel.
+// returns a target for the panel and, above it, one per drawn value, counted from the top left of the panel.
 func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Target) {
 	if !b.open || b.focus < 0 || width < 5 || height < 3 {
 		return "", nil
@@ -852,7 +862,8 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 		pos = 0
 	}
 	box := styles.Panel(title, noteOf(pos, len(match)), lines, inner+4, len(lines)+2, true)
-	return strings.Join(box, "\n"), targets
+	panel := Target{Rect: Rect{Width: inner + 4, Height: len(box)}, Zone: ZoneFilters, Item: panelRef}
+	return strings.Join(box, "\n"), append([]Target{panel}, targets...)
 }
 
 // Hints are the keys of the open modal for the key line: the answers, which stand in the modal itself where it

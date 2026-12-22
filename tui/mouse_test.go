@@ -61,11 +61,11 @@ func TestAClickReachesTheElementBeforeItsZone(t *testing.T) {
 		{35, 3, MouseResult{Action: "info", Handled: true}},
 		{5, 6, MouseResult{Zone: ZoneRows, Handled: true}},
 		{39, 11, MouseResult{Zone: ZoneRows, Handled: true}},
-		{40, 3, MouseResult{}},
-		{5, 12, MouseResult{}},
-		{5, 1, MouseResult{}},
+		{40, 3, MouseResult{Missed: true}},
+		{5, 12, MouseResult{Missed: true}},
+		{5, 1, MouseResult{Missed: true}},
 		{2, 0, MouseResult{Zone: ZoneTabs, Area: "items", Handled: true}},
-		{10, 0, MouseResult{}},
+		{10, 0, MouseResult{Missed: true}},
 	} {
 		if got := m.Handle(click(c.x, c.y)); got != c.want {
 			t.Errorf("click at %d,%d = %+v, want %+v", c.x, c.y, got, c.want)

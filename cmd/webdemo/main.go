@@ -102,7 +102,7 @@ func (p *printer) Record(e web.LoginEvent) {
 
 func run(ctx context.Context, args []string, in io.Reader, stdout io.Writer) error {
 	flags := flag.NewFlagSet("webdemo", flag.ContinueOnError)
-	port := flags.Int("port", 0, "loopback port; 0 picks a free one")
+	port := flags.Int("port", 0, "loopback port (0 picks a free one)")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}

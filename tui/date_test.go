@@ -146,7 +146,7 @@ func TestDateFieldRefusesInvalidInputAndKeepsTheLastValue(t *testing.T) {
 				t.Errorf("the save key went through with an invalid date: %q %v focus %s", act, handled, f.Focused())
 			}
 			view, _ := f.View(Styles{}, 100, 20)
-			if want := problemMark + " " + tt.cause + " - " + tt.step; !strings.Contains(view, want) {
+			if want := problemMark + " " + tt.cause + ": " + tt.step; !strings.Contains(view, want) {
 				t.Errorf("no hint %q under the field:\n%s", want, view)
 			}
 			// The hint stands under the row of its field.
@@ -334,7 +334,7 @@ func TestDateTextIsEscapedAndGermanHintsFit(t *testing.T) {
 	retype(f, "2026-02-30")
 	f.Focus("name")
 	view, _ := f.View(Styles{}, 100, 20)
-	if !strings.Contains(view, "[!] dieses Datum oder diese Uhrzeit gibt es nicht - als JJJJ-MM-TT eingeben") {
+	if !strings.Contains(view, "[!] dieses Datum oder diese Uhrzeit gibt es nicht: als JJJJ-MM-TT eingeben") {
 		t.Errorf("no German hint:\n%s", view)
 	}
 	f = newDateForm(t, i18n.English, nil)

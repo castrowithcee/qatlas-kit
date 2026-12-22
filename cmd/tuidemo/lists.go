@@ -238,6 +238,9 @@ func (b *listBlock) click(m *model, res tui.MouseResult) {
 	}
 }
 
+// unfolded reports whether a field of the bar shows its values, which a click beside them closes.
+func (b *listBlock) unfolded() bool { return b.bar != nil && b.bar.Unfolded() }
+
 func (b *listBlock) wheel(res tui.MouseResult) {
 	if res.Zone == tui.ZoneRows {
 		b.list.Wheel(res.WheelSteps)

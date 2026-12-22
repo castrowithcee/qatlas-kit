@@ -88,7 +88,7 @@ func (e *TransitionError) Error() string {
 	case e.Reverted:
 		return "transition step failed, previous version restored: " + e.Err.Error()
 	case e.RevertErr != nil:
-		return "transition step failed: " + e.Err.Error() + "; restore previous version: " + e.RevertErr.Error()
+		return "transition step failed: " + e.Err.Error() + ". Restoring the previous version failed: " + e.RevertErr.Error()
 	default:
 		return "transition step failed: " + e.Err.Error()
 	}

@@ -34,18 +34,18 @@ type RunError struct {
 func (e *RunError) Error() string {
 	msg := fmt.Sprintf("transition %s failed: %v", e.ID, e.Err)
 	if e.RolledBack {
-		msg += "; the run was taken back"
+		msg += ". The run was taken back"
 	} else {
-		msg = fmt.Sprintf("%s; rollback failed: %v", msg, e.RollbackErr)
+		msg = fmt.Sprintf("%s. The rollback failed: %v", msg, e.RollbackErr)
 		if len(e.NotRolledBack) > 0 {
-			msg += "; not taken back: " + strings.Join(e.NotRolledBack, ", ")
+			msg += ". Not taken back: " + strings.Join(e.NotRolledBack, ", ")
 		}
 	}
 	if len(e.Created) > 0 {
-		msg += "; created and kept: " + strings.Join(e.Created, ", ")
+		msg += ". Created and kept: " + strings.Join(e.Created, ", ")
 	}
 	if len(e.Removed) > 0 {
-		msg += "; removed and not restored: " + strings.Join(e.Removed, ", ")
+		msg += ". Removed and not restored: " + strings.Join(e.Removed, ", ")
 	}
 	return msg
 }

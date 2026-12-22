@@ -174,11 +174,11 @@ What sets your application apart from the demo and from other applications. The 
   "Forms".
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
-- **The header** always shows the running version at its right. When a newer release is out, a note on it stands
-  beside the version, and a click on the note runs `update` (`U`). Everything else in the header is a state its user
-  must react to, such as locked, running or failed: "Scale offline" appears when the scale stops reporting and goes
-  when it is back. Each state names its next step. The header is one line, and paths belong on the overview. Logo and name
-  are your own.
+- **The header** always shows the running version at its left, beside the name. When a newer release is out, a note
+  on it stands in place of the version, "Update v1.4.0 → v1.5.0", and a click on the note runs `update` (`U`). At the
+  right stand only states its user must react to, such as locked, running or failed: "Scale offline" appears when the
+  scale stops reporting and goes when it is back. Each state names its next step. The header is one line and holds
+  no key hints, so the way back stands in the footer. Paths belong on the overview. Logo and name are your own.
 - **An action of your own** gets the first free key in this order and keeps it on every page: the standard action
   that fits, the suggested key, the first letter of its name in lower case, then in upper case, the first letter of
   the next word in lower case, then in upper case, `ctrl` with the first letter, a character that speaks for
@@ -231,8 +231,8 @@ deviation with its reason.
    the digits shift with every new area.
    *Default:* the tab line, no digit keys.
 4. What does the header show?
-   *Default:* logo and name, the running version, a note on a newer release where the application updates itself, and
-   the states the user must react to.
+   *Default:* at the left logo and name with the running version beside them, replaced by a note on a newer release
+   where the application updates itself; at the right only the states the user must react to; no key hints.
 5. Which actions does each page have, and on which keys? Which of them stand in the footer, and which one is the most
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
