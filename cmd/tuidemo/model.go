@@ -63,8 +63,10 @@ type model struct {
 	sections      map[blockKey]tui.NavSectionID
 	zone          tui.FocusZone
 	// item is the button of the open tab that has the focus while zone is the work area.
-	item    int
-	message *tui.Message
+	item int
+	// toast is what just happened; toasting tells that a tick for it is on its way.
+	toast    tui.Toast
+	toasting bool
 
 	// The mouse probe of the frame tab.
 	clickX, clickY int
@@ -204,21 +206,21 @@ func (m *model) restyle() {
 	m.styles, known = m.themes.Resolve(m.prefs.Theme, m.profile, m.charset, m.term)
 	if !known {
 		m.prefs.Theme = tui.ThemeTerminal
-		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(tui.TextThemeUnknown, m.prefs.Theme, tui.ThemeTerminal)}
+		m.say(tui.MessageWarning, m.text.Lookup(tui.TextThemeUnknown, m.prefs.Theme, tui.ThemeTerminal))
 	}
 }
 
 func (m *model) Init() tea.Cmd {
 	if m.themes.AsksTerminalColors(m.prefs.Theme, m.profile) {
-		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd())
+		return tea.Batch(tea.RequestForegroundColor, tea.RequestBackgroundColor, m.usageCmd(), m.toastCmd())
 	}
-	return m.usageCmd()
+	return tea.Batch(m.usageCmd(), m.toastCmd())
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
-	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd())
+	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
 	m.settle(was)
 	m.refresh()
 	return m, tea.Batch(cmd, m.imageCmd())
@@ -239,6 +241,8 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			cmds = append(cmds, m.handle(one))
 		}
 		return tea.Batch(cmds...)
+	case toastTick:
+		m.tickToast()
 	case workTick:
 		return m.tickWork(msg)
 	case gardenTick:
@@ -284,10 +288,14 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			return m.run(action, tui.KeyName(msg))
 		}
 	case tea.MouseMsg:
+		// A click on the toast closes it and reaches nothing below. Hit does not count as a click.
+		if c, ok := msg.(tea.MouseClickMsg); ok && c.Button == tea.MouseLeft && m.toast.Click(m.mouse.Hit(c.X, c.Y)) {
+			return nil
+		}
 		// The selection reads every mouse event first. A press on selectable text is held back, so a drag never
 		// acts as a click; the release without motion hands the click on, as the press would have.
 		if text, copied := m.sel.Mouse(m.mouse, msg); copied {
-			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
+			m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
 			return tea.SetClipboard(text)
 		}
 		if _, ok := msg.(tea.MouseClickMsg); ok && m.sel.Holds() {
@@ -515,7 +523,7 @@ func (m *model) setTheme(name string) {
 func (m *model) setLanguage(language string) {
 	m.prefs.Language = language
 	if err := m.rebuildText(); err != nil {
-		m.message = &tui.Message{Kind: tui.MessageError, Text: err.Error()}
+		m.say(tui.MessageError, err.Error())
 		return
 	}
 	m.changed(tui.TextSettingLanguage, m.prefs.Language)
@@ -549,5 +557,5 @@ func (m *model) setRightClick(on bool) {
 }
 
 func (m *model) changed(label tui.TextID, value string) {
-	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textChanged, m.text.Lookup(label), value)}
+	m.say(tui.MessageStatus, m.text.Lookup(textChanged, m.text.Lookup(label), value))
 }

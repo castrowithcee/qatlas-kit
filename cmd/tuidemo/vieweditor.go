@@ -42,10 +42,10 @@ func newEditorBlock(m *model) (*editorBlock, error) {
 // took runs what the editor asked of the application.
 func (b *editorBlock) took(res tui.EditorResult) {
 	m := b.m
-	status := func(text string) { m.message = &tui.Message{Kind: tui.MessageStatus, Text: text} }
+	status := func(text string) { m.say(tui.MessageStatus, text) }
 	switch {
 	case res.Err != nil:
-		m.message = &tui.Message{Kind: tui.MessageError, Text: res.Err.Error()}
+		m.say(tui.MessageError, res.Err.Error())
 	case res.Copy:
 		b.cmd = tea.SetClipboard(res.Text)
 		status(m.text.Lookup(tui.TextCopyHandedOver))

@@ -211,7 +211,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 			open(m)
 			m.refresh()
 			if topOf(m) == "" {
-				t.Fatalf("%s did not open: %v", name, m.message)
+				t.Fatalf("%s did not open: %v", name, m.toast)
 			}
 			if lines := strings.Split(m.view, "\n"); len(lines) != size[1] {
 				t.Errorf("%s at %v: %d lines", name, size, len(lines))

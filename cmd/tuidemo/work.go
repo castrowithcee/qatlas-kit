@@ -35,7 +35,7 @@ func (m *model) startWork() tea.Cmd {
 	}
 	m.working, m.spinStep = true, 0
 	m.gen++
-	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textWorkStarted)}
+	m.say(tui.MessageStatus, m.text.Lookup(textWorkStarted))
 	return m.tickCmd()
 }
 
@@ -44,7 +44,7 @@ func (m *model) stopWork() {
 		return
 	}
 	m.working = false
-	m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textWorkStopped)}
+	m.say(tui.MessageStatus, m.text.Lookup(textWorkStopped))
 }
 
 // tickWork steps the indicator and asks for the next tick; a tick of a stopped or an earlier run ends the chain.

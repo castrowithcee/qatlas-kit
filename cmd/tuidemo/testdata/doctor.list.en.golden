@@ -21,10 +21,10 @@ command doctor opens this tab from any area.
 │ Area: service                                                                                    │
 │ Cause: The service example-garden.service is stopped.                                            │
 │ Next step: Start the service.                                                                    │
-│ Repair: Restart the service.                                                                     │
-│   - systemctl restart example-garden.service                                                     │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-language: english                                                                                   
+│ Repair: Restart the service.                                             ╭──────────────────────╮│
+│   - systemctl restart example-garden.service                             │ ● language: english  ││
+│ The repair needs root.                                                   │ ━━━━━━━━━━━━━━━━━━━━ ││
+╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m menu ] [ F repair ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ]       
 [ ? help ] [ q quit ] [ k actions ]                                                                 

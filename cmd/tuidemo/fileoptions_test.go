@@ -205,10 +205,10 @@ func TestFilesOpenOnlyLinksBelowTheRoot(t *testing.T) {
 		t.Helper()
 		markFile(t, m, b, linkOutside)
 		for _, key := range []string{"enter", "g"} {
-			m.message = nil
+			m.toast = tui.Toast{}
 			pressKey(m, key)
-			if len(b.browser.Dir()) != 0 || b.chosen != "" || m.message == nil || m.message.Kind != tui.MessageWarning || !strings.Contains(m.view, "stays closed") {
-				t.Errorf("%s, %s: dir %q, chosen %q, message %+v", step, key, b.browser.Dir(), b.chosen, m.message)
+			if len(b.browser.Dir()) != 0 || b.chosen != "" || m.toast.Text == "" || m.toast.Kind != tui.MessageWarning || !strings.Contains(m.view, "stays closed") {
+				t.Errorf("%s, %s: dir %q, chosen %q, message %+v", step, key, b.browser.Dir(), b.chosen, m.toast)
 			}
 		}
 	}

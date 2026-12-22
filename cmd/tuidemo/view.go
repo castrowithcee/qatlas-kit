@@ -197,7 +197,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
-		Message: m.message, Footer: m.footerHints(),
+		Toast: m.toast, Now: m.now(), Footer: m.footerHints(),
 	}
 }
 

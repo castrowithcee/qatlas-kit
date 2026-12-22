@@ -66,7 +66,7 @@ func TestAPartScrollsByItsBar(t *testing.T) {
 		_, cmd := m.Update(tea.MouseReleaseMsg{X: 0, Y: 17, Button: tea.MouseLeft})
 		end := m.view
 		m.Update(tea.MouseMotionMsg{X: 0, Y: 0, Button: tea.MouseLeft})
-		if cmd != nil || m.view != end || m.windows.Active() != windows || m.message != nil && m.message.Kind == tui.MessageResult {
+		if cmd != nil || m.view != end || m.windows.Active() != windows || m.toast.Text != "" && m.toast.Kind == tui.MessageResult {
 			t.Errorf("%s: the drag did more than scroll:\n%s", name, m.view)
 		}
 	}

@@ -64,7 +64,7 @@
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
-// cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
+// cut or padded to its rows; and the footer in the last row, or in the last two
 // where FrameSpec.FooterRows allows them, below a second rule like the one under the header. That rule stands only
 // while the workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does.
 // Workspace gives the room the content has, less the footer rows and their rule, and Render returns the click
@@ -137,6 +137,16 @@
 // StepArea and StepTab do for the tabs, and StepSection for the sections. ZoneSections follows ZoneSubtabs and
 // stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
+//
+// A Toast is a short card about what just happened, such as that something was copied or saved. The application
+// sets FrameSpec.Toast with its own clock in Shown and Now; Frame.Render and WindowStack.Draw draw it at the
+// lower right of the workspace, over the content and over open windows, never over the header or the footer and
+// without moving anything. It shows the sentence, a glyph and colour of its kind and a bar that shrinks until
+// it expires; where the room is small the bar goes first, then the frame of the card. The kit starts no timer:
+// while Toast.Active holds, the application draws again on its own tick, and only then. It takes no focus and no
+// key. Its target is ItemToast, which a MouseMap puts above all others: the application hands every click to
+// Toast.Click first, which closes the toast, and goes on only where that reports false. A new toast replaces the
+// old one. What runs is shown by a StatusMark, not by a toast.
 //
 // FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
@@ -1303,8 +1313,12 @@
 //
 // Frame and hints:
 //
-//   - FrameSpec.ProductShort, Icon, ModeTab and Message: the short product name, the logo glyph, the text of
-//     the mode tab and the message line. Default: empty or nil, each is left out.
+//   - FrameSpec.ProductShort, Icon and ModeTab: the short product name, the logo glyph and the text of the mode
+//     tab. Default: empty, each is left out.
+//   - FrameSpec.Toast and Now: the toast to draw and the time it is measured against. Default: zero, none.
+//   - FrameSpec.ToastClearance: rows at the bottom of the workspace the toast keeps free. Default: 0.
+//   - Toast.Kind and Duration: the glyph and colour, and how long the toast stands. Default: an information,
+//     ToastDuration.
 //   - FrameSpec.Version: the running version beside the product name, a newer release and the action of a
 //     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
 //     click target.

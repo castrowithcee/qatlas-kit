@@ -1,6 +1,10 @@
 package tui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 // WheelTextLines is how many lines one notch of the wheel moves in a text area; in lists and forms a notch
 // is one step.
@@ -41,11 +45,13 @@ type MouseMap struct {
 
 // NewMouseMap returns the map of targets, the targets of one drawing run in the order they were drawn.
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
-// small for the screen; such a map handles no event. clicks is the one the application keeps for the screen; with
-// nil no click is a double click, so no row of a list opens by the mouse, and a second click meets whatever the first
-// one brought up, and no scroll bar can be dragged.
+// small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
+// others. clicks is the one the application keeps for the screen; with nil no click is a double click, so no row
+// of a list opens by the mouse, a second click meets whatever the first one brought up, and no scroll bar can be
+// dragged.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	slices.SortStableFunc(m.targets, func(a, b Target) int { return onTop(a) - onTop(b) })
 	// A bar that went away meanwhile must not follow the button again once it is back.
 	if clicks != nil {
 		if _, ok := m.barOf(clicks.grip.part); !ok || !enabled {
@@ -53,6 +59,13 @@ func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 		}
 	}
 	return m
+}
+
+func onTop(t Target) int {
+	if t.Item == ItemToast {
+		return 1
+	}
+	return 0
 }
 
 // Hit is what a click of the left button on the cell x, y would report, without counting as one, for a test that

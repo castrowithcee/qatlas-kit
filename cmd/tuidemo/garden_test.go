@@ -148,6 +148,7 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 					clock := sampleToday()
 					m.now = func() time.Time { return clock }
 					markEntry(t, m, c.id, c.state)
+					m.toasting = true // so the command of the copy is not the tick of its toast
 					var cmd tea.Cmd
 					if how == "key" {
 						_, cmd = m.Update(keyNamed(t, c.key))
@@ -159,8 +160,8 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 					}
 					switch c.action {
 					case tui.ActionCopy:
-						if cmd == nil || m.message == nil || m.message.Text != m.text.Lookup(tui.TextCopyHandedOver) {
-							t.Errorf("nothing was copied: %v", m.message)
+						if cmd == nil || m.toast.Text == "" || m.toast.Text != m.text.Lookup(tui.TextCopyHandedOver) {
+							t.Errorf("nothing was copied: %v", m.toast)
 						}
 					case tui.ActionLogs:
 						if topOf(m) != string(textGardenLogTitle) {
@@ -375,6 +376,7 @@ func TestHeaderShowsRunningAndFailedAndAClickLeadsThere(t *testing.T) {
 		t.Run(language, func(t *testing.T) {
 			m := gardenModel(t, language)
 			g := m.garden()
+			m.toasting = true // so every command here is one of the garden
 			if strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning, 1)) || len(m.gardenMarks()) != 0 {
 				t.Fatal("the header shows a mark at the start")
 			}

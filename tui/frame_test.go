@@ -532,26 +532,6 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 	}
 }
 
-// The message stands under the content of the workspace, never in the footer; it is wrapped, not cut, and
-// takes its rows from the workspace.
-func TestMessageStandsUnderTheContent(t *testing.T) {
-	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(30, 10)
-	spec.Footer = spec.Footer[:1]
-	spec.Message = &Message{Kind: MessageError, Text: "error: the sample store is gone; press esc"}
-	rows := plainRows(first(f.Render(spec)))
-	if got := f.Workspace(spec); got.Height != 3 {
-		t.Errorf("Workspace with a two-row message = %+v", got)
-	}
-	if !strings.HasPrefix(rows[7], "error: the sample store is") || !strings.HasPrefix(rows[8], "gone; press esc") || strings.Contains(rows[9], "esc") {
-		t.Errorf("message rows:\n%s", strings.Join(rows, "\n"))
-	}
-	spec.Height = 6
-	if rows := plainRows(first(f.Render(spec))); !strings.Contains(rows[4], "press esc") {
-		t.Errorf("a message in a low terminal loses its way out:\n%s", strings.Join(rows, "\n"))
-	}
-}
-
 // Without colour the active tab keeps its brackets and the active sub-tab its parentheses; no colour sequence
 // is drawn.
 func TestFrameWithoutColor(t *testing.T) {
@@ -585,7 +565,7 @@ func TestFrameEscapesControlCharacters(t *testing.T) {
 		t.Error("CheckFrame accepts a hostile icon")
 	}
 	spec.Status = []StatusMark{{Kind: StatusFail, Text: hostile}, {Text: hostile}}
-	spec.Message = &Message{Kind: MessageError, Text: hostile}
+	spec.Toast, spec.Now = Toast{Kind: MessageError, Text: hostile, Shown: toastStart}, toastStart
 	out, _ := f.Render(st, spec)
 	if strings.ContainsAny(out, "\x1b\x07\r\u009b‮") {
 		t.Errorf("the frame passes a control character: %q", out)
