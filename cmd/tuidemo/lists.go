@@ -86,7 +86,11 @@ func listBlocks(m *model) (map[tui.TabID]block, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[tui.TabID]block{"filter": filter, "groups": groups, "ticks": ticks}, nil
+	folding, err := newFoldingBlock(m)
+	if err != nil {
+		return nil, err
+	}
+	return map[tui.TabID]block{"filter": filter, "groups": groups, "ticks": ticks, "folding": folding}, nil
 }
 
 // newListBlock builds a list with the bed column and a filter bar (bar), with tick boxes and filtering as
