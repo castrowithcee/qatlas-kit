@@ -37,7 +37,7 @@
 // is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
 // lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
-// theme (theme-back for a step back), language, icons, pictures, symbols, mouse, navigation, usage and footer.
+// theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.
 //
 // The Snippets tab of the Pickers area opens the picker of package snippets/snippetpick over the screen, with
 // invented stored commands: typing filters, enter takes one and asks for its values, and the finished line is
@@ -97,6 +97,10 @@
 // closed sections, a long one with its count and one that stays open. Up and down move between the title lines
 // and scroll, enter or a click on a title line folds, and - and + or the buttons close or open all of them.
 //
+// The Notices tab of the Lists area shows one tui.Notice of each kind, two short and two long ones. Up and down
+// move between the notices that fold, enter or a click on a title line folds, and the wheel scrolls. The button
+// of the warning, also t, removes its cause and the notice with it.
+//
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
 // reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
@@ -106,15 +110,15 @@
 // what runs and what failed, and a click on its mark leads to the first such entry. The mark stays on its entry
 // through every change of the list and moves to the neighbour when it is deleted. Everything lives in memory.
 //
-// The Frame tab has a mouse probe whose button counts clicks (+) and a Work tab: s or its button starts pretend
+// The Frame tab has a mouse probe whose button counts clicks (+), with the count on a card, and a Work tab: s or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
 // command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
 // fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side and the symbol set as fields of the
 // program between the common ones and the keys of save, help, commands and info in a section of their own: F2 or the
 // save button applies all values at once, in memory only, a key that is taken is refused at its field, and Esc asks
-// before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language and
-// mouse) show some of the same fields: enter, space or a click opens the list of
+// before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
+// mouse and right click) show some of the same fields: enter, space or a click opens the list of
 // values, and the one taken there takes effect at once. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
@@ -221,6 +225,10 @@
 // on its field switches the mouse off, and only the keyboard (the field of the Settings area or the command
 // mouse) switches it on again, since a switched-off mouse takes no click. One tui.Clicks for the whole program
 // tells a double click from two single ones, on the clock the program was started with.
+//
+// The entries of the sample list and the card of the mouse probe have a context menu: the right button, a click with alt
+// or a long press opens it with the actions that act there now, each of which the action overview lists too. The card
+// counts (+) and sets its count back after a question (x). The right click setting leaves the right button without effect.
 //
 // The program uses the public API of the kit packages only, as a tool built on them would. Each tab belongs
 // to one group of blocks and is one entry of the list returned by groups, so a further group adds a tab

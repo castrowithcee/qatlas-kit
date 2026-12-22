@@ -244,6 +244,7 @@ func (m *model) refresh() {
 	m.view, m.shown = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
 	m.view, logos = m.placeLogos(m.view, covered)
 	m.shown = append(m.shown, logos...)
+	m.clicks.NoRightClick = !m.prefs.RightClick
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
 }

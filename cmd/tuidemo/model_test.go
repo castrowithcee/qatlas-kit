@@ -328,13 +328,13 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 		m.handle(tea.MouseWheelMsg{X: x, Y: y, Button: button})
 		m.refresh()
 	}
-	for range 30 {
+	for range 40 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
 	if !strings.Contains(m.view, "22-33 of 33") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
-	for range 30 {
+	for range 40 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
 	if !strings.Contains(m.view, "1-12 of 33") {
@@ -462,8 +462,8 @@ func TestEachTabHintsItsOwnActionsOnly(t *testing.T) {
 			}
 		}
 	}
-	if len(own) != 12 {
-		t.Errorf("%d tab actions, want ask, rename, notice, count, work start and stop, pick, suggest, snippets and the three panels", len(own))
+	if len(own) != 13 {
+		t.Errorf("%d tab actions, want ask, rename, notice, count and its reset, work start and stop, pick, suggest, snippets and the three panels", len(own))
 	}
 }
 

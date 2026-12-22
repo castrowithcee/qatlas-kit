@@ -86,6 +86,10 @@ func (o *ActionOverview) windowTraits() windowTraits {
 	return windowTraits{part: o, keys: o.keys, text: o.text, kind: o.spec.Keys.Overview}
 }
 
+func (c *ContextMenu) windowTraits() windowTraits {
+	return windowTraits{part: c, keys: c.keys, text: c.text}
+}
+
 // overviewWindow tells a chosen row from a key that closes the overview, which may be the same action.
 type overviewWindow struct {
 	*ActionOverview

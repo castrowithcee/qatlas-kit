@@ -103,7 +103,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	}{
 		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
-		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse}},
+		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
 		all, err := m.settingFields()
 		if err != nil {
@@ -246,6 +246,8 @@ func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
 				m.setLanguage(next.Language)
 			case uiprefs.FieldMouse:
 				m.setMouse(next.MouseEnabled)
+			case uiprefs.FieldRightClick:
+				m.setRightClick(next.RightClick)
 			case uiprefs.FieldUsageLine:
 				m.setUsage(next.UsageLine)
 			case uiprefs.FieldFooter:

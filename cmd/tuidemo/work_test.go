@@ -11,7 +11,9 @@ import (
 )
 
 // forgetClick parts the next click from the last one, as the clock of the model stands still.
-func forgetClick(m *model) { *m.clicks = tui.Clicks{Now: m.clicks.Now} }
+func forgetClick(m *model) {
+	*m.clicks = tui.Clicks{Now: m.clicks.Now, NoRightClick: m.clicks.NoRightClick}
+}
 
 // clickForCmd clicks the first cell that carries action and returns the command the click leaves.
 func clickForCmd(m *model, action tui.ActionID) (tea.Cmd, bool) {
