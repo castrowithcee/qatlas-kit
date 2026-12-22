@@ -309,7 +309,7 @@ func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, "i", "Raised bed:")
-	act(t, term, "c", "Handed to the terminal for the clipboard")
+	act(t, term, "c", "Handed to the terminal")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
 	clickKey(t, term, "i info", "Raised bed:")

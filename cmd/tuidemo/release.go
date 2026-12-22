@@ -30,5 +30,5 @@ func (m *model) update() {
 	if m.newer {
 		shown++
 	}
-	m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(text, releaseName(shown))}
+	m.say(tui.MessageResult, m.text.Lookup(text, releaseName(shown)))
 }

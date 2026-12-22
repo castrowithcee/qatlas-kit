@@ -195,7 +195,7 @@ func TestViewsTextDragCopiesContentOnly(t *testing.T) {
 	}
 	send(t, term, drag(x, y, endX+len("retries: 3")-1, endY))
 	waitClipboard(t, term, 0)
-	expect(t, term, "Handed to the terminal for the clipboard")
+	expect(t, term, "Handed to the terminal")
 	got := clipboard(t, term.Output())
 	if len(got) != 1 {
 		t.Fatalf("clipboard texts = %q, want one", got)
@@ -219,7 +219,7 @@ func TestViewsLogDragCopiesContentOnly(t *testing.T) {
 	before := len(clipboard(t, term.Output()))
 	send(t, term, drag(x, y, x+len("pump started")-1, y))
 	waitClipboard(t, term, before)
-	expect(t, term, "Handed to the terminal for the clipboard")
+	expect(t, term, "Handed to the terminal")
 	if got := clipboard(t, term.Output()); len(got) != 1 || got[0] != "pump started" {
 		t.Errorf("clipboard texts = %q, want the dragged part of the line only", got)
 	}

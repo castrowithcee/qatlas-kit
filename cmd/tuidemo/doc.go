@@ -110,7 +110,7 @@
 // values, which take effect at once, and enter or a click opens the list of values. In the theme field, left
 // is the step back. The form shows the value a command sets elsewhere; a change of the language builds the form
 // again and keeps the field in focus. The Dialogs tab opens a question with a destroying answer (a), an input
-// (r) and a notice (o), whose last line is an address that u or a click on it reports as a status message
+// (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
 // of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command
 // line (:), which opens tabs and sub-tabs (go) and runs actions such as the settings (do) by name. The command line stands over the

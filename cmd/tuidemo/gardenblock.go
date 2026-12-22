@@ -153,7 +153,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		return nil, true
 	}
 	say := func(id tui.TextID, args ...any) {
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(id, args...)}
+		m.say(tui.MessageStatus, m.text.Lookup(id, args...))
 	}
 	set := func(st gstate, id tui.TextID) {
 		e.state, e.ticks = st, 0
@@ -209,7 +209,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		g.notice(m, e)
 		return nil, true
 	case tui.ActionCopy:
-		m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(tui.TextCopyHandedOver)}
+		m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
 		return tea.SetClipboard(e.name), true
 	case tui.ActionClone:
 		g.next++
@@ -220,9 +220,9 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		say(textGardenCloned, twin.name)
 	case tui.ActionTest:
 		if e.state == stFailed {
-			m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textGardenTestFails, e.name)}
+			m.say(tui.MessageWarning, m.text.Lookup(textGardenTestFails, e.name))
 		} else {
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: m.text.Lookup(textGardenTestOK, e.name)}
+			m.say(tui.MessageResult, m.text.Lookup(textGardenTestOK, e.name))
 		}
 	case tui.ActionStart:
 		set(stRunning, textGardenStarted)

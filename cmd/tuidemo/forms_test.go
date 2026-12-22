@@ -382,7 +382,7 @@ func TestCodesFormAddsAndRemovesFieldsAndKeepsTypedCodes(t *testing.T) {
 		t.Fatalf("values after removing two codes: %+v", v)
 	}
 	b.done(m, actDropCode) // the last field stays
-	if len(b.form.Values()) != 2 || m.message == nil || m.message.Kind != tui.MessageWarning {
+	if len(b.form.Values()) != 2 || m.toast.Text == "" || m.toast.Kind != tui.MessageWarning {
 		t.Fatalf("the form dropped below one code: %+v", b.form.Values())
 	}
 	view, _ := b.form.View(m.styles, 100, 40)

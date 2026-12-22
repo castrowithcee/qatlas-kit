@@ -109,7 +109,7 @@ func TestFooterStaysOneLineInALowTerminal(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for height := 5; height <= 24; height++ {
 		spec := wrapFooterSpec(50)
-		spec.Height, spec.Message = height, nil
+		spec.Height = height
 		ws := f.Workspace(spec)
 		foot := height - ws.Y - ws.Height
 		if foot > 0 && plainRows(first(f.Render(spec)))[ws.Y+ws.Height] == strings.Repeat("-", spec.Width) {
@@ -151,7 +151,7 @@ func TestFooterRuleGivesWayBeforeTheSecondLine(t *testing.T) {
 		for _, maxRows := range []int{1, 2} {
 			for height := 5; height <= 24; height++ {
 				spec := wrapFooterSpec(50)
-				spec.Height, spec.Message, spec.FooterRows = height, nil, maxRows
+				spec.Height, spec.FooterRows = height, maxRows
 				ws := f.Workspace(spec)
 				out, targets := f.Render(spec)
 				rows := plainRows(out)

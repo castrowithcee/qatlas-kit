@@ -47,13 +47,13 @@ func TestFooterButtonsOfTheFilesPageRunLikeTheirKeys(t *testing.T) {
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actTake }) {
 		t.Fatal("no button of the footer is a click target")
 	}
-	if m.message == nil || m.message.Kind != tui.MessageWarning {
-		t.Errorf("click on the button: message %+v", m.message)
+	if m.toast.Text == "" || m.toast.Kind != tui.MessageWarning {
+		t.Errorf("click on the button: message %+v", m.toast)
 	}
-	m.message = nil
+	m.toast = tui.Toast{}
 	m.handle(tea.KeyPressMsg{Code: 'g', Text: "g"})
-	if m.message == nil || m.message.Kind != tui.MessageWarning {
-		t.Errorf("key: message %+v", m.message)
+	if m.toast.Text == "" || m.toast.Kind != tui.MessageWarning {
+		t.Errorf("key: message %+v", m.toast)
 	}
 	// The second button acts as its key: it forgets the file taken.
 	b := m.live().(*filesBlock)

@@ -219,8 +219,8 @@ func TestFilesTakeNeverLeavesTheRoot(t *testing.T) {
 	}
 	b.run(m, tui.FileResult{Action: &tui.FileAction{Action: actEnter, Dir: []string{".."},
 		Entry: tui.FileEntry{Name: "x.txt"}, HasEntry: true}})
-	if b.chosen != "seeds/basil.txt" || m.message.Kind != tui.MessageError {
-		t.Fatalf("a folder outside the root was taken: %q, %v", b.chosen, m.message)
+	if b.chosen != "seeds/basil.txt" || m.toast.Kind != tui.MessageError {
+		t.Fatalf("a folder outside the root was taken: %q, %v", b.chosen, m.toast)
 	}
 }
 

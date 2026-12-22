@@ -209,12 +209,13 @@ func (s *WindowStack) key(w *Window, msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (s *WindowStack) mouse(w *Window, r MouseResult) tea.Cmd {
-	if w.unfolded() && r.WheelSteps == 0 && (r.Handled || r.Missed) {
+	if r.Item != ItemToast && w.unfolded() && r.WheelSteps == 0 && (r.Handled || r.Missed) {
 		act, _ := w.part.Click(r)
 		return w.take(act)
 	}
 	switch {
-	case !r.Handled:
+	case !r.Handled || r.Item == ItemToast:
+		// The toast is the application's to close, see Toast.Click; no window reads a click on it.
 		return nil
 	case r.WheelSteps != 0:
 		if zone := w.traits().wheel; zone == "" || zone == r.Zone {
@@ -326,16 +327,22 @@ func (s *WindowStack) openOverview(w *Window) {
 // Frame.Render. The stack has to draw whenever a window is open, since a click counts only on what it drew.
 func (s *WindowStack) Draw(styles Styles, frame *Frame, spec FrameSpec) (view string, targets []Target) {
 	s.drawn = s.top()
-	view, targets = frame.Render(styles, spec)
+	// The toast is drawn after every window, over the workspace of the frame that is in view below them.
+	page := spec
+	page.Toast = Toast{}
+	view, targets = frame.Render(styles, page)
+	under := page
 	for _, w := range s.windows {
-		view, targets = w.draw(styles, frame, spec, view)
+		view, targets, under = w.draw(styles, frame, page, under, view)
 	}
-	return view, targets
+	under.Toast = spec.Toast
+	return (&frameRun{styles: styles, text: frame.text, keys: frame.keys}).toast(under, view, targets)
 }
 
-func (w *Window) draw(styles Styles, frame *Frame, spec FrameSpec, screen string) (string, []Target) {
+// draw draws the window over screen, whose frame is under, and returns the frame that is in view afterwards.
+func (w *Window) draw(styles Styles, frame *Frame, spec, under FrameSpec, screen string) (string, []Target, FrameSpec) {
 	if view, targets, ok := w.part.Overlay(styles, screen, spec.Width, spec.Height, Rect{Width: spec.Width, Height: spec.Height}); ok {
-		return view, targets
+		return view, targets, under
 	}
 	spec.Footer, spec.Input, spec.Focus = w.part.Hints(), w.input(), ""
 	spec.Bar, spec.Position = nil, ""
@@ -350,7 +357,7 @@ func (w *Window) draw(styles Styles, frame *Frame, spec FrameSpec, screen string
 			targets = append(targets, t)
 		}
 	}
-	return view, targets
+	return view, targets, spec
 }
 
 // take hands act to the answer of the window, which closes where that says so.

@@ -1,6 +1,10 @@
 package tui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 // WheelTextLines is how many lines one notch of the wheel moves in a text area; in lists and forms a notch
 // is one step.
@@ -33,9 +37,19 @@ type MouseMap struct {
 
 // NewMouseMap returns the map of targets, the targets of one drawing run in the order they were drawn.
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
-// small for the screen; such a map handles no event.
+// small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
+// others.
 func NewMouseMap(targets []Target, enabled bool) *MouseMap {
-	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled}
+	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled}
+	slices.SortStableFunc(m.targets, func(a, b Target) int { return onTop(a) - onTop(b) })
+	return m
+}
+
+func onTop(t Target) int {
+	if t.Item == ItemToast {
+		return 1
+	}
+	return 0
 }
 
 // Handle reads one mouse event. Only a press of the left button and the wheel act, and a press of the

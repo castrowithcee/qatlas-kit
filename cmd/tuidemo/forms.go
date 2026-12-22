@@ -140,7 +140,7 @@ func checkCodes(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, s
 // resize adds or removes the last code field with Rebuild, which keeps the codes typed into the others.
 func (b *formBlock) resize(m *model, by int) {
 	if n := b.codes + by; n < 1 || n > len(codeLabels) {
-		m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormCodesLimit)}
+		m.say(tui.MessageWarning, m.text.Lookup(textFormCodesLimit))
 	} else if err := b.form.Rebuild(codesSpec(n)); err == nil {
 		b.codes = n
 	}
@@ -208,14 +208,14 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		problems, saved := b.check(m, b.form.Values())
 		b.form.SetProblems(problems)
 		if len(problems) == 0 {
-			m.message = &tui.Message{Kind: tui.MessageResult, Text: saved}
+			m.say(tui.MessageResult, saved)
 		} else {
-			m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormRefused)}
+			m.say(tui.MessageWarning, m.text.Lookup(textFormRefused))
 		}
 	case actReset:
 		if form, err := b.build(); err == nil {
 			b.form = form
-			m.message = &tui.Message{Kind: tui.MessageStatus, Text: m.text.Lookup(textFormCleared)}
+			m.say(tui.MessageStatus, m.text.Lookup(textFormCleared))
 		}
 	}
 }

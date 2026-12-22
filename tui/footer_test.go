@@ -200,7 +200,6 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 	for _, width := range []int{120, 50} {
 		spec := wrapFooterSpec(width)
 		spec.FooterRows = 1
-		spec.Message = nil
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
