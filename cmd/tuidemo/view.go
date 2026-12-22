@@ -170,6 +170,9 @@ func (m *model) footerHints() []tui.Hint {
 	if b := m.inBlock(m.zone); b != nil {
 		hints = append(hints, b.hints(m.zone)...)
 	}
+	if len(m.inbox.Entries()) > 0 {
+		hints = append(hints, tui.Hint{Action: tui.ActionInbox, Label: tui.TextKeyInbox, Priority: 2})
+	}
 	return append(hints,
 		tui.Hint{Action: actCommands, Label: tui.TextKeyCommands, Priority: 1},
 		tui.Hint{Action: actInfo, Label: tui.TextKeyInfo, Priority: 2},
@@ -185,6 +188,9 @@ func (m *model) frameSpec() tui.FrameSpec {
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
 	}
 	marks = append(marks, m.gardenMarks()...)
+	if mark, ok := m.inbox.Mark(m.text); ok {
+		marks = append(marks, mark)
+	}
 	var usage []tui.UsageValue
 	if m.prefs.UsageLine {
 		usage = m.usage

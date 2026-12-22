@@ -67,6 +67,8 @@ type model struct {
 	// toast is what just happened; toasting tells that a tick for it is on its way.
 	toast    tui.Toast
 	toasting bool
+	// inbox holds the messages, the failures the person must not miss.
+	inbox tui.Inbox
 
 	// The mouse probe of the frame tab.
 	clickX, clickY int
@@ -477,6 +479,11 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.openCommandLine()
 	case doctorview.ActionOpen:
 		return m.openDoctor()
+	case tui.ActionInbox:
+		m.openInbox()
+	case actShowSample:
+		m.openArea("overview")
+		m.tabs["overview"] = "sample"
 	case actAsk:
 		m.openQuestion()
 	case actRename:

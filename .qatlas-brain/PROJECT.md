@@ -189,7 +189,8 @@ What sets your application apart from the demo and from other applications. The 
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`): it fades by itself, takes
   no room from the content and no focus. A toast is only for what just happened. What the person must not miss
-  stands in the messages as well. Running work is a status mark in the header, not a toast.
+  stands in the messages as well: warnings, errors and important information that do not belong to one page
+  (`tui.Inbox`). A success such as "Saved" never does. Running work is a status mark in the header, not a toast.
 - **Empty states and errors** name the next step. "No hives yet. Press n to add the first one." instead of
   "No data".
 

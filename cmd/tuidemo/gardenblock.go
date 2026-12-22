@@ -189,6 +189,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 				name := x.name
 				g.sel = g.neighbour(id)
 				g.entries = slices.DeleteFunc(g.entries, func(y entry) bool { return y.id == id })
+				m.inbox.Remove(runID(id))
 				say(textGardenDeleted, name)
 			}
 		})

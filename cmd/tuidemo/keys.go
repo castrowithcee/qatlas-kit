@@ -64,6 +64,8 @@ const (
 	actSnippets tui.ActionID = "snippets"
 	actTake     tui.ActionID = "take"
 	actClear    tui.ActionID = "clear"
+	// actRemoveAll empties the messages.
+	actRemoveAll tui.ActionID = "messages.clear"
 
 	actDocPrev   tui.ActionID = "doc.prev"
 	actDocNext   tui.ActionID = "doc.next"
@@ -136,6 +138,8 @@ func keyTable() []tui.Action {
 			continue // the program has no such action
 		case tui.ActionCopy: // the sample list copies, and so does the explanation
 			a.Pages = append(sample[a.ID], pageExplain)
+		case tui.ActionDelete:
+			a.Pages = append(sample[a.ID], pageMessages)
 		case tui.ActionRename:
 			a.Pages = append(sample[a.ID], pageOf("dialogs", "input"))
 		case tui.ActionFilter:
@@ -214,6 +218,8 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageOf("views", "chat")},
 		act(actChatThanks, tui.LevelLetter, textChatThanks, "j"),
 		act(actChatLater, tui.LevelLetter, textChatLater, "z"))...)
+	table = append(table, tui.InboxAction(tui.LevelLetter, "N"))
+	table = append(table, own([]string{pageMessages}, act(actRemoveAll, tui.LevelLetter, tui.TextInboxRemoveAll, "D"))...)
 	table = append(table, onPages(tui.TextViewActions(), pageOf("views", "text"))...)
 	table = append(table, onPages(tui.EditorActions(), pageOf("views", "editor"))...)
 	table = append(table, onPages(doctorview.Actions(), pageOf("views", "doctor"))...)

@@ -46,6 +46,7 @@ var explained = []struct {
 	{actSuggest, "Opens a dialog that suggests paths as you type.", "Öffnet einen Dialog, der beim Tippen Pfade vorschlägt."},
 	{actSnippets, "Opens the list of stored commands to choose one and fill in its values.", "Öffnet die Liste gespeicherter Befehle zur Auswahl mit Abfrage ihrer Werte."},
 	{actTake, "Takes the chosen file.", "Übernimmt die gewählte Datei."},
+	{actRemoveAll, "Takes every message out.", "Entfernt alle Meldungen."},
 	{actClear, "Clears the chosen file.", "Hebt die Auswahl der Datei auf."},
 	{actFileRange, "Starts a range of files at the marked entry, and pressed again at its other end selects it.", "Beginnt einen Bereich von Dateien am markierten Eintrag und wählt ihn am anderen Ende mit derselben Taste aus."},
 	{actFileUnselect, "Clears the selection of the file browser in every folder.", "Hebt die Auswahl des Dateibrowsers in allen Ordnern auf."},

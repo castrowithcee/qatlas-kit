@@ -326,13 +326,13 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 	for range 30 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
-	if !strings.Contains(m.view, "21-32 of 32") {
+	if !strings.Contains(m.view, "22-33 of 33") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
 	for range 30 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
-	if !strings.Contains(m.view, "1-12 of 32") {
+	if !strings.Contains(m.view, "1-12 of 33") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
 	if topOf(m) != topCommands || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
@@ -375,7 +375,7 @@ func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 // A command is a go where it leads to a tab or only opens a window, else a do, and every tab and sub-tab has its go.
 func TestCommandsAreGoWhereTheyOnlyOpenAndDoElsewhere(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, doctorview.ActionOpen}
+	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, tui.ActionInbox, doctorview.ActionOpen}
 	reached := map[blockKey]bool{}
 	for _, c := range commands(m.groups, m.text) {
 		want := tui.CommandDo
