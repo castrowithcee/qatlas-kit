@@ -137,7 +137,7 @@ func windowKey(name string) tea.KeyPressMsg {
 func (a *windowApp) clickOn(id ActionID) {
 	a.t.Helper()
 	for _, tg := range slices.Backward(a.mouse.targets) {
-		if tg.Action == id && tg.Item == "" {
+		if tg.Action == id && (tg.Item == "" || strings.HasPrefix(tg.Item, formButtonRef)) {
 			a.send(click(tg.Rect.X, tg.Rect.Y))
 			return
 		}

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -95,7 +96,7 @@ func TestFilterModalOpensWithTheCurrentPeriod(t *testing.T) {
 		t.Fatal("the filter key does not open the modal")
 	}
 	out, _ := modalDraw(t, l, 80, 24)
-	for _, want := range []string{"Time period", "last n units", "45", "hours", "[ F2 apply ]", "[ esc discard ]"} {
+	for _, want := range []string{"Time period", "last n units", "45", "hours", "[ F2/enter apply ]", "[ esc discard ]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q missing in\n%s", want, out)
 		}
@@ -200,7 +201,7 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	}
 }
 
-// The key, a click on enter in the key line and Act do what the button with the focus says.
+// The key, a click on the focused button and Act do what the button with the focus says.
 func TestFilterModalEnterOnAButtonIsOneAction(t *testing.T) {
 	for _, tt := range []struct {
 		button string
@@ -210,7 +211,7 @@ func TestFilterModalEnterOnAButtonIsOneAction(t *testing.T) {
 		for by, enter := range map[string]func(*LogView){
 			"key": func(l *LogView) { l.Update(keyEnter()) },
 			"click": func(l *LogView) {
-				clickItem(t, l, 80, 24, func(tg Target) bool { return tg.Item == "" && tg.Action == "enter" })
+				clickItem(t, l, 80, 24, func(tg Target) bool { return tg.Item == formButtonRef+strconv.Itoa(tt.tabs-2) })
 			},
 			"act": func(l *LogView) { l.Act("enter") },
 		} {
@@ -577,7 +578,7 @@ func TestFilterModalControlsAreTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 	l.Act(ActionLogFilter)
-	if out, _ := modalDraw(t, l, 80, 24); !strings.Contains(out, "[ F18 apply ]") {
+	if out, _ := modalDraw(t, l, 80, 24); !strings.Contains(out, "[ F18/enter apply ]") {
 		t.Errorf("remapped save key:\n%s", out)
 	}
 }
@@ -591,14 +592,14 @@ func TestFilterModalClickIsItsKey(t *testing.T) {
 		typeModal(l, "4")
 		return l
 	}
-	// The footer keys act as their keys: save applies, back discards.
+	// The buttons act as their keys: apply as save and enter, discard as back.
 	for _, tt := range []struct {
 		key   tea.KeyPressMsg
 		match func(Target) bool
 	}{
-		{keySave(), func(tg Target) bool { return tg.Item == "" && tg.Action == "save" }},
-		{keyEsc(), func(tg Target) bool { return tg.Item == "" && tg.Action == "back" }},
-		{keyEnter(), func(tg Target) bool { return tg.Item == "" && tg.Action == "enter" }},
+		{keySave(), func(tg Target) bool { return tg.Action == "save" }},
+		{keyEsc(), func(tg Target) bool { return tg.Action == "back" }},
+		{keyEnter(), func(tg Target) bool { return tg.Action == "save" }},
 	} {
 		byKey, byClick := setup(), setup()
 		byKey.Update(tt.key)

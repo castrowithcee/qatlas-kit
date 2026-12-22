@@ -1,6 +1,7 @@
 Garden  ok                                    
   1 Plants  2 Beds                            
   basil  resting                              
+  basil  resting                              
   #= Reset service ========================#  
   | ! Reset the demo service?              |  
   |                                        |  
@@ -11,8 +12,7 @@ Garden  ok
   |   /srv/example/demo/very-long-director |  
   |   y-name/settings.toml --verbose       |  
   |                                        |  
-  | [ Reset ]  [ Cancel ]                  |  
-  | y Reset  n Cancel                      |  
+  | [!y Reset ]  [ n Cancel ]              |  
   #========================================#  
   basil  resting                              
   basil  resting                              

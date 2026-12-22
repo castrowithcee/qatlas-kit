@@ -7,16 +7,16 @@ Findings of invented checks. F repairs the marked finding after a question, R ru
 again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. The   
 command doctor opens this tab from any area.                                                        
                                                                                                     
-  ✗ error 1 · ⚠ wa╔═ Repair ═════════════════════════════════════════════════════╗                  
-  SEVERITY     SUB║ ⚠ Repair Garden service?                                     ║                  
-  ────────────────║                                                              ║                  
-> ✗ error      Gar║ These changes are made with root rights, then the check runs ║                  
-  ⚠ warning    Fre║ again.                                                       ║                  
-  ⚠ warning    Con║ Restart the service.                                         ║                  
-  ? unchecked  Bac║ - systemctl restart example-garden.service                   ║                  
-  i info       Pro║                                                              ║                  
-  ✓ ok         Sys║ [ Repair ]  [ Cancel ]                                       ║                  
-                  ║ y Repair  n Cancel                                           ║                  
+  ✗ error 1 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 1                                       
+  SEVERITY     SUB╔═ Repair ═════════════════════════════════════════════════════╗                  
+  ────────────────║ ⚠ Repair Garden service?                                     ║                  
+> ✗ error      Gar║                                                              ║                  
+  ⚠ warning    Fre║ These changes are made with root rights, then the check runs ║                  
+  ⚠ warning    Con║ again.                                                       ║                  
+  ? unchecked  Bac║ Restart the service.                                         ║                  
+  i info       Pro║ - systemctl restart example-garden.service                   ║                  
+  ✓ ok         Sys║                                                              ║                  
+                  ║ [!y Repair ]  [ n Cancel ]                                   ║                  
 ╭─ Garden service ╚══════════════════════════════════════════════════════════════╝─────── ✗ error ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │

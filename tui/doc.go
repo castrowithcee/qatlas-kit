@@ -188,6 +188,12 @@
 // name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
 // frame adds nothing, so the hint stands once.
 //
+// Every button of the kit has this look, so what has a fill takes a click and plain text does not;
+// Styles.Button draws one without a key. Only the focused button and the one that answers enter take the
+// accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
+// show it, a ">" leads the focused button, a "!" the destroying one and the answer to enter names its key and
+// is bold; only ProfileNone draws brackets.
+//
 // FrameSpec.Bar is the action bar, an option for an application that wants buttons above its content too; the
 // footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
@@ -524,7 +530,7 @@
 // looked up.
 // FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
 // key in force. Tab and shift+tab cycle through the fields and then the buttons, from the last button to the
-// first field and back; the focused button reads "> label <" without colour. Enter on a button, its click and
+// first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
 // focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
@@ -542,8 +548,9 @@
 // first, also one that MouseMap reports only as Missed: a click on none of its targets closes it, takes no
 // value and does nothing else, wherever it lies, and the next one acts. Such a click is handled but gives the form
 // no focus. A new form has the focus, and Overlay always draws it.
-// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
-// Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
+// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its
+// buttons and a key line of the Hints no button shows, and no line where none is left. An open list, the
+// calendar and a captured key keep all their hints. Overlay ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
 // sentences under the title, wrapped and never cut. It stays in view at every focus, in View as in the modal,
 // counts for ok, and SetLead changes it and keeps values, focus and open list.
@@ -647,8 +654,9 @@
 // only focuses it.
 //
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
-// follows, the details, one button per answer and the key line of the same answers, so no dialog names one
-// twice. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
+// follows, the details and one button per answer with all its keys, such as "y/enter OK", so no dialog names
+// one twice. Answers whose labels read the same share a button. Under the buttons a key line names the other
+// Hints, and there is none where nothing is left. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
 // wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
 // may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
 // where the terminal takes hyperlinks and without any escape sequence where it does not, in the overlay and
@@ -656,8 +664,8 @@
 // hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
 // the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
-// carries the enter key, "[ enter OK ]"; "> label <" marks a focus only, which a dialog has none of. The
-// destroying answer is drawn in the fail colour. A dialog with an input is a text field, shows what runs and
+// names the enter key and takes the accent fill; a dialog has no focus. The destroying answer takes the fail
+// fill. A dialog with an input is a text field, shows what runs and
 // the last error inside itself and drops the error when the text changes. Overlay dims the screen behind it
 // and returns the targets of the dialog alone; where it does not fit, View fills the workspace and Hints go
 // into the footer, whose targets answer it.
@@ -754,7 +762,8 @@
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
 // choice steps with left and right, and its list opens by a click on the field; a list or the calendar takes
-// every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
+// every key, enter chooses, and back closes only that. The apply button takes the accent fill and names enter
+// while enter applies from a field. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
 // applied period that differs from the current one is reported once.
@@ -1159,7 +1168,7 @@
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
-// brackets, a bar button its bold key and reversed label and a focused frame its double line without colour, a
+// brackets, a button its reversed block or, in ProfileNone, its brackets and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every
 // glyph has an ASCII form for a terminal
@@ -1345,7 +1354,7 @@
 //
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons below the fields. Default: none each; FormButton.Primary and FormSection.Advanced default
-//     to false.
+//     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

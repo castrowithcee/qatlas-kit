@@ -884,7 +884,7 @@ func (v *TextView) matchInfo() string {
 }
 
 // buttons are the buttons of the status row, in the order they stand. A switch shows its state as the word
-// on or off, so the state reads without colour; a switch that is on is drawn as a primary button.
+// on or off.
 func (v *TextView) buttons(styles Styles) []logButton {
 	k := v.spec.Keys
 	key := func(a ActionID) string { return v.keys.Label(a) }
@@ -903,17 +903,10 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		}
 		return v.text.Lookup(TextLogOff)
 	}
-	kind := func(on bool) ButtonKind {
-		if on {
-			return ButtonPrimary
-		}
-		return ButtonNormal
-	}
-	search := logButton{action: k.Search, rank: 0, kind: ButtonNormal,
-		full: join(key(k.Search), v.text.Lookup(TextKeySearch)), short: key(k.Search)}
+	search := logButton{action: k.Search, rank: 0, key: key(k.Search), full: v.text.Lookup(TextKeySearch)}
 	if v.needle != "" {
 		q := logQueryTail(v.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(key(k.Search), q, v.matchInfo())
+		search.full = join(q, v.matchInfo())
 		search.short = search.full
 	}
 	btns := []logButton{search}
@@ -922,19 +915,16 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		if v.revealed {
 			word = v.text.Lookup(TextViewHide)
 		}
-		btns = append(btns, logButton{action: k.Reveal, rank: 1, kind: kind(v.revealed),
-			full: join(key(k.Reveal), word), short: key(k.Reveal)})
+		btns = append(btns, logButton{action: k.Reveal, rank: 1, key: key(k.Reveal), full: word})
 	}
 	if v.needle != "" && len(v.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 3, full: join(key(k.PrevMatch), v.text.Lookup(TextLogPrevMatch)), short: key(k.PrevMatch)},
-			logButton{action: k.NextMatch, rank: 2, full: join(key(k.NextMatch), v.text.Lookup(TextLogNextMatch)), short: key(k.NextMatch)})
+			logButton{action: k.PrevMatch, rank: 3, key: key(k.PrevMatch), full: v.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 2, key: key(k.NextMatch), full: v.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 4, kind: kind(v.wrap),
-			full: join(key(k.Wrap), v.text.Lookup(TextLogWrap), state(v.wrap)), short: join(key(k.Wrap), state(v.wrap))},
-		logButton{action: k.Numbers, rank: 5, kind: kind(v.numbers),
-			full: join(key(k.Numbers), v.text.Lookup(TextViewNumbers), state(v.numbers)), short: join(key(k.Numbers), state(v.numbers))})
+		logButton{action: k.Wrap, rank: 4, key: key(k.Wrap), full: join(v.text.Lookup(TextLogWrap), state(v.wrap)), short: state(v.wrap)},
+		logButton{action: k.Numbers, rank: 5, key: key(k.Numbers), full: join(v.text.Lookup(TextViewNumbers), state(v.numbers)), short: state(v.numbers)})
 }
 
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.

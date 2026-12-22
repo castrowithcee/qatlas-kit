@@ -64,11 +64,10 @@ func (m *model) drawWork(room tui.Rect) ([]string, []tui.Target) {
 	for i, b := range []struct {
 		action tui.ActionID
 		label  tui.TextID
-		kind   tui.ButtonKind
-	}{{actWork, textKeyWork, tui.ButtonPrimary}, {actWorkStop, textKeyWorkStop, tui.ButtonNormal}} {
+	}{{actWork, textKeyWork}, {actWorkStop, textKeyWorkStop}} {
 		label := tui.Escape(m.text.Lookup(b.label))
 		targets = append(targets, tui.Target{Rect: tui.Rect{Y: len(lines), Width: len([]rune(label)) + 4, Height: 1}, Action: b.action})
-		lines = append(lines, m.styles.Button(b.kind, label, m.focused(i)))
+		lines = append(lines, m.styles.Button(tui.ButtonNormal, label, m.focused(i)))
 	}
 	return lines, targets
 }

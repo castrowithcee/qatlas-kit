@@ -951,29 +951,44 @@ func flowButtons(cells []buttonCell, width int) ([]string, []Target) {
 	return rows, targets
 }
 
-// buttons draws one button per answer label in rows of width cells, the default behind the enter key and the
-// danger in the fail colour, none focused since a dialog has no focus to move, and returns a target per button,
-// counted from the top left of the rows.
+// buttons draws one button per answer label in rows of width cells, each behind all the keys of its answer
+// that act now, the default, which enter gives, on the accent fill and the danger on the fail fill, none
+// focused since a dialog has no focus to move. It returns a target per button, counted from the top left of
+// the rows.
 func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
-	var cells []buttonCell
-	seen := map[string]bool{}
+	keys := map[string]string{}
+	for _, g := range d.keys.Hints(d.Hints(), d.focus(), d.text) {
+		if g.Kind == HintAnswer {
+			keys[g.Label] = g.keyText()
+		}
+	}
+	var labels []string
+	kinds, actions := map[string]ButtonKind{}, map[string]ActionID{}
 	for _, a := range d.spec.Answers {
 		label := d.text.Lookup(a.Label)
-		if seen[label] {
-			// Answers that read the same, such as n and esc that both keep, share the button of the first.
-			continue
+		if _, seen := actions[label]; !seen {
+			labels, actions[label] = append(labels, label), a.Action
 		}
-		seen[label] = true
-		kind := d.answerKind(a)
-		if kind == ButtonPrimary {
-			// The key stands in the text so the default reads without colour and apart from a focus.
-			if key := d.keys.Label(d.spec.Keys.Enter); key != "" {
-				label = key + " " + label
-			}
-		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, false), Target{Action: a.Action}})
+		// Answers that read the same, such as n and esc that both keep, share the button of the first.
+		kinds[label] = max(kinds[label], d.answerKind(a))
+	}
+	var cells []buttonCell
+	for _, label := range labels {
+		cells = append(cells, buttonCell{styles.button(kinds[label], keys[Escape(label)], label, false),
+			Target{Action: actions[label]}})
 	}
 	return flowButtons(cells, width)
+}
+
+// keyHints are the hints of the key line under the buttons: those of Hints without the answers, which the
+// buttons show.
+func (d *Dialog) keyHints() []HintGroup {
+	groups := d.keys.Hints(d.Hints(), d.focus(), d.text)
+	return slices.DeleteFunc(groups, func(g HintGroup) bool {
+		return g.Kind == HintAnswer && slices.ContainsFunc(d.spec.Answers, func(a Answer) bool {
+			return Escape(d.text.Lookup(a.Label)) == g.Label
+		})
+	})
 }
 
 // content is the whole dialog in width cells: the body with the details cut to room rows, the buttons and the
@@ -984,7 +999,7 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 	rows, bt := d.buttons(width, styles)
 	targets = append(targets, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, rows...)
-	keyLine, kt := styles.keyLines(d.keys.Hints(d.Hints(), d.focus(), d.text), width, false)
+	keyLine, kt := styles.keyLines(d.keyHints(), width, false)
 	targets = append(targets, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
 	for i, l := range lines {
@@ -1012,7 +1027,8 @@ func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room R
 	}
 	p := d.parts(inner, styles)
 	rows, _ := d.buttons(inner, styles)
-	avail := room.Height - 2 - len(p.head) - len(p.tail) - 1 - len(rows) - 1
+	keyLine, _ := styles.keyLines(d.keyHints(), inner, false)
+	avail := room.Height - 2 - len(p.head) - len(p.tail) - 1 - len(rows) - len(keyLine)
 	if len(p.details) > avail && avail < dialogMinDetails+1 {
 		return "", nil, false
 	}

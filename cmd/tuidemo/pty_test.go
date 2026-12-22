@@ -182,7 +182,7 @@ func TestMouseProbeCountsClicks(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("frame"), tabsBody)
 	clickOn(t, term, "Mouse", probeBody)
-	clickOn(t, term, "[ Count ]", "Count: 1")
+	clickOn(t, term, "  Count", "Count: 1")
 	act(t, term, "+", "Count: 2")
 }
 
@@ -225,8 +225,8 @@ func TestQuestionAnsweredByKeyAndByClick(t *testing.T) {
 	act(t, term, "a", "Reset the counter?")
 	act(t, term, "\r", "Cancelled") // enter gives the default, which is no and never the destroying answer
 	gone(t, term, "Reset the counter?")
-	clickOn(t, term, "[ ask question ]", "Reset the counter?")
-	clickOn(t, term, "[ yes ]", "Counter reset")
+	clickOn(t, term, "  ask question", "Reset the counter?")
+	clickOn(t, term, " yes  ", "Counter reset")
 	gone(t, term, "Reset the counter?")
 }
 
@@ -402,14 +402,14 @@ func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("frame"), tabsBody)
-	act(t, term, "\x1b[B", "(Tabs)")    // down: tab line to sub-tab line
-	act(t, term, "\x1b[C", probeBody)   // right: the Mouse sub-tab
-	act(t, term, "\x1b[B", "> Count <") // down: into the work area, the button shows the focus
-	act(t, term, "\r", "Count: 1")      // enter triggers it like a click
-	act(t, term, "\x1b[A", "(Mouse)")   // up: back to the sub-tab line
-	act(t, term, "\r", "> Count <")     // enter: into the work area again
-	act(t, term, "\x1b[C", "> Count <") // right does not leave the work area
-	act(t, term, "\x1b[Z", "(Mouse)")   // shift+tab: back to the sub-tab line
+	act(t, term, "\x1b[B", "(Tabs)")  // down: tab line to sub-tab line
+	act(t, term, "\x1b[C", probeBody) // right: the Mouse sub-tab
+	act(t, term, "\x1b[B", "> Count") // down: into the work area, the button shows the focus
+	act(t, term, "\r", "Count: 1")    // enter triggers it like a click
+	act(t, term, "\x1b[A", "(Mouse)") // up: back to the sub-tab line
+	act(t, term, "\r", "> Count")     // enter: into the work area again
+	act(t, term, "\x1b[C", "> Count") // right does not leave the work area
+	act(t, term, "\x1b[Z", "(Mouse)") // shift+tab: back to the sub-tab line
 }
 
 func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
@@ -427,8 +427,8 @@ func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
 	send(t, term, "\x1b[A")                // up: the tab line
 	act(t, term, "\x1b[C", "A bed to add") // right on the tab line opens the next tab, the Forms
 	act(t, term, "\x1b[C", pickBody)
-	act(t, term, "\x1b[B\x1b[B", "> choose bed <") // the opener of the tab shows the focus
-	act(t, term, "\r", "Choose a bed")             // enter opens it as a click would
+	act(t, term, "\x1b[B\x1b[B", "> choose bed") // the opener of the tab shows the focus
+	act(t, term, "\r", "Choose a bed")           // enter opens it as a click would
 }
 
 // pathForms are the navigation forms that name the place as a path.
@@ -580,10 +580,10 @@ func TestPathLeadsDownIntoTheWorkAreaAndBackByKeyboardOnly(t *testing.T) {
 			act(t, term, goArea("frame"), tabsBody)
 			act(t, term, "\r", "PLACE")
 			act(t, term, "\x1b[B\r", probeBody)
-			act(t, term, "\x1b[B", "> Count <") // down: into the buttons
+			act(t, term, "\x1b[B", "> Count") // down: into the buttons
 			act(t, term, "\r", "Count: 1")
 			send(t, term, "\x1b[A") // up: back on the path
-			gone(t, term, "> Count <")
+			gone(t, term, "> Count")
 			act(t, term, "\r", "PLACE") // enter on the path opens the choice again
 			act(t, term, "\x1b", probeBody)
 			gone(t, term, "PLACE")

@@ -372,11 +372,11 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	if !strings.HasPrefix(plain[0], "Garden") || strings.Contains(view, "\x1b[31m") {
 		t.Error("the screen behind is not dimmed and stripped")
 	}
-	if !strings.Contains(strings.Join(plain, "\n"), "[ F2 save ]") {
-		t.Errorf("no save button:\n%s", ansi.Strip(view))
+	if strings.Count(strings.Join(plain, "\n"), "F2 save") != 1 {
+		t.Errorf("save is not named exactly once:\n%s", ansi.Strip(view))
 	}
 	if !strings.Contains(plain[bottom-1], "F2 save") || strings.Contains(plain[bottom-1], "tab") {
-		t.Errorf("no key line above the frame: %q", plain[bottom-1])
+		t.Errorf("no button row above the frame: %q", plain[bottom-1])
 	}
 	if len(targets) == 0 {
 		t.Fatal("no targets")
