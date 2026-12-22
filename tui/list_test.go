@@ -1638,11 +1638,9 @@ func TestListModalNamesNoActionTwice(t *testing.T) {
 			t.Errorf("hints miss the button action %q", a)
 		}
 	}
-	key := rows[bottom-1]
-	for _, key2 := range []string{"esc", "enter"} {
-		if strings.Contains(key, key2) {
-			t.Errorf("the key line repeats a button key %q: %q", key2, key)
-		}
+	// Without another key than the buttons and the moves there is no key line under the buttons.
+	if !strings.Contains(rows[bottom-1], "esc drop") {
+		t.Errorf("the buttons do not end the frame: %q", rows[bottom-1])
 	}
 }
 

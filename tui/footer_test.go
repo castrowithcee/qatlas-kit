@@ -56,23 +56,26 @@ func keysFrame(t *testing.T, lang i18n.Lang) styledFrame {
 }
 
 // With FooterRows 1 the footer is one line at every width and holds the fixed hint of the action overview, never dropped and a
-// click target of its action; the rest leaves in the order of dropOrder: navigation, position, then the
-// normal hints by priority. The workspace keeps the row the second line took.
+// click target of its action; the rest leaves in the order of dropOrder: position, then the normal hints by
+// priority, and no move is shown. The workspace keeps the row the second line took.
 func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 	f := keysFrame(t, i18n.English)
-	order := []string{"up move", "3/12", "info", "quit", "save", "open"}
+	order := []string{"3/12", "info", "quit", "save", "open"}
 	for width := 12; width <= 160; width++ {
 		spec := wrapFooterSpec(width)
 		spec.FooterRows = 1
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
-		if len(rows) != spec.Height || spec.Height-ws.Y-ws.Height != 1 {
+		if len(rows) != spec.Height || spec.Height-ws.Y-ws.Height != 2 { // the rule and the line
 			t.Fatalf("%d columns: %d rows, workspace %+v", width, len(rows), ws)
 		}
 		row := rows[len(rows)-1]
 		if ansi.StringWidth(row) != width {
 			t.Fatalf("%d columns: footer of %d cells", width, ansi.StringWidth(row))
+		}
+		if strings.Contains(row, "up move") {
+			t.Errorf("%d columns: a move in the footer: %q", width, row)
 		}
 		if width >= 50 && (!strings.Contains(row, "? help") || !strings.Contains(row, "k actions")) {
 			t.Errorf("%d columns: help or keys hint missing: %q", width, row)
@@ -190,8 +193,8 @@ func TestFixedKeysHintNamesTheKeyOfTheFocus(t *testing.T) {
 	}
 }
 
-// Workspace takes the one footer row into account: the drawn workspace has exactly its height, the footer
-// stands in the last row and the frame is exactly Height lines tall.
+// Workspace takes the one footer row and its rule into account: the drawn workspace has exactly its height, the
+// footer stands in the last row and the frame is exactly Height lines tall.
 func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for _, width := range []int{120, 50} {
@@ -204,8 +207,8 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 		if len(rows) != spec.Height {
 			t.Fatalf("%d columns: %d rows", width, len(rows))
 		}
-		if got := spec.Height - ws.Y - ws.Height; got != 1 {
-			t.Errorf("%d columns: footer rows = %d, want 1", width, got)
+		if got := spec.Height - ws.Y - ws.Height; got != 2 {
+			t.Errorf("%d columns: rows below the workspace = %d, want the rule and one footer row", width, got)
 		}
 		if !strings.HasPrefix(rows[ws.Y], "first line") || !strings.HasPrefix(rows[ws.Y+1], "second line") {
 			t.Errorf("%d columns: workspace not drawn at its rect %+v", width, ws)

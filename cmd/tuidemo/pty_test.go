@@ -27,7 +27,7 @@ func TestHelperProcess(t *testing.T) {
 
 const wait = 15 * time.Second
 
-// startDemo runs the program at a pseudo-terminal of 100 by 30 cells and waits for its first screen.
+// startDemo runs the program at a pseudo-terminal of 100 by 31 cells and waits for its first screen.
 func startDemo(t *testing.T, args string) *ptytest.Terminal {
 	t.Helper()
 	return startDemoIn(t, args, t.TempDir())
@@ -41,7 +41,7 @@ func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 	return term
 }
 
-// startProgram runs the demo with args at a pseudo-terminal of 100 by 30 cells.
+// startProgram runs the demo with args at a pseudo-terminal of 100 by 31 cells.
 func startProgram(t *testing.T, args, tmp string) *ptytest.Terminal {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -53,7 +53,7 @@ func startProgram(t *testing.T, args, tmp string) *ptytest.Terminal {
 	}
 	term, err := ptytest.Start(ptytest.Command{Path: self, Args: []string{"-test.run=^TestHelperProcess$"},
 		Env:  []string{helperEnv + "=1", helperEnv + "_ARGS=" + args, "TERM=xterm-256color", "TMPDIR=" + tmp, "NO_COLOR=1", "LANG=C.UTF-8"},
-		Size: ptytest.Size{Columns: 100, Rows: 30}})
+		Size: ptytest.Size{Columns: 100, Rows: 31}})
 	if errors.Is(err, errors.ErrUnsupported) {
 		t.Skipf("no pseudo-terminal: %v", err)
 	}
@@ -66,13 +66,13 @@ func startProgram(t *testing.T, args, tmp string) *ptytest.Terminal {
 
 // onScreen reports whether text stands on the screen the output draws.
 func onScreen(output, text string) bool {
-	return strings.Contains(strings.Join(screen(output, 100, 30), "\n"), text)
+	return strings.Contains(strings.Join(screen(output, 100, 31), "\n"), text)
 }
 
 func expect(t *testing.T, term *ptytest.Terminal, text string) {
 	t.Helper()
 	if err := term.WaitFor(wait, func(out string) bool { return onScreen(out, text) }); err != nil {
-		t.Fatalf("waiting for %q: %v\n%s\n%q", text, err, strings.Join(screen(term.Output(), 100, 30), "\n"), term.Output()[max(len(term.Output())-900, 0):])
+		t.Fatalf("waiting for %q: %v\n%s\n%q", text, err, strings.Join(screen(term.Output(), 100, 31), "\n"), term.Output()[max(len(term.Output())-900, 0):])
 	}
 }
 
@@ -132,7 +132,7 @@ func click(column, row int) string { return "\x1b[<1;1;1M\x1b[<1;1;1m" + tap(col
 func find(t *testing.T, term *ptytest.Terminal, text string) (column, row int) {
 	t.Helper()
 	err := term.WaitFor(wait, func(out string) bool {
-		for r, line := range screen(out, 100, 30) {
+		for r, line := range screen(out, 100, 31) {
 			if c := strings.Index(line, text); c >= 0 {
 				column, row = len([]rune(line[:c]))+1, r+1
 				return true
@@ -141,7 +141,7 @@ func find(t *testing.T, term *ptytest.Terminal, text string) (column, row int) {
 		return false
 	})
 	if err != nil {
-		t.Fatalf("%q is not on the screen: %v\n%s", text, err, strings.Join(screen(term.Output(), 100, 30), "\n"))
+		t.Fatalf("%q is not on the screen: %v\n%s", text, err, strings.Join(screen(term.Output(), 100, 31), "\n"))
 	}
 	return column, row
 }
@@ -313,7 +313,7 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickKey(t, term, "?  help", "About the workbench")
+	clickKey(t, term, "? help", "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -324,7 +324,7 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	act(t, term, "c", "Handed to the terminal for the clipboard")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
-	clickKey(t, term, "i  info", "Raised bed:")
+	clickKey(t, term, "i info", "Raised bed:")
 	clickOnly(t, term, "invented journal")
 	gone(t, term, "Raised bed:")
 }
@@ -345,14 +345,14 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	act(t, term, ":", "go overview")
 	act(t, term, "\x1b", "[Frame]")
 	gone(t, term, "search or run a command")
-	clickKey(t, term, ":  commands", "go overview")
+	clickKey(t, term, ": commands", "go overview")
 	clickOnly(t, term, "esc back")
 	gone(t, term, "search or run a command")
 }
 
 // screenRow returns the line of the screen that holds text.
 func screenRow(term *ptytest.Terminal, text string) string {
-	for _, line := range screen(term.Output(), 100, 30) {
+	for _, line := range screen(term.Output(), 100, 31) {
 		if strings.Contains(line, text) {
 			return line
 		}
@@ -390,25 +390,25 @@ func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 	expect(t, term, want)
 	for _, h := range all {
 		if h != want && footerHint(term, h) {
-			t.Errorf("the footer shows %q beside %q:\n%s", h, want, strings.Join(screen(term.Output(), 100, 30), "\n"))
+			t.Errorf("the footer shows %q beside %q:\n%s", h, want, strings.Join(screen(term.Output(), 100, 31), "\n"))
 		}
 	}
 }
 
 func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	dialogs := []string{"a  ask question", "r  rename", "o  show notice", "+  count"}
+	dialogs := []string{"a ask question", "r rename", "o show notice", "+ count"}
 	act(t, term, goArea("dialogs"), "A question over the screen")
-	hintsOf(t, term, "a  ask question", dialogs...)
+	hintsOf(t, term, "a ask question", dialogs...)
 	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
-	hintsOf(t, term, "r  rename", dialogs...)
+	hintsOf(t, term, "r rename", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
-	hintsOf(t, term, "o  show notice", dialogs...)
+	hintsOf(t, term, "o show notice", dialogs...)
 	act(t, term, goArea("frame"), tabsBody)
-	hintsOf(t, term, "q  quit", dialogs...)
+	hintsOf(t, term, "q quit", dialogs...)
 	act(t, term, "\x1b[C", probeBody) // the focus stays on the sub-tab line
-	hintsOf(t, term, "+  count", dialogs...)
+	hintsOf(t, term, "+ count", dialogs...)
 }
 
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
@@ -465,7 +465,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	expect(t, term, "Overview ▾")
 	expect(t, term, "About")
 	gone(t, term, "[Overview]")
-	hintsOf(t, term, "m  menu")
+	hintsOf(t, term, "m menu")
 	act(t, term, "\r", "All areas") // enter on the field
 	act(t, term, "s", pageBody)     // the key of an area chooses it at once
 	gone(t, term, "All areas")
@@ -498,7 +498,7 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	hintsOf(t, term, "m  menu")
+	hintsOf(t, term, "m menu")
 	act(t, term, "m", "All areas")
 	act(t, term, "\x1b[B\r", "PLANT    BED")
 	gone(t, term, "All areas")
@@ -508,7 +508,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 	for _, form := range pathForms {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
-			hintsOf(t, term, "m  menu")
+			hintsOf(t, term, "m menu")
 			act(t, term, "\r", "PLACE") // enter opens the choice among the tabs of the area
 			gone(t, term, "All areas")
 			act(t, term, "\x1b[B\r", "Garden journal")
@@ -576,7 +576,7 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			clickOn(t, term, "esc back", lookBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
-			column, row := find(t, term, "m  menu")
+			column, row := find(t, term, "m menu")
 			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
 			expect(t, term, section)

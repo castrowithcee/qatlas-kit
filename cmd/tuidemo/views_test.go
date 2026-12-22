@@ -89,7 +89,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
-	act(t, term, "\t", "enter  later") // the messages first, whose keys give the footer its second line
+	act(t, term, "\t", "enter later") // the messages first, whose keys give the footer its second line
 	clickOn(t, term, "Write a message", "Write a message")
 	act(t, term, "first line\rsecond line", "second line")
 	expect(t, term, "first line")

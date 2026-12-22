@@ -308,15 +308,8 @@ func TestHelpPageDrawsLikeATopic(t *testing.T) {
 		!strings.Contains(plain, "lines 1-") {
 		t.Errorf("tabs, note or position wrong:\n%s", plain)
 	}
-	m := NewMouseMap(targets, true, nil)
-	lines := strings.Split(plain, "\n")
-	y := lineIndex(plain, "pgup/pgdown page")
-	if y < 0 {
-		t.Fatalf("no page keys in the key line:\n%s", plain)
-	}
-	x := ansi.StringWidth(lines[y][:strings.Index(lines[y], "pgdown page")])
-	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != "" || h.scroll.offset == 0 {
-		t.Errorf("a click on page up/down: %q %v, offset %d", act, handled, h.scroll.offset)
+	if lineIndex(plain, "pgup/pgdown page") >= 0 || len(targets) == 0 {
+		t.Errorf("the key line names the page keys:\n%s", plain)
 	}
 	helpKeysTo(h, "home", "down")
 	if h.scroll.offset != 1 {

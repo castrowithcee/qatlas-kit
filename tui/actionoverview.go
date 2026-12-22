@@ -638,10 +638,9 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	for len(lines) < 2+bodyH {
 		lines = append(lines, "")
 	}
-	lines = append(lines, "")
-	keyLine, kt := styles.footer(o.keys.Hints(o.Hints(), o.Input(), o.text), "", inner)
+	keyLine, kt := styles.keyLines(o.keys.Hints(o.Hints(), o.Input(), o.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	box := styles.Panel(o.title(), "", lines, inner+4, len(lines)+2, true)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2

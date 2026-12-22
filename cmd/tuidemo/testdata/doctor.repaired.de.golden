@@ -11,7 +11,6 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
   Die Reparatur von Gartendienst ist gelaufen. Die Prüfung meldet jetzt ok.                         
   SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
   ────────────────────────────────────────────────────────────                                      
-  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
   ⚠ Warnung        Steuer-Socket         service  braucht root                                      
   ? nicht geprüft  Sicherungsziel        storage                                                    
   i Info           Programmversion       system                                                     
@@ -26,5 +25,6 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 Sprache: deutsch                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
 [ m Menü ] [ R erneut prüfen ] [ / Suchen ] [ esc Zurück ] [ : Befehle ] [ i Info ] [ ? Hilfe ]     
-[ q Beenden ] [ k Aktionen ]                                             tab Fokus  ↑ Hoch  ↓ Runter
+[ q Beenden ] [ k Aktionen ]                                                                        

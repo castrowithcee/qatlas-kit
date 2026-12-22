@@ -638,12 +638,13 @@ func (d *Dialog) Hints() []Hint {
 	if suggests {
 		k := d.spec.Keys
 		hints = append(hints, Hint{Action: k.Complete, Label: TextKeyComplete},
-			Hint{Action: k.Up, Label: TextKeyMark}, Hint{Action: k.Down, Label: TextKeyMark})
+			Hint{Action: k.Up, Label: TextKeyMark, Kind: HintNavigation},
+			Hint{Action: k.Down, Label: TextKeyMark, Kind: HintNavigation})
 	}
 	for _, a := range d.spec.Answers {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer})
 		if a.Action == d.spec.Default && d.spec.Keys.Enter != d.spec.Default {
-			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
+			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer})
 		}
 	}
 	if d.linkable() {
@@ -652,22 +653,20 @@ func (d *Dialog) Hints() []Hint {
 	hints = append(hints, d.spec.Extra...)
 	if d.scroll.last > 0 {
 		k := d.spec.Keys
-		for _, h := range []struct {
-			id       ActionID
-			label    TextID
-			priority int
-		}{{k.Up, TextHelpScroll, 1}, {k.Down, TextHelpScroll, 1}, {k.PageUp, TextHelpPage, 2}, {k.PageDown, TextHelpPage, 2}} {
-			if h.id != "" && !(suggests && h.label == TextHelpScroll) {
-				hints = append(hints, Hint{Action: h.id, Label: h.label, Priority: h.priority})
+		scroll := func(label TextID, ids ...ActionID) {
+			for _, id := range ids {
+				if id != "" {
+					hints = append(hints, Hint{Action: id, Label: label, Kind: HintNavigation})
+				}
 			}
 		}
+		if !suggests {
+			scroll(TextHelpScroll, k.Up, k.Down)
+		}
+		scroll(TextHelpPage, k.PageUp, k.PageDown)
 		if d.spec.Input == nil {
-			if k.First != "" {
-				hints = append(hints, Hint{Action: k.First, Label: TextKeyFirst, Priority: 3})
-			}
-			if k.Last != "" {
-				hints = append(hints, Hint{Action: k.Last, Label: TextKeyLast, Priority: 3})
-			}
+			scroll(TextKeyFirst, k.First)
+			scroll(TextKeyLast, k.Last)
 		}
 	}
 	return hints
@@ -985,9 +984,9 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 	rows, bt := d.buttons(width, styles)
 	targets = append(targets, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, rows...)
-	keyLine, kt := styles.footer(d.keys.Hints(d.Hints(), d.focus(), d.text), "", width)
+	keyLine, kt := styles.keyLines(d.keys.Hints(d.Hints(), d.focus(), d.text), width, false)
 	targets = append(targets, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, l := range lines {
 		lines[i] = Pad(Clip(l, width), width)
 	}
