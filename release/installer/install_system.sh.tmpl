@@ -61,9 +61,9 @@ check_host() {
 	'' | /*) ;;
 	*) fail '{{.Env}}_INSTALL_ROOT must be an absolute path' ;;
 	esac
-	[ "$(uname -s)" = Linux ] || fail "unsupported operating system $(uname -s); $display installs as a systemd service on Linux only"
+	[ "$(uname -s)" = Linux ] || fail "unsupported operating system $(uname -s). $display installs as a systemd service on Linux only"
 	for tool in curl tar gzip awk grep cut tr cp mv rm mkdir mktemp chmod chown id getent groupadd useradd usermod systemctl ssh-keygen; do
-		command -v "$tool" >/dev/null 2>&1 || fail "$tool is required; nothing was installed"
+		command -v "$tool" >/dev/null 2>&1 || fail "$tool is required. Nothing was installed"
 	done
 	if command -v sha256sum >/dev/null 2>&1; then
 		sha256() { sha256sum "$1" | cut -d ' ' -f 1; }
@@ -82,11 +82,11 @@ check_host() {
 	esac
 	case " $targets " in
 	*" linux/$arch "*) ;;
-	*) fail "no release for linux/$arch; available: $targets" ;;
+	*) fail "no release for linux/$arch. Available: $targets" ;;
 	esac
 
 	for group in $groups; do
-		getent group "$group" >/dev/null 2>&1 || fail "the group $group does not exist; the service user needs it"
+		getent group "$group" >/dev/null 2>&1 || fail "the group $group does not exist. The service user needs it"
 	done
 	if { [ -e "$root$config_path" ] || [ -L "$root$config_path" ]; } && [ ! -d "$root$config_path" ]; then
 		fail "$config_path exists and is not a directory"
@@ -112,45 +112,45 @@ check_uninstall_host() {
 	'' | /*) ;;
 	*) fail '{{.Env}}_INSTALL_ROOT must be an absolute path' ;;
 	esac
-	[ "$(uname -s)" = Linux ] || fail "unsupported operating system $(uname -s); $display runs as a systemd service on Linux only"
+	[ "$(uname -s)" = Linux ] || fail "unsupported operating system $(uname -s). $display runs as a systemd service on Linux only"
 	for tool in id getent systemctl rm rmdir; do
-		command -v "$tool" >/dev/null 2>&1 || fail "$tool is required; nothing was removed"
+		command -v "$tool" >/dev/null 2>&1 || fail "$tool is required. Nothing was removed"
 	done
 	[ "$(id -u)" = 0 ] || fail 'this script must run as root, for example with sudo'
 	[ -d "$root/run/systemd/system" ] || fail 'systemd is not running on this host'
 	# A symlinked unit directory would let the removal reach outside the installed layout.
-	[ ! -L "$root${unit_path%/*}" ] || fail "${unit_path%/*} is a symbolic link; nothing was removed"
+	[ ! -L "$root${unit_path%/*}" ] || fail "${unit_path%/*} is a symbolic link. Nothing was removed"
 	if [ -f "$root$unit_path" ] && [ ! -L "$root$unit_path" ]; then
 		return
 	fi
 	if [ -e "$root$unit_path" ] || [ -L "$root$unit_path" ]; then
-		fail "$unit_path is not a regular file; nothing was removed"
+		fail "$unit_path is not a regular file. Nothing was removed"
 	fi
-	fail "$display is not installed: $unit_path does not exist; nothing was removed"
+	fail "$display is not installed: $unit_path does not exist. Nothing was removed"
 }
 
 # remove_file deletes the regular file at the host path $1; a symbolic link or anything else is kept.
 remove_file() {
 	if [ -L "$root$1" ]; then
-		warn "$1 is a symbolic link; it was not removed and its target was not touched"
+		warn "$1 is a symbolic link. It was not removed and its target was not touched"
 	elif [ -f "$root$1" ]; then
 		rm -f "$root$1" || fail "could not remove $1"
 	elif [ -e "$root$1" ]; then
-		warn "$1 is not a regular file; it was not removed"
+		warn "$1 is not a regular file. It was not removed"
 	fi
 }
 
 # untouched_dir succeeds for a directory that is not a symbolic link, which could lead anywhere.
 untouched_dir() {
 	[ ! -L "$root$1" ] && return 0
-	warn "$1 is a symbolic link; nothing in it was touched"
+	warn "$1 is a symbolic link. Nothing in it was touched"
 	return 1
 }
 
 # uninstall_service stops the service first, so nothing is deleted while it runs and a failure leaves the
 # installation as it was.
 uninstall_service() {
-	systemctl disable --now "$program" || fail "could not disable and stop $program; nothing was removed"
+	systemctl disable --now "$program" || fail "could not disable and stop $program. Nothing was removed"
 	if untouched_dir "${program_path%/*}"; then remove_file "$program_path"; fi
 	if untouched_dir "${unit_path%/*}"; then remove_file "$unit_path"; fi
 	if untouched_dir "$man_path"; then
@@ -163,7 +163,7 @@ uninstall_service() {
 		for doc in "$root$doc_path"/*; do
 			remove_file "${doc#"$root"}"
 		done
-		rmdir "$root$doc_path" 2>/dev/null || warn "$doc_path is not empty; it was left in place"
+		rmdir "$root$doc_path" 2>/dev/null || warn "$doc_path is not empty. It was left in place"
 	fi
 	systemctl daemon-reload || fail 'systemctl daemon-reload failed'
 }
@@ -191,7 +191,7 @@ fetch_release() {
 		version=${latest##*/}
 	fi
 	if ! printf '%s\n' "$version" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
-		fail "invalid version '$version'; expected a tag such as v1.2.3 or v1.2.3-rc.1"
+		fail "invalid version '$version'. Expected a tag such as v1.2.3 or v1.2.3-rc.1"
 	fi
 
 	archive="${program}_${version}_linux_${arch}.tar.gz"
@@ -205,23 +205,23 @@ fetch_release() {
 	printf '%s\n' "$signers" >"$tmp/allowed-signers"
 	ssh-keygen -Y verify -f "$tmp/allowed-signers" -I "$namespace" -n "$namespace" \
 		-s "$tmp/$signature" <"$tmp/checksums.txt" >/dev/null 2>&1 ||
-		fail 'signature of checksums.txt is invalid; nothing was installed'
+		fail 'signature of checksums.txt is invalid. Nothing was installed'
 
 	want=$(awk -v n="$archive" 'NF == 2 { f = $2; sub(/^\*/, "", f) } NF == 2 && f == n { c++; h = tolower($1) } END { if (c == 1) print h }' "$tmp/checksums.txt")
 	printf '%s\n' "$want" | grep -Eq '^[0-9a-f]{64}$' ||
-		fail "checksums.txt does not list $archive exactly once with a SHA-256; nothing was installed"
+		fail "checksums.txt does not list $archive exactly once with a SHA-256. Nothing was installed"
 	got=$(sha256 "$tmp/$archive")
-	[ "$got" = "$want" ] || fail "SHA-256 mismatch for $archive; nothing was installed"
+	[ "$got" = "$want" ] || fail "SHA-256 mismatch for $archive. Nothing was installed"
 
 	extract=$tmp/extract
 	mkdir "$extract"
-	tar -xzf "$tmp/$archive" -C "$extract" --no-same-owner || fail 'could not extract the archive; nothing was installed'
+	tar -xzf "$tmp/$archive" -C "$extract" --no-same-owner || fail 'could not extract the archive. Nothing was installed'
 	# A symlinked directory would let a regular file test below pass for a file outside the archive.
 	for dir in bin lib lib/systemd lib/systemd/system share share/man share/man/man1 share/doc "share/doc/$program"; do
-		[ ! -L "$extract/$dir" ] || fail "archive contains $dir as a symbolic link; nothing was installed"
+		[ ! -L "$extract/$dir" ] || fail "archive contains $dir as a symbolic link. Nothing was installed"
 	done
 	for file in "bin/$program" "$unit_entry"; do
-		[ -f "$extract/$file" ] && [ ! -L "$extract/$file" ] || fail "archive does not contain $file; nothing was installed"
+		[ -f "$extract/$file" ] && [ ! -L "$extract/$file" ] || fail "archive does not contain $file. Nothing was installed"
 	done
 }
 
@@ -295,7 +295,7 @@ place() {
 
 start_service() {
 	if [ -e "$root$override_path" ] || [ -L "$root$override_path" ]; then
-		warn "$override_path overrides the installed unit $unit_path; remove it to use the installed unit"
+		warn "$override_path overrides the installed unit $unit_path. Remove it to use the installed unit"
 	fi
 	systemctl daemon-reload || fail 'systemctl daemon-reload failed'
 	if [ -n "$fresh" ]; then
@@ -310,7 +310,7 @@ start_service() {
 # post_install runs the installed program as root; the installation stays in place when it fails.
 post_install() {
 	"$root$program_path"{{range .PostInstall}} {{sh .}}{{end}} ||
-		fail "$display $version and the service $program are installed, but the post-install step failed; repeat it as root with: $post_install_command"
+		fail "$display $version and the service $program are installed, but the post-install step failed. Repeat it as root with: $post_install_command"
 }
 
 {{end -}}
@@ -319,9 +319,9 @@ report() {
 	printf '  program: %s\n  unit:    %s\n  config:  %s\n  state:   %s\n  user:    %s\n' \
 		"$program_path" "$unit_path" "$config_path" "$state_path" "$program"
 	if [ -n "$operator" ]; then
-		printf '\nAdded %s to the group %s; it takes effect at the next login.\n' "$operator" "$program"
+		printf '\nAdded %s to the group %s. It takes effect at the next login.\n' "$operator" "$program"
 	elif [ -n "$add_installing_user" ] && [ -n "$fresh" ]; then
-		printf '\nNo user was added to the group %s; add one with: usermod -aG %s <user>\n' "$program" "$program"
+		printf '\nNo user was added to the group %s. Add one with: usermod -aG %s <user>\n' "$program" "$program"
 	fi
 	if [ -n "$next_step" ]; then
 		printf '\n%s\n' "$next_step"

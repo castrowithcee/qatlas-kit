@@ -96,7 +96,7 @@ func declined() error {
 	return &Failure{
 		Code: output.CodeConfirmationDeclined, Usage: true,
 		Message:  "confirmation was declined",
-		NextStep: "No change was made; repeat the request if you want to continue.",
+		NextStep: "No change was made. Repeat the request if you want to continue.",
 	}
 }
 

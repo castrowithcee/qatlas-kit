@@ -23,10 +23,10 @@ type PermissionError struct {
 
 func (e *PermissionError) Error() string {
 	if e.Grantee != "" {
-		return fmt.Sprintf("%s holds vault data but its ACL lets %s reach it; it is not read until it is "+
+		return fmt.Sprintf("%s holds vault data but its ACL lets %s reach it. It is not read until it is "+
 			"private again: icacls \"%s\" /inheritance:r /grant:r \"%%USERNAME%%:F\"", e.Path, e.Grantee, e.Path)
 	}
-	return fmt.Sprintf("%s holds vault data but its mode is %04o; it is not read until it is private again: "+
+	return fmt.Sprintf("%s holds vault data but its mode is %04o. It is not read until it is private again: "+
 		"chmod 600 %s", e.Path, e.Mode.Perm(), e.Path)
 }
 
