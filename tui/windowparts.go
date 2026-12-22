@@ -67,7 +67,12 @@ func (f *Form) windowTraits() windowTraits {
 	for _, b := range f.buttons {
 		t.more = append(t.more, Hint{Action: b.Action, Label: b.Label})
 	}
-	if f.keys.Info != "" && !f.explained && f.btn < 0 && f.focus >= 0 && f.fields[f.focus].More {
+	if f.barStands() {
+		for _, b := range f.bar {
+			t.more = append(t.more, Hint{Action: b.Action, Label: b.Label})
+		}
+	}
+	if f.keys.Info != "" && !f.explained && !f.onButton() && f.focus >= 0 && f.fields[f.focus].More {
 		t.more = append(t.more, Hint{Action: f.keys.Info, Label: TextKeyInfo})
 		t.left = append(t.left, f.keys.Info)
 	}

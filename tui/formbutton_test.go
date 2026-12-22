@@ -14,6 +14,7 @@ import (
 
 // withButtons gives the sample form a main button for save, one for back and one for an action of its own.
 func withButtons(s *FormSpec) {
+	s.ButtonsBelow = true
 	s.Buttons = []FormButton{{Action: "save", Label: "b.save", Primary: true}, {Action: "back", Label: "b.cancel"},
 		{Action: "reload", Label: "b.reload"}}
 }
@@ -55,7 +56,7 @@ func TestFormButtonsJoinTheTabCycle(t *testing.T) {
 func TestFormWithOneFieldAndButtonsCyclesBetweenThem(t *testing.T) {
 	f := newSampleForm(t, i18n.English, func(s *FormSpec) {
 		s.Sections, s.Fields = nil, []FormField{{ID: "name", Kind: FieldText, Label: "f.name"}}
-		s.Buttons = []FormButton{{Action: "save", Label: "b.save"}}
+		s.Buttons, s.ButtonsBelow = []FormButton{{Action: "save", Label: "b.save"}}, true
 	})
 	f.Update(press("tab"))
 	if focusPlace(f) != "button:save" {
@@ -212,8 +213,12 @@ func TestFormButtonsShowInTheHints(t *testing.T) {
 	f := newSampleForm(t, i18n.English, withButtons)
 	f.Focus("notes")
 	f.Update(press("tab"))
-	h := f.Hints()
-	if len(h) == 0 || h[0].Action != "enter" || h[0].Label != "b.save" {
+	// On a page the focused button says it itself, in a window it may give way to the fields.
+	if h := f.Hints(); slices.ContainsFunc(h, func(h Hint) bool { return h.Label == "b.save" || h.Action == "save" }) {
+		t.Errorf("the hints of a page repeat its buttons: %+v", h)
+	}
+	f.window = true
+	if h := f.Hints(); len(h) == 0 || h[0].Action != "enter" || h[0].Label != "b.save" {
 		t.Errorf("hints on a button: %+v", h)
 	}
 }
@@ -290,7 +295,7 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 			if got := len(strings.Split(view, "\n")); got != h {
 				t.Fatalf("%dx%d: %d rows", w, h, got)
 			}
-			if strings.Contains(view, "Resize") {
+			if needSize.MatchString(view) || strings.Contains(view, "Resize") {
 				continue // the form asks for a larger terminal
 			}
 			if !strings.Contains(view, "> F2 save") {
@@ -304,7 +309,7 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 			// With a field focused, its marker is in view whenever the form draws at all.
 			g := newSampleForm(t, i18n.English, withButtons)
 			gv, _ := g.View(st, w, h)
-			if !strings.Contains(gv, "Resize") && !strings.Contains(gv, "> name") {
+			if !needSize.MatchString(gv) && !strings.Contains(gv, "Resize") && !strings.Contains(gv, "> name") {
 				t.Errorf("%dx%d: the focused field is not in view:\n%s", w, h, gv)
 			}
 		}

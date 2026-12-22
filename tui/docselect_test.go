@@ -12,7 +12,7 @@ import (
 func TestFormSelectionCopiesShownValuesOnly(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
 	look := looks(t)["noneascii"]
-	rows, m := framed(t, f.View, "noneascii", 70, 22)
+	rows, m := framed(t, f.View, "noneascii", 70, 23)
 	// A read-only value without its hint, and not the label.
 	x, y := at(t, rows, "greenhouse")
 	if got, ok := drag(new(TextSelection), m, x, y, 68, y); !ok || got != "greenhouse" {
@@ -27,7 +27,7 @@ func TestFormSelectionCopiesShownValuesOnly(t *testing.T) {
 	// Without the focus the value is shown as text and copies as it.
 	f.Update(keyOf("down"))
 	f.Update(keyOf("down"))
-	rows, m = framed(t, f.View, "noneascii", 70, 22)
+	rows, m = framed(t, f.View, "noneascii", 70, 23)
 	nx, ny = at(t, rows, "basil")
 	if got, ok := drag(&s, m, nx, ny, nx+4, ny); !ok || got != "basil" {
 		t.Errorf("shown value: %q %v", got, ok)
@@ -52,14 +52,14 @@ func TestFormSelectionNeverCopiesTypedMaskedText(t *testing.T) {
 	}
 	typeForm(f, "hunter22")
 	// Typing: the field shows its input line and is no selection target.
-	rows, m := framed(t, f.View, "noneascii", 70, 22)
+	rows, m := framed(t, f.View, "noneascii", 70, 23)
 	tx, ty := at(t, rows, "feeder token")
 	if got, ok := drag(new(TextSelection), m, tx+16, ty, 68, ty); ok || strings.Contains(got, "hunter") {
 		t.Errorf("typing: %q %v", got, ok)
 	}
 	// Moved on: the field shows that a value was entered, and the copy is the mask of fixed length.
 	f.Update(keyOf("down"))
-	rows, m = framed(t, f.View, "noneascii", 70, 22)
+	rows, m = framed(t, f.View, "noneascii", 70, 23)
 	tx, ty = at(t, rows, "(entered")
 	got, ok := drag(new(TextSelection), m, tx, ty, 68, ty)
 	if want := strings.Repeat(looks(t)["noneascii"].Glyph(GlyphMask), textMaskCells); !ok || got != want {

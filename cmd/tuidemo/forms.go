@@ -34,6 +34,8 @@ type formBlock struct {
 	before, after func(m *model, b *formBlock)
 	// leave makes esc on changed values ask first, see openLeave.
 	leave bool
+	// creates says that a save adds an entry, after which the form is empty for the next one.
+	creates bool
 	// codes is the number of code fields of the codes form.
 	codes int
 	// cancel ends the path search the form last started, see takeLoad.
@@ -54,8 +56,8 @@ func formButtons() []tui.FormButton {
 }
 
 func formBlocks(m *model) (map[tui.TabID]block, error) {
-	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
-		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Fields: []tui.FormField{
+	fields := &formBlock{note: textNoteFormFields, leave: true, creates: true, check: checkBed, build: func() (*tui.Form, error) {
+		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Creates: true, Fields: []tui.FormField{
 			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
 			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
@@ -65,7 +67,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldCode, Kind: tui.FieldMasked, Label: textFormCode, Hint: textFormCodeHint},
 		}}, m.tabKeys("forms", "fields"), m.text)
 	}}
-	dates := &formBlock{note: textNoteFormDates, check: checkDates, build: func() (*tui.Form, error) {
+	dates := &formBlock{note: textNoteFormDates, leave: true, check: checkDates, build: func() (*tui.Form, error) {
 		today := m.now()
 		min, max := today.AddDate(-1, 0, 0), today.AddDate(1, 0, 0)
 		return tui.NewForm(tui.FormSpec{Title: textFormDatesTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
@@ -75,7 +77,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 				Date: tui.DateField{Time: true, Min: min, Max: max, Now: m.now}}, // bounded to a year either side of today
 		}}, m.tabKeys("forms", "dates"), m.text)
 	}}
-	paths := &formBlock{note: textNoteFormPaths, check: checkPaths, build: func() (*tui.Form, error) {
+	paths := &formBlock{note: textNoteFormPaths, leave: true, check: checkPaths, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormPathsTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
 			{ID: fieldFolder, Kind: tui.FieldPath, Label: textFormFolder, Hint: textFormFolderHint,
 				Path: tui.PathSpec{Kind: tui.PathDirs, Priority: pathPriority()}},
@@ -101,7 +103,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 		}
 		return tui.NewForm(spec, m.tabKeys("forms", "long"), m.text)
 	}}
-	codes := &formBlock{note: textNoteFormCodes, check: checkCodes, codes: 2}
+	codes := &formBlock{note: textNoteFormCodes, leave: true, check: checkCodes, codes: 2}
 	codes.build = func() (*tui.Form, error) {
 		return tui.NewForm(codesSpec(codes.codes), m.tabKeys("forms", "codes"), m.text)
 	}
@@ -208,6 +210,10 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		problems, saved := b.check(m, b.form.Values())
 		b.form.SetProblems(problems)
 		if len(problems) == 0 {
+			b.form.MarkSaved()
+			if form, err := b.build(); b.creates && err == nil {
+				b.form = form
+			}
 			m.message = &tui.Message{Kind: tui.MessageResult, Text: saved}
 		} else {
 			m.message = &tui.Message{Kind: tui.MessageWarning, Text: m.text.Lookup(textFormRefused)}
@@ -250,6 +256,9 @@ func (b *formBlock) click(m *model, res tui.MouseResult) {
 	act, _ := b.form.Click(res)
 	if act == actInfo {
 		m.openExplanation() // the form only reports the action, as for the key
+		return
+	}
+	if b.asksLeave(m, act) {
 		return
 	}
 	b.done(m, act)

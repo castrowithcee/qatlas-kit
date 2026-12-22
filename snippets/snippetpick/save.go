@@ -87,7 +87,7 @@ func NewSaveForm(spec SaveSpec, keys *tui.Keymap, text tui.Translator) (*SaveFor
 		fields = append(fields, field(FieldKey, TextFieldKey, TextHintKey, ""))
 	}
 	form, err := tui.NewForm(tui.FormSpec{
-		Title: TextSaveTitle, Lead: TextSaveLead, Fields: fields, Keys: spec.Keys,
+		Title: TextSaveTitle, Lead: TextSaveLead, Fields: fields, Keys: spec.Keys, Creates: true,
 		Buttons: []tui.FormButton{{Action: spec.Keys.Save, Label: tui.TextKeySave, Primary: true}},
 	}, keys, text)
 	if err != nil {

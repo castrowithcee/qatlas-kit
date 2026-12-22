@@ -136,6 +136,9 @@ func (s *WindowStack) Open(part Modal, answer func(act ActionID) (cmd tea.Cmd, d
 			}
 		}
 	}
+	if form, ok := w.traits().part.(*Form); ok {
+		form.window = true // it takes keys before the first drawing
+	}
 	s.windows = append(s.windows, w)
 	return w
 }

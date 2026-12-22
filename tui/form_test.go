@@ -741,7 +741,7 @@ func TestLowHeightKeepsFramesOrAsksForRoom(t *testing.T) {
 	if !strings.Contains(wide, "Resize") || strings.Contains(wide, "> Field") || len(targets) > 0 {
 		t.Errorf("a wide, low terminal:\n%s", wide)
 	}
-	narrow, _ := f.View(st, 20, 3)
+	narrow, _ := f.View(st, 20, 3+f.SaveBarRows(20))
 	if strings.Contains(narrow, "Resize") || !strings.Contains(narrow, "> Field 07") || strings.Contains(narrow, "+--") {
 		t.Errorf("a narrow, low terminal:\n%s", narrow)
 	}
@@ -810,11 +810,11 @@ func TestLongLabelWrapsInItsColumn(t *testing.T) {
 	for _, boxed := range []bool{true, false} {
 		width := 40
 		if !boxed {
-			width = 24
+			width = 25
 		}
 		view, targets := f.View(looks(t)["noneascii"], width, 40)
 		lines := strings.Split(view, "\n")
-		first := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "> a ") || strings.HasPrefix(l, "> a rather") })
+		first := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, " > a ") })
 		if first < 0 {
 			t.Fatalf("no wrapped label:\n%s", view)
 		}

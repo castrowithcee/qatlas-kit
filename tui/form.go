@@ -203,7 +203,7 @@ type FormKeys struct {
 	Info                                                                                        ActionID
 }
 
-// FormButton is a button below the fields of a form. Action is the action of the key table it stands for: its
+// FormButton is a button of a form, see FormSpec.Buttons. Action is the action of the key table it stands for: its
 // key, its click and enter on the focused button all give it, as Update and Click report it. Label is its
 // text, drawn behind the key now in force. Primary makes it the main button.
 type FormButton struct {
@@ -220,7 +220,12 @@ func (b FormButton) kind() ButtonKind {
 }
 
 // FormSpec is the content of a form. The application supplies every text and checks the values when it
-// saves; the form knows no schema. Buttons stand below the fields, and tab reaches them after the last field.
+// saves; the form knows no schema.
+//
+// While a value is unsaved, View shows a save bar in its bottom rows: the number of changes, save and discard. It
+// takes the labels of the Buttons whose actions are Keys.Save and Keys.Back; the other Buttons are named by Hints
+// for the footer. A form drawn by Overlay stands in a window from then on: it has all Buttons below the fields and
+// no save bar. Tab reaches the buttons on screen after the last field.
 type FormSpec struct {
 	// Title is the text in the frame of the form drawn by Overlay; without one the frame has no title.
 	Title TextID
@@ -238,6 +243,12 @@ type FormSpec struct {
 	// field, button or section clicked takes it, and nothing opens, ticks or reports an action. The default
 	// lets such a click act as it does with the focus. A click outside with CloseOutside acts as ever.
 	ClickFocuses bool
+	// Creates marks a form that makes a new entry: nothing of it is saved yet, so the save bar always stands and no
+	// field is marked as changed. The default compares each field with its saved value.
+	Creates bool
+	// ButtonsBelow keeps the Buttons below the fields in View too, changed or not, in place of the save bar. The
+	// default is the save bar.
+	ButtonsBelow bool
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -258,11 +269,14 @@ const (
 // formField is a field with what the form holds for it while it is edited.
 type formField struct {
 	FormField
-	line    suggestLine
-	choice  int
-	cursor  int
-	ticked  []bool
-	initial FormValue
+	line   suggestLine
+	choice int
+	cursor int
+	ticked []bool
+	// initial is the last saved value and asked the value of the last save the form reported. For a secret typed
+	// says instead that one was in the field then, and edited that it was changed since.
+	initial, asked FormValue
+	typed, edited  bool
 	// date is the last valid value of a date field, and issue what is wrong with the text typed since.
 	date  time.Time
 	issue dateIssue
@@ -279,11 +293,13 @@ type Form struct {
 	fields   []formField
 	sections []FormSection
 	buttons  []FormButton
-	title    TextID
-	lead     TextID
+	// bar are the buttons of the save bar.
+	bar   []FormButton
+	title TextID
+	lead  TextID
 
-	// focus is the field with the focus, or the one the focus left for a button; btn is the focused button,
-	// -1 while a field has the focus.
+	// focus is the field with the focus, or the one the focus left for a button; btn is the focused button as
+	// button counts them, -1 while a field has the focus. It counts only while that button is on screen, see onButton.
 	// focus is -1 where no field takes input; scroll is then the first block shown, maxScroll the last one it may
 	// have and page the number of blocks shown, as the last drawing found them.
 	focus     int
@@ -311,6 +327,16 @@ type Form struct {
 	capture bool
 	// outside is FormSpec.CloseOutside, clickFocuses FormSpec.ClickFocuses.
 	outside, clickFocuses bool
+	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
+	creates, buttonsBelow bool
+	// window says that the form stands in a window: a WindowStack holds it or Overlay drew it.
+	window bool
+	// beforeGives lets the last saved value below a changed one give way to the height while a layout is drawn.
+	beforeGives bool
+	// jumped is the field the last click on the number of changes went to, empty once the focus moved on.
+	jumped FieldID
+	// asked says that the fields hold the values of a reported save.
+	asked bool
 	// tokens numbers the requests of the path fields, load is the one the application has not taken yet.
 	tokens uint64
 	load   *PathLoad
@@ -339,7 +365,8 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	}
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
-		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses, btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
 	f.focus = f.firstTaking()
@@ -468,6 +495,7 @@ func newFields(spec FormSpec) []formField {
 		ff := formField{FormField: field}
 		ff.set(field.Value)
 		ff.initial = ff.value()
+		ff.asked = ff.initial
 		out = append(out, ff)
 	}
 	return out
@@ -676,13 +704,13 @@ func (f *Form) wrap(by int) {
 	at := -1
 	for i := range f.fields {
 		if f.takes(i) {
-			if i == f.focus && f.btn < 0 {
+			if f.fieldFocused(i) {
 				at = len(stops)
 			}
 			stops = append(stops, i)
 		}
 	}
-	for j := range f.buttons {
+	for _, j := range f.shownButtons() {
 		if j == f.btn {
 			at = len(stops)
 		}
@@ -701,7 +729,7 @@ func (f *Form) wrap(by int) {
 func (f *Form) setFocus(i int) {
 	moved := i != f.focus || f.btn >= 0
 	if moved {
-		f.open, f.capture, f.cal = false, false, false
+		f.open, f.capture, f.cal, f.jumped = false, false, false, ""
 	}
 	f.focus, f.btn = i, -1
 	if l := f.pathLine(); moved && l != nil {
@@ -709,11 +737,11 @@ func (f *Form) setFocus(i int) {
 	}
 }
 
-// onButton reports whether a button has the focus.
-func (f *Form) onButton() bool { return f.btn >= 0 }
+// onButton reports whether a button on screen has the focus.
+func (f *Form) onButton() bool { return f.btn >= 0 && slices.Contains(f.shownButtons(), f.btn) }
 
 // fieldFocused reports whether field i has the focus, which no field has while a button does.
-func (f *Form) fieldFocused(i int) bool { return i == f.focus && f.btn < 0 }
+func (f *Form) fieldFocused(i int) bool { return i == f.focus && !f.onButton() }
 
 // SetFocused says whether the form has the focus. Without it View draws no sign of the focus: no marker,
 // accent, frame, cursor or hint at the focused field, no mark at its section and no focus on a button, so
@@ -734,10 +762,10 @@ func (f *Form) showsFocus(i int) bool { return f.focused && f.fieldFocused(i) }
 
 // FocusedButton is the action of the button with the focus; false while a field has it.
 func (f *Form) FocusedButton() (ActionID, bool) {
-	if f.btn < 0 {
+	if !f.onButton() {
 		return "", false
 	}
-	return f.buttons[f.btn].Action, true
+	return f.button(f.btn).Action, true
 }
 
 // Focused is the ID of the field with the focus, empty where no field takes input.
@@ -767,7 +795,7 @@ func (f *Form) Input() InputFocus {
 	switch {
 	case f.capture:
 		return InputKeyCapture
-	case !f.open && !f.cal && f.btn < 0 && f.focus >= 0 && (f.fields[f.focus].Kind.typed() || f.fields[f.focus].Kind == FieldMaskedBlock):
+	case !f.open && !f.cal && !f.onButton() && f.focus >= 0 && (f.fields[f.focus].Kind.typed() || f.fields[f.focus].Kind == FieldMaskedBlock):
 		return InputText
 	}
 	return InputNavigation
@@ -841,22 +869,11 @@ func (f *Form) SetValue(id FieldID, v FormValue) error {
 	return nil
 }
 
-// Changed reports whether a value differs from the one the form opened with, a masked field was typed in or a
-// date holds a text that is no value; leaving a changed form asks first.
+// Changed reports whether a value differs from the one the form opened with or MarkSaved took as saved, a masked
+// field was typed in or a date holds a text that is no value; leaving a changed form asks first. A read-only field
+// never counts.
 func (f *Form) Changed() bool {
-	for i := range f.fields {
-		if f.fields[i].Kind.secret() {
-			// A secret never has a first value, so typing is the change; its text is not copied to compare.
-			if len(f.fields[i].line.runes) > 0 {
-				return true
-			}
-			continue
-		}
-		if !f.fields[i].value().equal(f.fields[i].initial) || f.fields[i].issue != dateOK {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(f.fields, func(field formField) bool { return field.unsaved() })
 }
 
 // SetLead replaces the lead; values, focus and an open list of values stay.
@@ -899,6 +916,7 @@ func (f *Form) SetWarnings(warnings []FormWarning) {
 }
 
 func (f *Form) changed(i int) {
+	f.fields[i].edited = true
 	delete(f.problems, f.fields[i].ID)
 	if f.fields[i].Kind == FieldDate {
 		f.fields[i].recheck()
@@ -913,6 +931,7 @@ func (f *Form) changed(i int) {
 // shift+tab cycle through the fields and the buttons and are always handled. The key of a button gives its
 // action; while a button has the focus, typing changes no field and up and down stay on it.
 func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+	f.settle()
 	if f.capture {
 		f.capture = false
 		if f.table.Is(msg, f.keys.Back, InputKeyCapture) {
@@ -1003,6 +1022,7 @@ func (f *Form) addToBlock(text string, replace bool) bool {
 // Paste puts pasted text into the focused text or masked field at its cursor, cleaned as a text line cleans
 // it. In a block field it replaces the whole value, or is refused whole, and reports true for both.
 func (f *Form) Paste(text string) bool {
+	f.settle()
 	if f.focus < 0 {
 		return false
 	}
@@ -1025,6 +1045,7 @@ func (f *Form) Paste(text string) bool {
 // stands for the key, and reports as Update does. Enter on a focused button runs the action of that button and
 // nothing more, back included: act is Keys.Back with handled false.
 func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
+	f.settle()
 	k := f.keys
 	if id == "" {
 		return "", false
@@ -1039,7 +1060,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	if f.btn >= 0 {
 		switch id {
 		case k.Enter:
-			id = f.buttons[f.btn].Action
+			id = f.button(f.btn).Action
 		case k.Up, k.Down, k.PageUp, k.PageDown:
 			return "", true
 		case k.Left, k.Right, k.First, k.Last, k.Toggle:
@@ -1075,6 +1096,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		if refused {
 			return "", true
 		}
+		f.noteSave()
 		return k.Save, true
 	case k.Back:
 		return k.Back, false
@@ -1162,8 +1184,8 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 // fields, up at the top is left to the application, and the buttons act as they do beside fields.
 func (f *Form) actReadOnly(id ActionID) (ActionID, bool) {
 	k := f.keys
-	if f.btn >= 0 && id == k.Enter {
-		id = f.buttons[f.btn].Action
+	if f.onButton() && id == k.Enter {
+		id = f.button(f.btn).Action
 	}
 	switch id {
 	case k.Up:
@@ -1329,10 +1351,12 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		return "", true
 	case strings.HasPrefix(r.Item, formButtonRef):
 		j, err := strconv.Atoi(strings.TrimPrefix(r.Item, formButtonRef))
-		if err != nil || j < 0 || j >= len(f.buttons) {
+		if err != nil || j < 0 || j >= len(f.buttons)+len(f.bar) {
 			return "", false
 		}
-		return f.Act(f.buttons[j].Action)
+		return f.Act(f.button(j).Action)
+	case r.Item == formChangesRef:
+		return "", f.nextChange()
 	case strings.HasPrefix(r.Item, formSectionRef):
 		id := SectionID(strings.TrimPrefix(r.Item, formSectionRef))
 		if _, ok := f.section(id); ok {
@@ -1364,11 +1388,13 @@ func (f *Form) clickFocus(item string) bool {
 		return field(formCalendarRef)
 	case strings.HasPrefix(item, formButtonRef):
 		j, err := strconv.Atoi(strings.TrimPrefix(item, formButtonRef))
-		if err != nil || j < 0 || j >= len(f.buttons) {
+		if err != nil || j < 0 || j >= len(f.buttons)+len(f.bar) {
 			return false
 		}
 		f.open, f.capture, f.cal, f.btn = false, false, false, j
 		return true
+	case item == formChangesRef:
+		return f.nextChange()
 	case strings.HasPrefix(item, formSectionRef):
 		id := SectionID(strings.TrimPrefix(item, formSectionRef))
 		_, ok := f.section(id)
@@ -1382,6 +1408,7 @@ func (f *Form) clickFocus(item string) bool {
 // Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
 // the ends.
 func (f *Form) Wheel(steps int) {
+	f.settle()
 	if f.focus < 0 {
 		f.scrollBy(steps)
 		return
@@ -1414,7 +1441,9 @@ func (f *Form) Wheel(steps int) {
 }
 
 // Hints are the keys of the focused field for the footer: what enter does there, toggle on a multiple
-// choice, save, and the moves between fields; in an open list of values its moves, enter and back; while a
+// choice, the Buttons that are not on screen, and the moves between fields. Save and discard stand in the save bar,
+// so they are never among them on a page. In a window save is, also beside its button, which gives way where the
+// room is too small. In an open list of values its moves, enter and back; while a
 // key is taken, back. In a path field with entries, up and down and tab as the key that takes the marked entry.
 func (f *Form) Hints() []Hint {
 	k := f.keys
@@ -1439,26 +1468,27 @@ func (f *Form) Hints() []Hint {
 		nav[0].Label = TextKeyComplete
 	}
 	var hints []Hint
-	if f.btn >= 0 {
-		hints = append(hints, Hint{Action: k.Enter, Label: f.buttons[f.btn].Label, Button: f.buttons[f.btn].kind()})
-	} else {
+	switch {
+	case !f.onButton():
 		hints = append(hints, f.fieldHints()...)
+	case f.window:
+		hints = append(hints, Hint{Action: k.Enter, Label: f.button(f.btn).Label, Button: f.button(f.btn).kind()})
 	}
-	hints = append(hints, Hint{Action: k.Save, Label: TextKeySave, Kind: HintAlways})
-	return append(hints, nav...)
+	return append(append(hints, f.buttonHints()...), nav...)
 }
 
-// hintsReadOnly are the hints of a form in which no field takes input: the focused button, no save, the moves
-// of the scrolling where there is something to scroll, and tab where there are buttons.
+// hintsReadOnly are the hints of a form in which no field takes input: the focused button or the buttons that are
+// not on screen, no save, the moves of the scrolling where there is something to scroll, and tab where there are
+// buttons on screen.
 func (f *Form) hintsReadOnly(nav []Hint) []Hint {
-	var hints []Hint
-	if f.btn >= 0 {
-		hints = append(hints, Hint{Action: f.keys.Enter, Label: f.buttons[f.btn].Label})
+	hints := f.buttonHints()
+	if f.onButton() {
+		hints = append(hints, Hint{Action: f.keys.Enter, Label: f.button(f.btn).Label})
 	}
 	if f.maxScroll > 0 {
 		hints = append(hints, Hint{Action: f.keys.Up, Label: TextKeyUp, Kind: HintNavigation}, Hint{Action: f.keys.Down, Label: TextKeyDown, Kind: HintNavigation})
 	}
-	if len(f.buttons) > 0 {
+	if len(f.shownButtons()) > 0 {
 		hints = append(hints, nav...)
 	}
 	return hints

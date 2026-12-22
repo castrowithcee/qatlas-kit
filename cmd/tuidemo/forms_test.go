@@ -116,6 +116,10 @@ func TestFormTakesTheFocusByTabAndTypesLettersNotSwitches(t *testing.T) {
 		t.Fatalf("name %q, want the typed letters", got)
 	}
 	press(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if topOf(m) != string(tui.TextLeaveTitle) {
+		t.Fatal("back did not ask before it drops what was typed")
+	}
+	press(tea.KeyPressMsg{Code: 'y', Text: "y"})
 	if m.zone != tui.ZoneSubtabs {
 		t.Fatalf("zone %q after back, want the sub-tab line", m.zone)
 	}

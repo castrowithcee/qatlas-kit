@@ -160,6 +160,8 @@ func TestSettingsPageAsksBeforeItDropsChanges(t *testing.T) {
 
 func TestSettingsPageByClick(t *testing.T) {
 	m, form := pageModel(t, uiprefs.FieldTheme)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 60}) // every field on screen
+	m.refresh()
 	open := func(id tui.FieldID) func(tui.MouseResult) bool {
 		return func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && strings.HasSuffix(r.Item, string(id)) }
 	}

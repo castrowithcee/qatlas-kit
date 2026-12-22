@@ -155,11 +155,12 @@ func (m *model) strayed(form *tui.Form) []tui.FormField {
 }
 
 // syncSettings shows the values the switches hold; it runs at every drawing, so a key, a command or a click
-// elsewhere shows in the form.
+// elsewhere shows in the form. The values apply at once, so none of them is ever unsaved.
 func syncSettings(m *model, b *formBlock) {
 	for _, f := range m.strayed(b.form) {
 		_ = b.form.SetValue(f.ID, f.Value)
 	}
+	b.form.MarkSaved()
 }
 
 // renewPage builds the page again after a save and after a switch elsewhere, so the form compares with the
@@ -258,6 +259,7 @@ func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
 				m.setSymbols(m.symbolsOf(v[fieldSymbols]))
 			}
 		}
+		b.form.MarkSaved()
 		if nb, ok := m.blocks[blockKey{"settings", tab}].(*formBlock); ok && nb != b {
 			nb.form.Focus(focused)
 		}

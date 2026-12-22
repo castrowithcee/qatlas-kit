@@ -7,12 +7,15 @@ import (
 )
 
 // valueLines draws the value of field i in width cells and returns the targets of its tick boxes, counted
-// from the top left of the value, and of the selection of what it shows.
+// from the top left of the value, and of the selection of what it shows. The last saved value of a changed field
+// stands beside or below it.
 func (f *Form) valueLines(i, width int, styles Styles) ([]string, []Target) {
-	return f.withStatus(i, width, styles, func(w int) ([]string, []Target) { return f.selectableRows(i, w, styles) })
+	return f.withStatus(i, width, styles, func(w int) ([]string, []Target) {
+		return f.withBefore(i, w, styles, func(w int) ([]string, []Target) { return f.selectableRows(i, w, styles) })
+	})
 }
 
-// selectableRows is valueLines without the status.
+// selectableRows is valueLines without the status and the last saved value.
 func (f *Form) selectableRows(i, width int, styles Styles) ([]string, []Target) {
 	rows, targets := f.valueRows(i, width, styles)
 	text, masked, ok := f.shownValue(i, rows)
