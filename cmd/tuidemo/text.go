@@ -538,7 +538,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabListTicks:  "Ticks",
 
 			textNoteListFilter: "{search} types a filter, {filter} moves to the filter bar: {left} and {right} change a value, " +
-				"{enter} opens its values. {enter} or a click on the marked row opens it.",
+				"{enter} opens its values. A click marks a row, a double click or {enter} opens it, and so does a click on open in the footer.",
 			textNoteListGroups: "{left} and {right} fold a group, so do {enter} and a click on its row. {search} types a filter; " +
 				"a filter opens the groups with hits. A click on an entry opens it at once.",
 			textNoteListTicks: "Typing filters. {toggle} ticks the marked row, a group or the row of all; a click on a box does the same. " +
@@ -643,8 +643,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNotePickSnippets: "{snippets} opens the list of stored commands over the screen: typing filters, {up} and {down} move, {enter} takes one and asks for its values, {back} closes. The command is never run. In a shell, run the demo as: tuidemo snippets words. The list then takes a few rows under the input line without the screen, and the finished line stands there to edit: a second {enter} hands it over.",
 			textSnippetDone:      "Snippet %s chosen",
 			textSnippetLine:      "Line: %s",
-			textNotePickChoose:   "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a click on the marked row takes it, {back} closes.",
-			textNotePickFiles:    "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
+			textNotePickChoose:   "{pick} opens the list of beds over the screen: typing filters, {up} and {down} move, {enter} or a double click takes the marked row, {back} closes.",
+			textNotePickFiles:    "Folders and files of a sample folder that the program wrote for this run and removes at the end. {enter} or a double click opens a folder or takes a file, {back} goes up, {take} takes the marked file. {toggle} or a click on a box selects, {file.range} a range. Invented signs: M changed, A new, ! not writable. yields loads 50000 entries in parts.",
 			textNotePickSuggest:  "{suggest} opens an input that offers sample paths while you type: {up} and {down} mark one, {zone.next} completes it, {enter} takes the marked one; a folder keeps the input open.",
 			textNone:             "none yet",
 
@@ -899,7 +899,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabListTicks:  "Ankreuzen",
 
 			textNoteListFilter: "{search} tippt einen Filter, {filter} geht zur Filterleiste: {left} und {right} ändern einen Wert, " +
-				"{enter} öffnet seine Werte. {enter} oder ein Klick auf die markierte Zeile öffnet sie.",
+				"{enter} öffnet seine Werte. Ein Klick markiert eine Zeile, ein Doppelklick oder {enter} öffnet sie, ebenso ein Klick auf Öffnen in der Fußzeile.",
 			textNoteListGroups: "{left} und {right} falten eine Gruppe, ebenso {enter} und ein Klick auf ihre Zeile. {search} tippt einen Filter; " +
 				"ein Filter öffnet die Gruppen mit Treffern. Ein Klick auf einen Eintrag öffnet ihn sofort.",
 			textNoteListTicks: "Tippen filtert. {toggle} kreuzt die markierte Zeile, eine Gruppe oder die Zeile für alle an; ein Klick auf ein Kästchen tut dasselbe. " +
@@ -1004,8 +1004,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textNotePickSnippets: "{snippets} öffnet die Liste gespeicherter Befehle über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} nimmt einen und fragt nach seinen Werten, {back} schließt. Der Befehl wird nie ausgeführt. In einer Shell startest du die Demo mit: tuidemo snippets Wörter. Die Liste belegt dann einige Zeilen unter der Eingabezeile ohne den Bildschirm, und die fertige Zeile steht zum Ändern da: Ein zweites {enter} gibt sie weiter.",
 			textSnippetDone:      "Snippet %s gewählt",
 			textSnippetLine:      "Zeile: %s",
-			textNotePickChoose:   "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Klick auf die markierte Zeile übernimmt sie, {back} schließt.",
-			textNotePickFiles:    "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
+			textNotePickChoose:   "{pick} öffnet die Liste der Beete über dem Bild: Tippen filtert, {up} und {down} bewegen, {enter} oder ein Doppelklick übernimmt die markierte Zeile, {back} schließt.",
+			textNotePickFiles:    "Ordner und Dateien eines Beispielordners, den das Programm für diesen Lauf schreibt und am Ende entfernt. {enter} oder ein Doppelklick öffnet einen Ordner oder wählt eine Datei, {back} geht hoch, {take} wählt die markierte Datei. {toggle} oder ein Klick auf ein Kästchen wählt aus, {file.range} einen Bereich. Erfundene Zeichen: M geändert, A neu, ! nicht beschreibbar. yields lädt 50000 Einträge in Teilen.",
 			textNotePickSuggest:  "{suggest} öffnet eine Eingabe, die beim Tippen Beispielpfade anbietet: {up} und {down} markieren einen, {zone.next} vervollständigt ihn, {enter} übernimmt den markierten; ein Ordner hält die Eingabe offen.",
 			textNone:             "noch keiner",
 

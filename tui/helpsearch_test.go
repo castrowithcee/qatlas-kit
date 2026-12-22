@@ -303,7 +303,7 @@ func TestHelpSearchClicks(t *testing.T) {
 	plain := ansi.Strip(view)
 	y = lineIndex(plain, "esc back")
 	x = strings.Index(strings.Split(plain, "\n")[y], "esc")
-	if act, handled := h.Click(NewMouseMap(targets, true).Handle(click(x, y))); act != "" || !handled || h.search != nil {
+	if act, handled := h.Click(NewMouseMap(targets, true, nil).Handle(click(x, y))); act != "" || !handled || h.search != nil {
 		t.Errorf("a click on the back key: %q %v, search open %v", act, handled, h.search != nil)
 	}
 }
@@ -404,7 +404,7 @@ func TestHelpSearchOverlayAndHints(t *testing.T) {
 	}
 	lines := strings.Split(plain, "\n")
 	y := lineIndex(plain, "Rain barrel")
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if _, handled := h.Click(m.Handle(click(strings.Index(lines[y], "Rain"), y))); !handled {
 		t.Fatal("a click on a hit of the overlay was not handled")
 	}

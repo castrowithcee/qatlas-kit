@@ -50,6 +50,7 @@ type windowApp struct {
 	frame   *Frame
 	spec    FrameSpec
 	mouse   *MouseMap
+	clicks  *Clicks
 	view    string
 	log     []string
 	screens []string
@@ -103,7 +104,7 @@ func (a *windowApp) help(screens ...string) *Help {
 func (a *windowApp) draw() {
 	var targets []Target
 	a.view, targets = a.stack.Draw(looks(a.t)["noneascii"], a.frame, a.spec)
-	a.mouse = NewMouseMap(targets, true)
+	a.mouse = NewMouseMap(targets, true, a.clicks)
 }
 
 func (a *windowApp) send(msgs ...tea.Msg) {

@@ -195,7 +195,14 @@ func (b *iconsBlock) hints(tui.FocusZone) []tui.Hint {
 	if b.cards() {
 		return []tui.Hint{{Action: actDown, Label: tui.TextKeyDown, Kind: tui.HintNavigation}}
 	}
-	return append([]tui.Hint{{Action: actSymbols, Label: textKeySymbols, Priority: 1}}, b.list.Hints()...)
+	hints := []tui.Hint{{Action: actSymbols, Label: textKeySymbols, Priority: 1}}
+	_, icon := b.list.Selected()
+	for _, h := range b.list.Hints() {
+		if h.Action != actEnter || !icon || b.list.Searching() { // an icon has nothing to open
+			hints = append(hints, h)
+		}
+	}
+	return hints
 }
 
 // iconForm names the form the icons show in.

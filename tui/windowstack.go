@@ -323,6 +323,7 @@ func (s *WindowStack) Draw(styles Styles, frame *Frame, spec FrameSpec) (view st
 	view, targets = frame.Render(styles, spec)
 	for _, w := range s.windows {
 		view, targets = w.draw(styles, frame, spec, view)
+		ownedBy(targets, w)
 	}
 	return view, targets
 }

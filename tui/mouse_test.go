@@ -24,7 +24,7 @@ func sampleTargets() []Target {
 // Only a press of the left button and the wheel act; release, motion, the other buttons and the sideways
 // wheel do nothing, and neither does a map with the mouse switched off.
 func TestOnlyALeftClickAndTheWheelAct(t *testing.T) {
-	m := NewMouseMap(sampleTargets(), true)
+	m := NewMouseMap(sampleTargets(), true, nil)
 	for _, msg := range []tea.MouseMsg{
 		tea.MouseReleaseMsg{X: 5, Y: 3, Button: tea.MouseLeft},
 		tea.MouseMotionMsg{X: 5, Y: 3, Button: tea.MouseLeft},
@@ -37,7 +37,7 @@ func TestOnlyALeftClickAndTheWheelAct(t *testing.T) {
 			t.Errorf("%T %v: %+v", msg, msg.Mouse().Button, r)
 		}
 	}
-	off := NewMouseMap(sampleTargets(), false)
+	off := NewMouseMap(sampleTargets(), false, nil)
 	for _, msg := range []tea.MouseMsg{click(5, 3), tea.MouseWheelMsg{X: 5, Y: 3, Button: tea.MouseWheelDown}} {
 		if r := off.Handle(msg); r != (MouseResult{}) {
 			t.Errorf("switched off: %+v", r)
@@ -52,7 +52,7 @@ func TestOnlyALeftClickAndTheWheelAct(t *testing.T) {
 // A click reaches the element under it before the zone around it, and a target drawn later before one drawn
 // earlier; the free area of a zone focuses the zone, and a cell without target does nothing.
 func TestAClickReachesTheElementBeforeItsZone(t *testing.T) {
-	m := NewMouseMap(sampleTargets(), true)
+	m := NewMouseMap(sampleTargets(), true, nil)
 	for _, c := range []struct {
 		x, y int
 		want MouseResult
@@ -77,7 +77,7 @@ func TestAClickReachesTheElementBeforeItsZone(t *testing.T) {
 // beside every zone as well.
 func TestTheWheelNamesTheZoneUnderThePointer(t *testing.T) {
 	targets := append(sampleTargets(), Target{Rect: Rect{X: 41, Y: 2, Width: 20, Height: 10}, Zone: ZoneDetail})
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, c := range []struct {
 		x, y   int
 		button tea.MouseButton
@@ -96,7 +96,7 @@ func TestTheWheelNamesTheZoneUnderThePointer(t *testing.T) {
 // The map keeps its own copy, so a target changed or added after the frame was drawn has no effect.
 func TestAMapKeepsTheTargetsOfItsFrame(t *testing.T) {
 	targets := sampleTargets()
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	targets[1].Action = "delete"
 	_ = append(targets[:1], Target{Rect: Rect{Width: 80, Height: 24}, Action: "quit"})
 	if got := m.Handle(click(5, 3)); got.Action != "enter" {
@@ -111,7 +111,7 @@ func TestAClickOnAFrameTargetIsItsKey(t *testing.T) {
 	spec := sampleSpec(100, 9)
 	out, targets := f.Render(spec)
 	rows := plainRows(out)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	actions := map[ActionID]Action{}
 	for _, a := range keys.Actions() {
 		actions[a.ID] = a

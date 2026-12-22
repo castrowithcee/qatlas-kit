@@ -644,7 +644,7 @@ func TestTallFormKeepsItsFramesAndScrollsWithTheFocus(t *testing.T) {
 			if hasMore := below; hasMore != (seen[len(seen)-1] < 14) {
 				t.Errorf("%s: mark below %v with fields %v:\n%s", name, hasMore, seen, view)
 			}
-			m := NewMouseMap(targets, true)
+			m := NewMouseMap(targets, true, nil)
 			for _, tg := range targets[1:] {
 				if tg.Rect.Y < 0 || tg.Rect.Y+tg.Rect.Height > size.h {
 					t.Errorf("%s: target %q outside the view", name, tg.Item)
@@ -926,7 +926,7 @@ func TestEveryFormControlHasATargetAndClicksAsItsKey(t *testing.T) {
 				view, targets := f.View(st, size.w, size.h)
 				name := fmt.Sprintf("%dx%d %s open=%v", size.w, size.h, focus, open)
 				checkFormTargetsCover(t, name, f, view, targets)
-				m := NewMouseMap(targets, true)
+				m := NewMouseMap(targets, true, nil)
 				for _, tg := range targets[1:] {
 					if tg.selection != nil {
 						continue

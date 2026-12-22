@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/lipgloss/v2"
 
@@ -256,8 +257,9 @@ func TestMouseChoosesAndAnswers(t *testing.T) {
 		if row.Item == "" {
 			t.Fatalf("no row of greet in %v", targets)
 		}
-		for i := 0; i < 2 && p.stage == stageList; i++ { // the first click marks, the second opens
-			p.Click(tui.NewMouseMap(targets, true).Handle(clickAt(row.Rect.X, row.Rect.Y)))
+		clicks := &tui.Clicks{Now: func() time.Time { return time.Time{} }}
+		for i := 0; i < 2 && p.stage == stageList; i++ { // the first click marks, the double click takes
+			p.Click(tui.NewMouseMap(targets, true, clicks).Handle(clickAt(row.Rect.X, row.Rect.Y)))
 		}
 	}
 	click()
@@ -279,7 +281,7 @@ func TestMouseChoosesAndAnswers(t *testing.T) {
 	if next.Action == "" {
 		t.Fatalf("no button for enter in %v", targets)
 	}
-	p.Click(tui.NewMouseMap(targets, true).Handle(clickAt(next.Rect.X, next.Rect.Y)))
+	p.Click(tui.NewMouseMap(targets, true, nil).Handle(clickAt(next.Rect.X, next.Rect.Y)))
 	if p.step != 1 {
 		t.Errorf("the button did not take the value: step %d", p.step)
 	}

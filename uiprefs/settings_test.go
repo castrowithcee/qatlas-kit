@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -301,6 +302,7 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 		act, _ := form.Update(tea.KeyPressMsg{Code: code})
 		return act
 	}
+	clicks := &tui.Clicks{Now: func() time.Time { return time.Time{} }}
 	click := func(item string) {
 		t.Helper()
 		_, targets := form.View(styles, 100, 80)
@@ -309,7 +311,7 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 			t.Fatalf("no target %q", item)
 		}
 		r := targets[at].Rect
-		if _, ok := form.Click(tui.NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: r.X, Y: r.Y, Button: tea.MouseLeft})); !ok {
+		if _, ok := form.Click(tui.NewMouseMap(targets, true, clicks).Handle(tea.MouseClickMsg{X: r.X, Y: r.Y, Button: tea.MouseLeft})); !ok {
 			t.Fatalf("the click on %q does nothing", item)
 		}
 	}
@@ -342,7 +344,7 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 	click("\x00" + IconsNone)
 	form.Focus(KeyField(tui.ActionSave))
 	click(string(KeyField(tui.ActionInfo)))
-	click(string(KeyField(tui.ActionInfo))) // the second click waits for the key
+	click(string(KeyField(tui.ActionInfo))) // the second click of the double click waits for the key
 	press(tea.KeyF7)
 
 	want := prefs

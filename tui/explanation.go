@@ -367,7 +367,7 @@ func (e *Explanation) Overlay(styles Styles, screen string, width, height int, r
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	frame := Rect{X: left, Y: top, Width: inner + 4, Height: len(box)}
-	all := withOutside(e.spec.CloseOutside, append([]Target{{Rect: frame, Item: explanationRef}},
+	all := withOutside(e.spec.CloseOutside, e, append([]Target{{Rect: frame, Item: explanationRef}},
 		OffsetTargets(ts, left+2, top+1)...), width, height, frame)
 	return overlay(screen, box, width, height, top, left, styles), all, true
 }

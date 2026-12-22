@@ -398,7 +398,7 @@ func TestAClickRunsTheRow(t *testing.T) {
 		for _, tg := range targets {
 			if strings.Contains(rows[tg.Rect.Y], " "+name+" ") {
 				// The panel stands at column 5, row 2 of the screen.
-				m := NewMouseMap(OffsetTargets(targets, 5, 2), true)
+				m := NewMouseMap(OffsetTargets(targets, 5, 2), true, nil)
 				return clickIn(c, m.Handle(click(tg.Rect.X+5+3, tg.Rect.Y+2)), ctx)
 			}
 		}
@@ -784,7 +784,7 @@ func TestACommandWithoutKeyShowsNoKeyAndRuns(t *testing.T) {
 			t.Errorf("a key stands in the row: %q", l)
 		}
 	}
-	m := NewMouseMap(OffsetTargets(targets, 5, 2), true)
+	m := NewMouseMap(OffsetTargets(targets, 5, 2), true, nil)
 	for i, tg := range targets {
 		if !strings.Contains(plainRows(view)[tg.Rect.Y], "export config") {
 			continue
@@ -858,7 +858,7 @@ func TestTheOverlayTargetsMatchWhatIsDrawn(t *testing.T) {
 	if !strings.Contains(rows[len(rows)-1], "esc") && !strings.Contains(strings.Join(rows, "\n"), "back") {
 		t.Errorf("no key line:\n%s", strings.Join(rows, "\n"))
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, tg := range targets {
 		got, done := clickIn(c, m.Handle(click(tg.Rect.X, tg.Rect.Y)), Context{})
 		switch {
@@ -895,7 +895,7 @@ func TestTheKeyLineActsLikeItsKeys(t *testing.T) {
 	st := looks(t)["noneascii"]
 	c, _ := sampleCommandLine(t, i18n.English, sampleCommands())
 	_, targets, _ := overlayIn(c, st, 100, 20, Context{})
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	press := func(tg Target) MouseResult { return m.Handle(click(tg.Rect.X, tg.Rect.Y)) }
 
 	typeInto(c, "rel")

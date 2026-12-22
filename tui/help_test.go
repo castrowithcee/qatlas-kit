@@ -305,7 +305,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 			}
 		}
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	x, y := find("harvest")
 	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != "" || h.Topic() != "harvest" {
 		t.Errorf("a click on the harvest tab: topic %q, act %q, handled %v", h.Topic(), act, handled)
@@ -459,7 +459,7 @@ func TestHelpNoteKeepsTheClickTargets(t *testing.T) {
 		t.Fatal("the help does not fit with its note")
 	}
 	lines := strings.Split(ansi.Strip(view), "\n")
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, text := range []string{"harvest", "All keys: k/F4"} {
 		y := lineIndex(ansi.Strip(view), text)
 		x := strings.Index(lines[y], text)
@@ -478,7 +478,7 @@ func TestHelpNoteKeepsTheClickTargets(t *testing.T) {
 		}
 		plain := newSampleHelp(t, nil, i18n.English)
 		_, pt, _ := plain.Overlay(st, sampleScreen(100, 40), 100, 40, room)
-		pm := NewMouseMap(pt, true)
+		pm := NewMouseMap(pt, true, nil)
 		py := lineIndex(ansi.Strip(mustOverlay(t, plain, st, room)), text)
 		px := ansi.StringWidth(strings.Split(ansi.Strip(mustOverlay(t, plain, st, room)), "\n")[py][:strings.Index(strings.Split(ansi.Strip(mustOverlay(t, plain, st, room)), "\n")[py], text)])
 		hh := helpWithNote(t, "Hold the fn key for F-keys")

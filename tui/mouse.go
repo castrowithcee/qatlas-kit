@@ -9,7 +9,8 @@ const WheelTextLines = 3
 // MouseResult is what one mouse event asks for. A click names the target it hit: an action to run as its key
 // runs it, an area, tab or section to open as a tab click opens it, an item for the Click of the part that drew it, or
 // a bare zone to focus as tab focuses it. A notch of the wheel names the zone under the pointer, empty where
-// none is, and WheelSteps is -1 up or 1 down. Handled is false where the event does nothing.
+// none is, and WheelSteps is -1 up or 1 down. Double says that the click is the second of a double click on the same
+// target; the first one was reported as any click. Handled is false where the event does nothing.
 type MouseResult struct {
 	Action     ActionID
 	Zone       FocusZone
@@ -18,6 +19,7 @@ type MouseResult struct {
 	Section    NavSectionID
 	Item       string
 	WheelSteps int
+	Double     bool
 	Handled    bool
 }
 
@@ -26,18 +28,34 @@ type MouseResult struct {
 type MouseMap struct {
 	targets []Target
 	enabled bool
+	clicks  *Clicks
 }
 
 // NewMouseMap returns the map of targets, the targets of one drawing run in the order they were drawn.
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
-// small for the screen; such a map handles no event.
-func NewMouseMap(targets []Target, enabled bool) *MouseMap {
-	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled}
+// small for the screen; such a map handles no event. clicks is the one the application keeps for the screen; with
+// nil no click is a double click, so no row of a list opens by the mouse, and a second click meets whatever the first
+// one brought up.
+func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
+	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+}
+
+// Hit is what a click of the left button on the cell x, y would report, without counting as one, for a test that
+// looks for the targets of a screen.
+func (m *MouseMap) Hit(x, y int) MouseResult {
+	if m == nil || !m.enabled {
+		return MouseResult{}
+	}
+	return m.spot(x, y).hit
 }
 
 // Handle reads one mouse event. Only a press of the left button and the wheel act, and a press of the
 // middle button on a target that sets Target.Middle; motion, release and the other buttons do nothing. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
 // every target that names an action, area or tab, so a click on an element inside a zone reaches the element.
+//
+// Two clicks on the same target, at most Clicks.Within and one cell apart, are a double click, and the second sets
+// MouseResult.Double. A second click that quick on a cell where the first one brought up something else is no click on
+// it: it goes to the row or field of the first click where that only moved, and else does nothing.
 func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	if m == nil || !m.enabled {
 		return MouseResult{}
@@ -45,6 +63,9 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:
+		if event.Button != tea.MouseLeft {
+			m.clicks.forget()
+		}
 		if event.Button == tea.MouseMiddle {
 			if t, ok := m.at(event.X, event.Y, Target.element); ok && t.Middle != "" {
 				return MouseResult{Zone: t.Zone, Item: t.Middle, Handled: true}
@@ -54,14 +75,7 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 		if event.Button != tea.MouseLeft {
 			return MouseResult{}
 		}
-		t, ok := m.at(event.X, event.Y, Target.element)
-		if !ok {
-			t, ok = m.at(event.X, event.Y, func(t Target) bool { return t.Zone != "" })
-		}
-		if !ok {
-			return MouseResult{}
-		}
-		return MouseResult{Action: t.Action, Zone: t.Zone, Area: t.Area, Tab: t.Tab, Section: t.Section, Item: t.Item, Handled: true}
+		return m.click(event.X, event.Y)
 	case tea.MouseWheelMsg:
 		steps := 0
 		switch event.Button {

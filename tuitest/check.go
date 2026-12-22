@@ -260,7 +260,7 @@ func answerFindings(p *Program, env Env) []finding {
 	mouse := p.Mouse()
 	for y := range env.Height {
 		for x := range env.Width {
-			hit[mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}).Action] = true
+			hit[mouse.Hit(x, y).Action] = true
 		}
 	}
 	var out []finding

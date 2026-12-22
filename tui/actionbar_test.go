@@ -122,7 +122,7 @@ func TestActionBarButtonsAreClickTargets(t *testing.T) {
 	out, targets := f.Render(spec)
 	y := f.Workspace(spec).Y - 1
 	row := plainRows(out)[y]
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for action, label := range map[ActionID]string{"save": "F2 save", "new": "n New", "remove": "F8 Remove"} {
 		x := strings.Index(row, label)
 		for _, dx := range []int{0, len(label) - 1} {
@@ -268,7 +268,7 @@ func TestActionBarFilledButtonClickTargets(t *testing.T) {
 	out, targets := f.Render(spec)
 	y := f.Workspace(spec).Y - 1
 	row := plainRows(out)[y]
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, probe := range []string{"F2", "save", "n", "New"} {
 		x := strings.Index(row, probe)
 		want := ActionID("save")

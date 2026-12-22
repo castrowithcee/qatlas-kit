@@ -118,10 +118,15 @@ func clickKey(t *testing.T, term *ptytest.Terminal, text, want string) {
 	act(t, term, click(column, row), want)
 }
 
-// click is the press and release of the left mouse button at the 1-based column and row.
-func click(column, row int) string {
+// tap is the press and release of the left mouse button at the 1-based column and row. The clock of the program
+// stands still, so two taps on one cell are a double click.
+func tap(column, row int) string {
 	return fmt.Sprintf("\x1b[<0;%d;%dM\x1b[<0;%d;%dm", column, row, column, row)
 }
+
+// click is a single click: the middle button on the logo before it, which does nothing there, parts it from the
+// last one.
+func click(column, row int) string { return "\x1b[<1;1;1M\x1b[<1;1;1m" + tap(column, row) }
 
 // find waits until text stands on the screen and returns its 1-based column and row.
 func find(t *testing.T, term *ptytest.Terminal, text string) (column, row int) {
@@ -146,6 +151,13 @@ func clickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 	t.Helper()
 	column, row := find(t, term, text)
 	act(t, term, click(column+1, row), want)
+}
+
+// doubleClickOn is clickOn with a double click.
+func doubleClickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
+	t.Helper()
+	column, row := find(t, term, text)
+	act(t, term, click(column+1, row)+tap(column+1, row), want)
 }
 
 const (

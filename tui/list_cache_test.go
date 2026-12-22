@@ -59,7 +59,7 @@ func TestListBoxesAndCountsFollowEveryChange(t *testing.T) {
 				box = tg
 			}
 		}
-		l.Click(NewMouseMap(targets, true).Handle(click(box.Rect.X+1, box.Rect.Y)))
+		l.Click(NewMouseMap(targets, true, nil).Handle(click(box.Rect.X+1, box.Rect.Y)))
 	}
 	step("click on the boxes", "[-] all (5)|v [x] # herbs (3)|v [ ] # trees (1)|v [ ] # unsorted (1)")
 

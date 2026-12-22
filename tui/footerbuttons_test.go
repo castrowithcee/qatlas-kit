@@ -64,7 +64,7 @@ func TestFooterButtonsAreTargetsOverTheirWholeWidth(t *testing.T) {
 			spec := buttonSpec(120)
 			out, targets := f.Render(spec)
 			row := strings.Split(ansi.Strip(out), "\n")[spec.Height-1]
-			mm := NewMouseMap(targets, true)
+			mm := NewMouseMap(targets, true, nil)
 			at := func(x int) ActionID { return mm.Handle(click(x, spec.Height-1)).Action }
 			for _, b := range []struct {
 				key, label string

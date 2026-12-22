@@ -34,6 +34,7 @@ const (
 	TextKeyDiscard  TextID = "tui.key.discard"
 	TextKeyReload   TextID = "tui.key.reload"
 	TextKeyChoose   TextID = "tui.key.choose"
+	TextKeyOpen     TextID = "tui.key.open"
 	TextKeyComplete TextID = "tui.key.complete"
 	TextKeyMark     TextID = "tui.key.mark"
 	TextKeyMenu     TextID = "tui.key.menu"
@@ -472,6 +473,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyDiscard:       "discard",
 			TextKeyReload:        "reload",
 			TextKeyChoose:        "choose",
+			TextKeyOpen:          "open",
 			TextKeyComplete:      "complete",
 			TextKeyMark:          "mark",
 			TextKeyMenu:          "menu",
@@ -893,6 +895,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyDiscard:       "Verwerfen",
 			TextKeyReload:        "Neu laden",
 			TextKeyChoose:        "Auswählen",
+			TextKeyOpen:          "Öffnen",
 			TextKeyComplete:      "Übernehmen",
 			TextKeyMark:          "Markieren",
 			TextKeyMenu:          "Menü",

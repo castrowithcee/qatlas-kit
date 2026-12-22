@@ -51,7 +51,7 @@ func targetOf(t *testing.T, targets []Target, item string) Target {
 
 func clickTarget(t *testing.T, f *Form, targets []Target, tg Target) (ActionID, bool) {
 	t.Helper()
-	r := NewMouseMap(targets, true).Handle(click(tg.Rect.X, tg.Rect.Y))
+	r := NewMouseMap(targets, true, nil).Handle(click(tg.Rect.X, tg.Rect.Y))
 	if r.Item != tg.Item {
 		t.Fatalf("a click on %q hits %q", strings.ReplaceAll(tg.Item, "\x00", "|"), strings.ReplaceAll(r.Item, "\x00", "|"))
 	}

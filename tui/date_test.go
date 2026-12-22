@@ -275,7 +275,7 @@ func TestClickOnADateRowFocusesAndTypesNothing(t *testing.T) {
 		t.Fatalf("no target for the row:\n%s", view)
 	}
 	before := f.Values()
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	got := m.Handle(click(targets[row].Rect.X+targets[row].Rect.Width-1, targets[row].Rect.Y))
 	if got.Item != formFieldRef+"from" {
 		t.Fatalf("the click hits %q", got.Item)
@@ -310,7 +310,7 @@ func TestCalendarSymbolIsATargetAtTheEndOfTheValue(t *testing.T) {
 					if got := cellsAt(line, tg.Rect.X, tg.Rect.Width); got != symbol {
 						t.Errorf("%s %d: target over %q, want the symbol %q", name, width, got, symbol)
 					}
-					m := NewMouseMap(targets, true)
+					m := NewMouseMap(targets, true, nil)
 					r := m.Handle(click(tg.Rect.X, tg.Rect.Y))
 					g := newDateForm(t, i18n.English, nil)
 					if act, handled := g.Click(r); act != "" || !handled || g.Focused() != FieldID(strings.TrimPrefix(tg.Item, formCalendarRef)) {

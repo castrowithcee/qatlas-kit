@@ -198,6 +198,16 @@
 // over a dialog whose details scroll reports ZoneDetail, which the application hands to Dialog.Wheel; beside
 // the dialog it reports no zone, so nothing scrolls.
 //
+// A click marks and a double click opens, wherever something else can be done with an element before it is opened,
+// such as a row of a List; where nothing else can, one click acts. The first click always acts at once. Clicks, one
+// for the screen and handed to every NewMouseMap, remembers it: a second click on the same target, at most half a
+// second and one cell away, comes back with MouseResult.Double. The element counts and not its place, so an entry
+// that moved between the two clicks still opens and the one that took its place does not. Where the first click
+// changed the screen, a second one that quick never hits what came up under the pointer, while two quick clicks
+// on one button stay two. Tick boxes, group rows and column titles know no double click.
+//
+//	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
+//
 // With CloseOutside, a click outside the frame of an open modal acts as Esc, the back key of the overlay, does
 // (for a dialog the answer Esc gives): the overlay then adds targets of ZoneOutside, which cover the screen
 // around the frame and none of the frame itself, to the targets its Overlay returns, and Click reads a
@@ -404,7 +414,7 @@
 // origins go, then the icons, then titles are cut in their middle, and then a window that always holds the active
 // tab stands between counters of the hidden ones; the window moves only as far as the active tab needs. A counter,
 // or the sign at the end while no tab is hidden, opens the choice of all tabs: a List over the screen that filters
-// as typed, where the first click marks a tab for the buttons that close and move it and the second opens it.
+// as typed, where a click marks a tab for the buttons that close and move it and a double click opens it.
 // While ChoiceOpen is true the application gives the line every key and click and draws Overlay.
 //
 // A PathNav holds the overlays the path line opens, each a List in a modal with SearchNone and Outline,
@@ -469,9 +479,10 @@
 //
 // The marked row is drawn as selected only while the rows have the focus, as SetFocused says (a new list has it;
 // the modal always draws the mark), so no second mark shows while the focus lies elsewhere. A click on a row
-// marks it, and only a click on the marked row while the rows have the focus opens it, as enter does; with
-// ListSpec.ClickOpens a click on any entry row opens it at once instead, while the rows have the focus. In both
-// forms a click on a list without the focus only focuses and marks it; a click on a group row folds it and never
+// marks it and a double click opens it, as enter does, also in a list without the focus. A single click on the
+// marked row opens nothing. Hints names enter "open" while an entry is marked, so a click on that button opens it
+// too. With ListSpec.ClickOpens a click on any entry row opens it at once instead, while the rows have the focus,
+// and only marks it while they do not. A click on a group row folds it and never
 // changes the ticks, a click on a tick box does what the toggle key does, and one on the search line starts the
 // search. Each such target carries the action of its key and an Item the list reads back in Click; a target with
 // a zone alone is the free area of the zone. A FilterBar holds choice fields of one value or more: left and
@@ -552,7 +563,8 @@
 // one, only the focused section stands, under its heading, and another one follows when the focus moves there.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
 // value and problems of the field stay. Only where even the focused field does not fit does the form ask for a
-// larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
+// larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, as is a
+// double click on a key field; on a tick
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
@@ -651,7 +663,8 @@
 //
 // DialogInput.Suggest hands an input suggestions, such as from a projectpath.Suggester; tui reads no file
 // system. One row and one click target stand under the input for each. The complete action
-// and up and down mark and take them, and enter takes the typed text unless one was marked; whether a taken
+// and up and down mark and take them, a click marks one and a double click takes it, and enter takes the typed
+// text unless one was marked; whether a taken
 // one keeps the dialog open is Continues, never a path separator. Without suggestions nothing changes.
 //
 // Help explains in three stages: the one-line hint under the focused field, the explanation of the focused
@@ -786,8 +799,8 @@
 //
 // A Chat shows the messages an application hands it, oldest first, each with a stable ID, sender, time, status
 // and details, above a field to write the next one. The selection follows the ID, and the newest message while
-// it is selected; a status names its state by a glyph and a word. Enter unfolds the details of the selected
-// message, and the quick replies of ChatSpec.Actions stand as buttons under it and answer it by their key or a
+// it is selected; a status names its state by a glyph and a word. Enter or a double click unfolds the details of
+// the selected message, and the quick replies of ChatSpec.Actions stand as buttons under it and answer it by their key or a
 // click. In the field every key that types a character is text, enter adds a line break and back leaves it;
 // ctrl+enter sends where the terminal tells it from enter. The send button, the stop after the field for the
 // next key, sends with enter in every terminal. Update and Click return the sent text or the quick reply;
@@ -803,7 +816,7 @@
 // the browser asks with a FileSearch and shows the FileFound it gets in place of the entries, as paths below
 // the shown folder with a line under the list that names why a search stopped early; the application runs the
 // search, stops the one the browser no longer waits for (Searching) and names the limit it hit as values.
-// Enter jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
+// Enter or a double click jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
 // filter, then goes up a folder.
 //
 // The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
@@ -1148,7 +1161,8 @@
 // mouse acts on a press of the left button and on the wheel, beside the dragging of a TextSelection, an Editor and
 // a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
 // a MouseMap holds the targets of one
-// drawn frame, so a target no longer on screen cannot act; a click is never stronger than the key it stands
+// drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
+// hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
 // destructive question never answers it.
 //
@@ -1302,7 +1316,7 @@
 //   - List.SetNote: a note above the column titles, fixed, in View and Overlay. Default: no note; a note
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
-//     false, a click marks the row and only a click on the marked row opens it.
+//     false, a click marks the row and a double click opens it.
 //   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
 //     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
@@ -1423,6 +1437,8 @@
 //     Default: TimelineSegmented, SegmentsBraille (SegmentsDefault).
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
+//   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.
