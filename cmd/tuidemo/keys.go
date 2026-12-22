@@ -27,6 +27,7 @@ const (
 	actCount     tui.ActionID = "count"
 	actFoldAll   tui.ActionID = "fold.all"
 	actUnfoldAll tui.ActionID = "unfold.all"
+	actRefill    tui.ActionID = "refill"
 	actWork      tui.ActionID = "work.start"
 	actWorkStop  tui.ActionID = "work.stop"
 	actNavigate  tui.ActionID = "set.navigation"
@@ -192,6 +193,7 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageOf("lists", "folding")},
 		act(actFoldAll, tui.LevelLetter, textKeyFoldAll, "-"),
 		act(actUnfoldAll, tui.LevelLetter, textKeyUnfoldAll, "+"))...)
+	table = append(table, own([]string{pageOf("lists", "notices")}, act(actRefill, tui.LevelLetter, textKeyRefill, "t"))...)
 	table = append(table, own([]string{pageOf("dialogs", "question")}, act(actAsk, tui.LevelLetter, textKeyAsk, "a"))...)
 	table = append(table, own([]string{pageOf("dialogs", "notice")}, act(actNotice, tui.LevelLetter, textKeyNotice, "o"))...)
 	table = append(table, own([]string{pageOf("pickers", "choose")}, act(actPick, tui.LevelLetter, textKeyPick, "p"))...)
