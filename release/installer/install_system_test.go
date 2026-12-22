@@ -795,7 +795,7 @@ func TestSystemPostInstallFailure(t *testing.T) {
 	}
 	for _, want := range []string{
 		"post-install-output", "installed, but the post-install step failed",
-		`repeat it as root with: '/usr/local/bin/` + testProgram + `' 'setup' 'it'\''s here'`,
+		`Repeat it as root with: '/usr/local/bin/` + testProgram + `' 'setup' 'it'\''s here'`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

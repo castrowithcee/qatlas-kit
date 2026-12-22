@@ -62,7 +62,6 @@ func sampleSpec(width, height int) FrameSpec {
 	return FrameSpec{
 		Width: width, Height: height, Product: "example",
 		Status: []StatusMark{{Kind: StatusOK, Text: "store open", Short: []string{"open"}}, {Text: "session off", Short: []string{"off"}}},
-		Back:   &Hint{Action: "back", Label: "ex.back"},
 		Areas:  sampleAreas(), ActiveArea: "settings", ActiveTab: "general", Focus: ZoneRows, Input: InputNavigation,
 		Workspace: "first line\nsecond line",
 		Footer: []Hint{
@@ -112,7 +111,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 	f, _ := sampleFrame(t, st, i18n.English)
 	rows := plainRows(first(f.Render(sampleSpec(80, 10))))
 	switch {
-	case !strings.HasPrefix(rows[0], "example") || !strings.HasSuffix(rows[0], "session off  [esc] back"):
+	case !strings.HasPrefix(rows[0], "example") || !strings.HasSuffix(rows[0], "session off"):
 		t.Errorf("header: %q", rows[0])
 	case !strings.Contains(rows[1], "Overview") || !strings.Contains(rows[1], "[Settings]"):
 		t.Errorf("tab line: %q", rows[1])
@@ -158,35 +157,24 @@ func TestFocusedBarCarriesTheMarker(t *testing.T) {
 	}
 }
 
-// The header stays one line at every width: the marks take their short words and then go before the back
-// button goes, and the marks stand at the right, ending before the back button. A back button that does not
-// fit beside the name alone leaves its room to the marks.
+// The header stays one line at every width: the marks stand at the right, take their short words and then go,
+// and the name stays.
 func TestHeaderGivesWayInItsOrder(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 		f, _ := sampleFrame(t, looks(t)["noneascii"], lang)
-		wide := plainRows(first(f.Render(sampleSpec(200, 8))))[0]
-		back := ansi.StringWidth(wide[strings.Index(wide, "[esc]"):])
-		name := len("example  ")
 		seenShort := false
 		for width := 90; width >= 1; width-- {
 			row := plainRows(first(f.Render(sampleSpec(width, 8))))[0]
-			hasBack := strings.Contains(row, "[esc]")
-			if !hasBack && name+back <= width {
-				t.Errorf("%s %d columns drop the back button, which fits beside the name: %q", lang, width, row)
+			if strings.Contains(row, "session") && !strings.HasSuffix(row, "session off") {
+				t.Errorf("%s %d columns: the marks are not at the right end: %q", lang, width, row)
 			}
-			if hasBack && strings.Contains(row, "store open") && name+back+len("* store open  session off  ") > width {
-				t.Errorf("%s %d columns keep the full marks beside a back button that does not fit with them: %q", lang, width, row)
-			}
-			if hasBack && !strings.HasSuffix(row, "[esc] back") && !strings.HasSuffix(row, "[esc] zurück") {
-				t.Errorf("%s %d columns: the back button is not at the right end: %q", lang, width, row)
-			}
-			seenShort = seenShort || hasBack && strings.Contains(row, "* open")
+			seenShort = seenShort || strings.Contains(row, "* open")
 			if width >= 7 && !strings.HasPrefix(row, "example") {
 				t.Errorf("%s %d columns lose the name: %q", lang, width, row)
 			}
 		}
 		if !seenShort {
-			t.Errorf("%s: no width shows the short marks beside the back button", lang)
+			t.Errorf("%s: no width shows the short marks", lang)
 		}
 	}
 }
@@ -200,7 +188,7 @@ var releaseForms = []string{
 }
 
 func releaseMark() StatusMark {
-	return StatusMark{Kind: StatusOK, Text: releaseForms[0], Short: releaseForms[1:], Rank: MarkBeforeBack, NoGlyph: true}
+	return StatusMark{Kind: StatusOK, Text: releaseForms[0], Short: releaseForms[1:], Rank: MarkBeforeNormal, NoGlyph: true}
 }
 
 // rankStatus are the marks of the ranked header tests by name.
@@ -216,13 +204,10 @@ func rankStatus(name string) []StatusMark {
 	return nil
 }
 
-func rankSpec(width int, status string, back bool) FrameSpec {
+func rankSpec(width int, status string) FrameSpec {
 	spec := sampleSpec(width, 8)
 	spec.Product, spec.ProductShort = "Garden Console", "Garden"
 	spec.Status = rankStatus(status)
-	if !back {
-		spec.Back = nil
-	}
 	return spec
 }
 
@@ -231,63 +216,40 @@ func headerRow(f styledFrame, spec FrameSpec) (string, []Target) {
 	return (&frameRun{styles: f.styles, text: f.text, keys: f.keys}).header(spec, spec.Width)
 }
 
-// The ranked header lays out name and path at the left and the marks at the right, ending before the back
-// button: the short name where the full one, the marks that always stand and the back button do not fit
-// side by side, a mark before the back button in its longest form that fits, then the back button where it
-// fits two cells apart, and the rest of the marks in the room left.
+// The ranked header lays out name and path at the left and the marks at the right: the short name where the
+// full one and the marks that always stand do not fit side by side, a mark before the normal ones in its
+// longest form that fits.
 func TestRankedHeaderFollowsTheReference(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
-	const back = "[esc] back"
 	const locked, two = "● store locked", "● store unlocked  ● login off"
 	for _, c := range []struct {
 		status string
 		width  int
-		back   bool
 		name   string
 		marks  string
-		hasBck bool
 	}{
-		{"one", 34, true, "Garden", locked, true},
-		{"one", 40, true, "Garden", locked, true},
-		{"one", 40, false, "Garden Console", locked, false},
-		{"one", 42, true, "Garden Console", locked, true},
-		{"one", 60, true, "Garden Console", locked, true},
-		{"one", 60, false, "Garden Console", locked, false},
-		{"one", 120, true, "Garden Console", locked, true},
-		{"one", 120, false, "Garden Console", locked, false},
-		{"two", 40, true, "Garden", two, false},
-		{"two", 49, true, "Garden", two, true},
-		{"two", 49, false, "Garden Console", two, false},
-		{"two", 57, true, "Garden Console", two, true},
-		{"two", 120, true, "Garden Console", two, true},
-		{"two", 120, false, "Garden Console", two, false},
-		{"release", 40, true, "Garden", locked, true},
-		{"release", 41, true, "Garden", locked + "  " + releaseForms[3], false},
-		{"release", 42, true, "Garden Console", locked, true},
-		{"release", 49, true, "Garden Console", locked + "  " + releaseForms[3], false},
-		{"release", 66, false, "Garden Console", locked + "  " + releaseForms[2], false},
-		{"release", 80, true, "Garden Console", locked + "  " + releaseForms[0], false},
-		{"release", 120, true, "Garden Console", locked + "  " + releaseForms[0], true},
-		{"release", 120, false, "Garden Console", locked + "  " + releaseForms[0], false},
+		{"one", 29, "Garden", locked},
+		{"one", 30, "Garden Console", locked},
+		{"one", 120, "Garden Console", locked},
+		{"two", 44, "Garden", two},
+		{"two", 45, "Garden Console", two},
+		{"release", 40, "Garden Console", locked},
+		{"release", 49, "Garden Console", locked + "  " + releaseForms[3]},
+		{"release", 66, "Garden Console", locked + "  " + releaseForms[2]},
+		{"release", 80, "Garden Console", locked + "  " + releaseForms[0]},
 	} {
-		row, targets := headerRow(f, rankSpec(c.width, c.status, c.back))
-		right := c.marks
-		if c.hasBck {
-			right += "  " + back
+		row, targets := headerRow(f, rankSpec(c.width, c.status))
+		if got, want := ansi.Strip(row), rightAligned(c.name, c.marks, c.width); got != want {
+			t.Errorf("%s %d columns:\n got %q\nwant %q", c.status, c.width, got, want)
 		}
-		want := c.name + strings.Repeat(" ", c.width-ansi.StringWidth(c.name)-ansi.StringWidth(right)) + right
-		if got := ansi.Strip(row); got != want {
-			t.Errorf("%s %d columns, back %v:\n got %q\nwant %q", c.status, c.width, c.back, got, want)
-		}
-		if has := len(targets) > 0; has != c.hasBck {
-			t.Errorf("%s %d columns, back %v: targets %+v", c.status, c.width, c.back, targets)
+		if len(targets) > 0 {
+			t.Errorf("%s %d columns: targets %+v", c.status, c.width, targets)
 		}
 	}
 }
 
-// At every width the ranked header is one line no wider than the width; every mark that always stands is
-// there in full or cut only at the edge, the back button stands at the right end, and the target of the back
-// button lies on its text.
+// At every width the ranked header is one line no wider than the width, and every mark that always stands is
+// there in full or cut only at the edge.
 func TestRankedHeaderKeepsMarksThatAlwaysStand(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
 	for _, status := range []string{"one", "two", "release"} {
@@ -298,64 +260,26 @@ func TestRankedHeaderKeepsMarksThatAlwaysStand(t *testing.T) {
 			}
 		}
 		marks := strings.Join(words, "  ")
-		for _, back := range []bool{true, false} {
-			for width := 120; width >= 1; width-- {
-				row, targets := headerRow(f, rankSpec(width, status, back))
-				plain := ansi.Strip(row)
-				if strings.Contains(row, "\n") || ansi.StringWidth(row) > width {
-					t.Fatalf("%s %d columns: %q is not one line within the width", status, width, plain)
-				}
-				if !strings.Contains(plain, marks) {
-					if cut := strings.TrimSuffix(plain, "…"); cut == plain || !strings.HasPrefix("Garden  "+marks, cut) {
-						t.Errorf("%s %d columns lose a mark that always stands: %q", status, width, plain)
-					}
-				}
-				for _, tg := range targets {
-					if r := tg.Rect; tg.Action != "back" || ansi.Cut(plain, r.X, r.X+r.Width) != "[esc] back" || r.X+r.Width != width {
-						t.Errorf("%s %d columns: target %+v does not lie on the back button in %q", status, width, tg, plain)
-					}
-				}
-				if has := slices.ContainsFunc(targets, func(tg Target) bool { return tg.Action == "back" }); has != strings.Contains(plain, "[esc]") {
-					t.Errorf("%s %d columns: target of back is %v in %q", status, width, has, plain)
+		for width := 120; width >= 1; width-- {
+			row := first(headerRow(f, rankSpec(width, status)))
+			plain := ansi.Strip(row)
+			if strings.Contains(row, "\n") || ansi.StringWidth(row) > width {
+				t.Fatalf("%s %d columns: %q is not one line within the width", status, width, plain)
+			}
+			if !strings.Contains(plain, marks) {
+				if cut := strings.TrimSuffix(plain, "…"); cut == plain || !strings.HasPrefix("Garden  "+marks, cut) {
+					t.Errorf("%s %d columns lose a mark that always stands: %q", status, width, plain)
 				}
 			}
 		}
 	}
 }
 
-// One column under and on each width where the name takes its short form and the back button goes, the
-// header changes at that width and no other.
-func TestRankedHeaderChangesAtItsBorders(t *testing.T) {
-	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
-	full, short := ansi.StringWidth("Garden Console  ● store locked"), ansi.StringWidth("Garden  ● store locked")
-	back := ansi.StringWidth("[esc] back")
-	for _, c := range []struct {
-		width     int
-		name, esc bool
-	}{
-		{full + 2 + back, true, true},
-		{full + 2 + back - 1, false, true},
-		{short + 2 + back, false, true},
-		{short + 2 + back - 1, false, false},
-	} {
-		plain := ansi.Strip(first(headerRow(f, rankSpec(c.width, "one", true))))
-		if got := [2]bool{strings.Contains(plain, "Console"), strings.Contains(plain, "[esc]")}; got != [2]bool{c.name, c.esc} {
-			t.Errorf("%d columns: full name, back = %v, want %v: %q", c.width, got, [2]bool{c.name, c.esc}, plain)
-		}
-	}
-	// Without a short form the name stays whole and the back button follows the same border.
-	spec := rankSpec(full+2+back-1, "one", true)
-	spec.ProductShort = ""
-	if plain := ansi.Strip(first(headerRow(f, spec))); !strings.HasPrefix(plain, "Garden Console") || strings.Contains(plain, "[esc]") {
-		t.Errorf("without a short form: %q", plain)
-	}
-}
-
-// A mark before the back button takes the longest of its forms that fits and goes where none fits; a mark that always
+// A mark before the normal ones takes the longest of its forms that fits and goes where none fits; a mark that always
 // stands takes its shorter form before the line is cut.
 func TestMarkFormsTakeTheLongestThatFits(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
-	spec := rankSpec(0, "", false)
+	spec := rankSpec(0, "")
 	spec.Product = "Garden"
 	spec.Status = []StatusMark{releaseMark()}
 	for _, c := range []struct{ width, form int }{
@@ -388,7 +312,7 @@ func rightAligned(name, mark string, width int) string {
 // A mark without its glyph reads as its words in every profile: no glyph without colour or in ASCII, and the
 // colour of its kind where there is colour.
 func TestMarkWithoutGlyph(t *testing.T) {
-	spec := rankSpec(120, "", false)
+	spec := rankSpec(120, "")
 	spec.Status = []StatusMark{releaseMark()}
 	for _, look := range []string{"mono", "noneascii", "asciidark", "dark"} {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
@@ -414,11 +338,11 @@ func TestRankedHeaderEscapesControlCharacters(t *testing.T) {
 	hostile := "a\x1b[2J\x1b]8;;x\x07b\rc\u009bd‮e"
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for width := 120; width >= 1; width-- {
-		spec := rankSpec(width, "", true)
+		spec := rankSpec(width, "")
 		spec.Product, spec.ProductShort = hostile+hostile, hostile
 		spec.Status = []StatusMark{
 			{Kind: StatusFail, Text: hostile + hostile, Short: []string{hostile}, Rank: MarkAlways},
-			{Kind: StatusOK, Text: hostile + hostile, Short: []string{hostile, "\x1b"}, Rank: MarkBeforeBack, NoGlyph: true},
+			{Kind: StatusOK, Text: hostile + hostile, Short: []string{hostile, "\x1b"}, Rank: MarkBeforeNormal, NoGlyph: true},
 			{Text: hostile + hostile, Short: []string{hostile}},
 		}
 		if row, _ := headerRow(f, spec); strings.ContainsAny(row, "\x1b\x07\r\u009b‮") {
@@ -427,21 +351,22 @@ func TestRankedHeaderEscapesControlCharacters(t *testing.T) {
 	}
 }
 
-// A hint names a key only where it acts: on a text line the help key types text, so neither header nor
-// footer names it, while esc still leads back. A key the table does not know shows as its placeholder.
+// A hint names a key only where it acts: on a text line the help key types text, so the footer does not name
+// it, while esc still leads back. A key the table does not know shows as its placeholder.
 func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	f, keys := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := sampleSpec(100, 8)
 	spec.Input = InputText
+	spec.Footer = append(spec.Footer, Hint{Action: "back", Label: "ex.back", Priority: 2})
 	rows := plainRows(first(f.Render(spec)))
-	if strings.Contains(rows[0], "[?]") || strings.Contains(rows[7], "? help") || strings.Contains(rows[7], "q quit") {
+	if strings.Contains(rows[7], "? help") || strings.Contains(rows[7], "q quit") {
 		t.Errorf("a text line names keys that type text:\n%s\n%s", rows[0], rows[7])
 	}
-	if !strings.Contains(rows[0], "[esc] back") || !strings.Contains(rows[7], "F2 save") {
+	if !strings.Contains(rows[7], "esc back") || !strings.Contains(rows[7], "F2 save") {
 		t.Errorf("a text line drops keys that act:\n%s\n%s", rows[0], rows[7])
 	}
 	spec.Input = InputNativeTerminal
-	if rows := plainRows(first(f.Render(spec))); strings.Contains(rows[7], "F2") || strings.Contains(rows[0], "[esc]") {
+	if rows := plainRows(first(f.Render(spec))); strings.Contains(rows[7], "F2") || strings.Contains(rows[7], "esc") {
 		t.Errorf("an embedded terminal names a key:\n%s\n%s", rows[0], rows[7])
 	}
 	groups := keys.Hints([]Hint{{Action: "nosuch", Label: "ex.help"}, {Label: "ex.type"}, {}}, InputNavigation, f.text)
@@ -558,12 +483,12 @@ func TestFramesFollowTheirOwnKeymap(t *testing.T) {
 	}
 }
 
-// Every target covers what it names in the row it stands in: a footer key its action, the back button its
-// action, a tab its area and a sub-tab its tab; nothing reaches beyond the terminal.
+// Every target covers what it names in the row it stands in: a footer key its action, a tab its area and a sub-tab its tab; nothing reaches beyond the terminal.
 func TestTargetsCoverWhatTheyName(t *testing.T) {
 	f, keys := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for _, width := range []int{100, 60, 30, 12} {
 		spec := sampleSpec(width, 12)
+		spec.Version = HeaderVersion{Running: "v1.4.0", Newer: "v1.5.0", Action: ActionUpdate}
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
@@ -585,7 +510,7 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 				}
 			case r.Y == 0:
 				found["head "+string(tg.Action)] = true
-				if !strings.HasPrefix(cells, "["+keys.Label(tg.Action)+"]") {
+				if tg.Action != ActionUpdate || !strings.HasSuffix(cells, "v1.4.0 -> v1.5.0") {
 					t.Errorf("%d columns: header target %s covers %q", width, tg.Action, cells)
 				}
 			case r.Y >= footTop:
@@ -598,7 +523,7 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 			}
 		}
 		if width == 100 {
-			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head back", "foot help", "foot enter", "foot up"} {
+			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head update", "foot help", "foot enter", "foot up"} {
 				if !found[want] {
 					t.Errorf("no target %q", want)
 				}
@@ -679,7 +604,7 @@ func TestGermanFrame(t *testing.T) {
 		{Action: "left", Label: "ex.move", Kind: HintNavigation},
 	}
 	rows := plainRows(first(f.Render(spec)))
-	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "[esc] zurück") || !strings.Contains(rows[len(rows)-1], "down/1-6 öffnen") {
+	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "session off") || !strings.Contains(rows[len(rows)-1], "down/1-6 öffnen") {
 		t.Errorf("German frame:\n%s", strings.Join(rows, "\n"))
 	}
 }

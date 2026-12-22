@@ -83,17 +83,17 @@ func TestPathHeaderKeepsTheCurrentSectionAtEveryWidth(t *testing.T) {
 	}
 }
 
-// The ranks of the marks and the blocks hold: at room where the path is whole, the marks and the keys stand
+// The ranks of the marks and the blocks hold: at room where the path is whole, the marks stand
 // after it; short of room the path gives its widening to them first and keeps the current section.
 func TestPathHeaderOrder(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
 	row := plainRows(first(f.Render(headerPathSpec(100))))[0]
-	for _, part := range []string{"example", "Settings ▾", "General ▾", "store open", "session off", "[esc] back"} {
+	for _, part := range []string{"example", "Settings ▾", "General ▾", "store open", "session off"} {
 		if !strings.Contains(row, part) {
 			t.Fatalf("wide header %q lacks %q", row, part)
 		}
 	}
-	order := []string{"example", "Settings", "General", "store open", "session off", "[esc] back"}
+	order := []string{"example", "Settings", "General", "store open", "session off"}
 	at := -1
 	for _, part := range order {
 		i := strings.Index(row, part)
