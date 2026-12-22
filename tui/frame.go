@@ -88,6 +88,10 @@ type Target struct {
 	// Middle is the Item a press of the middle button on the target reports; empty, the default, leaves that
 	// button without effect.
 	Middle string
+	// Menu says that the element has a context menu, which the right button and a click with alt then ask for, see
+	// MouseResult.Menu. MenuHold lets a long press do so too, for an element that a click only marks. The default is an
+	// element without menu, where the right button does nothing and alt changes nothing.
+	Menu, MenuHold bool
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.

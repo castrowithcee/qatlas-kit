@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strconv"
+
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/tui/icons"
 )
@@ -45,7 +47,7 @@ func groups() []group {
 				}
 				return nil
 			},
-			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}},
+			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}, {Action: actCountReset, Label: textKeyCountReset, Priority: 1}},
 				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
 				"panels": panelHints()},
 		},
@@ -74,7 +76,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "lists", IconName: icons.List, Key: "l", Title: textAreaLists,
-				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}}},
+				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}, {ID: "notices", Title: textTabNotices}}},
 			draw:   drawLive,
 			blocks: listBlocks,
 		},
@@ -157,11 +159,15 @@ func (m *model) drawMouse(room tui.Rect) ([]string, []tui.Target) {
 		last = tui.Escape(m.hit)
 	}
 	lines = append(lines, "", m.text.Lookup(textMouseLast, m.clickX+1, m.clickY+1, last),
-		m.text.Lookup(textMouseWheel, m.wheel), m.text.Lookup(textMouseCount, m.count), "")
+		m.text.Lookup(textMouseWheel, m.wheel), "")
+	const cardWidth, cardHeight = 24, 3
+	card := tui.Target{Rect: tui.Rect{Y: len(lines), Width: cardWidth, Height: cardHeight}, Item: itemCount, Menu: true, MenuHold: true}
+	lines = append(lines, m.styles.Card(m.text.Lookup(textMouseCount), strconv.Itoa(m.count), "", cardWidth, cardHeight, true)...)
+	lines = append(lines, "")
 	label := m.text.Lookup(textMouseButton)
 	button := m.styles.Button(tui.ButtonPrimary, label, m.focused(0))
 	target := tui.Target{Rect: tui.Rect{X: 0, Y: len(lines), Width: len([]rune(label)) + 4, Height: 1}, Action: actCount}
-	return append(lines, button), []tui.Target{target}
+	return append(lines, button), []tui.Target{card, target}
 }
 
 // openers are what a tab of the dialogs and help groups shows: its text and the action that opens the part.

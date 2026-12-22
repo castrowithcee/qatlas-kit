@@ -42,6 +42,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 			want:   `%s: release_check: this application does not offer the setting, ignoring the value`,
 			german: `%s: release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert`},
 		{name: "pictures", schema: testSchema(t), data: "pictures: true\n", id: tui.TextPrefsPicturesNotOffered},
+		{name: "right click", schema: testSchema(t), data: "right_click: true\n", id: tui.TextPrefsRightClickNotOffered},
 		{name: "editor", schema: testSchema(t), data: "editor: \"vi\\x07\"\n", id: tui.TextPrefsEditorInvalid,
 			want: `%s: editor "vi\a" holds a control character or invalid UTF-8, using none`},
 		{name: "keysnone", schema: noKeys, data: "keys:\n  save: f14\n", id: tui.TextPrefsKeysNone,
@@ -86,7 +87,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 		})
 	}
 	for _, id := range []tui.TextID{tui.TextPrefsSchemaInvalid, tui.TextPrefsUnreadable, tui.TextPrefsUnparsable,
-		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsUsageNotOffered, tui.TextPrefsReleaseNotOffered, tui.TextPrefsPicturesNotOffered, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
+		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsUsageNotOffered, tui.TextPrefsReleaseNotOffered, tui.TextPrefsPicturesNotOffered, tui.TextPrefsRightClickNotOffered, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
 		tui.TextPrefsKeyInvalid, tui.TextPrefsKeyInvalidNoExtra} {
 		if !seen[id] {
 			t.Errorf("no case yields %q", id)

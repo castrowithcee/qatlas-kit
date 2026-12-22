@@ -1,10 +1,14 @@
 ---
 title: Die Maus
-keywords: [Maus, Klick, Doppelklick, Rad]
+keywords: [Maus, Klick, Doppelklick, Rechtsklick, Kontextmenü, langes Drücken, Rad]
 ---
 # Die Maus
 
 Ein Klick tut, was seine Taste tut, mit denselben Prüfungen. Tasten, Reiter, Zeilen und Schaltflächen sind Klickziele. In einer Liste oder Tabelle markiert ein Klick die Zeile und ein Doppelklick öffnet sie, wie {enter} und die Schaltfläche in der Fußzeile. Kann eine Zeile nichts anderes als sich öffnen, genügt ein Klick. Das Rad scrollt, wo ein Text länger als sein Platz ist.
+
+Ein Rechtsklick, ein Klick mit alt oder langes Drücken auf einen Eintrag der Beispielliste oder auf die Karte im Reiter Maus öffnet sein Kontextmenü: ein kleines Fenster am Zeiger mit den Aktionen, die dort gerade wirken. Ein Klick auf eine Zeile, {enter} oder die Taste der Aktion führt sie aus, mit denselben Rückfragen wie sonst. {back} oder ein Klick neben das Menü schließt es. Das Menü ist eine Abkürzung: {keys} nennt jede seiner Aktionen auch.
+
+Nutzt dein Terminal den Rechtsklick selbst, schalte ihn in den Einstellungen aus. Alt mit Klick und langes Drücken öffnen das Menü weiter.
 
 Die Maus schaltest du in den Einstellungen, auch die Befehlszeile schaltet sie.
 
