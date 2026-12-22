@@ -632,7 +632,7 @@ func (e *Editor) searchHints() []Hint {
 	if e.field() == editorInText {
 		hints = append(hints, Hint{Action: k.Find, Label: TextKeySearch, Priority: 2})
 	} else if !e.readOnly {
-		hints = append(hints, Hint{Action: k.Indent, Label: TextKeyNext, Priority: 2})
+		hints = append(hints, Hint{Action: k.Indent, Label: TextKeyNext, Kind: HintNavigation})
 	}
 	return append(hints, Hint{Action: k.MatchCase, Label: TextEditorMatchCase, Priority: 3}, Hint{Action: k.Regexp, Label: TextEditorRegexp, Priority: 3},
 		Hint{Action: k.InSelection, Label: TextEditorInSelection, Priority: 3}, Hint{Action: k.Back, Label: TextKeyBack, Kind: HintAlways})

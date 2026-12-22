@@ -73,7 +73,7 @@ func (q *questionStack) draw() {
 
 func (q *questionStack) send(msg tea.Msg) tea.Cmd {
 	q.t.Helper()
-	cmd, handled := q.stack.Update(msg, tui.NewMouseMap(q.targets, true))
+	cmd, handled := q.stack.Update(msg, tui.NewMouseMap(q.targets, true, nil))
 	if !handled {
 		q.t.Errorf("%v reached the page behind", msg)
 	}

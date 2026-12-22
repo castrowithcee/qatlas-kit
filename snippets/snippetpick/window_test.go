@@ -22,7 +22,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 	var targets []tui.Target
 	send := func(msg tea.Msg) {
 		t.Helper()
-		if _, handled := stack.Update(msg, tui.NewMouseMap(targets, true)); !handled {
+		if _, handled := stack.Update(msg, tui.NewMouseMap(targets, true, nil)); !handled {
 			t.Fatalf("%v reached the page behind", msg)
 		}
 		_, targets = stack.Draw(looks(t)["plain"], tui.NewFrame(keys, text), tui.FrameSpec{Width: 80, Height: 24,

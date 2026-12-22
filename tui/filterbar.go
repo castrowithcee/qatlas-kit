@@ -943,10 +943,9 @@ func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int
 		return "", nil, false
 	}
 	lines, ts := b.modalRows(styles, inner)
-	lines = append(lines, "")
-	keyLine, kt := styles.footer(b.keys.Hints(b.Hints(), InputNavigation, b.text), "", inner)
+	keyLine, kt := styles.keyLines(b.keys.Hints(b.Hints(), InputNavigation, b.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, l := range lines {
 		lines[i] = Pad(Clip(l, inner), inner)
 	}

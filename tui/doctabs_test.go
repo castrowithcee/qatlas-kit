@@ -178,7 +178,7 @@ func TestDocTabsWindowStaysStill(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for i := range 40 {
 		_, targets := d.View(st, 80, false)
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		j := slices.IndexFunc(targets, func(tg Target) bool { return tg.Item == docTabRef+string(d.Active()) })
 		if j < 0 {
 			t.Fatalf("tab %d is not in view", i+1)
@@ -239,7 +239,7 @@ func TestDocTabsKeys(t *testing.T) {
 func TestDocTabsClicks(t *testing.T) {
 	d := newDocTabs(t, i18n.English, manyDocs(3), "d1")
 	line, targets := d.View(looks(t)["noneascii"], 160, false)
-	m := NewMouseMap(OffsetTargets(targets, 4, 2), true)
+	m := NewMouseMap(OffsetTargets(targets, 4, 2), true, nil)
 	x := strings.Index(line, "bed-03") + 4
 	end := x + strings.Index(line[x-4:], " x ") + 1
 	middle := func(x int) tea.MouseMsg { return tea.MouseClickMsg{X: x, Y: 2, Button: tea.MouseMiddle} }
@@ -275,7 +275,7 @@ func TestDocTabsClicks(t *testing.T) {
 
 // The middle button stays without effect on every target that does not ask for it.
 func TestMiddleButtonNeedsATarget(t *testing.T) {
-	m := NewMouseMap([]Target{{Rect: Rect{Width: 5, Height: 1}, Action: "delete", Item: "x"}}, true)
+	m := NewMouseMap([]Target{{Rect: Rect{Width: 5, Height: 1}, Action: "delete", Item: "x"}}, true, nil)
 	if got := m.Handle(tea.MouseClickMsg{Button: tea.MouseMiddle}); got.Handled {
 		t.Errorf("handled: %+v", got)
 	}
@@ -289,7 +289,7 @@ func TestDocTabsDrag(t *testing.T) {
 		_, targets := d.View(st, 100, false)
 		for _, tg := range targets {
 			if tg.Item == docTabRef+id {
-				return NewMouseMap(targets, true), tg.Rect
+				return NewMouseMap(targets, true, nil), tg.Rect
 			}
 		}
 		t.Fatalf("no tab %s", id)
@@ -383,16 +383,19 @@ func TestDocTabsChoice(t *testing.T) {
 	}
 }
 
-// In the choice the first click marks, so a button can act on the tab, and the second opens.
+// In the choice a click marks, so a button can act on the tab, and a double click opens.
 func TestDocTabsChoiceClicks(t *testing.T) {
 	d := newDocTabs(t, i18n.English, manyDocs(5), "d1")
 	d.OpenChoice()
 	row := MouseResult{Handled: true, Zone: ZoneRows, Action: "enter", Item: string(docItem("d4"))}
-	if got, ok := d.Click(row); got != (DocTabRequest{}) || !ok || !d.ChoiceOpen() {
-		t.Errorf("first click: %+v, %v", got, ok)
+	for range 2 {
+		if got, ok := d.Click(row); got != (DocTabRequest{}) || !ok || !d.ChoiceOpen() {
+			t.Errorf("single click: %+v, %v", got, ok)
+		}
 	}
+	row.Double = true
 	if got, _ := d.Click(row); got != (DocTabRequest{Kind: DocTabOpen, ID: "d4"}) || d.ChoiceOpen() {
-		t.Errorf("second click: %+v", got)
+		t.Errorf("double click: %+v", got)
 	}
 }
 

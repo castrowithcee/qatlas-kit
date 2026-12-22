@@ -216,7 +216,7 @@ func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
 		m.view = m.text.Lookup(textTooSmall)
 		m.shown = nil
-		m.mouse = tui.NewMouseMap(nil, false)
+		m.mouse = tui.NewMouseMap(nil, false, m.clicks)
 		return
 	}
 	if !slices.Contains(m.zones(), m.zone) {
@@ -239,7 +239,7 @@ func (m *model) refresh() {
 	m.view, logos = m.placeLogos(m.view, covered)
 	m.shown = append(m.shown, logos...)
 	// A key field that waits for a key takes no click, see tui.Form.Input.
-	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture)
+	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
 }
 
 func (m *model) View() tea.View {

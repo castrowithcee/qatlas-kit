@@ -646,18 +646,21 @@ func TestListEscapesControlCharacters(t *testing.T) {
 	}
 }
 
-// A click marks a row; only a click on the marked row while the rows have the focus opens it. A group row
+// A click marks a row; only a double click opens it, whatever the focus. A group row
 // folds at the first click, and a click while a filter is typed keeps the filter and stops typing.
 func TestRowClickMarksThenOpens(t *testing.T) {
 	l := filledList(t, nil)
 	l.SetGrouped(true)
 	l.Reset()
+	double := false
 	clickOn := func(item string, focused bool) (ItemID, bool) {
 		_, targets := l.View(Styles{}, 60, 10)
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		for _, tg := range targets {
 			if tg.Item == item {
-				return clickFocused(l, m.Handle(click(tg.Rect.X+1, tg.Rect.Y)), focused)
+				r := m.Handle(click(tg.Rect.X+1, tg.Rect.Y))
+				r.Double = double
+				return clickFocused(l, r, focused)
 			}
 		}
 		t.Fatalf("no target for %q", item)
@@ -666,11 +669,15 @@ func TestRowClickMarksThenOpens(t *testing.T) {
 	if open, handled := clickOn("mint", true); open != "" || !handled || selected(t, l) != "mint" {
 		t.Fatalf("the first click opened %q or did not mark: %s", open, selected(t, l))
 	}
-	if open, _ := clickOn("mint", false); open != "" {
-		t.Error("a click on the marked row without focus opened it")
-	}
-	if open, _ := clickOn("mint", true); open != "mint" {
-		t.Errorf("the click on the marked row opened %q", open)
+	for _, focused := range []bool{false, true} {
+		if open, _ := clickOn("mint", focused); open != "" {
+			t.Errorf("focused %v: a click on the marked row opened it", focused)
+		}
+		double = true
+		if open, _ := clickOn("mint", focused); open != "mint" {
+			t.Errorf("focused %v: the double click opened %q", focused, open)
+		}
+		double = false
 	}
 	clickOn(groupRef+"trees", true)
 	if got := shownRows(l); got != "[herbs],basil,mint,thyme,[trees],[],fern" {
@@ -739,7 +746,7 @@ func TestRowClickWithoutFocusMarks(t *testing.T) {
 	_, targets := l.View(Styles{}, 60, 10)
 	for _, tg := range targets {
 		if tg.Item == "mint" {
-			m := NewMouseMap(targets, true)
+			m := NewMouseMap(targets, true, nil)
 			if open, handled := l.Click(m.Handle(click(tg.Rect.X+1, tg.Rect.Y))); open != "" || !handled || selected(t, l) != "mint" {
 				t.Fatalf("click without focus: open %q handled %v marked %q", open, handled, selected(t, l))
 			}
@@ -800,7 +807,7 @@ func TestEveryControlHasATarget(t *testing.T) {
 			t.Errorf("row %q has no target", line)
 		}
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for _, tg := range targets[1:] {
 		if tg.selection != nil {
 			continue
@@ -836,7 +843,7 @@ func TestEveryControlHasATarget(t *testing.T) {
 	if fields != 2 {
 		t.Errorf("%d field targets for two fields:\n%s", fields, line)
 	}
-	if open, handled := clickFocused(bl, NewMouseMap(barTargets, true).Handle(click(75, 0)), false); open != "" || !handled || !bl.Searching() {
+	if open, handled := clickFocused(bl, NewMouseMap(barTargets, true, nil).Handle(click(75, 0)), false); open != "" || !handled || !bl.Searching() {
 		t.Error("a click on the search field does not start the search")
 	}
 	bar.Focus(false)
@@ -1037,7 +1044,7 @@ func TestClickOnTitleFoldsAndClickOnBoxTicks(t *testing.T) {
 			_, targets := l.View(Styles{}, 60, 12)
 			for i := len(targets) - 1; i >= 0; i-- {
 				if targets[i].Item == item {
-					return targets[i], NewMouseMap(targets, true)
+					return targets[i], NewMouseMap(targets, true, nil)
 				}
 			}
 			t.Fatalf("no target for %q", item)
@@ -1436,7 +1443,7 @@ func newModalList(t *testing.T, st Styles, n int, edit func(*ListSpec)) *List {
 }
 
 func clickTargets(targets []Target, x, y int) MouseResult {
-	return NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	return NewMouseMap(targets, true, nil).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 }
 
 // frameRows are the plain rows of view and the rows of the frame in it.
@@ -1631,11 +1638,9 @@ func TestListModalNamesNoActionTwice(t *testing.T) {
 			t.Errorf("hints miss the button action %q", a)
 		}
 	}
-	key := rows[bottom-1]
-	for _, key2 := range []string{"esc", "enter"} {
-		if strings.Contains(key, key2) {
-			t.Errorf("the key line repeats a button key %q: %q", key2, key)
-		}
+	// Without another key than the buttons and the moves there is no key line under the buttons.
+	if !strings.Contains(rows[bottom-1], "esc drop") {
+		t.Errorf("the buttons do not end the frame: %q", rows[bottom-1])
 	}
 }
 
@@ -1880,7 +1885,7 @@ func TestListExtraHintsGiveWayBeforeTheOwn(t *testing.T) {
 		if !ok {
 			t.Fatalf("no modal at %d", w)
 		}
-		help, command, own := strings.Contains(line, "help"), strings.Contains(line, "commands"), strings.Contains(line, "choose")
+		help, command, own := strings.Contains(line, "help"), strings.Contains(line, "commands"), strings.Contains(line, "open")
 		if command && !help {
 			t.Errorf("width %d dropped the first extra hint before the second: %q", w, line)
 		}
@@ -1906,7 +1911,7 @@ func TestListClickOnExtraHintGivesTheActionToTheApplication(t *testing.T) {
 	if !ok {
 		t.Fatal("no modal")
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	found := map[ActionID]bool{}
 	for _, tg := range targets {
 		if tg.Action != "help" && tg.Action != "command" {
@@ -2204,7 +2209,7 @@ func TestKeptGroupIsMarkedAndIgnoresFoldTickAndClick(t *testing.T) {
 			y = i
 		}
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	res := m.Handle(click(30, y))
 	if res.Action != "enter" || res.Item != groupRef+"beds" {
 		t.Fatalf("the row has target %+v", res)
@@ -2512,12 +2517,12 @@ func TestListClicksHitTheirRowBelowTheRule(t *testing.T) {
 		if y < 3 {
 			t.Fatalf("%q is not drawn below the rule:\n%s", tc.word, view)
 		}
-		if res := NewMouseMap(targets, true).Handle(click(40, y)); res.Item != tc.item {
+		if res := NewMouseMap(targets, true, nil).Handle(click(40, y)); res.Item != tc.item {
 			t.Errorf("click on the row of %q = %q, want %q", tc.word, res.Item, tc.item)
 		}
 	}
 	for y := 1; y <= 2; y++ {
-		if res := NewMouseMap(targets, true).Handle(click(40, y)); res.Item != "" {
+		if res := NewMouseMap(targets, true, nil).Handle(click(40, y)); res.Item != "" {
 			t.Errorf("click on line %d hit %q", y, res.Item)
 		}
 	}
@@ -2528,15 +2533,15 @@ func TestListClicksHitTheirRowBelowTheRule(t *testing.T) {
 	}
 }
 
-// ClickOpens opens a focused entry row at the first click; the default needs the marked row; without the
-// focus neither form opens.
+// ClickOpens opens a focused entry row at the first click; the default needs a double click; without the
+// focus the first click opens in neither form.
 func TestRowClickOpensAtOnceWithOption(t *testing.T) {
 	for _, opens := range []bool{false, true} {
 		for _, focused := range []bool{false, true} {
 			l := filledList(t, func(s *ListSpec) { s.ClickOpens = opens })
 			l.SetFocused(focused)
 			_, targets := l.View(Styles{}, 60, 10)
-			m := NewMouseMap(targets, true)
+			m := NewMouseMap(targets, true, nil)
 			for _, tg := range targets {
 				if tg.Item != "mint" {
 					continue

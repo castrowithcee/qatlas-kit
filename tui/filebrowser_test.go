@@ -173,7 +173,7 @@ func TestFileBrowserCannotLeaveTheRoot(t *testing.T) {
 
 func clickOn(t *testing.T, targets []Target, x, y int) MouseResult {
 	t.Helper()
-	res := NewMouseMap(targets, true).Handle(click(x, y))
+	res := NewMouseMap(targets, true, nil).Handle(click(x, y))
 	if !res.Handled {
 		t.Fatalf("no target at %d,%d", x, y)
 	}
@@ -335,10 +335,10 @@ func TestFileBrowserDrawsNoButtonsBelowTheList(t *testing.T) {
 	}
 }
 
-// BarActions gives the actions of the spec in its order and the primary one as a primary button.
+// BarActions gives the actions of the spec in its order.
 func TestFileBrowserBarActionsFollowTheSpec(t *testing.T) {
 	b := newFileBrowser(t, i18n.English)
-	want := []BarAction{{Action: "new", Label: "app.new", Kind: ButtonPrimary}, {Action: "delete", Label: "app.delete"}}
+	want := []BarAction{{Action: "new", Label: "app.new"}, {Action: "delete", Label: "app.delete"}}
 	if got := b.BarActions(); !slices.Equal(got, want) {
 		t.Errorf("BarActions = %+v, want %+v", got, want)
 	}
@@ -427,11 +427,11 @@ func TestFileBrowserEveryControlIsAClickTarget(t *testing.T) {
 	b := loaded(t, i18n.English, []string{"beds"}, mixedEntries())
 	_, targets := b.View(looks(t)["noneascii"], 80, 14)
 	for row := 3; row < 8; row++ {
-		if res := NewMouseMap(targets, true).Handle(click(4, row)); res.Item == "" {
+		if res := NewMouseMap(targets, true, nil).Handle(click(4, row)); res.Item == "" {
 			t.Errorf("row %d has no target", row)
 		}
 	}
-	if res := NewMouseMap(targets, true).Handle(click(3, 0)); res.Item == "" {
+	if res := NewMouseMap(targets, true, nil).Handle(click(3, 0)); res.Item == "" {
 		t.Error("the path line has no target")
 	}
 }

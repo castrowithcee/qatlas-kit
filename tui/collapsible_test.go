@@ -66,7 +66,7 @@ func sectionRow(t *testing.T, lines []string, text string) int {
 }
 
 func sectionClick(s *Sections, targets []Target, x, y int) bool {
-	r := NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	r := NewMouseMap(targets, true, nil).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 	return s.Click(r)
 }
 
@@ -226,7 +226,7 @@ func TestSectionsSelectTextButNotTitles(t *testing.T) {
 	lines, targets := draw(s, 24, 12)
 	first := sectionRow(t, lines, "bold")
 	var sel TextSelection
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	sel.Mouse(m, tea.MouseClickMsg{X: 4, Y: first, Button: tea.MouseLeft})
 	if !sel.Holds() {
 		t.Fatal("a press on text is not held")
@@ -294,7 +294,7 @@ func TestCollapsibleStandsAlone(t *testing.T) {
 	if len(lines) != 1 || c.Open() {
 		t.Fatalf("closed: %q", lines)
 	}
-	r := NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: 3, Y: 0, Button: tea.MouseLeft})
+	r := NewMouseMap(targets, true, nil).Handle(tea.MouseClickMsg{X: 3, Y: 0, Button: tea.MouseLeft})
 	if !c.Click(r) || !c.Open() {
 		t.Fatal("click did not open")
 	}

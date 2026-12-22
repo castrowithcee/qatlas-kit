@@ -195,13 +195,13 @@ func TestHelpOutlineOverlayAndHints(t *testing.T) {
 	helpKeysTo(h, "o")
 	view, targets, ok := h.Overlay(st, sampleScreen(100, 22), 100, 22, room)
 	plain := ansi.Strip(view)
-	if !ok || !inOrder(plain, "Help", "Getting started", "Watering", "enter choose") || strings.Contains(plain, "o overview") {
+	if !ok || !inOrder(plain, "Help", "Getting started", "Watering", "enter open") || strings.Contains(plain, "o overview") {
 		t.Fatalf("the overview over the screen (ok %v):\n%s", ok, plain)
 	}
-	if got := keyLine("enter choose"); !strings.Contains(got, "esc back") || !strings.Contains(got, "? close") {
+	if got := keyLine("enter open"); !strings.Contains(got, "esc back") || !strings.Contains(got, "? close") {
 		t.Errorf("the key line of the overview: %q", got)
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	lines := strings.Split(plain, "\n")
 	y := lineIndex(plain, "Zeta")
 	if act, handled := h.Click(m.Handle(click(strings.Index(lines[y], "Zeta"), y))); act != "" || !handled {

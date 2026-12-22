@@ -155,7 +155,7 @@ func TestSectionTargetsCoverTheirText(t *testing.T) {
 			t.Errorf("target %+v covers %q", tg, got)
 		}
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if r := clickAt(m, ts[2].Rect.X+1, 3); r.Section != "s3" || r.Tab != "advanced" || r.Zone != ZoneSections || !r.Handled {
 		t.Errorf("click: %+v", r)
 	}

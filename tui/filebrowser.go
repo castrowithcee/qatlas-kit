@@ -669,7 +669,7 @@ func (b *FileBrowser) Selected() (FileEntry, bool) {
 	return b.entries[i], true
 }
 
-// SetFocused says whether the rows have the focus; a click on the marked row opens it only then.
+// SetFocused says whether the rows have the focus; the marked row is drawn as marked only then.
 func (b *FileBrowser) SetFocused(on bool) {
 	b.list.SetFocused(on)
 	if b.chooser != nil {
@@ -830,7 +830,7 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 }
 
 // Click handles a click on a target the browser drew, as the MouseMap of its targets reports it: a part of
-// the path line goes to that folder, a row is the list's own click, a box selects or unselects its entry and
+// the path line goes to that folder, a click on a row marks it and a double click opens it, a box selects or unselects its entry and
 // never opens it, a column title sorts by the column or turns the direction, and a control of the status line
 // acts as its key. While a range is chosen a click on a row or its box ends the range there. A button of the action bar is no target
 // of the browser: its click comes as MouseResult.Action, which the application runs with Act.
@@ -875,7 +875,7 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 }
 
 // BarActions are the actions of the application for the action bar of the frame, in the order of
-// FileBrowserSpec.Actions; the primary one is drawn as a primary button. The footer folds the hints of these
+// FileBrowserSpec.Actions. The footer folds the hints of these
 // actions away while they stand in the bar. There are none while the columns are chosen, since no entry shows then.
 func (b *FileBrowser) BarActions() []BarAction {
 	if b.choosing {
@@ -884,9 +884,6 @@ func (b *FileBrowser) BarActions() []BarAction {
 	out := make([]BarAction, len(b.spec.Actions))
 	for i, a := range b.spec.Actions {
 		out[i] = BarAction{Action: a.Action, Label: a.Label}
-		if a.Primary {
-			out[i].Kind = ButtonPrimary
-		}
 	}
 	return out
 }
@@ -896,11 +893,17 @@ func (b *FileBrowser) BarActions() []BarAction {
 // that stand in the bar.
 func (b *FileBrowser) Hints() []Hint {
 	if b.choosing {
-		return append(b.chooser.Hints(), Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
+		hints := b.chooser.Hints()
+		for i := range hints {
+			if hints[i].Action == b.spec.Keys.Enter {
+				hints[i].Label = TextKeyChoose // enter switches the column
+			}
+		}
+		return append(hints, Hint{Action: b.spec.Keys.Columns, Label: TextFileDone})
 	}
 	var hints []Hint
 	for _, a := range b.BarActions() {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Button: a.Kind})
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label})
 	}
 	if b.spec.Keys.Reload != "" {
 		hints = append(hints, Hint{Action: b.spec.Keys.Reload, Label: TextKeyReload})

@@ -382,7 +382,7 @@ func (d *DocTabs) open(i int) DocTabRequest {
 // Click handles a click on a target the line or the choice drew, as the MouseMap of its targets reports it. A
 // click on a tab opens it at once, one on its close sign or with the middle button on the tab asks to close
 // it, and one on a counter of hidden tabs, or on the sign at the end while none is hidden, opens the choice. In
-// the choice the first click on a row marks it for the buttons and the second opens it. A tab that is gone does nothing.
+// the choice a click on a row marks it for the buttons and a double click opens it. A tab that is gone does nothing.
 func (d *DocTabs) Click(r MouseResult) (DocTabRequest, bool) {
 	if !r.Handled {
 		return DocTabRequest{}, false
@@ -438,7 +438,7 @@ func (d *DocTabs) Drag(m *MouseMap, msg tea.MouseMsg) DocTabRequest {
 	switch msg.(type) {
 	case tea.MouseClickMsg:
 		d.isHeld = false
-		if m == nil || !m.enabled || event.Button != tea.MouseLeft {
+		if !m.presses(event) {
 			return DocTabRequest{}
 		}
 		if t, ok := m.top(event.X, event.Y); ok {

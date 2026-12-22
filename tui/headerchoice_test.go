@@ -207,7 +207,7 @@ func TestPathNavOpenAreas(t *testing.T) {
 	rows := plainRows(view)
 	for y, r := range rows {
 		if x := strings.Index(r, "Overview"); x >= 0 {
-			if c, h := p.Click(clickAt(NewMouseMap(targets, true), x, y)); c != (PathChoice{Area: "overview"}) || !h || p.Open() {
+			if c, h := p.Click(clickAt(NewMouseMap(targets, true, nil), x, y)); c != (PathChoice{Area: "overview"}) || !h || p.Open() {
 				t.Errorf("click chose %+v", c)
 			}
 			break

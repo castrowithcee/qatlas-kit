@@ -552,7 +552,7 @@ func (d *Dialog) clearError() {
 
 // Click handles a click on a target the dialog drew, as the MouseMap of its targets reports it: a button or
 // a key of the key line gives its answer, as its key does, and a click on the input does nothing more than
-// keep it. A click on a suggestion marks it, and one on the marked suggestion takes it as the complete key
+// keep it. A click on a suggestion marks it, and a double click takes it as the complete key
 // does. A click on an extra hint is not handled, as its key is not: r.Action is the action for the
 // application to run.
 func (d *Dialog) Click(r MouseResult) (answer ActionID, handled bool) {
@@ -566,7 +566,7 @@ func (d *Dialog) Click(r MouseResult) (answer ActionID, handled bool) {
 		return "", true
 	}
 	if i, ok := d.input.suggestionOf(r.Item); ok {
-		if d.input.marked && i == d.input.mark {
+		if r.Double {
 			d.input.take(i)
 			d.clearError()
 		} else {
@@ -638,12 +638,13 @@ func (d *Dialog) Hints() []Hint {
 	if suggests {
 		k := d.spec.Keys
 		hints = append(hints, Hint{Action: k.Complete, Label: TextKeyComplete},
-			Hint{Action: k.Up, Label: TextKeyMark}, Hint{Action: k.Down, Label: TextKeyMark})
+			Hint{Action: k.Up, Label: TextKeyMark, Kind: HintNavigation},
+			Hint{Action: k.Down, Label: TextKeyMark, Kind: HintNavigation})
 	}
 	for _, a := range d.spec.Answers {
-		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
+		hints = append(hints, Hint{Action: a.Action, Label: a.Label, Kind: HintAnswer})
 		if a.Action == d.spec.Default && d.spec.Keys.Enter != d.spec.Default {
-			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer, Button: d.answerKind(a)})
+			hints = append(hints, Hint{Action: d.spec.Keys.Enter, Label: a.Label, Kind: HintAnswer})
 		}
 	}
 	if d.linkable() {
@@ -652,22 +653,20 @@ func (d *Dialog) Hints() []Hint {
 	hints = append(hints, d.spec.Extra...)
 	if d.scroll.last > 0 {
 		k := d.spec.Keys
-		for _, h := range []struct {
-			id       ActionID
-			label    TextID
-			priority int
-		}{{k.Up, TextHelpScroll, 1}, {k.Down, TextHelpScroll, 1}, {k.PageUp, TextHelpPage, 2}, {k.PageDown, TextHelpPage, 2}} {
-			if h.id != "" && !(suggests && h.label == TextHelpScroll) {
-				hints = append(hints, Hint{Action: h.id, Label: h.label, Priority: h.priority})
+		scroll := func(label TextID, ids ...ActionID) {
+			for _, id := range ids {
+				if id != "" {
+					hints = append(hints, Hint{Action: id, Label: label, Kind: HintNavigation})
+				}
 			}
 		}
+		if !suggests {
+			scroll(TextHelpScroll, k.Up, k.Down)
+		}
+		scroll(TextHelpPage, k.PageUp, k.PageDown)
 		if d.spec.Input == nil {
-			if k.First != "" {
-				hints = append(hints, Hint{Action: k.First, Label: TextKeyFirst, Priority: 3})
-			}
-			if k.Last != "" {
-				hints = append(hints, Hint{Action: k.Last, Label: TextKeyLast, Priority: 3})
-			}
+			scroll(TextKeyFirst, k.First)
+			scroll(TextKeyLast, k.Last)
 		}
 	}
 	return hints
@@ -985,9 +984,9 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 	rows, bt := d.buttons(width, styles)
 	targets = append(targets, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, rows...)
-	keyLine, kt := styles.footer(d.keys.Hints(d.Hints(), d.focus(), d.text), "", width)
+	keyLine, kt := styles.keyLines(d.keys.Hints(d.Hints(), d.focus(), d.text), width, false)
 	targets = append(targets, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, l := range lines {
 		lines[i] = Pad(Clip(l, width), width)
 	}
@@ -1024,7 +1023,7 @@ func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room R
 	}
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	targets = withOutside(d.outside() != "", OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
+	targets = withOutside(d.outside() != "", d, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }
 

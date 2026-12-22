@@ -379,7 +379,8 @@ func (u *user) check(p *Program, wide bool) {
 			continue
 		}
 		name(h.Action, focus, "a hint")
-		if h.Kind == tui.HintAlways || wide && !u.screen.Window {
+		// A move stands in no key line, so the screen need not offer a place for it.
+		if h.Kind == tui.HintAlways || wide && !u.screen.Window && h.Kind != tui.HintNavigation {
 			if !slices.ContainsFunc(targets, func(t target) bool { return t.hit.Action == h.Action }) {
 				u.add(RuleMouse, string(h.Action), "the screen names the key of this action, but no place of it takes a click for it")
 			}
@@ -428,7 +429,7 @@ func (u *user) targets(p *Program) []target {
 	mouse := p.Mouse()
 	for y := range u.env.Height {
 		for x := range u.env.Width {
-			hit := mouse.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+			hit := mouse.Hit(x, y)
 			if hit.Handled && !seen[hit] {
 				seen[hit] = true
 				out = append(out, target{hit, place{x, y}})

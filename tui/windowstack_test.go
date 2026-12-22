@@ -50,6 +50,7 @@ type windowApp struct {
 	frame   *Frame
 	spec    FrameSpec
 	mouse   *MouseMap
+	clicks  *Clicks
 	view    string
 	log     []string
 	screens []string
@@ -103,7 +104,7 @@ func (a *windowApp) help(screens ...string) *Help {
 func (a *windowApp) draw() {
 	var targets []Target
 	a.view, targets = a.stack.Draw(looks(a.t)["noneascii"], a.frame, a.spec)
-	a.mouse = NewMouseMap(targets, true)
+	a.mouse = NewMouseMap(targets, true, a.clicks)
 }
 
 func (a *windowApp) send(msgs ...tea.Msg) {
@@ -605,10 +606,10 @@ func TestHelpAndOverviewStandOverEveryWindow(t *testing.T) {
 // What the overview over a window shows is what the window can do, and a chosen row does what its key does.
 func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 	want := map[string][]ActionID{
-		"question":    {"yes", "no", "enter", "up", "down", ActionBack},
+		"question":    {"yes", "no", "enter", ActionBack, "up", "down"},
 		"input":       {"enter", ActionBack},
 		"form":        {ActionSave, ActionBack, "next", "prev"},
-		"explanation": {"up", "down", ActionCopy, ActionBack, ActionInfo},
+		"explanation": {ActionCopy, ActionBack, ActionInfo, "up", "down"},
 		"path":        {"enter", ActionBack, "up", "down"},
 		"command":     {"enter", ActionBack},
 		"list":        {"enter", ActionSave, ActionBack, "link", "up", "down"},

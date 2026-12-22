@@ -141,7 +141,7 @@ func TestFilterBarClicks(t *testing.T) {
 	keys := sampleKeymap(t, st.Charset())
 	b := sampleBar(t, keys, i18n.English, nil)
 	_, targets := b.View(st, 80)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	var state Target
 	for _, tg := range targets {
 		if tg.Item == fieldRef+"state" {
@@ -152,7 +152,7 @@ func TestFilterBarClicks(t *testing.T) {
 		t.Fatal("a click on a field does not open its values")
 	}
 	_, values := b.ValueList(st, 80, 24)
-	vm := NewMouseMap(values, true)
+	vm := NewMouseMap(values, true, nil)
 	values = values[1:] // the first target is the panel
 	if changed, _ := b.Click(vm.Handle(click(values[1].Rect.X, values[1].Rect.Y))); firstField(changed).Selected != "on" || b.Open() {
 		t.Errorf("a click on a value: %+v", changed)
@@ -309,7 +309,7 @@ func TestFilterBarModalClicks(t *testing.T) {
 	st := looks(t)["noneascii"]
 	b := compactBar(t, st, nil)
 	_, targets := b.View(st, 20)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if _, handled := b.Click(m.Handle(click(4, 0))); !handled || !b.modal {
 		t.Fatal("a click on the button does not open the modal")
 	}
@@ -318,7 +318,7 @@ func TestFilterBarModalClicks(t *testing.T) {
 	if !ok {
 		t.Fatal("no room")
 	}
-	mm := NewMouseMap(mt, true)
+	mm := NewMouseMap(mt, true, nil)
 	var group, state, stateValue Target
 	for _, tg := range mt {
 		switch tg.Item {
@@ -873,7 +873,7 @@ func TestFilterBarActionField(t *testing.T) {
 	if date.Action != "reload" {
 		t.Fatalf("no target for the action field: %+v", date)
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if changed, handled := b.Click(m.Handle(click(date.Rect.X+3, 0))); changed != nil || !handled || b.Open() || b.focus != 1 {
 		t.Errorf("click: changed %v handled %v open %v focus %d", changed, handled, b.Open(), b.focus)
 	}
@@ -951,7 +951,7 @@ func TestFilterBarActionFieldInModal(t *testing.T) {
 		} else if key == "click" {
 			for _, tg := range targets {
 				if tg.Item == modalValueRef+"date" {
-					changed, _ = b.Click(NewMouseMap([]Target{tg}, true).Handle(click(tg.Rect.X, tg.Rect.Y)))
+					changed, _ = b.Click(NewMouseMap([]Target{tg}, true, nil).Handle(click(tg.Rect.X, tg.Rect.Y)))
 				}
 			}
 		} else {
@@ -1236,7 +1236,7 @@ func TestFilterBarValueListClicks(t *testing.T) {
 		if len(targets) < 2 || targets[0].Item != panelRef {
 			t.Fatal("no targets of the panel and its values")
 		}
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		targets = targets[1:]
 		for _, tg := range targets {
 			id := strings.SplitN(tg.Item, "\x00", 3)[2]
