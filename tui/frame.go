@@ -92,6 +92,8 @@ type Target struct {
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.
 	editor *Editor
+	// owner is the part or window that drew the target, where a click has to tell it from another one.
+	owner any
 }
 
 // StatusMark is a state in the header at its right end; the marks stand in the order of FrameSpec.Status.

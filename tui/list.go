@@ -139,9 +139,9 @@ type ListSpec struct {
 	// a filter and otherwise comes back with handled false, which the application closes the modal on as it
 	// does on the key. The default leaves such a click to do nothing.
 	CloseOutside bool
-	// ClickOpens makes a click on an entry row open it at once, as enter does, while the rows have the focus.
-	// The default marks the row first and opens it on a click on the marked row. Either way a click on a
-	// list without the focus only takes the focus and marks, and never opens.
+	// ClickOpens makes a click on an entry row open it at once, as enter does, for a list whose entries can do
+	// nothing but open. A click on such a list without the focus only takes the focus and marks. With the
+	// default a click marks the row and a double click opens it.
 	ClickOpens bool
 	// Extra are hints of the application for the key line of the modal and the footer, such as the command
 	// line and the help. They stand behind the hints of the list in the order given and give way before them
@@ -599,7 +599,7 @@ func (l *List) Reset() {
 }
 
 // SetFocused says whether the rows have the focus. Without it the marked row is drawn like any other, so
-// only one mark shows on screen, and a click on it opens nothing; the mark stays and shows again with the
+// only one mark shows on screen, and with ListSpec.ClickOpens a click opens nothing; the mark stays and shows again with the
 // focus. The modal always draws it. A new list has the focus. The application sets it when the focus enters
 // or leaves the rows.
 func (l *List) SetFocused(on bool) { l.focused = on }
@@ -910,9 +910,9 @@ func (l *List) Act(id ActionID) (open ItemID, handled bool) {
 }
 
 // Click handles a click on a target the list drew, as the MouseMap of its targets reports it. A click marks a
-// row; only a click on the marked row (on any entry row with ListSpec.ClickOpens) while the rows have the focus,
-// as SetFocused said before the click, opens it, as enter does, so a click meant to scroll or to take the focus
-// opens nothing. A click on a group row folds or unfolds it, and one on the search line starts the search. A
+// row and a double click opens it, as enter does, also in a list that got the focus by the first of the two clicks.
+// With ListSpec.ClickOpens one click opens it while the rows have the focus, as SetFocused said before the
+// click. A click on a group row folds or unfolds it, and one on the search line starts the search. A
 // filter being typed is kept and stops. A click on a tick box ticks or unticks its entry, group or the row of
 // all and opens and folds nothing; a click on the title of a group only folds it. A click on a button acts as
 // its key does through Act, so an action that is no list key comes back with handled false, and the application
@@ -952,7 +952,6 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 	} else if key, ok := strings.CutPrefix(item, tickRowRef); ok {
 		target = listMark{tick: key, isTick: true, ok: true}
 	}
-	marked := l.mark()
 	if !l.reselect(target) {
 		return "", false
 	}
@@ -966,7 +965,7 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 		l.toggleRow()
 	case target.isGroup && l.folds():
 		l.setFolded(target.group, !l.folded[target.group])
-	case !target.isGroup && !target.all && !target.isTick && l.focused && (l.spec.ClickOpens || marked == target):
+	case !target.isGroup && !target.all && !target.isTick && (r.Double || l.spec.ClickOpens && l.focused):
 		return target.id, true
 	}
 	return "", true
@@ -1135,7 +1134,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			kept = append(kept, t)
 		}
 	}
-	return strings.Join(out, "\n"), kept
+	return strings.Join(out, "\n"), ownedBy(kept, l)
 }
 
 func (l *List) searchLine() bool {
@@ -1941,7 +1940,7 @@ func align(text string, width int, right bool) string {
 }
 
 // Hints are the keys of the list for the footer and the key line of the modal: the buttons first, then enter,
-// toggle on a list with tick boxes, the search key, back and the moves, then ListSpec.Extra. An action of a
+// which reads "open" while an entry is marked that it opens, toggle on a list with tick boxes, the search key, back and the moves, then ListSpec.Extra. An action of a
 // button stands once, as the button.
 func (l *List) Hints() []Hint {
 	k := l.spec.Keys
@@ -1950,6 +1949,9 @@ func (l *List) Hints() []Hint {
 		hints = append(hints, Hint{Action: b.Action, Label: b.Label})
 	}
 	own := []Hint{{Action: k.Enter, Label: TextKeyChoose}}
+	if _, entry := l.Selected(); entry && !l.searching && l.part.from == "" {
+		own[0].Label = TextKeyOpen
+	}
 	if l.spec.Ticks {
 		own = append(own, Hint{Action: k.Toggle, Label: TextKeyToggle, WhileTyping: l.spec.TickWhileTyping})
 	}
@@ -2084,7 +2086,7 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 	box := styles.Panel(title, "", lines, inner+4, len(lines)+2, true)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	ts = withOutside(l.spec.CloseOutside, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
+	ts = withOutside(l.spec.CloseOutside, l, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), ts, true
 }
 

@@ -496,7 +496,7 @@ func TestLogViewTargets(t *testing.T) {
 	l := newLog(t, LogViewSpec{}, i18n.English)
 	l.Append(numbered(30)...)
 	_, targets := l.View(plainLog(t), 50, 8)
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	if r := m.Handle(tea.MouseWheelMsg{X: 3, Y: 2, Button: tea.MouseWheelUp}); r.Zone != ZoneRows || r.WheelSteps != -1 {
 		t.Errorf("wheel result %+v", r)
 	}
@@ -505,7 +505,7 @@ func TestLogViewTargets(t *testing.T) {
 		t.Error("a click on the state does not pause")
 	}
 	_, targets = l.View(plainLog(t), 50, 8)
-	m = NewMouseMap(targets, true)
+	m = NewMouseMap(targets, true, nil)
 	if !l.Click(m.Handle(tea.MouseClickMsg{X: 1, Y: 7, Button: tea.MouseLeft})) || !l.Following() {
 		t.Error("a click on the state does not resume")
 	}
@@ -581,7 +581,7 @@ func TestLogViewButtonClickIsItsKey(t *testing.T) {
 			}
 			byKey.View(plainLog(t), 160, 8)
 			_, targets := byClick.View(plainLog(t), 160, 8)
-			m := NewMouseMap(targets, true)
+			m := NewMouseMap(targets, true, nil)
 			var hit *Target
 			for i := range targets {
 				if targets[i].Action == action && targets[i].Rect.Y == 7 {

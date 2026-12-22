@@ -86,7 +86,7 @@ func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
 			}
 		}
 		if x := column(row, "k actions"); x >= 0 {
-			mm := NewMouseMap(targets, true)
+			mm := NewMouseMap(targets, true, nil)
 			for _, dx := range []int{0, 2, 5} {
 				if got := mm.Handle(click(x+dx, spec.Height-1)); !got.Handled || got.Action != ActionActions {
 					t.Errorf("%d columns: click on the keys hint at +%d = %+v", width, dx, got)
@@ -184,7 +184,7 @@ func TestFixedKeysHintNamesTheKeyOfTheFocus(t *testing.T) {
 			}
 			for y, row := range foot {
 				if x := column(row, tt.want); x >= 0 {
-					if got := NewMouseMap(targets, true).Handle(click(x, ws.Y+ws.Height+y)); got.Action != tt.action {
+					if got := NewMouseMap(targets, true, nil).Handle(click(x, ws.Y+ws.Height+y)); got.Action != tt.action {
 						t.Errorf("%v, input %d, %d lines: click on %q = %+v", tt.bind, tt.input, rows, tt.want, got)
 					}
 				}

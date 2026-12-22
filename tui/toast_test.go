@@ -207,7 +207,7 @@ func TestToastClick(t *testing.T) {
 	at, _ := toastTarget(targets)
 	room := f.Workspace(spec)
 	targets = append(targets, Target{Rect: room, Item: "below", Zone: ZoneRows})
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	click := func(x, y int) MouseResult { return m.Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}) }
 	toast := spec.Toast
 	if r := click(room.X, room.Y); toast.Click(r) || r.Item != "below" || toast.Text == "" {
@@ -247,7 +247,7 @@ func TestToastOverAWindow(t *testing.T) {
 		if at.Y+at.Height > size[1]-1 {
 			t.Errorf("%v: toast %+v covers the footer", size, at)
 		}
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		if _, handled := app.stack.Update(tea.MouseClickMsg{X: at.X, Y: at.Y, Button: tea.MouseLeft}, m); !handled ||
 			answered != 0 || !app.stack.Active() {
 			t.Fatalf("%v: a click on the toast reached the window: %d answers", size, answered)

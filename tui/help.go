@@ -630,7 +630,7 @@ func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rec
 	box := styles.Panel(h.text.Lookup(TextHelpTitle), "", lines, inner+4, len(lines)+2, true)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	targets = withOutside(h.spec.CloseOutside, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
+	targets = withOutside(h.spec.CloseOutside, h, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }
 
