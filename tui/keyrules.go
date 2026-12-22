@@ -44,7 +44,7 @@ var takenKeys = func() map[string]string {
 // neverKeys are the keys no action may hold, not even as the second way of another and on an overlay level.
 // They are not in takenKeys, which allows a second way, and no option lifts them.
 var neverKeys = map[string]string{
-	"f1": "is reserved by IDEs and terminal applications for their own help; no action may hold it",
+	"f1": "is reserved by IDEs and terminal applications for their own help, so no action may hold it",
 }
 
 // reservedKeys maps each key of a standard action to the ID of that action, its only owner. The map comes
@@ -465,9 +465,9 @@ func checkKeyRules(a Action, key string) (string, error) {
 	}
 	if ctrlLetter.MatchString(key) || freeCtrl[key] {
 		if !freeCtrl[key] {
-			return refuse("text lines, the terminal, a multiplexer or a screen use it; free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\")
+			return refuse("text lines, the terminal, a multiplexer or a screen use it. Free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\")
 		}
 		return key, nil
 	}
-	return refuse("not a single key; use a character, F2 to F20, ctrl+l, ctrl+x, ctrl+] or ctrl+\\")
+	return refuse("not a single key. Use a character, F2 to F20, ctrl+l, ctrl+x, ctrl+] or ctrl+\\")
 }

@@ -3,8 +3,8 @@
 // keys, header, footer and settings page follow AGENTS.md in the root of the module, which to read before
 // building on the kit.
 //
-// The demo has a frame with product name, tabs, sub-tabs, a header whose right side shows the invented running
-// version, a newer release beside it and what runs or failed, a footer of buttons for the actions with the fixed
+// The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
+// version or the step to a newer release beside the name and at its right what runs or failed, a footer of buttons for the actions with the fixed
 // hint of the action overview, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
 // icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
@@ -212,9 +212,9 @@
 // Settings tab (Look) keep it to one line, and then buttons leave it; the choice is kept in memory only. The workspace gives up the row only while it is used.
 //
 // The version and the releases in the header are invented, and nothing is fetched or installed: U, the command update
-// or a click on the newer release makes it the running version, and U again finds the next one.
+// or a click on the note about the newer release makes it the running version, and U again finds the next one.
 //
-// Every function can be clicked while the mouse is on: tabs, the busy mark and the newer release of the header, the key hints of
+// Every function can be clicked while the mouse is on: tabs, the busy mark and the note on a newer release in the header, the key hints of
 // the footer (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click

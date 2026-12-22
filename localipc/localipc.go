@@ -75,7 +75,7 @@ var errHandoverUnsupported = fmt.Errorf("handing a local channel over is unsuppo
 type PathTooLongError struct{ Path string }
 
 func (e *PathTooLongError) Error() string {
-	return fmt.Sprintf("socket path %q is %d bytes long; maximum is %d", e.Path, len(e.Path), maxSocketPath)
+	return fmt.Sprintf("socket path %q is %d bytes long. The maximum is %d", e.Path, len(e.Path), maxSocketPath)
 }
 
 const maxSocketPath = 103

@@ -197,7 +197,7 @@ func (p Params) values() (values, error) {
 	}
 	if p.PostInstall != nil {
 		if p.Service != nil {
-			return values{}, errors.New("post-install arguments cannot be combined with a service; use Service.PostInstall")
+			return values{}, errors.New("post-install arguments cannot be combined with a service. Use Service.PostInstall")
 		}
 		words, err := quotePostInstall(p.PostInstall)
 		if err != nil {

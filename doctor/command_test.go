@@ -141,7 +141,7 @@ func TestFixRunsAndChecksAgain(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &rows); err != nil || rows[0]["severity"] != "ok" || rows[1]["severity"] != "ok" {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if !strings.Contains(errw, "disk: repair ran; the check now reports ok") {
+	if !strings.Contains(errw, "disk: repair ran and the check now reports ok") {
 		t.Errorf("stderr: %s", errw)
 	}
 	if len(e.hooks) != 2 || e.hooks[0].ID != "disk" || e.hooks[0].Error != "" || e.hooks[0].After == nil ||
@@ -223,7 +223,7 @@ func TestHookFailureIsAWarning(t *testing.T) {
 		if !strings.Contains(errw, "warning: the repair of disk ran, but recording it failed") || strings.Contains(errw, secret) {
 			t.Errorf("%s: stderr %s", name, errw)
 		}
-		if !strings.Contains(errw, "disk: repair ran; the check now reports ok") {
+		if !strings.Contains(errw, "disk: repair ran and the check now reports ok") {
 			t.Errorf("%s: repair not reported valid: %s", name, errw)
 		}
 	}
