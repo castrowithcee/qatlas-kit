@@ -1070,8 +1070,8 @@ func pagedKeys() FilterBarKeys {
 	return k
 }
 
-// The list opens on the value in force even where it lies below the first window, shows its position, the
-// check mark that stands without colour, and scrolls with the cursor.
+// The list opens on the value in force even where it lies below the first window, shows the check mark that
+// stands without colour and no position in numbers, and scrolls with the cursor.
 func TestFilterBarValueListOpensOnValueInForce(t *testing.T) {
 	for _, look := range []string{"noneascii", "mono", "dark"} {
 		st := looks(t)[look]
@@ -1079,14 +1079,14 @@ func TestFilterBarValueListOpensOnValueInForce(t *testing.T) {
 		keysTo2(b, "enter")
 		view, targets := b.ValueList(st, 60, 24)
 		plain := ansi.Strip(view)
-		if !strings.Contains(plain, "Value 15") || !strings.Contains(plain, "15/21") {
+		if !strings.Contains(plain, "Value 15") || strings.Contains(plain, "/21") {
 			t.Fatalf("%s: the value in force is not in the window:\n%s", look, plain)
 		}
 		if strings.Contains(plain, "Value 01") {
 			t.Errorf("%s: the window did not scroll to the cursor:\n%s", look, plain)
 		}
-		if len(targets)-1 > maxValueRows {
-			t.Errorf("%s: %d values at once", look, len(targets))
+		if values := targets[1 : len(targets)-1]; len(values) != maxValueRows {
+			t.Errorf("%s: %d values at once", look, len(values))
 		}
 		mark := st.Glyph(GlyphOK) + " Value 15"
 		if !strings.Contains(plain, mark) || strings.Count(plain, st.Glyph(GlyphOK)+" ") != 1 {
@@ -1095,8 +1095,7 @@ func TestFilterBarValueListOpensOnValueInForce(t *testing.T) {
 	}
 }
 
-// Typing filters by part of the shown text in any case, the position names the shown values and the total,
-// and the search line is the first row.
+// Typing filters by part of the shown text in any case, and the search line is the first row.
 func TestFilterBarValueListSearch(t *testing.T) {
 	st := looks(t)["noneascii"]
 	b, _ := longBar(t, i18n.English, pagedKeys())
@@ -1108,17 +1107,13 @@ func TestFilterBarValueListSearch(t *testing.T) {
 	if !strings.Contains(lines[1], "VALUE 1") {
 		t.Errorf("the search line is not the first row:\n%s", plain)
 	}
-	if !strings.Contains(plain, "(21 total)") || !strings.Contains(plain, "/10 (21 total)") || len(targets) != 1+8 {
-		t.Errorf("filtered position, %d targets:\n%s", len(targets), plain)
+	if strings.Contains(plain, "/") || strings.Contains(plain, "total") || len(targets) != 1+8+1 {
+		t.Errorf("a position, or %d targets:\n%s", len(targets), plain)
 	}
 	if strings.Contains(plain, "Value 05") {
 		t.Errorf("a value that does not match is shown:\n%s", plain)
 	}
 	keysTo2(b, "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace")
-	view, _ = b.ValueList(st, 60, 24)
-	if !strings.Contains(ansi.Strip(view), "/21") || strings.Contains(ansi.Strip(view), "total") {
-		t.Errorf("unfiltered position:\n%s", view)
-	}
 	typeBar(b, "zzz")
 	keysTo2(b, "enter")
 	if b.Value("city") != "v15" || !b.Open() {
@@ -1136,14 +1131,14 @@ func TestFilterBarValueListSearch(t *testing.T) {
 func TestFilterBarValueListNoMatch(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for lang, want := range map[i18n.Lang][]string{
-		i18n.English: {`No value matches "zz"`, "Delete the search", "esc to close", "0/0"},
-		i18n.German:  {`Kein Wert passt zu "zz"`, "Suche", "esc", "(21 gesamt)"},
+		i18n.English: {`No value matches "zz"`, "Delete the search", "esc to close"},
+		i18n.German:  {`Kein Wert passt zu "zz"`, "Suche", "esc"},
 	} {
 		b, _ := longBar(t, lang, pagedKeys())
 		keysTo2(b, "enter")
 		typeBar(b, "zz")
 		view, _ := b.ValueList(st, 80, 24)
-		plain := strings.Join(strings.Fields(ansi.Strip(view)), " ")
+		plain := strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(view), "|", "")), " ")
 		for _, w := range want {
 			if !strings.Contains(plain, w) {
 				t.Errorf("%s: %q is not in\n%s", lang, w, view)
@@ -1237,7 +1232,7 @@ func TestFilterBarValueListClicks(t *testing.T) {
 			t.Fatal("no targets of the panel and its values")
 		}
 		m := NewMouseMap(targets, true, nil)
-		targets = targets[1:]
+		targets = targets[1 : len(targets)-1] // the scroll bar is no value
 		for _, tg := range targets {
 			id := strings.SplitN(tg.Item, "\x00", 3)[2]
 			label := Escape(b.text.Lookup(TextID("val." + id)))

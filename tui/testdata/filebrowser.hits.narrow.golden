@@ -1,7 +1,7 @@
   stacks / beds                         
 / *n8n_                                 
-  NAME                    SIZE  MODIFIED
-  --------------------------------------
+  NAME                    SIZE          
+  ----------------------------          
 > spring/n8n/compose.yml                
   n8n-data/                             
   n8n-link                              

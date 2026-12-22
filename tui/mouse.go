@@ -38,9 +38,16 @@ type MouseMap struct {
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
 // small for the screen; such a map handles no event. clicks is the one the application keeps for the screen; with
 // nil no click is a double click, so no row of a list opens by the mouse, and a second click meets whatever the first
-// one brought up.
+// one brought up, and no scroll bar can be dragged.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
-	return &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	// A bar that went away meanwhile must not follow the button again once it is back.
+	if clicks != nil {
+		if _, ok := m.barOf(clicks.grip.part); !ok || !enabled {
+			clicks.hold(barGrip{})
+		}
+	}
+	return m
 }
 
 // Hit is what a click of the left button on the cell x, y would report, without counting as one, for a test that
@@ -53,16 +60,21 @@ func (m *MouseMap) Hit(x, y int) MouseResult {
 }
 
 // Handle reads one mouse event. Only a press of the left button and the wheel act, and a press of the
-// middle button on a target that sets Target.Middle; motion, release and the other buttons do nothing. A target drawn later lies on top of one drawn earlier, and a bare zone lies below
+// middle button on a target that sets Target.Middle; the other buttons do nothing. A target drawn later lies on top
+// of one drawn earlier, and a bare zone lies below
 // every target that names an action, area or tab, so a click on an element inside a zone reaches the element.
 //
 // Two clicks on the same target, at most Clicks.Within and one cell apart, are a double click, and the second sets
 // MouseResult.Double. A second click that quick on a cell where the first one brought up something else is no click on
 // it: it goes to the row or field of the first click where that only moved, and else does nothing.
+//
+// Handle also scrolls the part whose scroll bar the left button presses or drags, for which it takes motion and release
+// too. The press reports the zone of the bar, motion and release report nothing.
 func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	if m == nil || !m.enabled {
 		return MouseResult{}
 	}
+	m.scroll(msg)
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:

@@ -12,11 +12,11 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
   ab (erfunden). Die Prüfung meldet jetzt Warnung.                                                  
   SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
   ────────────────────────────────────────────────────────────                                      
-  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
-> ⚠ Warnung        Steuer-Socket         service  braucht root                                      
-  ? nicht geprüft  Sicherungsziel        storage                                                    
-  i Info           Programmversion       system                                                     
-  ✓ ok             Systemuhr             system                                                     
+  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                        ▐
+> ⚠ Warnung        Steuer-Socket         service  braucht root                                     ▐
+  ? nicht geprüft  Sicherungsziel        storage                                                   ▐
+  i Info           Programmversion       system                                                    ▐
+  ✓ ok             Systemuhr             system                                                    ▕
 ╭─ Steuer-Socket ────────────────────────────────────────────────────────────────────── ⚠ Warnung ─╮
 │ ID: socket                                                                                       │
 │ Bereich: service                                                                                 │

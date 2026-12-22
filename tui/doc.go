@@ -208,6 +208,18 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
+// an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
+// the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
+// padding holds it, its column stays free, so no text moves when it comes or goes. A List, with the file
+// browser and the overlays that draw one, the list of values of a FilterBar and a TextView have it. A press on the
+// track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
+// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a List and the cursor of
+// a list of values keep their line of the screen, so they move along as with the wheel. MouseMap.Handle scrolls the
+// part itself: the application hands it every mouse event, motion and release included, or hands them to
+// WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
+// to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
+//
 // With CloseOutside, a click outside the frame of an open modal acts as Esc, the back key of the overlay, does
 // (for a dialog the answer Esc gives): the overlay then adds targets of ZoneOutside, which cover the screen
 // around the frame and none of the frame itself, to the targets its Overlay returns, and Click reads a
@@ -322,8 +334,9 @@
 // it, and the next one is left to the application. Groups are presentation only: the entries of a group stand
 // four cells in, plain space with no tree characters; they stand in alphabetical order of their shown title
 // with the group without key last (an outline keeps the order of SetGroups), left, right and enter fold them, a
-// filter opens the groups with hits without changing their fold state, and the position counts entries only,
-// "pos/total" or, with a filter, "pos/shown (N total)". SetGroups gives a group, by the key in ListItem.Group,
+// filter opens the groups with hits without changing their fold state. The list draws no position in numbers;
+// Position gives one for FrameSpec.Position where an application wants it, counted in entries only, "pos/total" or,
+// with a filter, "pos/shown (N total)". SetGroups gives a group, by the key in ListItem.Group,
 // a title and cells; the row then shows the fold glyph, the box, the category mark, the title and the count as
 // the group head in the first column, and the cells from the second column on by the rules of their column; the
 // first cell is not shown. The fold state, the partial selection and the marked row follow the key, so new
@@ -489,8 +502,8 @@
 // right change the value, and tab and shift+tab step through the fields and leave the bar at its ends. Enter
 // opens the list of values: a search line as its first row filters them by part of their text in any case, up,
 // down and the optional page keys move the cursor in a few rows that scroll, enter takes the value under it and
-// back closes it without change. The panel shows the position at its top edge, as a List does, a check mark at
-// the value in force and, for a search without match, the way out; ValueList is given the room it may fill. An
+// back closes it without change. The panel shows a check mark at the value in force and, for a search without match,
+// the way out; ValueList is given the room it may fill. An
 // action field shows a text, set with SetActionText, in the same order; enter, left, right or a click report its
 // action once to TakeAction, which the application runs, and it never counts as a changed filter. Its values
 // change only what the application hands to the list, never its data. SetOptions replaces a field's values; the
@@ -762,8 +775,8 @@
 // period before them; the position gives way last, to a shorter form. While the search text is typed the row
 // holds that field and the position only.
 //
-// A TextView shows a text read-only: line numbers, scrolling, wrapping, search and a status row with the
-// position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign
+// A TextView shows a text read-only: line numbers, scrolling by the rows drawn, wrapping, search and a status row
+// with the position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign
 // content, and the status row names a cut. A masked section is uncovered by the application with SetRevealed;
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
@@ -1162,9 +1175,9 @@
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
-// mouse acts on a press of the left button and on the wheel, beside the dragging of a TextSelection, an Editor and
-// a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
-// a MouseMap holds the targets of one
+// mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection, an
+// Editor and a DocTabs, and on a press of the middle button only where a target names an element for it
+// (Target.Middle), and a MouseMap holds the targets of one
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
@@ -1442,7 +1455,8 @@
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
 //   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
-//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click.
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and drags no
+//     scroll bar. The scroll bar itself has no option.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

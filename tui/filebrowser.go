@@ -692,6 +692,12 @@ func (b *FileBrowser) Wheel(steps int) {
 	}
 }
 
+// scrollTo is Wheel for the scroll bar of the entries.
+func (b *FileBrowser) scrollTo(at int) {
+	b.list.scrollTo(at)
+	b.vanished = nil
+}
+
 // up goes one folder up; at the root there is none.
 func (b *FileBrowser) up() FileResult {
 	if len(b.dir) == 0 {
@@ -1001,6 +1007,11 @@ func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) 
 	controls, cts := b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
 	b.drawTitles(styles)
 	body, ts := b.list.View(styles, width, max(height-1-len(note)-len(controls), 1))
+	for i := range ts {
+		if ts[i].bar.part != nil {
+			ts[i].bar.part = b
+		}
+	}
 	lines := append([]string{path}, strings.Split(body, "\n")...)
 	lines = append(lines, note...)
 	targets = append(targets, OffsetTargets(ts, 0, 1)...)
