@@ -98,18 +98,23 @@ func TestThemeStepsBackAndWrapsAtBothEnds(t *testing.T) {
 	}
 }
 
-func TestThemeStepsBackByLeftInTheFormAndCommand(t *testing.T) {
+func TestThemeStepsBackByCommandAndNotByLeftInTheForm(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	m.openArea("settings")
 	m.tabs["settings"] = "look"
 	m.refresh()
-	names := m.themes.Names()
+	names, was := m.themes.Names(), m.prefs.Theme
 	m.zone = tui.ZoneForm
 	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
-	if m.prefs.Theme != names[len(names)-1] {
-		t.Fatalf("theme %q after left in the theme field, want %q", m.prefs.Theme, names[len(names)-1])
+	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	if m.prefs.Theme != was || m.zone != tui.ZoneForm {
+		t.Fatalf("left and right in the theme field: theme %q, zone %s", m.prefs.Theme, m.zone)
 	}
 	m.run(actThemeBack, "")
+	if m.prefs.Theme != names[len(names)-1] {
+		t.Fatalf("theme %q after a step back, want %q", m.prefs.Theme, names[len(names)-1])
+	}
 	if i := slices.IndexFunc(commands(m.groups, m.text), func(c tui.Command) bool { return c.Action == actThemeBack }); i < 0 {
 		t.Fatal("no command steps the theme back")
 	}
@@ -323,16 +328,16 @@ func TestCommandLineTakesTheWheel(t *testing.T) {
 		m.handle(tea.MouseWheelMsg{X: x, Y: y, Button: button})
 		m.refresh()
 	}
-	for range 30 {
+	for range 40 {
 		wheelAt(m.width/2, 6, tea.MouseWheelDown)
 	}
-	if !strings.Contains(m.view, "21-32 of 32") {
+	if !strings.Contains(m.view, "22-33 of 33") {
 		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
 	}
-	for range 30 {
+	for range 40 {
 		wheelAt(0, m.height-3, tea.MouseWheelUp)
 	}
-	if !strings.Contains(m.view, "1-12 of 32") {
+	if !strings.Contains(m.view, "1-12 of 33") {
 		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
 	}
 	if topOf(m) != topCommands || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
@@ -457,8 +462,8 @@ func TestEachTabHintsItsOwnActionsOnly(t *testing.T) {
 			}
 		}
 	}
-	if len(own) != 12 {
-		t.Errorf("%d tab actions, want ask, rename, notice, count, work start and stop, pick, suggest, snippets and the three panels", len(own))
+	if len(own) != 13 {
+		t.Errorf("%d tab actions, want ask, rename, notice, count and its reset, work start and stop, pick, suggest, snippets and the three panels", len(own))
 	}
 }
 

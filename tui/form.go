@@ -19,9 +19,10 @@ type FieldKind string
 const (
 	// FieldText is one line of text; it scrolls sideways and is never cut.
 	FieldText FieldKind = "text"
-	// FieldChoice is one of known values, never free text: left and right step through them, enter opens
-	// their list. Where the list does not fit, it shows the values around the mark, with "…" where values are
-	// left out.
+	// FieldChoice is one of known values, never free text. It changes only by a value taken from its list,
+	// which enter, toggle or a click opens: up and down move there, enter or a click takes a value and back
+	// closes it unchanged. Left, right and the wheel never change the value. Where the list does not fit, it
+	// shows the values around the mark, with "…" where values are left out.
 	FieldChoice FieldKind = "choice"
 	// FieldMultiple is any number of known values, each with a tick box; toggle ticks the one under the
 	// cursor.
@@ -190,8 +191,9 @@ type FormWarning struct {
 }
 
 // FormKeys are the actions of the key table a form reads. Up, Down, Next and Prev move between the fields,
-// PageUp and PageDown between the sections, Left and Right through a value or a text, First and Last to
-// the ends of a text, Enter opens a choice, a list or a key and otherwise goes on, Toggle ticks a value,
+// PageUp and PageDown between the sections, Left and Right through a text or the boxes of a multiple
+// choice, never through the values of a choice, First and Last to the ends of a text, Enter opens a choice, a
+// list or a key and otherwise goes on, Toggle ticks a value or opens a choice,
 // Save saves from any field, and Back closes an open list of values or ends taking a key. Info is optional:
 // it is the action of the application that explains the focused field, which the form never reads as a key.
 // Set, it must be an action of the key table that no other form key and no button has, and it lets the
@@ -1092,6 +1094,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			f.step(1)
 		}
 	case k.Toggle:
+		if field.Kind == FieldChoice {
+			return f.Act(k.Enter)
+		}
 		if field.Kind != FieldMultiple {
 			return "", false
 		}
@@ -1119,8 +1124,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		}
 		switch field.Kind {
 		case FieldChoice:
-			field.choice = wrap(field.choice+by, len(field.Choices))
-			f.changed(f.focus)
+			// Handled without effect, so a slip neither changes the value nor leaves the field.
 		case FieldMultiple:
 			field.cursor = wrap(field.cursor+by, len(field.Choices))
 		case FieldText, FieldMasked, FieldDate, FieldPath:

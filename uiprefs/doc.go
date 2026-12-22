@@ -42,11 +42,11 @@
 // Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults and a
 // warning. A value that is not valid yields the default for that part and a warning that names it: a theme or area
 // outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a language outside the
-// languages the package knows, a mouse, usage, release_check or pictures value that is no boolean, a footer value
+// languages the package knows, a mouse, usage, release_check, pictures or right_click value that is no boolean, a footer value
 // other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults
 // are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer
-// of up to two lines, where the schema offers the usage line, the line shown and, where it offers the release check or the
-// pictures, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
+// of up to two lines, where the schema offers the usage line, the line shown and, where it offers the release check, the
+// pictures or the right click, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
 // default of its action with a warning, so the loaded keys never collide.
 //
 // Every warning of Load is a text of tui.ModuleCatalog under the "tui.prefs." IDs, in English and German. Load
@@ -97,6 +97,12 @@
 //     the default is true, also for a file without the key: the icons show as pictures where the terminal draws
 //     them. Save writes "pictures: true" or "pictures: false". Prefs.IconChoice hands the setting and the icons
 //     value to tui.Icons.Choose.
+//   - Schema.RightClick: whether the application offers the setting that lets the right button open the context menu of
+//     package tui, for an application that has one. Default: false, the setting does not exist: Prefs.RightClick stays
+//     false, Validate and Save refuse true, and Load ignores a "right_click" key in the file with a warning. Offered,
+//     the default is true, also for a file without the key, and Save writes "right_click: true" or
+//     "right_click: false". The application sets tui.Clicks.NoRightClick to the opposite. A click with alt and a long
+//     press open the menu either way.
 //   - Schema.Rewrite: a function that gets every key of the file as a map, unknown keys and the keys section
 //     included, before any value is checked, and may change it. A value that is still invalid after it keeps
 //     the usual warning. Default: nil, the file is read as it is.

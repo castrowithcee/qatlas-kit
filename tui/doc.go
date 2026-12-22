@@ -62,12 +62,17 @@
 // every drawing, so a change of the theme keeps the state.
 //
 // A Frame draws the frame every screen stands in from the FrameSpec the application fills for each render: the
-// header with the product name at the left and the status marks and back button at the right; the tab line
+// header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
 // cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
 // where FrameSpec.FooterRows allows them. Workspace gives the room the content has, less the footer rows, and Render returns the click
-// targets of the drawn keys and tabs for that frame only. The header stays one line within the width: each
-// status mark gives way in the order of its MarkRank, and the normal marks go before the back button. A mark of
+// targets of the drawn keys and tabs for that frame only. The header stays one line within the width and draws
+// no key hint; the way back a level is a Hint of the footer. FrameSpec.Version stands directly after the product
+// name, before a path or choice field: the running version dimmed, or with a newer release a highlighted
+// "Update v1.4.0 → v1.5.0" ("->" in ASCII) in its place, the whole of it a click target for
+// HeaderVersion.Action. Where the line runs short, the status marks give way first in the order of their
+// MarkRank, then the word "Update" goes; name and version stay as long as they fit, then the line is cut at
+// its end. A mark of
 // kind StatusBusy stands bold on the accent fill, glyph and word together, so running work stands out; without
 // colour the glyph and the word carry it. A mark with an Action is a click target over exactly the cells it is
 // drawn in, returned with the other targets of the header; a mark the header leaves out or cuts gets none. The
@@ -109,15 +114,16 @@
 // FrameSpec.PathFocusArea, else the last, is drawn as the focused tab. A line that runs short takes the mark
 // from all pieces but the last, then keeps the last piece alone, the current place, and cuts its name; ModeTab stands as the
 // only section, without mark and target. NavPathHeader draws the same path in the header, after the product
-// name, and no navigation line at all: the workspace takes the rows of the tab line, the sub-tab line and the
-// path line. Its targets, focus and mode tab are those of the path line, the
-// focus drawn as the focused tab without the focus mark. The header fills its room in this order: the name and
-// the marks that always stand, the marks before the back button, the back button, and the normal marks,
+// name and the version, and no navigation line at all: the workspace takes the rows of the tab line, the
+// sub-tab line and the path line. Its targets, focus and mode tab are those of the path line, the
+// focus drawn as the focused tab without the focus mark. The header fills its room in this order: the name,
+// the version and the marks that always stand, the marks before the normal ones, and the normal marks,
 // with the path as the current section alone standing at every width. The rest of the room widens the
 // path to the widest form of the path line that fits with the normal marks in their shortest forms, and the
-// marks take the longest forms that fit beside it. Where the product name and the current section do not fit,
-// the product name gives way down to nothing and the section is cut, keeping its mark. NavHeaderChoice puts
-// only the current area in the header, after the product name, as a choice field "Icon Area ▾" with the icon of
+// marks take the longest forms that fit beside it. Where the product name, the version and the current section
+// do not fit, the word "Update" goes, the product name gives way down to nothing, then the version, and the
+// section is cut, keeping its mark. NavHeaderChoice puts only the current area in the header, after the
+// version, as a choice field "Icon Area ▾" with the icon of
 // the area as on the tab line, and draws no tab line; the sub-tab line of the area and the section line stay below the header as
 // with NavTabs, and an area with one tab has no sub-tab line; the path of the header holds the area alone. The field is a click target of ZoneTabs that carries the
 // area, it is drawn as the focused tab while ZoneTabs has the focus, it shortens as the section of
@@ -146,7 +152,7 @@
 // application samples on its own tick. The product name stands bold in the accent colour, bold without
 // colour.
 //
-// The back button and the footer show hints. Keymap.Hints resolves each hint to the keys of its action that act in the
+// The footer shows hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
 // never by an empty one. The footer draws every hint with a key and a label as a filled button, as Styles.KeyButton
@@ -220,6 +226,29 @@
 // WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
 // to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
 //
+// An element can have a context menu: a small window at the pointer with the key and the name of each action that acts
+// on it now. A Target asks for it with Menu, as the entries of a List with ListSpec.Menu, those of a FileBrowser with
+// FileBrowserSpec.Menu and any target of the application do, such as a card. The right button and a click with alt, or
+// ctrl with Clicks.MenuCtrl, then come back as MouseResult.Menu with the element and the cell of the pointer, and so
+// does a long press, held at least HoldTime without leaving its cell, where a click only marks (Target.MenuHold). The
+// press itself still acts at once, and Handle needs the motions and the release too. Shift stays with the terminal.
+// Clicks.NoRightClick makes the right button do nothing, which uiprefs offers as the "right_click" setting; the other
+// two ways stay. The application marks the element first, with MenuEntry of the list or the browser, and opens the
+// menu with WindowStack.OpenContextMenu:
+//
+//	if id, ok := list.MenuEntry(r); ok { // r.Menu is set
+//		err := stack.OpenContextMenu(tui.ContextMenuSpec{X: r.X, Y: r.Y, Keys: keys, Actions: actionsOf(id),
+//			Acts: func(act tui.ActionID) bool { id, ok := list.MenuEntry(r); return ok && acts(act, id) }}, page, run)
+//	}
+//
+// The menu is a shortcut and no place of its own: every action in it also stands in the action overview of the page,
+// and run is the function the key of the action calls, so a question comes as with the key. Acts is asked before that:
+// it marks the element again, which another entry may have pushed away meanwhile, and says whether the action still
+// acts. Up, down and enter, a click on a row and the key of a listed action choose; the back key and a click beside the
+// menu close it and do nothing else. It opens below and right of the pointer, above or left where the screen ends, and
+// scrolls where it does not fit. Unlike the other windows it leaves the screen behind it undimmed. An element without an
+// action opens none.
+//
 // With CloseOutside, a click outside the frame of an open modal acts as Esc, the back key of the overlay, does
 // (for a dialog the answer Esc gives): the overlay then adds targets of ZoneOutside, which cover the screen
 // around the frame and none of the frame itself, to the targets its Overlay returns, and Click reads a
@@ -245,6 +274,9 @@
 // dimmed, and the windows over it; a window without room stands in the workspace with its keys in the footer,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
 //
+// Window.OnMenu gives the elements of a window their context menu, whose choice Window.Act runs as the key in that
+// window. A right click while a window is open concerns that window alone.
+//
 // Over a window the help action opens the help that WindowStackSpec.NewHelp builds for the screen IDs
 // (Window.Screen) of the open windows, and the overview action the overview of that window: its Hints, the buttons and
 // the info key of a Form, back and the help, each where its key acts now, and no action of the page. A chosen row
@@ -253,6 +285,17 @@
 // the help for the overview of what lies below, as the line in the help does, and the help key the overview for the
 // help. An application that opens the overview or the help of its page with Open gets these two actions as answers.
 // The second ways act as the first, so f9 and f4 serve a text field.
+//
+// A Sections folds long content of a page, such as the release notes of several versions or long lists of
+// packages, under title lines. It is a means to read long content and no aim of its own: neither every small
+// part nor the whole page is a section. Each Section has a stable ID, a title, an optional note, styled lines
+// and a default, open unless Closed. The arrow before the title says open or closed, also without colour, and
+// the whole title line is the click target; a Fixed section has no arrow, is no target and stays open. Up and
+// down move between the title lines and scroll, enter or a click folds, and from two foldable sections on
+// buttons fold all of them or none, which SectionsKeys may also name for keys and commands. What the person
+// folded stays with the ID for the life of the instance, also through SetSections, and the title line keeps
+// its place on the screen. A single Collapsible sets one section into a page of the application, such as a
+// block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
 // the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
@@ -274,8 +317,9 @@
 //	if _, ok := msg.(tea.MouseClickMsg); ok && sel.Holds() { return }
 //	if click, ok := sel.Replay(); ok { msg = click }
 //
-// TextView and LogView support the selection, and so do List, with the file browser and the path overlays that
-// draw one, the values a Form shows, Dialog, Help and Explanation. The text holds content only. In TextView and
+// TextView, LogView, Sections and Collapsible support the selection, and so do List, with the file browser and
+// the path overlays that draw one, the values a Form shows, Dialog, Help and Explanation. The text holds content
+// only. In TextView and
 // LogView, line numbers, the mark, time and source columns, the mark of a cut line, the ellipsis and the fill
 // right of a line never come with it; a line break ends each line of the content, never a row where the view
 // wraps, and a drag right of the end of a line or onto its ellipsis takes the line to its end. A List gives the
@@ -523,8 +567,9 @@
 // A Form shows the fields an application hands it, each with a stable ID, a kind, a label and a value, and
 // knows no schema: the application checks the values when the save key is pressed, from any field, and hands
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
-// choice, starts taking a key, or yields the enter key on a list field, whose editor the application opens. A
-// choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
+// the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 // FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
@@ -761,7 +806,7 @@
 // ModalOverlay draws it over the screen, whose targets then take no click; ModalView, with the buttons of the
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
-// choice steps with left and right, and its list opens by a click on the field; a list or the calendar takes
+// choice opens its list by the toggle key or a click on the field; a list or the calendar takes
 // every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
@@ -838,7 +883,7 @@
 //
 // The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
 // list, a control to click. With Select a box stands before every entry: its click or the toggle key selects the
-// entry and never opens it, and the mark stays apart from the selection. The mouse reports no modifier keys, so
+// entry and never opens it, and the mark stays apart from the selection. A click with shift belongs to the terminal, so
 // a range is a mode: the range key or its control starts it at the marked entry, and the key again, enter, or a
 // click on a row or its box ends it there; a range selected already is unselected, and back drops it. The
 // selection holds paths of name parts and survives a change of folder, order, filter and a reload; Selection
@@ -1049,6 +1094,9 @@
 //
 // # Always enforced
 //
+// Sections. NewCollapsible, SetSection and SetSections reject a section without ID, with a control character
+// in its ID, or an ID listed twice. Titles and notes are escaped; the lines are the application's.
+//
 // Catalogs. NewTranslator rejects a catalog that would draw wrong text: an empty ID, an ID under the reserved
 // prefix "tui.", a text in a language other than English without an English text, format verbs that differ
 // from the English text, and a key placeholder that names no action of the table, of any page. CheckCatalogs is the stricter
@@ -1175,9 +1223,11 @@
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
-// mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection, an
-// Editor and a DocTabs, and on a press of the middle button only where a target names an element for it
-// (Target.Middle), and a MouseMap holds the targets of one
+// mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection,
+// an Editor and a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
+// on the right button, a click with alt and a long press only where a target has a context menu (Target.Menu). A
+// ContextMenu runs an action only after ContextMenuSpec.Acts said that it still acts on the element. And
+// a MouseMap holds the targets of one
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
@@ -1199,6 +1249,11 @@
 //
 // Key table:
 //
+//   - SectionsKeys.PageUp, PageDown, First, Last, CollapseAll, ExpandAll: the keys that scroll a page, jump to
+//     the ends and fold or unfold all sections. Default: empty, those moves have no key, and the buttons for all
+//     sections still take clicks.
+//   - Section.Note, Closed and Fixed: the note behind a title, folded by default and always open. Default: no
+//     note, open and foldable.
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,
@@ -1225,14 +1280,19 @@
 //
 // Frame and hints:
 //
-//   - FrameSpec.ProductShort, Icon, ModeTab, Back and Message: the short product name, the logo glyph, the
-//     text of the mode tab, the back button and the message line. Default: empty or nil, each is left out.
+//   - FrameSpec.ProductShort, Icon, ModeTab and Message: the short product name, the logo glyph, the text of
+//     the mode tab and the message line. Default: empty or nil, each is left out.
+//   - FrameSpec.Version: the running version beside the product name, a newer release and the action of a
+//     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
+//     click target.
 //   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader or NavHeaderChoice.
 //     Default: NavTabs, the tab line with sub-tabs.
 //   - FrameSpec.DocTabs: the line of open documents in place of the tab line, or one line more above the rule in
 //     the forms without a tab line. Default: nil, no such line.
 //   - Target.Middle: the element a press of the middle button on the target names. Default: empty, that button
 //     does nothing.
+//   - Target.Menu, MenuHold: the element has a context menu, and a long press opens it too. Default: false, the right
+//     button does nothing, alt makes no difference and a long press is a click.
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
@@ -1286,6 +1346,9 @@
 //     it. Default: empty and nil, the key does nothing over a window.
 //   - WindowStackSpec.Overview and OverviewCloseOutside: the keys of the overview over a window, whose Overview key
 //     opens it, and whether a click outside closes it. Default: empty, no overview over a window; false.
+//   - Window.OnMenu: opens the context menu of an element of the window. Default: none, no element of a window has one.
+//   - WindowStack.OpenContextMenu, ContextMenuSpec: a context menu over the page or the top window. Default: not used,
+//     no menu.
 //   - Window.Screen: the screen IDs of the window for NewHelp. Default: none, the help gets those of the windows
 //     below, if any.
 //   - Input and Paste on a Modal of the application: the input focus and the paste of its window. Default: without
@@ -1334,6 +1397,7 @@
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
 //     false, a click marks the row and a double click opens it.
+//   - ListSpec.Menu: the entries have a context menu, see List.MenuEntry. Default: false, none.
 //   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
 //     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
@@ -1427,6 +1491,7 @@
 //     entry shows and there is no switch.
 //   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
 //     room for one.
+//   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
 //   - FileFound.End, Limit: why a search stopped and the limit it hit, for the line under the matches. Default:
@@ -1455,8 +1520,10 @@
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
 //   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
-//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and drags no
-//     scroll bar. The scroll bar itself has no option.
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and no long press
+//     and drags no scroll bar. The scroll bar itself has no option.
+//   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
+//     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

@@ -93,8 +93,7 @@ func (m *model) symbolsOf(v tui.FormValue) tui.SymbolSet {
 }
 
 // settingsBlocks makes the page, which applies its values on save, and the tabs Look and Input, forms of some
-// of the same fields whose choices take effect at once. There the theme field steps back with left and forward
-// with right, and the form shows the value a global switch sets at its next drawing.
+// of the same fields whose choices take effect at once. The form shows the value a global switch sets at its next drawing.
 func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	out := map[tui.TabID]block{}
 	for _, t := range []struct {
@@ -104,7 +103,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	}{
 		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
-		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse}},
+		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
 		all, err := m.settingFields()
 		if err != nil {
@@ -247,6 +246,8 @@ func applySettings(tab tui.TabID) func(m *model, b *formBlock) {
 				m.setLanguage(next.Language)
 			case uiprefs.FieldMouse:
 				m.setMouse(next.MouseEnabled)
+			case uiprefs.FieldRightClick:
+				m.setRightClick(next.RightClick)
 			case uiprefs.FieldUsageLine:
 				m.setUsage(next.UsageLine)
 			case uiprefs.FieldFooter:

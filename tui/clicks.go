@@ -10,17 +10,24 @@ import (
 // otherwise. It is the default of Windows: a program in a terminal cannot read the setting of the system.
 const DoubleClickTime = 500 * time.Millisecond
 
-// Clicks remembers the last click of the left button from one drawn frame to the next, so that a MouseMap can tell
-// a double click from two single ones and drag a scroll bar. The application keeps one for the screen and hands it to
-// every NewMouseMap. The zero value is ready for use.
+// Clicks remembers the last click and the button held down from one drawn frame to the next, so that a MouseMap can
+// tell a double click from two single ones and a long press from a click, and drag a scroll bar. The application keeps
+// one for the screen and hands it to every NewMouseMap. The zero value is ready for use.
 type Clicks struct {
 	// Within is how far apart the two clicks may be; zero or less takes DoubleClickTime.
 	Within time.Duration
 	// Now is the clock; nil takes time.Now.
 	Now func() time.Time
+	// NoRightClick makes the right button do nothing, for a user whose terminal or multiplexer takes it. The default
+	// opens the context menu of an element that has one, as Target.Menu says.
+	NoRightClick bool
+	// MenuCtrl takes ctrl in place of alt as the key that makes a click open the context menu.
+	MenuCtrl bool
 
-	last lastClick
-	grip barGrip
+	last   lastClick
+	held   heldPress
+	replay heldReplay
+	grip   barGrip
 }
 
 // lastClick is a click that acted, with the frame it met. double says that it ended a double click, so a third
@@ -67,12 +74,17 @@ func (c *Clicks) forget() {
 	}
 }
 
+// under is the target a click on the cell x, y meets: an element before the zone around it.
+func (m *MouseMap) under(x, y int) (Target, bool) {
+	if t, ok := m.at(x, y, Target.element); ok {
+		return t, true
+	}
+	return m.at(x, y, func(t Target) bool { return t.Zone != "" })
+}
+
 // spot is what a left click on the cell x, y would hit.
 func (m *MouseMap) spot(x, y int) clickSpot {
-	t, ok := m.at(x, y, Target.element)
-	if !ok {
-		t, ok = m.at(x, y, func(t Target) bool { return t.Zone != "" })
-	}
+	t, ok := m.under(x, y)
 	if !ok {
 		return clickSpot{hit: MouseResult{Missed: true}}
 	}
@@ -91,7 +103,7 @@ func (m *MouseMap) appeared(x, y int) bool {
 
 // presses reports whether the click is a press of the left button that a part may take for itself.
 func (m *MouseMap) presses(click tea.Mouse) bool {
-	return m != nil && m.enabled && click.Button == tea.MouseLeft && !m.appeared(click.X, click.Y)
+	return m != nil && m.enabled && click.Button == tea.MouseLeft && !m.asksMenu(click) && !m.appeared(click.X, click.Y)
 }
 
 // click is the result of a click of the left button, which it remembers.

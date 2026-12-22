@@ -151,7 +151,17 @@ func demoScreens() []tuitest.Screen {
 	window("unsaved", "views", "docs", tui.ZoneDocTabs, "right", "ctrl+]")
 	window("reveal", "views", "text", tui.ZoneRows, "V")
 	window("period", "views", "log", tui.ZoneRows, "T")
-	window("leave", "settings", "page", tui.ZoneForm, "right", "esc")
+	window("leave", "settings", "page", tui.ZoneForm, "enter", "down", "enter", "esc")
+	screens = append(screens, tuitest.Screen{ID: "window/context-menu", Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
+		p := startScreen(onTab("frame", "mouse", "", ""))(t, env)
+		for y := range 60 {
+			if p.Mouse().Hit(4, y).Item == itemCount {
+				p.Send(tea.MouseClickMsg{X: 4, Y: y, Button: tea.MouseRight})
+				break
+			}
+		}
+		return p
+	}})
 	screens = append(screens, tuitest.Screen{ID: "window/repair", Open: func(t testing.TB, env tuitest.Env) *tuitest.Program {
 		p := startScreen(onTab("overview", "about", "", ""), append(strings.Split(":doctor", ""), "enter", "home")...)(t, env)
 		for range 10 {
@@ -183,17 +193,16 @@ func demoScreens() []tuitest.Screen {
 func TestScreens(t *testing.T) {
 	// Every form needs a key to save and one to toggle, so the overview of a tab with a form lists both.
 	var exceptions []tuitest.Exception
-	for screen, reason := range map[string]string{
-		"forms/long":       "the form only shows values, so there is nothing to save or toggle",
-		"settings/look":    "the form applies each value at once and has no boxes to tick",
-		"settings/input":   "the form applies each value at once and has no boxes to tick",
-		"views/log":        "both keys belong to the form in the window of the period",
-		"views/log/search": "both keys belong to the form in the window of the period",
-	} {
-		for _, action := range []tui.ActionID{tui.ActionSave, actToggle} {
+	except := func(screen, reason string, actions ...tui.ActionID) {
+		for _, action := range actions {
 			exceptions = append(exceptions, tuitest.Exception{Rule: tuitest.RuleKey, Screen: screen, Item: string(action), Reason: reason})
 		}
 	}
+	except("forms/long", "the form only shows values, so there is nothing to save", tui.ActionSave)
+	except("settings/look", "the form applies each value at once", tui.ActionSave)
+	except("settings/input", "the form applies each value at once", tui.ActionSave)
+	except("views/log", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
+	except("views/log/search", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
 		Catalogs: catalog(), Exceptions: exceptions})
 }

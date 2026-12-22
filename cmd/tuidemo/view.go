@@ -178,13 +178,13 @@ func (m *model) footerHints() []tui.Hint {
 }
 
 func (m *model) frameSpec() tui.FrameSpec {
-	// The header shows the states to react to, then the running version and a newer release.
+	// The header shows the version beside the name and at its right the states to react to.
 	var marks []tui.StatusMark
 	if m.working {
 		word := m.text.Lookup(textStatusWork)
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
 	}
-	marks = append(append(marks, m.gardenMarks()...), m.releaseMarks()...)
+	marks = append(marks, m.gardenMarks()...)
 	var usage []tui.UsageValue
 	if m.prefs.UsageLine {
 		usage = m.usage
@@ -193,8 +193,8 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Width: m.width, Height: m.height,
 		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
 		Product: m.text.Lookup(textProduct), IconName: icons.Diamond,
-		Status: marks,
-		Areas:  m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
+		Version: m.headerVersion(), Status: marks,
+		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
 		Nav: m.navForm(), PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
 		Message: m.message, Footer: m.footerHints(),
@@ -238,6 +238,7 @@ func (m *model) refresh() {
 	m.view, m.shown = m.icons.Place(m.styles, m.styles.Paint(view, m.width, m.height), m.width, m.height)
 	m.view, logos = m.placeLogos(m.view, covered)
 	m.shown = append(m.shown, logos...)
+	m.clicks.NoRightClick = !m.prefs.RightClick
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
 }

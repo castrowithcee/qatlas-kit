@@ -143,6 +143,9 @@ type ListSpec struct {
 	// nothing but open. A click on such a list without the focus only takes the focus and marks. With the
 	// default a click marks the row and a double click opens it.
 	ClickOpens bool
+	// Menu says that the entries have a context menu, which MenuEntry names the entry for. A long press opens it too,
+	// but not with ClickOpens. Groups and the rows that tick several entries have none. The default has no menu.
+	Menu bool
 	// Extra are hints of the application for the key line of the modal and the footer, such as the command
 	// line and the help. They stand behind the hints of the list in the order given and give way before them
 	// where the line is short, by Priority as the other normal hints do. Each is a click target, but the list
@@ -972,6 +975,17 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 	return "", true
 }
 
+// MenuEntry marks the entry whose context menu r asks for (MouseResult.Menu) and returns it. ok is false for any
+// other result and once the list no longer shows the entry, so ContextMenuSpec.Acts asks it again with the same r.
+func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
+	id = ItemID(strings.TrimPrefix(r.Item, tickRef))
+	if !l.spec.Menu || !r.Menu || !l.reselect(listMark{id: id, ok: true}) {
+		return "", false
+	}
+	l.searching = false
+	return id, true
+}
+
 // Wheel moves the selection by the notches of the wheel and stops at the ends.
 func (l *List) Wheel(steps int) { l.cursor = WheelStep(l.cursor, len(l.rows), steps) }
 
@@ -1124,12 +1138,13 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		text = d.highlight(text, a, b, i == l.cursor && (modal || l.focused), styles)
 		l.drawn.rows = append(l.drawn.rows, d)
 		l.drawn.layout = append(l.drawn.layout, d.selRow(uint64(i)))
+		menu := l.spec.Menu && r.item >= 0
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows,
-			Action: l.spec.Keys.Enter, Item: ref})
+			Action: l.spec.Keys.Enter, Item: ref, Menu: menu, MenuHold: menu && !l.spec.ClickOpens})
 		if l.spec.Ticks {
 			// The box is drawn after the row, so it lies on top of it and a click on it never folds or opens.
 			targets = append(targets, Target{Rect: Rect{X: 2 + boxAt, Y: len(lines), Width: 3, Height: 1}, Zone: ZoneRows,
-				Action: l.spec.Keys.Toggle, Item: tickRef + ref})
+				Action: l.spec.Keys.Toggle, Item: tickRef + ref, Menu: menu})
 		}
 		lines = append(lines, styles.Row(text, rowWidth, i == l.cursor && (modal || l.focused)))
 	}

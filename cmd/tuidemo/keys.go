@@ -10,25 +10,29 @@ import (
 // The actions of the program. A click on a target runs the same action as its key. Those that
 // change a setting have no key: they run from the command line, and the settings page holds the same values.
 const (
-	actQuit      tui.ActionID = tui.ActionQuit
-	actForceQuit tui.ActionID = tui.ActionForceQuit
-	actLeft      tui.ActionID = "left"
-	actRight     tui.ActionID = "right"
-	actZoneNext  tui.ActionID = "zone.next"
-	actZonePrev  tui.ActionID = "zone.prev"
-	actTheme     tui.ActionID = "set.theme"
-	actThemeBack tui.ActionID = "set.theme.back"
-	actLanguage  tui.ActionID = "set.language"
-	actIcons     tui.ActionID = "set.icons"
-	actSymbols   tui.ActionID = "set.symbols"
-	actPictures  tui.ActionID = "set.pictures"
-	actMouse     tui.ActionID = "set.mouse"
-	actFooter    tui.ActionID = "set.footer"
-	actCount     tui.ActionID = "count"
-	actWork      tui.ActionID = "work.start"
-	actWorkStop  tui.ActionID = "work.stop"
-	actNavigate  tui.ActionID = "set.navigation"
-	actMenu      tui.ActionID = tui.ActionMenu
+	actQuit       tui.ActionID = tui.ActionQuit
+	actForceQuit  tui.ActionID = tui.ActionForceQuit
+	actLeft       tui.ActionID = "left"
+	actRight      tui.ActionID = "right"
+	actZoneNext   tui.ActionID = "zone.next"
+	actZonePrev   tui.ActionID = "zone.prev"
+	actTheme      tui.ActionID = "set.theme"
+	actThemeBack  tui.ActionID = "set.theme.back"
+	actLanguage   tui.ActionID = "set.language"
+	actIcons      tui.ActionID = "set.icons"
+	actSymbols    tui.ActionID = "set.symbols"
+	actPictures   tui.ActionID = "set.pictures"
+	actMouse      tui.ActionID = "set.mouse"
+	actFooter     tui.ActionID = "set.footer"
+	actRightClick tui.ActionID = "set.rightclick"
+	actCount      tui.ActionID = "count"
+	actCountReset tui.ActionID = "count.reset"
+	actFoldAll    tui.ActionID = "fold.all"
+	actUnfoldAll  tui.ActionID = "unfold.all"
+	actWork       tui.ActionID = "work.start"
+	actWorkStop   tui.ActionID = "work.stop"
+	actNavigate   tui.ActionID = "set.navigation"
+	actMenu       tui.ActionID = tui.ActionMenu
 
 	actBack     tui.ActionID = tui.ActionBack
 	actEnter    tui.ActionID = "enter"
@@ -181,11 +185,15 @@ func keyTable() []tui.Action {
 		act(actDocClose, tui.LevelGlobal, tui.TextDocTabsClose, "ctrl+]"),
 		act(actDocChoose, tui.LevelGlobal, tui.TextDocTabsAll, "f3"))...)
 	table = append(table, own([]string{pageOf("overview", "icons")}, act(actSymbols, tui.LevelLetter, textKeySymbols, "Y"))...)
-	table = append(table, own([]string{pageOf("frame", "mouse")}, act(actCount, tui.LevelLetter, textKeyCount, "+"))...)
+	table = append(table, own([]string{pageOf("frame", "mouse")}, act(actCount, tui.LevelLetter, textKeyCount, "+"),
+		act(actCountReset, tui.LevelLetter, textKeyCountReset, "x"))...)
 	table = append(table, own([]string{pageOf("frame", "work")},
 		act(actWork, tui.LevelLetter, textKeyWork, "s"),
 		act(actWorkStop, tui.LevelLetter, textKeyWorkStop, "S"))...)
 	table = append(table, panelKeys()...)
+	table = append(table, own([]string{pageOf("lists", "folding")},
+		act(actFoldAll, tui.LevelLetter, textKeyFoldAll, "-"),
+		act(actUnfoldAll, tui.LevelLetter, textKeyUnfoldAll, "+"))...)
 	table = append(table, own([]string{pageOf("dialogs", "question")}, act(actAsk, tui.LevelLetter, textKeyAsk, "a"))...)
 	table = append(table, own([]string{pageOf("dialogs", "notice")}, act(actNotice, tui.LevelLetter, textKeyNotice, "o"))...)
 	table = append(table, own([]string{pageOf("pickers", "choose")}, act(actPick, tui.LevelLetter, textKeyPick, "p"))...)

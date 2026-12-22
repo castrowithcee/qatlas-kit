@@ -69,6 +69,9 @@ type Schema struct {
 	// Pictures offers the setting that leaves the icons of tui.Icons without pictures, for an application that uses
 	// them. False means the application does not offer the setting; Prefs.Pictures is then false.
 	Pictures bool
+	// RightClick offers the setting whether the right button opens the context menu, for an application that has
+	// one. False means the application does not offer the setting; Prefs.RightClick is then false.
+	RightClick bool
 	// Rewrite changes the keys of the file before any value is checked, so a value the application wrote
 	// in an earlier form can load without a warning. It gets every key of the file, also keys this package
 	// does not know and the keys section as a map[string]any, and may add, change or delete entries. A value
@@ -80,7 +83,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "footer", "keys"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "right_click", "footer", "keys"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -146,6 +149,9 @@ type Prefs struct {
 	// Pictures is whether the icons show as pictures where the terminal draws them; it is false where the schema
 	// does not offer it.
 	Pictures bool
+	// RightClick is whether the right button opens the context menu; the application sets tui.Clicks.NoRightClick to
+	// the opposite. It is false where the schema does not offer it.
+	RightClick bool
 	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
 	// as 2 and Save leaves the key out for 2. Every application offers the setting.
 	FooterRows int
@@ -155,7 +161,8 @@ type Prefs struct {
 func Default(schema Schema) Prefs {
 	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
-		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures, FooterRows: 2}
+		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures,
+		RightClick: schema.RightClick, FooterRows: 2}
 }
 
 // IconChoice is the icons and pictures setting for tui.Icons.Choose, with outlined symbols; the application sets
@@ -189,10 +196,12 @@ type fileForm struct {
 	// ReleaseCheck is left out while the schema does not offer the setting.
 	ReleaseCheck *bool `yaml:"release_check,omitempty"`
 	// Pictures is left out while the schema does not offer the setting.
-	Pictures *bool             `yaml:"pictures,omitempty"`
-	Footer   int               `yaml:"footer,omitempty"`
-	Keys     map[string]string `yaml:"keys,omitempty"`
-	Extra    map[string]any    `yaml:",inline"`
+	Pictures *bool `yaml:"pictures,omitempty"`
+	// RightClick is left out while the schema does not offer the setting.
+	RightClick *bool             `yaml:"right_click,omitempty"`
+	Footer     int               `yaml:"footer,omitempty"`
+	Keys       map[string]string `yaml:"keys,omitempty"`
+	Extra      map[string]any    `yaml:",inline"`
 }
 
 // Warning is one warning of loading, as a text of tui.ModuleCatalog and the values its format verbs take. A
@@ -282,6 +291,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		Usage        *string           `yaml:"usage"`
 		ReleaseCheck *string           `yaml:"release_check"`
 		Pictures     *string           `yaml:"pictures"`
+		RightClick   *string           `yaml:"right_click"`
 		Footer       *string           `yaml:"footer,omitempty"`
 		Keys         map[string]string `yaml:"keys"`
 	}
@@ -340,6 +350,15 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			pictures := "true"
 			choose("pictures", raw.Pictures, []string{"true", "false"}, &pictures)
 			prefs.Pictures = pictures == "true"
+		}
+	}
+	if raw.RightClick != nil {
+		if !schema.RightClick {
+			warnings = append(warnings, Warning{ID: tui.TextPrefsRightClickNotOffered})
+		} else {
+			right := "true"
+			choose("right_click", raw.RightClick, []string{"true", "false"}, &right)
+			prefs.RightClick = right == "true"
 		}
 	}
 	if raw.Footer != nil {
@@ -444,6 +463,9 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.Pictures && !schema.Pictures {
 		errs = append(errs, errors.New("pictures: this application does not offer the setting"))
 	}
+	if prefs.RightClick && !schema.RightClick {
+		errs = append(errs, errors.New("right_click: this application does not offer the setting"))
+	}
 	if len(prefs.Keys) > 0 {
 		if schema.Keys == nil {
 			errs = append(errs, errors.New("keys: this application has no keys to rebind"))
@@ -482,6 +504,9 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 			}
 			if schema.Pictures {
 				form.Pictures = &p.Pictures
+			}
+			if schema.RightClick {
+				form.RightClick = &p.RightClick
 			}
 			if schema.Keys != nil {
 				usable, _ := schema.Keys.Resolve(p.Keys)

@@ -268,26 +268,28 @@ func TestFixedKeysActInEveryAreaAndEveryFormOfTheNavigation(t *testing.T) {
 	}
 }
 
-// The header shows the running version and a newer release at every place, and the running work, which a click stops.
+// The header shows the running version and a newer release beside the name at every place, and the running
+// work at the right, which a click stops.
 func TestHeaderShowsTheVersionAndTheRunningWork(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
-	idle := m.frameSpec().Status
-	if len(idle) != 2 || idle[0].Rank != tui.MarkAlways || idle[1].Action != tui.ActionUpdate {
-		t.Fatalf("the header holds %+v without work, want the version and the newer release", idle)
+	want := tui.HeaderVersion{Running: "v1.2.0", Newer: "v1.3.0", Action: tui.ActionUpdate}
+	if spec := m.frameSpec(); spec.Version != want || len(spec.Status) != 0 {
+		t.Fatalf("the header holds %+v and %+v without work, want %+v and no state", spec.Version, spec.Status, want)
 	}
 	m.startWork()
 	marks := m.frameSpec().Status
-	if len(marks) != 3 || marks[0].Kind != tui.StatusBusy || marks[0].Action != actWorkStop {
+	if len(marks) != 1 || marks[0].Kind != tui.StatusBusy || marks[0].Action != actWorkStop {
 		t.Errorf("the header holds %+v while working", marks)
 	}
 	m.stopWork()
-	if marks := m.frameSpec().Status; len(marks) != len(idle) {
-		t.Errorf("the header has %d marks after the work, want %d", len(marks), len(idle))
+	if marks := m.frameSpec().Status; len(marks) != 0 {
+		t.Errorf("the header has %d marks after the work", len(marks))
 	}
 }
 
 // The version stands in the header at the smallest and at a wide size, in every form of the navigation. The newer
-// release stands beside it and takes a click, after which it is the running version; U finds the next one.
+// release stands in its place as the step to it and takes a click, after which it is the running version; U
+// finds the next one.
 func TestHeaderVersionAndNewerRelease(t *testing.T) {
 	header := func(m *model) string { return strings.Split(stripped(m), "\n")[0] }
 	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
@@ -308,7 +310,7 @@ func TestHeaderVersionAndNewerRelease(t *testing.T) {
 					if v, n := strings.Index(line, "v1.2.0"), strings.Index(line, "v1.3.0"); v < 0 || n < v {
 						t.Fatalf("no newer release beside the version in %q", line)
 					}
-					if width == 160 && !strings.Contains(line, m.text.Lookup(textReleaseNewer, "v1.3.0")) {
+					if width == 160 && !strings.Contains(line, "Update v1.2.0 → v1.3.0") {
 						t.Errorf("no word on the newer release in %q", line)
 					}
 					if _, ok := clickForCmd(m, tui.ActionUpdate); !ok {
@@ -327,7 +329,7 @@ func TestHeaderVersionAndNewerRelease(t *testing.T) {
 	}
 }
 
-// formerSwitch is a value that once had a key: where it lives in the settings, its command and how to read it.
+// formerSwitch is a value without a key of its own: where it lives in the settings, its command and how to read it.
 type formerSwitch struct {
 	name    string
 	action  tui.ActionID
@@ -354,13 +356,14 @@ func formerSwitches() []formerSwitch {
 		{"pictures", actPictures, "pictures", uiprefs.FieldPictures, "look", "off", func(m *model) string { return onOffID(m.prefs.Pictures) }},
 		{"symbol set", actSymbols, "symbols", fieldSymbols, "look", "1", func(m *model) string { return string(rune('0' + int(m.symbols))) }},
 		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "input", "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
+		{"right click", actRightClick, "right-click", uiprefs.FieldRightClick, "input", "off", func(m *model) string { return onOffID(m.prefs.RightClick) }},
 		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "look", "pathline", func(m *model) string { return m.prefs.Navigation }},
 		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "look", "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},
 		{"footer", actFooter, "footer", uiprefs.FieldFooter, "look", "1", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
 	}
 }
 
-// Every value that once had a key is a field of the settings, on the tab that applies it at once and on the
+// Every value without a key of its own is a field of the settings, on the tab that applies it at once and on the
 // page that saves it, and a command of the command line runs the action it names.
 func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 	for _, s := range formerSwitches() {
