@@ -26,7 +26,7 @@ func longNotice(t *testing.T) *Notice {
 }
 
 func noticeClick(n *Notice, targets []Target, x, y int) (button, handled bool) {
-	return n.Click(NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}))
+	return n.Click(NewMouseMap(targets, true, nil).Handle(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}))
 }
 
 // find is the cell of text in the plain lines.

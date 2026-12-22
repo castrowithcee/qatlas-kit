@@ -103,7 +103,7 @@ func windowOpeners() map[string]func(t *testing.T, m *model) {
 		"unsaved":      on("views", "docs", tui.ZoneDocTabs, "right", "ctrl+]"),
 		"reveal":       on("views", "text", tui.ZoneRows, "V"),
 		"period":       on("views", "log", tui.ZoneRows, "T"),
-		"leave":        on("settings", "page", tui.ZoneForm, "right", "esc"),
+		"leave":        on("settings", "page", tui.ZoneForm, "enter", "down", "enter", "esc"),
 		"doctor":       doctorOn,
 	}
 }
@@ -229,7 +229,7 @@ func TestInputSurvivesHelpAndOverview(t *testing.T) {
 		}
 
 		windowOpeners()["period"](t, m)
-		pressNamed(t, m, "right", "tab", "5", "f9", "down", "esc", "f4", "esc")
+		pressNamed(t, m, "space", "down", "enter", "tab", "5", "f9", "down", "esc", "f4", "esc")
 		choose(t, m, tui.ActionSave)
 		if f := m.live().(*logBlock).view.Filter(); f.Kind != tui.LogFilterLast || f.Count != 15 || m.windows.Active() {
 			t.Errorf("%v: the save row applied %+v, %q is open", size, f, topOf(m))

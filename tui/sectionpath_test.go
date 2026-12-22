@@ -229,7 +229,7 @@ func TestPathNavReachesEverySection(t *testing.T) {
 		if !ok {
 			t.Fatal("no overlay")
 		}
-		m := NewMouseMap(targets, true)
+		m := NewMouseMap(targets, true, nil)
 		for y, r := range plainRows(view) {
 			if x := strings.Index(r, "Tools"); x >= 0 {
 				if c, h := p.Click(clickAt(m, x, y)); c != (PathChoice{Area: "settings", Tab: "advanced", Section: "s3"}) || !h || p.Open() {

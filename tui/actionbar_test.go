@@ -14,9 +14,9 @@ import (
 func barSpec(width int) FrameSpec {
 	spec := sampleSpec(width, 12)
 	spec.Bar = []BarAction{
-		{Action: "save", Label: "ex.save", Kind: ButtonPrimary},
+		{Action: "save", Label: "ex.save"},
 		{Action: "new", Label: "ex.new"},
-		{Action: "remove", Label: "ex.remove", Kind: ButtonDanger},
+		{Action: "remove", Label: "ex.remove"},
 	}
 	return spec
 }
@@ -122,7 +122,7 @@ func TestActionBarButtonsAreClickTargets(t *testing.T) {
 	out, targets := f.Render(spec)
 	y := f.Workspace(spec).Y - 1
 	row := plainRows(out)[y]
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for action, label := range map[ActionID]string{"save": "F2 save", "new": "n New", "remove": "F8 Remove"} {
 		x := strings.Index(row, label)
 		for _, dx := range []int{0, len(label) - 1} {
@@ -143,7 +143,7 @@ func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for _, nav := range []NavForm{NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice} {
 		spec := barSpec(100)
-		spec.Nav = nav
+		spec.Nav, spec.Height = nav, 24
 		with := f.Workspace(spec)
 		bar := spec.Bar
 		spec.Bar = nil
@@ -193,8 +193,8 @@ func TestGoldenActionBar(t *testing.T) {
 	}
 }
 
-// Text reads on every fill of a button and the key on its pad, in every theme the kit ships, light and dark,
-// at the contrast the palette demands of text. Fills and key move towards the text only as far as that needs.
+// The key and the label read on the fill of a button, in every theme the kit ships, light and dark, in true and
+// 256 colours, and that fill stands off the ground. The key colour moves towards the text only as far as needed.
 func TestKeyButtonContrast(t *testing.T) {
 	set := exampleSet(t)
 	terms := []*TerminalColors{
@@ -203,85 +203,69 @@ func TestKeyButtonContrast(t *testing.T) {
 	}
 	for _, name := range set.Names() {
 		for _, term := range terms {
-			p := resolve(t, set, name, ProfileTrueColor, term).Palette()
-			for _, c := range []struct {
-				fg, bg Color
-				what   string
-			}{
-				{p.Text, p.Surface, "text on the button"},
-				{p.Base, reachContrast(p.Accent, p.Base, p.Text), "text on primary"},
-				{p.Base, reachContrast(p.Fail, p.Base, p.Text), "text on danger"},
-				{reachContrast(p.Accent, p.Panel, p.Text), p.Panel, "key on the pad"},
-			} {
-				fg, okFg := rgbOfColor(c.fg)
-				bg, okBg := rgbOfColor(c.bg)
-				if !okFg || !okBg {
+			for _, profile := range []ColorProfile{ProfileTrueColor, ProfileANSI256} {
+				st := resolve(t, set, name, profile, term)
+				fill, text, key, ok := st.buttonColors()
+				if !ok {
 					continue
 				}
-				if got := contrast(fg, bg); got < textContrast {
-					t.Errorf("%s on %s: %s is %.2f:1", name, term.Background, c.what, got)
+				if fill == st.Palette().Base {
+					t.Errorf("%s on %s: the fill is the ground", name, term.Background)
+				}
+				for what, c := range map[string]Color{"label": text, "key": key} {
+					fg, okFg := rgbOfColor(c)
+					bg, okBg := rgbOfColor(fill)
+					if !okFg || !okBg {
+						continue
+					}
+					if got := contrast(fg, bg); got < textContrast {
+						t.Errorf("%s on %s, profile %d: the %s is %.2f:1", name, term.Background, profile, what, got)
+					}
 				}
 			}
 		}
 	}
 }
 
-// A button is a filled block without brackets: a pad for the key and a fill for the label. Without colour
-// the label is reversed and the key bold before it; without any style only the characters tell.
+// Every button looks alike: one fill, the key bold in the accent colour and the label in the text colour, and no
+// cell of its own colour for the key. Without colour or a fill apart from the ground the block is reversed and
+// the key bold; without any style the brackets tell. All forms are equally wide.
 func TestKeyButtonLooks(t *testing.T) {
 	l := looks(t)
 	p := l["dark"].Palette()
-	sgr := func(c Color) string { v := hexRGB(t, c); return fmt.Sprintf("48;2;%d;%d;%d", v.r, v.g, v.b) }
-	normal := l["dark"].KeyButton(ButtonNormal, "F2", "Save")
-	for _, want := range []string{sgr(p.Panel), sgr(p.Surface)} {
-		if !strings.Contains(normal, want) {
-			t.Errorf("normal button lacks the fill %q: %q", want, normal)
-		}
-	}
-	if got := ansi.Strip(normal); got != " F2  Save " {
+	rgb := func(c Color) string { v := hexRGB(t, c); return fmt.Sprintf("%d;%d;%d", v.r, v.g, v.b) }
+	out := l["dark"].KeyButton("F2", "Save")
+	if got := ansi.Strip(out); got != "  F2 Save  " {
 		t.Errorf("text %q", got)
 	}
-	for kind, fill := range map[ButtonKind]Color{ButtonPrimary: p.Accent, ButtonDanger: p.Fail} {
-		out := l["dark"].KeyButton(kind, "F2", "Save")
-		v := hexRGB(t, reachContrast(fill, p.Base, p.Text))
-		if want := fmt.Sprintf("48;2;%d;%d;%d", v.r, v.g, v.b); !strings.Contains(out, want) || !strings.Contains(out, sgr(p.Panel)) {
-			t.Errorf("kind %d: fill %q or pad missing: %q", kind, want, out)
+	_, _, key, ok := l["dark"].buttonColors()
+	if !ok {
+		t.Fatal("no fill")
+	}
+	for _, want := range []string{"48;2;" + rgb(p.Surface), "38;2;" + rgb(key), "38;2;" + rgb(p.Text)} {
+		if !strings.Contains(out, want) {
+			t.Errorf("button lacks %q: %q", want, out)
 		}
 	}
-	mono := l["mono"].KeyButton(ButtonNormal, "F2", "Save")
-	noColorSequence(t, "mono", mono)
-	if i, j := strings.Index(mono, "\x1b[1m"), strings.Index(mono, "7m"); i < 0 || j < i {
-		t.Errorf("mono: key not bold before the reversed label: %q", mono)
+	for name, st := range l {
+		out := st.KeyButton("F2", "Save")
+		if w := ansi.StringWidth(out); w != len("[ F2 Save ]") {
+			t.Errorf("%s: %d cells", name, w)
+		}
+		for _, c := range []Color{st.Palette().Accent, st.Palette().Fail} {
+			if v, ok := rgbOfColor(c); ok && c.isHex() && strings.Contains(out, fmt.Sprintf("48;2;%d;%d;%d", v.r, v.g, v.b)) {
+				t.Errorf("%s: accent or failure fill in %q", name, out)
+			}
+		}
 	}
-	if danger := l["mono"].KeyButton(ButtonDanger, "F2", "Save"); !strings.Contains(danger, "1;7m") {
-		t.Errorf("mono danger is not bold and reversed: %q", danger)
+	for _, name := range []string{"mono", "plain16"} {
+		out := l[name].KeyButton("F2", "Save")
+		if i := strings.Index(out, "F2"); i < 0 || !strings.Contains(out[:i], "1;7m") || strings.Count(out, "1;7m") != 1 {
+			t.Errorf("%s: only the key is bold in the reversed block: %q", name, out)
+		}
 	}
-	if got := l["noneascii"].KeyButton(ButtonDanger, "F2", "Speichern"); got != "[ F2 Speichern ]" {
+	noColorSequence(t, "mono", l["mono"].KeyButton("F2", "Save"))
+	if got := l["noneascii"].KeyButton("F2", "Speichern"); got != "[ F2 Speichern ]" {
 		t.Errorf("none: %q", got)
-	}
-}
-
-// A click on the pad and on the label of a filled button runs its action.
-func TestActionBarFilledButtonClickTargets(t *testing.T) {
-	f, _ := sampleFrame(t, looks(t)["dark"], i18n.English)
-	spec := barSpec(100)
-	out, targets := f.Render(spec)
-	y := f.Workspace(spec).Y - 1
-	row := plainRows(out)[y]
-	m := NewMouseMap(targets, true)
-	for _, probe := range []string{"F2", "save", "n", "New"} {
-		x := strings.Index(row, probe)
-		want := ActionID("save")
-		if probe == "n" || probe == "New" {
-			want = "new"
-		}
-		if res := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: y}); res.Action != want {
-			t.Errorf("click on %q: %+v", probe, res)
-		}
-	}
-	// The first cell of the pad and the last cell of the label are inside the target.
-	x := strings.Index(row, "F2") - 1
-	if res := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: x, Y: y}); res.Action != "save" {
-		t.Errorf("click on the edge of the pad: %+v", res)
 	}
 }

@@ -15,7 +15,7 @@ Garden  ok
   | [ enter take ]  [ ctrl+r reload ]            |  
   | [ esc drop ]                                 |  
   |                                              |  
-  | space toggle  ? help  : commands       up up |  
+  | space toggle  ? help  : commands             |  
   #==============================================#  
   basil  resting                                    
   basil  resting                                    

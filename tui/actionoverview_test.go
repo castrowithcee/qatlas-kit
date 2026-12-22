@@ -318,7 +318,7 @@ func TestActionOverviewClickOnARowHandsItOver(t *testing.T) {
 	}
 	rows := strings.Split(ansi.Strip(view), "\n")
 	y := slices.IndexFunc(rows, func(r string) bool { return strings.Contains(r, "Pulls the weeds") })
-	res := NewMouseMap(targets, true).Handle(click(40, y))
+	res := NewMouseMap(targets, true, nil).Handle(click(40, y))
 	if act, ok := o.Click(res); !ok || act != "weed" {
 		t.Errorf("click on the row of weed: %q, %v", act, ok)
 	}

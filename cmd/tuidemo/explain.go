@@ -33,7 +33,7 @@ var explained = []struct {
 	{actPageDown, "Moves the selection down by a page.", "Bewegt die Auswahl um eine Seite nach unten."},
 	{actFirst, "Jumps to the first entry.", "Springt zum ersten Eintrag."},
 	{actLast, "Jumps to the last entry.", "Springt zum letzten Eintrag."},
-	{actToggle, "Ticks or unticks the selected entry.", "Setzt oder entfernt das Häkchen am gewählten Eintrag."},
+	{actToggle, "Ticks or unticks the selected entry, or opens the values of a choice.", "Setzt oder entfernt das Häkchen am gewählten Eintrag oder öffnet die Werte einer Auswahl."},
 	{actReset, "Resets the form to its saved values.", "Setzt das Formular auf die gespeicherten Werte zurück."},
 	{actAddCode, "Adds a code field to the form and keeps what was typed.", "Fügt dem Formular ein Codefeld hinzu und behält das Getippte."},
 	{actDropCode, "Removes the last code field and keeps the others.", "Entfernt das letzte Codefeld und behält die übrigen."},

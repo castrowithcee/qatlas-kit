@@ -157,7 +157,7 @@ func TestAnAnswerOutOfReachIsReported(t *testing.T) {
 			}
 			h.hints = []tui.Hint{{Action: enter, Label: "key.yes", Kind: tui.HintAnswer}, {Action: yes, Label: "key.yes", Kind: tui.HintAnswer},
 				{Action: no, Label: "key.no", Kind: tui.HintAnswer}, {Action: "copy", Label: "key.copy"}}
-			h.mouse = tui.NewMouseMap([]tui.Target{{Rect: tui.Rect{Width: 4, Height: 1}, Action: yes}, {Rect: tui.Rect{X: noAt, Y: 2, Width: 4, Height: 1}, Action: no}}, true)
+			h.mouse = tui.NewMouseMap([]tui.Target{{Rect: tui.Rect{Width: 4, Height: 1}, Action: yes}, {Rect: tui.Rect{X: noAt, Y: 2, Width: 4, Height: 1}, Action: no}}, true, nil)
 		}
 	}
 	if got := problemsOf(t, app(screen("remove", question(10)))); len(got) != 0 {

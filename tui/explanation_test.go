@@ -160,7 +160,7 @@ func TestExplanationOverTheScreen(t *testing.T) {
 			plain := strings.Join(strings.Fields(ansi.Strip(view)), " ")
 			wants := []string{"Bed", "its soil decides", "Bed: A bed is one patch", "Dokumentation:", "Schließen"}
 			if size.width < 100 {
-				wants = []string{"Bed", "Zeilen 1-", "Scrollen", "Schließen"}
+				wants = []string{"Bed", "Zeilen 1-", "Schließen"}
 			}
 			for _, want := range wants {
 				if !strings.Contains(plain, want) {
@@ -210,7 +210,7 @@ func TestExplanationClicks(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	m := NewMouseMap(targets, true)
+	m := NewMouseMap(targets, true, nil)
 	for text, want := range map[string]ActionID{"c copy": "copy", "esc/i close": "back", "o open link": "open",
 		"https://garden": "open", "its soil": "back", "Bed:": "back"} {
 		x, y := find(text)
@@ -407,59 +407,30 @@ func TestNewExplanationRejectsBadPageKeys(t *testing.T) {
 	}
 }
 
-// The page and jump hints appear only while the text scrolls and fall away before copy, back and info.
+// The scroll, page and jump keys are moves: hints name them only while the text scrolls, and the key line none.
 func TestExplanationPageHints(t *testing.T) {
 	st := looks(t)["noneascii"]
-	hintText := func(e *Explanation) string {
-		return strings.Join(texts(e.keys.Hints(e.Hints(), InputNavigation, e.text)), " ")
-	}
 	e := pagedExplanation(t)
-	e.View(st, 60, 40)
-	e.scroll.last = 0
-	if s := hintText(e); strings.Contains(s, "page") || strings.Contains(s, "first") {
-		t.Errorf("a text that fits names page keys: %s", s)
-	}
-	e.View(st, 60, 8)
-	if s := hintText(e); !strings.Contains(s, "pgup/pgdown page") || !strings.Contains(s, "home") || !strings.Contains(s, "end") {
-		t.Errorf("a text that scrolls lacks the page keys: %s", s)
-	}
-	for _, h := range e.Hints() {
-		if h.Action == "pageup" || h.Action == "first" {
-			if h.Priority <= 2 {
-				t.Errorf("hint %s has priority %d, not behind copy", h.Action, h.Priority)
+	moves := func() (n int) {
+		for _, h := range e.Hints() {
+			if h.Kind == HintNavigation {
+				n++
 			}
 		}
+		return n
 	}
-	line, _ := st.footer(e.keys.Hints(e.Hints(), InputNavigation, e.text), "", 30)
-	plain := ansi.Strip(line)
-	if strings.Contains(plain, "page") || !strings.Contains(plain, "close") {
-		t.Errorf("the short key line keeps navigation before close: %q", plain)
+	e.View(st, 60, 40)
+	e.scroll.last = 0
+	if n := moves(); n != 0 {
+		t.Errorf("a text that fits names %d moves", n)
 	}
-}
-
-// A click on a page or jump hint of the footer line acts as its key.
-func TestExplanationClickOnPageHints(t *testing.T) {
-	st := looks(t)["noneascii"]
-	e := pagedExplanation(t)
 	e.View(st, 60, 8)
-	line, ts := st.footer(e.keys.Hints(e.Hints(), InputNavigation, e.text), "", 100)
+	if n := moves(); n != 6 {
+		t.Errorf("a text that scrolls names %d moves, want 6", n)
+	}
+	line, _ := st.footer(e.keys.Hints(e.Hints(), InputNavigation, e.text), "", 100)
 	plain := ansi.Strip(line)
-	m := NewMouseMap(ts, true)
-	step := e.scroll.step()
-	at := func(text string) int {
-		i := strings.Index(plain, text)
-		if i < 0 {
-			t.Fatalf("%q is not in the key line %q", text, plain)
-		}
-		return ansi.StringWidth(plain[:i])
-	}
-	if _, handled := e.Click(m.Handle(click(at("pgdown"), 0))); !handled || e.scroll.offset != step {
-		t.Errorf("a click on the page hint: offset %d, want %d", e.scroll.offset, step)
-	}
-	if _, handled := e.Click(m.Handle(click(at("end"), 0))); !handled || e.scroll.offset != e.scroll.last {
-		t.Errorf("a click on the end hint: offset %d, want %d", e.scroll.offset, e.scroll.last)
-	}
-	if _, handled := e.Click(m.Handle(click(at("home"), 0))); !handled || e.scroll.offset != 0 {
-		t.Errorf("a click on the home hint: offset %d", e.scroll.offset)
+	if strings.Contains(plain, "page") || strings.Contains(plain, "home") || !strings.Contains(plain, "close") {
+		t.Errorf("key line = %q", plain)
 	}
 }

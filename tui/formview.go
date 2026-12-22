@@ -78,7 +78,7 @@ type formDrawing struct {
 // per visible field, tick box, section and value of the open list.
 func (f *Form) View(styles Styles, width, height int) (string, []Target) {
 	view, targets, _ := f.viewLead(styles, width, height)
-	return view, targets
+	return view, ownedBy(targets, f)
 }
 
 // viewLead is View under the lead; ok is false where the form asks for a larger terminal.
@@ -1138,16 +1138,16 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 		return "", nil, false
 	}
 	body, ts := f.View(styles, inner, formH)
-	lines := append(strings.Split(body, "\n"), "")
-	keyLine, kt := styles.footer(keys.Hints(hints, f.Input(), text), "", inner)
+	lines := strings.Split(body, "\n")
+	keyLine, kt := styles.keyLines(keys.Hints(hints, f.Input(), text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
-	lines = append(lines, keyLine)
+	lines = append(lines, keyLine...)
 	for i, line := range lines {
 		lines[i] = Pad(Clip(line, inner), inner)
 	}
 	box := styles.Panel(title, "", lines, inner+4, len(lines)+2, true)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
-	ts = withOutside(f.outside, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
+	ts = withOutside(f.outside, f, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), ts, true
 }

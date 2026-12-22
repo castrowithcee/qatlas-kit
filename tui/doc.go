@@ -65,7 +65,9 @@
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the workspace,
 // cut or padded to its rows, with the message under it; and the footer in the last row, or in the last two
-// where FrameSpec.FooterRows allows them. Workspace gives the room the content has, less the footer rows, and Render returns the click
+// where FrameSpec.FooterRows allows them, below a second rule like the one under the header. That rule stands only
+// while the workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does.
+// Workspace gives the room the content has, less the footer rows and their rule, and Render returns the click
 // targets of the drawn keys and tabs for that frame only. The header stays one line within the width and draws
 // no key hint; the way back a level is a Hint of the footer. FrameSpec.Version stands directly after the product
 // name, before a path or choice field: the running version dimmed, or with a newer release a highlighted
@@ -155,20 +157,21 @@
 // The footer shows hints. Keymap.Hints resolves each hint to the keys of its action that act in the
 // input focus of the screen, so a line never names a key that does nothing, and folds hints whose labels
 // read the same into one group; a language with longer words folds two hints by giving them the same text,
-// never by an empty one. The footer draws every hint with a key and a label as a filled button, as Styles.KeyButton
-// does, so what takes a click looks like it: neutral, or in the look of Hint.Button, primary for the most important
-// action of the page and danger for one that destroys; the answers of a Dialog bring theirs. Navigation, the position
-// and a hint without key or label stay dimmed text, and FooterPlain as FrameSpec.FooterLook draws all of them as
-// text. Each button is a click target over its whole width, and of several folded keys each yields its own action.
+// never by an empty one. A hint of kind HintNavigation, a key that only moves or scrolls, appears in no key line,
+// neither the footer nor that of a window; the key acts all the same, and help and action overview name it. The
+// footer draws every other hint with a key and a label as a filled button, as Styles.KeyButton does, so what takes
+// a click looks like it. All buttons look alike, without a kind: the most important action of a page stands first,
+// and one with consequences asks in a Dialog, which is where warning and danger show. The position and a hint
+// without key or label stay dimmed text, and FooterPlain as FrameSpec.FooterLook draws all hints as text. Each
+// button is a click target over its whole width, and of several folded keys each yields its own action.
 // The footer takes a second
-// line only where the groups at the left do not fit one, never for navigation and the position alone, and only while
+// line only where the groups at the left do not fit one, never for the position alone, and only while
 // the workspace keeps FooterMinWorkspace rows; FrameSpec.FooterRows 1 keeps it to one. A group is
 // never split between the lines; the groups at the left fill the first line, the rest and the groups at the right
 // end stand in the second, so the fixed hint of the action overview ends the last line. Where the groups do not fit
-// the lines there are, navigation goes first, then the position, then the normal
+// the lines there are, the position goes first, then the normal
 // hints by priority and, of equal priority, the later one; a hint that always stays, such as help, is never
-// dropped, and the answers of an open question are shortened instead. Navigation and position stand at the
-// right end. Where the key table holds ActionActions or a second way of it with a key that acts in the input focus,
+// dropped, and the answers of an open question are shortened instead. The position stands at the right end. Where the key table holds ActionActions or a second way of it with a key that acts in the input focus,
 // the frame adds a fixed hint of the first such way, as an always-staying hint after the others: "k actions" in
 // the default table where nothing is typed and "F4 actions" in a text field, each with the key bound now. A click
 // on it or on its key yields the action of that way, which opens the action overview, so what the line cannot
@@ -179,17 +182,17 @@
 // footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
 // lower while the bar has a button. The first action is the most important and stands at the right end, the
-// next ones left of it. Each BarAction draws through Styles.KeyButton as a filled button without brackets:
-// first a pad with the first key of the action that acts in the input focus of the screen, as the footer
-// spells it and so after a rebinding the new one, in the footer key colour, then the label on the fill of its
-// kind: a neutral fill, the accent for primary and the failure colour for danger. The fills and the key move
-// towards the text colour as far as readable text needs. Without colour the label is reversed and the key
-// stands bold before it, primary and danger add bold; ProfileNone shows "[ key label ]". An action without
+// next ones left of it. Each BarAction draws through Styles.KeyButton as a filled button without brackets, the
+// same one the footer draws: one quiet fill, the Surface of the palette, with the first key of the action that acts
+// in the input focus of the screen, bold in the accent colour and spelled as the footer spells it, so after a
+// rebinding the new one, and then the label in the text colour. The key colour moves towards the text colour as far
+// as readable text needs. Where no fill can be told from the ground, without colour or where the surface is the
+// ground as in 16 colours, the block is reversed with the key bold; ProfileNone shows "[ key label ]". An action without
 // such a key, an unknown one and one without a label do not appear. The bar never wraps: it keeps the actions
 // that fit the width from the front, so the last ones give way at the left, and without a button there is no
 // row. Render folds the footer by action ID: a hint whose action stands in the bar is left out, so no action
 // stands in both, and an action the bar cut stays in the footer as far as the footer has room for it. Each button is a click target with its
-// action over its whole width, pad included, and no focus zone; the keys stay the way to every action without
+// action over its whole width and no focus zone; the keys stay the way to every action without
 // a mouse.
 //
 // The mouse is a second way to the same actions and never stronger than a key. Render and the other drawing
@@ -203,6 +206,16 @@
 // click, and it passes the footer targets only where the footer holds the answers of a question. A notch
 // over a dialog whose details scroll reports ZoneDetail, which the application hands to Dialog.Wheel; beside
 // the dialog it reports no zone, so nothing scrolls.
+//
+// A click marks and a double click opens, wherever something else can be done with an element before it is opened,
+// such as a row of a List; where nothing else can, one click acts. The first click always acts at once. Clicks, one
+// for the screen and handed to every NewMouseMap, remembers it: a second click on the same target, at most half a
+// second and one cell away, comes back with MouseResult.Double. The element counts and not its place, so an entry
+// that moved between the two clicks still opens and the one that took its place does not. Where the first click
+// changed the screen, a second one that quick never hits what came up under the pointer, while two quick clicks
+// on one button stay two. Tick boxes, group rows and column titles know no double click.
+//
+//	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
 // With CloseOutside, a click outside the frame of an open modal acts as Esc, the back key of the overlay, does
 // (for a dialog the answer Esc gives): the overlay then adds targets of ZoneOutside, which cover the screen
@@ -422,7 +435,7 @@
 // origins go, then the icons, then titles are cut in their middle, and then a window that always holds the active
 // tab stands between counters of the hidden ones; the window moves only as far as the active tab needs. A counter,
 // or the sign at the end while no tab is hidden, opens the choice of all tabs: a List over the screen that filters
-// as typed, where the first click marks a tab for the buttons that close and move it and the second opens it.
+// as typed, where a click marks a tab for the buttons that close and move it and a double click opens it.
 // While ChoiceOpen is true the application gives the line every key and click and draws Overlay.
 //
 // A PathNav holds the overlays the path line opens, each a List in a modal with SearchNone and Outline,
@@ -487,9 +500,10 @@
 //
 // The marked row is drawn as selected only while the rows have the focus, as SetFocused says (a new list has it;
 // the modal always draws the mark), so no second mark shows while the focus lies elsewhere. A click on a row
-// marks it, and only a click on the marked row while the rows have the focus opens it, as enter does; with
-// ListSpec.ClickOpens a click on any entry row opens it at once instead, while the rows have the focus. In both
-// forms a click on a list without the focus only focuses and marks it; a click on a group row folds it and never
+// marks it and a double click opens it, as enter does, also in a list without the focus. A single click on the
+// marked row opens nothing. Hints names enter "open" while an entry is marked, so a click on that button opens it
+// too. With ListSpec.ClickOpens a click on any entry row opens it at once instead, while the rows have the focus,
+// and only marks it while they do not. A click on a group row folds it and never
 // changes the ticks, a click on a tick box does what the toggle key does, and one on the search line starts the
 // search. Each such target carries the action of its key and an Item the list reads back in Click; a target with
 // a zone alone is the free area of the zone. A FilterBar holds choice fields of one value or more: left and
@@ -517,8 +531,9 @@
 // A Form shows the fields an application hands it, each with a stable ID, a kind, a label and a value, and
 // knows no schema: the application checks the values when the save key is pressed, from any field, and hands
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
-// choice, starts taking a key, or yields the enter key on a list field, whose editor the application opens. A
-// choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
+// the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 // FormSpec.Buttons add buttons below the fields, each an action of the key table and a label drawn behind the
@@ -574,7 +589,8 @@
 // one, only the focused section stands, under its heading, and another one follows when the focus moves there.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
 // value and problems of the field stay. Only where even the focused field does not fit does the form ask for a
-// larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, on a tick
+// larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, as is a
+// double click on a key field; on a tick
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons, so Focused is empty and no field or button is drawn as focused, and Input is
@@ -667,13 +683,13 @@
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
 // rest with their position under them; Overlay gives way to View only where not even three detail lines fit.
-// Hints names the scroll keys behind the answers while the details scroll, the first to go where the line is
-// short. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
+// Hints names the scroll keys while the details scroll, as moves, so no key line shows them. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
 // give way before the answers and that Update and Click leave to the application.
 //
 // DialogInput.Suggest hands an input suggestions, such as from a projectpath.Suggester; tui reads no file
 // system. One row and one click target stand under the input for each. The complete action
-// and up and down mark and take them, and enter takes the typed text unless one was marked; whether a taken
+// and up and down mark and take them, a click marks one and a double click takes it, and enter takes the typed
+// text unless one was marked; whether a taken
 // one keeps the dialog open is Continues, never a path separator. Without suggestions nothing changes.
 //
 // Help explains in three stages: the one-line hint under the focused field, the explanation of the focused
@@ -753,7 +769,7 @@
 // ModalOverlay draws it over the screen, whose targets then take no click; ModalView, with the buttons of the
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
-// choice steps with left and right, and its list opens by a click on the field; a list or the calendar takes
+// choice opens its list by the toggle key or a click on the field; a list or the calendar takes
 // every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
@@ -808,8 +824,8 @@
 //
 // A Chat shows the messages an application hands it, oldest first, each with a stable ID, sender, time, status
 // and details, above a field to write the next one. The selection follows the ID, and the newest message while
-// it is selected; a status names its state by a glyph and a word. Enter unfolds the details of the selected
-// message, and the quick replies of ChatSpec.Actions stand as buttons under it and answer it by their key or a
+// it is selected; a status names its state by a glyph and a word. Enter or a double click unfolds the details of
+// the selected message, and the quick replies of ChatSpec.Actions stand as buttons under it and answer it by their key or a
 // click. In the field every key that types a character is text, enter adds a line break and back leaves it;
 // ctrl+enter sends where the terminal tells it from enter. The send button, the stop after the field for the
 // next key, sends with enter in every terminal. Update and Click return the sent text or the quick reply;
@@ -825,7 +841,7 @@
 // the browser asks with a FileSearch and shows the FileFound it gets in place of the entries, as paths below
 // the shown folder with a line under the list that names why a search stopped early; the application runs the
 // search, stops the one the browser no longer waits for (Searching) and names the limit it hit as values.
-// Enter jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
+// Enter or a double click jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
 // filter, then goes up a folder.
 //
 // The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
@@ -1187,7 +1203,8 @@
 // mouse acts on a press of the left button and on the wheel, beside the dragging of a TextSelection, an Editor and
 // a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
 // a MouseMap holds the targets of one
-// drawn frame, so a target no longer on screen cannot act; a click is never stronger than the key it stands
+// drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
+// hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
 // destructive question never answers it.
 //
@@ -1257,14 +1274,13 @@
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
 //   - FrameSpec.Usage, UsageAlign and UsageAction: the values of the usage line, their side of the row and
 //     the action a click on a value triggers. Default: empty, no row; UsageRight; empty, no click target.
-//   - FrameSpec.Bar: the actions of the action bar, each with its text and ButtonKind. Default: empty, no bar
+//   - FrameSpec.Bar: the actions of the action bar, each with its text. Default: empty, no bar
 //     row.
 //   - FrameSpec.Footer and Position: the footer hints and the position text.
 //     Default: none.
 //   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; any other value counts as 2. uiprefs offers
 //     it as the "footer" setting. Default: 0, up to two lines.
 //   - FrameSpec.FooterLook: FooterButtons or FooterPlain, hints as buttons or as text. Default: FooterButtons.
-//   - Hint.Button: the look of a hint drawn as a button. Default: ButtonNormal.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.
@@ -1352,7 +1368,7 @@
 //   - List.SetNote: a note above the column titles, fixed, in View and Overlay. Default: no note; a note
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
-//     false, a click marks the row and only a click on the marked row opens it.
+//     false, a click marks the row and a double click opens it.
 //   - ListSpec.Extra: hints of the application behind the list's own in the key line of the modal, click
 //     targets the application runs itself. Default: none.
 //   - ListGroup.Keep: shows a described group without entries. Default: false, the row is not drawn.
@@ -1473,6 +1489,8 @@
 //     Default: TimelineSegmented, SegmentsBraille (SegmentsDefault).
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
+//   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

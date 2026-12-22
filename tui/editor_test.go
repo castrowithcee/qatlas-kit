@@ -374,7 +374,7 @@ func TestEditorClickHitsWhatIsDrawn(t *testing.T) {
 			if _, _, ok := cursorCell(strings.Split(out, "\n"), st); !ok {
 				t.Fatalf("%s: the cursor does not show:\n%q", name, out)
 			}
-			m := NewMouseMap(OffsetTargets(targets, 3, 2), true)
+			m := NewMouseMap(OffsetTargets(targets, 3, 2), true, nil)
 			x, y := rng.IntN(w), rng.IntN(h-1)
 			shown := func() int {
 				if l := e.layout(e.step(e.topRow(), y)); len(l.units) > 0 {
@@ -414,7 +414,7 @@ func TestEditorMouse(t *testing.T) {
 	var m *MouseMap
 	draw := func() []string {
 		out, targets := e.View(st, 40, 6)
-		m = NewMouseMap(targets, true)
+		m = NewMouseMap(targets, true, nil)
 		return strings.Split(ansi.Strip(out), "\n")
 	}
 	draw()
@@ -486,8 +486,8 @@ func TestEditorMouse(t *testing.T) {
 	}
 	// Another part on top, the right button, a switched-off map and another editor keep the click.
 	_, targets := e.View(st, 40, 6)
-	over := NewMouseMap(append(targets, Target{Rect: Rect{Width: 40, Height: 6}, Action: "save"}), true)
-	if e.Mouse(over, tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseLeft}) || e.Mouse(NewMouseMap(targets, false), tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseLeft}) ||
+	over := NewMouseMap(append(targets, Target{Rect: Rect{Width: 40, Height: 6}, Action: "save"}), true, nil)
+	if e.Mouse(over, tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseLeft}) || e.Mouse(NewMouseMap(targets, false, nil), tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseLeft}) ||
 		e.Mouse(m, tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseRight}) || newEditor(t, EditorSpec{}, "").Mouse(m, tea.MouseClickMsg{X: 4, Y: 1, Button: tea.MouseLeft}) {
 		t.Error("a click that is not the editor's is taken")
 	}
@@ -505,7 +505,7 @@ func TestEditorButtonsWorkByClick(t *testing.T) {
 			t.Errorf("no button for %s in %q", id, out)
 			continue
 		}
-		res := NewMouseMap(targets, true).Handle(tea.MouseClickMsg{X: targets[i].Rect.X, Y: targets[i].Rect.Y, Button: tea.MouseLeft})
+		res := NewMouseMap(targets, true, nil).Handle(tea.MouseClickMsg{X: targets[i].Rect.X, Y: targets[i].Rect.Y, Button: tea.MouseLeft})
 		if _, handled := e.Click(res); !handled {
 			t.Errorf("a click on the button of %s is not taken", id)
 		}

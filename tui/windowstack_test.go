@@ -50,6 +50,7 @@ type windowApp struct {
 	frame   *Frame
 	spec    FrameSpec
 	mouse   *MouseMap
+	clicks  *Clicks
 	view    string
 	log     []string
 	screens []string
@@ -103,7 +104,7 @@ func (a *windowApp) help(screens ...string) *Help {
 func (a *windowApp) draw() {
 	var targets []Target
 	a.view, targets = a.stack.Draw(looks(a.t)["noneascii"], a.frame, a.spec)
-	a.mouse = NewMouseMap(targets, true)
+	a.mouse = NewMouseMap(targets, true, a.clicks)
 }
 
 func (a *windowApp) send(msgs ...tea.Msg) {
@@ -324,7 +325,7 @@ func windowKinds() []windowKind {
 				return fmt.Sprint(d.list.Query(), d.list.cursor)
 			}
 		}},
-		{name: "log filter", key: "right", closer: ActionBack, open: func(a *windowApp) func() string {
+		{name: "log filter", key: "space", closer: ActionBack, open: func(a *windowApp) func() string {
 			l := a.newLog()
 			l.Act(ActionLogFilter)
 			a.stack.OpenLogFilter(l, func(f LogFilter) tea.Cmd { a.log = append(a.log, fmt.Sprint("log ", f.Kind, f.Count)); return nil })
@@ -605,15 +606,15 @@ func TestHelpAndOverviewStandOverEveryWindow(t *testing.T) {
 // What the overview over a window shows is what the window can do, and a chosen row does what its key does.
 func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 	want := map[string][]ActionID{
-		"question":    {"yes", "no", "enter", "up", "down", ActionBack},
+		"question":    {"yes", "no", "enter", ActionBack, "up", "down"},
 		"input":       {"enter", ActionBack},
 		"form":        {ActionSave, ActionBack, "next", "prev"},
-		"explanation": {"up", "down", ActionCopy, ActionBack, ActionInfo},
+		"explanation": {ActionCopy, ActionBack, ActionInfo, "up", "down"},
 		"path":        {"enter", ActionBack, "up", "down"},
 		"command":     {"enter", ActionBack},
 		"list":        {"enter", ActionSave, ActionBack, "link", "up", "down"},
 		"documents":   {"close.tab", "move.left", "move.right", "enter", ActionBack, "up", "down"},
-		"log filter":  {ActionSave, ActionBack, "enter", "next", "prev"},
+		"log filter":  {ActionSave, ActionBack, "enter", "toggle", "next", "prev"},
 		"filter bar":  {"enter", ActionBack, "up", "down", "left", "right"},
 	}
 	eachWindow(t, func(t *testing.T, a *windowApp, k windowKind, _ func() string) {
@@ -987,7 +988,7 @@ func TestTypedAnswers(t *testing.T) {
 	l := a.newLog()
 	l.Act(ActionLogFilter)
 	a.stack.OpenLogFilter(l, func(f LogFilter) tea.Cmd { a.log = []string{fmt.Sprint(f.Kind, f.Count)}; return nil })
-	a.press("right", "tab")
+	a.press("space", "down", "enter", "tab")
 	a.send(tea.PasteMsg{Content: "2"}) // a text field of the choice takes a paste as that of any form
 	a.press("enter")
 	a.wantLog(t, fmt.Sprint(LogFilterLast, 12))
