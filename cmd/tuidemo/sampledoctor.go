@@ -97,7 +97,7 @@ func doctorCatalog() i18n.Catalogs[tui.TextID] {
 			textDoctorReason:     "needs root rights, which the demo does not have",
 			textDoctorExecFailed: "the demo executor refuses this repair (invented)",
 			textNoteViewDoctor: "Findings of invented checks. {doctor.repair} repairs the marked finding after a question, {reload} runs every " +
-				"check again, {search} filters. Repairs only set a flag in memory; the control socket one fails on purpose. " +
+				"check again, {search} filters. Repairs only set a flag in memory. The control socket one fails on purpose. " +
 				"The command doctor opens this tab from any area.",
 
 			doctorText("clock", "title"):  "System clock",

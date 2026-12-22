@@ -39,7 +39,7 @@ const (
 )
 
 const (
-	syntaxNextStep = "Correct the command line; its usage follows."
+	syntaxNextStep = "Correct the command line. Its usage follows."
 	brokenNextStep = "Report this problem to the maintainers of the program."
 )
 

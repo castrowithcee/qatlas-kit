@@ -35,7 +35,7 @@ type NewerError struct {
 }
 
 func (e *NewerError) Error() string {
-	return fmt.Sprintf("%s: format version %d is newer than %d, the newest this program knows; update the program",
+	return fmt.Sprintf("%s: format version %d is newer than %d, the newest this program knows. Update the program",
 		e.Path, e.Found, e.Known)
 }
 

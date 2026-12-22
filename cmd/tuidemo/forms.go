@@ -224,6 +224,7 @@ func (b *formBlock) zones() []tui.FocusZone             { return []tui.FocusZone
 func (b *formBlock) focus(tui.FocusZone)                {}
 func (b *formBlock) input(tui.FocusZone) tui.InputFocus { return b.form.Input() }
 func (b *formBlock) wheel(res tui.MouseResult)          { b.form.Wheel(res.WheelSteps) }
+func (b *formBlock) unfolded() bool                     { return b.form.Unfolded() }
 func (b *formBlock) paste(text string)                  { b.form.Paste(text) }
 func (b *formBlock) hints(tui.FocusZone) []tui.Hint     { return b.form.Hints() }
 

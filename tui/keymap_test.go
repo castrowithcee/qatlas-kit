@@ -215,10 +215,10 @@ func TestCheckBindingRejectsWithReason(t *testing.T) {
 		{"lock", "f1", "reserved by IDEs and terminal applications"},
 		{"info", "f21", "F1 to F20"},
 		{"info", "f0", "F1 to F20"},
-		{"info", "ctrl+a", "free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
+		{"info", "ctrl+a", "Free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
 		{"lock", "ctrl+r", "already the key of reload"},
-		{"save", "ctrl+g", "free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
-		{"save", "ctrl+o", "free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
+		{"save", "ctrl+g", "Free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
+		{"save", "ctrl+o", "Free are ctrl+l, ctrl+x, ctrl+] and ctrl+\\"},
 		{"save", "f8", "already the key of remove"},
 		{"info", "j", "already the key of vim.down"},
 		{"help", "z", "letters"},
@@ -634,8 +634,8 @@ func TestCtrlPunctuationKeysThatStayRefused(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
 	for key, reason := range map[string]string{
 		"ctrl+[": "same as esc", "ctrl+^": "ctrl+6, which vim uses", "ctrl+_": "readline uses to undo",
-		"ctrl+/": "readline uses to undo", "ctrl+a": "free are", "ctrl+e": "free are", "ctrl+w": "free are",
-		"ctrl+m": "free are", "ctrl+z": "free are", "ctrl+s": "free are",
+		"ctrl+/": "readline uses to undo", "ctrl+a": "Free are", "ctrl+e": "Free are", "ctrl+w": "Free are",
+		"ctrl+m": "Free are", "ctrl+z": "Free are", "ctrl+s": "Free are",
 	} {
 		for _, action := range []ActionID{"save", "info"} {
 			if _, err := k.CheckBinding(action, key, nil); err == nil || !strings.Contains(err.Error(), reason) {
