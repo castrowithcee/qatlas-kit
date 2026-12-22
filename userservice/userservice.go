@@ -169,7 +169,8 @@ func (s *Service) Install(ctx context.Context) error {
 // Start starts the service unless it runs.
 func (s *Service) Start(ctx context.Context) error { return s.b.start(ctx) }
 
-// Stop stops the service until it is started again or the user logs in again.
+// Stop stops the service until it is started again or the user logs in again. For a user who lingers, a login
+// does not start it, the next boot does.
 func (s *Service) Stop(ctx context.Context) error { return s.b.stop(ctx) }
 
 // Restart restarts the service, or starts it if it does not run.
