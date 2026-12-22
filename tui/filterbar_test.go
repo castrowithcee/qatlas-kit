@@ -153,6 +153,7 @@ func TestFilterBarClicks(t *testing.T) {
 	}
 	_, values := b.ValueList(st, 80, 24)
 	vm := NewMouseMap(values, true)
+	values = values[1:] // the first target is the panel
 	if changed, _ := b.Click(vm.Handle(click(values[1].Rect.X, values[1].Rect.Y))); firstField(changed).Selected != "on" || b.Open() {
 		t.Errorf("a click on a value: %+v", changed)
 	}
@@ -1084,7 +1085,7 @@ func TestFilterBarValueListOpensOnValueInForce(t *testing.T) {
 		if strings.Contains(plain, "Value 01") {
 			t.Errorf("%s: the window did not scroll to the cursor:\n%s", look, plain)
 		}
-		if len(targets) > maxValueRows {
+		if len(targets)-1 > maxValueRows {
 			t.Errorf("%s: %d values at once", look, len(targets))
 		}
 		mark := st.Glyph(GlyphOK) + " Value 15"
@@ -1107,7 +1108,7 @@ func TestFilterBarValueListSearch(t *testing.T) {
 	if !strings.Contains(lines[1], "VALUE 1") {
 		t.Errorf("the search line is not the first row:\n%s", plain)
 	}
-	if !strings.Contains(plain, "(21 total)") || !strings.Contains(plain, "/10 (21 total)") || len(targets) != 8 {
+	if !strings.Contains(plain, "(21 total)") || !strings.Contains(plain, "/10 (21 total)") || len(targets) != 1+8 {
 		t.Errorf("filtered position, %d targets:\n%s", len(targets), plain)
 	}
 	if strings.Contains(plain, "Value 05") {
@@ -1232,9 +1233,11 @@ func TestFilterBarValueListClicks(t *testing.T) {
 		keysTo2(b, steps...)
 		view, targets := b.ValueList(st, 60, 24)
 		lines := strings.Split(ansi.Strip(view), "\n")
-		if len(targets) == 0 {
-			t.Fatal("no targets")
+		if len(targets) < 2 || targets[0].Item != panelRef {
+			t.Fatal("no targets of the panel and its values")
 		}
+		m := NewMouseMap(targets, true)
+		targets = targets[1:]
 		for _, tg := range targets {
 			id := strings.SplitN(tg.Item, "\x00", 3)[2]
 			label := Escape(b.text.Lookup(TextID("val." + id)))
@@ -1246,7 +1249,6 @@ func TestFilterBarValueListClicks(t *testing.T) {
 		if strings.HasSuffix(last.Item, "v15") {
 			last = targets[0]
 		}
-		m := NewMouseMap(targets, true)
 		changed, handled := b.Click(m.Handle(click(last.Rect.X+1, last.Rect.Y)))
 		if !handled || firstField(changed).ID != "city" || b.Open() ||
 			string(b.Value("city")) != strings.SplitN(last.Item, "\x00", 3)[2] {

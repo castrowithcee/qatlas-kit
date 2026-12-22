@@ -842,10 +842,10 @@ func TestEveryControlHasATarget(t *testing.T) {
 	bar.Focus(false)
 	keysTo2(bar, "enter")
 	list, listTargets := bar.ValueList(st, 80, 24)
-	if len(listTargets) != 2 || !strings.Contains(list, "Kind") || !strings.Contains(list, "None") {
+	if len(listTargets) != 1+2 || !strings.Contains(list, "Kind") || !strings.Contains(list, "None") {
 		t.Errorf("the value list has %d targets:\n%s", len(listTargets), list)
 	}
-	for _, tg := range listTargets {
+	for _, tg := range listTargets[1:] { // the first is the panel
 		if tg.Action != "enter" || !strings.HasPrefix(tg.Item, optionRef) {
 			t.Errorf("value target %+v", tg)
 		}
