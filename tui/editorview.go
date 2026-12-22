@@ -51,10 +51,10 @@ func (p *editorPainter) write(t TextStyle, text string) {
 	p.b.WriteString(text)
 }
 
-// View draws the editor with styles in width by height cells: the rows of the text around the cursor and in
-// the last row the buttons, the mark of a change and the position, with the fields of an open search above it. It
-// returns a target for the whole area, one for the text, which Mouse reads, and one per field and button, counted
-// from the top left of the editor. Where not
+// View draws the editor with styles in width by height cells: the rows of the text around the cursor, with the last
+// column for the scroll bar of a text that does not fit, and in the last row the buttons, the mark of a change and the
+// position, with the fields of an open search above it. It returns a target for the whole area, one for the text, which
+// Mouse reads, one for the scroll bar and one per field and button, counted from the top left of the editor. Where not
 // all buttons fit, a sign counts the others and a click on it shows the next ones.
 func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
@@ -81,13 +81,14 @@ func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	if e.numbers {
 		e.num = len(strconv.Itoa(e.m.text.lines())) + 1
 	}
-	if width-e.mark-e.num < logMinText {
+	text := max(width-1, 1)
+	if text-e.mark-e.num < logMinText {
 		e.num = 0
 	}
-	if width-e.mark < logMinText/2 {
+	if text-e.mark < logMinText/2 {
 		e.mark = 0
 	}
-	if room := width - e.mark - e.num; room != e.room {
+	if room := text - e.mark - e.num; room != e.room {
 		e.room, e.goal = room, editorGoal{}
 	}
 	if e.follow {
@@ -102,9 +103,8 @@ func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows},
 		{Rect: Rect{Width: width, Height: e.body}, Zone: ZoneRows, editor: e}}
-	for len(lines) < e.body {
-		lines = append(lines, "")
-	}
+	lines = padLines(lines, e.body)
+	lines, targets = styles.scrollBar(lines, targets, e.scrollbar(rows), width-1, 0, e.body, ZoneRows)
 	targets = append(targets, OffsetTargets(barTargets, 0, len(lines))...)
 	lines = append(lines, bar...)
 	if status {

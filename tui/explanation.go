@@ -337,19 +337,14 @@ func (e *Explanation) rows(width int, styles Styles, body TextStyle) []textRow {
 	return rows
 }
 
-// window is rows cut to room lines from the scroll position, with the position line where they do not fit.
-func (e *Explanation) window(rows []textRow, room, width int, styles Styles) []textRow {
-	start, end, position := e.scroll.window(len(rows), room, e.text)
-	out := slices.Clone(rows[start:end])
-	if position != "" {
-		out = append(out, textRow{text: styles.Render(StyleHint, styles.Truncate(Escape(position), width))})
-	}
-	return out
+// place appends the text, cut to room lines of width cells, the last one for the scroll bar.
+func (e *Explanation) place(lines []string, targets []Target, room, width int, zone FocusZone, styles Styles, body TextStyle) ([]string, []Target) {
+	return e.scroll.place(lines, targets, e.rows(max(width-1, 1), styles, body), room, width, &e.doc, zone, styles)
 }
 
 // Overlay draws the explanation with styles over screen, the drawn screen of width by height cells: the
 // screen dimmed and the explanation in its frame, titled with the title, centred in room, the part of the
-// screen it may cover, as high as its text needs and room allows, with the position where it scrolls and the
+// screen it may cover, as high as its text needs and room allows, with a scroll bar where it does not fit and the
 // key line. The targets are the explanation's alone; a click on it outside its keys and address closes it. ok
 // is false where room is too small; the application then draws View in the workspace and Hints in the footer.
 func (e *Explanation) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
@@ -358,11 +353,11 @@ func (e *Explanation) Overlay(styles Styles, screen string, width, height int, r
 	if inner < explanationMinInner || textRoom < explanationMinText {
 		return "", nil, false
 	}
-	lines, ts := placeText(nil, nil, e.window(e.rows(inner, styles, StyleText), textRoom, inner, styles), &e.doc, inner)
+	lines, ts := e.place(nil, nil, textRoom, inner+1, "", styles, StyleText)
 	keyLine, kt := styles.keyLines(e.keys.Hints(e.Hints(), InputNavigation, e.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
-	box := styles.Panel(e.title(), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: e.title(), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	frame := Rect{X: left, Y: top, Width: inner + 4, Height: len(box)}
@@ -381,25 +376,25 @@ func (e *Explanation) View(styles Styles, width, height int) (string, []Target) 
 	lines := []string{styles.TitleLine(e.title(), "", width), ""}
 	var targets []Target
 	if height > len(lines) {
-		lines, targets = placeText(lines, targets, e.window(e.rows(width, styles, StyleText), height-len(lines), width, styles), &e.doc, width)
+		lines, targets = e.place(lines, targets, height-len(lines), width, "", styles, StyleText)
 	}
 	return finishPage(lines, targets, width, height)
 }
 
 // Pane draws the explanation with styles, dimmed, in a frame of width by height cells, for the pane beside a
-// form or a list on a wide terminal. Text that does not fit scrolls with the wheel over the pane; its target
-// names the detail zone, so the wheel reaches it under the pointer without the pane taking the focus by a
-// key.
+// form or a list on a wide terminal. Text that does not fit has a scroll bar and scrolls with the wheel over the
+// pane; its target names the detail zone, so the wheel reaches it under the pointer without the pane taking the focus
+// by a key.
 func (e *Explanation) Pane(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
-	x0, y0, inner, room := 2, 1, width-4, height-2
+	x0, y0, inner, room := 2, 1, width-3, height-2
 	if width < 4 || height < 2 {
 		x0, y0, inner, room = 0, 0, width, height
 	}
 	var lines []string
 	var targets []Target
 	if inner > 0 && room > 0 {
-		lines, targets = placeText(nil, nil, e.window(e.rows(inner, styles, StyleHint), room, inner, styles), &e.doc, inner)
+		lines, targets = e.place(nil, nil, room, inner, ZoneDetail, styles, StyleHint)
 	}
 	all := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneDetail}}
 	for _, t := range OffsetTargets(targets, x0, y0) {
@@ -408,7 +403,7 @@ func (e *Explanation) Pane(styles Styles, width, height int) (string, []Target) 
 			all = append(all, t)
 		}
 	}
-	return strings.Join(styles.Panel(e.title(), "", lines, width, height, false), "\n"), all
+	return strings.Join(styles.PanelWith(PanelSpec{Title: e.title(), Lines: lines, Width: width, Height: height, flush: true}), "\n"), all
 }
 
 func (e *Explanation) title() string {

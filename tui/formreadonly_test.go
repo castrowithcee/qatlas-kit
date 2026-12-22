@@ -136,9 +136,8 @@ func TestReadOnlyFormScrollsEveryRow(t *testing.T) {
 	if _, handled := f.Update(keyOf("up")); handled {
 		t.Error("up at the top was taken")
 	}
-	_, view := visibleRows(st, f, 9)
-	if !strings.Contains(view, "~") {
-		t.Errorf("no mark of the rows below:\n%s", view)
+	if view, targets := f.View(st, 40, 9); !hasBar(targets) {
+		t.Errorf("no scroll bar:\n%s", view)
 	}
 	if hints := f.Hints(); !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == "down" }) || len(hints) != 2 {
 		t.Errorf("hints %v", hints)

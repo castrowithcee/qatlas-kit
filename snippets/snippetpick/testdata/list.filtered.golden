@@ -1,8 +1,8 @@
 files_                                                      
-  NAME    COMMAND                                TAGS       
-  ----------------------------------------------------------
-> tail    tail -n 50 {}                          logs, files
-  copy    cp {} {{target}}                       files      
+  NAME    COMMAND                               TAGS        
+  --------------------------------------------------------- 
+> tail    tail -n 50 {}                         logs, files 
+  copy    cp {} {{target}}                      files       
                                                             
                                                             
                                                             

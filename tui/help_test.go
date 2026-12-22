@@ -219,7 +219,7 @@ func TestHelpShowsTheTopicTextOfTheCommandLine(t *testing.T) {
 }
 
 // The help stands over the screen where room has space for it and fills the workspace otherwise; it keeps
-// its size at every width, and a topic that scrolls shows its position.
+// its size at every width, and a topic that scrolls has a scroll bar.
 func TestHelpFitsOverTheScreenAndInTheWorkspace(t *testing.T) {
 	for name, st := range looks(t) {
 		h := newSampleHelp(t, nil, i18n.English)
@@ -234,8 +234,8 @@ func TestHelpFitsOverTheScreenAndInTheWorkspace(t *testing.T) {
 			if ok {
 				assertSize(t, view, size.width, size.height)
 				plain := ansi.Strip(view)
-				if !strings.Contains(plain, "Help") || !strings.Contains(plain, "watering") || !strings.Contains(plain, "lines 1-") {
-					t.Errorf("%s %dx%d: title, topic or position missing:\n%s", name, size.width, size.height, plain)
+				if !strings.Contains(plain, "Help") || !strings.Contains(plain, "watering") || !hasBar(targets) {
+					t.Errorf("%s %dx%d: title, topic or scroll bar missing:\n%s", name, size.width, size.height, plain)
 				}
 				for _, tg := range targets {
 					if tg.Rect.Y < room.Y || tg.Rect.Y >= room.Y+room.Height || tg.Rect.X+tg.Rect.Width > size.width {
@@ -243,10 +243,10 @@ func TestHelpFitsOverTheScreenAndInTheWorkspace(t *testing.T) {
 					}
 				}
 			}
-			page, _ := h.View(st, size.width, size.height-3)
+			page, targets := h.View(st, size.width, size.height-3)
 			assertSize(t, page, size.width, size.height-3)
-			if !strings.Contains(ansi.Strip(page), "lines 1-") {
-				t.Errorf("%s %dx%d: the page does not say it scrolls:\n%s", name, size.width, size.height, page)
+			if !hasBar(targets) {
+				t.Errorf("%s %dx%d: the page has no scroll bar:\n%s", name, size.width, size.height, page)
 			}
 		}
 		if page, targets := h.View(st, 0, 0); page != "" || targets != nil {

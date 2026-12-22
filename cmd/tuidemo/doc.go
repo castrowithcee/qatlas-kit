@@ -27,7 +27,8 @@
 // keys first while it has the focus, so a letter typed into its filter runs no action; up from its top leads
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
-// to close. The footer shows the keys of the focused block, or else enter where it acts, and each
+// to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
+// jumps there, and the thumb can be dragged. The footer shows the keys of the focused block, or else enter where it acts, and each
 // sub-tab adds the keys of its own actions only. Each action there is a button, all alike: one quiet fill with the key in the accent colour, the most important
 // one first; keys that only move or scroll are not shown, and a thin line stands above the footer where the screen
 // is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which

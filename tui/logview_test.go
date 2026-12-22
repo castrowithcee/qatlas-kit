@@ -958,7 +958,7 @@ func TestLogViewShowsTabsAsColumns(t *testing.T) {
 
 	l = newLog(t, LogViewSpec{Wrap: true}, i18n.English)
 	l.Append(LogLine{Text: "abcdefghij\tklm"})
-	if rows = viewLines(t, l, 12, 8); strings.TrimRight(rows[0], " ") != "  abcdefghij" || strings.TrimRight(rows[1], " ") != "        klm" {
+	if rows = viewLines(t, l, 13, 8); strings.TrimRight(rows[0], " ") != "  abcdefghij" || strings.TrimRight(rows[1], " ") != "        klm" {
 		t.Errorf("wrapped rows %q", rows[:3])
 	}
 

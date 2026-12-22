@@ -375,7 +375,7 @@ func TestEditorClickHitsWhatIsDrawn(t *testing.T) {
 				t.Fatalf("%s: the cursor does not show:\n%q", name, out)
 			}
 			m := NewMouseMap(OffsetTargets(targets, 3, 2), true, nil)
-			x, y := rng.IntN(w), rng.IntN(h-1)
+			x, y := rng.IntN(w-1), rng.IntN(h-1) // the last column is for the scroll bar
 			shown := func() int {
 				if l := e.layout(e.step(e.topRow(), y)); len(l.units) > 0 {
 					return l.units[0].off
@@ -477,7 +477,7 @@ func TestEditorMouse(t *testing.T) {
 		t.Errorf("two notches lead to %q", rows[0])
 	}
 	e.Wheel(50)
-	if rows := draw(); e.topLine != 29 || strings.TrimSpace(rows[4]) != "34" {
+	if rows := draw(); e.topLine != 29 || strings.TrimSpace(strings.TrimRight(rows[4], "▐")) != "34" {
 		t.Errorf("the wheel ends at %q with %q below", rows[0], rows[4])
 	}
 	e.press(t, "shift+right")
@@ -594,8 +594,8 @@ func TestEditorScrollsToTheSide(t *testing.T) {
 func TestEditorWraps(t *testing.T) {
 	st := looks(t)["noneascii"]
 	e := newEditor(t, EditorSpec{Wrap: true, Numbers: true}, strings.Repeat("abcdefghij", 5)+"\nnext")
-	rows := editorRows(t, e, st, 23, 6)
-	// Two cells for the numbers, two for the cursor and the end of a selection.
+	rows := editorRows(t, e, st, 24, 6)
+	// Two cells for the numbers, two for the cursor and the end of a selection, one for the scroll bar.
 	if want := "1 |abcdefghijabcdefghi"; !strings.HasPrefix(rows[0], want) || !strings.HasPrefix(rows[1], "  jabc") || !strings.HasPrefix(rows[3], "2 next") {
 		t.Errorf("wrapped:\n%s", strings.Join(rows, "\n"))
 	}
