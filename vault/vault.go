@@ -68,7 +68,7 @@ var (
 	// ErrConflict reports an undo or a Checkpoint's restore with Files.Lock while another writer changed the
 	// document since this value wrote it and no Options.Revert takes this value's change back. Nothing is
 	// written.
-	ErrConflict = errors.New("another writer changed the document since; nothing was taken back")
+	ErrConflict = errors.New("another writer changed the document since, so nothing was taken back")
 )
 
 // Files names the files of a vault inside its directory. Every name is a single path element; the

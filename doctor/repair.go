@@ -58,14 +58,14 @@ func runRepair(ctx context.Context, run func(context.Context) error) (err error)
 }
 
 func (a Applied) outcome() string {
-	now := "the check no longer reports it"
+	now := "check no longer reports it"
 	if a.After != nil {
-		now = "the check now reports " + string(a.After.Severity)
+		now = "check now reports " + string(a.After.Severity)
 	}
 	if a.Error != "" {
-		return "repair failed: " + a.Error + "; " + now
+		return "repair failed: " + a.Error + ". The " + now
 	}
-	return "repair ran; " + now
+	return "repair ran and the " + now
 }
 
 // visible makes control characters of a text visible so a plan or a line of stderr cannot hide anything.

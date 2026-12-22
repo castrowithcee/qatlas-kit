@@ -5,7 +5,7 @@ entries, a name in double braces for a value asked for later.
 > Name      | _                                                                |
             #==================================================================#
             Unique in the collection.                                           
-            [!] The name is empty. - Give the snippet a name.                   
+            [!] The name is empty. Give the snippet a name.                     
             +------------------------------------------------------------------+
   Command   | tail -n 50 {}                                                    |
             +------------------------------------------------------------------+

@@ -78,7 +78,7 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 			textGardenProposed:      "proposed",
 			textGardenRejectedState: "rejected",
 			textGardenAny:           "all",
-			textGardenEmpty:         "No entries here; {new} adds one.",
+			textGardenEmpty:         "No entries here. {new} adds one.",
 
 			textGardenFinished:    "%s finished",
 			textGardenBroke:       "%s failed: the valve is blocked",
@@ -135,7 +135,7 @@ func gardenCatalog() i18n.Catalogs[tui.TextID] {
 			textGardenProposed:      "vorgeschlagen",
 			textGardenRejectedState: "abgelehnt",
 			textGardenAny:           "alle",
-			textGardenEmpty:         "Hier gibt es keine Einträge; {new} legt einen an.",
+			textGardenEmpty:         "Hier gibt es keine Einträge. {new} legt einen an.",
 
 			textGardenFinished:    "%s ist fertig",
 			textGardenBroke:       "%s ist fehlgeschlagen: Das Ventil klemmt",

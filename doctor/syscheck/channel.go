@@ -64,7 +64,7 @@ func (s ChannelSpec) repair() *doctor.Repair {
 	r.Run = func(ctx context.Context) error {
 		// chown and chmod follow a link, so refuse a directory that became one after the plan was shown.
 		if info, err := os.Lstat(e.Dir); err != nil || !info.IsDir() {
-			return fmt.Errorf("%s is no longer a plain directory; run the check again", e.Dir)
+			return fmt.Errorf("%s is no longer a plain directory. Run the check again", e.Dir)
 		}
 		return run(ctx)
 	}

@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -47,6 +48,9 @@ func declaredTextIDs(t *testing.T) []TextID {
 	return ids
 }
 
+// sentenceMark finds a semicolon, or a dash that stands in for one.
+var sentenceMark = regexp.MustCompile(`;|\x{2014}| [-\x{2013}] `)
+
 func TestModuleCatalogIsComplete(t *testing.T) {
 	catalog := ModuleCatalog()
 	if err := CheckCatalogs(catalog); err != nil {
@@ -69,6 +73,26 @@ func TestModuleCatalogIsComplete(t *testing.T) {
 	}
 	if _, err := NewTranslator(i18n.German, nil, nil); err != nil {
 		t.Fatalf("the module catalog alone: %v", err)
+	}
+}
+
+func TestModuleCatalogHasNoSemicolonOrDash(t *testing.T) {
+	for lang, texts := range ModuleCatalog() {
+		for id, text := range texts {
+			if mark := sentenceMark.FindString(text); mark != "" {
+				t.Errorf("%s %s: %q joins sentences with %q", lang, id, text, mark)
+			}
+		}
+	}
+	for _, text := range []string{"Saved; closed.", "Saved \u2013 closed.", "Saved\u2014closed.", "from - until"} {
+		if !sentenceMark.MatchString(text) {
+			t.Errorf("%q passes", text)
+		}
+	}
+	for _, text := range []string{"2026-01-31", "09:00\u201310:30", "sub-tab", "from … to"} {
+		if sentenceMark.MatchString(text) {
+			t.Errorf("%q is refused", text)
+		}
 	}
 }
 

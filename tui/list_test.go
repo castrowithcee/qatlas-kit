@@ -556,7 +556,7 @@ func TestEmptyListAndFilterWithoutMatch(t *testing.T) {
 	}
 	l.SetFilter("zzz")
 	view, _ = l.View(Styles{}, 80, 5)
-	if !strings.Contains(view, `No entry matches "zzz"; esc clears the filter.`) || strings.Contains(view, "No plants") {
+	if !strings.Contains(view, `No entry matches "zzz". esc clears the filter.`) || strings.Contains(view, "No plants") {
 		t.Errorf("a filter without match:\n%s", view)
 	}
 	if open, handled := keysTo(l, "enter"); open != "" || !handled {
@@ -603,7 +603,7 @@ func TestSetEmptyReplacesTheSentenceOfTheEmptyList(t *testing.T) {
 	}
 	l.SetFilter("zzz")
 	view, _ = l.View(Styles{}, 80, 5)
-	if !strings.Contains(view, `No entry matches "zzz"; esc clears the filter.`) || strings.Contains(view, "filter bar hides") {
+	if !strings.Contains(view, `No entry matches "zzz". esc clears the filter.`) || strings.Contains(view, "filter bar hides") {
 		t.Errorf("a filter without match:\n%s", view)
 	}
 	if err := l.SetItems(nil); err != nil {
@@ -2905,7 +2905,7 @@ func TestShortListKeepsTheSentenceWithoutMatch(t *testing.T) {
 	l := filledList(t, nil)
 	l.SetFilter("zzz")
 	for h := 1; h <= 2; h++ {
-		if view, _ := l.View(Styles{}, 80, h); !strings.Contains(view, `No entry matches "zzz"; esc clears the filter.`) {
+		if view, _ := l.View(Styles{}, 80, h); !strings.Contains(view, `No entry matches "zzz". esc clears the filter.`) {
 			t.Errorf("height %d, filter without match:\n%s", h, view)
 		}
 	}

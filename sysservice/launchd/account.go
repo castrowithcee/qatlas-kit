@@ -82,7 +82,7 @@ func (o options) attributes(ctx context.Context, kind, name string) (map[string]
 func (o options) checkAccount(ctx context.Context, service string, users, groups map[string][]int) (int, error) {
 	name := account(service)
 	refuse := func(reason string) (int, error) {
-		return 0, fmt.Errorf("account %s exists but %s; the kit leaves it unchanged", name, reason)
+		return 0, fmt.Errorf("account %s exists but %s. The kit leaves it unchanged", name, reason)
 	}
 	uids, gids := users[name], groups[name]
 	if len(uids) != 1 || len(gids) != 1 || uids[0] != gids[0] || uids[0] < minAccountID || uids[0] > maxAccountID {
