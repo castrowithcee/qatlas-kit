@@ -193,6 +193,7 @@ const (
 	GlyphClose                      // closes a tab
 	GlyphSortUp                     // a column sorted in ascending order
 	GlyphSortDown                   // a column sorted in descending order
+	GlyphNotice                     // leads the title of an information
 	glyphCount
 )
 
@@ -216,6 +217,7 @@ var glyphs = [glyphCount][2]string{
 	GlyphClose:         {"×", "x"},
 	GlyphSortUp:        {"▲", "^"},
 	GlyphSortDown:      {"▼", "v"},
+	GlyphNotice:        {"ⓘ", "i"},
 }
 
 // Glyph is the form of g in the character set of the styles.

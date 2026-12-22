@@ -917,7 +917,8 @@
 // until it has; AsksTerminalColors says when to ask. Step names the theme a number of places before or after
 // another in the order of Names, wrapping at both ends. A derived palette that would fall below the contrast
 // of a theme falls back to the plain palette, which has no ground and no fills and shows the selection in
-// reverse video. The syntax roles of a Palette may stay empty and then take the text colour. Any other theme
+// reverse video. The syntax roles of a Palette may stay empty and then take the text colour, and an empty
+// Info takes the accent colour. Any other theme
 // with a ground colour paints every cell through Paint. An unknown theme name resolves to the terminal theme
 // and is reported, so the application can show TextThemeUnknown.
 //
@@ -1013,6 +1014,16 @@
 // the default and the zero value, PanelTinted stays selectable. The application sets the click targets of
 // its panels, as it does for Panel, and Panel itself and all its callers are unchanged.
 //
+// A Notice is a card in the content of a page for what belongs to that page: a NoticeKind, a title, a text and
+// optionally a button that leads to the solution. It stays until the application removes it; the person cannot
+// dismiss it, since its cause still holds. The glyph before the title tells the kind also without colour
+// (GlyphNotice, GlyphOK, GlyphWarning, GlyphFail), the frame takes Palette.Info, OK, Warn or Fail, and all text
+// stands in the text colour on the panel. Title and text wrap and are never shortened. Where the text takes
+// more than one line in the width drawn, the notice folds as a Section does, by a click on its title line or
+// by Toggle on a key of the application, and folded it shows the glyph and the title only. Rows gives lines
+// and targets the application places like those of a Collapsible, and Click reports a click on the button,
+// which the application acts on.
+//
 // Icons gives an application its icons by name, each in the best form the terminal has: a picture where it draws
 // real ones, else the Nerd Font glyph where the user chose that font, else a symbol in a theme colour, and nothing
 // for IconNone and in an ASCII terminal. An icon without one of the forms takes the next. The icons are values: package
@@ -1085,6 +1096,9 @@
 //
 // Sections. NewCollapsible, SetSection and SetSections reject a section without ID, with a control character
 // in its ID, or an ID listed twice. Titles and notes are escaped; the lines are the application's.
+//
+// Notices. NewNotice and Set reject a spec without ID or title, with a control character in its ID or with an
+// unknown kind. Title, text and button label are escaped.
 //
 // Catalogs. NewTranslator rejects a catalog that would draw wrong text: an empty ID, an ID under the reserved
 // prefix "tui.", a text in a language other than English without an English text, format verbs that differ
@@ -1243,6 +1257,9 @@
 //     sections still take clicks.
 //   - Section.Note, Closed and Fixed: the note behind a title, folded by default and always open. Default: no
 //     note, open and foldable.
+//   - NoticeSpec.Kind, Text, Button, Closed: the kind of a notice, its explanation, the label of its button and
+//     a long notice folded at first. Default: NoticeInfo, no text, no button, open.
+//   - Palette.Info: the colour of an information. Default: empty, the accent colour.
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,
