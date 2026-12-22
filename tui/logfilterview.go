@@ -85,9 +85,10 @@ func (l *LogView) filterForm(m *logFilterModal) (*Form, error) {
 	}
 	fk := l.spec.Keys.FilterForm
 	buttons := []FormButton{{Action: fk.Save, Label: TextFilterApply, Primary: true}, {Action: fk.Back, Label: TextKeyDiscard}}
-	form, err := NewForm(FormSpec{Fields: fields, Keys: fk, Buttons: buttons}, l.keys, l.text)
+	// A new kind builds the form again, so a mark would compare with the wrong value.
+	form, err := NewForm(FormSpec{Fields: fields, Keys: fk, Buttons: buttons, Creates: true}, l.keys, l.text)
 	if err == nil {
-		form.enter = fk.Save
+		form.window, form.enter = true, fk.Save
 	}
 	return form, err
 }

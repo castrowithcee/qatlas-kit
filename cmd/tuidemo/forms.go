@@ -20,6 +20,13 @@ const (
 	fieldCode    tui.FieldID = "code"
 	fieldPlanted tui.FieldID = "planted"
 	fieldHarvest tui.FieldID = "harvest"
+	fieldSoil    tui.FieldID = "soil"
+)
+
+// The sections of the long form.
+const (
+	sectionBeds tui.SectionID = "beds"
+	sectionSoil tui.SectionID = "soil"
 )
 
 // formBlock is a Form with its buttons. The form checks nothing: the workbench validates the values when
@@ -34,8 +41,12 @@ type formBlock struct {
 	before, after func(m *model, b *formBlock)
 	// leave makes esc on changed values ask first, see openLeave.
 	leave bool
+	// creates says that a save adds an entry, after which the form is empty for the next one.
+	creates bool
 	// codes is the number of code fields of the codes form.
 	codes int
+	// window is the form the long page opens in a window; it lives on, so what was saved in it stays.
+	window *tui.Form
 	// cancel ends the path search the form last started, see takeLoad.
 	cancel context.CancelFunc
 }
@@ -54,8 +65,8 @@ func formButtons() []tui.FormButton {
 }
 
 func formBlocks(m *model) (map[tui.TabID]block, error) {
-	fields := &formBlock{note: textNoteFormFields, check: checkBed, build: func() (*tui.Form, error) {
-		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Fields: []tui.FormField{
+	fields := &formBlock{note: textNoteFormFields, leave: true, creates: true, check: checkBed, build: func() (*tui.Form, error) {
+		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Creates: true, Fields: []tui.FormField{
 			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
 			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
 			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
@@ -65,7 +76,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldCode, Kind: tui.FieldMasked, Label: textFormCode, Hint: textFormCodeHint},
 		}}, m.tabKeys("forms", "fields"), m.text)
 	}}
-	dates := &formBlock{note: textNoteFormDates, check: checkDates, build: func() (*tui.Form, error) {
+	dates := &formBlock{note: textNoteFormDates, leave: true, check: checkDates, build: func() (*tui.Form, error) {
 		today := m.now()
 		min, max := today.AddDate(-1, 0, 0), today.AddDate(1, 0, 0)
 		return tui.NewForm(tui.FormSpec{Title: textFormDatesTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
@@ -75,7 +86,7 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 				Date: tui.DateField{Time: true, Min: min, Max: max, Now: m.now}}, // bounded to a year either side of today
 		}}, m.tabKeys("forms", "dates"), m.text)
 	}}
-	paths := &formBlock{note: textNoteFormPaths, check: checkPaths, build: func() (*tui.Form, error) {
+	paths := &formBlock{note: textNoteFormPaths, leave: true, check: checkPaths, build: func() (*tui.Form, error) {
 		return tui.NewForm(tui.FormSpec{Title: textFormPathsTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
 			{ID: fieldFolder, Kind: tui.FieldPath, Label: textFormFolder, Hint: textFormFolderHint,
 				Path: tui.PathSpec{Kind: tui.PathDirs, Priority: pathPriority()}},
@@ -93,15 +104,20 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 			{ID: fieldPlace, Kind: tui.FieldReadOnly, Label: textFormPlace, Value: tui.FormValue{Text: "East side"}},
 		}}, m.tabKeys("forms", "static"), m.text)
 	}}
-	long := &formBlock{note: textNoteFormLong, build: func() (*tui.Form, error) {
-		spec := tui.FormSpec{Title: textFormLongTitle, Keys: formKeys()}
+	// The soil section is advanced: emptied, it closes over its own change, which a click on the number opens.
+	long := &formBlock{note: textNoteFormLong, leave: true, check: checkLong, build: func() (*tui.Form, error) {
+		spec := tui.FormSpec{Title: textFormLongTitle, Keys: formKeys(),
+			Buttons:  append(formButtons()[:1:1], tui.FormButton{Action: actInWindow, Label: textFormInWindow}),
+			Sections: []tui.FormSection{{ID: sectionBeds, Title: textFormLongTitle}, {ID: sectionSoil, Title: textFormSoil, Advanced: true}}}
 		for i := 1; i <= 30; i++ {
-			spec.Fields = append(spec.Fields, tui.FormField{ID: tui.FieldID("row" + strconv.Itoa(i)), Kind: tui.FieldReadOnly,
+			spec.Fields = append(spec.Fields, tui.FormField{ID: tui.FieldID("row" + strconv.Itoa(i)), Section: sectionBeds, Kind: tui.FieldText,
 				Label: textFormRow, Value: tui.FormValue{Text: "Bed " + strconv.Itoa(i)}})
 		}
+		spec.Fields = append(spec.Fields, tui.FormField{ID: fieldSoil, Section: sectionSoil, Kind: tui.FieldText, Label: textFormSoil,
+			Value: tui.FormValue{Text: "loam"}})
 		return tui.NewForm(spec, m.tabKeys("forms", "long"), m.text)
 	}}
-	codes := &formBlock{note: textNoteFormCodes, check: checkCodes, codes: 2}
+	codes := &formBlock{note: textNoteFormCodes, leave: true, check: checkCodes, codes: 2}
 	codes.build = func() (*tui.Form, error) {
 		return tui.NewForm(codesSpec(codes.codes), m.tabKeys("forms", "codes"), m.text)
 	}
@@ -181,6 +197,45 @@ func checkDates(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, s
 	return nil, m.text.Lookup(textFormDatesSaved, planted.Format("2006-01-02"))
 }
 
+func checkLong(m *model, _ map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, string) {
+	return nil, m.text.Lookup(textFormLongSaved)
+}
+
+// openWindow shows a form in a window: its buttons stand in the window and a changed field carries the mark.
+func (b *formBlock) openWindow(m *model) {
+	if b.window == nil {
+		form, err := tui.NewForm(tui.FormSpec{Title: textFormWindowTitle, Keys: formKeys(),
+			Buttons: []tui.FormButton{{Action: tui.ActionSave, Label: textFormSave, Primary: true}, {Action: actBack, Label: tui.TextKeyDiscard}},
+			Fields: []tui.FormField{
+				{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Value: tui.FormValue{Text: "Herb corner"}},
+				{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
+			}}, m.tabKeys("forms", "long"), m.text)
+		if err != nil {
+			m.fail(err)
+			return
+		}
+		b.window = form
+	}
+	form := b.window
+	var w *tui.Window
+	w = m.windows.Open(form, func(act tui.ActionID) (tea.Cmd, bool) {
+		switch {
+		case act == tui.ActionSave:
+			form.MarkSaved()
+			m.say(tui.MessageResult, m.text.Lookup(textFormWindowSaved))
+		case act != actBack:
+			return nil, false
+		case form.Changed():
+			m.askLeave(func() {
+				b.window = nil
+				w.Close()
+			})
+			return nil, false
+		}
+		return nil, true
+	})
+}
+
 // warnNote warns that a bed without a note is easy to confuse; unlike a problem it neither blocks the save nor
 // moves the focus, and it stays until a note is typed.
 func (b *formBlock) warnNote(m *model) {
@@ -200,6 +255,8 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		return
 	}
 	switch act {
+	case actInWindow:
+		b.openWindow(m)
 	case actAddCode:
 		b.resize(m, 1)
 	case actDropCode:
@@ -208,6 +265,10 @@ func (b *formBlock) done(m *model, act tui.ActionID) {
 		problems, saved := b.check(m, b.form.Values())
 		b.form.SetProblems(problems)
 		if len(problems) == 0 {
+			b.form.MarkSaved()
+			if form, err := b.build(); b.creates && err == nil {
+				b.form = form
+			}
 			m.say(tui.MessageResult, saved)
 		} else {
 			m.say(tui.MessageWarning, m.text.Lookup(textFormRefused))
@@ -252,13 +313,20 @@ func (b *formBlock) click(m *model, res tui.MouseResult) {
 		m.openExplanation() // the form only reports the action, as for the key
 		return
 	}
+	if b.asksLeave(m, act) {
+		return
+	}
+	if act == actBack {
+		m.run(actBack, "click") // the discard button with nothing to discard leads up, as its key does
+		return
+	}
 	b.done(m, act)
 }
 
 // act takes the save and reset keys from anywhere, as a footer hint or a key left over names them, and the
 // moves only while the focus lies in the form.
 func (b *formBlock) act(m *model, action tui.ActionID) bool {
-	if action != tui.ActionSave && action != actReset && m.zone != tui.ZoneForm {
+	if action != tui.ActionSave && action != actReset && action != actInWindow && m.zone != tui.ZoneForm {
 		return false
 	}
 	act, handled := b.form.Act(action)

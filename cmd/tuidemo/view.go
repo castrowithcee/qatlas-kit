@@ -212,6 +212,9 @@ func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
 	room := m.frame.Workspace(*spec)
 	lines, targets := m.group().draw(m, m.tab(), room)
 	spec.Workspace = strings.Join(lines, "\n")
+	if b, ok := m.live().(*formBlock); ok {
+		spec.ToastClearance = b.form.SaveBarRows(room.Width)
+	}
 	return tui.OffsetTargets(targets, room.X, room.Y)
 }
 

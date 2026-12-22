@@ -165,6 +165,11 @@ const (
 	TextFormPathEndMatches TextID = "tui.form.pathendmatches"
 	TextFormPathEndCancel  TextID = "tui.form.pathendcancel"
 
+	TextFormBefore      TextID = "tui.form.before"
+	TextFormUnsavedOne  TextID = "tui.form.unsavedone"
+	TextFormUnsavedMany TextID = "tui.form.unsavedmany"
+	TextFormNotSaved    TextID = "tui.form.notsaved"
+
 	TextFormSectionClosed TextID = "tui.form.sectionclosed"
 	TextFormDateFormat    TextID = "tui.form.dateformat"
 	TextFormDateNoSuch    TextID = "tui.form.datenosuch"
@@ -627,6 +632,10 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFormPathEndMatches:   "Only the first %d matches shown, give more of the name",
 			TextFormPathEndCancel:    "Search canceled",
 			TextFormKeyPress:         "press the new key",
+			TextFormBefore:           "was: %s",
+			TextFormUnsavedOne:       "1 unsaved change",
+			TextFormUnsavedMany:      "%d unsaved changes",
+			TextFormNotSaved:         "not saved yet",
 			TextFormSectionClosed:    "(closed)",
 			TextFormDateFormat:       "not a date",
 			TextFormDateNoSuch:       "that date or time does not exist",
@@ -1071,6 +1080,10 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFormPathEndMatches:   "Nur die ersten %d Treffer gezeigt, mehr vom Namen angeben",
 			TextFormPathEndCancel:    "Suche abgebrochen",
 			TextFormKeyPress:         "neue Taste drücken",
+			TextFormBefore:           "vorher: %s",
+			TextFormUnsavedOne:       "1 ungespeicherte Änderung",
+			TextFormUnsavedMany:      "%d ungespeicherte Änderungen",
+			TextFormNotSaved:         "noch nicht gespeichert",
 			TextFormSectionClosed:    "(zu)",
 			TextFormDateFormat:       "kein Datum",
 			TextFormDateNoSuch:       "dieses Datum oder diese Uhrzeit gibt es nicht",
