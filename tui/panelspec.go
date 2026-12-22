@@ -38,6 +38,8 @@ type PanelSpec struct {
 	Width, Height int
 	// Focused draws the focus: the frame as Look says and, without colour, the double frame.
 	Focused bool
+	// flush gives Lines the cell of padding at the right too, for a scroll bar.
+	flush bool
 }
 
 // PanelWith is Panel with a key mark and a colour. Size, clipping and the panel fill are those of Panel.
@@ -96,8 +98,11 @@ func (s Styles) PanelWith(p PanelSpec) []string {
 		if i < len(p.Lines) {
 			text = p.Lines[i]
 		}
-		text = keepOpen(Pad(Clip(text, inner), inner), opening)
-		out = append(out, frame.Render(v)+body.Render(" "+text+" ")+frame.Render(v))
+		if !p.flush {
+			text = Clip(text, inner)
+		}
+		text = keepOpen(Pad(Clip(text, inner+1), inner+1), opening)
+		out = append(out, frame.Render(v)+body.Render(" "+text)+frame.Render(v))
 	}
 	return append(out, frame.Render(c[2]+strings.Repeat(h, inner+2)+c[3]))
 }

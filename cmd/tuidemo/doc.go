@@ -17,7 +17,7 @@
 // memory only; the program reads and writes no configuration file.
 //
 // Operation: m opens the overview of all areas in every form of the navigation, and q or ctrl+c quits. The focus stands on the tab line, the
-// sub-tab line or the work area of the open tab: its buttons, shown as "> label <", or its live block. Tab and
+// sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
 // into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
 // terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the
@@ -27,7 +27,8 @@
 // keys first while it has the focus, so a letter typed into its filter runs no action; up from its top leads
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
-// to close. The footer shows the keys of the focused block, or else enter where it acts, and each
+// to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
+// jumps there, and the thumb can be dragged. The footer shows the keys of the focused block, or else enter where it acts, and each
 // sub-tab adds the keys of its own actions only. Each action there is a button, all alike: one quiet fill with the key in the accent colour, the most important
 // one first; keys that only move or scroll are not shown, and a thin line stands above the footer where the screen
 // is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which

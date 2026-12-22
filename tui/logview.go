@@ -129,7 +129,8 @@ type LogView struct {
 	srcWidth int
 
 	following bool
-	top       uint64 // first shown line while not following
+	top       uint64 // the line of the first shown row while not following
+	topSub    int    // the rows of it that stand above the view
 	unseen    int    // lines that arrived since following stopped
 
 	query     textLine
@@ -146,11 +147,22 @@ type LogView struct {
 	now     func() time.Time
 	pending bool            // the filter was changed by the user and the application has not taken it yet
 	fm      *logFilterModal // the open choice of the period
-	// What the last drawing found, for the keys and the wheel, and for a selection with the mouse.
-	width, body, page int
-	layout            selLayout
+	// What the last drawing found, for the keys and the wheel, and for a selection with the mouse. width is that of
+	// the text beside the scroll bar.
+	width, body int
+	counted     logRows
+	layout      selLayout
 
 	sel textRange
+}
+
+// logRows counts the rows of the wrapped lines once for a width: ends[i] is the row behind line from+i. The rows of
+// lines that went stay counted up to base, so a line that comes or goes changes no other entry.
+type logRows struct {
+	width int // 0 for nothing counted
+	from  uint64
+	base  int
+	ends  []int
 }
 
 // NewLogView checks spec and returns an empty log view that follows. It rejects a negative or too large
@@ -187,7 +199,7 @@ func NewLogView(spec LogViewSpec, keys *Keymap, text Translator) (*LogView, erro
 		}
 	}
 	l := &LogView{spec: spec, keys: keys, text: text, following: true, wrap: spec.Wrap, stamps: spec.Timestamps,
-		units: units, now: spec.Now, width: 80, body: 23, page: 22}
+		units: units, now: spec.Now, width: 80, body: 23}
 	if l.now == nil {
 		l.now = time.Now
 	}
@@ -277,9 +289,9 @@ func (l *LogView) applyFilter(f LogFilter) {
 			kept = append(kept, ln)
 		}
 	}
-	l.buf, l.start = kept, 0
+	l.buf, l.start, l.counted = kept, 0, logRows{}
 	l.hasCur, l.unseen, l.sel = false, 0, textRange{}
-	l.top = l.first()
+	l.top, l.topSub = l.first(), 0
 	l.queryChanged()
 	if l.canFollow() {
 		l.resume()
@@ -292,9 +304,9 @@ func (l *LogView) applyFilter(f LogFilter) {
 // period, the search text, the wrap and time switches stay, and following resumes where the period allows it.
 // The application calls it before it supplies the lines of a new period.
 func (l *LogView) Clear() {
-	l.buf, l.start, l.srcWidth = nil, 0, 0
+	l.buf, l.start, l.srcWidth, l.counted = nil, 0, 0, logRows{}
 	l.hits, l.hasCur, l.unseen, l.sel = l.hits[:0], false, 0, textRange{}
-	l.top = l.first()
+	l.top, l.topSub = l.first(), 0
 	l.following = false
 	l.resume()
 	l.syncFollow()
@@ -350,7 +362,9 @@ func (l *LogView) Append(lines ...LogLine) {
 	if l.hasCur && l.cur < first {
 		l.hasCur = false
 	}
-	l.top = max(l.top, first)
+	if l.top < first {
+		l.top, l.topSub = first, 0
+	}
 	l.syncFollow()
 }
 
@@ -488,49 +502,86 @@ func wrapRanges(runes []rune, width int) [][2]int {
 	return append(out, [2]int{from, len(runes)})
 }
 
-// bodyRunes are the characters a line shows: its text and, where it was cut, the mark.
-func (l *LogView) bodyRunes(ln logLine) []rune {
-	r := []rune(ln.text)
+// rowsOf is the number of rows of a wrapped line in width cells, as wrapRanges breaks it, without its cost.
+func (l *LogView) rowsOf(ln logLine, width int) int {
+	mark := ""
 	if ln.cut {
-		r = append(r, []rune(l.mark())...)
+		mark = l.mark()
 	}
-	return r
-}
-
-func (l *LogView) rowsOf(ln logLine, g logGeometry) int {
-	if !l.wrap {
-		return 1
-	}
-	return len(wrapRanges(l.bodyRunes(ln), g.text))
-}
-
-// followTop is the index of the first line of the page that ends with the newest line.
-func (l *LogView) followTop(g logGeometry) int {
-	t, sum := len(l.buf), 0
-	for i := len(l.buf) - 1; i >= 0; i-- {
-		r := l.rowsOf(l.line(i), g)
-		if sum+r > l.body && t < len(l.buf) {
-			break
+	n, used, empty := 1, 0, true
+	for _, part := range []string{ln.text, mark} {
+		for _, r := range part {
+			w := runeCells(r)
+			if used+w > width && !empty {
+				n, used = n+1, 0
+			}
+			used, empty = used+w, false
 		}
-		sum += r
-		t = i
 	}
-	return t
+	return n
 }
 
-// topIndex is the index of the first shown line, as View draws it.
-func (l *LogView) topIndex() int {
-	maxTop := l.followTop(l.geometry(l.width))
-	if l.following {
-		return maxTop
+// countRows counts the lines that came since the last count, all of them for another width.
+func (l *LogView) countRows() {
+	c, first, width := &l.counted, l.first(), l.geometry(l.width).text
+	if gone := first - c.from; c.width != width || gone > uint64(len(c.ends)) {
+		*c = logRows{width: width, from: first}
+	} else if gone > 0 {
+		c.from, c.base, c.ends = first, c.ends[gone-1], c.ends[gone:]
 	}
-	return max(min(int(l.top-l.first()), maxTop), 0)
+	end := c.base
+	if n := len(c.ends); n > 0 {
+		end = c.ends[n-1]
+	}
+	for i := len(c.ends); i < len(l.buf); i++ {
+		end += l.rowsOf(l.line(i), width)
+		c.ends = append(c.ends, end)
+	}
+}
+
+// rowsAbove is the number of rows drawn above the line at index i, and for the number of lines that of all rows.
+func (l *LogView) rowsAbove(i int) int {
+	if !l.wrap || i == 0 {
+		return i
+	}
+	l.countRows()
+	return l.counted.ends[i-1] - l.counted.base
+}
+
+// lineOf is the index of the line that holds a row of all, and the rows of it above that one.
+func (l *LogView) lineOf(row int) (i, sub int) {
+	if !l.wrap || len(l.buf) == 0 {
+		return row, 0
+	}
+	l.countRows()
+	i, _ = slices.BinarySearch(l.counted.ends, l.counted.base+row+1)
+	return i, row - l.rowsAbove(i)
+}
+
+// lastTop is the first row of the page that ends with the newest line.
+func (l *LogView) lastTop() int { return max(l.rowsAbove(len(l.buf))-l.body, 0) }
+
+// topRow is the first shown row of all, as View draws it.
+func (l *LogView) topRow() int {
+	last := l.lastTop()
+	if l.following || last == 0 {
+		return last
+	}
+	i := int(l.top - l.first())
+	from := l.rowsAbove(i)
+	return min(from+min(l.topSub, l.rowsAbove(i+1)-from-1), last)
+}
+
+// setTop makes row the first shown one and stops at the ends.
+func (l *LogView) setTop(row int) {
+	i, sub := l.lineOf(max(min(row, l.lastTop()), 0))
+	l.top, l.topSub = l.first()+uint64(i), sub
 }
 
 // pause stops following where the view stands.
 func (l *LogView) pause() {
 	if l.following {
-		l.top = l.first() + uint64(l.topIndex())
+		l.setTop(l.topRow())
 		l.following, l.unseen = false, 0
 	}
 }
@@ -541,7 +592,7 @@ func (l *LogView) resume() {
 	}
 }
 
-// scroll moves the first shown line by n lines and stops at both ends. Up stops following; reaching the end
+// scroll moves the first shown row by n and stops at both ends. Up stops following; reaching the end
 // resumes it only where resume says so.
 func (l *LogView) scroll(n int, resume bool) {
 	if n < 0 {
@@ -550,13 +601,15 @@ func (l *LogView) scroll(n int, resume bool) {
 	if l.following || n == 0 {
 		return
 	}
-	maxTop := l.followTop(l.geometry(l.width))
-	at := max(min(l.topIndex()+n, maxTop), 0)
-	l.top = l.first() + uint64(at)
-	if resume && n > 0 && at >= maxTop {
+	at := l.topRow() + n
+	l.setTop(at)
+	if resume && n > 0 && at >= l.lastTop() {
 		l.resume()
 	}
 }
+
+// scrollTo is Wheel for the scroll bar: it makes row at the first shown one.
+func (l *LogView) scrollTo(at int) { l.scroll(at-l.topRow(), true) }
 
 // Wheel scrolls by the notches of the wheel, WheelTextLines a notch. Up stops following, and the end of
 // the lines resumes it.
@@ -571,19 +624,14 @@ func (l *LogView) Wheel(steps int) {
 // goTo shows the line seq, about in the middle of the page, and stops following.
 func (l *LogView) goTo(seq uint64) {
 	l.pause()
-	g := l.geometry(l.width)
 	idx := int(seq - l.first())
-	above := max((l.body-l.rowsOf(l.line(idx), g))/2, 0)
-	t, acc := idx, 0
-	for t > 0 {
-		r := l.rowsOf(l.line(t-1), g)
-		if acc+r > above {
-			break
-		}
-		acc += r
+	from := l.rowsAbove(idx)
+	above := max((l.body-(l.rowsAbove(idx+1)-from))/2, 0)
+	t := idx
+	for t > 0 && from-l.rowsAbove(t-1) <= above {
 		t--
 	}
-	l.top = l.first() + uint64(t)
+	l.top, l.topSub = l.first()+uint64(t), 0
 	l.cur, l.hasCur = seq, true
 }
 
@@ -593,7 +641,8 @@ func (l *LogView) stepMatch(forward bool) {
 	if len(l.hits) == 0 {
 		return
 	}
-	from := l.first() + uint64(l.topIndex())
+	at, _ := l.lineOf(l.topRow())
+	from := l.first() + uint64(at)
 	var i int
 	switch {
 	case l.hasCur && forward:
@@ -675,12 +724,12 @@ func (l *LogView) Act(id ActionID) (handled bool) {
 	case k.Down:
 		l.scroll(1, false)
 	case k.PageUp:
-		l.scroll(-max(l.page-1, 1), false)
+		l.scroll(-max(l.body-1, 1), false)
 	case k.PageDown:
-		l.scroll(max(l.page-1, 1), false)
+		l.scroll(max(l.body-1, 1), false)
 	case k.First:
 		l.pause()
-		l.top = l.first()
+		l.setTop(0)
 	case k.Last:
 		l.resume()
 	case k.Follow:
@@ -742,40 +791,43 @@ func (l *LogView) Hints() []Hint {
 }
 
 // View draws the log view with styles in width by height cells: the lines that fit, from the first shown
-// line on, and in the last row the buttons and the position. It returns a target for the whole area and one
-// per button in the status line, counted from the top left of the view.
+// row on, with the last column for the scroll bar of lines that do not fit, and in the last row the buttons and the
+// position. It returns a target for the whole area and one each for the scroll bar and the buttons in the status
+// line, counted from the top left of the view.
 func (l *LogView) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
 		return finishPage(nil, nil, width, height)
 	}
-	l.width, l.body = width, height
+	l.width, l.body = max(width-1, 1), height
 	l.syncFollow()
 	if height >= 2 {
 		l.body = height - 1
 	}
 	l.layout = l.layout[:0]
-	g := l.geometry(width)
+	g := l.geometry(l.width)
 	var lines []string
-	first, at := l.first(), l.topIndex()
-	if !l.following {
-		l.top = first + uint64(at)
-	}
+	first, row := l.first(), l.topRow()
+	at, sub := l.lineOf(row)
 	if len(l.buf) == 0 {
 		lines = append(lines, styles.Render(StyleHint, styles.Truncate(Escape(l.text.Lookup(TextLogEmpty)), width)))
 	}
 	shown := 0
 	for i := at; i < len(l.buf) && len(lines) < l.body; i++ {
 		lines = append(lines, l.rows(l.line(i), first+uint64(i), g, styles)...)
+		if i == at {
+			lines, l.layout = lines[sub:], l.layout[sub:]
+		}
 		shown++
 	}
-	l.page = max(shown, 1)
 	if len(lines) > l.body {
 		lines = lines[:l.body]
 		l.layout = l.layout[:l.body]
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows},
 		{Rect: Rect{Width: width, Height: l.body}, Zone: ZoneRows, selection: l}}
+	bar := scrollbar{part: l, at: row, shown: l.body, total: l.rowsAbove(len(l.buf))}
+	lines, targets = styles.scrollBar(lines, targets, bar, width-1, 0, l.body, ZoneRows)
 	if height >= 2 {
 		for len(lines) < l.body {
 			lines = append(lines, "")
@@ -925,14 +977,13 @@ func hitMask(hay, needle []rune) []bool {
 type logButton struct {
 	action ActionID
 	rank   int
-	kind   ButtonKind
-	// full and short are the button texts: with its label and without it. Both name the key and, for a
-	// switch, its state in words.
-	full, short string
+	// key stands before the text, which is full with its label and short without it; both name the state of
+	// a switch in words.
+	key, full, short string
 }
 
 // logButtons are the buttons the view offers now, in the order they stand. A switch shows its state as
-// the word on or off, so the state reads without colour; a switch that is on is drawn as a primary button.
+// the word on or off.
 func (l *LogView) logButtons(styles Styles) []logButton {
 	k := l.spec.Keys
 	key := func(a ActionID) string { return l.keys.Label(a) }
@@ -951,12 +1002,6 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 		}
 		return l.text.Lookup(TextLogOff)
 	}
-	kind := func(on bool) ButtonKind {
-		if on {
-			return ButtonPrimary
-		}
-		return ButtonNormal
-	}
 	word := l.text.Lookup(TextLogFollowing)
 	if !l.following {
 		word = l.text.Lookup(TextLogPaused)
@@ -964,38 +1009,34 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 			word = l.text.Lookup(TextLogPausedNew, l.unseen)
 		}
 	}
-	followShort := join(key(k.Follow), state(l.following))
+	followShort := state(l.following)
 	if !l.canFollow() {
 		word = l.text.Lookup(TextLogRangeEnded)
 	} else if !l.following && l.unseen > 0 {
 		followShort += ", " + l.text.Lookup(TextLogNew, l.unseen)
 	}
-	btns := []logButton{{action: k.Follow, rank: 0, kind: kind(l.following),
-		full: join(key(k.Follow), word), short: followShort}}
-	search := logButton{action: k.Search, rank: 1, kind: ButtonNormal,
-		full: join(key(k.Search), l.text.Lookup(TextKeySearch)), short: key(k.Search)}
+	btns := []logButton{{action: k.Follow, rank: 0, key: key(k.Follow), full: word, short: followShort}}
+	search := logButton{action: k.Search, rank: 1, key: key(k.Search), full: l.text.Lookup(TextKeySearch)}
 	if l.needle != "" {
 		info := l.matchInfo()
 		q := logQueryTail(l.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(key(k.Search), q, info)
-		search.short = join(key(k.Search), q, info)
+		search.full = join(q, info)
+		search.short = search.full
 	}
 	btns = append(btns, search)
 	if k.Filter != "" {
 		sum := l.filterSummary()
-		btns = append(btns, logButton{action: k.Filter, rank: 2, kind: kind(l.filter.Kind != LogFilterAll),
-			full: join(key(k.Filter), l.text.Lookup(TextLogFilter)+":", sum), short: join(key(k.Filter), sum)})
+		btns = append(btns, logButton{action: k.Filter, rank: 2, key: key(k.Filter),
+			full: join(l.text.Lookup(TextLogFilter)+":", sum), short: sum})
 	}
 	if l.needle != "" && len(l.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 4, full: join(key(k.PrevMatch), l.text.Lookup(TextLogPrevMatch)), short: key(k.PrevMatch)},
-			logButton{action: k.NextMatch, rank: 3, full: join(key(k.NextMatch), l.text.Lookup(TextLogNextMatch)), short: key(k.NextMatch)})
+			logButton{action: k.PrevMatch, rank: 4, key: key(k.PrevMatch), full: l.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 3, key: key(k.NextMatch), full: l.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 5, kind: kind(l.wrap),
-			full: join(key(k.Wrap), l.text.Lookup(TextLogWrap), state(l.wrap)), short: join(key(k.Wrap), state(l.wrap))},
-		logButton{action: k.Timestamps, rank: 6, kind: kind(l.stamps),
-			full: join(key(k.Timestamps), l.text.Lookup(TextLogTimestamps), state(l.stamps)), short: join(key(k.Timestamps), state(l.stamps))})
+		logButton{action: k.Wrap, rank: 5, key: key(k.Wrap), full: join(l.text.Lookup(TextLogWrap), state(l.wrap)), short: state(l.wrap)},
+		logButton{action: k.Timestamps, rank: 6, key: key(k.Timestamps), full: join(l.text.Lookup(TextLogTimestamps), state(l.stamps)), short: state(l.stamps)})
 }
 
 // filterSummary names the period in few words: all, the last count and unit, or the range with the dates in
@@ -1135,7 +1176,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 		if b.rank >= shortFrom {
 			text = b.short
 		}
-		return statusItem{styles.Button(b.kind, text, false), b.action}
+		return statusItem{styles.button(ButtonNormal, b.key, text, false), b.action}
 	}
 	keep := func(cut int) []logButton {
 		var out []logButton
@@ -1180,9 +1221,14 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 	}
 	// Not even the first button fits: its key and state, cut to the width.
 	f := btns[0]
-	text := styles.Truncate(Escape(f.short), width)
+	both := strings.TrimSpace(f.key + " " + f.short)
+	text := styles.Truncate(Escape(both), width)
 	if width >= 5 {
-		text = styles.Button(ButtonNormal, styles.Truncate(f.short, width-4), false)
+		key, label := "", styles.Truncate(both, width-4)
+		if rest, ok := strings.CutPrefix(label, f.key); ok && f.key != "" {
+			key, label = f.key, strings.TrimPrefix(rest, " ")
+		}
+		text = styles.button(ButtonNormal, key, label, false)
 	}
 	return []statusItem{{text, f.action}}, ""
 }

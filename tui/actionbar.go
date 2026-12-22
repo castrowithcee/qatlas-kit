@@ -68,18 +68,7 @@ func (s Styles) buttonColors() (fill, text, key Color, ok bool) {
 // colour, on one quiet fill that is the same for every button. Where no fill can be told from the ground, the
 // block is reversed and the key bold, and ProfileNone draws "[ key label ]". All forms are equally wide.
 func (s Styles) KeyButton(key, label string) string {
-	key, label = Escape(key), Escape(label)
-	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
-		return "[ " + key + " " + label + " ]"
-	}
-	fill, text, keyColor, ok := s.buttonColors()
-	if !ok {
-		body := lipgloss.NewStyle().Reverse(true)
-		return body.Render("  ") + body.Bold(true).Render(key) + body.Render(" "+label+"  ")
-	}
-	body := lipgloss.NewStyle().Background(lipgloss.Color(string(fill))).Foreground(lipgloss.Color(string(text)))
-	return body.Render("  ") + body.Bold(true).Foreground(lipgloss.Color(string(keyColor))).Render(key) +
-		body.Render(" "+label+"  ")
+	return s.button(ButtonNormal, key, label, false)
 }
 
 // actionBar resolves the actions of the bar of spec: an action without a key that acts in the input focus

@@ -559,7 +559,7 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 			}
 			marked := false
 			for _, tg := range targets {
-				if tg.Item != "" {
+				if strings.HasPrefix(tg.Item, menuRowRef) {
 					seen[tg.Item] = true
 					marked = marked || tg.Item == menuRowRef+string(c.rows[c.cursor].hint.Action)
 				}
@@ -567,8 +567,8 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 			if !marked {
 				t.Fatalf("height %d: the marked row %d does not show", height, c.cursor)
 			}
-			if height > 3 && !strings.Contains(ansi.Strip(view), "of 9") {
-				t.Errorf("height %d: no position in\n%s", height, ansi.Strip(view))
+			if !hasBar(targets) {
+				t.Errorf("height %d: no scroll bar in\n%s", height, ansi.Strip(view))
 			}
 			return targets
 		}
@@ -589,7 +589,7 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 	if _, _, ok := c.Overlay(Styles{}, sampleScreen(40, 2), 40, 2, Rect{Width: 40, Height: 2}); ok {
 		t.Error("a menu without a row")
 	}
-	if _, targets := c.View(Styles{}, 40, 1); len(targets) != 1 || c.Hints()[1].Action != c.rows[1].hint.Action {
+	if _, targets := c.View(Styles{}, 40, 1); len(targets) != 2 || !hasBar(targets) || c.Hints()[1].Action != c.rows[1].hint.Action {
 		t.Errorf("the workspace gives %+v", targets)
 	}
 }

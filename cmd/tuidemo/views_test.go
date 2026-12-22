@@ -48,7 +48,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "period: all")
-	act(t, term, "\t", "lines 41-60")
+	act(t, term, "\t", "lines 42-60") // the keys of the log give the footer its second line
 	act(t, term, "T", "Time period")
 	// Last 1 hour: the count is the first text field, its unit the choice behind it.
 	act(t, term, " \x1b[B\r", "last n units")
@@ -72,7 +72,7 @@ func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "L following")
-	act(t, term, "\t", "lines 41-60")
+	act(t, term, "\t", "lines 42-60") // the keys of the log give the footer its second line
 	act(t, term, "L", "L paused")
 	gone(t, term, "L following")
 	act(t, term, "w", "w wrap lines on")

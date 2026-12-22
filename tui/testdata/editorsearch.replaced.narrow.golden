@@ -2,7 +2,7 @@
   2 name: demo                          
 * 3 port: 18080                         
 * 4 backup port: 18081                  
-  5 notes: "a rather long note about th~
+  5 notes: "a rather long note about t~ 
   6                                     
                                         
 search  (port): (\d+)         2 replaced

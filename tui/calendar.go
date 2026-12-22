@@ -194,10 +194,9 @@ func (f *Form) calendarClick(r MouseResult) (act ActionID, handled bool) {
 func (f *Form) calendar(styles Styles) ([]string, []Target) {
 	field := &f.fields[f.focus]
 	d := field.Date
-	key := func(id ActionID) string { return Escape(f.table.Label(id)) }
-	prev := styles.Button(ButtonNormal, "< "+key(f.keys.PageUp), false)
-	next := styles.Button(ButtonNormal, key(f.keys.PageDown)+" >", false)
-	today := styles.Button(ButtonNormal, f.text.Lookup(TextCalToday)+" "+key(f.keys.First), false)
+	prev := styles.button(ButtonNormal, f.table.Label(f.keys.PageUp), "<", false)
+	next := styles.button(ButtonNormal, f.table.Label(f.keys.PageDown), ">", false)
+	today := styles.button(ButtonNormal, f.table.Label(f.keys.First), f.text.Lookup(TextCalToday), false)
 	inner := max(calMinInner, lipgloss.Width(prev)+1+lipgloss.Width(next), lipgloss.Width(today))
 	month := time.Date(f.calDay.Year(), f.calDay.Month(), 1, 0, 0, 0, 0, time.Local)
 	now := dayOf(d.now())

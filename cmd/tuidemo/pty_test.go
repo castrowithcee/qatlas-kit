@@ -190,6 +190,7 @@ func TestTabsSwitchByClick(t *testing.T) {
 	clickOn(t, term, "Sample data", "PLANT    BED")
 }
 
+// The title of the card reads "> Count" too, so the focused button is looked for at the start of a line.
 // cardCount1 is the 1 in the middle of the card that counts.
 const cardCount1 = "    1    "
 
@@ -197,7 +198,7 @@ func TestMouseProbeCountsClicks(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("frame"), tabsBody)
 	clickOn(t, term, "Mouse", probeBody)
-	clickOn(t, term, "[ Count ]", cardCount1)
+	clickOn(t, term, "  Count", cardCount1)
 	act(t, term, "+", "    2    ")
 }
 
@@ -240,8 +241,8 @@ func TestQuestionAnsweredByKeyAndByClick(t *testing.T) {
 	act(t, term, "a", "Reset the counter?")
 	act(t, term, "\r", "Cancelled") // enter gives the default, which is no and never the destroying answer
 	gone(t, term, "Reset the counter?")
-	clickOn(t, term, "[ ask question ]", "Reset the counter?")
-	clickOn(t, term, "[ yes ]", "Counter reset")
+	clickOn(t, term, "  ask question", "Reset the counter?")
+	clickOn(t, term, " yes  ", "Counter reset")
 	gone(t, term, "Reset the counter?")
 }
 
@@ -382,18 +383,14 @@ func TestSwitchesRunFromTheCommandLine(t *testing.T) {
 	expect(t, term, "Terminal-Bausteine im Betrieb") // the icons are on, so the tab line has a glyph
 }
 
-// footerHint reports whether the footer of the screen shows text; the hints stand as key and label.
-func footerHint(term *ptytest.Terminal, text string) bool {
-	return onScreen(term.Output(), text)
-}
-
-// hintsOf checks that the open tab shows the footer hints in want and none of the others.
+// hintsOf waits until the open tab shows the footer hint want and none of the others. A frame may arrive in parts, so
+// the hints of the tab before can stand beside it for a moment.
 func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 	t.Helper()
 	expect(t, term, want)
 	for _, h := range all {
-		if h != want && footerHint(term, h) {
-			t.Errorf("the footer shows %q beside %q:\n%s", h, want, strings.Join(screen(term.Output(), 100, 31), "\n"))
+		if h != want {
+			gone(t, term, h)
 		}
 	}
 }
@@ -419,11 +416,11 @@ func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
 	act(t, term, goArea("frame"), tabsBody)
 	act(t, term, "\x1b[B", "(Tabs)")    // down: tab line to sub-tab line
 	act(t, term, "\x1b[C", probeBody)   // right: the Mouse sub-tab
-	act(t, term, "\x1b[B", "> Count <") // down: into the work area, the button shows the focus
+	act(t, term, "\x1b[B", "\n> Count") // down: into the work area, the button shows the focus
 	act(t, term, "\r", cardCount1)      // enter triggers it like a click
 	act(t, term, "\x1b[A", "(Mouse)")   // up: back to the sub-tab line
-	act(t, term, "\r", "> Count <")     // enter: into the work area again
-	act(t, term, "\x1b[C", "> Count <") // right does not leave the work area
+	act(t, term, "\r", "\n> Count")     // enter: into the work area again
+	act(t, term, "\x1b[C", "\n> Count") // right does not leave the work area
 	act(t, term, "\x1b[Z", "(Mouse)")   // shift+tab: back to the sub-tab line
 }
 
@@ -442,8 +439,8 @@ func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
 	send(t, term, "\x1b[A")                // up: the tab line
 	act(t, term, "\x1b[C", "A bed to add") // right on the tab line opens the next tab, the Forms
 	act(t, term, "\x1b[C", pickBody)
-	act(t, term, "\x1b[B\x1b[B", "> choose bed <") // the opener of the tab shows the focus
-	act(t, term, "\r", "Choose a bed")             // enter opens it as a click would
+	act(t, term, "\x1b[B\x1b[B", "> choose bed") // the opener of the tab shows the focus
+	act(t, term, "\r", "Choose a bed")           // enter opens it as a click would
 }
 
 // pathForms are the navigation forms that name the place as a path.
@@ -595,10 +592,10 @@ func TestPathLeadsDownIntoTheWorkAreaAndBackByKeyboardOnly(t *testing.T) {
 			act(t, term, goArea("frame"), tabsBody)
 			act(t, term, "\r", "PLACE")
 			act(t, term, "\x1b[B\r", probeBody)
-			act(t, term, "\x1b[B", "> Count <") // down: into the buttons
+			act(t, term, "\x1b[B", "\n> Count") // down: into the buttons
 			act(t, term, "\r", cardCount1)
 			send(t, term, "\x1b[A") // up: back on the path
-			gone(t, term, "> Count <")
+			gone(t, term, "\n> Count")
 			act(t, term, "\r", "PLACE") // enter on the path opens the choice again
 			act(t, term, "\x1b", probeBody)
 			gone(t, term, "PLACE")

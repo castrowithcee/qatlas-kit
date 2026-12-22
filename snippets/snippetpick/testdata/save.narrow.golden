@@ -4,21 +4,21 @@ the selected entries, a name in
 double braces for a value asked   
 for later.                        
                                   
-            #====================#
-> Name      | _                  |
-            #====================#
-            Unique in the         
-            collection.           
-            +--------------------+
-  Command   | tail -n 50 {}      |
-            +--------------------+
-            +--------------------+
-  Tags      | empty              |
-            +--------------------+
-            +--------------------+
-  Pattern   | empty              |
-            +--------------------+
-  ~                               
+            #===================##
+> Name      | _                 |#
+            #===================##
+            Unique in the        #
+            collection.          #
+            +-------------------+#
+  Command   | tail -n 50 {}     |#
+            +-------------------+#
+            +-------------------+#
+  Tags      | empty             ||
+            +-------------------+|
+            +-------------------+|
+  Pattern   | empty             ||
+            +-------------------+|
+                                 |
                                   
 * not saved yet                   
 [ F2 save ]  [ esc discard ]      

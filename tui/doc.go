@@ -188,6 +188,12 @@
 // name stands there. Where the application gives that action itself, as a hint or as a button of the bar, the
 // frame adds nothing, so the hint stands once.
 //
+// Every button of the kit has this look, so what has a fill takes a click and plain text does not;
+// Styles.Button draws one without a key. Only the focused button and the one that answers enter take the
+// accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
+// show it, a ">" leads the focused button, a "!" the destroying one and the answer to enter names its key and
+// is bold; only ProfileNone draws brackets.
+//
 // FrameSpec.Bar is the action bar, an option for an application that wants buttons above its content too; the
 // footer alone names the actions of a page as buttons. It holds the most important actions of a page, in the order of their weight, as one
 // fixed row directly below the rule in every form of the navigation, right-aligned, so Workspace is one row
@@ -226,6 +232,22 @@
 // on one button stay two. Tick boxes, group rows and column titles know no double click.
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
+//
+// A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
+// an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
+// the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
+// padding holds it, its column stays free, so no text moves when it comes or goes. Every part that scrolls up
+// and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
+// and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
+// Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu
+// and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
+// track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
+// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
+// list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
+// goes to the nearest field in sight, and a LogView stops and resumes to follow as with the wheel. MouseMap.Handle scrolls the
+// part itself: the application hands it every mouse event, motion and release included, or hands them to
+// WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
+// to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
 //
 // An element can have a context menu: a small window at the pointer with the key and the name of each action that acts
 // on it now. A Target asks for it with Menu, as the entries of a List with ListSpec.Menu, those of a FileBrowser with
@@ -379,8 +401,9 @@
 // it, and the next one is left to the application. Groups are presentation only: the entries of a group stand
 // four cells in, plain space with no tree characters; they stand in alphabetical order of their shown title
 // with the group without key last (an outline keeps the order of SetGroups), left, right and enter fold them, a
-// filter opens the groups with hits without changing their fold state, and the position counts entries only,
-// "pos/total" or, with a filter, "pos/shown (N total)". SetGroups gives a group, by the key in ListItem.Group,
+// filter opens the groups with hits without changing their fold state. The list draws no position in numbers;
+// Position gives one for FrameSpec.Position where an application wants it, counted in entries only, "pos/total" or,
+// with a filter, "pos/shown (N total)". SetGroups gives a group, by the key in ListItem.Group,
 // a title and cells; the row then shows the fold glyph, the box, the category mark, the title and the count as
 // the group head in the first column, and the cells from the second column on by the rules of their column; the
 // first cell is not shown. The fold state, the partial selection and the marked row follow the key, so new
@@ -519,7 +542,7 @@
 // second ways, while the filter is typed those that type no character, and the key line names the one that
 // acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
-// room allows, with the filter above the rows, the position under them where they scroll and its own key line;
+// room allows, with the filter above the rows, a scroll bar beside them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the footer. Keys are drawn in the footer
@@ -546,8 +569,8 @@
 // right change the value, and tab and shift+tab step through the fields and leave the bar at its ends. Enter
 // opens the list of values: a search line as its first row filters them by part of their text in any case, up,
 // down and the optional page keys move the cursor in a few rows that scroll, enter takes the value under it and
-// back closes it without change. The panel shows the position at its top edge, as a List does, a check mark at
-// the value in force and, for a search without match, the way out; ValueList is given the room it may fill. An
+// back closes it without change. The panel shows a check mark at the value in force and, for a search without match,
+// the way out; ValueList is given the room it may fill. An
 // action field shows a text, set with SetActionText, in the same order; enter, left, right or a click report its
 // action once to TakeAction, which the application runs, and it never counts as a changed filter. Its values
 // change only what the application hands to the list, never its data. SetOptions replaces a field's values; the
@@ -608,7 +631,7 @@
 // may change or Rebuild the form, and SetTranslator changes its language with focus and inputs kept. Before the
 // application closes or replaces the form it calls SetFocused(false), so a text still typed is not lost.
 // Tab and shift+tab cycle through the fields and then the buttons on screen, from the last button to the
-// first field and back; the focused button reads "> label <" without colour. Enter on a button, its click and
+// first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
 // focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
@@ -627,8 +650,9 @@
 // first, also one that MouseMap reports only as Missed: a click on none of its targets closes it, takes no
 // value and does nothing else, wherever it lies, and the next one acts. Such a click is handled but gives the form
 // no focus. A new form has the focus, and Overlay always draws it.
-// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its buttons and the keys of
-// Hints, and ok is false where room does not hold it, also with a list of values or the calendar open; the
+// Overlay draws the form as a modal in the way of Dialog.Overlay, under FormSpec.Title in its frame, with its
+// buttons and a key line of the Hints no button shows, and no line where none is left. An open list, the
+// calendar and a captured key keep all their hints. Overlay ok is false where room does not hold it, also with a list of values or the calendar open; the
 // application then draws View in the workspace and Hints in the footer. FormSpec.Lead is one or two dimmed
 // sentences under the title, wrapped and never cut. It stays in view at every focus, in View as in the modal,
 // counts for ok, and SetLead changes it and keeps values, focus and open list.
@@ -655,7 +679,7 @@
 // An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
-// stand around it, with "…" above and below where fields are left out. Each section has its own label column,
+// stand around it, beside a scroll bar. Each section has its own label column,
 // in which a longer label wraps. Where the width holds the section of the focused field but not another open
 // one, only the focused section stands, under its heading, and another one follows when the focus moves there.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
@@ -665,8 +689,8 @@
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons on screen, so Focused is empty and no field or button is drawn as focused, and Input is
-// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, with "…" above and
-// below, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
+// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, beside a scroll
+// bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
@@ -735,8 +759,9 @@
 // only focuses it.
 //
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
-// follows, the details, one button per answer and the key line of the same answers, so no dialog names one
-// twice. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
+// follows, the details and one button per answer with all its keys, such as "y/enter OK", so no dialog names
+// one twice. Answers whose labels read the same share a button. Under the buttons a key line names the other
+// Hints, and there is none where nothing is left. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
 // wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
 // may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
 // where the terminal takes hyperlinks and without any escape sequence where it does not, in the overlay and
@@ -744,8 +769,8 @@
 // hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
 // the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
-// carries the enter key, "[ enter OK ]"; "> label <" marks a focus only, which a dialog has none of. The
-// destroying answer is drawn in the fail colour. A dialog with an input is a text field, shows what runs and
+// names the enter key and takes the accent fill; a dialog has no focus. The destroying answer takes the fail
+// fill. A dialog with an input is a text field, shows what runs and
 // the last error inside itself and drops the error when the text changes. Overlay dims the screen behind it
 // and returns the targets of the dialog alone; where it does not fit, View fills the workspace and Hints go
 // into the footer, whose targets answer it.
@@ -755,7 +780,7 @@
 // for 0.8 seconds.
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
-// rest with their position under them; Overlay gives way to View only where not even three detail lines fit.
+// rest beside a scroll bar; Overlay gives way to View only where not even three detail lines fit.
 // Hints names the scroll keys while the details scroll, as moves, so no key line shows them. DialogSpec.Extra adds hints of the application, such as help, behind the answers: click targets that
 // give way before the answers and that Update and Click leave to the application.
 //
@@ -843,7 +868,8 @@
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
 // choice opens its list by the toggle key or a click on the field; a list or the calendar takes
-// every key, enter chooses, and back closes only that. The form's buttons apply and discard show the save and
+// every key, enter chooses, and back closes only that. The apply button takes the accent fill and names enter
+// while enter applies from a field. The form's buttons apply and discard show the save and
 // back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
 // applied period that differs from the current one is reported once.
@@ -856,8 +882,8 @@
 // period before them; the position gives way last, to a shorter form. While the search text is typed the row
 // holds that field and the position only.
 //
-// A TextView shows a text read-only: line numbers, scrolling, wrapping, search and a status row with the
-// position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign
+// A TextView shows a text read-only: line numbers, scrolling by the rows drawn, wrapping, search and a status row
+// with the position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign
 // content, and the status row names a cut. A masked section is uncovered by the application with SetRevealed;
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
@@ -1265,7 +1291,7 @@
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
-// brackets, a bar button its bold key and reversed label and a focused frame its double line without colour, a
+// brackets, a button its reversed block or, in ProfileNone, its brackets and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every
 // glyph has an ASCII form for a terminal
@@ -1273,8 +1299,8 @@
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
-// mouse acts on a press of the left button and on the wheel, beside the dragging of a TextSelection, an Editor and
-// a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
+// mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection,
+// an Editor and a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
 // on the right button, a click with alt and a long press only where a target has a context menu (Target.Menu). A
 // ContextMenu runs an action only after ContextMenuSpec.Acts said that it still acts on the element. And
 // a MouseMap holds the targets of one
@@ -1468,7 +1494,7 @@
 //
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
-//     to false.
+//     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
@@ -1579,7 +1605,8 @@
 //   - PanelSpec.Look: how a panel with a Color shows its colour and its focus. Default: PanelQuiet, a calm frame;
 //     PanelTinted draws the frame in the panel colour.
 //   - Clicks.Within, Now: how far apart the two clicks of a double click are at most, and the clock. Default:
-//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and no long press.
+//     DoubleClickTime, 500 milliseconds; time.Now. A MouseMap without Clicks knows no double click and no long press
+//     and drags no scroll bar. The scroll bar itself has no option.
 //   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
 //     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not

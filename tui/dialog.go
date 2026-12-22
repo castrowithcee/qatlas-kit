@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -835,7 +836,7 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 		lines = append(lines, "")
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneForm, Item: dialogInputRef})
 		lines = append(lines, fieldStyle(styles, false).Render(d.input.view(width, styles, true, mask)))
-		rows, rt := d.input.rows(width, styles)
+		rows, rt := d.input.rows(width+1, styles)
 		targets = append(targets, OffsetTargets(rt, 0, len(lines))...)
 		lines = append(lines, rows...)
 	}
@@ -846,25 +847,24 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 	return dialogParts{head: head, details: details, tail: lines, tailTargets: targets, detailTargets: detailTargets, headSel: headSel, detailSel: detailSel}
 }
 
-// compose joins the parts with the details cut to room rows: where they do not fit, they scroll and a position
-// line stands under them, which takes one of the rows. A room below zero shows every detail. scrolls reports
-// that the details scroll. sel is the selection target over the question, the consequence and the shown details;
-// the caller places it after its other targets.
-func (d *Dialog) compose(p dialogParts, room, width int, styles Styles) (lines []string, targets []Target, scrolls bool, sel Target) {
+// compose joins the parts with the details cut to room rows, which scroll where they do not fit. A room below zero
+// shows every detail. over are the targets the caller places after its other ones: the area the wheel scrolls in, where
+// the details scroll, that of the selection over the question, the consequence and the shown details, and the scroll
+// bars right of the text.
+func (d *Dialog) compose(p dialogParts, room, width int) (lines []string, targets, over []Target) {
 	details, detailSel := p.details, p.detailSel
 	start, end := 0, len(details)
 	if room >= 0 {
-		var position string
-		start, end, position = d.scroll.window(len(details), room, d.text)
-		details, detailSel = slices.Clone(details[start:end]), p.detailSel[start:end]
-		if position != "" {
-			details = append(details, styles.Render(StyleHint, styles.Truncate(Escape(position), width)))
-		}
-		scrolls = d.scroll.last > 0
+		start, end = d.scroll.window(len(details), room)
+		details, detailSel = details[start:end], p.detailSel[start:end]
 	}
 	lines = append(append(slices.Clone(p.head), details...), p.tail...)
 	rows := append(slices.Clone(p.headSel), detailSel...)
-	sel = d.doc.target(rows, Rect{Width: width, Height: len(rows)}, "")
+	over = []Target{d.doc.target(rows, Rect{Width: width, Height: len(rows)}, "")}
+	if bar := (scrollbar{part: &d.scroll, at: start, shown: end - start, total: len(p.details)}); bar.last() > 0 {
+		over = []Target{{Rect: Rect{Width: width + 1, Height: len(lines)}, Zone: ZoneDetail}, over[0],
+			bar.target(Rect{X: width, Y: len(p.head), Width: 1, Height: end - start}, ZoneDetail)}
+	}
 	var shown []Target
 	for _, t := range p.detailTargets {
 		if t.Rect.Y >= start && t.Rect.Y < end {
@@ -872,14 +872,22 @@ func (d *Dialog) compose(p dialogParts, room, width int, styles Styles) (lines [
 			shown = append(shown, t)
 		}
 	}
-	targets = append(OffsetTargets(shown, 0, len(p.head)), OffsetTargets(p.tailTargets, 0, len(p.head)+len(details))...)
-	return lines, targets, scrolls, sel
+	targets = OffsetTargets(shown, 0, len(p.head))
+	for _, t := range OffsetTargets(p.tailTargets, 0, len(p.head)+len(details)) {
+		if t.bar.part != nil {
+			t.Zone = cmp.Or(over[0].Zone, t.Zone)
+			over = append(over, t)
+		} else {
+			targets = append(targets, t)
+		}
+	}
+	return lines, targets, over
 }
 
 // body is the content above the buttons in width cells with every detail, and the target of the input line,
 // counted from its top left.
 func (d *Dialog) body(width int, styles Styles) ([]string, []Target) {
-	lines, targets, _, _ := d.compose(d.parts(width, styles), -1, width, styles)
+	lines, targets, _ := d.compose(d.parts(width, styles), -1, width)
 	return lines, targets
 }
 
@@ -951,49 +959,66 @@ func flowButtons(cells []buttonCell, width int) ([]string, []Target) {
 	return rows, targets
 }
 
-// buttons draws one button per answer label in rows of width cells, the default behind the enter key and the
-// danger in the fail colour, none focused since a dialog has no focus to move, and returns a target per button,
-// counted from the top left of the rows.
+// buttons draws one button per answer label in rows of width cells, each behind all the keys of its answer
+// that act now, the default, which enter gives, on the accent fill and the danger on the fail fill, none
+// focused since a dialog has no focus to move. It returns a target per button, counted from the top left of
+// the rows.
 func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
-	var cells []buttonCell
-	seen := map[string]bool{}
+	keys := map[string]string{}
+	for _, g := range d.keys.Hints(d.Hints(), d.focus(), d.text) {
+		if g.Kind == HintAnswer {
+			keys[g.Label] = g.keyText()
+		}
+	}
+	var labels []string
+	kinds, actions := map[string]ButtonKind{}, map[string]ActionID{}
 	for _, a := range d.spec.Answers {
 		label := d.text.Lookup(a.Label)
-		if seen[label] {
-			// Answers that read the same, such as n and esc that both keep, share the button of the first.
-			continue
+		if _, seen := actions[label]; !seen {
+			labels, actions[label] = append(labels, label), a.Action
 		}
-		seen[label] = true
-		kind := d.answerKind(a)
-		if kind == ButtonPrimary {
-			// The key stands in the text so the default reads without colour and apart from a focus.
-			if key := d.keys.Label(d.spec.Keys.Enter); key != "" {
-				label = key + " " + label
-			}
-		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, false), Target{Action: a.Action}})
+		// Answers that read the same, such as n and esc that both keep, share the button of the first.
+		kinds[label] = max(kinds[label], d.answerKind(a))
+	}
+	var cells []buttonCell
+	for _, label := range labels {
+		cells = append(cells, buttonCell{styles.button(kinds[label], keys[Escape(label)], label, false),
+			Target{Action: actions[label]}})
 	}
 	return flowButtons(cells, width)
 }
 
+// keyHints are the hints of the key line under the buttons: those of Hints without the answers, which the
+// buttons show.
+func (d *Dialog) keyHints() []HintGroup {
+	groups := d.keys.Hints(d.Hints(), d.focus(), d.text)
+	return slices.DeleteFunc(groups, func(g HintGroup) bool {
+		return g.Kind == HintAnswer && slices.ContainsFunc(d.spec.Answers, func(a Answer) bool {
+			return Escape(d.text.Lookup(a.Label)) == g.Label
+		})
+	})
+}
+
 // content is the whole dialog in width cells: the body with the details cut to room rows, the buttons and the
-// key line. A scrolling dialog also has a target over all of it, which the wheel reports as ZoneDetail.
+// key line. A scrolling dialog has the scroll bar in one more column and also a target over all of it, which the
+// wheel reports as ZoneDetail.
 func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]string, []Target) {
-	lines, targets, scrolls, sel := d.compose(p, room, width, styles)
+	lines, targets, over := d.compose(p, room, width)
 	lines = append(lines, "")
 	rows, bt := d.buttons(width, styles)
 	targets = append(targets, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, rows...)
-	keyLine, kt := styles.keyLines(d.keys.Hints(d.Hints(), d.focus(), d.text), width, false)
+	keyLine, kt := styles.keyLines(d.keyHints(), width, false)
 	targets = append(targets, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
 	for i, l := range lines {
 		lines[i] = Pad(Clip(l, width), width)
 	}
-	if scrolls {
-		targets = append(targets, Target{Rect: Rect{Width: width, Height: len(lines)}, Zone: ZoneDetail})
+	if over[0].Zone == ZoneDetail {
+		over[0].Rect.Height = len(lines)
 	}
-	return lines, append(targets, sel)
+	styles.drawBars(lines, over)
+	return lines, append(targets, over...)
 }
 
 // Overlay draws the dialog with styles over screen, the drawn screen of width by height cells: the screen
@@ -1002,8 +1027,8 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 // dialog's alone, so the screen behind it takes no click. ok is false where room is too small for the dialog;
 // the application then draws View in the workspace and Hints in the footer. Where the details do not fit,
 // the question, the consequence, the input, the buttons and the key line stay and the details scroll in the
-// rest, which holds at least dialogMinDetails lines and the position line under them; ok is false only where
-// even that does not fit. The suggestions under the input stay as the input does, so the box grows and
+// rest beside a scroll bar, at least dialogMinDetails lines of them; ok is false only where even these do not
+// fit. The suggestions under the input stay as the input does, so the box grows and
 // shrinks as they come and go.
 func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
@@ -1012,12 +1037,13 @@ func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room R
 	}
 	p := d.parts(inner, styles)
 	rows, _ := d.buttons(inner, styles)
-	avail := room.Height - 2 - len(p.head) - len(p.tail) - 1 - len(rows) - 1
-	if len(p.details) > avail && avail < dialogMinDetails+1 {
+	keyLine, _ := styles.keyLines(d.keyHints(), inner, false)
+	avail := room.Height - 2 - len(p.head) - len(p.tail) - 1 - len(rows) - len(keyLine)
+	if len(p.details) > avail && avail < dialogMinDetails {
 		return "", nil, false
 	}
 	lines, ts := d.content(inner, styles, p, avail)
-	box := styles.Panel(d.text.Lookup(d.spec.Title), "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: d.text.Lookup(d.spec.Title), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	if len(box) > room.Height {
 		return "", nil, false
 	}
@@ -1035,13 +1061,13 @@ func (d *Dialog) View(styles Styles, width, height int) (string, []Target) {
 	if height == 0 {
 		return "", nil
 	}
-	inner := max(width-2, 1)
+	inner := max(width-3, 1)
 	p := d.parts(inner, styles)
 	room := height - len(p.head) - len(p.tail)
-	if room < 2 {
+	if room < 1 {
 		room = -1
 	}
-	lines, targets, scrolls, sel := d.compose(p, room, inner, styles)
+	lines, targets, over := d.compose(p, room, inner)
 	out := make([]string, height)
 	for i := range out {
 		line := ""
@@ -1056,13 +1082,19 @@ func (d *Dialog) View(styles Styles, width, height int) (string, []Target) {
 			kept = append(kept, t)
 		}
 	}
-	if scrolls {
-		kept = append(kept, Target{Rect: Rect{Width: width, Height: height}, Zone: ZoneDetail})
-	}
-	if t := OffsetTargets([]Target{sel}, 2, 0)[0]; t.Rect.Y < height {
+	for _, t := range OffsetTargets(over, 2, 0) {
+		if t.Rect.Y >= height || t.bar.part != nil && width < 2 {
+			continue
+		}
 		t.Rect.Height = min(t.Rect.Height, height-t.Rect.Y)
+		if t.bar.part != nil {
+			t.Rect.X = width - 1
+		} else if t.Zone == ZoneDetail {
+			t.Rect = Rect{Width: width, Height: height}
+		}
 		kept = append(kept, t)
 	}
+	styles.drawBars(out, kept)
 	return strings.Join(out, "\n"), kept
 }
 

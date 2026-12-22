@@ -143,5 +143,5 @@ func drawPicker(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target)
 	if v := o.current(m); v != "" {
 		value = tui.Escape(v)
 	}
-	return append(lines, "", m.styles.Button(tui.ButtonPrimary, label, m.focused(0)), "", m.text.Lookup(o.value, value)), []tui.Target{target}
+	return append(lines, "", m.styles.Button(tui.ButtonNormal, label, m.focused(0)), "", m.text.Lookup(o.value, value)), []tui.Target{target}
 }

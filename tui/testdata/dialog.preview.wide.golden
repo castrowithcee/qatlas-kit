@@ -11,8 +11,8 @@ Garden  ok
   basil  resting  |   /srv/example/demo/very-long-directory-name/settings.toml   |                  
   basil  resting  |   --verbose                                                  |                  
   basil  resting  |                                                              |                  
-  basil  resting  | [ Reset ]  [ Cancel ]                                        |                  
-  basil  resting  | y Reset  n Cancel                                            |                  
+  basil  resting  | [!y Reset ]  [ n Cancel ]                                    |                  
   basil  resting  #==============================================================#                  
+  basil  resting                                                                                    
   basil  resting                                                                                    
   basil  resting                                                                                    

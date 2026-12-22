@@ -64,7 +64,7 @@ type TextSpan struct {
 // specific to it; wrap and the two match actions are those of LogViewActions or the application's own, and
 // scrolling, search, enter and back are the application's existing actions.
 type TextViewKeys struct {
-	// Up and Down scroll by a line, PageUp and PageDown by a page; First and Last, where given, jump to the
+	// Up and Down scroll by a row, PageUp and PageDown by a page; First and Last, where given, jump to the
 	// first and last page.
 	Up, Down, PageUp, PageDown, First, Last ActionID
 	// Search starts typing a search, Enter keeps it and Back cancels or clears it; without either, Back is left
@@ -142,7 +142,7 @@ type TextView struct {
 	total int // lines the text had before the limit
 	short int // lines cut at the limit of their length
 
-	top int // first shown line
+	top, topSub int // first shown line, and its first shown row where it wraps
 
 	query     textLine
 	needle    string
@@ -157,9 +157,13 @@ type TextView struct {
 	hasMasked     bool
 
 	// What the last drawing found, for the keys and the wheel, and for a selection with the mouse.
-	width, body, page int
-	layout            selLayout
-	maskGlyph         string
+	width, body int
+	layout      selLayout
+	maskGlyph   string
+
+	// above is what rowsAbove counted for aboveWidth, nil when the text drawn has changed.
+	above      []int
+	aboveWidth int
 
 	sel textRange
 }
@@ -200,7 +204,7 @@ func NewTextView(spec TextViewSpec, keys *Keymap, text Translator) (*TextView, e
 		spec.MaxLineRunes = TextViewDefaultLineRunes
 	}
 	return &TextView{spec: spec, keys: keys, text: text, wrap: spec.Wrap, numbers: spec.Numbers,
-		width: 80, body: 23, page: 22}, nil
+		width: 80, body: 23}, nil
 }
 
 // SetText replaces the text. A line break is "\n" or "\r\n", and one at the very end of the text ends its
@@ -211,7 +215,8 @@ func (v *TextView) SetText(text string, spans [][]TextSpan) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.TrimSuffix(text, "\n")
 	v.lines, v.total, v.short = nil, 0, 0
-	v.top, v.hasCur, v.revealed, v.askedReveal, v.hasMasked = 0, false, false, false, false
+	v.top, v.topSub, v.above = 0, 0, nil
+	v.hasCur, v.revealed, v.askedReveal, v.hasMasked = false, false, false, false
 	v.sel = textRange{}
 	if text != "" {
 		v.total = strings.Count(text, "\n") + 1
@@ -390,7 +395,7 @@ func (v *TextView) SetRevealed(on bool) {
 	if v.revealed == on {
 		return
 	}
-	v.revealed, v.sel = on, textRange{}
+	v.revealed, v.sel, v.above = on, textRange{}, nil
 	v.queryChanged()
 }
 
@@ -424,9 +429,11 @@ type textGeometry struct {
 	mark, num, text int
 }
 
-// geometry is how a line is laid out in width: the mark column, the line numbers, which give way when the
-// text would get too narrow, and the text.
-func (v *TextView) geometry(width int) textGeometry {
+// geometry is how the last drawing lays out a line: the mark column, the line numbers, which give way when the
+// text would get too narrow, and the text. The last column is kept free for the scroll bar, also while there is
+// none, so the text never wraps anew when it comes or goes.
+func (v *TextView) geometry() textGeometry {
+	width := max(v.width-1, 1)
 	g := textGeometry{}
 	if width >= 6 {
 		g.mark = logGutter
@@ -472,53 +479,86 @@ func (v *TextView) bodyCells(ln textViewLine) (cells []textCell, text int) {
 	return cells, text
 }
 
-func (v *TextView) rowsOf(ln textViewLine, g textGeometry) int {
-	if !v.wrap {
-		return 1
-	}
-	cells, _ := v.bodyCells(ln)
-	return len(wrapRanges(runesOf(cells), g.text))
-}
-
-// maxTop is the index of the first line of the last page.
-func (v *TextView) maxTop(g textGeometry) int {
-	t, sum := len(v.lines), 0
-	for i := len(v.lines) - 1; i >= 0; i-- {
-		r := v.rowsOf(v.lines[i], g)
-		if sum+r > v.body && t < len(v.lines) {
+// rowsOf is the number of rows a line wraps to in width cells, for bodyCells without its cost where every character
+// takes one cell. mark is the mark of a cut line.
+func (v *TextView) rowsOf(ln textViewLine, width int, mark []textCell) int {
+	n := 0
+	plain := !slices.ContainsFunc(ln.runs, func(r textRun) bool { return r.masked })
+	for _, r := range ln.text {
+		if r < ' ' || r >= 0x7f && (!unicode.IsPrint(r) || isIconPlaceholder(r) || runeCells(r) != 1) {
+			plain = false
+		}
+		if !plain {
 			break
 		}
-		sum += r
-		t = i
+		n++
 	}
-	return t
+	if ln.cut {
+		n += len(mark)
+		plain = plain && cellsWidth(mark) == len(mark)
+	}
+	if !plain {
+		cells, _ := v.bodyCells(ln)
+		return len(wrapRanges(runesOf(cells), width))
+	}
+	return max((n+width-1)/width, 1)
 }
 
-func (v *TextView) topIndex() int {
-	return max(min(v.top, v.maxTop(v.geometry(v.width))), 0)
+// rowsAbove is the number of rows drawn above line i, and for the number of lines that of all rows. The wrapped
+// rows are counted once for a width, not at every drawing.
+func (v *TextView) rowsAbove(i int) int {
+	if !v.wrap {
+		return i
+	}
+	if width := v.geometry().text; v.above == nil || v.aboveWidth != width {
+		mark := v.mark()
+		v.above, v.aboveWidth = make([]int, len(v.lines)+1), width
+		for k, ln := range v.lines {
+			v.above[k+1] = v.above[k] + v.rowsOf(ln, width, mark)
+		}
+	}
+	return v.above[i]
 }
 
-func (v *TextView) scroll(n int) {
-	v.top = max(min(v.topIndex()+n, v.maxTop(v.geometry(v.width))), 0)
+// topRow is the first shown row of all.
+func (v *TextView) topRow() int {
+	if len(v.lines) == 0 {
+		return 0
+	}
+	from := v.rowsAbove(v.top)
+	return min(from+min(v.topSub, v.rowsAbove(v.top+1)-from-1), v.lastTop())
 }
+
+// lastTop is the first row of the last page.
+func (v *TextView) lastTop() int { return max(v.rowsAbove(len(v.lines))-v.body, 0) }
+
+// scrollTo makes row the first shown one and stops at the ends.
+func (v *TextView) scrollTo(row int) {
+	row = max(min(row, v.lastTop()), 0)
+	v.top, v.topSub = row, 0
+	if v.wrap {
+		i, ok := slices.BinarySearch(v.above, row)
+		if !ok {
+			i--
+		}
+		v.top, v.topSub = i, row-v.above[i]
+	}
+}
+
+func (v *TextView) scroll(n int) { v.scrollTo(v.topRow() + n) }
 
 // Wheel scrolls by the notches of the wheel, WheelTextLines a notch.
 func (v *TextView) Wheel(steps int) { v.scroll(steps * WheelTextLines) }
 
 // goTo shows line idx, about in the middle of the page.
 func (v *TextView) goTo(idx int) {
-	g := v.geometry(v.width)
-	above := max((v.body-v.rowsOf(v.lines[idx], g))/2, 0)
-	t, acc := idx, 0
-	for t > 0 {
-		r := v.rowsOf(v.lines[t-1], g)
-		if acc+r > above {
-			break
-		}
-		acc += r
+	from := v.rowsAbove(idx)
+	above := max((v.body-(v.rowsAbove(idx+1)-from))/2, 0)
+	t := idx
+	for t > 0 && from-v.rowsAbove(t-1) <= above {
 		t--
 	}
-	v.top = t
+	v.top, v.topSub = t, 0
 	v.cur, v.hasCur = idx, true
 }
 
@@ -528,6 +568,7 @@ func (v *TextView) stepMatch(forward bool) {
 	if len(v.hits) == 0 {
 		return
 	}
+	v.scrollTo(v.topRow())
 	var i int
 	switch {
 	case v.hasCur && forward:
@@ -536,9 +577,9 @@ func (v *TextView) stepMatch(forward bool) {
 		i, _ = slices.BinarySearch(v.hits, v.cur)
 		i--
 	case forward:
-		i, _ = slices.BinarySearch(v.hits, v.topIndex())
+		i, _ = slices.BinarySearch(v.hits, v.top)
 	default:
-		i, _ = slices.BinarySearch(v.hits, v.topIndex())
+		i, _ = slices.BinarySearch(v.hits, v.top)
 		i--
 	}
 	v.goTo(v.hits[(i%len(v.hits)+len(v.hits))%len(v.hits)])
@@ -603,13 +644,13 @@ func (v *TextView) Act(id ActionID) (handled bool) {
 	case k.Down:
 		v.scroll(1)
 	case k.PageUp:
-		v.scroll(-max(v.page-1, 1))
+		v.scroll(-max(v.body-1, 1))
 	case k.PageDown:
-		v.scroll(max(v.page-1, 1))
+		v.scroll(max(v.body-1, 1))
 	case k.First:
-		v.top = 0
+		v.scrollTo(0)
 	case k.Last:
-		v.top = v.maxTop(v.geometry(v.width))
+		v.scrollTo(v.lastTop())
 	case k.NextMatch:
 		v.stepMatch(true)
 	case k.PrevMatch:
@@ -666,8 +707,9 @@ func (v *TextView) Hints() []Hint {
 }
 
 // View draws the text view with styles in width by height cells: the lines that fit, from the first shown
-// line on, and in the last row the buttons, the notice of a limit and the position. It returns a target for
-// the whole area and one per button of the status row, counted from the top left of the view.
+// row on, with the last column for the scroll bar of a text that does not fit, and in the last row the buttons, the
+// notice of a limit and the position. It returns a target for the whole area and one each for the scroll bar and the
+// buttons of the status row, counted from the top left of the view.
 func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
@@ -678,30 +720,37 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 		v.body = height - 1
 	}
 	v.layout, v.maskGlyph = v.layout[:0], styles.Glyph(GlyphMask)
-	g := v.geometry(width)
+	g := v.geometry()
 	var lines []string
-	at := v.topIndex()
-	v.top = at
+	at := v.topRow()
+	v.scrollTo(at)
 	if len(v.lines) == 0 {
 		lines = append(lines, styles.Render(StyleHint, styles.Truncate(Escape(v.text.Lookup(TextViewEmpty)), width)))
 	}
 	shown := 0
-	for i := at; i < len(v.lines) && len(lines) < v.body; i++ {
+	for i := v.top; i < len(v.lines) && len(lines) < v.body; i++ {
 		lines = append(lines, v.rows(v.lines[i], i, g, styles)...)
+		if i == v.top {
+			lines, v.layout = lines[v.topSub:], v.layout[v.topSub:]
+		}
 		shown++
 	}
-	v.page = max(shown, 1)
 	if len(lines) > v.body {
 		lines = lines[:v.body]
 		v.layout = v.layout[:v.body]
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows},
 		{Rect: Rect{Width: width, Height: v.body}, Zone: ZoneRows, selection: v}}
+	if bar := (scrollbar{part: v, at: at, shown: v.body, total: v.rowsAbove(len(v.lines))}); bar.last() > 0 && width > 1 {
+		targets = append(targets, bar.target(Rect{X: width - 1, Width: 1, Height: v.body}, ZoneRows))
+		lines = padLines(lines, v.body)
+		styles.drawBars(lines, targets)
+	}
 	if height >= 2 {
 		for len(lines) < v.body {
 			lines = append(lines, "")
 		}
-		status, st := v.status(styles, width, at, shown)
+		status, st := v.status(styles, width, v.top, shown)
 		targets = append(targets, OffsetTargets(st, 0, v.body)...)
 		lines = append(lines, status)
 	}
@@ -884,7 +933,7 @@ func (v *TextView) matchInfo() string {
 }
 
 // buttons are the buttons of the status row, in the order they stand. A switch shows its state as the word
-// on or off, so the state reads without colour; a switch that is on is drawn as a primary button.
+// on or off.
 func (v *TextView) buttons(styles Styles) []logButton {
 	k := v.spec.Keys
 	key := func(a ActionID) string { return v.keys.Label(a) }
@@ -903,17 +952,10 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		}
 		return v.text.Lookup(TextLogOff)
 	}
-	kind := func(on bool) ButtonKind {
-		if on {
-			return ButtonPrimary
-		}
-		return ButtonNormal
-	}
-	search := logButton{action: k.Search, rank: 0, kind: ButtonNormal,
-		full: join(key(k.Search), v.text.Lookup(TextKeySearch)), short: key(k.Search)}
+	search := logButton{action: k.Search, rank: 0, key: key(k.Search), full: v.text.Lookup(TextKeySearch)}
 	if v.needle != "" {
 		q := logQueryTail(v.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(key(k.Search), q, v.matchInfo())
+		search.full = join(q, v.matchInfo())
 		search.short = search.full
 	}
 	btns := []logButton{search}
@@ -922,19 +964,16 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		if v.revealed {
 			word = v.text.Lookup(TextViewHide)
 		}
-		btns = append(btns, logButton{action: k.Reveal, rank: 1, kind: kind(v.revealed),
-			full: join(key(k.Reveal), word), short: key(k.Reveal)})
+		btns = append(btns, logButton{action: k.Reveal, rank: 1, key: key(k.Reveal), full: word})
 	}
 	if v.needle != "" && len(v.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 3, full: join(key(k.PrevMatch), v.text.Lookup(TextLogPrevMatch)), short: key(k.PrevMatch)},
-			logButton{action: k.NextMatch, rank: 2, full: join(key(k.NextMatch), v.text.Lookup(TextLogNextMatch)), short: key(k.NextMatch)})
+			logButton{action: k.PrevMatch, rank: 3, key: key(k.PrevMatch), full: v.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 2, key: key(k.NextMatch), full: v.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 4, kind: kind(v.wrap),
-			full: join(key(k.Wrap), v.text.Lookup(TextLogWrap), state(v.wrap)), short: join(key(k.Wrap), state(v.wrap))},
-		logButton{action: k.Numbers, rank: 5, kind: kind(v.numbers),
-			full: join(key(k.Numbers), v.text.Lookup(TextViewNumbers), state(v.numbers)), short: join(key(k.Numbers), state(v.numbers))})
+		logButton{action: k.Wrap, rank: 4, key: key(k.Wrap), full: join(v.text.Lookup(TextLogWrap), state(v.wrap)), short: state(v.wrap)},
+		logButton{action: k.Numbers, rank: 5, key: key(k.Numbers), full: join(v.text.Lookup(TextViewNumbers), state(v.numbers)), short: state(v.numbers)})
 }
 
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.

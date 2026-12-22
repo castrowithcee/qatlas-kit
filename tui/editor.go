@@ -160,6 +160,7 @@ type Editor struct {
 	num, mark int
 	plain     bool
 	block     editorBlock
+	above     editorRowsAbove
 }
 
 // NewEditor checks spec and returns an editor with an empty text. It rejects a negative or too large limit or

@@ -1,7 +1,7 @@
 Type to search              
   NAME    COMMAND           
-  --------------------------
-> tail    tail -n 50 {}     
-  greet   echo hello {{who}~
-  remove  rm -- {}          
+  ------------------------- 
+> tail    tail -n 50 {}    #
+  greet   echo hello {{who~#
+  remove  rm -- {}         |
 enter open  esc back  up up

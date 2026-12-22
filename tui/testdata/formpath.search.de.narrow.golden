@@ -1,16 +1,16 @@
-          #============================#
-*> Ordner | /srv*fern_    vorher: leer |
-          #============================#
-            /srv/plants/fern/           
-          > /srv/plants/ferns-and-moss/ 
-            /srv/old/fernery/           
-            /srv/cellar/fern pots/      
-            Suche nach 3 s beendet, Sta~
-          Wo die Pflanzen liegen.       
-          +----------------------------+
-   Datei  | leer                       |
-          +----------------------------+
-  ~                                     
+          #===========================##
+*> Ordner | /srv*fern_                |#
+          | vorher: leer              |#
+          #===========================##
+            /srv/plants/fern/          #
+          > /srv/plants/ferns-and-mos~ #
+            /srv/old/fernery/          #
+            /srv/cellar/fern pots/     #
+            Suche nach 3 s beendet, S~ #
+          Wo die Pflanzen liegen.      #
+          +---------------------------+#
+   Datei  | leer                      ||
+          +---------------------------+|
                                         
 * 1 ungespeicherte Änderung             
 [ F2 Speichern ]  [ esc Verwerfen ]     

@@ -149,6 +149,15 @@ func (s *suggestLine) markAt(i int) {
 	}
 }
 
+// scrollTo makes suggestion at the first one shown; a marked one keeps its place on the screen.
+func (s *suggestLine) scrollTo(at int) {
+	at = max(min(at, len(s.items)-suggestionsShown), 0)
+	if s.marked {
+		s.mark = WheelStep(s.mark, len(s.items), at-s.top)
+	}
+	s.top = at
+}
+
 // window is the range of the suggestions shown.
 func (s *suggestLine) window() (start, end int) {
 	return s.top, min(len(s.items), s.top+suggestionsShown)
@@ -198,9 +207,11 @@ func (s *suggestLine) suggestionOf(item string) (int, bool) {
 	return i, err == nil && i >= start && i < end
 }
 
-// rows draws the suggestions shown, one row of width cells each, escaped and shortened, the marked one
-// selected, and returns a target per row, counted from the first row.
+// rows draws the suggestions shown, one row each, escaped and shortened, the marked one selected, and returns a
+// target per row, counted from the first row. The last of the width cells is for the scroll bar.
 func (s *suggestLine) rows(width int, styles Styles) ([]string, []Target) {
+	barAt := width - 1
+	width = max(width-1, 1)
 	var lines []string
 	var targets []Target
 	start, end := s.window()
@@ -212,6 +223,7 @@ func (s *suggestLine) rows(width int, styles Styles) ([]string, []Target) {
 		}
 		lines = append(lines, styles.Row(text, width, s.marked && i == s.mark))
 	}
+	lines, targets = styles.scrollBar(lines, targets, scrollbar{part: s, at: start, shown: end - start, total: len(s.items)}, barAt, 0, end-start, ZoneForm)
 	if s.notice != "" {
 		lines = append(lines, styles.Render(StyleHint, "  "+styles.Truncate(Escape(s.notice), max(width-2, 0))))
 	}

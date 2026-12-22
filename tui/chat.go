@@ -20,7 +20,7 @@ const (
 	chatInputRows  = 5  // the most rows the draft takes before it scrolls
 	chatMinField   = 12 // the narrowest field beside the send button
 	chatMineShift  = 4  // the indent of the user's own messages, so they stand apart without colour
-	chatMineWidth  = 40 // the narrowest chat that indents them
+	chatMineWidth  = 39 // the narrowest text that indents them, in a chat of 40 cells
 	chatTimeLayout = "15:04"
 )
 
@@ -467,6 +467,9 @@ func (c *Chat) choose(i int) {
 // Wheel scrolls the messages by the notches of the wheel, WheelTextLines a notch, and stops at the ends.
 func (c *Chat) Wheel(steps int) { c.scroll(steps * WheelTextLines) }
 
+// scrollTo makes the line at the first one shown and stops at the ends.
+func (c *Chat) scrollTo(at int) { c.scroll(at - c.offset) }
+
 // scroll moves the first shown line by n lines. Where the selected message leaves the view, the message
 // nearest to it in the view takes the selection.
 func (c *Chat) scroll(n int) {
@@ -606,9 +609,10 @@ type chatLine struct {
 }
 
 // View draws the chat with styles in width by height cells: the messages that fit, the selected one always in
-// view and the newest at the bottom while it is selected, a rule, and the field with the send button beside
-// it or, where the width runs short, below it. It returns a target for the free area of the messages and of
-// the field zone, one per line of a message, one per details line and per button, counted from the top left.
+// view and the newest at the bottom while it is selected, with the last column for the scroll bar where not all
+// fit, a rule, and the field with the send button beside it or, where the width runs short, below it. It returns a
+// target for the free area of the messages and of the field zone, one per line of a message, one per details line and
+// per button and one for the scroll bar, counted from the top left.
 func (c *Chat) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
@@ -642,7 +646,7 @@ func (c *Chat) messages(styles Styles, width int) ([]string, []Target) {
 	targets := []Target{{Rect: Rect{Width: width, Height: c.area}, Zone: ZoneRows}}
 	if len(c.msgs) == 0 {
 		c.starts, c.ends = nil, nil
-		for _, l := range Wrap(Escape(c.text.Lookup(c.spec.Empty)), width) {
+		for _, l := range Wrap(Escape(c.text.Lookup(c.spec.Empty)), max(width-1, 1)) {
 			lines = append(lines, styles.Render(StyleHint, l))
 		}
 		return padLines(lines[:min(len(lines), c.area)], c.area), targets
@@ -654,7 +658,7 @@ func (c *Chat) messages(styles Styles, width int) ([]string, []Target) {
 			all = append(all, chatLine{})
 		}
 		c.starts[i] = len(all)
-		all = append(all, c.block(i, styles, width)...)
+		all = append(all, c.block(i, styles, max(width-1, 1))...)
 		c.ends[i] = len(all)
 	}
 	if c.reveal && c.sel >= 0 {
@@ -678,7 +682,7 @@ func (c *Chat) messages(styles Styles, width int) ([]string, []Target) {
 		}
 		targets = append(targets, OffsetTargets(ln.targets, 0, y)...)
 	}
-	return lines, targets
+	return styles.scrollBar(lines, targets, scrollbar{part: c, at: c.offset, shown: c.area, total: len(all)}, width-1, 0, c.area, ZoneRows)
 }
 
 func padLines(lines []string, n int) []string {
@@ -811,15 +815,7 @@ func (c *Chat) stamp(at time.Time) string {
 func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range c.spec.Actions {
-		kind := ButtonNormal
-		if b.Primary {
-			kind = ButtonPrimary
-		}
-		label := c.text.Lookup(b.Label)
-		if key := c.keys.Label(b.Action); key != "" {
-			label = key + " " + label
-		}
-		cells = append(cells, buttonCell{styles.Button(kind, label, c.active && c.at == j),
+		cells = append(cells, buttonCell{styles.button(ButtonNormal, c.keys.Label(b.Action), c.text.Lookup(b.Label), c.active && c.at == j),
 			Target{Zone: ZoneRows, Action: b.Action, Item: chatReplyRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
@@ -831,7 +827,7 @@ func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 // for the button below the field, and the next key still reaches it.
 func (c *Chat) input(styles Styles, width, height int) ([]string, []Target) {
 	focused := c.active && c.at == chatAtField
-	btn := styles.Button(ButtonPrimary, c.text.Lookup(TextChatSend), c.active && c.at == chatAtSend)
+	btn := styles.Button(ButtonNormal, c.text.Lookup(TextChatSend), c.active && c.at == chatAtSend)
 	bw := lipgloss.Width(btn)
 	gutter := 0
 	if width >= 6 {

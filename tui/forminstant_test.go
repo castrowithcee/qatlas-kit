@@ -388,3 +388,13 @@ func TestAnAcceptedSecretIsStoredAndEmptied(t *testing.T) {
 		t.Fatalf("Apply got %s, stored %v", got, f.fields[0].Stored)
 	}
 }
+
+func TestLeavingATextByTheScrollBarReportsIt(t *testing.T) {
+	f, a := instantForm(t, nil)
+	f.View(looks(t)["noneascii"], 40, 12)
+	typeForm(f, "x")
+	f.scrollTo(f.lastLine)
+	if got := a.take(); f.Focused() == "name" || got != "name=basilx" {
+		t.Errorf("focus %q, reported %q", f.Focused(), got)
+	}
+}

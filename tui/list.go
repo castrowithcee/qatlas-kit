@@ -766,7 +766,8 @@ func (l *List) Select(id ItemID) bool {
 }
 
 // Position says where the selection stands among the entries, group rows not counted: "pos/total", or with
-// a filter "pos/shown (N total)"; empty for an empty list without filter.
+// a filter "pos/shown (N total)"; empty for an empty list without filter. The list does not draw it; it is for
+// FrameSpec.Position.
 func (l *List) Position() string {
 	shown, pos := 0, 0
 	for i, r := range l.rows {
@@ -988,13 +989,20 @@ func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
 // Wheel moves the selection by the notches of the wheel and stops at the ends.
 func (l *List) Wheel(steps int) { l.cursor = WheelStep(l.cursor, len(l.rows), steps) }
 
+// scrollTo makes at the first row in sight. The selection moves with the rows, as with the wheel.
+func (l *List) scrollTo(at int) {
+	at = max(min(at, len(l.rows)-l.page), 0)
+	l.cursor = max(min(l.cursor+at-l.offset, len(l.rows)-1), 0)
+	l.offset = at
+}
+
 // View draws the list with styles in width by height cells: the search line where the list has one, the
 // bold column titles over a rule, and the rows that fit, the selection always among them; an empty list shows its
 // sentence, a filter without match names the text and the key that clears it. Where the height is short, the
 // rule gives way first, then the titles, then the note, last the search line, so that one line stays for the
-// rows or the sentence. The scroll position stays while the selection is on the page. It returns a target for
-// the free area of the rows, one per drawn row and one for the search line, counted from the top left of the
-// list.
+// rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
+// is kept for the scroll bar of a list that does not fit. It returns a target for the free area of the rows, one per
+// drawn row and one each for the search line and the scroll bar, counted from the top left of the list.
 func (l *List) View(styles Styles, width, height int) (string, []Target) {
 	return l.view(styles, width, height, false)
 }
@@ -1049,7 +1057,13 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		sign = signWidth
 	}
 	icon := l.iconWidth(styles)
-	room := max(width-2-len(indent)-tick-sign-icon, 0)
+	// The scroll bar stands in the padding of the modal, and in the last column of the view. The rows leave that
+	// column free, also while there is no bar, so no text moves when it comes or goes.
+	rowWidth := width
+	if !modal {
+		rowWidth = max(width-1, 1)
+	}
+	room := max(rowWidth-2-len(indent)-tick-sign-icon, 0)
 	layout := l.layout(room, styles)
 	switch {
 	case !table:
@@ -1074,6 +1088,8 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	start, end := l.window(height - len(lines))
 	l.page = max(end-start, 1)
 	first := len(lines)
+	bar := scrollbar{part: l, at: start, shown: end - start, total: len(l.rows)}
+	hasBar := end > start && bar.last() > 0 && (modal || width > 1)
 	l.drawn = listSel{start: start, sel: l.drawn.sel}
 	rangeFrom := -1
 	if l.part.from != "" {
@@ -1130,7 +1146,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			targets = append(targets, Target{Rect: Rect{X: 2 + boxAt, Y: len(lines), Width: 3, Height: 1}, Zone: ZoneRows,
 				Action: l.spec.Keys.Toggle, Item: tickRef + ref, Menu: menu})
 		}
-		lines = append(lines, styles.Row(text, width, i == l.cursor && (modal || l.focused)))
+		lines = append(lines, styles.Row(text, rowWidth, i == l.cursor && (modal || l.focused)))
 	}
 	out := make([]string, height)
 	for i := range out {
@@ -1142,6 +1158,12 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	}
 	if end > start {
 		targets = append(targets, Target{Rect: Rect{Y: first, Width: width, Height: end - start}, Zone: ZoneRows, selection: l})
+	}
+	if hasBar {
+		targets = append(targets, bar.target(Rect{X: rowWidth, Y: first, Width: 1, Height: end - start}, ZoneRows))
+		if !modal {
+			styles.drawBars(out, targets[len(targets)-1:])
+		}
 	}
 	kept := targets[:0]
 	for _, t := range targets {
@@ -1983,16 +2005,11 @@ func (l *List) Hints() []Hint {
 	return append(hints, l.spec.Extra...)
 }
 
-// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, the main one
-// bold, with a target per button, counted from the top left of the rows.
+// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, with a target per button, counted from the top left of the rows.
 func (l *List) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range l.spec.Buttons {
-		label := l.text.Lookup(b.Label)
-		if key := l.keys.Label(b.Action); key != "" {
-			label = key + " " + label
-		}
-		cells = append(cells, buttonCell{styles.Button(b.kind(), label, false),
+		cells = append(cells, buttonCell{styles.button(ButtonNormal, l.keys.Label(b.Action), l.text.Lookup(b.Label), false),
 			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
@@ -2099,11 +2116,12 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 	for i, line := range lines {
 		lines[i] = Pad(Clip(line, inner), inner)
 	}
+	styles.drawBars(lines, ts)
 	title := ""
 	if l.spec.Title != "" {
 		title = l.text.Lookup(l.spec.Title)
 	}
-	box := styles.Panel(title, "", lines, inner+4, len(lines)+2, true)
+	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	ts = withOutside(l.spec.CloseOutside, l, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})

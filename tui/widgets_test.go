@@ -279,20 +279,37 @@ func TestTabStripMarksTheActiveTabWithoutColor(t *testing.T) {
 	}
 }
 
-func TestButtonShowsTheFocusByCharacters(t *testing.T) {
+// Brackets and angle markers stand in a button only where the profile draws no style at all.
+func TestButtonDrawsBracketsOnlyWithoutStyles(t *testing.T) {
+	none := looks(t)["noneascii"]
+	for _, c := range []struct {
+		kind    ButtonKind
+		focused bool
+		want    string
+	}{
+		{ButtonNormal, false, "[ Delete ]"},
+		{ButtonPrimary, false, "[ Delete ]"},
+		{ButtonDanger, false, "[!Delete ]"},
+		{ButtonNormal, true, "> Delete <"},
+		{ButtonDanger, true, "> Delete <"},
+	} {
+		if got := none.Button(c.kind, "Delete", c.focused); got != c.want {
+			t.Errorf("kind %d, focused %v: %q, want %q", c.kind, c.focused, got, c.want)
+		}
+	}
 	for look, st := range looks(t) {
+		if st.profile == ProfileNone {
+			continue
+		}
 		for _, kind := range []ButtonKind{ButtonNormal, ButtonPrimary, ButtonDanger} {
-			if got := ansi.Strip(st.Button(kind, "Delete", true)); got != "> Delete <" {
-				t.Errorf("%s: focused button %q", look, got)
-			}
-			if got := ansi.Strip(st.Button(kind, "Delete", false)); got != "[ Delete ]" {
-				t.Errorf("%s: button %q", look, got)
+			for _, focused := range []bool{false, true} {
+				if got := ansi.Strip(st.Button(kind, "Delete", focused)); strings.ContainsAny(got, "[]<") {
+					t.Errorf("%s: button %q draws brackets", look, got)
+				}
 			}
 		}
 	}
-	if got := looks(t)["noneascii"].Button(ButtonDanger, "x", true); got != "> x <" {
-		t.Errorf("a button without a terminal is not plain: %q", got)
-	}
+
 }
 
 func TestCategoryMarkIsStablePerName(t *testing.T) {

@@ -8,6 +8,7 @@ Garden  ok
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  
+  basil  resting                                  
   #= Edit plant ===============================#  
   | General                                    |  
   |           #==============================# |  
@@ -37,9 +38,8 @@ Garden  ok
   |                                            |  
   | [ F2 save ]  [ esc cancel ]                |  
   | [ ctrl+r reload ]                          |  
-  |                                            |  
-  | F2 save                                    |  
   #============================================#  
+  basil  resting                                  
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  

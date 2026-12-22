@@ -11,8 +11,8 @@ import (
 const DoubleClickTime = 500 * time.Millisecond
 
 // Clicks remembers the last click and the button held down from one drawn frame to the next, so that a MouseMap can
-// tell a double click from two single ones and a long press from a click. The application keeps one for the screen and
-// hands it to every NewMouseMap. The zero value is ready for use.
+// tell a double click from two single ones and a long press from a click, and drag a scroll bar. The application keeps
+// one for the screen and hands it to every NewMouseMap. The zero value is ready for use.
 type Clicks struct {
 	// Within is how far apart the two clicks may be; zero or less takes DoubleClickTime.
 	Within time.Duration
@@ -27,6 +27,7 @@ type Clicks struct {
 	last   lastClick
 	held   heldPress
 	replay heldReplay
+	grip   barGrip
 }
 
 // lastClick is a click that acted, with the frame it met. double says that it ended a double click, so a third
