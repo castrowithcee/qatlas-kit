@@ -263,6 +263,22 @@ func TestLogViewSearch(t *testing.T) {
 	}
 }
 
+func TestLogViewShowsTheMatchInALineHigherThanTheView(t *testing.T) {
+	l := newLog(t, LogViewSpec{}, i18n.English)
+	for _, text := range tallLines() {
+		l.Append(LogLine{Text: text})
+	}
+	if !l.wrap {
+		l.Act(ActionLogWrap)
+	}
+	screen := func() string { return bodyText(viewLines(t, l, 41, 7)) }
+	screen()
+	l.Act("first")
+	l.Act("search")
+	typeText(l, "needle")
+	checkTallJumps(t, l.Act, screen)
+}
+
 func TestLogViewMatchCount(t *testing.T) {
 	cases := []struct {
 		lang                     i18n.Lang

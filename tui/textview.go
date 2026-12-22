@@ -550,16 +550,22 @@ func (v *TextView) scroll(n int) { v.scrollTo(v.topRow() + n) }
 // Wheel scrolls by the notches of the wheel, WheelTextLines a notch.
 func (v *TextView) Wheel(steps int) { v.scroll(steps * WheelTextLines) }
 
-// goTo shows line idx, about in the middle of the page.
+// goTo shows line idx, about in the middle of the page, and of a line higher than the page its first match.
 func (v *TextView) goTo(idx int) {
+	v.cur, v.hasCur = idx, true
 	from := v.rowsAbove(idx)
-	above := max((v.body-(v.rowsAbove(idx+1)-from))/2, 0)
+	rows := v.rowsAbove(idx+1) - from
+	if rows > v.body {
+		cells := v.cellsOf(v.lines[idx])
+		v.scrollTo(from + matchTop(runesOf(cells), hay(cells), []rune(v.needle), v.geometry().text, v.body))
+		return
+	}
+	above := (v.body - rows) / 2
 	t := idx
 	for t > 0 && from-v.rowsAbove(t-1) <= above {
 		t--
 	}
 	v.top, v.topSub = t, 0
-	v.cur, v.hasCur = idx, true
 }
 
 // stepMatch jumps to the next or previous line with a match, with wrap-around; from no current match it

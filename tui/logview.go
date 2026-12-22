@@ -621,18 +621,25 @@ func (l *LogView) Wheel(steps int) {
 	l.scroll(steps*WheelTextLines, true)
 }
 
-// goTo shows the line seq, about in the middle of the page, and stops following.
+// goTo shows the line seq, about in the middle of the page, and of a line higher than the page its first match. It
+// stops following.
 func (l *LogView) goTo(seq uint64) {
 	l.pause()
+	l.cur, l.hasCur = seq, true
 	idx := int(seq - l.first())
 	from := l.rowsAbove(idx)
-	above := max((l.body-(l.rowsAbove(idx+1)-from))/2, 0)
+	rows := l.rowsAbove(idx+1) - from
+	if rows > l.body {
+		text := l.line(idx).text
+		l.setTop(from + matchTop([]rune(text), foldRunes(text), []rune(l.needle), l.geometry(l.width).text, l.body))
+		return
+	}
+	above := (l.body - rows) / 2
 	t := idx
 	for t > 0 && from-l.rowsAbove(t-1) <= above {
 		t--
 	}
 	l.top, l.topSub = l.first()+uint64(t), 0
-	l.cur, l.hasCur = seq, true
 }
 
 // stepMatch jumps to the next or previous line with a match, with wrap-around; from no current match it
@@ -970,6 +977,22 @@ func hitMask(hay, needle []rune) []bool {
 		}
 	}
 	return mask
+}
+
+// matchTop is the row of a line, wrapped to width cells, a page of body rows starts at to show the first match about
+// in its middle. hay is runes folded.
+func matchTop(runes, hay, needle []rune, width, body int) int {
+	at := slices.Index(hitMask(hay, needle), true)
+	first, last := 0, 0
+	for i, rg := range wrapRanges(runes, width) {
+		if rg[0] <= at {
+			first = i
+		}
+		if rg[0] < at+len(needle) {
+			last = i
+		}
+	}
+	return max(first-max(body-(last-first+1), 0)/2, 0)
 }
 
 // logButton is one button of the status line. rank orders what goes first when the width runs short: the
