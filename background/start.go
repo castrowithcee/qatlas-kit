@@ -1,15 +1,18 @@
 package background
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"io"
 	"os"
 )
 
-// Start runs cmd as a detached background process, writes handover (which may be empty) to the descriptor
-// the process reads with Child.ReadHandover, and waits until the process reports ReportReady or
-// ReportRunning, ctx ends, or the timeout passes. Any other result ends the process before Start returns
-// an error. After a success the process keeps running independently of the caller.
+// Start runs cmd as a detached background process, sends it handover (which may be empty) once it asks for
+// it with Child.ReadHandover, and waits until the process reports ReportReady or ReportRunning, ctx ends, or
+// the timeout passes. Any other result ends the process before Start returns an error, and so does
+// ReportReady from a process that did not ask for a handover that is not empty. After a success the process
+// keeps running independently of the caller.
 func Start(ctx context.Context, cmd Command, handover []byte, opts Options) (Result, error) {
 	if cmd.Program == "" {
 		program, err := os.Executable()
@@ -28,4 +31,39 @@ func Start(ctx context.Context, cmd Command, handover []byte, opts Options) (Res
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	return startProcess(ctx, cmd, handover)
+}
+
+// converse sends handover to the process once it asked for it, never before, and returns its report or why
+// there is none. closeOut ends what the process reads from out. The caller ends in and out when ctx ends.
+func converse(ctx context.Context, in io.Reader, out io.Writer, closeOut func() error, handover []byte) (string, error) {
+	lines := bufio.NewReader(io.LimitReader(in, maxReport))
+	taken := len(handover) == 0
+	if taken {
+		_ = closeOut()
+	}
+	report, err := lines.ReadString('\n')
+	if report == askLine {
+		report = ""
+		if !taken {
+			_, err = out.Write(handover)
+			_ = closeOut()
+			taken = err == nil
+		}
+		if taken {
+			report, err = lines.ReadString('\n')
+		}
+	} else if word := trimReport(report); word != "" && word != ReportReady {
+		taken = true // a failure or another running instance needs no handover
+	}
+	ended := ctx.Err()
+	if ended == nil && errors.Is(err, os.ErrDeadlineExceeded) {
+		ended = context.DeadlineExceeded // a deadline of in or out can fire just before the context's own timer
+	}
+	if !taken {
+		if ended == nil {
+			return "", ErrHandoverNotTaken
+		}
+		report = ""
+	}
+	return trimReport(report), outcome(report, ended)
 }

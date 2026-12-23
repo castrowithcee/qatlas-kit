@@ -20,6 +20,10 @@ const DefaultTimeout = 10 * time.Second
 
 const maxReport = 4096
 
+// askLine asks the starter for the handover. No reason can equal it, because cleanReason leaves no leading
+// space.
+const askLine = " handover\n"
+
 // ErrUnsupported means the platform cannot run detached background processes.
 var ErrUnsupported = fmt.Errorf("background processes are unsupported on this platform: %w", errors.ErrUnsupported)
 
@@ -30,7 +34,8 @@ var (
 	// ErrEnded means the started process ended before it reported.
 	ErrEnded = errors.New("the background process ended before it reported")
 
-	// ErrHandoverNotTaken means the started process did not take the handover.
+	// ErrHandoverNotTaken means the started process ended or reported ReportReady without taking the
+	// handover, or stopped reading it.
 	ErrHandoverNotTaken = errors.New("the background process did not take the handover")
 
 	// ErrStartFailed means the system could not start the process. It is followed by the cause, which

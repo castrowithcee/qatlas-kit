@@ -5,13 +5,14 @@
 //
 // After the vault was unlocked, by a person or with its machine key, Start runs the application's hidden
 // subcommand as a detached background process and hands it the vault's key and document (vault.Snapshot)
-// through an inherited pipe. The key is a vault.Key of either kind: hybrid for a vault this version of the
-// kit created, X25519 for one an earlier version created. That subcommand calls Run. Run hardens the process
-// with localipc.Harden before it reads anything secret, reads the state and overwrites what it read, and
-// listens on the application's localipc.Endpoint; a second process for the same channel reports running and
-// ends. SocketBase derives the socket name from the vault's path. The document is held outside the Go heap
-// and locked into memory where the system allows it (Status.MemoryLocked tells), and it is overwritten when
-// the process locks. The key's own bytes belong to the age library and are only dropped.
+// through an inherited descriptor of package background. The key is a vault.Key of either kind: hybrid for a
+// vault this version of the kit created, X25519 for one an earlier version created. That subcommand calls Run.
+// Run hardens the process with localipc.Harden and only then asks for the state, which Start does not send
+// before. It reads the state, overwrites what it read, and listens on the application's localipc.Endpoint; a
+// second process for the same channel reports running and ends. SocketBase derives the socket name from the
+// vault's path. The document is held outside the Go heap and locked into memory where the system allows it
+// (Status.MemoryLocked tells), and it is overwritten when the process locks. The key's own bytes belong to the
+// age library and are only dropped.
 //
 // # Channel
 //
@@ -32,7 +33,7 @@
 // hooks for selfupdate.Client.BeforeReplace and AfterReplace. Before the program is replaced, the process
 // reads the release files itself, verifies them (HandoverConfig) and asks the user's setting whether to hand
 // over; once the program is replaced, it checks that the program at its own path is the one of the release,
-// starts it with HandoverConfig.SuccessorArgs, hands it its state through a pipe and then moves the channel
+// starts it with HandoverConfig.SuccessorArgs, hands it its state as Start does and then moves the channel
 // to it with localipc.HandOver. Where the application changed its endpoint, a successor takes the vault over
 // from a process that serves the earlier one and runs its own handover; it serves nothing before that process
 // handed over. A successor started by an earlier version of the application receives that version's state
@@ -47,18 +48,18 @@
 //
 // # Always enforced
 //
-// Secrets reach the process only through the inherited pipe, never through arguments, the environment or a
-// file. A message is one line within MaxMessage, a handover state within MaxState, and one connection within
-// one deadline, DefaultRequestTimeout unless Config.RequestTimeout or Client.Timeout set another. Both lines
-// of the first exchange carry ProtocolVersion and the application's Config.Version, and either side refuses
-// another version. The listener checks every client's user and program before anything is read. A Client
-// checks the process that listens with localipc.CheckHardened and then challenges it, and sends nothing else
-// before both checks passed. A process that fails them, or stays silent, is refused with a
-// *localipc.PeerError that names its process id. The proof label must be non-empty and equal on both sides,
-// and the kit has no default, so two applications never share one; a client without one sends nothing.
-// Answers carry fixed codes only, never anything a request sent. OpStatus, OpLock and OpHandover cannot be
-// registered as handler names, and an *Error whose code is a code of the kit answers with the code of
-// ErrFailed.
+// Secrets reach the process only through the inherited descriptor and only after it hardened itself, never
+// through arguments, the environment or a file. A message is one line within MaxMessage, a handover state
+// within MaxState, and one connection within one deadline, DefaultRequestTimeout unless Config.RequestTimeout
+// or Client.Timeout set another. Both lines of the first exchange carry ProtocolVersion and the application's
+// Config.Version, and either side refuses another version. The listener checks every client's user and program
+// before anything is read. A Client checks the process that listens with localipc.CheckHardened and then
+// challenges it, and sends nothing else before both checks passed. A process that fails them, or stays silent,
+// is refused with a *localipc.PeerError that names its process id. The proof label must be non-empty and equal
+// on both sides, and the kit has no default, so two applications never share one; a client without one sends
+// nothing. Answers carry fixed codes only, never anything a request sent. OpStatus, OpLock and OpHandover
+// cannot be registered as handler names, and an *Error whose code is a code of the kit answers with the code
+// of ErrFailed.
 //
 // The process locks itself, overwrites what it holds and ends: after Config.IdleTimeout without a touch, at
 // the end of the maximum unlock time counted from the unlock, on OpLock, on a stop signal, when its socket is
@@ -81,7 +82,10 @@
 // The process protects the vault against accidental reading by other processes of the same user and
 // against secrets in files, history and the process list. It does not protect against a deliberate
 // attacker with the user's rights or with administrator rights; see localipc and vault for the limits of
-// the channel and the hardening.
+// the channel and the hardening. On Linux another program of the same user cannot read the state through /proc
+// while the process starts, provided ptrace_scope is at least 1; background names the limits of the handover on
+// the other systems. A predecessor of an earlier version still sends its state at once through a pipe, which
+// such a program can open until the successor hardened itself.
 //
 // # Options
 //
