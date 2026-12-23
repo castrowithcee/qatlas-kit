@@ -4,15 +4,16 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 )
 
-const releaseRef = "refs/heads/main"
-
-var (
-	versionPattern = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
-	requiredChecks = []string{"test (ubuntu-latest)", "test (windows-latest)", "test (macos-latest)"}
+const (
+	releaseRef    = "refs/heads/main"
+	requiredCheck = "final-check"
+	// Any app may report a check of any name, so only the runs of GitHub Actions count.
+	requiredApp = "github-actions"
 )
+
+var versionPattern = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
 // checkRun is the part of a GitHub check run the decision needs.
 type checkRun struct {
@@ -20,6 +21,9 @@ type checkRun struct {
 	Name       string `json:"name"`
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
+	App        struct {
+		Slug string `json:"slug"`
+	} `json:"app"`
 }
 
 // Reasons of a refusal. The workflow names a failing step after each, because the step names of a job can
@@ -71,38 +75,22 @@ func decide(version, ref string, tagExists func() (bool, error), checks func() (
 	return judge(runs)
 }
 
-// judge requires every required check to be completed and successful, taking the newest run per name. With
-// several problems the reason is the most final one: a failed check before a running one before a missing
-// status.
+// judge requires the required check to be completed and successful, taking its newest run.
 func judge(runs []checkRun) error {
-	newest := map[string]checkRun{}
+	var newest *checkRun
 	for _, r := range runs {
-		if cur, ok := newest[r.Name]; !ok || r.ID > cur.ID {
-			newest[r.Name] = r
+		if r.Name == requiredCheck && r.App.Slug == requiredApp && (newest == nil || r.ID > newest.ID) {
+			newest = &r
 		}
 	}
-	var problems []string
-	reason := ""
-	for _, name := range requiredChecks {
-		r, ok := newest[name]
-		switch {
-		case !ok:
-			problems = append(problems, fmt.Sprintf("no status for %q", name))
-			if reason == "" {
-				reason = reasonNoStatus
-			}
-		case r.Status != "completed":
-			problems = append(problems, fmt.Sprintf("%q is still %s", name, r.Status))
-			if reason != reasonFailed {
-				reason = reasonRunning
-			}
-		case r.Conclusion != "success":
-			problems = append(problems, fmt.Sprintf("%q ended with %s", name, r.Conclusion))
-			reason = reasonFailed
-		}
-	}
-	if len(problems) > 0 {
-		return refuse(reason, "the commit has no green CI: %s", strings.Join(problems, "; "))
+	const prefix = "the commit has no green final check: "
+	switch {
+	case newest == nil:
+		return refuse(reasonNoStatus, prefix+"no status for %q", requiredCheck)
+	case newest.Status != "completed":
+		return refuse(reasonRunning, prefix+"%q is still %s", requiredCheck, newest.Status)
+	case newest.Conclusion != "success":
+		return refuse(reasonFailed, prefix+"%q ended with %s", requiredCheck, newest.Conclusion)
 	}
 	return nil
 }

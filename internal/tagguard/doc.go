@@ -12,12 +12,11 @@
 // # Always enforced
 //
 // The version is a plain vX.Y.Z without leading zeros. The ref is refs/heads/main. The tag does not exist
-// on the remote. For exactly the commit in GITHUB_SHA, the checks "test (ubuntu-latest)",
-// "test (windows-latest)" and "test (macos-latest)" each exist, are completed and succeeded; when a check
-// ran several times, the newest run counts. A missing, running, failed, cancelled or skipped check
-// refuses the tag.
+// on the remote. For exactly the commit in GITHUB_SHA, the check "final-check" of GitHub Actions exists, is
+// completed and succeeded; when it ran several times, the newest run counts. A missing, running, failed,
+// cancelled or skipped check refuses the tag. A check of that name from another app does not count.
 //
 // # Options
 //
-// None. The required check names and the branch are fixed.
+// None. The required check, its app and the branch are fixed.
 package main
