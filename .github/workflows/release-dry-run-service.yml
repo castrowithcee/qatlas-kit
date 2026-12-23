@@ -1,0 +1,78 @@
+name: Release dry run (service)
+
+# Tries the reusable release workflow on a sample system service that also installs for one user and on
+# macOS, without signing or publishing. It is a workflow of its own because two calls in one run would upload
+# artifacts of the same names.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/release-dry-run-service.yml"
+      - "release/**"
+      - "cmd/releasebuild/**"
+      - "fileretry/**"
+      - "selfupdate/**"
+      - "sysservice/**"
+      - "go.mod"
+      - "go.sum"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/release-dry-run-service.yml"
+      - "release/**"
+      - "cmd/releasebuild/**"
+      - "fileretry/**"
+      - "selfupdate/**"
+      - "sysservice/**"
+      - "go.mod"
+      - "go.sum"
+
+permissions: {}
+
+jobs:
+  release:
+    # The called workflow declares contents: write for its publish job, so the call must grant it, although a
+    # dry run skips that job.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      dry-run: true
+      version: v0.0.1-example.1
+      program: example-tool
+      namespace: example-release
+      signature-asset: example.sig
+      config: release/releasebuild/testdata/example/service/release.json
+      allowed-signers: release/releasebuild/testdata/example/allowed-signers
+
+  check:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist
+      - name: Check the assets
+        run: |
+          set -euo pipefail
+          cd dist
+          v=v0.0.1-example.1
+          want=$(printf '%s\n' checksums.txt install-user.sh install.sh "example-tool_${v}_"{linux,darwin}_{amd64,arm64}.tar.gz | sort)
+          [ "$(ls | sort)" = "$want" ] || { echo "unexpected assets:"; ls; exit 1; }
+          sha256sum -c checksums.txt
+          for arch in amd64 arm64; do
+            linux=$(tar -tzf "example-tool_${v}_linux_$arch.tar.gz")
+            darwin=$(tar -tzf "example-tool_${v}_darwin_$arch.tar.gz")
+            for name in lib/systemd/system/example-tool.service share/doc/example-tool/admin.txt; do
+              grep -qx "$name" <<<"$linux" || { echo "linux/$arch lacks $name"; exit 1; }
+              if grep -qx "$name" <<<"$darwin"; then echo "darwin/$arch holds $name"; exit 1; fi
+            done
+          done
+          grep -q "^targets='linux/amd64 linux/arm64'$" install.sh
+          tar -xzf "example-tool_${v}_linux_amd64.tar.gz"
+          [ "$(bin/example-tool)" = "example-tool $v" ]

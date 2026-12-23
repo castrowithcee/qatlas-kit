@@ -21,6 +21,9 @@ import (
 	"github.com/castrowithcee/qatlas-kit/sysservice"
 )
 
+// defaultUserScript is the file name of the installer of Config.UserInstall without a name of its own.
+const defaultUserScript = "install-user.sh"
+
 // Options holds what Build needs besides the Config.
 type Options struct {
 	// Dir is the module directory to build in. Empty means the current directory.
@@ -240,6 +243,26 @@ func prepare(c Config, o Options) (*plan, error) {
 			reserved = append(reserved, name)
 		}
 	}
+	var script string
+	if u := c.UserInstall; u != nil {
+		if c.Service == nil {
+			return nil, errors.New("userInstall needs service")
+		}
+		if script = u.Script; script == "" {
+			script = defaultUserScript
+		}
+		if !assetPattern.MatchString(script) {
+			return nil, fmt.Errorf("invalid userInstall script name %q", script)
+		}
+		// Names that differ only in case would overwrite each other on some file systems.
+		if slices.ContainsFunc(reserved, func(name string) bool { return strings.EqualFold(name, script) }) {
+			return nil, fmt.Errorf("userInstall script name %q collides with an asset of the build", script)
+		}
+		reserved = append(reserved, script)
+		if err := checkPostInstall("userInstall postInstall", u.PostInstall); err != nil {
+			return nil, err
+		}
+	}
 	if slices.Contains(reserved, o.SignatureAsset) {
 		return nil, fmt.Errorf("signature asset name %q collides with an asset of the build", o.SignatureAsset)
 	}
@@ -327,6 +350,21 @@ func prepare(c Config, o Options) (*plan, error) {
 		params.Service = &installer.Service{Groups: slices.Clone(s.Groups), AddInstallingUser: s.AddInstallingUser, WritableConfig: s.WritableConfig, PostInstall: slices.Clone(s.PostInstall)}
 	}
 	p.installers = map[string][]byte{}
+	if u := c.UserInstall; u != nil {
+		user := params
+		user.Service, user.ScriptName = nil, script
+		user.NextStep, user.PostInstall = u.NextStep, slices.Clone(u.PostInstall)
+		for _, f := range c.Files {
+			if f.ServiceOnly {
+				user.OmitFiles = append(user.OmitFiles, f.Path)
+			}
+		}
+		if p.installers[script], err = installer.Shell(user); err != nil {
+			return nil, fmt.Errorf("userInstall: %w", err)
+		}
+		// install.sh installs the system service, which exists on linux only.
+		params.Targets = slices.DeleteFunc(slices.Clone(c.Targets), func(t string) bool { return !strings.HasPrefix(t, "linux/") })
+	}
 	if slices.ContainsFunc(p.targets, func(t target) bool { return t.goos != "windows" }) {
 		if p.installers["install.sh"], err = installer.Shell(params); err != nil {
 			return nil, err
@@ -419,7 +457,8 @@ func (p *plan) build(ctx context.Context, work string, t target) ([]byte, error)
 }
 
 // archive returns the checked archive of the built program under programName for t. Only the archive of
-// the current program carries the service unit and the extra files.
+// the current program carries the service unit and the extra files, the unit and the files of the service
+// only on linux.
 func (p *plan) archive(t target, programName string, body []byte, manpages map[string][]byte, current bool) (string, []byte, error) {
 	program := programName
 	if t.goos == "windows" {
@@ -432,10 +471,13 @@ func (p *plan) archive(t target, programName string, body []byte, manpages map[s
 		}
 	}
 	if current {
-		if p.unit != nil {
+		if p.unit != nil && t.goos == "linux" {
 			entries = append(entries, entry{name: sysservice.UnitEntry(p.Program), body: p.unit})
 		}
 		for _, f := range p.Files {
+			if f.ServiceOnly && t.goos != "linux" {
+				continue
+			}
 			data, err := os.ReadFile(filepath.Join(p.Dir, filepath.FromSlash(f.Source)))
 			if err != nil {
 				return "", nil, err

@@ -1,0 +1,15 @@
+[Unit]
+Description=Example tool
+
+[Service]
+User=example-tool
+Group=example-tool
+ExecStart=/usr/local/bin/example-tool
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+ConfigurationDirectory=example-tool
+StateDirectory=example-tool
+
+[Install]
+WantedBy=multi-user.target

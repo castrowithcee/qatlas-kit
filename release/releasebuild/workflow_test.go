@@ -106,7 +106,7 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 	check := text[strings.Index(text, "- name: Check inputs"):strings.Index(text, "- uses: actions/checkout")]
 	for _, want := range []string{
 		`[a-z0-9][a-z0-9._-]{0,127}`, `"$PREVIOUS_NAMESPACE" != "$NAMESPACE"`, `"$PREVIOUS_SIGNATURE_ASSET" != "$SIGNATURE_ASSET"`,
-		`case "$PREVIOUS_SIGNATURE_ASSET" in checksums.txt|allowed-signers|install.sh|install.ps1)`, "set together",
+		`case "$PREVIOUS_SIGNATURE_ASSET" in checksums.txt|allowed-signers|install.sh|install.ps1|install-user.sh)`, "set together",
 	} {
 		if !strings.Contains(check, want) {
 			t.Errorf("Check inputs lacks %q", want)
