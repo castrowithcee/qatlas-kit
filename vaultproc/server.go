@@ -20,7 +20,8 @@ const watchInterval = 2 * time.Second
 // HandlerFunc answers one checked request of an application operation. body is the request's body as the
 // client sent it, untrusted. A non-nil result is encoded as the answer's result. An *Error answers with its
 // code; any other error answers with the code of ErrFailed, and its text never leaves the process. A handler
-// runs alone: no other request is served while it runs, so it keeps its work short.
+// runs alone: no other request is served while it runs, so it keeps its work short. Work that takes longer is a
+// LongOperation.
 type HandlerFunc func(ctx context.Context, held *Held, body json.RawMessage) (any, error)
 
 // Config is what an application chooses for its vault process. The zero value is not valid: Endpoint,
@@ -40,11 +41,17 @@ type Config struct {
 	// MaxUnlock, when positive, is the longest the process stays unlocked from State.UnlockedAt, whatever
 	// touches it. Zero means no limit.
 	MaxUnlock time.Duration
-	// RequestTimeout bounds each connection. Zero means DefaultRequestTimeout.
+	// RequestTimeout bounds each connection, and of a long operation each step before its handler runs except the
+	// wait for a slot. Zero means DefaultRequestTimeout.
 	RequestTimeout time.Duration
 	// Handlers are the application's operations by name. A name matches [a-z][a-z0-9-]* and is none of
 	// OpStatus, OpLock and OpHandover.
 	Handlers map[string]HandlerFunc
+	// LongOperations are the application's long operations by name, which follows the rules of Handlers and is
+	// not one of its names. Each one names a group of LongGroups.
+	LongOperations map[string]LongOperation
+	// LongGroups bound the long operations: how many run at once and how long.
+	LongGroups map[string]LongGroup
 	// Handover lets the process hand the vault over to a successor started from the program an update
 	// installed. Nil means every handover request locks the process.
 	Handover *HandoverConfig
@@ -84,12 +91,15 @@ func (c Config) validate() error {
 		return errors.New("vaultproc: unknown ReplacedProgram value")
 	}
 	for op, h := range c.Handlers {
-		if !wordPattern.MatchString(op) || op == OpStatus || op == OpLock || op == OpHandover {
+		if !validOperation(op) {
 			return fmt.Errorf("vaultproc: %q is not an operation name an application can register", op)
 		}
 		if h == nil {
 			return fmt.Errorf("vaultproc: operation %q has no handler", op)
 		}
+	}
+	if err := c.validateLong(); err != nil {
+		return err
 	}
 	if c.Handover != nil {
 		return c.Handover.validate()
@@ -148,6 +158,12 @@ type Server struct {
 	lock       LockEvent
 	hookFailed bool
 
+	// groups hold the slots of the long operations. longCtx is the parent of every long operation's context;
+	// stopWith ends it.
+	groups  map[string]*longGroup
+	longCtx context.Context
+	endLong context.CancelFunc
+
 	listener net.Listener
 	stopOnce sync.Once
 	stopped  chan struct{}
@@ -170,7 +186,9 @@ func NewServer(cfg Config, state State, successor bool) (*Server, error) {
 	}
 	now := time.Now()
 	s := &Server{cfg: cfg, program: localipc.ProgramReplaced, key: state.Identity, doc: newLocked(state.Document),
-		unlocked: state.UnlockedAt, stopped: make(chan struct{}), watchEvery: watchInterval}
+		unlocked: state.UnlockedAt, stopped: make(chan struct{}), watchEvery: watchInterval,
+		groups: newLongGroups(cfg.LongGroups)}
+	s.longCtx, s.endLong = context.WithCancel(context.Background())
 	s.start = s.startSuccessor
 	if s.unlocked.IsZero() || s.unlocked.After(now) {
 		s.unlocked = now
@@ -283,14 +301,15 @@ func (s *Server) stopping() bool {
 	}
 }
 
-// stop ends Serve once: no further connection is accepted and a prepared handover is ended. The first call
-// decides the reason.
+// stop ends Serve once: no further connection is accepted, the contexts of the long operations and a prepared
+// handover are ended. The first call decides the reason.
 func (s *Server) stop(reason LockReason) { s.stopWith(LockEvent{Reason: reason}) }
 
 func (s *Server) stopWith(event LockEvent) {
 	s.stopOnce.Do(func() {
 		s.lock = event
 		close(s.stopped)
+		s.endLong()
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if s.timer != nil {
@@ -473,6 +492,10 @@ func (s *Server) serveConn(conn net.Conn) {
 		s.serveHandover(conn, req.Body)
 		return
 	}
+	if req.Long != nil {
+		s.serveLong(conn, req)
+		return
+	}
 	if !s.begin() {
 		_ = writeMessage(conn, s.answer(codeReplaced, nil))
 		return
@@ -556,13 +579,18 @@ func (s *Server) dispatch(req request) (resp response) {
 	defer cancel()
 	result, err := handler(ctx, &Held{s: s}, req.Body)
 	if err != nil {
-		var appErr *Error
-		if errors.As(err, &appErr) && wordPattern.MatchString(appErr.Code) && !isKitCode(appErr.Code) {
-			return s.answer(appErr.Code, nil)
-		}
-		return s.answer(codeFailed, nil)
+		return s.answer(errorCode(err), nil)
 	}
 	return s.answer("", result)
+}
+
+// errorCode is the code that answers a handler's error.
+func errorCode(err error) string {
+	var appErr *Error
+	if errors.As(err, &appErr) && wordPattern.MatchString(appErr.Code) && !isKitCode(appErr.Code) {
+		return appErr.Code
+	}
+	return codeFailed
 }
 
 // touch restarts the idle period, never past the hard deadline. The caller holds s.mu.

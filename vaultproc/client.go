@@ -41,7 +41,8 @@ type Client struct {
 	// ProofLabel is the proof prefix as in Config.ProofLabel; it must equal the process's. An empty label
 	// fails every call before anything is dialed.
 	ProofLabel string
-	// Timeout bounds one call; zero means DefaultRequestTimeout. The context of a call bounds it too.
+	// Timeout bounds one call, and of a CallLong only the connection and the checks; zero means
+	// DefaultRequestTimeout. The context of a call bounds it too.
 	Timeout time.Duration
 }
 
