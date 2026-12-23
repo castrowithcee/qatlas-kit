@@ -190,6 +190,27 @@ func TestErrorsCarryFixedCodesOnly(t *testing.T) {
 	}
 }
 
+func TestOversizedResultIsTooLarge(t *testing.T) {
+	cfg := testConfig(t)
+	ran := 0
+	cfg.Handlers["large"] = func(context.Context, *Held, json.RawMessage) (any, error) {
+		ran++
+		return strings.Repeat("x", MaxMessage), nil
+	}
+	r := serve(t, cfg, State{Identity: newIdentity(t), Document: []byte(testDocument)})
+	ctx := context.Background()
+	var got string
+	if err := r.client.Call(ctx, "large", nil, &got); !errors.Is(err, ErrTooLarge) || errors.Is(err, ErrNotRunning) || got != "" {
+		t.Fatalf("oversized result = %d bytes, %v, want ErrTooLarge", len(got), err)
+	}
+	if err := r.client.Call(ctx, "get", nil, &got); err != nil || got != testDocument {
+		t.Fatalf("the server did not survive the oversized result: %q, %v", got, err)
+	}
+	if ran != 1 {
+		t.Fatalf("the operation ran %d times, want once", ran)
+	}
+}
+
 func TestConfigIsChecked(t *testing.T) {
 	id := newIdentity(t)
 	for name, change := range map[string]func(*Config){
