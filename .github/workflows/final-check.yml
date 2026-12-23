@@ -1,0 +1,142 @@
+# Full check of all packages on all three systems, started by hand. The tag workflow requires the check
+# "final-check" on the commit it tags.
+name: Final check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A running check is never cancelled. A commit without a finished check can never be tagged.
+concurrency:
+  group: final-check-${{ github.ref }}
+  cancel-in-progress: false
+
+# There is no test budget on a runner: the value 0 lifts the limit of scripts/test-run.
+env:
+  TEST_JOBS: 0
+  TEST_CPU: 0
+  TEST_MEM: 0
+  TEST_TIMEOUT: 0
+
+jobs:
+  part:
+    name: part (${{ matrix.part }})
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        # The ubuntu parts, cut by run time, together hold every package: a minus removes the packages it
+        # names from the others, and TestFinalCheckCoverage enforces that no package is left out or run twice.
+        # Windows and macOS run all packages, the longest first so that they overlap with the rest.
+        include:
+          - part: tuidemo
+            packages: ./cmd/tuidemo
+          - part: tui
+            packages: ./tui
+          - part: rest
+            packages: ./... -./cmd/tuidemo -./tui
+          - part: build
+          - part: host
+          - part: windows
+            os: windows-latest
+            packages: ./cmd/tuidemo ./tui ./vaultproc ./release/releasebuild ./...
+          - part: macos
+            os: macos-latest
+            packages: ./cmd/tuidemo ./tui ./vaultproc ./release/releasebuild ./...
+    steps:
+      # gofmt and byte-exact test data need the committed line endings, so Windows must not convert to CRLF.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      # A short DNS or network outage on the runner must not fail the job before any test runs.
+      - name: Download modules
+        run: |
+          for delay in 10 30 0; do
+            go mod download && exit 0
+            status=$?
+            [ "$delay" -eq 0 ] && exit "$status"
+            echo "go mod download failed with exit $status, retrying in ${delay}s"
+            sleep "$delay"
+          done
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        if: matrix.packages
+      # Formatting, vet and tests.
+      - name: Test
+        if: matrix.packages
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        # The package list is split on purpose.
+        run: just test $PACKAGES
+      - name: Build
+        if: matrix.part == 'build' || matrix.os
+        run: go build ./...
+      - name: Test with host rights
+        if: matrix.part == 'host' || matrix.os
+        run: scripts/test-host
+
+  final-check:
+    name: final-check
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All parts green
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::final check result: $RESULT"
+            exit 1
+          fi
+
+  # One open issue per red phase of main: a further red run comments on it, a green run closes it. Other
+  # branches report nothing.
+  report:
+    needs: final-check
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Final check failed on main
+    steps:
+      - name: Open or comment the issue
+        if: needs.final-check.result == 'failure'
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '[.[] | select(.pull_request == null and .title == env.TITLE)][0].number // ""')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "The final check failed again at $SHA. Run: $RUN_URL"
+          else
+            body=$(printf '%s\n\n%s' "The final check failed at $SHA. Run: $RUN_URL" \
+              "Fix the cause in a pull request, then run the final check again. Further red runs comment here, a green run closes this issue.")
+            gh issue create --title "$TITLE" --body "$body"
+          fi
+
+      - name: Close the open issue
+        if: needs.final-check.result == 'success'
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')
+          for n in $open; do
+            gh issue close "$n" --reason completed --comment "The final check passed at $SHA. Run: $RUN_URL"
+          done

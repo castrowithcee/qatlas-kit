@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs the test functions that differ from a base several times each, so that a new or changed test that fails
+# only now and then shows early; every run must pass. Started by the justfile through scripts/test-run, never
+# directly. Usage: scripts/test-repeat <base> <count>
+# cmd/changedtests names at most 40 functions, one line per package: "<package><tab><name>|<name>".
+set -eu
+
+list=$(go run ./cmd/changedtests "$1")
+[ -n "$list" ] || { echo "test-repeat: no changed test functions"; exit 0; }
+
+tab=$(printf '\t')
+status=0
+while IFS=$tab read -r pkg names; do
+	echo "test-repeat: $2 runs of $pkg: $names"
+	go test -count="$2" -timeout 20m -run "^($names)\$" "$pkg" </dev/null || status=1
+done <<EOT
+$list
+EOT
+exit "$status"

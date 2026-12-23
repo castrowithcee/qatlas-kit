@@ -1,39 +1,55 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*.*.*"
   pull_request:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels the check still running for it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# There is no test budget on a runner: the value 0 lifts the limit of scripts/test-run, so only the runner's
+# parallelism and the limits of go test and the job apply.
+env:
+  TEST_JOBS: 0
+  TEST_CPU: 0
+  TEST_MEM: 0
+  TEST_TIMEOUT: 0
+
 jobs:
-  test:
-    name: test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
-          - macos-latest
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+  part:
+    name: part (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        # The parts, cut by run time, together hold every package: a minus removes the packages it names from
+        # the others, and TestPRCheckCoverage enforces that no package is left out or run twice. Keep the cut
+        # equal to the ubuntu parts of final-check.yml.
+        include:
+          - part: tuidemo
+            packages: ./cmd/tuidemo
+          - part: tui
+            packages: ./tui
+          - part: rest
+            packages: ./... -./cmd/tuidemo -./tui
+          - part: build
+          - part: host
+          # The test functions the pull request adds or changes, several times each.
+          - part: repeat
     steps:
-      # gofmt and byte-exact test data need the committed line endings, so Windows must not convert to CRLF.
-      - name: Keep line endings as committed
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A pull request is checked out as its merge into the base, whose first parent "Repeat changed tests" needs.
+          # A pull request is checked out as its merge into the base, whose first parent the repeated tests need.
           fetch-depth: 2
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -48,65 +64,118 @@ jobs:
             echo "go mod download failed with exit $status, retrying in ${delay}s"
             sleep "$delay"
           done
-      - name: Format
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        if: matrix.packages || matrix.part == 'repeat'
+      # Formatting, vet and tests.
+      - name: Test
+        if: matrix.packages
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        # The package list is split on purpose.
+        run: just test $PACKAGES
+      - name: Repeat changed tests
+        if: matrix.part == 'repeat'
+        run: just test-repeat 'HEAD^1'
+      - name: Build
+        if: matrix.part == 'build'
+        run: go build ./...
+      - name: Test with host rights
+        if: matrix.part == 'host'
+        run: scripts/test-host
+
+  # The required check of the ubuntu parts: green only when every part succeeded.
+  ubuntu:
+    name: test (ubuntu-latest)
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All parts green
+        env:
+          RESULT: ${{ needs.part.result }}
         run: |
-          files=$(gofmt -l .)
-          if [ -n "$files" ]; then
-            printf '%s\n' "$files"
+          if [ "$RESULT" != success ]; then
+            echo "::error::parts result: $RESULT"
             exit 1
           fi
-      - name: Build
-        run: go build ./...
-      - name: Vet
-        run: go vet ./...
-      - name: Test
-        run: go test -count=1 -timeout 25m ./...
-      # A new or changed test that fails only now and then shows here instead of in a later pull request. Every run
-      # must pass. changedtests names at most 40 functions, one line per package: "<package><tab><name>|<name>".
-      - name: Repeat changed tests
-        if: github.event_name == 'pull_request'
+
+  # The required checks of Windows and macOS. They run the full tests only when the pull request changes a
+  # platform path, listed in scripts/platform-paths, and otherwise succeed without a test run, so that the
+  # required check is always reported.
+  platform:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        # All packages, the longest first so that they overlap with the rest.
+        include:
+          - os: windows-latest
+            packages: ./cmd/tuidemo ./tui ./vaultproc ./release/releasebuild ./...
+          - os: macos-latest
+            packages: ./cmd/tuidemo ./tui ./vaultproc ./release/releasebuild ./...
+    steps:
+      # gofmt and byte-exact test data need the committed line endings, so Windows must not convert to CRLF.
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # The first parent of the checked out merge is the base. A failing path check runs the tests: it never
+      # skips them. Without rename detection a file moved away from a platform path still counts.
+      - name: Changed platform paths
+        id: paths
         run: |
-          list=$(go run ./cmd/changedtests HEAD^1)
-          [ -n "$list" ] || { echo "no changed test functions"; exit 0; }
-          status=0
-          while IFS=$'\t' read -r pkg names; do
-            echo "5 runs of $pkg: $names"
-            go test -count=5 -timeout 20m -run "^($names)\$" "$pkg" </dev/null || status=1
-          done <<<"$list"
-          exit "$status"
-      # Installs a real launchd daemon with its account, which needs root; the step above skips this test.
-      - name: Test launchd daemon as root
-        if: matrix.os == 'macos-latest'
-        run: sudo -E env PATH="$PATH" SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -run '^TestDaemonOnHost$' ./sysservice/launchd/
-      # Installs a real Windows service under its virtual account, which needs administrator rights as on the
-      # runner; the test step above skips this test, and a skip here fails the step.
-      - name: Test Windows service as administrator
-        if: matrix.os == 'windows-latest'
-        run: |
-          status=0
-          out=$(SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -v -run '^TestServiceOnHost$' ./sysservice/winservice/ 2>&1) || status=$?
-          printf '%s\n' "$out"
-          [ "$status" -eq 0 ] && grep -q -- '--- PASS: TestServiceOnHost' <<<"$out"
-      # Another user connects over loopback: through sudo, or on Windows as a scheduled task of LocalSystem.
-      - name: Test TCP peer of another user
-        run: |
-          status=0
-          out=$(TCPPEER_INTEGRATION=1 go test -count=1 -timeout 5m -v -run '^TestOtherUserOnHost$' ./tcppeer/ 2>&1) || status=$?
-          printf '%s\n' "$out"
-          [ "$status" -eq 0 ] && grep -q -- '^--- PASS: TestOtherUserOnHost' <<<"$out" && ! grep -q -- '--- SKIP' <<<"$out"
-      # The integration tests install, run and remove a real user service under a random test name. On Linux
-      # the runner has no user service manager until lingering starts one.
-      - name: User service integration
-        env:
-          USERSERVICE_INTEGRATION: "1"
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then
-            sudo loginctl enable-linger "$USER"
-            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-            for _ in $(seq 30); do
-              systemctl --user show-environment >/dev/null 2>&1 && break
-              sleep 1
-            done
-            systemctl --user show-environment >/dev/null
+          run=true
+          if ! files=$(git diff --name-only --no-renames 'HEAD^1' HEAD); then
+            echo "The changed files could not be read, running the tests."
+          else
+            rc=0
+            printf '%s\n' "$files" | grep -E -f scripts/platform-paths || rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "The pull request changes the platform paths above, running the tests."
+            elif [ "$rc" -eq 1 ]; then
+              run=false
+              echo "The pull request changes no platform path, the tests are skipped."
+            else
+              echo "The path check failed with exit $rc, running the tests."
+            fi
           fi
-          go test -count=1 -timeout 5m -run '^TestIntegration' -v ./userservice
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.paths.outputs.run != 'false'
+        with:
+          go-version-file: go.mod
+          cache: true
+      # A short DNS or network outage on the runner must not fail the job before any test runs.
+      - name: Download modules
+        if: steps.paths.outputs.run != 'false'
+        run: |
+          for delay in 10 30 0; do
+            go mod download && exit 0
+            status=$?
+            [ "$delay" -eq 0 ] && exit "$status"
+            echo "go mod download failed with exit $status, retrying in ${delay}s"
+            sleep "$delay"
+          done
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        if: steps.paths.outputs.run != 'false'
+      - name: Test
+        if: steps.paths.outputs.run != 'false'
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: just test $PACKAGES
+      - name: Repeat changed tests
+        if: steps.paths.outputs.run != 'false'
+        run: just test-repeat 'HEAD^1'
+      - name: Build
+        if: steps.paths.outputs.run != 'false'
+        run: go build ./...
+      - name: Test with host rights
+        if: steps.paths.outputs.run != 'false'
+        run: scripts/test-host

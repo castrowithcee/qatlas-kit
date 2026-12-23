@@ -61,7 +61,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%s may be tagged on %s: all required checks succeeded\n", version, sha)
+	fmt.Printf("%s may be tagged on %s: the final check succeeded\n", version, sha)
 	return writeOutput("tag", version)
 }
 

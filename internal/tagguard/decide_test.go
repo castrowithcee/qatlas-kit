@@ -8,35 +8,26 @@ import (
 	"testing"
 )
 
-func green() []checkRun {
-	return []checkRun{
-		{ID: 1, Name: "test (ubuntu-latest)", Status: "completed", Conclusion: "success"},
-		{ID: 2, Name: "test (windows-latest)", Status: "completed", Conclusion: "success"},
-		{ID: 3, Name: "test (macos-latest)", Status: "completed", Conclusion: "success"},
-		{ID: 4, Name: "other", Status: "completed", Conclusion: "failure"},
-	}
+func finalRun(id int64, status, conclusion string) checkRun {
+	r := checkRun{ID: id, Name: "final-check", Status: status, Conclusion: conclusion}
+	r.App.Slug = "github-actions"
+	return r
 }
 
-func without(runs []checkRun, name string) []checkRun {
-	var out []checkRun
-	for _, r := range runs {
-		if r.Name != name {
-			out = append(out, r)
-		}
-	}
-	return out
+func green() []checkRun {
+	return []checkRun{finalRun(2, "completed", "success"), {ID: 4, Name: "other", Status: "completed", Conclusion: "failure"}}
 }
 
 func TestDecide(t *testing.T) {
-	running := green()
-	running[1] = checkRun{ID: 2, Name: "test (windows-latest)", Status: "in_progress"}
-	red := green()
-	red[2].Conclusion = "failure"
-	skipped := green()
-	skipped[0].Conclusion = "skipped"
-	rerunRed := append(green(), checkRun{ID: 9, Name: "test (ubuntu-latest)", Status: "completed", Conclusion: "failure"})
-	rerunGreen := append(red, checkRun{ID: 9, Name: "test (macos-latest)", Status: "completed", Conclusion: "success"})
-	oldRedFirst := append([]checkRun{{ID: 0, Name: "test (ubuntu-latest)", Status: "completed", Conclusion: "failure"}}, green()...)
+	running := []checkRun{finalRun(2, "in_progress", "")}
+	red := []checkRun{finalRun(2, "completed", "failure")}
+	skipped := []checkRun{finalRun(2, "completed", "skipped")}
+	rerunRed := append(green(), finalRun(9, "completed", "failure"))
+	rerunGreen := []checkRun{finalRun(2, "completed", "failure"), finalRun(9, "completed", "success")}
+	oldRedFirst := append([]checkRun{finalRun(1, "completed", "failure")}, green()...)
+	foreign := finalRun(9, "completed", "success")
+	foreign.App.Slug = "someone-else"
+	pullRequestOnly := []checkRun{{ID: 1, Name: "test (ubuntu-latest)", Status: "completed", Conclusion: "success"}}
 
 	tests := []struct {
 		name    string
@@ -60,11 +51,13 @@ func TestDecide(t *testing.T) {
 		{"tag ref", "v1.2.3", "refs/tags/v1.2.2", false, green(), "refs/heads/main", reasonRef},
 		{"existing tag", "v1.2.3", "refs/heads/main", true, green(), "already exists", reasonTagExists},
 		{"no status at all", "v1.2.3", "refs/heads/main", false, nil, "no status for", reasonNoStatus},
-		{"one check missing", "v1.2.3", "refs/heads/main", false, without(green(), "test (macos-latest)"), `no status for "test (macos-latest)"`, reasonNoStatus},
-		{"running ci", "v1.2.3", "refs/heads/main", false, running, `"test (windows-latest)" is still in_progress`, reasonRunning},
-		{"red ci", "v1.2.3", "refs/heads/main", false, red, `"test (macos-latest)" ended with failure`, reasonFailed},
-		{"skipped ci", "v1.2.3", "refs/heads/main", false, skipped, "ended with skipped", reasonFailed},
-		{"newest rerun red", "v1.2.3", "refs/heads/main", false, rerunRed, `"test (ubuntu-latest)" ended with failure`, reasonFailed},
+		{"only pull request checks", "v1.2.3", "refs/heads/main", false, pullRequestOnly, `no status for "final-check"`, reasonNoStatus},
+		{"final check of a foreign app", "v1.2.3", "refs/heads/main", false, []checkRun{foreign}, "no status for", reasonNoStatus},
+		{"foreign app does not hide red", "v1.2.3", "refs/heads/main", false, append([]checkRun{foreign}, red...), "ended with failure", reasonFailed},
+		{"running final check", "v1.2.3", "refs/heads/main", false, running, `"final-check" is still in_progress`, reasonRunning},
+		{"red final check", "v1.2.3", "refs/heads/main", false, red, `"final-check" ended with failure`, reasonFailed},
+		{"skipped final check", "v1.2.3", "refs/heads/main", false, skipped, "ended with skipped", reasonFailed},
+		{"newest rerun red", "v1.2.3", "refs/heads/main", false, rerunRed, `"final-check" ended with failure`, reasonFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -114,24 +107,6 @@ func TestDecideRefusesWhenStateCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestReasonsWithSeveralProblems(t *testing.T) {
-	running := checkRun{ID: 5, Name: "test (windows-latest)", Status: "queued"}
-	failed := checkRun{ID: 6, Name: "test (macos-latest)", Status: "completed", Conclusion: "failure"}
-	for _, tt := range []struct {
-		name string
-		runs []checkRun
-		want string
-	}{
-		{"missing and running", []checkRun{running}, reasonRunning},
-		{"missing, running and failed", []checkRun{running, failed}, reasonFailed},
-	} {
-		r, ok := errors.AsType[*refusal](judge(tt.runs))
-		if !ok || r.reason != tt.want {
-			t.Fatalf("%s: refusal %v, want reason %q", tt.name, r, tt.want)
-		}
-	}
-}
-
 // Every reason needs a step of the workflow named after it, or a refusal would not say why.
 func TestWorkflowNamesEveryReason(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "tag.yml"))
@@ -143,5 +118,16 @@ func TestWorkflowNamesEveryReason(t *testing.T) {
 		if !strings.Contains(string(data), "steps.guard.outputs.reason == '"+reason+"'") {
 			t.Errorf("tag.yml has no step for reason %q", reason)
 		}
+	}
+}
+
+// The required check is the job of the final check workflow with this name.
+func TestFinalCheckWorkflowHasTheRequiredCheck(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "final-check.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "\n    name: "+requiredCheck+"\n") {
+		t.Errorf("final-check.yml has no job named %q", requiredCheck)
 	}
 }

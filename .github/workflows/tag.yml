@@ -1,7 +1,7 @@
 name: Tag
 
-# Sets a lightweight version tag on the tip of main, only when the CI of exactly that commit is green.
-# It reads the existing check runs and never runs a check again. Started by hand.
+# Sets a lightweight version tag on the tip of main, only when the check "final-check" of exactly that commit
+# is green. It reads the existing check runs and never runs a check again. Started by hand.
 on:
   workflow_dispatch:
     inputs:
