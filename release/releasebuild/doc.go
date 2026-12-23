@@ -228,10 +228,12 @@
 //
 // An application installs its C compiler with the preparing command of Config.CGO, which runs on the machine
 // of the build job before each target. The sample's script testdata/example/install-zig.sh downloads a fixed
-// Zig release from ziglang.org into the directory "{dir}", refuses any file whose SHA-256 differs from the
-// one fixed in the script, and the compiler of the target is "{prepare}/zig" with cc and -target. Zig brings
-// no macOS system libraries, so on macOS the script also links the SDK of the machine into "{dir}" and the
-// darwin targets pass its library and framework directories with -L and -F. A new Zig release needs the
+// Zig release into the directory "{dir}". It tries a fixed list of sources in order, community mirrors that
+// the Zig project lists and ziglang.org last, and leaves a source that fails, is too slow or takes too long.
+// It refuses any file whose SHA-256 differs from the one fixed in the script, whatever the source, and fails
+// if no source delivers the file. The compiler of the target is "{prepare}/zig" with cc and -target. Zig
+// brings no macOS system libraries, so on macOS the script also links the SDK of the machine into "{dir}" and
+// the darwin targets pass its library and framework directories with -L and -F. A new Zig release needs the
 // new version and the checksums of its archives for each machine.
 //
 // # Direct update

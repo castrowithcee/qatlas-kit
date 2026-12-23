@@ -1,6 +1,8 @@
 package releasebuild_test
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"os/exec"
 	"path"
@@ -84,6 +86,73 @@ func TestInstallZigRefusesOtherFile(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(target); len(entries) != 0 {
 		t.Errorf("the refused download was extracted: %v", entries)
+	}
+}
+
+// TestInstallZigTriesNextSource checks that a source that fails and one that delivers another file are left
+// for the next one, whose file is installed.
+func TestInstallZigTriesNextSource(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("the script runs on Linux and macOS")
+	}
+	if out, err := exec.Command("uname", "-sm").Output(); err != nil || (string(out) != "Linux x86_64\n" && string(out) != "Darwin arm64\n") {
+		t.Skip("no Zig checksum for this host")
+	}
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bin")
+	target := filepath.Join(dir, "zig")
+	for _, d := range []string{bin, target, filepath.Join(dir, "src", "zig-x")} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "src", "zig-x", "zig"), []byte("compiler"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(dir, "good.tar.xz")
+	if out, err := exec.Command("tar", "-cJf", archive, "-C", filepath.Join(dir, "src"), "zig-x").CombinedOutput(); err != nil {
+		t.Skipf("tar cannot write xz: %v %s", err, out)
+	}
+	data, err := os.ReadFile(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := os.ReadFile(filepath.Join(exampleDir, "install-zig.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The copy of the script expects the checksum of the test archive.
+	script = regexp.MustCompile(`sum=[0-9a-f]{64}`).ReplaceAll(script, fmt.Appendf(nil, "sum=%x", sha256.Sum256(data)))
+	// The stand-in for curl times out, then writes another file, then the archive.
+	curl := `#!/bin/sh
+echo x >>"$FAKE/calls"
+while [ "$1" != -o ]; do shift; done
+case $(wc -l <"$FAKE/calls" | tr -d ' ') in
+1) printf partial >"$2"; exit 28 ;;
+2) printf 'other file' >"$2" ;;
+*) cp "$FAKE/good.tar.xz" "$2" ;;
+esac
+`
+	for name, text := range map[string]string{
+		"bin/curl":       curl,
+		"bin/xcrun":      "#!/bin/sh\necho /sdk\n",
+		"install-zig.sh": string(script),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmd := exec.Command("sh", filepath.Join(dir, "install-zig.sh"), target)
+	cmd.Env = append(os.Environ(), "FAKE="+dir, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("install: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "no Zig download from") || !strings.Contains(string(out), "does not match the expected SHA-256") {
+		t.Errorf("output %q does not name both sources it left", out)
+	}
+	if got, err := os.ReadFile(filepath.Join(target, "zig")); err != nil || string(got) != "compiler" {
+		t.Errorf("installed compiler = %q, %v", got, err)
 	}
 }
 
