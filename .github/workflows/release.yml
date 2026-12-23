@@ -283,8 +283,10 @@ jobs:
           fi
           parts=()
           for part in parts/*/; do
-            parts+=(-part "${part%/}")
+            [ ! -d "$part" ] || parts+=(-part "${part%/}")
           done
+          # download-artifact unpacks a single artifact into parts itself, without a directory of its name.
+          [ "${#parts[@]}" -gt 0 ] || parts=(-part parts)
           go run github.com/castrowithcee/qatlas-kit/cmd/releasebuild \
             ${previous[@]+"${previous[@]}"} -config "$CONFIG" -program "$PROGRAM" -namespace "$NAMESPACE" -signature-asset "$SIGNATURE_ASSET" -allowed-signers "$ALLOWED_SIGNERS" \
             -releases-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" -version "$VERSION" "${parts[@]}" -out dist

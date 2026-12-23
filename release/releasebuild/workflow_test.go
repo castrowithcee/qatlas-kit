@@ -644,13 +644,21 @@ func TestBuildAndMergeSteps(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "parts", "part-ubuntu-latest"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// The layout of a single artifact, which download-artifact unpacks without a directory of its name.
+	if err := os.MkdirAll(filepath.Join(dir, "single", "parts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "single", "parts", "sample-tool_v1.2.3_linux_amd64.tar.gz"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	tests := map[string]struct {
-		step, previous string
-		want           []string
+		step, previous, sub string
+		want                []string
 	}{
 		"build":               {step: "Build release archives", want: []string{"-version", "v1.2.3", "-targets", "linux/amd64,windows/amd64;touch x", "-out", "part"}},
 		"build with previous": {step: "Build release archives", previous: "old-release", want: []string{"-previous-namespace", "old-release", "-targets", "linux/amd64,windows/amd64;touch x"}},
 		"merge":               {step: "Merge release assets", want: []string{"-version", "v1.2.3", "-part", "parts/part-macos-latest", "-part", "parts/part-ubuntu-latest", "-out", "dist"}},
+		"merge of one part":   {step: "Merge release assets", sub: "single", want: []string{"-part", "parts", "-out", "dist"}},
 		"merge with previous": {step: "Merge release assets", previous: "old-release", want: []string{"-previous-namespace", "old-release", "-part", "parts/part-macos-latest"}},
 	}
 	for name, tc := range tests {
@@ -658,7 +666,7 @@ func TestBuildAndMergeSteps(t *testing.T) {
 			record := filepath.Join(dir, "record")
 			os.Remove(record)
 			cmd := exec.Command("bash", "-c", stepScript(t, tc.step))
-			cmd.Dir = dir
+			cmd.Dir = filepath.Join(dir, tc.sub)
 			cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "RECORD="+record, "GITHUB_SERVER_URL=https://example.invalid",
 				"GITHUB_REPOSITORY=example/sample", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release", "SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE="+tc.previous,
 				"PREVIOUS_SIGNATURE_ASSET=old.sig", "CONFIG=release.json", "ALLOWED_SIGNERS=signers", "VERSION=v1.2.3", "SOURCE_DATE_EPOCH=1000000000",
