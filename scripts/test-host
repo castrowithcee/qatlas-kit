@@ -1,0 +1,43 @@
+#!/bin/sh
+# Tests that need more than the test run gives them: they install real services, use sudo or need administrator
+# rights. They change the host, so they run on CI runners only, outside scripts/test-run. The other test runs
+# skip them. Usage: scripts/test-host
+set -eu
+: "${RUNNER_OS:?scripts/test-host changes the host and runs on CI runners only}"
+
+# Installs a real launchd daemon with its account, which needs root.
+if [ "$RUNNER_OS" = macOS ]; then
+	sudo -E env PATH="$PATH" SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -run '^TestDaemonOnHost$' ./sysservice/launchd/
+fi
+
+# Installs a real Windows service under its virtual account, which needs administrator rights as on the runner;
+# a skip here fails.
+if [ "$RUNNER_OS" = Windows ]; then
+	status=0
+	out=$(SYSSERVICE_INTEGRATION=1 go test -count=1 -timeout 10m -v -run '^TestServiceOnHost$' ./sysservice/winservice/ 2>&1) || status=$?
+	printf '%s\n' "$out"
+	[ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -q -- '--- PASS: TestServiceOnHost' || exit 1
+fi
+
+# Another user connects over loopback: through sudo, or on Windows as a scheduled task of LocalSystem.
+status=0
+out=$(TCPPEER_INTEGRATION=1 go test -count=1 -timeout 5m -v -run '^TestOtherUserOnHost$' ./tcppeer/ 2>&1) || status=$?
+printf '%s\n' "$out"
+[ "$status" -eq 0 ] && printf '%s\n' "$out" | grep -q -- '^--- PASS: TestOtherUserOnHost' &&
+	! printf '%s\n' "$out" | grep -q -- '--- SKIP' || exit 1
+
+# The integration tests install, run and remove a real user service under a random test name. On Linux the
+# runner has no user service manager until lingering starts one.
+if [ "$RUNNER_OS" = Linux ]; then
+	sudo loginctl enable-linger "$USER"
+	XDG_RUNTIME_DIR="/run/user/$(id -u)"
+	export XDG_RUNTIME_DIR
+	i=0
+	while [ "$i" -lt 30 ]; do
+		systemctl --user show-environment >/dev/null 2>&1 && break
+		sleep 1
+		i=$((i + 1))
+	done
+	systemctl --user show-environment >/dev/null
+fi
+USERSERVICE_INTEGRATION=1 go test -count=1 -timeout 5m -run '^TestIntegration' -v ./userservice
