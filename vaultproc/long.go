@@ -45,7 +45,8 @@ type LongOperation struct {
 // LongFunc runs a long operation, next to other ones and without holding up any request. request is what the
 // client sent, untrusted; the process overwrites it once the handler returned. ctx ends when the client
 // cancels or is gone, when the time of the operation ends and when the process locks. The handler must return
-// then: its slot stays taken and the process stays until it does. Its error answers as a HandlerFunc's does.
+// then: its slot stays taken until it does, and a process that locks waits 5 s for it and then ends without it. Its
+// error answers as a HandlerFunc's does.
 //
 // A panic of the handler ends only its operation. A goroutine the handler starts is its own: a panic there
 // ends the process, and it must end before the handler returns.
@@ -56,7 +57,7 @@ type LongFunc func(ctx context.Context, session *LongSession, request []byte) er
 type LongSession struct {
 	s     *Server
 	data  *stream
-	ended bool // guarded by s.mu
+	ended bool // guarded by s.vault
 }
 
 // Read reads the data the client sends while the operation runs. It returns io.EOF only once the client ended
@@ -67,14 +68,18 @@ func (l *LongSession) Read(p []byte) (int, error) { return l.data.Read(p) }
 // Write sends data to the client. It waits while the client does not read, until the operation's context ends.
 func (l *LongSession) Write(p []byte) (int, error) { return l.data.Write(p) }
 
-// Vault runs fn with the held vault. No other request and no other section runs meanwhile, so fn must be
+// Vault runs fn with the held vault. No handler and no other section runs meanwhile, so fn must be
 // short, must not wait for anything and must not call Vault. held and the bytes of its document are valid only
 // while fn runs; what the operation needs longer it copies, and overwrites itself. Vault still works after
 // the operation's context ended, but returns vault.ErrLocked without calling fn once the process locks.
 func (l *LongSession) Vault(fn func(held *Held) error) error {
-	l.s.mu.Lock()
-	defer l.s.mu.Unlock()
-	if l.ended || l.s.locked || l.s.stopping() {
+	// Checked before the lock too, so an operation that goes on after a lock is not in the way of its end.
+	if l.s.stopping() {
+		return vault.ErrLocked
+	}
+	l.s.vault.Lock()
+	defer l.s.vault.Unlock()
+	if l.ended || l.s.stopping() {
 		return vault.ErrLocked
 	}
 	held := &Held{s: l.s}
@@ -83,8 +88,8 @@ func (l *LongSession) Vault(fn func(held *Held) error) error {
 }
 
 func (l *LongSession) end() {
-	l.s.mu.Lock()
-	defer l.s.mu.Unlock()
+	l.s.vault.Lock()
+	defer l.s.vault.Unlock()
 	l.ended = true
 }
 
@@ -190,7 +195,7 @@ func (s *Server) serveLong(conn net.Conn, req request) {
 		_ = writeFrame(conn, frameEnd, []byte(code))
 		return
 	}
-	defer s.end()
+	defer s.finishLong()
 	if writeFrame(conn, frameBegun, nil) != nil {
 		return
 	}
@@ -299,8 +304,8 @@ func (s *Server) refusesLong() string {
 	return ""
 }
 
-// beginLong counts the operation as in flight, or says why it does not begin. A lock after it finds the
-// operation through its context.
+// beginLong counts the operation as running, which holds the idle period up, or says why it does not begin. A lock
+// after it finds the operation through its context. finishLong counts it as over.
 func (s *Server) beginLong(ctx context.Context) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -311,7 +316,17 @@ func (s *Server) beginLong(ctx context.Context) string {
 		return codeLongTimeLimit
 	}
 	s.inFlight++
+	s.running++
+	s.touch()
 	return ""
+}
+
+func (s *Server) finishLong() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.inFlight--
+	s.running--
+	s.touch()
 }
 
 // runLong runs the handler and answers how it ended.

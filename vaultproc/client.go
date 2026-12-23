@@ -27,6 +27,9 @@ const (
 	replacedLimit = 2 * time.Second
 )
 
+// endLimit is how long a lock waits for the end of the process, which itself waits up to longGrace.
+const endLimit = 2 * longGrace
+
 // Client reaches the vault process of one vault. Every call opens a connection of its own. The process
 // that listens must pass the kernel checks of localipc.CheckHardened and then prove that it holds the
 // vault's key: the client sends a fresh nonce encrypted to Recipient, and the process answers with a hash
@@ -41,15 +44,16 @@ type Client struct {
 	// ProofLabel is the proof prefix as in Config.ProofLabel; it must equal the process's. An empty label
 	// fails every call before anything is dialed.
 	ProofLabel string
-	// Timeout bounds one call, and of a CallLong only the connection and the checks; zero means
-	// DefaultRequestTimeout. The context of a call bounds it too.
+	// Timeout bounds one call, of a CallLong only the connection and the checks and of a Lock only the request;
+	// zero means DefaultRequestTimeout. The context of a call bounds it too.
 	Timeout time.Duration
 }
 
 // Status is what a running vault process reports. It holds no secret.
 type Status struct {
 	PID int
-	// LocksAt is when the process locks itself unless a request touches it first.
+	// LocksAt is when the process locks itself unless a request touches it first. While a long operation runs,
+	// it is when the process would lock if the operation ended now.
 	LocksAt time.Time
 	// UnlockEndsAt is the end of the maximum unlock time; zero without a limit.
 	UnlockEndsAt time.Time
@@ -70,24 +74,20 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 	return status, nil
 }
 
-// Lock asks the vault process to overwrite what it holds and end, and waits briefly until it is gone.
-// ErrNotRunning means there was none.
-func (c *Client) Lock(ctx context.Context) error {
-	if err := c.Call(ctx, OpLock, nil, nil); err != nil {
-		return err
-	}
-	for deadline := time.Now().Add(replacedLimit); time.Now().Before(deadline); {
-		if _, err := c.Status(ctx); errors.Is(err, ErrNotRunning) || ctx.Err() != nil {
-			return nil
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	return nil
-}
+// Lock asks the vault process to overwrite what it holds and end, and returns nil only once the process ended:
+// the process leaves the connection open, and the kernel closes it with the process. A server in the caller's own
+// process cannot show that; there nil means that Serve is done with the vault.
+//
+// ErrNotRunning means that no process answered: there was none, or it was already locking itself. Client.Timeout
+// bounds the request; after it Lock waits at most 10 s for the end, longer than the process waits for its long
+// operations. An error that matches ErrNotEnded means that the process was asked to lock, but that its end was
+// not seen in that time or before the end of ctx, which is then the cause.
+func (c *Client) Lock(ctx context.Context) error { return c.Call(ctx, OpLock, nil, nil) }
 
 // Call runs the application operation op with body encoded as JSON (nil for none) and decodes the result
 // into result unless it is nil. An application's code is an *Error. A failure at a process that did listen
-// is a *localipc.PeerError with its process id, so the application can name the process to end.
+// is a *localipc.PeerError with its process id, so the application can name the process to end. OpLock waits for
+// the end of the process as Lock does.
 func (c *Client) Call(ctx context.Context, op string, body, result any) error {
 	if !wordPattern.MatchString(op) || op == OpHandover {
 		return fmt.Errorf("vaultproc: %q is not an operation a call can name", op)
@@ -136,15 +136,35 @@ func (c *Client) call(ctx context.Context, req request) (response, error) {
 }
 
 func (c *Client) callOnce(ctx context.Context, req request) (response, error) {
-	ctx, cancel := context.WithDeadline(ctx, c.deadline(ctx, c.timeout()))
+	callCtx, cancel := context.WithDeadline(ctx, c.deadline(ctx, c.timeout()))
 	defer cancel()
-	conn, err := c.dial(ctx)
+	conn, err := c.dial(callCtx)
 	if err != nil {
 		return response{}, err
 	}
 	defer conn.Close()
-	resp, err := c.exchange(ctx, conn, req)
-	return resp, c.named(ctx, conn, err)
+	resp, err := c.exchange(callCtx, conn, req)
+	if err == nil && req.Op == OpLock {
+		return resp, c.named(ctx, conn, awaitEnd(ctx, conn, endLimit))
+	}
+	return resp, c.named(callCtx, conn, err)
+}
+
+// awaitEnd waits until the process that answered a lock on conn ended, which is what closes the connection.
+func awaitEnd(ctx context.Context, conn net.Conn, limit time.Duration) error {
+	_ = conn.SetDeadline(time.Now().Add(limit))
+	stop := interrupt(ctx, func() { _ = conn.SetDeadline(past) })
+	defer stop()
+	_, err := conn.Read(make([]byte, 1))
+	switch {
+	case errors.Is(err, io.EOF), errors.Is(err, syscall.ECONNRESET):
+		return nil
+	case ctx.Err() != nil:
+		err = ctx.Err()
+	case err == nil:
+		err = errMalformed
+	}
+	return &causeError{kind: ErrNotEnded, cause: err}
 }
 
 func (c *Client) timeout() time.Duration {
@@ -226,7 +246,7 @@ func (c *Client) exchange(ctx context.Context, conn net.Conn, req request) (resp
 			return response{}, err
 		}
 	}
-	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
+	stop := interrupt(ctx, func() { _ = conn.SetDeadline(past) })
 	defer stop()
 	req.V, req.App = ProtocolVersion, c.Version
 	if err := writeMessage(conn, req); err != nil {

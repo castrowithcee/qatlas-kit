@@ -12,6 +12,10 @@ var (
 	// is a state, not a failure: the vault is not unlocked in a process.
 	ErrNotRunning = errors.New("no vault process is running")
 
+	// ErrNotEnded means that the vault process was asked to lock, but that its end was not seen. It is followed by
+	// the cause, which errors.Is and errors.As still reach.
+	ErrNotEnded = errors.New("the vault process was asked to lock but has not ended yet")
+
 	// ErrRunning means another vault process already serves the channel.
 	ErrRunning = localipc.ErrRunning
 
@@ -41,7 +45,8 @@ var (
 	ErrNoAnswer = errors.New("the vault process does not answer")
 
 	// ErrHook means a hook of Config failed or panicked; Serve returns it after the process locked and
-	// overwrote what it held. It carries nothing of the hook's error.
+	// overwrote what it held. It carries nothing of the hook's error. It also means that Config.OnLock could not
+	// run because a long operation did not end, as OnLock tells.
 	ErrHook = errors.New("a vault process hook failed")
 
 	// ErrUnknownOperation means the vault process does not know the operation.
