@@ -78,6 +78,7 @@ type handoverSetup struct {
 	program   string
 	replaced  atomic.Bool
 	successor chan *Server
+	linked    bool // connects the successor with its predecessor, as real processes are
 }
 
 // replace installs body as the program, as an update does.
@@ -137,6 +138,16 @@ func newHandover(t *testing.T, change func(*handoverSetup)) *handoverSetup {
 		next, err := NewServer(h.cfg, state, true)
 		if err != nil {
 			return 0, nil, err
+		}
+		if h.linked {
+			h.server.mu.Lock()
+			h.server.successor, next.predecessor = linkPair(t)
+			conn := h.server.successor.conn
+			h.server.mu.Unlock()
+			go func() {
+				<-h.server.served
+				_ = conn.Close() // as the end of the process does
+			}()
 		}
 		l, err := h.cfg.Endpoint.ListenWith(localipc.ListenOptions{Successor: true, Refused: next.Refused})
 		if err != nil {

@@ -72,6 +72,10 @@ var (
 	// ErrTimeLimit means the time of a long operation ended.
 	ErrTimeLimit = errors.New("the time of the operation ended")
 
+	// ErrHandedOver means that a handover ended a long operation, or that the operation reached for the vault after
+	// a handover moved it to the successor. A client finds it under ErrOutcomeUnknown.
+	ErrHandedOver = errors.New("the vault process handed the vault over while the operation ran")
+
 	// ErrRequestTooLarge means a request exceeds LongOperation.MaxRequest.
 	ErrRequestTooLarge = errors.New("the request is too large for the operation")
 
@@ -186,6 +190,8 @@ func answerError(code string) error {
 		return ErrBusy
 	case codeLongTimeLimit:
 		return ErrTimeLimit
+	case codeLongHandedOver:
+		return ErrHandedOver
 	case codeLongTooLarge:
 		return ErrRequestTooLarge
 	case codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy, codeOlder:

@@ -98,6 +98,9 @@ type RunOptions struct {
 	// checked before the state was read, so it may be incomplete. The hook runs after localipc.Harden and
 	// its error is reported without its text. It must not keep the key or change it.
 	Configure func(key *vault.Key, base Config, earlier *localipc.Endpoint) (Config, *localipc.Endpoint, error)
+
+	// adjust, which only tests set, changes the server before it serves.
+	adjust func(*Server)
 }
 
 func (o RunOptions) validate() error {
@@ -150,6 +153,9 @@ func (o RunOptions) decodeEarlier(data []byte) (State, error) {
 // reports ready, and serves until it locks. A second process for the same channel reports running and returns
 // ErrRunning. A process not started by Start returns ErrNotStarted before it reads anything. The stop signals
 // of the platform lock it, as does the end of ctx.
+//
+// The program must end the process once Run returned. After a handover Run returns when the last long operation
+// ended, and in a successor not before its predecessor ended; Client.Lock relies on both.
 func Run(ctx context.Context, opts RunOptions) error {
 	child, ok := background.Inherit()
 	if !ok {
@@ -166,6 +172,10 @@ func Run(ctx context.Context, opts RunOptions) error {
 	if err := localipc.Harden(); err != nil {
 		return fail(err)
 	}
+	link, err := child.Link()
+	if err != nil {
+		return fail(err)
+	}
 	data, err := child.ReadHandover(MaxState)
 	if err != nil {
 		return fail(err)
@@ -173,6 +183,12 @@ func Run(ctx context.Context, opts RunOptions) error {
 	server, cfg, earlier, err := opts.open(data)
 	if err != nil {
 		return fail(err)
+	}
+	if link != nil && opts.Successor {
+		server.predecessor = newLink(link)
+	}
+	if opts.adjust != nil {
+		opts.adjust(server)
 	}
 	listener, err := cfg.Endpoint.ListenWith(localipc.ListenOptions{Successor: opts.Successor, Earlier: earlier,
 		Refused: server.Refused})

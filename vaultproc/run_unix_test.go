@@ -59,6 +59,7 @@ func successorProcessTakesOver(t *testing.T, id *vault.Key) {
 	if err := localipc.HandOver(l); err != nil {
 		t.Fatal(err)
 	}
+	_ = server.successor.conn.Close() // as the end of the predecessor's process does
 	client := &Client{Endpoint: cfg.Endpoint, Recipient: id.Recipient().String(), Version: 1, ProofLabel: testLabel}
 	var status Status
 	for deadline := time.Now().Add(5 * time.Second); ; {
@@ -126,6 +127,7 @@ func TestSuccessorProcessTakesOverFromEarlierEndpoint(t *testing.T) {
 	if err := localipc.HandOver(earlier); err != nil {
 		t.Fatal(err)
 	}
+	_ = server.successor.conn.Close() // as the end of the predecessor's process does
 	var status Status
 	for deadline := time.Now().Add(5 * time.Second); ; {
 		if status, err = client.Status(ctx); err == nil || time.Now().After(deadline) {

@@ -17,7 +17,8 @@ const (
 	LockSocketGone LockReason = "socket-gone"
 	// LockProgramReplaced: the process's program was replaced and no handover was under way.
 	LockProgramReplaced LockReason = "program-replaced"
-	// LockHandedOver: the vault was handed over to a successor.
+	// LockHandedOver: the vault was handed over to a successor. If long operations ran on, OnLock runs after them
+	// and no longer reaches the vault.
 	LockHandedOver LockReason = "handed-over"
 	// LockHandoverFailed: a handover failed; LockEvent.Handover tells why.
 	LockHandoverFailed LockReason = "handover-failed"

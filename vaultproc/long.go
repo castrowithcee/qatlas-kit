@@ -30,6 +30,11 @@ type LongGroup struct {
 	// MaxWaiting is how many callers may wait for a slot; the process refuses further ones with ErrBusy. Zero
 	// means DefaultLongWaiting.
 	MaxWaiting int
+	// Drain is how long an operation that runs when the process hands the vault over may go on, still within
+	// MaxDuration and the maximum unlock time. Then its context ends with the cause ErrHandedOver. Zero ends it with
+	// the handover. This process ends once its last operation ended, and at the latest 5 s after all of them had
+	// their time.
+	Drain time.Duration
 }
 
 // LongOperation is one long operation of an application.
@@ -44,9 +49,10 @@ type LongOperation struct {
 
 // LongFunc runs a long operation, next to other ones and without holding up any request. request is what the
 // client sent, untrusted; the process overwrites it once the handler returned. ctx ends when the client
-// cancels or is gone, when the time of the operation ends and when the process locks. The handler must return
-// then: its slot stays taken until it does, and a process that locks waits 5 s for it and then ends without it. Its
-// error answers as a HandlerFunc's does.
+// cancels or is gone, when the time of the operation ends, when the process locks and, after LongGroup.Drain, when
+// it handed the vault over; context.Cause is vault.ErrLocked or ErrHandedOver in the last two cases. The handler must
+// return then: its slot stays taken until it does, and a process that locks waits 5 s for it and then ends without
+// it. Its error answers as a HandlerFunc's does.
 //
 // A panic of the handler ends only its operation. A goroutine the handler starts is its own: a panic there
 // ends the process, and it must end before the handler returns.
@@ -71,20 +77,37 @@ func (l *LongSession) Write(p []byte) (int, error) { return l.data.Write(p) }
 // Vault runs fn with the held vault. No handler and no other section runs meanwhile, so fn must be
 // short, must not wait for anything and must not call Vault. held and the bytes of its document are valid only
 // while fn runs; what the operation needs longer it copies, and overwrites itself. Vault still works after
-// the operation's context ended, but returns vault.ErrLocked without calling fn once the process locks.
+// the operation's context ended, but returns vault.ErrLocked without calling fn once the process locks, and
+// ErrHandedOver once a handover took the vault for the successor. What a section changed before is part of it.
 func (l *LongSession) Vault(fn func(held *Held) error) error {
 	// Checked before the lock too, so an operation that goes on after a lock is not in the way of its end.
-	if l.s.stopping() {
-		return vault.ErrLocked
+	if err := l.s.vaultClosed(); err != nil {
+		return err
 	}
 	l.s.vault.Lock()
 	defer l.s.vault.Unlock()
-	if l.ended || l.s.stopping() {
+	if l.ended {
 		return vault.ErrLocked
+	}
+	if err := l.s.vaultClosed(); err != nil {
+		return err
 	}
 	held := &Held{s: l.s}
 	defer func() { held.s = nil }() // a Held kept past the section must not reach the vault
 	return fn(held)
+}
+
+// vaultClosed says why no section of a long operation reaches the vault any longer, or nothing.
+func (s *Server) vaultClosed() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case s.given:
+		return ErrHandedOver
+	case s.stopping():
+		return vault.ErrLocked
+	}
+	return nil
 }
 
 func (l *LongSession) end() {
@@ -98,7 +121,7 @@ func (c Config) validateLong() error {
 		if !wordPattern.MatchString(name) {
 			return fmt.Errorf("vaultproc: %q is not a name for a group of long operations", name)
 		}
-		if group.Slots < 0 || group.MaxDuration < 0 || group.MaxWaiting < 0 {
+		if group.Slots < 0 || group.MaxDuration < 0 || group.MaxWaiting < 0 || group.Drain < 0 {
 			return fmt.Errorf("vaultproc: a limit of the group %q is negative", name)
 		}
 	}
@@ -130,22 +153,61 @@ func orDefault[T int | time.Duration](value, byDefault T) T {
 }
 
 // longGroup is a LongGroup at work: one element in slots for each operation that has its slot, one in waiting
-// for each caller that waits for one.
+// for each caller that waits for one. ctx is the parent of the contexts of its operations.
 type longGroup struct {
-	slots, waiting chan struct{}
-	maxDuration    time.Duration
+	slots, waiting     chan struct{}
+	maxDuration, drain time.Duration
+	ctx                context.Context
+	end                context.CancelCauseFunc
 }
 
-func newLongGroups(groups map[string]LongGroup) map[string]*longGroup {
+func newLongGroups(ctx context.Context, groups map[string]LongGroup) map[string]*longGroup {
 	made := make(map[string]*longGroup, len(groups))
 	for name, group := range groups {
-		made[name] = &longGroup{
+		g := &longGroup{
 			slots:       make(chan struct{}, orDefault(group.Slots, DefaultLongSlots)),
 			waiting:     make(chan struct{}, orDefault(group.MaxWaiting, DefaultLongWaiting)),
 			maxDuration: orDefault(group.MaxDuration, DefaultLongDuration),
+			drain:       group.Drain,
 		}
+		g.ctx, g.end = context.WithCancelCause(ctx)
+		made[name] = g
 	}
 	return made
+}
+
+// drainLong gives the running operations of each group the time it has after a handover, and none if no link lets
+// the successor end them. The caller holds s.mu.
+func (s *Server) drainLong() {
+	s.draining = true
+	for _, group := range s.groups {
+		if s.successor == nil || group.drain == 0 {
+			group.end(ErrHandedOver)
+			continue
+		}
+		time.AfterFunc(group.drain, func() {
+			group.end(ErrHandedOver)
+			s.endDrained()
+		})
+	}
+	if !s.hardAt.IsZero() {
+		time.AfterFunc(time.Until(s.hardAt), func() { s.endLong(vault.ErrLocked) })
+	}
+}
+
+// endDrained ends longCtx, which starts the grace, once every operation left after a handover had its time.
+func (s *Server) endDrained() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.draining {
+		return
+	}
+	for _, group := range s.groups {
+		if len(group.slots) > 0 && group.ctx.Err() == nil {
+			return
+		}
+	}
+	s.endLong(ErrHandedOver)
 }
 
 // serveLong takes over the connection of an announced long operation. Until it sent frameBegun, everything it
@@ -173,13 +235,16 @@ func (s *Server) serveLong(conn net.Conn, req request) {
 		_ = writeMessage(conn, s.answer(code, nil))
 		return
 	}
-	defer func() { <-group.slots }()
+	defer func() {
+		<-group.slots
+		s.endDrained()
+	}()
 
 	limit := group.maxDuration
 	if remaining > 0 {
 		limit = min(limit, remaining-time.Since(received))
 	}
-	ctx, cancel := context.WithTimeout(s.longCtx, limit)
+	ctx, cancel := context.WithTimeout(group.ctx, limit)
 	defer cancel()
 	if writeMessage(conn, s.answer("", nil)) != nil {
 		return
@@ -245,7 +310,7 @@ func (s *Server) acquire(conn net.Conn, group *longGroup, limit time.Duration) (
 		return codeLongBusy
 	case <-gone:
 		return codeBadRequest
-	case <-s.stopped:
+	case <-s.entry.Done():
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		return s.refusesLong()
@@ -255,6 +320,9 @@ func (s *Server) acquire(conn net.Conn, group *longGroup, limit time.Duration) (
 // receiveRequest reads the announced request into body, and then the frame that says to run it. Each frame
 // must arrive within one request's time, so a client that stalls does not keep its slot.
 func (s *Server) receiveRequest(ctx context.Context, conn net.Conn, body []byte) (code string) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(s.entry, cancel)()
 	stop := interrupt(ctx, func() { _ = conn.SetReadDeadline(past) })
 	err := func() error {
 		for {
@@ -362,11 +430,14 @@ func (s *Server) callLong(ctx context.Context, handler LongFunc, session *LongSe
 		return ""
 	}
 	code = errorCode(err)
+	cause := context.Cause(ctx)
 	switch {
 	case code != codeFailed:
-	case s.stopping():
+	case errors.Is(cause, ErrHandedOver), errors.Is(err, ErrHandedOver):
+		code = codeLongHandedOver
+	case errors.Is(cause, vault.ErrLocked):
 		code = codeLocked
-	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+	case errors.Is(cause, context.DeadlineExceeded):
 		code = codeLongTimeLimit
 	}
 	return code

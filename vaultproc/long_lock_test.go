@@ -391,7 +391,7 @@ func TestLongOperationsKeepTheMaximumUnlockTime(t *testing.T) {
 	check("after it")
 }
 
-// A committed handover waits for operations; their end must not start the idle timer again.
+// Operations run on after a commit; their end must not start the idle timer again.
 func TestIdleTimerStaysOffDuringAHandover(t *testing.T) {
 	s, err := NewServer(testConfig(t), State{Identity: newIdentity(t)}, false)
 	if err != nil {

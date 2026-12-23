@@ -76,7 +76,8 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 
 // Lock asks the vault process to overwrite what it holds and end, and returns nil only once the process ended:
 // the process leaves the connection open, and the kernel closes it with the process. A server in the caller's own
-// process cannot show that; there nil means that Serve is done with the vault.
+// process cannot show that; there nil means that Serve is done with the vault. The end of a process that took the
+// vault over includes that of its predecessor, if that one still ran long operations.
 //
 // ErrNotRunning means that no process answered: there was none, or it was already locking itself. Client.Timeout
 // bounds the request; after it Lock waits at most 10 s for the end, longer than the process waits for its long

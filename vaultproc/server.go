@@ -67,6 +67,16 @@ type Config struct {
 	// next; Serve returns ErrHook afterwards. The result quotes nothing of a request. It is not called for a
 	// failed handover once the process gave up waiting for a long operation, as OnLock tells.
 	OnHandover func(held *Held, result HandoverResult) error
+	// Busy, when set, answers LongSession.PredecessorBusy of the successor while this process, which handed the
+	// vault over, still runs long operations. What busy means and which names there are is the application's; name
+	// comes from the successor. It runs beside the operations and never reaches the vault. An error, a panic or
+	// no hook tells the successor that it is unknown.
+	Busy func(name string) (bool, error)
+	// OnPredecessorData, when set, takes what the predecessor sends with LongSession.TellSuccessor. It reaches the
+	// vault through Held as a handler does, runs alone, and must be short. data is overwritten when it returns. An
+	// *Error answers with its code, any other error or a panic with the code of ErrFailed, and without the hook
+	// the predecessor gets ErrUnknownOperation.
+	OnPredecessorData func(held *Held, data []byte) error
 	// OnLock, when set, is called once for every lock of a process that served, after the requests in
 	// flight ended and before the process overwrites what it holds, so the application can overwrite its
 	// own state derived from the vault. It reaches the vault through Held as a handler does. The process
@@ -76,6 +86,9 @@ type Config struct {
 	// The process gives up waiting for a long operation that still runs 5 s after its context ended. OnLock then
 	// runs beside that operation, unless the operation is within LongSession.Vault, or a handler still runs: the
 	// vault is then in use, OnLock is not called and Serve returns ErrHook.
+	//
+	// After a handover it runs once the last long operation ended, because those may still use that state. If any
+	// ran on, the vault is overwritten by then, and Identity and Document of Held return nil.
 	OnLock func(held *Held, event LockEvent) error
 	// ReplacedProgram chooses when a process whose program was replaced without a handover locks. The zero
 	// value is ReplacedLocksEarly. Either way the process refuses every client once its program was
@@ -117,7 +130,8 @@ func (c Config) validate() error {
 }
 
 // Held is the vault a handler or a hook serves from. It is valid only while that call runs. A lock that gave up
-// waiting for the call empties it: Identity and Document return nil then, and Replace keeps nothing.
+// waiting for the call empties it, and so does a handover while long operations run on: Identity and Document return
+// nil then, and Replace keeps nothing.
 type Held struct{ s *Server }
 
 // Identity returns the vault's key, for example to derive a key with vault.DeriveKey or to reopen the
@@ -181,9 +195,12 @@ type Server struct {
 	// timer locks the server; armed counts how often it was set, so one that fired too late is told apart.
 	timer *time.Timer
 	armed int
-	// handingOver is set once a handover is committed; inFlight counts requests read and not yet answered;
-	// running counts the long operations among them; pending is the connection of a prepared handover.
+	// handingOver is set once a handover is committed, given once its state was taken from the vault; inFlight
+	// counts requests read and not yet answered; running counts the long operations among them; pending is the
+	// connection of a prepared handover.
 	handingOver bool
+	given       bool
+	draining    bool // set once a handover is complete
 	inFlight    int
 	running     int
 	pending     net.Conn
@@ -192,11 +209,17 @@ type Server struct {
 	lock       LockEvent
 	hookFailed bool
 
-	// groups hold the slots of the long operations. longCtx is the parent of every long operation's context;
-	// stopLocked ends it.
-	groups  map[string]*longGroup
-	longCtx context.Context
-	endLong context.CancelFunc
+	// groups hold the slots of the long operations. longCtx is the parent of every group's context; it ends when
+	// the server locks, and after a handover once every operation had its time. entry ends as soon as a handover is
+	// committed: then no operation begins.
+	groups   map[string]*longGroup
+	longCtx  context.Context
+	endLong  context.CancelCauseFunc
+	entry    context.Context
+	endEntry context.CancelFunc
+
+	// predecessor is set before Serve in a process that took the vault over, successor under mu by a handover.
+	predecessor, successor *link
 
 	listener net.Listener
 	stopped  chan struct{}
@@ -221,8 +244,10 @@ func NewServer(cfg Config, state State, successor bool) (*Server, error) {
 	now := time.Now()
 	s := &Server{cfg: cfg, program: localipc.ProgramReplaced, key: state.Identity, doc: newLocked(state.Document),
 		unlocked: state.UnlockedAt, stopped: make(chan struct{}), served: make(chan struct{}),
-		watchEvery: watchInterval, grace: longGrace, groups: newLongGroups(cfg.LongGroups)}
-	s.longCtx, s.endLong = context.WithCancel(context.Background())
+		watchEvery: watchInterval, grace: longGrace}
+	s.longCtx, s.endLong = context.WithCancelCause(context.Background())
+	s.entry, s.endEntry = context.WithCancel(s.longCtx)
+	s.groups = newLongGroups(s.longCtx, cfg.LongGroups)
 	s.start = s.startSuccessor
 	if s.unlocked.IsZero() || s.unlocked.After(now) {
 		s.unlocked = now
@@ -274,7 +299,14 @@ func (s *Server) Refused(conn net.Conn, _ error) {
 // It waits at most 5 s for long operations. If one still runs then, Serve returns nevertheless and the program
 // must end the process. Such an operation no longer reaches the vault. A document its section of
 // LongSession.Vault still reads is overwritten only once the section ended, or freed with the process.
+//
+// After a handover it overwrites the vault at once and returns when the long operations ended, at the latest 5 s
+// after each of them had the LongGroup.Drain of its group, or 5 s after the successor locked or ended. The Serve of
+// a successor returns only once its predecessor ended.
 func (s *Server) Serve(l net.Listener) (err error) {
+	if s.predecessor != nil {
+		go s.followPredecessor(s.predecessor)
+	}
 	s.mu.Lock()
 	s.listener = l
 	s.arm()
@@ -283,8 +315,14 @@ func (s *Server) Serve(l net.Listener) (err error) {
 		_ = l.Close()
 	}
 	defer func() {
-		s.stop(LockListenerFailed)
+		if !s.stopping() {
+			s.stop(LockListenerFailed)
+		}
 		s.finish(s.awaitRequests())
+		if s.predecessor != nil {
+			<-s.predecessor.gone
+		}
+		close(s.served)
 		s.mu.Lock()
 		failed := s.hookFailed
 		s.mu.Unlock()
@@ -317,13 +355,18 @@ func (s *Server) Serve(l net.Listener) (err error) {
 }
 
 // awaitRequests waits for the requests in flight and reports whether all of them ended. It gives up only on long
-// operations that still run after the grace.
+// operations that still run when the grace after the end of their contexts is over.
 func (s *Server) awaitRequests() bool {
 	ended := make(chan struct{})
 	go func() {
 		s.handlers.Wait()
 		close(ended)
 	}()
+	select {
+	case <-ended:
+		return true
+	case <-s.longCtx.Done():
+	}
 	select {
 	case <-ended:
 		return true
@@ -342,7 +385,7 @@ func (s *Server) awaitRequests() bool {
 // finish runs OnLock and overwrites what the server holds. Unless every request ended, the document may be in use
 // by a section that never ends: the server then only lets go of it.
 func (s *Server) finish(ended bool) {
-	defer close(s.served)
+	defer s.endLong(vault.ErrLocked)
 	if ended {
 		s.vault.Lock()
 	} else if !s.vault.TryLock() {
@@ -380,8 +423,9 @@ func (s *Server) stopping() bool {
 	}
 }
 
-// stop ends Serve once: no further connection is accepted, the contexts of the long operations and a prepared
-// handover are ended. The first call decides the reason.
+// stop ends Serve once: no further connection is accepted, the contexts of the long operations, a prepared
+// handover and a predecessor are ended. The first call decides the reason. After LockHandedOver the operations go
+// on, and a further call ends them.
 func (s *Server) stop(reason LockReason) { s.stopWith(LockEvent{Reason: reason}) }
 
 func (s *Server) stopWith(event LockEvent) {
@@ -392,13 +436,18 @@ func (s *Server) stopWith(event LockEvent) {
 
 // stopLocked is stopWith for a caller that holds s.mu.
 func (s *Server) stopLocked(event LockEvent) {
+	if event.Reason != LockHandedOver {
+		s.endLong(vault.ErrLocked)
+	}
 	if s.stopping() {
 		return
 	}
 	s.lock = event
 	close(s.stopped)
-	s.endLong()
 	s.arm()
+	if s.predecessor != nil {
+		_ = s.predecessor.conn.CloseWrite()
+	}
 	if s.listener != nil {
 		_ = s.listener.Close()
 	}
@@ -418,7 +467,7 @@ func (s *Server) arm() {
 	if s.running > 0 {
 		at = s.hardAt
 	}
-	// The successor of a handover takes the lock time over.
+	// The successor of a handover takes the lock time over; drainLong keeps the maximum for the operations.
 	if at.IsZero() || s.handingOver || s.stopping() {
 		return
 	}

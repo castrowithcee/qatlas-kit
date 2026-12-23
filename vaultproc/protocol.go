@@ -65,9 +65,10 @@ const (
 	codeOlder              = "handover-older"
 
 	// The codes only a long operation answers with.
-	codeLongBusy      = "long-busy"
-	codeLongTimeLimit = "long-time-limit"
-	codeLongTooLarge  = "long-request-too-large"
+	codeLongBusy       = "long-busy"
+	codeLongTimeLimit  = "long-time-limit"
+	codeLongTooLarge   = "long-request-too-large"
+	codeLongHandedOver = "long-handed-over"
 )
 
 func isKitCode(code string) bool {
@@ -75,7 +76,7 @@ func isKitCode(code string) bool {
 	case codeRefused, codeBadRequest, codeTooLarge, codeVersion, codeLocked, codeChallenge, codeReplaced,
 		codeUnknownOp, codeFailed, codeUnverified, codeRollback, codeUnchanged, codeMismatch, codeHandoverFailed,
 		codeNoHandover, codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy, codeOlder,
-		codeLongBusy, codeLongTimeLimit, codeLongTooLarge:
+		codeLongBusy, codeLongTimeLimit, codeLongTooLarge, codeLongHandedOver:
 		return true
 	}
 	return false
