@@ -65,6 +65,11 @@
 // the group stay: the script prints the rm -r, userdel and groupdel command for each that exists and runs
 // none of them.
 //
+// A release may offer an installation for one user besides the service: a second script of the default
+// variant, rendered without Service from all linux and darwin targets, with its release file name in
+// [Params.ScriptName] and the archive paths that belong to the service only in [Params.OmitFiles]. The
+// install.sh of the service is then rendered from the linux targets.
+//
 // The script reads <PREFIX>_VERSION and <PREFIX>_INSTALL_BASE_URL but no installation prefix.
 // <PREFIX>_INSTALL_ROOT exists for tests only: it is prepended to every host path the script reads or
 // writes, but not to commands, the trusted keys or the home directory recorded for the service user.

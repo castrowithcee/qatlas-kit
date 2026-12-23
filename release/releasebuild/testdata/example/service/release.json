@@ -1,0 +1,35 @@
+{
+  "package": "./release/releasebuild/testdata/example/service",
+  "versionVariable": "main.version",
+  "targets": [
+    "linux/amd64",
+    "linux/arm64",
+    "darwin/amd64",
+    "darwin/arm64"
+  ],
+  "manpageCommand": [
+    "sh",
+    "-c",
+    "printf '.TH EXAMPLE-TOOL 1\\n.SH NAME\\nexample-tool \\\\- sample program\\n' > \"$1/$2.1\"",
+    "sh",
+    "{dir}",
+    "{program}"
+  ],
+  "files": [
+    {
+      "source": "release/releasebuild/testdata/example/service/admin.txt",
+      "path": "share/doc/example-tool/admin.txt",
+      "serviceOnly": true
+    }
+  ],
+  "installer": {
+    "displayName": "Example Tool",
+    "nextStep": "The service is running."
+  },
+  "service": {
+    "unit": "release/releasebuild/testdata/example/service/example-tool.service"
+  },
+  "userInstall": {
+    "nextStep": "Run example-tool."
+  }
+}

@@ -1,8 +1,9 @@
 // Package releasebuild builds the assets of a signed release reproducibly: one archive per target,
-// install.sh and install.ps1, and checksums.txt over all of them. Signing checksums.txt is left to a
-// separate step that sees nothing else, such as the reusable workflow .github/workflows/release.yml of
-// this module. The application names the release file of that signature in Options.SignatureAsset; the
-// installers download it, and it must not collide with an asset of the build.
+// install.sh and install.ps1, with Config.UserInstall a second shell installer, and checksums.txt over all
+// of them. Signing checksums.txt is left to a separate step that sees nothing else, such as the reusable
+// workflow .github/workflows/release.yml of this module. The application names the release file of that
+// signature in Options.SignatureAsset; the installers download it, and it must not collide with an asset of
+// the build.
 //
 // # Archives
 //
@@ -83,9 +84,9 @@
 //
 // With Config.Service the build produces the system variant: every archive also holds the unit at
 // sysservice.UnitEntry and install.sh installs the program as a system service. Only linux/amd64 and
-// linux/arm64 targets are allowed, so there is no install.ps1. The unit file is read and checked with
-// sysservice.ValidateUnit once, before anything is built, and Files must not use its archive path or any
-// directory on it.
+// linux/arm64 targets are allowed, with Config.UserInstall also darwin/amd64 and darwin/arm64, so there is
+// no install.ps1. The unit file is read and checked with sysservice.ValidateUnit once, before anything is
+// built, and Files must not use its archive path or any directory on it.
 //
 // Service.PostInstall optionally names the arguments of a step that install.sh runs as root with the
 // installed program after it has started the service, on a fresh install and on an update. The arguments are
@@ -97,6 +98,34 @@
 // there is one, so it may ask questions, also when install.sh is piped from curl. The arguments are checked
 // before anything is built: a list must not be empty, each argument is non-empty printable ASCII, and the list
 // cannot be combined with Service, which has its own PostInstall. What the step does is up to the application.
+//
+// # Service and installation for one user
+//
+// Config.UserInstall adds to a service release a second installer, UserInstall.Script, by default
+// install-user.sh. It is the installer for one user of the installer package: it needs no root, installs
+// into ~/.local on Linux, macOS and WSL, and installs no unit. The targets may then include darwin/amd64 and
+// darwin/arm64 besides the linux targets, of which at least one is required. Their archives carry neither
+// the unit nor the Files marked serviceOnly; all other Files go into every archive. The linux archives are
+// the ones install.sh uses, from which the second installer takes the program, the manpages and the
+// documents under share/doc/<program> that are not serviceOnly. install.sh offers the linux targets only,
+// and checksums.txt lists all archives and both installers. The second installer has its own nextStep and
+// postInstall. In release.json:
+//
+//	"service": {"unit": "tool.service"},
+//	"userInstall": {"script": "install-user.sh", "nextStep": "Run tool."},
+//	"files": [
+//	  {"source": "LICENSE", "path": "share/doc/tool/LICENSE"},
+//	  {"source": "admin.md", "path": "share/doc/tool/admin.md", "serviceOnly": true}
+//	]
+//
+// An installed program that updates itself with the selfupdate package names the service unit as a
+// companion only where it runs as the system service: the archives for macOS hold no unit, and an
+// installation for one user has none. Additional entries of an archive do not disturb an update.
+//
+// The reusable workflow reserves install-user.sh, like install.sh, for the signature file names. A script of
+// another name is checked against them by the build.
+//
+// # Command
 //
 // The command github.com/castrowithcee/qatlas-kit/cmd/releasebuild runs Build for the module in the
 // current directory.
@@ -222,7 +251,8 @@
 // with cgo and the C compiler "zig cc". It runs only when a pull request or a push to main changes the
 // workflow files, release, cmd/releasebuild, a package they import or the module files, and then checks
 // that the assets are the six archives, the installers and checksums.txt without a signature, and that the
-// Linux program runs.
+// Linux program runs. .github/workflows/release-dry-run-service.yml does the same on the same changes for a
+// system service with Config.UserInstall, with a sample without cgo under testdata/example/service.
 //
 // # Compiler for a program with cgo
 //

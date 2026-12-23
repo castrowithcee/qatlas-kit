@@ -44,6 +44,9 @@ type Config struct {
 	Installer Installer `json:"installer"`
 	// Service, if set, builds the system service variant; see Service.
 	Service *Service `json:"service"`
+	// UserInstall, if set, adds to a service release a second installer for one user, without root and
+	// without the service; see UserInstall. It needs Service.
+	UserInstall *UserInstall `json:"userInstall"`
 	// PreviousArchive, if set, adds an archive under the former program name for every target; see
 	// PreviousArchive.
 	PreviousArchive *PreviousArchive `json:"previousArchive"`
@@ -67,8 +70,9 @@ type PreviousArchive struct {
 }
 
 // Service selects the system service variant: every archive carries the unit and install.sh installs the
-// program as a system service. It allows only linux/amd64 and linux/arm64 targets and therefore builds no
-// install.ps1. The unit must pass sysservice.ValidateUnit with the program, Groups and WritableConfig.
+// program as a system service. It allows only linux/amd64 and linux/arm64 targets, with UserInstall also
+// darwin/amd64 and darwin/arm64, and builds no install.ps1. The unit must pass sysservice.ValidateUnit with
+// the program, Groups and WritableConfig.
 type Service struct {
 	// Unit is the unit file, relative to the module directory.
 	Unit string `json:"unit"`
@@ -86,13 +90,33 @@ type Service struct {
 	PostInstall []string `json:"postInstall"`
 }
 
+// UserInstall selects the additional installer of a service release, which installs like the install.sh of
+// a release without Service: for one user, into ~/.local, on Linux, macOS and WSL, and without a unit. With
+// it the targets may include darwin/amd64 and darwin/arm64, whose archives carry neither the unit nor the
+// files marked File.ServiceOnly. install.sh stays the installer of the system service and offers the linux
+// targets only; both installers use the same linux archive.
+type UserInstall struct {
+	// Script is the release file name of the installer. Empty means "install-user.sh". It must not be the
+	// name of another release file.
+	Script string `json:"script"`
+	// NextStep is an optional line of printable ASCII that this installer shows after a successful
+	// installation; Installer.NextStep belongs to install.sh.
+	NextStep string `json:"nextStep"`
+	// PostInstall is as Installer.PostInstall, for this installer.
+	PostInstall []string `json:"postInstall"`
+}
+
 // File copies Source, relative to the module directory, to Path inside each archive.
 type File struct {
 	Source string `json:"source"`
 	Path   string `json:"path"`
+	// ServiceOnly marks a file that belongs to the system service: it goes into the linux archives only,
+	// and the installer of UserInstall does not install it. It needs UserInstall.
+	ServiceOnly bool `json:"serviceOnly"`
 }
 
-// Installer holds the texts of install.sh and install.ps1; see the installer package.
+// Installer holds the texts of install.sh and install.ps1; see the installer package. With UserInstall,
+// DisplayName also names the program in the second installer.
 type Installer struct {
 	DisplayName string `json:"displayName"`
 	NextStep    string `json:"nextStep"`
@@ -212,6 +236,9 @@ func archivePath(p string) bool {
 func (c Config) files() error {
 	seen := map[string]bool{}
 	for _, f := range c.Files {
+		if f.ServiceOnly && c.UserInstall == nil {
+			return fmt.Errorf("archive path %q: serviceOnly needs userInstall", f.Path)
+		}
 		if !archivePath(f.Path) {
 			return fmt.Errorf("invalid archive path %q", f.Path)
 		}
@@ -245,10 +272,20 @@ func (c Config) service(program string) error {
 	if !archivePath(s.Unit) {
 		return fmt.Errorf("service unit %q must be a clean path inside the module", s.Unit)
 	}
+	linux := false
 	for _, t := range c.Targets {
-		if t != "linux/amd64" && t != "linux/arm64" {
-			return fmt.Errorf("service allows only linux/amd64 and linux/arm64 targets, not %q", t)
+		switch {
+		case t == "linux/amd64" || t == "linux/arm64":
+			linux = true
+		case c.UserInstall != nil && (t == "darwin/amd64" || t == "darwin/arm64"):
+		case c.UserInstall != nil:
+			return fmt.Errorf("service with userInstall allows only linux and darwin targets, not %q", t)
+		default:
+			return fmt.Errorf("service allows only linux/amd64 and linux/arm64 targets without userInstall, not %q", t)
 		}
+	}
+	if !linux {
+		return errors.New("service needs a linux target")
 	}
 	if err := checkPostInstall("service postInstall", s.PostInstall); err != nil {
 		return err
