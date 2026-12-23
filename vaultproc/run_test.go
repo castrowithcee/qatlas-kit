@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -53,6 +54,15 @@ func TestVaultProcessHelper(t *testing.T) {
 		opts.Earlier = &earlier
 	}
 	switch args[0] {
+	case "serve-stubborn":
+		// Neither operation ever returns, and the second one never leaves the vault either.
+		stubborn := func(context.Context, *LongSession, []byte) error { select {} }
+		atTheVault := func(_ context.Context, session *LongSession, _ []byte) error {
+			return session.Vault(func(*Held) error { select {} })
+		}
+		opts.LongGroups = map[string]LongGroup{"remote": {}}
+		opts.LongOperations = map[string]LongOperation{"stubborn": {Group: "remote", Handler: stubborn},
+			"stubborn-at-the-vault": {Group: "remote", Handler: atTheVault}}
 	case "successor-foreign", "successor-foreign-earlier", "serve-earlier":
 		opts.Config = Config{Endpoint: e}
 		opts.DecodeEarlier = decodeForeign
@@ -83,10 +93,22 @@ func TestVaultProcessHelper(t *testing.T) {
 		}
 	}
 	err := Run(context.Background(), opts)
+	if gate := os.Getenv("VAULT_PROCESS_GATE"); gate != "" {
+		// Run is over; the process ends once the test says so.
+		_ = os.WriteFile(filepath.Join(gate, "served"), nil, 0o600)
+		for !exists(filepath.Join(gate, "end")) {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
 	if err != nil && !errors.Is(err, ErrRunning) {
 		os.Exit(1)
 	}
 	os.Exit(0)
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // foreignState is a state in the format of an earlier application version: another shape than the kit's.

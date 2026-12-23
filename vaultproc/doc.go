@@ -17,15 +17,60 @@
 // # Channel
 //
 // Every connection carries two exchanges, each one line of JSON: the challenge and its proof, then one request
-// and its answer. A Client challenges the process that listens: it sends a fresh nonce encrypted to the
-// vault's recipient, and the process answers with a hash of what it decrypted, never the plaintext. The
-// application supplies the proof label that prefixes the hash (Config.ProofLabel and Client.ProofLabel); it
-// separates the proof from any other use of the nonce's hash.
+// and its answer; a long operation goes on in frames after its answer. A Client challenges the process that
+// listens: it sends a fresh nonce encrypted to the vault's recipient, and the process answers with a hash of
+// what it decrypted, never the plaintext. The application supplies the proof label that prefixes the hash
+// (Config.ProofLabel and Client.ProofLabel); it separates the proof from any other use of the nonce's hash.
 //
-// The kit answers OpStatus and OpLock itself. Every other operation is the application's: Config.Handlers
-// maps its names to HandlerFunc, which runs alone, reads the held document through Held and may replace it.
-// Only a handler that calls Held.Touch restarts the idle period, so the application decides which requests
-// count as use.
+// The kit answers OpStatus and OpLock itself, whatever else runs. Every other operation is the application's:
+// Config.Handlers maps its names to HandlerFunc, which holds up every other one, reads the held document through
+// Held and may replace it. Only a handler that calls Held.Touch and a long operation restart the idle period, so
+// the application decides which requests count as use.
+//
+// Client.Lock succeeds only once the process ended. The process never closes the connection of a lock itself, so
+// the kernel closes it with the process, and no process id is trusted for it. The program must therefore end the
+// process when Run returned. A client in the process that serves gets the end of Serve instead, when the vault is
+// overwritten. If the end is not seen within 10 s or before the context ends, Lock fails with ErrNotEnded. On
+// Windows the named pipe exists until the process ended, so a call made meanwhile waits for that or its timeout.
+//
+// # Long operations
+//
+// Config.LongOperations maps names to operations that take their time, such as a call to another service. They
+// run next to each other and to every other request, each on a connection of its own, and reach the held vault
+// only in the short sections of LongSession.Vault. A section holds up handlers and other sections as a handler
+// does. Every operation belongs to a group of Config.LongGroups, which bounds how many run at once and how long.
+//
+// Client.CallLong announces only the name, the size of the request and the time its context has left. The
+// process accepts once a slot is free, and only then the client sends the request. The handler runs only after
+// the whole request and the client's word to run it arrived. While it runs, both sides send data in frames of
+// at most MaxFrame, so files of any size pass in pieces: LongCall and LongSession are an io.Reader and an
+// io.Writer. A side sends only a few frames ahead of the other side's reads and then waits, so a side that
+// has much to send must not leave the data of the other one unread.
+//
+// The client tells what a failure means. An error that matches ErrNotBegun means that the operation did not
+// run and will not, so the caller may run it again. Once the client asked the process to run the operation,
+// only the process itself rules that out; everything else matches ErrOutcomeUnknown: a connection that broke,
+// the end of the time or the context, a lock, a panic and a handler's error without a code of its own. The kit
+// never runs such an operation again. Only the end of the data (io.EOF) and an *Error are outcomes the handler
+// itself reported.
+//
+// The operation's time is the shorter one of LongGroup.MaxDuration and the time the caller has left, and it
+// starts with the acceptance. Its context ends with that time, when the caller cancels or its connection ends,
+// and when the process locks. A slot is free again only when the handler returned, so a handler must return soon
+// after its context ended. A handover begins no operation and waits for the running ones as it does for requests;
+// if one takes longer, the handover fails and the process locks.
+//
+// The idle period starts anew when the handler of a long operation starts, does not run while one runs, and starts
+// anew when the last one ended. Status.LocksAt then tells when the process would lock if the operation ended now.
+// The maximum unlock time goes on and locks the process while operations run.
+//
+// A lock ends every wait for a slot and every transfer as not begun, and no operation begins a section after it. It
+// waits at most 5 s for the running operations; then Serve returns without those that ignore the end of their
+// context. If such an operation is outside of a section, OnLock runs and the vault is overwritten as ever. If it is
+// within one, or a handler still runs, the vault is in use: OnLock does not run, Serve returns ErrHook if there is
+// one, and Held gives out nothing more. The document is then overwritten only when that section ended; if the
+// process ends first, the system frees the memory without that. A lock waits for short requests as long as they
+// take unless a long operation made it give up.
 //
 // # Handover
 //
@@ -51,22 +96,33 @@
 // Secrets reach the process only through the inherited descriptor and only after it hardened itself, never
 // through arguments, the environment or a file. A message is one line within MaxMessage, a handover state
 // within MaxState, and one connection within one deadline, DefaultRequestTimeout unless Config.RequestTimeout
-// or Client.Timeout set another. Both lines of the first exchange carry ProtocolVersion and the application's
-// Config.Version, and either side refuses another version. The listener checks every client's user and program
-// before anything is read. A Client checks the process that listens with localipc.CheckHardened and then
-// challenges it, and sends nothing else before both checks passed. A process that fails them, or stays silent,
-// is refused with a *localipc.PeerError that names its process id. The proof label must be non-empty and equal
-// on both sides, and the kit has no default, so two applications never share one; a client without one sends
-// nothing. Answers carry fixed codes only, never anything a request sent. OpStatus, OpLock and OpHandover
-// cannot be registered as handler names, and an *Error whose code is a code of the kit answers with the code
-// of ErrFailed.
+// or Client.Timeout set another. Only a long operation outlives that deadline, within the limits of its group,
+// and it passes the same checks of both sides before it is announced. Both lines of the first exchange carry
+// ProtocolVersion and the application's Config.Version, and either side refuses another version. The listener
+// checks every client's user and program before anything is read. A Client checks the process that listens
+// with localipc.CheckHardened and then challenges it, and sends nothing else before both checks passed. A
+// process that fails them, or stays silent, is refused with a *localipc.PeerError that names its process id.
+// The proof label must be non-empty and equal on both sides, and the kit has no default, so two applications
+// never share one; a client without one sends nothing. Answers carry fixed codes only, never anything a
+// request sent. OpStatus, OpLock and OpHandover cannot be registered as handler names, and an *Error whose
+// code is a code of the kit answers with the code of ErrFailed.
 //
-// The process locks itself, overwrites what it holds and ends: after Config.IdleTimeout without a touch, at
-// the end of the maximum unlock time counted from the unlock, on OpLock, on a stop signal, when its socket is
-// gone or replaced, and when its program was replaced without a handover under way. Config.IdleTimeout must
-// be positive, and the kit sets no default. A process whose program was replaced refuses every client, and
-// the first refused client locks it. The first cause is the reason of a lock. The process overwrites what it
-// holds even if a hook fails or panics; Serve then returns ErrHook, which carries nothing of the hook's error.
+// The process checks the length of every frame, the announced size of a request and what arrives of it before
+// it reserves memory for it. A request that stalls between two frames for longer than that deadline loses its
+// slot, a caller waits for a slot no longer than the shorter one of LongGroup.MaxDuration and its own time, and
+// the number of waiting callers is limited. The kit catches a panic of a handler, long or not, answers with the
+// code of ErrFailed and quotes nothing of it; a panic in a goroutine a handler started ends the process. The
+// process overwrites the request of a long operation and the data its client sent once the operation ended,
+// however it ended.
+//
+// The process locks itself, overwrites what it holds and ends: after Config.IdleTimeout without a touch or a
+// long operation, at the end of the maximum unlock time counted from the unlock, on OpLock, on a stop signal,
+// when its socket is gone or replaced, and when its program was replaced without a handover under way.
+// Config.IdleTimeout must be positive, and the kit sets no default. A process whose program was replaced
+// refuses every client, and the first refused client locks it. The first cause is the reason of a lock. The
+// process overwrites what it holds even if a hook fails or panics; Serve then returns ErrHook, which carries
+// nothing of the hook's error. The one exception is a long operation that ignores a lock within a section, as
+// described there. No application can extend the 5 s a lock waits for long operations.
 //
 // A handover verifies the release signature, the archive's checksum and the program in it, and checks at the
 // commit that the program at its own path is the one of the release. The successor keeps the unlock time and
@@ -91,8 +147,19 @@
 //
 //   - Config.MaxUnlock: the longest the process stays unlocked from State.UnlockedAt, whatever touches it.
 //     Default: no limit.
-//   - Config.RequestTimeout: bounds each connection. Default: DefaultRequestTimeout.
-//   - Client.Timeout: bounds one call on the client side. Default: DefaultRequestTimeout.
+//   - Config.RequestTimeout: bounds each connection, and of a long operation each step before its handler runs
+//     except the wait for a slot. Default: DefaultRequestTimeout.
+//   - Client.Timeout: bounds one call on the client side, and of Client.CallLong only the connection and the
+//     checks, of Client.Lock only the request. Default: DefaultRequestTimeout.
+//   - Config.LongOperations: the long operations by name. Default: none.
+//   - LongOperation.MaxRequest: the largest request of the operation in bytes. Default: DefaultLongRequest.
+//   - Config.LongGroups: the groups the long operations name. Default: none, and an operation that names no
+//     group of it is invalid.
+//   - LongGroup.Slots: how many operations of the group run at once. Default: DefaultLongSlots.
+//   - LongGroup.MaxDuration: the longest time of one operation of the group, and of the wait for a slot.
+//     Default: DefaultLongDuration.
+//   - LongGroup.MaxWaiting: how many callers may wait for a slot of the group before further ones are refused
+//     with ErrBusy. Default: DefaultLongWaiting.
 //   - Config.Handover: lets the process hand the vault over to a successor started from the program an update
 //     installed. Default: every handover request locks the process.
 //   - HandoverConfig.MaxFileSize: lowers the limit of the release archive and of the installed program the
@@ -101,13 +168,13 @@
 //     the vault over and before the client is answered, and after a failed handover locked the process and
 //     before the client is told. It reaches the vault through Held, runs alone, and must be short. Default:
 //     nothing is called.
-//   - Config.OnLock: overwrites state the application derived from the vault. It runs once for every lock of
-//     a process that served, after the requests in flight ended and before the process overwrites what it
-//     holds, and says why in a LockEvent: LockIdle, LockMaxUnlock, LockCommand, LockClosed (Close, a stop
-//     signal, the end of Run's context), LockSocketGone, LockProgramReplaced (LockEvent.Trigger tells whether
-//     the watch or a refused client found it), LockHandedOver, LockHandoverFailed with the reason of the
-//     handover, LockHandoverDeclined or LockListenerFailed. Default: nothing is called, and a process that
-//     never served calls nothing either way.
+//   - Config.OnLock: overwrites state the application derived from the vault. It runs once for every lock of a
+//     process that served, after the requests in flight ended and before the process overwrites what it holds,
+//     except where a long operation ignored the lock and the vault is still in use, and says why in a LockEvent:
+//     LockIdle, LockMaxUnlock, LockCommand, LockClosed (Close, a stop signal, the end of Run's context),
+//     LockSocketGone, LockProgramReplaced (LockEvent.Trigger tells whether the watch or a refused client found
+//     it), LockHandedOver, LockHandoverFailed with the reason of the handover, LockHandoverDeclined or
+//     LockListenerFailed. Default: nothing is called, and a process that never served calls nothing either way.
 //   - Config.ReplacedProgram: ReplacedLocksOnClient makes only the first refused client lock a process whose
 //     program was replaced without a handover and leaves the watch of the socket on. Default:
 //     ReplacedLocksEarly, the process also finds the replacement itself within seconds and locks without a

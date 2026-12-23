@@ -12,6 +12,10 @@ var (
 	// is a state, not a failure: the vault is not unlocked in a process.
 	ErrNotRunning = errors.New("no vault process is running")
 
+	// ErrNotEnded means that the vault process was asked to lock, but that its end was not seen. It is followed by
+	// the cause, which errors.Is and errors.As still reach.
+	ErrNotEnded = errors.New("the vault process was asked to lock but has not ended yet")
+
 	// ErrRunning means another vault process already serves the channel.
 	ErrRunning = localipc.ErrRunning
 
@@ -41,7 +45,8 @@ var (
 	ErrNoAnswer = errors.New("the vault process does not answer")
 
 	// ErrHook means a hook of Config failed or panicked; Serve returns it after the process locked and
-	// overwrote what it held. It carries nothing of the hook's error.
+	// overwrote what it held. It carries nothing of the hook's error. It also means that Config.OnLock could not
+	// run because a long operation did not end, as OnLock tells.
 	ErrHook = errors.New("a vault process hook failed")
 
 	// ErrUnknownOperation means the vault process does not know the operation.
@@ -52,6 +57,23 @@ var (
 
 	// ErrFailed means the vault process could not carry out the request; the reason stays in the process.
 	ErrFailed = errors.New("the vault process could not carry out the request")
+
+	// ErrNotBegun means a long operation did not run and will not run, so the caller may run it again. It is
+	// followed by the cause, which errors.Is and errors.As still reach.
+	ErrNotBegun = errors.New("the operation has not begun")
+
+	// ErrOutcomeUnknown means a long operation began, or may have begun, and its outcome is open; the kit never
+	// runs it again. It is followed by the cause, which errors.Is and errors.As still reach.
+	ErrOutcomeUnknown = errors.New("the outcome of the operation is unknown")
+
+	// ErrBusy means no slot became free for a long operation.
+	ErrBusy = errors.New("the vault process has no slot free for the operation")
+
+	// ErrTimeLimit means the time of a long operation ended.
+	ErrTimeLimit = errors.New("the time of the operation ended")
+
+	// ErrRequestTooLarge means a request exceeds LongOperation.MaxRequest.
+	ErrRequestTooLarge = errors.New("the request is too large for the operation")
 
 	// ErrTooLarge means a message exceeds MaxMessage.
 	ErrTooLarge = fmt.Errorf("a vault process message exceeds %d bytes", MaxMessage)
@@ -158,6 +180,12 @@ func answerError(code string) error {
 		return ErrUnknownOperation
 	case codeFailed:
 		return ErrFailed
+	case codeLongBusy:
+		return ErrBusy
+	case codeLongTimeLimit:
+		return ErrTimeLimit
+	case codeLongTooLarge:
+		return ErrRequestTooLarge
 	case codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy:
 		return &HandoverError{Reason: handoverReason(code)}
 	case codeUnverified:

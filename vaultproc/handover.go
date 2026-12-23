@@ -203,10 +203,7 @@ func (s *Server) commit(hash string) (int, string) {
 		return 0, codeHandoverLocked
 	}
 	s.handingOver = true
-	// The successor takes the lock time over; no timer is needed here until then.
-	if s.timer != nil {
-		s.timer.Stop()
-	}
+	s.arm()
 	l := s.listener
 	s.mu.Unlock()
 	if !s.drain() {

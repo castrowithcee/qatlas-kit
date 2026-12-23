@@ -62,13 +62,19 @@ const (
 	codeHandoverLocked     = "handover-locked"
 	codeHandoverTooLarge   = "handover-too-large"
 	codeHandoverBusy       = "handover-busy"
+
+	// The codes only a long operation answers with.
+	codeLongBusy      = "long-busy"
+	codeLongTimeLimit = "long-time-limit"
+	codeLongTooLarge  = "long-request-too-large"
 )
 
 func isKitCode(code string) bool {
 	switch code {
 	case codeRefused, codeBadRequest, codeTooLarge, codeVersion, codeLocked, codeChallenge, codeReplaced,
 		codeUnknownOp, codeFailed, codeUnverified, codeRollback, codeUnchanged, codeMismatch, codeHandoverFailed,
-		codeNoHandover, codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy:
+		codeNoHandover, codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy,
+		codeLongBusy, codeLongTimeLimit, codeLongTooLarge:
 		return true
 	}
 	return false
@@ -76,6 +82,11 @@ func isKitCode(code string) bool {
 
 // wordPattern is the form of an operation name and of an application's error code.
 var wordPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
+
+// validOperation reports whether an application can register an operation under name.
+func validOperation(name string) bool {
+	return wordPattern.MatchString(name) && name != OpStatus && name != OpLock && name != OpHandover
+}
 
 // The phases of a handover request.
 const (
@@ -98,6 +109,15 @@ type request struct {
 	App  int             `json:"app"`
 	Op   string          `json:"op"`
 	Body json.RawMessage `json:"body,omitempty"`
+	// Long announces a long operation; the request then has no Body.
+	Long *longRequest `json:"long,omitempty"`
+}
+
+// longRequest is the announcement of a long operation: the size of its request, and the time its caller has
+// left, zero without a limit.
+type longRequest struct {
+	Size      int64         `json:"size"`
+	Remaining time.Duration `json:"remaining,omitempty"`
 }
 
 type response struct {

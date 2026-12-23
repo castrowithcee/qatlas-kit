@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"sync"
@@ -17,10 +18,14 @@ import (
 // watchInterval is how often a server checks that its socket is still its own and its program in place.
 const watchInterval = 2 * time.Second
 
+// longGrace is how long a lock waits for long operations that still run after their contexts ended.
+const longGrace = 5 * time.Second
+
 // HandlerFunc answers one checked request of an application operation. body is the request's body as the
 // client sent it, untrusted. A non-nil result is encoded as the answer's result. An *Error answers with its
 // code; any other error answers with the code of ErrFailed, and its text never leaves the process. A handler
-// runs alone: no other request is served while it runs, so it keeps its work short.
+// runs alone: no other request of the application is served while it runs, so it keeps its work short. Work that
+// takes longer is a LongOperation.
 type HandlerFunc func(ctx context.Context, held *Held, body json.RawMessage) (any, error)
 
 // Config is what an application chooses for its vault process. The zero value is not valid: Endpoint,
@@ -34,17 +39,23 @@ type Config struct {
 	// be non-empty and equal Client.ProofLabel; the kit sets no default. It separates the proof from any
 	// other use of the nonce's hash, so no two applications share one.
 	ProofLabel string
-	// IdleTimeout is how long the process stays unlocked without a request that calls Held.Touch. It must
-	// be positive; the user chooses it, the kit sets no default.
+	// IdleTimeout is how long the process stays unlocked without a request that calls Held.Touch and without a
+	// long operation that runs. It must be positive; the user chooses it, the kit sets no default.
 	IdleTimeout time.Duration
 	// MaxUnlock, when positive, is the longest the process stays unlocked from State.UnlockedAt, whatever
 	// touches it. Zero means no limit.
 	MaxUnlock time.Duration
-	// RequestTimeout bounds each connection. Zero means DefaultRequestTimeout.
+	// RequestTimeout bounds each connection, and of a long operation each step before its handler runs except the
+	// wait for a slot. Zero means DefaultRequestTimeout.
 	RequestTimeout time.Duration
 	// Handlers are the application's operations by name. A name matches [a-z][a-z0-9-]* and is none of
 	// OpStatus, OpLock and OpHandover.
 	Handlers map[string]HandlerFunc
+	// LongOperations are the application's long operations by name, which follows the rules of Handlers and is
+	// not one of its names. Each one names a group of LongGroups.
+	LongOperations map[string]LongOperation
+	// LongGroups bound the long operations: how many run at once and how long.
+	LongGroups map[string]LongGroup
 	// Handover lets the process hand the vault over to a successor started from the program an update
 	// installed. Nil means every handover request locks the process.
 	Handover *HandoverConfig
@@ -53,13 +64,18 @@ type Config struct {
 	// handover locked the process and before the client is told. A request refused because another
 	// handover is under way or the process is locking reports nothing. The hook reaches the vault through
 	// Held as a handler does, runs alone, and must be short. A panic or an error never changes what happens
-	// next; Serve returns ErrHook afterwards. The result quotes nothing of a request.
+	// next; Serve returns ErrHook afterwards. The result quotes nothing of a request. It is not called for a
+	// failed handover once the process gave up waiting for a long operation, as OnLock tells.
 	OnHandover func(held *Held, result HandoverResult) error
 	// OnLock, when set, is called once for every lock of a process that served, after the requests in
 	// flight ended and before the process overwrites what it holds, so the application can overwrite its
 	// own state derived from the vault. It reaches the vault through Held as a handler does. The process
 	// overwrites what it holds even if the hook fails or panics, and Serve then returns ErrHook. It is not
 	// called if Serve never ran.
+	//
+	// The process gives up waiting for a long operation that still runs 5 s after its context ended. OnLock then
+	// runs beside that operation, unless the operation is within LongSession.Vault, or a handler still runs: the
+	// vault is then in use, OnLock is not called and Serve returns ErrHook.
 	OnLock func(held *Held, event LockEvent) error
 	// ReplacedProgram chooses when a process whose program was replaced without a handover locks. The zero
 	// value is ReplacedLocksEarly. Either way the process refuses every client once its program was
@@ -84,12 +100,15 @@ func (c Config) validate() error {
 		return errors.New("vaultproc: unknown ReplacedProgram value")
 	}
 	for op, h := range c.Handlers {
-		if !wordPattern.MatchString(op) || op == OpStatus || op == OpLock || op == OpHandover {
+		if !validOperation(op) {
 			return fmt.Errorf("vaultproc: %q is not an operation name an application can register", op)
 		}
 		if h == nil {
 			return fmt.Errorf("vaultproc: operation %q has no handler", op)
 		}
+	}
+	if err := c.validateLong(); err != nil {
+		return err
 	}
 	if c.Handover != nil {
 		return c.Handover.validate()
@@ -97,26 +116,43 @@ func (c Config) validate() error {
 	return nil
 }
 
-// Held is the vault a handler or a hook serves from. It is valid only while that call runs.
+// Held is the vault a handler or a hook serves from. It is valid only while that call runs. A lock that gave up
+// waiting for the call empties it: Identity and Document return nil then, and Replace keeps nothing.
 type Held struct{ s *Server }
 
 // Identity returns the vault's key, for example to derive a key with vault.DeriveKey or to reopen the
 // vault with vault.OpenWithIdentity.
-func (h *Held) Identity() *vault.Key { return h.s.key }
+func (h *Held) Identity() *vault.Key {
+	h.s.mu.Lock()
+	defer h.s.mu.Unlock()
+	return h.s.key
+}
 
 // Document returns the held document. The bytes are the process's own copy: the handler reads them and
 // must neither change nor keep them.
-func (h *Held) Document() []byte { return h.s.doc.bytes() }
+func (h *Held) Document() []byte {
+	h.s.mu.Lock()
+	defer h.s.mu.Unlock()
+	return h.s.doc.bytes()
+}
 
 // Replace replaces the held document with a copy of doc and overwrites the previous one.
 func (h *Held) Replace(doc []byte) {
-	old := h.s.doc
-	h.s.doc = newLocked(doc)
-	old.release()
+	unused := newLocked(doc)
+	h.s.mu.Lock()
+	if !h.s.locked {
+		unused, h.s.doc = h.s.doc, unused
+	}
+	h.s.mu.Unlock()
+	unused.release()
 }
 
 // Touch restarts the idle period, never past the maximum unlock time.
-func (h *Held) Touch() { h.s.touch() }
+func (h *Held) Touch() {
+	h.s.mu.Lock()
+	defer h.s.mu.Unlock()
+	h.s.touch()
+}
 
 // Server holds an unlocked vault in memory and answers clients on one listener. Use NewServer.
 type Server struct {
@@ -127,9 +163,14 @@ type Server struct {
 	program    func() (string, bool, error)
 	start      func(ctx context.Context, program string, state []byte) (pid int, end func(), err error)
 	watchEvery time.Duration
+	grace      time.Duration
 	// beforeAccept, if set, is called by the accept loop before each Accept. Tests hold the loop with it.
 	beforeAccept func()
 
+	// vault is held while code of the application uses the vault, and to overwrite the document. It is locked
+	// before mu. mu guards the fields below and is never held while code of the application runs, so status and
+	// every lock get through whatever that code does.
+	vault    sync.Mutex
 	mu       sync.Mutex
 	key      *vault.Key
 	doc      *lockedBytes
@@ -137,21 +178,30 @@ type Server struct {
 	unlocked time.Time
 	hardAt   time.Time
 	locksAt  time.Time
-	timer    *time.Timer
+	// timer locks the server; armed counts how often it was set, so one that fired too late is told apart.
+	timer *time.Timer
+	armed int
 	// handingOver is set once a handover is committed; inFlight counts requests read and not yet answered;
-	// pending is the connection of a prepared handover.
+	// running counts the long operations among them; pending is the connection of a prepared handover.
 	handingOver bool
 	inFlight    int
+	running     int
 	pending     net.Conn
 	// lock is why the server stopped; it is set before stopped is closed. hookFailed is set when a hook
 	// failed or panicked.
 	lock       LockEvent
 	hookFailed bool
 
+	// groups hold the slots of the long operations. longCtx is the parent of every long operation's context;
+	// stopLocked ends it.
+	groups  map[string]*longGroup
+	longCtx context.Context
+	endLong context.CancelFunc
+
 	listener net.Listener
-	stopOnce sync.Once
 	stopped  chan struct{}
 	handlers sync.WaitGroup
+	served   chan struct{} // closed when Serve is done with the vault
 }
 
 // NewServer returns a server holding state. It copies the document into memory of its own and clears
@@ -170,7 +220,9 @@ func NewServer(cfg Config, state State, successor bool) (*Server, error) {
 	}
 	now := time.Now()
 	s := &Server{cfg: cfg, program: localipc.ProgramReplaced, key: state.Identity, doc: newLocked(state.Document),
-		unlocked: state.UnlockedAt, stopped: make(chan struct{}), watchEvery: watchInterval}
+		unlocked: state.UnlockedAt, stopped: make(chan struct{}), served: make(chan struct{}),
+		watchEvery: watchInterval, grace: longGrace, groups: newLongGroups(cfg.LongGroups)}
+	s.longCtx, s.endLong = context.WithCancel(context.Background())
 	s.start = s.startSuccessor
 	if s.unlocked.IsZero() || s.unlocked.After(now) {
 		s.unlocked = now
@@ -217,26 +269,22 @@ func (s *Server) Refused(conn net.Conn, _ error) {
 // server locks: on OpLock, when the idle period or the maximum unlock time ends, when the socket is no
 // longer its own, when its program was replaced without a handover, after a handover, or through Close. It
 // then closes l, waits for the requests in flight, overwrites what it holds and returns nil. It returns an
-// error only if l fails otherwise.
+// error only if l fails otherwise, and ErrHook.
+//
+// It waits at most 5 s for long operations. If one still runs then, Serve returns nevertheless and the program
+// must end the process. Such an operation no longer reaches the vault. A document its section of
+// LongSession.Vault still reads is overwritten only once the section ended, or freed with the process.
 func (s *Server) Serve(l net.Listener) (err error) {
 	s.mu.Lock()
 	s.listener = l
-	s.timer = time.AfterFunc(time.Until(s.locksAt), s.expire)
+	s.arm()
 	s.mu.Unlock()
 	if s.stopping() {
 		_ = l.Close()
 	}
 	defer func() {
-		// wipe is registered first so it runs even if the hook machinery itself fails.
-		defer s.wipe()
 		s.stop(LockListenerFailed)
-		s.handlers.Wait()
-		s.callHook(func(h *Held) error {
-			if s.cfg.OnLock == nil {
-				return nil
-			}
-			return s.cfg.OnLock(h, s.lock)
-		})
+		s.finish(s.awaitRequests())
 		s.mu.Lock()
 		failed := s.hookFailed
 		s.mu.Unlock()
@@ -268,6 +316,55 @@ func (s *Server) Serve(l net.Listener) (err error) {
 	}
 }
 
+// awaitRequests waits for the requests in flight and reports whether all of them ended. It gives up only on long
+// operations that still run after the grace.
+func (s *Server) awaitRequests() bool {
+	ended := make(chan struct{})
+	go func() {
+		s.handlers.Wait()
+		close(ended)
+	}()
+	select {
+	case <-ended:
+		return true
+	case <-time.After(s.grace):
+	}
+	s.mu.Lock()
+	running := s.running
+	s.mu.Unlock()
+	if running > 0 {
+		return false
+	}
+	<-ended
+	return true
+}
+
+// finish runs OnLock and overwrites what the server holds. Unless every request ended, the document may be in use
+// by a section that never ends: the server then only lets go of it.
+func (s *Server) finish(ended bool) {
+	defer close(s.served)
+	if ended {
+		s.vault.Lock()
+	} else if !s.vault.TryLock() {
+		doc := s.drop()
+		if s.cfg.OnLock != nil {
+			s.failHook()
+		}
+		go func() {
+			s.vault.Lock()
+			defer s.vault.Unlock()
+			doc.release()
+		}()
+		return
+	}
+	defer s.vault.Unlock()
+	// Deferred, so it runs even if the hook machinery itself fails.
+	defer func() { s.drop().release() }()
+	if s.cfg.OnLock != nil {
+		s.runHook(func(h *Held) error { return s.cfg.OnLock(h, s.lock) })
+	}
+}
+
 // Close locks the server as OpLock would.
 func (s *Server) Close() error {
 	s.stop(LockClosed)
@@ -283,52 +380,93 @@ func (s *Server) stopping() bool {
 	}
 }
 
-// stop ends Serve once: no further connection is accepted and a prepared handover is ended. The first call
-// decides the reason.
+// stop ends Serve once: no further connection is accepted, the contexts of the long operations and a prepared
+// handover are ended. The first call decides the reason.
 func (s *Server) stop(reason LockReason) { s.stopWith(LockEvent{Reason: reason}) }
 
 func (s *Server) stopWith(event LockEvent) {
-	s.stopOnce.Do(func() {
-		s.lock = event
-		close(s.stopped)
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.timer != nil {
-			s.timer.Stop()
-		}
-		if s.listener != nil {
-			_ = s.listener.Close()
-		}
-		if s.pending != nil {
-			_ = s.pending.SetReadDeadline(time.Unix(1, 0))
-		}
-	})
-}
-
-// expire is the idle timer: the hard deadline governs once the lock time reached it.
-func (s *Server) expire() {
-	s.mu.Lock()
-	hard := !s.hardAt.IsZero() && !s.locksAt.Before(s.hardAt)
-	s.mu.Unlock()
-	if hard {
-		s.stop(LockMaxUnlock)
-		return
-	}
-	s.stop(LockIdle)
-}
-
-// callHook runs a hook with the server's lock, as a handler runs, and records its failure or panic.
-func (s *Server) callHook(hook func(*Held) error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.stopLocked(event)
+}
+
+// stopLocked is stopWith for a caller that holds s.mu.
+func (s *Server) stopLocked(event LockEvent) {
+	if s.stopping() {
+		return
+	}
+	s.lock = event
+	close(s.stopped)
+	s.endLong()
+	s.arm()
+	if s.listener != nil {
+		_ = s.listener.Close()
+	}
+	if s.pending != nil {
+		_ = s.pending.SetReadDeadline(past)
+	}
+}
+
+// arm sets the timer for what locks the server next: the end of the idle period, or, while a long operation runs,
+// only the end of the maximum unlock time. The caller holds s.mu.
+func (s *Server) arm() {
+	if s.timer != nil {
+		s.timer.Stop()
+	}
+	s.armed++
+	at := s.locksAt
+	if s.running > 0 {
+		at = s.hardAt
+	}
+	// The successor of a handover takes the lock time over.
+	if at.IsZero() || s.handingOver || s.stopping() {
+		return
+	}
+	reason := LockIdle
+	if !s.hardAt.IsZero() && !at.Before(s.hardAt) {
+		reason = LockMaxUnlock
+	}
+	armed := s.armed
+	s.timer = time.AfterFunc(time.Until(at), func() { s.expire(armed, reason) })
+}
+
+// expire is the timer set as the armed-th one. One that fired just before it was set anew does nothing.
+func (s *Server) expire(armed int, reason LockReason) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if armed == s.armed {
+		s.stopLocked(LockEvent{Reason: reason})
+	}
+}
+
+// callHook runs a hook as a handler runs, unless the server already let go of the vault.
+func (s *Server) callHook(hook func(*Held) error) {
+	s.vault.Lock()
+	defer s.vault.Unlock()
+	s.mu.Lock()
+	locked := s.locked
+	s.mu.Unlock()
+	if !locked {
+		s.runHook(hook)
+	}
+}
+
+// runHook runs a hook and records its failure or panic. The caller holds s.vault.
+func (s *Server) runHook(hook func(*Held) error) {
 	defer func() {
 		if recover() != nil {
-			s.hookFailed = true
+			s.failHook()
 		}
 	}()
 	if hook(&Held{s: s}) != nil {
-		s.hookFailed = true
+		s.failHook()
 	}
+}
+
+func (s *Server) failHook() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hookFailed = true
 }
 
 // reportHandover tells OnHandover the result of a handover.
@@ -339,13 +477,21 @@ func (s *Server) reportHandover(result HandoverResult) {
 	s.callHook(func(h *Held) error { return s.cfg.OnHandover(h, result) })
 }
 
-// wipe overwrites the document and drops the key. The key's own bytes belong to the age library and can
-// only be dropped.
+// wipe overwrites what a server that never served holds.
 func (s *Server) wipe() {
+	s.vault.Lock()
+	defer s.vault.Unlock()
+	s.drop().release()
+}
+
+// drop lets go of the vault and returns the document, which the caller releases under s.vault. The key's own bytes
+// belong to the age library and can only be dropped.
+func (s *Server) drop() *lockedBytes {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.doc.release()
+	doc := s.doc
 	s.doc, s.key, s.locked = nil, nil, true
+	return doc
 }
 
 // watch locks the server once its socket is gone or another file, or, unless Config.ReplacedProgram defers
@@ -437,7 +583,12 @@ func (s *Server) answer(code string, result any) response {
 // serveConn answers the challenge and then the one request of a connection, within one deadline. The
 // listener checked the peer before.
 func (s *Server) serveConn(conn net.Conn) {
-	defer conn.Close()
+	locks := false
+	defer func() {
+		if !locks {
+			_ = conn.Close()
+		}
+	}()
 	if err := conn.SetDeadline(time.Now().Add(s.requestTimeout())); err != nil {
 		return
 	}
@@ -473,6 +624,10 @@ func (s *Server) serveConn(conn net.Conn) {
 		s.serveHandover(conn, req.Body)
 		return
 	}
+	if req.Long != nil {
+		s.serveLong(conn, req)
+		return
+	}
 	if !s.begin() {
 		_ = writeMessage(conn, s.answer(codeReplaced, nil))
 		return
@@ -482,8 +637,22 @@ func (s *Server) serveConn(conn net.Conn) {
 	// A lock is answered after the server stopped, so a client told it is locked finds no listener.
 	if req.Op == OpLock && resp.Error == "" {
 		s.stop(LockCommand)
+		locks = true
+		go s.showEnd(conn)
 	}
 	_ = writeMessage(conn, resp)
+}
+
+// showEnd leaves the connection of a lock open, so only the kernel closes it, with the process, and its end proves
+// to the client that the process ended. A client in this process sees the end of Serve instead.
+func (s *Server) showEnd(conn net.Conn) {
+	defer conn.Close()
+	if pid, err := localipc.PeerPID(conn); err == nil && pid == os.Getpid() {
+		<-s.served
+		return
+	}
+	_ = conn.SetReadDeadline(time.Time{})
+	_, _ = io.Copy(io.Discard, conn) // until the client is gone; it sends nothing
 }
 
 // solve answers a client's challenge with the proof that this server holds the vault's key.
@@ -525,27 +694,25 @@ func (s *Server) end() {
 	s.inFlight--
 }
 
-// dispatch carries out one checked request under the server's lock.
+// dispatch carries out one checked request, one of the application under s.vault.
 func (s *Server) dispatch(req request) (resp response) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.locked || s.stopping() {
+	if s.stopping() {
 		return s.answer(codeLocked, nil)
 	}
 	switch req.Op {
 	case OpStatus:
-		st := statusResult{PID: os.Getpid(), LocksAt: s.locksAt, MemoryLocked: s.doc != nil && s.doc.locked}
-		if !s.hardAt.IsZero() {
-			at := s.hardAt
-			st.UnlockEndsAt = &at
-		}
-		return s.answer("", st)
+		return s.status()
 	case OpLock:
 		return s.answer("", nil)
 	}
 	handler, ok := s.cfg.Handlers[req.Op]
 	if !ok {
 		return s.answer(codeUnknownOp, nil)
+	}
+	s.vault.Lock()
+	defer s.vault.Unlock()
+	if s.stopping() {
+		return s.answer(codeLocked, nil)
 	}
 	defer func() {
 		if recover() != nil {
@@ -556,21 +723,38 @@ func (s *Server) dispatch(req request) (resp response) {
 	defer cancel()
 	result, err := handler(ctx, &Held{s: s}, req.Body)
 	if err != nil {
-		var appErr *Error
-		if errors.As(err, &appErr) && wordPattern.MatchString(appErr.Code) && !isKitCode(appErr.Code) {
-			return s.answer(appErr.Code, nil)
-		}
-		return s.answer(codeFailed, nil)
+		return s.answer(errorCode(err), nil)
 	}
 	return s.answer("", result)
+}
+
+func (s *Server) status() response {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := statusResult{PID: os.Getpid(), LocksAt: s.locksAt, MemoryLocked: s.doc != nil && s.doc.locked}
+	if s.running > 0 {
+		st.LocksAt = s.nextLocksAt()
+	}
+	if !s.hardAt.IsZero() {
+		at := s.hardAt
+		st.UnlockEndsAt = &at
+	}
+	return s.answer("", st)
+}
+
+// errorCode is the code that answers a handler's error.
+func errorCode(err error) string {
+	var appErr *Error
+	if errors.As(err, &appErr) && wordPattern.MatchString(appErr.Code) && !isKitCode(appErr.Code) {
+		return appErr.Code
+	}
+	return codeFailed
 }
 
 // touch restarts the idle period, never past the hard deadline. The caller holds s.mu.
 func (s *Server) touch() {
 	s.locksAt = s.nextLocksAt()
-	if s.timer != nil {
-		s.timer.Reset(time.Until(s.locksAt))
-	}
+	s.arm()
 }
 
 // nextLocksAt is the idle deadline from now, held back to the hard deadline. The caller holds s.mu.
