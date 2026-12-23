@@ -46,6 +46,10 @@ type HandoverConfig struct {
 	// HandsOver reads, with the vault's key, whether the user chose that an update hands the vault over.
 	// It is asked at every prepare; false, or a setting it cannot trust, locks the process. Required.
 	HandsOver func(key *vault.Key) bool
+	// Older reports whether the release archive of this name holds a version older than the running one; an
+	// equal version is not older. It is asked at a prepare only for a name that passed verification; true
+	// locks the process with HandoverOlder, an error or panic with HandoverNotVerified. Required.
+	Older func(archiveName string) (bool, error)
 	// MaxFileSize, when positive, is the largest release archive the process reads and the largest program
 	// it hashes, in bytes. Zero means the kit's limit of 256 MiB. It can only tighten that limit: a negative
 	// value or one above it is invalid. A file over the limit locks the process with HandoverTooLarge.
@@ -68,6 +72,8 @@ func (h *HandoverConfig) validate() error {
 		return errors.New("vaultproc: a handover needs the program's file name")
 	case h.HandsOver == nil:
 		return errors.New("vaultproc: a handover needs the user's update setting")
+	case h.Older == nil:
+		return errors.New("vaultproc: a handover needs the version check")
 	case h.MaxFileSize < 0 || h.MaxFileSize > maxReleaseFile:
 		return fmt.Errorf("vaultproc: the handover's file size limit must be between 0 and %d", int64(maxReleaseFile))
 	}
@@ -101,7 +107,7 @@ func (s *Server) serveHandover(conn net.Conn, body json.RawMessage) {
 		_ = writeMessage(conn, s.answer("", handoverResult{}))
 		return
 	}
-	if writeMessage(conn, s.answer("", handoverResult{HandOver: true})) != nil {
+	if !s.endPredecessor() || writeMessage(conn, s.answer("", handoverResult{HandOver: true})) != nil {
 		s.failHandover(conn, codeHandoverFailed)
 		return
 	}
@@ -127,6 +133,7 @@ func (s *Server) serveHandover(conn net.Conn, body json.RawMessage) {
 		return
 	}
 	s.reportHandover(HandoverResult{HandedOver: true})
+	s.letGo()
 	_ = writeMessage(conn, s.answer("", handoverResult{PID: pid}))
 	s.stop(LockHandedOver)
 }
@@ -158,9 +165,10 @@ func (s *Server) releaseHandover() {
 func (s *Server) failHandover(conn net.Conn, code string) {
 	reason := handoverReason(code)
 	s.mu.Lock()
-	s.handingOver = false
+	// Together, so nothing takes the end of the handover for a server that goes on.
+	s.handingOver, s.given = false, false
+	s.stopLocked(LockEvent{Reason: LockHandoverFailed, Handover: reason})
 	s.mu.Unlock()
-	s.stopWith(LockEvent{Reason: LockHandoverFailed, Handover: reason})
 	s.reportHandover(HandoverResult{Reason: reason})
 	_ = conn.SetWriteDeadline(time.Now().Add(s.requestTimeout()))
 	_ = writeMessage(conn, s.answer(code, nil))
@@ -189,13 +197,43 @@ func (s *Server) prepare(files releaseFiles) (hash string, handsOver bool, code 
 	if err != nil {
 		return "", false, codeUnverified
 	}
+	switch older, err := config.older(files.ArchiveName); {
+	case err != nil:
+		return "", false, codeUnverified
+	case older:
+		return "", false, codeOlder
+	}
 	return hash, config.HandsOver(key), ""
+}
+
+// older asks Older and turns a panic into an error, which quotes nothing of it.
+func (h *HandoverConfig) older(name string) (older bool, err error) {
+	defer func() {
+		if recover() != nil {
+			err = errors.New("the version check panicked")
+		}
+	}()
+	return h.Older(name)
+}
+
+// letGo overwrites the vault after a handover if long operations run on. Without any, OnLock still reaches it in the
+// moment before the process ends.
+func (s *Server) letGo() {
+	s.vault.Lock()
+	defer s.vault.Unlock()
+	s.mu.Lock()
+	running := s.running > 0
+	s.mu.Unlock()
+	if running {
+		s.drop().release()
+	}
 }
 
 // commit hands the vault over to a successor started from the program that replaced this one, which must
 // be the program of the verified release. From its start, new requests are answered replaced; those already
-// read are answered first, so the successor's state holds their changes. Any failure before the successor
-// took the socket over ends the successor.
+// read are answered first, so the successor's state holds their changes, and long operations run on. The state is
+// taken between two sections of them, and none begins afterwards. Any failure before the successor took the socket
+// over ends the successor.
 func (s *Server) commit(hash string) (int, string) {
 	s.mu.Lock()
 	if s.locked || s.stopping() {
@@ -204,6 +242,7 @@ func (s *Server) commit(hash string) (int, string) {
 	}
 	s.handingOver = true
 	s.arm()
+	s.endEntry()
 	l := s.listener
 	s.mu.Unlock()
 	if !s.drain() {
@@ -221,7 +260,7 @@ func (s *Server) commit(hash string) (int, string) {
 	if err != nil || got != hash {
 		return 0, codeMismatch
 	}
-	state, ok := s.snapshot()
+	state, ok := s.take()
 	if !ok {
 		return 0, codeHandoverFailed
 	}
@@ -248,7 +287,14 @@ func (s *Server) commit(hash string) (int, string) {
 	} else {
 		err = localipc.HandOver(l)
 	}
+	if err == nil {
+		s.drainLong()
+		if s.successor != nil {
+			go s.followSuccessor(s.successor)
+		}
+	}
 	s.mu.Unlock()
+	s.endDrained()
 	if err != nil {
 		end()
 		return 0, codeHandoverFailed
@@ -257,14 +303,15 @@ func (s *Server) commit(hash string) (int, string) {
 }
 
 // startSuccessor starts program as the successor and hands it state; it returns once the successor
-// listens beside the channel.
+// listens beside the channel. The link to it is s.successor, until end closes it.
 func (s *Server) startSuccessor(ctx context.Context, program string, state []byte) (int, func(), error) {
 	result, err := background.Start(ctx, background.Command{Program: program, Args: s.cfg.Handover.SuccessorArgs},
-		state, background.Options{Timeout: HandoverTimeout})
+		state, background.Options{Timeout: HandoverTimeout, Link: true})
 	if err != nil {
 		return 0, nil, err
 	}
 	end := func() {
+		_ = result.Link.Close()
 		_ = result.Process.Kill()
 		select {
 		case <-result.Process.Done():
@@ -276,15 +323,18 @@ func (s *Server) startSuccessor(ctx context.Context, program string, state []byt
 		end()
 		return 0, nil, errors.New("the successor did not start")
 	}
+	s.mu.Lock()
+	s.successor = newLink(result.Link)
+	s.mu.Unlock()
 	return result.PID, end, nil
 }
 
-// drain waits until every request read before the commit is answered, within one request's time.
+// drain waits until every short request read before the commit is answered, within one request's time.
 func (s *Server) drain() bool {
 	deadline := time.Now().Add(s.requestTimeout())
 	for {
 		s.mu.Lock()
-		n := s.inFlight
+		n := s.inFlight - s.running
 		s.mu.Unlock()
 		switch {
 		case n == 0:
@@ -296,6 +346,36 @@ func (s *Server) drain() bool {
 	}
 }
 
+// take returns the state for the successor and closes the vault to the long operations. It waits at most one
+// request's time for a section that is under way, whose changes the state then holds as a whole.
+func (s *Server) take() ([]byte, bool) {
+	locked := make(chan struct{})
+	go func() {
+		s.vault.Lock()
+		close(locked)
+	}()
+	select {
+	case <-locked:
+	case <-s.stopped:
+	case <-time.After(s.requestTimeout()):
+	}
+	select {
+	case <-locked:
+	default:
+		go func() {
+			<-locked
+			s.vault.Unlock()
+		}()
+		return nil, false
+	}
+	defer s.vault.Unlock()
+	state, ok := s.snapshot()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.given = ok
+	return state, ok
+}
+
 // snapshot returns the handover bytes of what the server holds, with its lock time and unlock time.
 func (s *Server) snapshot() ([]byte, bool) {
 	s.mu.Lock()
@@ -304,6 +384,9 @@ func (s *Server) snapshot() ([]byte, bool) {
 		return nil, false
 	}
 	state := State{Identity: s.key, Document: s.doc.bytes(), UnlockedAt: s.unlocked, LocksAt: s.locksAt}
+	if s.running > 0 {
+		state.LocksAt = s.nextLocksAt() // the idle period stands still while an operation runs
+	}
 	if !s.hardAt.IsZero() {
 		state.MaxUnlock = s.hardAt.Sub(s.unlocked)
 	}

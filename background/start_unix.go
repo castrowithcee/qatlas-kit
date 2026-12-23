@@ -18,21 +18,54 @@ const (
 	reportFD   = 4
 )
 
-func startProcess(ctx context.Context, c Command, handover []byte) (Result, error) {
+// With a link the process inherits the null device first, which moves the two descriptors up by one, and the link
+// after them. The null device tells a link apart from any other descriptor the process may have.
+const (
+	markFD = 3
+	linkFD = 6
+)
+
+func startProcess(ctx context.Context, c Command, handover []byte, withLink bool) (Result, error) {
 	conn, inherit, err := socketPair()
 	if err != nil {
 		return Result{}, err
 	}
 	defer conn.Close()
+	files := []*os.File{inherit, inherit} // handoverFD and reportFD
+	var link *net.UnixConn
+	started := false
+	if withLink {
+		mark, err := os.Open(os.DevNull)
+		if err != nil {
+			_ = inherit.Close()
+			return Result{}, err
+		}
+		defer mark.Close()
+		own, other, err := socketPair()
+		if err != nil {
+			_ = inherit.Close()
+			return Result{}, err
+		}
+		link = own
+		defer func() {
+			if !started {
+				_ = own.Close()
+			}
+		}()
+		files = []*os.File{mark, inherit, inherit, other}
+	}
 
 	cmd := exec.Command(c.Program, c.Args...)
 	cmd.Env = c.Env
 	cmd.Dir = "/"
-	cmd.ExtraFiles = []*os.File{inherit, inherit} // handoverFD and reportFD
+	cmd.ExtraFiles = files
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	err = cmd.Start()
 	// The process holds its own end now; closing ours makes its end an end of file.
 	_ = inherit.Close()
+	if withLink {
+		_ = files[len(files)-1].Close()
+	}
 	if err != nil {
 		return Result{}, &causeError{kind: ErrStartFailed, cause: err}
 	}
@@ -61,8 +94,9 @@ func startProcess(ctx context.Context, c Command, handover []byte) (Result, erro
 	if err != nil {
 		return fail(err)
 	}
+	started = true
 	pid := cmd.Process.Pid
-	return Result{Report: report, PID: pid,
+	return Result{Report: report, PID: pid, Link: link,
 		Process: &Process{pid: pid, done: done, kill: cmd.Process.Kill}}, nil
 }
 
@@ -91,15 +125,27 @@ func socketPair() (*net.UnixConn, *os.File, error) {
 }
 
 // inherited returns the descriptors Start passed, or false unless both are sockets or both are pipes.
-func inherited() (handover, report *os.File, ok bool) {
-	kind := fileType(handoverFD)
-	if kind != syscall.S_IFSOCK && kind != syscall.S_IFIFO || fileType(reportFD) != kind {
-		return nil, nil, false
+func inherited() (handover, report, link *os.File, ok bool) {
+	first := handoverFD
+	if fileType(markFD) == syscall.S_IFCHR {
+		first++
+		if fileType(first) != syscall.S_IFSOCK || fileType(linkFD) != syscall.S_IFSOCK {
+			return nil, nil, nil, false
+		}
+	}
+	kind := fileType(first)
+	if kind != syscall.S_IFSOCK && kind != syscall.S_IFIFO || fileType(first+1) != kind {
+		return nil, nil, nil, false
 	}
 	// Processes the caller starts later must not inherit them.
-	syscall.CloseOnExec(handoverFD)
-	syscall.CloseOnExec(reportFD)
-	return os.NewFile(handoverFD, "handover"), os.NewFile(reportFD, "report"), true
+	syscall.CloseOnExec(first)
+	syscall.CloseOnExec(first + 1)
+	if first != handoverFD {
+		syscall.CloseOnExec(linkFD)
+		_ = syscall.Close(markFD)
+		link = os.NewFile(linkFD, "link")
+	}
+	return os.NewFile(uintptr(first), "handover"), os.NewFile(uintptr(first+1), "report"), link, true
 }
 
 func fileType(fd int) uint32 {

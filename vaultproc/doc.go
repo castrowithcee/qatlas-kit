@@ -30,7 +30,8 @@
 // Client.Lock succeeds only once the process ended. The process never closes the connection of a lock itself, so
 // the kernel closes it with the process, and no process id is trusted for it. The program must therefore end the
 // process when Run returned. A client in the process that serves gets the end of Serve instead, when the vault is
-// overwritten. If the end is not seen within 10 s or before the context ends, Lock fails with ErrNotEnded. On
+// overwritten. While a predecessor still runs long operations after a handover, the process ends only after it, so
+// Lock covers both. If the end is not seen within 10 s or before the context ends, Lock fails with ErrNotEnded. On
 // Windows the named pipe exists until the process ended, so a call made meanwhile waits for that or its timeout.
 //
 // # Long operations
@@ -57,8 +58,7 @@
 // The operation's time is the shorter one of LongGroup.MaxDuration and the time the caller has left, and it
 // starts with the acceptance. Its context ends with that time, when the caller cancels or its connection ends,
 // and when the process locks. A slot is free again only when the handler returned, so a handler must return soon
-// after its context ended. A handover begins no operation and waits for the running ones as it does for requests;
-// if one takes longer, the handover fails and the process locks.
+// after its context ended. A handover does not wait for operations; see below what becomes of them.
 //
 // The idle period starts anew when the handler of a long operation starts, does not run while one runs, and starts
 // anew when the last one ended. Status.LocksAt then tells when the process would lock if the operation ended now.
@@ -76,9 +76,10 @@
 //
 // On Linux and macOS an update can hand the vault over to the program it installs. NewReplacement returns the
 // hooks for selfupdate.Client.BeforeReplace and AfterReplace. Before the program is replaced, the process
-// reads the release files itself, verifies them (HandoverConfig) and asks the user's setting whether to hand
-// over; once the program is replaced, it checks that the program at its own path is the one of the release,
-// starts it with HandoverConfig.SuccessorArgs, hands it its state as Start does and then moves the channel
+// reads the release files itself, verifies them (HandoverConfig), asks HandoverConfig.Older whether the release
+// is older than the running program and then the user's setting whether to hand over; once the program is
+// replaced, it checks that the program at its own path is the one of the release, starts it with
+// HandoverConfig.SuccessorArgs, hands it its state as Start does and then moves the channel
 // to it with localipc.HandOver. Where the application changed its endpoint, a successor takes the vault over
 // from a process that serves the earlier one and runs its own handover; it serves nothing before that process
 // handed over. A successor started by an earlier version of the application receives that version's state
@@ -90,6 +91,42 @@
 // earlier endpoint with localipc's Endpoint.Holder and EndHolder. A handover reports its result as a
 // HandoverResult, with a HandoverReason when none happened. A client reads each refusal as a *HandoverError,
 // and ReplacementResult.Reason names the reason of every OutcomeLocked.
+//
+// # Long operations across a handover
+//
+// A commit first answers the short requests that were read. Then it takes the state between two sections of
+// LongSession.Vault, so the successor gets what a section changed as a whole; a section that does not end within
+// the time of one request makes the handover fail. From there on LongSession.Vault returns ErrHandedOver. An
+// operation that has not begun is refused with ErrReplaced as not begun, and CallLong asks the successor.
+//
+// Once the successor has the channel, the predecessor serves nobody. It overwrites the vault at once and only lets
+// its operations go on, each for the LongGroup.Drain of its group, within its own time and the maximum unlock time.
+// An operation whose Drain is zero or over ends with ErrHandedOver, which its caller finds under
+// ErrOutcomeUnknown. The predecessor ends with its last operation, and at the latest 5 s after the contexts of all of
+// them ended. OnLock runs just before that, since the operations may use the state it overwrites; the vault is out of
+// its reach then. If no operation runs at the handover, OnLock runs at once and still reaches it. If the handover
+// fails, the operations end with the lock, not before.
+//
+// Both processes stay connected until the predecessor ended. The end of the successor also ends the predecessor's
+// operations: a lock, the idle period, the maximum unlock time, a crash. The idle period is the successor's and does
+// not wait for the predecessor's operations. The end of the predecessor, a crash included, changes nothing for the
+// successor. The program must end the process when Run returned, because the end of the connection is what tells the
+// successor.
+//
+// There are never more than two processes. A successor that prepares a handover of its own first ends the operations
+// its predecessor still runs, with ErrHandedOver and before their Drain is over, and waits for its end. If that takes
+// longer than 10 s, the handover fails and both lock.
+//
+// Over the connection an operation of the predecessor hands data to the successor (LongSession.TellSuccessor), such
+// as a secret it renewed and can no longer store, even in the 5 s after its context ended with ErrHandedOver.
+// Config.OnPredecessorData takes it there. An operation of the successor asks whether the predecessor is still busy
+// with something the application names (LongSession.PredecessorBusy, answered by Config.Busy). No error and false
+// means that it is not, and also that its last data was taken: it said so, it ended, or there never was one. Without
+// an answer the result is true and an error.
+//
+// A predecessor of a release without long operations has no such connection and needs none: it answered every request
+// before it handed over. The other way round, a newer program built with such a release of the kit does not start as
+// a successor, and the process locks.
 //
 // # Always enforced
 //
@@ -124,13 +161,23 @@
 // nothing of the hook's error. The one exception is a long operation that ignores a lock within a section, as
 // described there. No application can extend the 5 s a lock waits for long operations.
 //
+// The connection of a handover is an unnamed socket pair that only the predecessor and the successor hold, the
+// program the predecessor verified and started itself. No client and no other process can connect to it. Both sides
+// accept only the few kinds of frames it carries, check every length before they reserve memory, carry out one
+// request at a time and overwrite the data afterwards. Anything else ends the predecessor. Data is at most
+// MaxSuccessorData, a name at most MaxBusyName bytes long. Without that connection every operation ends with the
+// handover.
+//
 // A handover verifies the release signature, the archive's checksum and the program in it, and checks at the
 // commit that the program at its own path is the one of the release. The successor keeps the unlock time and
 // the lock time of its predecessor and the shorter maximum, so a handover never extends an unlock. The kit
 // reads at most 256 MiB of the release archive and hashes at most that much of the installed program, and a
-// file over the limit locks with HandoverTooLarge. Every failure locks, and so do a rollback, a user's
+// file over the limit locks with HandoverTooLarge. It hands over only forward: an older release
+// (HandoverOlder) locks, and so does one whose version HandoverConfig.Older cannot tell (HandoverNotVerified);
+// an equal version is allowed. Every failure locks, and so do a rollback, a user's
 // setting that asks for it, a process without HandoverConfig, and Windows, which has no handover. A request
 // refused because another handover is under way (HandoverBusy) or the process is locking reports nothing.
+// A predecessor that still runs operations keeps the maximum unlock time itself.
 // Each phase of a handover is bounded by HandoverTimeout. A state translated by RunOptions.DecodeEarlier
 // is rejected without a key, without a lock time or with a negative maximum, and Run validates the Config in
 // full.
@@ -160,17 +207,26 @@
 //     Default: DefaultLongDuration.
 //   - LongGroup.MaxWaiting: how many callers may wait for a slot of the group before further ones are refused
 //     with ErrBusy. Default: DefaultLongWaiting.
+//   - LongGroup.Drain: how long an operation of the group may go on in this process after a handover. Default: it
+//     ends with the handover.
 //   - Config.Handover: lets the process hand the vault over to a successor started from the program an update
 //     installed. Default: every handover request locks the process.
+//   - HandoverConfig.Older: tells whether a verified release is older than the running program. Required with
+//     Config.Handover; without it the Config is invalid.
 //   - HandoverConfig.MaxFileSize: lowers the limit of the release archive and of the installed program the
 //     process reads and hashes, never raises it. Default: 256 MiB.
 //   - Config.OnHandover: is told the result of every handover this process prepared, after a successor took
 //     the vault over and before the client is answered, and after a failed handover locked the process and
 //     before the client is told. It reaches the vault through Held, runs alone, and must be short. Default:
 //     nothing is called.
+//   - Config.Busy: tells the successor whether an operation this process still runs is busy with a name. Default:
+//     the successor learns that it is unknown.
+//   - Config.OnPredecessorData: takes the data the predecessor sends. It reaches the vault through Held, runs alone,
+//     and must be short. Default: the predecessor gets ErrUnknownOperation.
 //   - Config.OnLock: overwrites state the application derived from the vault. It runs once for every lock of a
 //     process that served, after the requests in flight ended and before the process overwrites what it holds,
-//     except where a long operation ignored the lock and the vault is still in use, and says why in a LockEvent:
+//     except where a long operation ignored the lock and the vault is still in use, or where long operations ran on
+//     after a handover and the vault is overwritten already. It says why in a LockEvent:
 //     LockIdle, LockMaxUnlock, LockCommand, LockClosed (Close, a stop signal, the end of Run's context),
 //     LockSocketGone, LockProgramReplaced (LockEvent.Trigger tells whether the watch or a refused client found
 //     it), LockHandedOver, LockHandoverFailed with the reason of the handover, LockHandoverDeclined or

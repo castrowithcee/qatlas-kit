@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -69,6 +70,9 @@ type Command struct {
 type Options struct {
 	// Timeout bounds the wait for the report; zero means DefaultTimeout. The context can end it sooner.
 	Timeout time.Duration
+	// Link connects both processes with a socket pair of their own, for the time after the start: Result.Link and
+	// Child.Link. Only Linux and macOS have it; Start fails elsewhere.
+	Link bool
 }
 
 // Result describes a started process.
@@ -79,6 +83,8 @@ type Result struct {
 	PID int
 	// Process is the handle of the started process.
 	Process *Process
+	// Link is this side of the connection Options.Link asked for, otherwise nil. The caller closes it.
+	Link *net.UnixConn
 }
 
 // Process is a started background process as its starter sees it. The process keeps running

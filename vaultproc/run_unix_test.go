@@ -29,7 +29,8 @@ func successorProcessTakesOver(t *testing.T, id *vault.Key) {
 	cfg := testConfig(t)
 	_, key := testRelease(t, newProgramBody)
 	cfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-		SuccessorArgs: helperArgs("successor", cfg.Endpoint), HandsOver: func(*vault.Key) bool { return true }}
+		SuccessorArgs: helperArgs("successor", cfg.Endpoint), HandsOver: func(*vault.Key) bool { return true },
+		Older: func(string) (bool, error) { return false, nil }}
 	t.Setenv("VAULT_PROCESS_HELPER", "1")
 	server, err := NewServer(cfg, State{Identity: id, Document: []byte(testDocument)}, false)
 	if err != nil {
@@ -58,6 +59,7 @@ func successorProcessTakesOver(t *testing.T, id *vault.Key) {
 	if err := localipc.HandOver(l); err != nil {
 		t.Fatal(err)
 	}
+	_ = server.successor.conn.Close() // as the end of the predecessor's process does
 	client := &Client{Endpoint: cfg.Endpoint, Recipient: id.Recipient().String(), Version: 1, ProofLabel: testLabel}
 	var status Status
 	for deadline := time.Now().Add(5 * time.Second); ; {
@@ -87,7 +89,8 @@ func TestSuccessorProcessTakesOverFromEarlierEndpoint(t *testing.T) {
 	earlierCfg.Endpoint = earlierEndpoint(cfg.Endpoint)
 	earlierCfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key},
 		ProgramName: "tool", SuccessorArgs: helperArgs("successor-earlier", cfg.Endpoint),
-		HandsOver: func(*vault.Key) bool { return true }}
+		HandsOver: func(*vault.Key) bool { return true },
+		Older:     func(string) (bool, error) { return false, nil }}
 	t.Setenv("VAULT_PROCESS_HELPER", "1")
 	id := newIdentity(t)
 	server, err := NewServer(earlierCfg, State{Identity: id, Document: []byte(testDocument)}, false)
@@ -124,6 +127,7 @@ func TestSuccessorProcessTakesOverFromEarlierEndpoint(t *testing.T) {
 	if err := localipc.HandOver(earlier); err != nil {
 		t.Fatal(err)
 	}
+	_ = server.successor.conn.Close() // as the end of the predecessor's process does
 	var status Status
 	for deadline := time.Now().Add(5 * time.Second); ; {
 		if status, err = client.Status(ctx); err == nil || time.Now().After(deadline) {

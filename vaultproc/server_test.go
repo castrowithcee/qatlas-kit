@@ -14,8 +14,10 @@ import (
 	"time"
 
 	"filippo.io/age"
+	"golang.org/x/crypto/ssh"
 
 	"github.com/castrowithcee/qatlas-kit/localipc"
+	"github.com/castrowithcee/qatlas-kit/release/releasetest"
 	"github.com/castrowithcee/qatlas-kit/vault"
 )
 
@@ -197,8 +199,14 @@ func TestConfigIsChecked(t *testing.T) {
 		"reserved name":    func(c *Config) { c.Handlers[OpStatus] = c.Handlers["get"] },
 		"bad name":         func(c *Config) { c.Handlers["Get"] = c.Handlers["get"] },
 		"nil handler":      func(c *Config) { c.Handlers["none"] = nil },
+		"handover without version check": func(c *Config) {
+			signer := releasetest.NewSigner(t)
+			c.Handover = &HandoverConfig{Namespace: "example", TrustedKeys: []ssh.PublicKey{signer.PublicKey()},
+				ProgramName: "tool", HandsOver: func(*vault.Key) bool { return true }}
+		},
 		"handover without keys": func(c *Config) {
-			c.Handover = &HandoverConfig{Namespace: "example", ProgramName: "tool", HandsOver: func(*vault.Key) bool { return true }}
+			c.Handover = &HandoverConfig{Namespace: "example", ProgramName: "tool", HandsOver: func(*vault.Key) bool { return true },
+				Older: func(string) (bool, error) { return false, nil }}
 		},
 	} {
 		cfg := testConfig(t)
