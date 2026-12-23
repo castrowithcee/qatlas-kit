@@ -235,9 +235,12 @@ func TestLockReturnsOnlyAfterTheProcessEnded(t *testing.T) {
 				locked <- err
 			}()
 			eventually(t, "the end of Run", func() bool { return exists(filepath.Join(gate, "served")) })
-			// A named pipe stays as long as one of its connections, so only the socket file tells.
-			if _, err := client.Status(testContext(t)); socketFile && !errors.Is(err, ErrNotRunning) {
-				t.Errorf("status after Run = %v", err)
+			// A named pipe stays as long as one of its connections: a status would wait there for its whole
+			// timeout, and the time of Lock runs meanwhile.
+			if socketFile {
+				if _, err := client.Status(testContext(t)); !errors.Is(err, ErrNotRunning) {
+					t.Errorf("status after Run = %v", err)
+				}
 			}
 			time.Sleep(100 * time.Millisecond) // for a Lock that takes the end of the channel for the end
 			ended.Store(true)
