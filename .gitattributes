@@ -3,3 +3,6 @@
 *.jsonl text eol=lf
 *.age binary
 *.tmpl text eol=lf
+# Read by sh, just and grep, which take a carriage return as part of the line.
+scripts/* text eol=lf
+justfile text eol=lf
