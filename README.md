@@ -57,6 +57,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`snippets`](snippets): reads, checks and changes a versioned YAML collection of stored commands with comments kept, and turns a command with placeholders into a safe call for `sh`, as a script that takes the values as arguments or as a line with the values quoted.
 - [`snippets/snippetpick`](snippets/snippetpick): lets a person choose a stored command from the snippets in a filtering list, in a window or under the input line of a shell, asks for the values of its placeholders, hands the tool the finished call or an editable line, and saves a command as a snippet.
 - [`sqlite`](sqlite): opens an embedded SQLite database without cgo, migrates its schema in numbered steps and backs it up first.
+- [`sudosftp`](sudosftp): starts the SFTP service of OpenSSH with the rights of root through sudo, on this or another host, and returns its data stream.
 - [`sysservice`](sysservice): lays out a systemd system service for a program, checks its unit file and restarts the service after a self-update.
 - [`sysservice/launchd`](sysservice/launchd): installs, checks, starts, stops, restarts and removes a program as a launchd daemon on macOS with its own hidden account, and restarts it after a self-update.
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.

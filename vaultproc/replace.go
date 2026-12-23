@@ -19,10 +19,10 @@ const (
 	// under way. ReplacementResult.Reason says why no handover happened. Err is set when the handover was
 	// refused or failed; it is nil when the user's setting, a rollback or the platform asked for the lock.
 	OutcomeLocked
-	// OutcomeUnreached means a process answered but could not be asked to lock; ReplacementResult.Err says
-	// why, with its process id where known. It locks itself once it finds its program replaced: soon after
-	// with the default Config.ReplacedProgram, otherwise when the first client is refused or at the latest
-	// when it idles.
+	// OutcomeUnreached means a process answered but could not be asked to lock, or was asked and its end was not
+	// seen, which matches ErrNotEnded; ReplacementResult.Err says why, with its process id where known. A process
+	// that was not asked locks itself once it finds its program replaced: soon after with the default
+	// Config.ReplacedProgram, otherwise when the first client is refused or at the latest when it idles.
 	OutcomeUnreached
 )
 
