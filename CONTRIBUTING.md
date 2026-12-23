@@ -49,30 +49,36 @@ of your own is not enough. The maintainer decides what goes into the kit. Report
   `//go:build` constraints as in the existing packages; a platform without support returns an error that
   wraps `errors.ErrUnsupported`.
 - Test data is clearly invented and contains no secrets, real hosts or personal data.
-- Go files and golden files keep LF line endings (`.gitattributes`).
+- Go files, golden files and test scripts keep LF line endings (`.gitattributes`).
 
 ## Local checks
 
-Run all checks for the whole module before pushing:
+Locally, run only the fast checks of the packages you changed, with [just](https://just.systems):
 
 ```sh
-gofmt -l .                # must print nothing
-go vet ./...
-go test -count=1 ./...
-GOOS=windows go vet ./...
-GOOS=darwin go vet ./...
+just deps                                    # downloads the modules; the only command that needs the network
+just test-fast ./httpx ./selfupdate          # formatting, vet and the tests of these packages
+GOFLAGS=-run=TestName just test-fast ./tui   # ./tui and ./cmd/tuidemo take minutes: name the tests
+GOOS=windows go vet ./httpx                  # for platform-dependent code, likewise GOOS=darwin
 ```
+
+`just test-fast` without packages checks everything except `./tui` and `./cmd/tuidemo`. The full tests run in
+CI.
 
 ## Platforms and Go version
 
-Supported platforms are Linux, macOS and Windows; CI runs the tests on all three. The Go version is the
-`go` directive in `go.mod`, which CI uses as well.
+Supported platforms are Linux, macOS and Windows. The Go version is the `go` directive in `go.mod`, which CI
+uses as well.
+
+A pull request runs all tests on Linux. Windows and macOS run them only when it changes a path listed in
+`scripts/platform-paths`, and otherwise succeed without a test run. The final check
+(`.github/workflows/final-check.yml`) is started by hand and checks all packages on all three platforms; a
+version tag requires it on the tagged commit.
 
 ## Commits and pull requests
 
-- Every change reaches `main` through a pull request with green CI on all three platforms and an up-to-date
-  base. Pull requests are merged with a merge commit only, so branches built on an open pull request stay
-  valid after it lands.
+- Every change reaches `main` through a pull request with green required checks. Pull requests are merged with
+  a merge commit only, so branches built on an open pull request stay valid after it lands.
 - One pull request holds one result. Every commit on its branch reaches `main` unchanged, so each is a
   coherent step with an English message, without fixup or work-in-progress commits. A preparatory
   mechanical refactoring is its own commit.
