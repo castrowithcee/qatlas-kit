@@ -194,7 +194,8 @@ type ListenOptions struct {
 	// Refused, if set, receives each connection Accept refuses before Accept
 	// closes it, with the *PeerError. The peer is unverified: the function may
 	// send one short refusal and must treat anything read as untrusted. It
-	// runs under a short deadline and blocks Accept while it runs.
+	// runs under a short deadline and blocks Accept while it runs. It may close
+	// the listener.
 	Refused func(conn net.Conn, err error)
 	// CrossVersion, if set, accepts clients started from another program
 	// file; see CrossVersion. Accept runs its exchange under a short deadline

@@ -127,8 +127,8 @@
 //     successor takes over from; Accept fails until AwaitHandover returns. Default: no earlier endpoint.
 //   - ListenOptions.Refused: receives each connection Accept refuses, with the *PeerError, before Accept closes
 //     it. The peer is unverified: the function may send one short refusal, must treat anything read as
-//     untrusted, runs under a short deadline and blocks Accept while it runs. Default: a refused connection
-//     is closed without a reply.
+//     untrusted, runs under a short deadline and blocks Accept while it runs. It may close the listener.
+//     Default: a refused connection is closed without a reply.
 //   - ServiceEndpoint instead of Endpoint: the channel of a system service that runs as its own user, on
 //     Linux, macOS and Windows; other platforms return an error wrapping errors.ErrUnsupported. Default:
 //     Endpoint, a channel between processes of one user.
