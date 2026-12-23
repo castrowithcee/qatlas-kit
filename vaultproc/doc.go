@@ -27,6 +27,9 @@
 // Held and may replace it. Only a handler that calls Held.Touch and a long operation restart the idle period, so
 // the application decides which requests count as use.
 //
+// ErrTooLarge tells that a message exceeds MaxMessage. If it is the request, the operation did not run. If it is
+// the result, the operation did run, and only its result is lost. Data of any size takes a long operation.
+//
 // Client.Lock succeeds only once the process ended. The process never closes the connection of a lock itself, so
 // the kernel closes it with the process, and no process id is trusted for it. The program must therefore end the
 // process when Run returned. A client in the process that serves gets the end of Serve instead, when the vault is

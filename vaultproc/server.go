@@ -689,7 +689,9 @@ func (s *Server) serveConn(conn net.Conn) {
 		locks = true
 		go s.showEnd(conn)
 	}
-	_ = writeMessage(conn, resp)
+	if errors.Is(writeMessage(conn, resp), ErrTooLarge) {
+		_ = writeMessage(conn, s.answer(codeTooLarge, nil))
+	}
 }
 
 // showEnd leaves the connection of a lock open, so only the kernel closes it, with the process, and its end proves
