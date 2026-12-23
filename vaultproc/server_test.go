@@ -523,6 +523,41 @@ func TestReplacedLocksOnClientRefusesAndWipes(t *testing.T) {
 	}
 }
 
+// The client is refused by the listener itself, so Refused locks and closes the channel from within Accept.
+func TestRefusedClientOverTheChannelLocksAReplacedProgram(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.ReplacedProgram = ReplacedLocksOnClient
+	server, err := NewServer(cfg, State{Identity: newIdentity(t), Document: []byte(testDocument)}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.program = func() (string, bool, error) { return "/example/tool", true, nil }
+	doc := server.doc
+	l, err := cfg.Endpoint.ListenWith(localipc.ListenOptions{Refused: server.Refused,
+		CrossVersion: &localipc.CrossVersion{Secret: bytes.Repeat([]byte{1}, localipc.MinSecretSize)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// No cleanup closes the server: a Close that hangs would hide the failure.
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(l) }()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err = cfg.Endpoint.DialWith(ctx, localipc.DialOptions{
+		CrossVersion: &localipc.CrossVersion{Secret: bytes.Repeat([]byte{2}, localipc.MinSecretSize)}})
+	if !errors.Is(err, localipc.ErrRefused) {
+		t.Fatalf("dial with another secret = %v, want a refusal", err)
+	}
+	awaitStopped(t, running{done: done})
+	if want := (LockEvent{Reason: LockProgramReplaced, Trigger: TriggerRefusedClient}); server.lock != want {
+		t.Fatalf("lock event = %+v, want %+v", server.lock, want)
+	}
+	if doc.bytes() != nil {
+		t.Fatal("the copy of the document was not overwritten")
+	}
+}
+
 func TestMessagesNeverEchoInput(t *testing.T) {
 	var v map[string]any
 	err := readMessage(strings.NewReader(`{"note":"example-value"`+"\n"), &v)

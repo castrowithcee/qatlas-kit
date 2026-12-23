@@ -116,6 +116,19 @@ type pipeListener struct {
 }
 
 func (l *pipeListener) Accept() (net.Conn, error) {
+	conn, err := l.acceptClient()
+	if err != nil {
+		return nil, err
+	}
+	// Without acceptMu, which Close takes: Refused may close the listener, or wait for a caller that does.
+	if pid, err := l.verify(conn); err != nil {
+		return nil, refuse(conn, pid, err, l.refused)
+	}
+	return conn, nil
+}
+
+// acceptClient waits for the next client and returns its connection unchecked.
+func (l *pipeListener) acceptClient() (net.Conn, error) {
 	l.acceptMu.Lock()
 	defer l.acceptMu.Unlock()
 	l.mu.Lock()
@@ -151,11 +164,7 @@ func (l *pipeListener) Accept() (net.Conn, error) {
 		_ = windows.CloseHandle(h)
 		return nil, fmt.Errorf("cannot accept a client of the local pipe: %w", err)
 	}
-	conn := newPipeConn(h, l.path, true)
-	if pid, err := l.verify(conn); err != nil {
-		return nil, refuse(conn, pid, err, l.refused)
-	}
-	return conn, nil
+	return newPipeConn(h, l.path, true), nil
 }
 
 func (l *pipeListener) connect(h windows.Handle) error {
