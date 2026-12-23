@@ -1,8 +1,8 @@
 #!/bin/sh
 # {{.DisplayName}} installer for Linux, macOS and WSL.
 #
-#   curl -fsSL {{.ReleasesURL}}/latest/download/install.sh | sh
-#   curl -fsSL {{.ReleasesURL}}/latest/download/install.sh | sh -s -- v1.2.3
+#   curl -fsSL {{.ReleasesURL}}/latest/download/{{.ScriptName}} | sh
+#   curl -fsSL {{.ReleasesURL}}/latest/download/{{.ScriptName}} | sh -s -- v1.2.3
 #
 # Installs the newest stable release, or the tag given as argument or in {{.Env}}_VERSION, into ~/.local
 # without sudo; running it again updates the installation. Nothing is installed unless checksums.txt
@@ -122,6 +122,13 @@ main() {
 	tar -xzf "$tmp/$archive" -C "$stage" || fail 'could not extract the archive. Nothing was installed'
 	[ -f "$stage/bin/$program" ] && [ ! -L "$stage/bin/$program" ] || fail "archive does not contain bin/$program. Nothing was installed"
 	chmod 755 "$stage/bin/$program"
+{{- if .OmitWords}}
+
+	# These files belong to the system service only.
+	for file in {{.OmitWords}}; do
+		rm -f "$stage/$file"
+	done
+{{- end}}
 
 	# Same filesystem as the target, so every mv is an atomic rename; the program is replaced last.
 	mkdir -p "$prefix/bin" "$prefix/share/man/man1" "$prefix/share/doc/$program"

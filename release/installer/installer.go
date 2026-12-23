@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -43,6 +44,12 @@ type Params struct {
 	// Service, if set, selects the system service variant of install.sh. It allows only linux/amd64 and
 	// linux/arm64 targets, and PowerShell refuses it.
 	Service *Service
+	// ScriptName is the release file name of install.sh, which its usage comment names. Empty means
+	// "install.sh". It cannot be combined with Service and PowerShell refuses it.
+	ScriptName string
+	// OmitFiles are archive paths that install.sh does not install, such as the documents that belong to a
+	// system service only. It cannot be combined with Service and PowerShell refuses it.
+	OmitFiles []string
 }
 
 // Service selects the system service variant of install.sh.
@@ -78,11 +85,14 @@ var (
 	displayPattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$`)
 	namespacePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)
 	assetPattern     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+	filePattern      = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`)
 )
 
 type values struct {
 	Program, DisplayName, ReleasesURL, Namespace, SignatureAsset, Signers, NextStep, Env string
 	Unix, Windows                                                                        []string
+	ScriptName                                                                           string
+	OmitWords                                                                            string // the quoted OmitFiles
 
 	// System service variant only.
 	Groups                            []string
@@ -114,6 +124,9 @@ func Shell(p Params) ([]byte, error) {
 func PowerShell(p Params) ([]byte, error) {
 	if p.Service != nil {
 		return nil, errors.New("install.ps1 cannot install a system service")
+	}
+	if p.ScriptName != "" || p.OmitFiles != nil {
+		return nil, errors.New("install.ps1 has no script name and omits no files")
 	}
 	v, err := p.values()
 	if err != nil {
@@ -162,6 +175,24 @@ func (p Params) values() (values, error) {
 		return values{}, fmt.Errorf("invalid signature asset name %q", p.SignatureAsset)
 	}
 	v.SignatureAsset = p.SignatureAsset
+	if p.Service != nil && (p.ScriptName != "" || p.OmitFiles != nil) {
+		return values{}, errors.New("a script name and omitted files cannot be combined with a service")
+	}
+	v.ScriptName = p.ScriptName
+	if v.ScriptName == "" {
+		v.ScriptName = "install.sh"
+	}
+	if !assetPattern.MatchString(v.ScriptName) || v.ScriptName == "checksums.txt" || v.ScriptName == p.SignatureAsset {
+		return values{}, fmt.Errorf("invalid script name %q", p.ScriptName)
+	}
+	omit := make([]string, len(p.OmitFiles))
+	for i, file := range p.OmitFiles {
+		if !filePattern.MatchString(file) || path.Clean(file) != file || file == "." || file == ".." || strings.HasPrefix(file, "../") {
+			return values{}, fmt.Errorf("invalid omitted file %q", file)
+		}
+		omit[i] = shellQuote(file)
+	}
+	v.OmitWords = strings.Join(omit, " ")
 	if len(p.TrustedKeys) == 0 {
 		return values{}, errors.New("at least one trusted key is required")
 	}
