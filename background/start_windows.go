@@ -3,7 +3,6 @@
 package background
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"io"
@@ -15,6 +14,10 @@ import (
 
 	"golang.org/x/sys/windows"
 )
+
+// offer precedes a handover that is not empty and tells the process to ask for the rest. A starter of an
+// earlier version sends the handover at once without it.
+const offer = "\x00background: ask for the handover\n"
 
 // The handover is the standard input of the started process and the report its standard output, two
 // anonymous pipes; its standard error is the null device and it inherits no other handle.
@@ -86,24 +89,16 @@ func startProcess(ctx context.Context, c Command, handover []byte) (Result, erro
 	}
 
 	if len(handover) > 0 {
-		_, err = handoverWrite.Write(handover)
+		// Fails only if the process already ended, which converse finds out as well.
+		_, _ = handoverWrite.WriteString(offer)
 	}
-	_ = handoverWrite.Close()
+	report, err := converse(ctx, reportRead, handoverWrite, handoverWrite.Close, handover)
 	if err != nil {
-		release(true)
-		if ctx.Err() != nil {
-			return Result{}, outcome("", ctx.Err())
-		}
-		return Result{}, ErrHandoverNotTaken
-	}
-
-	report, _ := bufio.NewReader(io.LimitReader(reportRead, maxReport)).ReadString('\n')
-	if err := outcome(report, ctx.Err()); err != nil {
 		release(true)
 		return Result{}, err
 	}
 	release(false)
-	return Result{Report: trimReport(report), PID: pid,
+	return Result{Report: report, PID: pid,
 		Process: &Process{pid: pid, done: done, kill: cmd.Process.Kill}}, nil
 }
 
@@ -121,4 +116,21 @@ func isPipe(f *os.File) bool {
 	}
 	kind, err := windows.GetFileType(windows.Handle(f.Fd()))
 	return err == nil && kind == windows.FILE_TYPE_PIPE
+}
+
+// request asks the starter for the handover if it offered one. Otherwise the starter is one of an earlier
+// version, or the handover is empty, and what was read is the start of the handover.
+func (c *Child) request() ([]byte, error) {
+	head := make([]byte, len(offer))
+	n, err := io.ReadFull(c.handover, head)
+	switch {
+	case err == io.EOF, err == io.ErrUnexpectedEOF:
+		return head[:n], nil
+	case err != nil:
+		clear(head)
+		return nil, err
+	case string(head) == offer:
+		return nil, c.ask()
+	}
+	return head, nil
 }

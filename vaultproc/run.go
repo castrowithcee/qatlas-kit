@@ -33,11 +33,11 @@ func SocketBase(prefix, dir string) (string, error) {
 	return prefix + hex.EncodeToString(sum[:8]), nil
 }
 
-// Start starts cmd, the program's hidden subcommand that calls Run, as the vault process of the unlocked
-// vault snap describes, detached from this process and its terminal. The key and the document reach the
-// process only through an inherited pipe, never through arguments, the environment or a file. It returns
-// once client reaches the process, which must prove that it holds the vault's key. If a process already
-// answers client, Start returns its status and starts none. opts bounds the start.
+// Start starts cmd, the program's hidden subcommand that calls Run, as the vault process of the unlocked vault
+// snap describes, detached from this process and its terminal. The key and the document reach the process only
+// through an inherited descriptor and only after it hardened itself, never through arguments, the environment
+// or a file. It returns once client reaches the process, which must prove that it holds the vault's key. If a
+// process already answers client, Start returns its status and starts none. opts bounds the start.
 func Start(ctx context.Context, client *Client, cmd background.Command, snap vault.Snapshot,
 	opts background.Options) (Status, error) {
 	if snap.Identity == nil {
@@ -145,11 +145,11 @@ func (o RunOptions) decodeEarlier(data []byte) (State, error) {
 	return state, nil
 }
 
-// Run is the vault process: the hidden subcommand Start runs. It hardens the process before it reads
-// anything secret (localipc.Harden), reads its state from the inherited pipe and overwrites what it read,
-// listens on the channel and reports ready, and serves until it locks. A second process for the same
-// channel reports running and returns ErrRunning. A process not started by Start returns ErrNotStarted
-// before it reads anything. The stop signals of the platform lock it, as does the end of ctx.
+// Run is the vault process: the hidden subcommand Start runs. It hardens the process (localipc.Harden) before
+// it asks the starter for its state, reads the state and overwrites what it read, listens on the channel and
+// reports ready, and serves until it locks. A second process for the same channel reports running and returns
+// ErrRunning. A process not started by Start returns ErrNotStarted before it reads anything. The stop signals
+// of the platform lock it, as does the end of ctx.
 func Run(ctx context.Context, opts RunOptions) error {
 	child, ok := background.Inherit()
 	if !ok {

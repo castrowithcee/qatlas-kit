@@ -1,6 +1,7 @@
 package background
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -50,6 +51,13 @@ func TestBackgroundHelper(t *testing.T) {
 		}
 	}
 	mode, base := args[0], args[1]
+	if mode == "exit" {
+		os.Exit(0) // returning would print PASS, which is a report on Windows
+	}
+	if mode == "earlier" {
+		earlierChild()
+		os.Exit(2)
+	}
 	child, ok := Inherit()
 	if !ok {
 		os.Exit(2)
@@ -61,6 +69,14 @@ func TestBackgroundHelper(t *testing.T) {
 	}
 	if mode == "fail" {
 		child.Fail("synthetic\nfailure")
+		return
+	}
+	if mode == "check" {
+		if data, err := child.ReadHandover(helperLimit); err != nil || string(data) != base {
+			child.Fail("unexpected handover")
+			return
+		}
+		child.Ready()
 		return
 	}
 	data, err := child.ReadHandover(helperLimit)
@@ -243,11 +259,139 @@ func TestStartFailureAndTimeout(t *testing.T) {
 }
 
 func TestStartReportsAHandoverNobodyTook(t *testing.T) {
-	// The test binary ends at once without reading the handover.
-	cmd := Command{Program: os.Args[0], Args: []string{"-test.run=^$"}}
-	_, err := Start(context.Background(), cmd, bytes.Repeat([]byte("x"), 4<<20), Options{})
+	// The process ends at once without reading the handover.
+	_, err := Start(context.Background(), helperCommand("exit", testEndpoint(t)), bytes.Repeat([]byte("x"), 4<<20), Options{})
 	if !errors.Is(err, ErrHandoverNotTaken) || err.Error() != "the background process did not take the handover" {
 		t.Fatalf("Start() = %v, want ErrHandoverNotTaken", err)
+	}
+}
+
+// starterEnd is the starter's end of a synthetic process: Read returns one line of the process at a time, and
+// Write fails the test if the process did not ask before.
+type starterEnd struct {
+	t      *testing.T
+	lines  []string
+	last   string
+	sent   []byte
+	closed bool
+}
+
+func (s *starterEnd) Read(p []byte) (int, error) {
+	if len(s.lines) == 0 {
+		return 0, io.EOF
+	}
+	s.last, s.lines = s.lines[0], s.lines[1:]
+	return copy(p, s.last), nil
+}
+
+func (s *starterEnd) Write(p []byte) (int, error) {
+	if s.last != askLine || s.closed {
+		s.t.Errorf("sent %d bytes after %q, closed %v", len(p), s.last, s.closed)
+	}
+	s.sent = append(s.sent, p...)
+	return len(p), nil
+}
+
+func (s *starterEnd) closeOut() error {
+	s.closed = true
+	return nil
+}
+
+func TestHandoverIsSentOnlyOnRequest(t *testing.T) {
+	ended, cancel := context.WithCancel(context.Background())
+	cancel()
+	for name, c := range map[string]struct {
+		ctx      context.Context
+		handover string
+		lines    []string
+		sent     string
+		report   string
+		err      error
+	}{
+		"asks":                   {handover: "payload", lines: []string{askLine, "ready\n"}, sent: "payload", report: ReportReady},
+		"asks, nothing to send":  {lines: []string{askLine, "ready\n"}, report: ReportReady},
+		"nothing to send":        {lines: []string{"ready\n"}, report: ReportReady},
+		"another runs":           {handover: "payload", lines: []string{"running\n"}, report: ReportRunning},
+		"ready without asking":   {handover: "payload", lines: []string{"ready\n"}, err: ErrHandoverNotTaken},
+		"ended without asking":   {handover: "payload", err: ErrHandoverNotTaken},
+		"ended after asking":     {handover: "payload", lines: []string{askLine}, sent: "payload", err: ErrEnded},
+		"time up without asking": {ctx: ended, handover: "payload", err: context.Canceled},
+		"late without asking":    {ctx: ended, handover: "payload", lines: []string{"ready\n"}, err: context.Canceled},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if c.ctx == nil {
+				c.ctx = context.Background()
+			}
+			end := &starterEnd{t: t, lines: c.lines}
+			report, err := converse(c.ctx, end, end, end.closeOut, []byte(c.handover))
+			if !errors.Is(err, c.err) || err == nil && report != c.report {
+				t.Errorf("converse() = %q, %v; want %q, %v", report, err, c.report, c.err)
+			}
+			if string(end.sent) != c.sent {
+				t.Errorf("sent %q, want %q", end.sent, c.sent)
+			}
+		})
+	}
+	end := &starterEnd{t: t, lines: []string{"synthetic failure\n"}}
+	_, err := converse(context.Background(), end, end, end.closeOut, []byte("payload"))
+	var re *ReportError
+	if !errors.As(err, &re) || re.Reason != "synthetic failure" || len(end.sent) != 0 {
+		t.Errorf("converse() of a failure = %v, sent %q", err, end.sent)
+	}
+	if askLine == cleanReason(askLine)+"\n" {
+		t.Error("a failure reason can equal the request")
+	}
+}
+
+func TestProcessThatNeverAsksEndsAtTheTimeout(t *testing.T) {
+	e := testEndpoint(t)
+	_, err := Start(context.Background(), helperCommand("silent", e), []byte("payload"), Options{Timeout: 700 * time.Millisecond})
+	if !errors.Is(err, ErrTimeout) {
+		t.Fatalf("Start() = %v, want ErrTimeout", err)
+	}
+}
+
+// TestProcessTakesTheHandoverOfAnEarlierStarter starts the process as earlier versions did: with two pipes,
+// sending at once and reading the first line as the result. The lengths surround that of the Windows offer.
+func TestProcessTakesTheHandoverOfAnEarlierStarter(t *testing.T) {
+	for _, handover := range []string{"", "payload", strings.Repeat("long payload ", 20)} {
+		handoverRead, handoverWrite, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer handoverWrite.Close()
+		reportRead, reportWrite, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reportRead.Close()
+		cmd := exec.Command(os.Args[0], "-test.run=^TestBackgroundHelper$", "--", "check", handover)
+		cmd.Env = append(os.Environ(), "BACKGROUND_HELPER=1")
+		passPipes(cmd, handoverRead, reportWrite)
+		err = cmd.Start()
+		_ = handoverRead.Close()
+		_ = reportWrite.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		killOnCleanup(t, cmd.Process.Pid)
+		if _, err := handoverWrite.WriteString(handover); err != nil {
+			t.Error(err)
+		}
+		_ = handoverWrite.Close()
+		line, err := bufio.NewReader(reportRead).ReadString('\n')
+		if err != nil || line != "ready\n" {
+			t.Errorf("first line for %d bytes = %q, %v; want ready", len(handover), line, err)
+		}
+		_ = cmd.Wait()
+	}
+}
+
+func TestStartOfAnEarlierProcessEnds(t *testing.T) {
+	e := testEndpoint(t)
+	_, err := Start(context.Background(), helperCommand("earlier", e), []byte("payload"), Options{Timeout: earlierTimeout})
+	if !errors.Is(err, errEarlierChild) {
+		t.Fatalf("Start() = %v, want %v", err, errEarlierChild)
 	}
 }
 

@@ -5,7 +5,11 @@ package background
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"io"
+	"os"
+	"os/exec"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -33,3 +37,19 @@ func processAlive(pid int) bool {
 
 // ownSession has no Windows counterpart; the process has no console instead.
 func ownSession(int) bool { return true }
+
+// passPipes gives cmd the two pipes as a starter of an earlier version did.
+func passPipes(cmd *exec.Cmd, handover, report *os.File) {
+	cmd.Stdin, cmd.Stdout = handover, report
+}
+
+// earlierChild reads its handover to the end as an earlier version did, and then reports ready.
+func earlierChild() {
+	_, _ = io.ReadAll(os.Stdin)
+	_, _ = os.Stdout.WriteString("ready\n")
+}
+
+// An earlier version waits for the end of a handover that is never sent.
+var errEarlierChild = ErrTimeout
+
+const earlierTimeout = 700 * time.Millisecond

@@ -85,7 +85,7 @@
 // A cross-version secret must be at least MinSecretSize bytes (ErrShortSecret), and the package uses a copy
 // of it. CrossVersion replaces the program check, including the refusal of a replaced own program, by the
 // user check plus a mutual challenge the package runs over the shared secret. The application creates the
-// secret and hands it to its background process over the inherited pipe of package background (Start,
+// secret and hands it to its background process as the handover of package background (Start,
 // Child.ReadHandover), never through arguments, the environment, or an unencrypted file. Both ends must
 // select it.
 //
