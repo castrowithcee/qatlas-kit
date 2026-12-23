@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/fileretry"
 )
@@ -12,6 +15,11 @@ import (
 const (
 	fileMode = 0o600
 	dirMode  = 0o700
+	// tempSuffix ends the name of every temporary file, after its prefix and a random number.
+	tempSuffix = ".tmp"
+	// staleTempAge is how old a temporary file must be to count as left over by an interrupted write. A write
+	// needs it for moments only.
+	staleTempAge = time.Hour
 )
 
 // ResolvePath chooses a flag path, file environment variable, directory environment variable, or default directory.
@@ -119,7 +127,8 @@ func replaceWithTemp(target string, data []byte, tempPrefix string, private bool
 	if tempPrefix == "" {
 		tempPrefix = "." + filepath.Base(target) + "-"
 	}
-	tmp, err := os.CreateTemp(dir, tempPrefix+"*.tmp")
+	removeStaleTemps(target, tempPrefix)
+	tmp, err := os.CreateTemp(dir, tempPrefix+"*"+tempSuffix)
 	if err != nil {
 		return fmt.Errorf("create temporary configuration: %w", err)
 	}
@@ -162,6 +171,42 @@ func replaceWithTemp(target string, data []byte, tempPrefix string, private bool
 	}
 	moved = true
 	return nil
+}
+
+// removeStaleTemps removes the temporary files that interrupted writes with tempPrefix left beside target. It
+// keeps whatever is not surely one of them and ignores failures, since a leftover never blocks a write.
+func removeStaleTemps(target, tempPrefix string) {
+	dir := filepath.Dir(target)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if name == filepath.Base(target) || !isTempName(name, tempPrefix) {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil || !info.Mode().IsRegular() || time.Since(info.ModTime()) < staleTempAge {
+			continue
+		}
+		_ = os.Remove(filepath.Join(dir, name))
+	}
+}
+
+// isTempName reports whether name is one os.CreateTemp makes from tempPrefix and tempSuffix, whose random
+// part is a decimal uint32.
+func isTempName(name, tempPrefix string) bool {
+	rest, ok := strings.CutPrefix(name, tempPrefix)
+	if !ok {
+		return false
+	}
+	random, ok := strings.CutSuffix(rest, tempSuffix)
+	if !ok {
+		return false
+	}
+	n, err := strconv.ParseUint(random, 10, 32)
+	return err == nil && strconv.FormatUint(n, 10) == random
 }
 
 func mkdirPrivate(dir string) error {

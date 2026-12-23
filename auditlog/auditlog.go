@@ -97,7 +97,22 @@ type Options[T any] struct {
 type Log[T any] struct {
 	opts Options[T]
 	key  *Key
+	// remove deletes an expired day file; nil means os.Remove. Tests replace it.
+	remove func(path string) error
 }
+
+// RetentionError means that Append wrote the entry durably but could not remove every expired day file. The
+// next Append tries again.
+type RetentionError struct {
+	// Err is why the first day file that is left could not be removed.
+	Err error
+}
+
+func (e *RetentionError) Error() string {
+	return "the log entry was written, but expired day files are left: " + e.Err.Error()
+}
+
+func (e *RetentionError) Unwrap() error { return e.Err }
 
 // New returns a log with opts. It touches no file: the directory and its files are created on the first
 // Append.
@@ -153,10 +168,12 @@ func (l *Log[T]) clock() time.Time {
 // newer day file exists because the clock went back, into that one, across day files and processes. Under
 // the same lock, retention runs first: day files older than the retention are removed, and if a line was
 // removed, a KindCut marker is written right before the entry. A newest line that does not parse is handled
-// as Options.TornLine says.
+// as Options.TornLine says. Retention stops at the first day file it cannot remove, and the entry is written
+// all the same.
 //
-// A returned error means the entry might not be durable. The caller reports it as a warning; it never
-// changes the result of the action the entry records.
+// A *RetentionError means the entry is written and only retention failed; any other error means the entry
+// might not be durable. The caller reports either as a warning; it never changes the result of the action the
+// entry records.
 func (l *Log[T]) Append(entry T) error {
 	if err := l.opts.Validate(entry); err != nil {
 		return fmt.Errorf("invalid log entry: %w", err)
@@ -178,10 +195,7 @@ func (l *Log[T]) Append(entry T) error {
 	now := l.clock()
 	target := now.Format(DateLayout) + ".jsonl"
 
-	removed, err := l.applyRetention(now)
-	if err != nil {
-		return err
-	}
+	removed, retentionErr := l.applyRetention(now)
 	files, err := dayFiles(dir)
 	if err != nil {
 		return err
@@ -238,7 +252,13 @@ func (l *Log[T]) Append(entry T) error {
 	if err := next(header{}, members); err != nil {
 		return err
 	}
-	return appendLines(targetPath, lines)
+	if err := appendLines(targetPath, lines); err != nil {
+		return err
+	}
+	if retentionErr != nil {
+		return &RetentionError{Err: retentionErr}
+	}
+	return nil
 }
 
 // entryMembers returns the members of entry's JSON object without its braces. It refuses anything but a
@@ -396,9 +416,10 @@ type removedEnd struct {
 	raw []byte
 }
 
-// applyRetention removes every day file older than the retention relative to now. Retention only removes
-// a contiguous run of the oldest days, so the line a cut documents is the last line that parses among
-// exactly the files it removes.
+// applyRetention removes every day file older than the retention relative to now, oldest first, and stops at
+// the first failure. So it only ever removes a contiguous run of the oldest days, and the line a cut
+// documents is the last line that parses among exactly the files it removed. The returned end is valid
+// beside an error too.
 func (l *Log[T]) applyRetention(now time.Time) (removedEnd, error) {
 	if l.opts.RetentionDays == 0 {
 		return removedEnd{}, nil
@@ -424,12 +445,24 @@ func (l *Log[T]) applyRetention(now time.Time) (removedEnd, error) {
 	if end.damaged != nil && l.opts.TornLine == TornLineRefuse {
 		return removedEnd{}, fmt.Errorf("parse %s: the last line is not a valid log line", end.damagedPath)
 	}
+	remove := l.remove
+	if remove == nil {
+		remove = os.Remove
+	}
+	var removed removedEnd
 	for _, name := range expired {
-		if err := os.Remove(filepath.Join(l.opts.Dir, name)); err != nil && !os.IsNotExist(err) {
-			return removedEnd{}, fmt.Errorf("remove expired log %s: %w", name, err)
+		end, err := l.lastLine([]string{name})
+		if err != nil {
+			return removed, err
+		}
+		if err := remove(filepath.Join(l.opts.Dir, name)); err != nil && !os.IsNotExist(err) {
+			return removed, fmt.Errorf("remove expired log %s: %w", name, err)
+		}
+		if end.raw != nil {
+			removed = removedEnd{seq: end.seq, raw: end.raw}
 		}
 	}
-	return removedEnd{seq: end.seq, raw: end.raw}, nil
+	return removed, nil
 }
 
 // dayFiles returns the day file names of dir in date order. A directory that does not exist holds none.

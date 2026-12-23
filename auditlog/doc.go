@@ -20,10 +20,12 @@
 // members and a validation function, and, for signing, the secret, the label the key is derived from with
 // its key ID and, after a change of label, the previous labels with theirs. Append writes the entry as the
 // next line of the chain. A failed Append is returned; the caller reports it as a warning and never changes
-// the result of the action the entry records.
+// the result of the action the entry records. A *RetentionError says that the entry was written and only the
+// removal of expired day files failed.
 //
 // Retention removes whole day files and writes a retention-cut marker that names the last sequence number
-// removed, so Verify accepts the cut.
+// removed, so Verify accepts the cut. It removes the oldest day first and stops at the first day file it cannot
+// remove, so the marker names only what is gone; the next Append tries again.
 //
 // # Always enforced
 //
