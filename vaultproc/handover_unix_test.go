@@ -97,7 +97,13 @@ func newHandover(t *testing.T, change func(*handoverSetup)) *handoverSetup {
 		successor: make(chan *Server, 1)}
 	h.cfg.MaxUnlock = 2 * time.Hour
 	h.cfg.Handover = &HandoverConfig{Namespace: testNamespace, TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-		HandsOver: func(*vault.Key) bool { return true }}
+		HandsOver: func(*vault.Key) bool { return true },
+		Older: func(name string) (bool, error) {
+			if name != testArchive {
+				return false, errors.New("unexpected archive name")
+			}
+			return false, nil
+		}}
 	if err := os.WriteFile(h.program, []byte("old program"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +205,8 @@ func refusalReasons() map[string]HandoverReason {
 	return map[string]HandoverReason{
 		"untrusted key": HandoverNotVerified, "other namespace": HandoverNotVerified, "other program": HandoverNotVerified,
 		"tampered archive": HandoverNotVerified, "archive by link": HandoverNotVerified, "relative path": HandoverNotVerified,
-		"archive path": HandoverNotVerified, "rollback": HandoverRollback, "no handover": HandoverUnsupported,
+		"archive path": HandoverNotVerified, "rollback": HandoverRollback, "older": HandoverOlder,
+		"version check fails": HandoverNotVerified, "version check panics": HandoverNotVerified, "no handover": HandoverUnsupported,
 		"program unchanged": HandoverProgramUnchanged, "program mismatch": HandoverProgramMismatch,
 		"successor fails": HandoverNoSuccessor,
 	}
@@ -223,8 +230,21 @@ func TestHandoverRefusalsLock(t *testing.T) {
 			change: func(h *handoverSetup) {
 				_, other := testRelease(t, "x")
 				h.cfg.Handover.TrustedKeys = []ssh.PublicKey{other}
+				h.cfg.Handover.Older = func(string) (bool, error) {
+					t.Error("Older was asked about an unverified release")
+					return false, nil
+				}
 			},
 		},
+		"older": {change: func(h *handoverSetup) {
+			h.cfg.Handover.Older = func(string) (bool, error) { return true, nil }
+		}},
+		"version check fails": {change: func(h *handoverSetup) {
+			h.cfg.Handover.Older = func(string) (bool, error) { return false, errors.New("example failure") }
+		}},
+		"version check panics": {change: func(h *handoverSetup) {
+			h.cfg.Handover.Older = func(string) (bool, error) { panic("example panic") }
+		}},
 		"other namespace": {change: func(h *handoverSetup) { h.cfg.Handover.Namespace = "example-other" }},
 		"other program":   {change: func(h *handoverSetup) { h.cfg.Handover.ProgramName = "other" }},
 		"tampered archive": {change: func(h *handoverSetup) {

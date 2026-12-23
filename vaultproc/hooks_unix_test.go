@@ -105,7 +105,13 @@ func TestHooksOnFailedHandover(t *testing.T) {
 	}{
 		"not verified": {change: func(h *handoverSetup) { h.cfg.Handover.Namespace = "example-other" },
 			reason: HandoverNotVerified},
-		"rollback":          {change: func(h *handoverSetup) { h.files.Rollback = true }, reason: HandoverRollback},
+		"rollback": {change: func(h *handoverSetup) { h.files.Rollback = true }, reason: HandoverRollback},
+		"older": {change: func(h *handoverSetup) {
+			h.cfg.Handover.Older = func(string) (bool, error) { return true, nil }
+		}, reason: HandoverOlder},
+		"version check panics": {change: func(h *handoverSetup) {
+			h.cfg.Handover.Older = func(string) (bool, error) { panic("example panic") }
+		}, reason: HandoverNotVerified},
 		"unsupported":       {change: func(h *handoverSetup) { h.cfg.Handover = nil }, reason: HandoverUnsupported},
 		"archive too large": {change: func(h *handoverSetup) { h.cfg.Handover.MaxFileSize = 16 }, reason: HandoverTooLarge},
 		"declined": {change: func(h *handoverSetup) {

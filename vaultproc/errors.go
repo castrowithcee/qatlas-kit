@@ -143,6 +143,8 @@ func handoverDetail(reason HandoverReason) (string, bool) {
 		return "it could not verify the release", true
 	case HandoverRollback:
 		return "a rollback always locks", true
+	case HandoverOlder:
+		return "the release is older than this program", true
 	case HandoverProgramUnchanged:
 		return "its program was not replaced", true
 	case HandoverProgramMismatch:
@@ -186,7 +188,7 @@ func answerError(code string) error {
 		return ErrTimeLimit
 	case codeLongTooLarge:
 		return ErrRequestTooLarge
-	case codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy:
+	case codeHandoverBadRequest, codeHandoverLocked, codeHandoverTooLarge, codeHandoverBusy, codeOlder:
 		return &HandoverError{Reason: handoverReason(code)}
 	case codeUnverified:
 		return &HandoverError{Reason: HandoverNotVerified}

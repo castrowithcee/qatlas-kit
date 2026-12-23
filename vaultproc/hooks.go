@@ -74,7 +74,9 @@ const (
 	HandoverUnsupported HandoverReason = "unsupported"
 	// HandoverRollback: the update is a rollback.
 	HandoverRollback HandoverReason = "rollback"
-	// HandoverNotVerified: the release did not verify.
+	// HandoverOlder: the release is older than the running program.
+	HandoverOlder HandoverReason = "older"
+	// HandoverNotVerified: the release did not verify, or HandoverConfig.Older could not tell its version.
 	HandoverNotVerified HandoverReason = "not-verified"
 	// HandoverTooLarge: a release file or the installed program is over its limit; for the archive and the
 	// program that is HandoverConfig.MaxFileSize.
@@ -122,6 +124,8 @@ func handoverReason(code string) HandoverReason {
 		return HandoverUnsupported
 	case codeRollback:
 		return HandoverRollback
+	case codeOlder:
+		return HandoverOlder
 	case codeUnverified:
 		return HandoverNotVerified
 	case codeUnchanged:

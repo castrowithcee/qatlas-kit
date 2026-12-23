@@ -76,9 +76,10 @@
 //
 // On Linux and macOS an update can hand the vault over to the program it installs. NewReplacement returns the
 // hooks for selfupdate.Client.BeforeReplace and AfterReplace. Before the program is replaced, the process
-// reads the release files itself, verifies them (HandoverConfig) and asks the user's setting whether to hand
-// over; once the program is replaced, it checks that the program at its own path is the one of the release,
-// starts it with HandoverConfig.SuccessorArgs, hands it its state as Start does and then moves the channel
+// reads the release files itself, verifies them (HandoverConfig), asks HandoverConfig.Older whether the release
+// is older than the running program and then the user's setting whether to hand over; once the program is
+// replaced, it checks that the program at its own path is the one of the release, starts it with
+// HandoverConfig.SuccessorArgs, hands it its state as Start does and then moves the channel
 // to it with localipc.HandOver. Where the application changed its endpoint, a successor takes the vault over
 // from a process that serves the earlier one and runs its own handover; it serves nothing before that process
 // handed over. A successor started by an earlier version of the application receives that version's state
@@ -128,7 +129,9 @@
 // commit that the program at its own path is the one of the release. The successor keeps the unlock time and
 // the lock time of its predecessor and the shorter maximum, so a handover never extends an unlock. The kit
 // reads at most 256 MiB of the release archive and hashes at most that much of the installed program, and a
-// file over the limit locks with HandoverTooLarge. Every failure locks, and so do a rollback, a user's
+// file over the limit locks with HandoverTooLarge. It hands over only forward: an older release
+// (HandoverOlder) locks, and so does one whose version HandoverConfig.Older cannot tell (HandoverNotVerified);
+// an equal version is allowed. Every failure locks, and so do a rollback, a user's
 // setting that asks for it, a process without HandoverConfig, and Windows, which has no handover. A request
 // refused because another handover is under way (HandoverBusy) or the process is locking reports nothing.
 // Each phase of a handover is bounded by HandoverTimeout. A state translated by RunOptions.DecodeEarlier
@@ -162,6 +165,8 @@
 //     with ErrBusy. Default: DefaultLongWaiting.
 //   - Config.Handover: lets the process hand the vault over to a successor started from the program an update
 //     installed. Default: every handover request locks the process.
+//   - HandoverConfig.Older: tells whether a verified release is older than the running program. Required with
+//     Config.Handover; without it the Config is invalid.
 //   - HandoverConfig.MaxFileSize: lowers the limit of the release archive and of the installed program the
 //     process reads and hashes, never raises it. Default: 256 MiB.
 //   - Config.OnHandover: is told the result of every handover this process prepared, after a successor took

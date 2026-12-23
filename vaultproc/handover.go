@@ -46,6 +46,10 @@ type HandoverConfig struct {
 	// HandsOver reads, with the vault's key, whether the user chose that an update hands the vault over.
 	// It is asked at every prepare; false, or a setting it cannot trust, locks the process. Required.
 	HandsOver func(key *vault.Key) bool
+	// Older reports whether the release archive of this name holds a version older than the running one; an
+	// equal version is not older. It is asked at a prepare only for a name that passed verification; true
+	// locks the process with HandoverOlder, an error or panic with HandoverNotVerified. Required.
+	Older func(archiveName string) (bool, error)
 	// MaxFileSize, when positive, is the largest release archive the process reads and the largest program
 	// it hashes, in bytes. Zero means the kit's limit of 256 MiB. It can only tighten that limit: a negative
 	// value or one above it is invalid. A file over the limit locks the process with HandoverTooLarge.
@@ -68,6 +72,8 @@ func (h *HandoverConfig) validate() error {
 		return errors.New("vaultproc: a handover needs the program's file name")
 	case h.HandsOver == nil:
 		return errors.New("vaultproc: a handover needs the user's update setting")
+	case h.Older == nil:
+		return errors.New("vaultproc: a handover needs the version check")
 	case h.MaxFileSize < 0 || h.MaxFileSize > maxReleaseFile:
 		return fmt.Errorf("vaultproc: the handover's file size limit must be between 0 and %d", int64(maxReleaseFile))
 	}
@@ -189,7 +195,23 @@ func (s *Server) prepare(files releaseFiles) (hash string, handsOver bool, code 
 	if err != nil {
 		return "", false, codeUnverified
 	}
+	switch older, err := config.older(files.ArchiveName); {
+	case err != nil:
+		return "", false, codeUnverified
+	case older:
+		return "", false, codeOlder
+	}
 	return hash, config.HandsOver(key), ""
+}
+
+// older asks Older and turns a panic into an error, which quotes nothing of it.
+func (h *HandoverConfig) older(name string) (older bool, err error) {
+	defer func() {
+		if recover() != nil {
+			err = errors.New("the version check panicked")
+		}
+	}()
+	return h.Older(name)
 }
 
 // commit hands the vault over to a successor started from the program that replaced this one, which must

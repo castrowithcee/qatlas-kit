@@ -231,7 +231,8 @@ func TestHandoverFileLimitCanOnlyTighten(t *testing.T) {
 	} {
 		cfg := testConfig(t)
 		cfg.Handover = &HandoverConfig{Namespace: "example-release", TrustedKeys: []ssh.PublicKey{key}, ProgramName: "tool",
-			HandsOver: func(*vault.Key) bool { return true }, MaxFileSize: test.limit}
+			HandsOver: func(*vault.Key) bool { return true },
+			Older:     func(string) (bool, error) { return false, nil }, MaxFileSize: test.limit}
 		if err := cfg.validate(); (err == nil) != test.ok {
 			t.Errorf("MaxFileSize %d: validate() = %v, want ok = %v", test.limit, err, test.ok)
 		}

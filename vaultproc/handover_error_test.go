@@ -26,6 +26,7 @@ func TestHandoverReasonsAtTheClient(t *testing.T) {
 		{name: "unsupported", code: codeNoHandover, reason: HandoverUnsupported,
 			text: "this platform or process does not hand over"},
 		{name: "rollback", code: codeRollback, reason: HandoverRollback, text: "a rollback always locks"},
+		{name: "older", code: codeOlder, reason: HandoverOlder, text: "the release is older than this program"},
 		{name: "not verified", code: codeUnverified, reason: HandoverNotVerified,
 			text: "it could not verify the release"},
 		{name: "too large", code: codeHandoverTooLarge, reason: HandoverTooLarge,
@@ -84,8 +85,8 @@ func TestHandoverReasonsAtTheClient(t *testing.T) {
 
 func TestHandoverReasonsAreAllCovered(t *testing.T) {
 	// Keep this list equal to the constants of HandoverReason.
-	all := []HandoverReason{HandoverBadRequest, HandoverUnsupported, HandoverRollback, HandoverNotVerified,
-		HandoverTooLarge, HandoverDeclined, HandoverProgramUnchanged, HandoverProgramMismatch, HandoverNoSuccessor,
+	all := []HandoverReason{HandoverBadRequest, HandoverUnsupported, HandoverRollback, HandoverOlder,
+		HandoverNotVerified, HandoverTooLarge, HandoverDeclined, HandoverProgramUnchanged, HandoverProgramMismatch, HandoverNoSuccessor,
 		HandoverLocked, HandoverBusy, HandoverAnswerUnreadable, HandoverNotReplaced}
 	seen := map[HandoverReason]bool{}
 	for _, reason := range all {
