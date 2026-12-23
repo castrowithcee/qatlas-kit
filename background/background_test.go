@@ -51,6 +51,9 @@ func TestBackgroundHelper(t *testing.T) {
 		}
 	}
 	mode, base := args[0], args[1]
+	if mode == "exit" {
+		os.Exit(0) // returning would print PASS, which is a report on Windows
+	}
 	if mode == "earlier" {
 		earlierChild()
 		os.Exit(2)
@@ -256,9 +259,8 @@ func TestStartFailureAndTimeout(t *testing.T) {
 }
 
 func TestStartReportsAHandoverNobodyTook(t *testing.T) {
-	// The test binary ends at once without reading the handover.
-	cmd := Command{Program: os.Args[0], Args: []string{"-test.run=^$"}}
-	_, err := Start(context.Background(), cmd, bytes.Repeat([]byte("x"), 4<<20), Options{})
+	// The process ends at once without reading the handover.
+	_, err := Start(context.Background(), helperCommand("exit", testEndpoint(t)), bytes.Repeat([]byte("x"), 4<<20), Options{})
 	if !errors.Is(err, ErrHandoverNotTaken) || err.Error() != "the background process did not take the handover" {
 		t.Fatalf("Start() = %v, want ErrHandoverNotTaken", err)
 	}
