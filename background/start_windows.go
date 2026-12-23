@@ -5,6 +5,7 @@ package background
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -21,7 +22,10 @@ const offer = "\x00background: ask for the handover\n"
 
 // The handover is the standard input of the started process and the report its standard output, two
 // anonymous pipes; its standard error is the null device and it inherits no other handle.
-func startProcess(ctx context.Context, c Command, handover []byte) (Result, error) {
+func startProcess(ctx context.Context, c Command, handover []byte, link bool) (Result, error) {
+	if link {
+		return Result{}, fmt.Errorf("a link between both processes is unsupported on this platform: %w", errors.ErrUnsupported)
+	}
 	handoverRead, handoverWrite, err := os.Pipe()
 	if err != nil {
 		return Result{}, err
@@ -103,11 +107,11 @@ func startProcess(ctx context.Context, c Command, handover []byte) (Result, erro
 }
 
 // inherited returns the standard input and output Start passed, or false unless both are pipes.
-func inherited() (handover, report *os.File, ok bool) {
+func inherited() (handover, report, link *os.File, ok bool) {
 	if !isPipe(os.Stdin) || !isPipe(os.Stdout) {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
-	return os.Stdin, os.Stdout, true
+	return os.Stdin, os.Stdout, nil, true
 }
 
 func isPipe(f *os.File) bool {

@@ -6,7 +6,8 @@
 // subcommand of the same binary. The started process uses Inherit to read the handover and to report.
 // Child.ReadHandover asks for the handover, so a process that receives a secret first hardens itself with
 // localipc.Harden and then calls it. Start returns a Process handle: its Done channel closes when the process
-// ends, and Kill ends it, as a process that hands its state to a successor needs.
+// ends, and Kill ends it, as a process that hands its state to a successor needs. Options.Link leaves the two
+// processes connected after the start.
 //
 // # Always enforced
 //
@@ -22,6 +23,10 @@
 // refuses to open a socket through /proc/<pid>/fd, so another program of the same user cannot open the
 // handover there, neither before nor after the process hardened itself. On Windows they are two anonymous
 // pipes.
+//
+// The connection of Options.Link is an unnamed socket pair, which nobody can connect to and which no process
+// started later on either side inherits. Each side reads the end of the connection when the other one closed it or
+// ended, however it ended.
 //
 // The process gets the null device as its standard streams and a fixed working directory (the root
 // directory on Unix, the system directory on Windows). On Linux and macOS it also leads a session of its
@@ -49,4 +54,7 @@
 //   - Command.Env: the environment as key=value pairs. Default: the environment of the starter.
 //   - Options.Timeout: bounds the wait for the report; the context can end it sooner. Default:
 //     DefaultTimeout, 10 seconds.
+//   - Options.Link: connects both processes for the time after the start, through Result.Link and Child.Link. A
+//     process with a version of this package that does not know it fails to start. Only on Linux and macOS;
+//     elsewhere Start returns an error that wraps errors.ErrUnsupported. Default: no connection.
 package background

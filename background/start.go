@@ -30,7 +30,7 @@ func Start(ctx context.Context, cmd Command, handover []byte, opts Options) (Res
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	return startProcess(ctx, cmd, handover)
+	return startProcess(ctx, cmd, handover, opts.Link)
 }
 
 // converse sends handover to the process once it asked for it, never before, and returns its report or why

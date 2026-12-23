@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"sync"
 )
@@ -12,6 +13,7 @@ import (
 // Child is the side of a started process: the handover it is given and the way to report to the starter.
 type Child struct {
 	handover, report *os.File
+	link             *os.File // nil without Options.Link
 	mu               sync.Mutex
 	reported         bool
 }
@@ -20,11 +22,38 @@ type Child struct {
 // process was not started by Start, for instance when a person ran the subcommand by hand; it then
 // touches nothing.
 func Inherit() (*Child, bool) {
-	handover, report, ok := inherited()
+	handover, report, link, ok := inherited()
 	if !ok {
 		return nil, false
 	}
-	return &Child{handover: handover, report: report}, true
+	return &Child{handover: handover, report: report, link: link}, true
+}
+
+// Link returns this side of the connection the starter asked for with Options.Link, or nil without an error if it
+// asked for none. The caller closes it. It exists before the process hardened itself, so a process that exchanges
+// secrets on it hardens itself first. No process started from this one inherits it.
+func (c *Child) Link() (*net.UnixConn, error) {
+	if c.link == nil {
+		return nil, nil
+	}
+	defer c.closeLink() // FileConn duplicates it
+	conn, err := net.FileConn(c.link)
+	if err != nil {
+		return nil, errors.New("cannot use the link to the starter")
+	}
+	link, ok := conn.(*net.UnixConn)
+	if !ok {
+		_ = conn.Close()
+		return nil, errors.New("the link to the starter is not a Unix socket")
+	}
+	return link, nil
+}
+
+func (c *Child) closeLink() {
+	if c.link != nil {
+		_ = c.link.Close()
+		c.link = nil
+	}
 }
 
 // ReadHandover asks the starter for the handover, reads all of it and closes its descriptor. The starter
@@ -64,11 +93,12 @@ func (c *Child) Running() { c.send(ReportRunning) }
 // line.
 func (c *Child) Fail(reason string) { c.send(cleanReason(reason)) }
 
-// Close reports a failure if nothing was reported yet and releases both descriptors. Defer it right after Inherit
-// so the starter never waits for a process that ended silently.
+// Close reports a failure if nothing was reported yet and releases the descriptors, but not a connection Link
+// returned. Defer it right after Inherit so the starter never waits for a process that ended silently.
 func (c *Child) Close() {
 	c.send("the process stopped before it was ready")
 	_ = c.handover.Close()
+	c.closeLink()
 }
 
 func (c *Child) ask() error {
