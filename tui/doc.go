@@ -695,8 +695,12 @@
 // after that; the scroll bar leads to them without moving it. The focused field may then be out of view until the
 // focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. Each section has its
 // own label column, in which a longer label wraps. Where the width holds the section of the focused field but not
-// another open one, only the focused section stands, under its heading, and another one follows when the focus
-// moves there.
+// another open one, only the focused section stands, under its heading, and another one follows when the
+// focus moves there. Where only one section shows, an open section without a field that takes input is shown
+// while the focus stays: up, down and the wheel pass it on the way to the next field that takes input, the
+// keys between sections stop at it, and a click on it in the list shows it; the list marks the section shown.
+// Input into the focused field or a move of the focus shows the section of that field again. Where all
+// sections stand under their headings, the keys between sections and a click scroll to such a section.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
 // value and problems of the field stay. Only where even the focused field does not fit does the form ask for a
 // larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, as is a

@@ -68,6 +68,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 	f.wirePaths()
 	f.focus, f.btn = -1, -1
 	f.open, f.capture, f.cal = false, false, false
+	f.peek, f.single = "", false
 	if at := f.firstTaking(); at < 0 {
 		// Nothing takes input any more: the first button has the focus, and the fields scroll from the top.
 		f.scroll, f.maxScroll = 0, len(f.fields)
