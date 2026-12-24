@@ -424,6 +424,33 @@ func TestCheckInputsStepChecksDryRun(t *testing.T) {
 			}
 		})
 	}
+	for name, tc := range map[string]struct {
+		verified string
+		ok       bool
+	}{
+		"verified-commit unset":          {"", true},
+		"verified-commit":                {sha, true},
+		"verified-commit is short":       {sha[:39], false},
+		"verified-commit is upper case":  {strings.ToUpper(sha), false},
+		"verified-commit is a ref":       {"main", false},
+		"verified-commit has a new line": {sha + "\n", false},
+	} {
+		for _, dryRun := range []string{"false", "true"} {
+			t.Run(name+", dry run "+dryRun, func(t *testing.T) {
+				commit := sha
+				if dryRun == "true" {
+					commit = ""
+				}
+				cmd := exec.Command("bash", "-c", script)
+				cmd.Env = append(os.Environ(), "GITHUB_REF_TYPE=branch", "GITHUB_REF_NAME=main", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release",
+					"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN="+dryRun, "VERSION=v1.2.3",
+					"COMMIT="+commit, "VERIFIED_COMMIT="+tc.verified)
+				if out, err := cmd.CombinedOutput(); (err == nil) != tc.ok {
+					t.Errorf("err = %v, want ok = %v\n%s", err, tc.ok, out)
+				}
+			})
+		}
+	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cmd := exec.Command("bash", "-c", script)
@@ -628,6 +655,56 @@ func TestCheckReleaseTagStep(t *testing.T) {
 		t.Run("set-tag "+name, func(t *testing.T) {
 			if got := runRefusingStep(t, script, repo, append(env, "VERSION="+tc.version, "COMMIT="+tc.commit, "SET_TAG=true")); got != tc.reason {
 				t.Errorf("reason = %q, want %q", got, tc.reason)
+			}
+		})
+	}
+}
+
+// TestVerifyStepSkipsOnlyProvedTests runs the script of the plan job with stand-ins that name each call.
+func TestVerifyStepSkipsOnlyProvedTests(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the plan job runs on Linux")
+	}
+	for _, tool := range []string{"bash", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s is not available", tool)
+		}
+	}
+	text, err := os.ReadFile("../../.github/workflows/release.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), "      - name: Verify\n        env:\n          VERIFIED_COMMIT: ${{ inputs.verified-commit }}\n        run: |\n") {
+		t.Error("the step must run in every mode and take the commit from the input")
+	}
+	script := stepScript(t, "Verify")
+	dir := t.TempDir()
+	repo, first, second, env := releaseRepo(t, dir)
+	bin := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range []string{"go", "gofmt"} {
+		if err := os.WriteFile(filepath.Join(bin, tool), []byte("#!/bin/sh\necho \""+tool+" $*\" >> \"$CALLS\"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const checks, tests = "gofmt -l .\ngo vet ./...\n", "go test -count=1 ./...\n"
+	for name, tc := range map[string]struct{ verified, want string }{
+		"no commit":      {"", checks + tests},
+		"this commit":    {second, checks},
+		"another commit": {first, checks + tests},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls := filepath.Join(t.TempDir(), "calls")
+			cmd := exec.Command("bash", "-c", script)
+			cmd.Dir = repo
+			cmd.Env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "CALLS="+calls, "VERIFIED_COMMIT="+tc.verified)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			if got, _ := os.ReadFile(calls); string(got) != tc.want {
+				t.Errorf("calls:\n%swant:\n%s", got, tc.want)
 			}
 		})
 	}
