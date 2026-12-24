@@ -40,8 +40,8 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 			jobs[job] += line + "\n"
 		}
 	}
-	if len(jobs) != 5 || jobs["plan"] == "" || jobs["build"] == "" || jobs["merge"] == "" || jobs["sign"] == "" || jobs["publish"] == "" {
-		t.Fatalf("jobs = %d, want plan, build, merge, sign and publish", len(jobs))
+	if len(jobs) != 6 || jobs["plan"] == "" || jobs["build"] == "" || jobs["merge"] == "" || jobs["sign"] == "" || jobs["tag"] == "" || jobs["publish"] == "" {
+		t.Fatalf("jobs = %d, want plan, build, merge, sign, tag and publish", len(jobs))
 	}
 	sign := jobs["sign"]
 	if !strings.Contains(sign, "    needs: merge\n") || strings.Count(sign, "download-artifact") != 1 || !strings.Contains(sign, "name: signing-input\n") {
@@ -81,8 +81,24 @@ func TestReleaseWorkflowIsolatesSigning(t *testing.T) {
 	if strings.Count(text, "secrets.") != 1 || !strings.Contains(sign, "${{ secrets.RELEASE_SIGNING_KEY }}") {
 		t.Error("only the sign job may read the signing key secret")
 	}
-	if !strings.Contains(jobs["publish"], "contents: write") || strings.Contains(jobs["plan"]+jobs["build"]+jobs["merge"], "contents: write") {
-		t.Error("only the publish job may write contents")
+	if !strings.Contains(jobs["tag"], "contents: write") || !strings.Contains(jobs["publish"], "contents: write") || strings.Count(text, "contents: write") != 2 {
+		t.Error("only the tag and publish jobs may write contents")
+	}
+	tag := jobs["tag"]
+	if !strings.Contains(tag, "    needs: sign\n    if: ${{ !inputs.dry-run && inputs.set-tag }}\n") {
+		t.Error("the tag job must wait for the sign job and run only with set-tag outside a dry run")
+	}
+	for _, forbidden := range []string{"uses:", "go run", "go build", "go test", "environment:"} {
+		if strings.Contains(tag, forbidden) {
+			t.Errorf("the tag job must not use %q", forbidden)
+		}
+	}
+	condition := "    if: ${{ !cancelled() && !inputs.dry-run && needs.sign.result == 'success' && (needs.tag.result == 'success' || (!inputs.set-tag && needs.tag.result == 'skipped')) }}\n"
+	if !strings.Contains(jobs["publish"], "    needs: [sign, tag]\n") || !strings.Contains(jobs["publish"], condition) {
+		t.Error("the publish job must run only after a successful sign job and a successful or unused tag job")
+	}
+	if !regexp.MustCompile(`(?m)^      set-tag:\n(        .*\n)*?        type: boolean\n        default: false\n`).MatchString(text) {
+		t.Error("input set-tag must be an optional boolean that is off by default")
 	}
 	if !regexp.MustCompile(`(?m)^      signature-asset:\n(        .*\n)*?        required: true\n`).MatchString(text) {
 		t.Error("the signature file name must be a required input")
@@ -305,14 +321,22 @@ func TestDryRunSkipsSigningAndPublishing(t *testing.T) {
 	_, jobsText, _ := strings.Cut(text, "\njobs:\n")
 	build, rest, _ := strings.Cut(jobsText, "\n  sign:\n")
 	sign, publish, _ := strings.Cut(rest, "\n  publish:\n")
+	sign, tag, _ := strings.Cut(sign, "\n  tag:\n")
+	if tag == "" || strings.Contains(tag, "secrets.") {
+		t.Error("the tag job must exist and read no secret")
+	}
 	if build == "" || sign == "" || publish == "" {
 		t.Fatal("jobs build, sign and publish not found")
 	}
 	jobIf := regexp.MustCompile(`(?m)^    if: \$\{\{ !inputs\.dry-run \}\}$`)
 	// The condition stands before the steps, so it belongs to the job and not to a step.
-	for name, body := range map[string]string{"sign": sign, "publish": publish} {
-		head, _, _ := strings.Cut(body, "    steps:\n")
-		if !jobIf.MatchString(head) {
+	publishIf := regexp.MustCompile(`(?m)^    if: \$\{\{ !cancelled\(\) && !inputs\.dry-run && `)
+	for name, want := range map[string]struct {
+		body string
+		cond *regexp.Regexp
+	}{"sign": {sign, jobIf}, "publish": {publish, publishIf}} {
+		head, _, _ := strings.Cut(want.body, "    steps:\n")
+		if !want.cond.MatchString(head) {
 			t.Errorf("job %s must be skipped in a dry run", name)
 		}
 	}
@@ -377,6 +401,28 @@ func TestCheckInputsStepChecksDryRun(t *testing.T) {
 		"release from a call on a tag":              {"false", "tag", "v1.2.3", sha, true},
 		"release from a call with unset dry run":    {"", "branch", "v1.2.3", sha, true},
 		"release from a call leaves format to step": {"false", "branch", "1.2", "main", true},
+	}
+	setTag := map[string]struct {
+		dryRun, refType, version, commit string
+		ok                               bool
+	}{
+		"set-tag from a call":                {"false", "branch", "v1.2.3", sha, true},
+		"set-tag on a pushed tag":            {"false", "tag", "", "", false},
+		"set-tag without commit":             {"false", "branch", "v1.2.3", "", false},
+		"set-tag without version":            {"false", "branch", "", sha, false},
+		"set-tag has no effect in a dry run": {"true", "branch", "v1.2.3", "", true},
+	}
+	for name, tc := range setTag {
+		t.Run(name, func(t *testing.T) {
+			cmd := exec.Command("bash", "-c", script)
+			cmd.Env = append(os.Environ(), "GITHUB_REF_TYPE="+tc.refType, "GITHUB_REF_NAME=v1.2.3", "PROGRAM=sample-tool", "NAMESPACE=sample-tool-release",
+				"SIGNATURE_ASSET=demo.sig", "PREVIOUS_NAMESPACE=", "PREVIOUS_SIGNATURE_ASSET=", "ENVIRONMENT=release", "DRY_RUN="+tc.dryRun, "VERSION="+tc.version,
+				"COMMIT="+tc.commit, "SET_TAG=true")
+			out, err := cmd.CombinedOutput()
+			if (err == nil) != tc.ok {
+				t.Errorf("err = %v, want ok = %v\n%s", err, tc.ok, out)
+			}
+		})
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -570,6 +616,86 @@ func TestCheckReleaseTagStep(t *testing.T) {
 			}
 		})
 	}
+	setTag := map[string]struct{ version, commit, reason string }{
+		"missing tag":                   {"v9.9.9", first, ""},
+		"lightweight tag":               {"v1.2.3", first, ""},
+		"annotated tag":                 {"v1.3.0-rc.1", first, ""},
+		"tag points to another commit":  {"v2.0.0", first, "tag-commit"},
+		"annotated tag of other commit": {"v1.3.0-rc.1", second, "tag-commit"},
+		"checkout is not commit":        {"v9.9.9", second, "checkout"},
+	}
+	for name, tc := range setTag {
+		t.Run("set-tag "+name, func(t *testing.T) {
+			if got := runRefusingStep(t, script, repo, append(env, "VERSION="+tc.version, "COMMIT="+tc.commit, "SET_TAG=true")); got != tc.reason {
+				t.Errorf("reason = %q, want %q", got, tc.reason)
+			}
+		})
+	}
+}
+
+// TestCreateReleaseTagStep runs the script of the tag job with a stand-in for gh that keeps the refs in a
+// local repository.
+func TestCreateReleaseTagStep(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the tag job runs on Linux")
+	}
+	for _, tool := range []string{"bash", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s is not available", tool)
+		}
+	}
+	script := stepScript(t, "Create the release tag")
+	fake := `#!/bin/sh
+if [ "$2" = --method ]; then
+  git update-ref "${6#ref=}" "${8#sha=}" ""
+  exit
+fi
+case "$2" in
+  */git/ref/tags/*) out=$(git for-each-ref --format='%(objecttype) %(objectname)' "refs/tags/${2##*/}") ;;
+  */git/tags/*) out=$(git cat-file -p "${2##*/}" | awk '$1=="object"{o=$2} $1=="type"{k=$2} END{print k, o}') ;;
+esac
+[ -n "$out" ] && echo "$out"
+`
+	dir := t.TempDir()
+	repo, first, second, env := releaseRepo(t, dir)
+	bin := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "GITHUB_REPOSITORY=example/sample")
+	tests := map[string]struct {
+		version, commit string
+		ok              bool
+		wantTagged      string
+	}{
+		"creates a missing tag":         {"v9.9.9", first, true, first},
+		"tag already on commit":         {"v1.2.3", first, true, first},
+		"annotated tag on commit":       {"v1.3.0-rc.1", first, true, first},
+		"tag on another commit":         {"v2.0.0", first, false, second},
+		"annotated tag of other commit": {"v1.3.0-rc.1", second, false, first},
+		"invalid version":               {"v1.2", first, false, ""},
+		"commit is a ref":               {"v9.9.8", "main", false, ""},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			cmd := exec.Command("bash", "-c", script)
+			cmd.Dir = repo
+			cmd.Env = append(env, "VERSION="+tc.version, "COMMIT="+tc.commit)
+			if out, err := cmd.CombinedOutput(); (err == nil) != tc.ok {
+				t.Errorf("err = %v, want ok = %v\n%s", err, tc.ok, out)
+			}
+			show := exec.Command("git", "rev-parse", "-q", "--verify", "refs/tags/"+tc.version+"^{commit}")
+			show.Dir = repo
+			show.Env = env
+			out, _ := show.Output()
+			if got := strings.TrimSpace(string(out)); got != tc.wantTagged {
+				t.Errorf("tagged commit = %q, want %q", got, tc.wantTagged)
+			}
+		})
+	}
 }
 
 // TestReleaseVersionStep runs the script that takes the release version and the source date and checks
@@ -598,6 +724,7 @@ func TestReleaseVersionStep(t *testing.T) {
 		"release from a call uses version and its tag": {"false", "branch", "main", "v1.2.3", first, "1000000000", "v1.2.3"},
 		"release from a call with an annotated tag":    {"false", "branch", "main", "v1.3.0-rc.1", first, "1000000000", "v1.3.0-rc.1"},
 		"release from a call ignores the ref of a tag": {"false", "tag", "v2.0.0", "v1.2.3", first, "1000000000", "v1.2.3"},
+		"release from a call before the tag exists":    {"false", "branch", "main", "v9.9.9", first, "1000000000", "v9.9.9"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

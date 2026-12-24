@@ -42,13 +42,17 @@ on:
         type: boolean
         default: false
       version:
-        description: Release version, a SemVer tag name such as v1.2.3 or v1.2.3-rc.1; set for a dry run, or with commit for a release whose tag the calling workflow has set; empty for a release on a pushed tag.
+        description: Release version, a SemVer tag name such as v1.2.3 or v1.2.3-rc.1; set for a dry run, or with commit for a release from a calling workflow; empty for a release on a pushed tag.
         type: string
         default: ''
       commit:
-        description: Full 40-character lowercase commit SHA that the tag of version points to; set together with version for a release from a calling workflow, which may run on any ref.
+        description: Full 40-character lowercase commit SHA to release; set together with version for a release from a calling workflow, which may run on any ref. The tag of version must point to it; with set-tag it may also not exist yet.
         type: string
         default: ''
+      set-tag:
+        description: Let the workflow create the tag of version on commit, after signing and before publishing; needs version and commit, and has no effect in a dry run.
+        type: boolean
+        default: false
     secrets:
       RELEASE_SIGNING_KEY:
         description: Private Ed25519 release key; passed by the caller or set in the environment.
@@ -79,6 +83,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry-run }}
           VERSION: ${{ inputs.version }}
           COMMIT: ${{ inputs.commit }}
+          SET_TAG: ${{ inputs.set-tag }}
         run: |
           set -euo pipefail
           if [ "${DRY_RUN:-false}" = true ]; then
@@ -90,6 +95,7 @@ jobs:
             # A release from a calling workflow; the following steps check version, commit and the tag.
             [ -n "${VERSION:-}" ] && [ -n "${COMMIT:-}" ] || { echo "a release from a calling workflow sets version and commit together"; exit 1; }
           else
+            [ "${SET_TAG:-false}" != true ] || { echo "set-tag needs version and commit"; exit 1; }
             [ "$GITHUB_REF_TYPE" = tag ] || { echo "a release runs on a tag or with version and commit, not on $GITHUB_REF_TYPE $GITHUB_REF_NAME"; exit 1; }
           fi
           printf '%s\n' "$PROGRAM" | grep -Eqx '[a-z][a-z0-9-]{0,63}' || { echo "invalid program name"; exit 1; }
@@ -138,13 +144,17 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           COMMIT: ${{ inputs.commit }}
+          SET_TAG: ${{ inputs.set-tag }}
         run: |
           set -euo pipefail
           refuse() { echo "::error::$2"; echo "reason=$1" >> "$GITHUB_OUTPUT"; exit 1; }
           # With fetch-depth: 0 the checkout fetched all tags, including one the caller set in this run.
-          git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null || refuse tag-missing "the tag of version does not exist"
-          tagged=$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}") || refuse tag-commit "the tag of version does not point to commit"
-          [ "$tagged" = "$COMMIT" ] || refuse tag-commit "the tag of version does not point to commit"
+          if git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null; then
+            tagged=$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}") || refuse tag-commit "the tag of version does not point to commit"
+            [ "$tagged" = "$COMMIT" ] || refuse tag-commit "the tag of version does not point to commit"
+          else
+            [ "${SET_TAG:-false}" = true ] || refuse tag-missing "the tag of version does not exist"
+          fi
           [ "$(git rev-parse HEAD)" = "$COMMIT" ] || refuse checkout "the checkout is not commit"
       - name: "Refused: the tag of version does not exist"
         if: failure() && steps.release-tag.outputs.reason == 'tag-missing'
@@ -182,7 +192,7 @@ jobs:
             epoch=$(git show -s --format=%ct HEAD)
           elif [ -n "${COMMIT:-}" ]; then
             release_version=$VERSION
-            epoch=$(git show -s --format=%ct "refs/tags/$VERSION^{commit}")
+            epoch=$(git show -s --format=%ct "$COMMIT^{commit}")
           else
             release_version=$GITHUB_REF_NAME
             epoch=$(git show -s --format=%ct "refs/tags/$GITHUB_REF_NAME^{commit}")
@@ -377,9 +387,39 @@ jobs:
           path: signatures
           if-no-files-found: error
 
-  publish:
+  # Sets the tag only once everything is built and signed, so a failed run leaves the version unused.
+  tag:
     needs: sign
-    if: ${{ !inputs.dry-run }}
+    if: ${{ !inputs.dry-run && inputs.set-tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          [[ "$VERSION" =~ $version_pattern ]] && [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::invalid version or commit"; exit 1; }
+          # Creating the ref fails if the tag exists, so a tag is never moved.
+          if gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$COMMIT"; then
+            exit 0
+          fi
+          # A tag that is already on commit, such as one left by an interrupted run, is as good as a new one.
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq '.object.type + " " + .object.sha') || { echo "::error::the tag of version cannot be created"; exit 1; }
+          for _ in 1 2 3 4 5; do
+            [ "${object%% *}" = tag ] || break
+            object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${object#* }" --jq '.object.type + " " + .object.sha') || { echo "::error::the tag of version cannot be read"; exit 1; }
+          done
+          [ "$object" = "commit $COMMIT" ] || { echo "::error::the tag of version does not point to commit"; exit 1; }
+
+  publish:
+    needs: [sign, tag]
+    # A skipped tag job would skip this one too, hence the status function and the explicit results.
+    if: ${{ !cancelled() && !inputs.dry-run && needs.sign.result == 'success' && (needs.tag.result == 'success' || (!inputs.set-tag && needs.tag.result == 'skipped')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

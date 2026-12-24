@@ -150,7 +150,7 @@
 //	    secrets:
 //	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
 //
-// The plan job checks the inputs and the tag, checks out the tagged commit, runs gofmt, go vet and go test
+// The plan job checks the inputs and the tag, checks out the commit to release, runs gofmt, go vet and go test
 // once, and asks the releasebuild command of the kit version that the application's go.mod requires which
 // machine builds which targets (see Groups). One build job per machine then builds only its targets, with
 // the same command, and uploads their archives as the artifact part-<machine>. Build jobs read contents and
@@ -161,21 +161,24 @@
 // protected environment named by the input environment (default release), checks out nothing, receives only
 // signing-input, signs with the private key from the secret
 // RELEASE_SIGNING_KEY of the calling repository (passed by the caller or set in that environment),
-// verifies the signature and uploads it as the release file named by the input signature-asset. The
+// verifies the signature and uploads it as the release file named by the input signature-asset. With the
+// input set-tag, the tag job then creates the release tag. The
 // publish job creates the GitHub release; a tag with a pre-release suffix becomes a pre-release. The inputs
 // config (default release.json) and allowed-signers (default .github/release-allowed-signers) name the
 // files in the application repository.
 //
 // The inputs dry-run, version and commit select one of three modes: a release on a pushed tag leaves
 // version and commit empty, a release from a calling workflow sets both, and a dry run sets version only.
-// The workflow refuses any other combination.
+// The workflow refuses any other combination. The input set-tag (default false) lets the workflow create
+// the tag in a release from a calling workflow; it is refused for a release on a pushed tag and has no
+// effect in a dry run.
 //
 // # Release from a calling workflow
 //
-// A tag created with the GITHUB_TOKEN starts no other workflow, so a workflow that sets the release tag
-// itself, for example one started by hand, publishes the release in the same run. It sets the tag in a job
-// that the call waits for with needs:, and passes the tag name as version and the full 40-character
-// lowercase SHA of the tagged commit as commit:
+// A tag created with the GITHUB_TOKEN starts no other workflow, so a workflow that is not started by a tag,
+// for example one started by hand, publishes the release in the same run. It passes the tag name as version
+// and the full 40-character lowercase SHA of the commit to release as commit. With set-tag it sets no tag
+// itself:
 //
 //	on:
 //	  workflow_dispatch:
@@ -184,42 +187,43 @@
 //	        required: true
 //	permissions: {}
 //	jobs:
-//	  tag:
-//	    runs-on: ubuntu-latest
-//	    permissions:
-//	      contents: write
-//	    outputs:
-//	      commit: ${{ steps.tag.outputs.commit }}
-//	    steps:
-//	      - id: tag
-//	        run: ... # creates the tag on the commit and writes commit=<sha> to $GITHUB_OUTPUT
 //	  release:
-//	    needs: tag
 //	    uses: castrowithcee/qatlas-kit/.github/workflows/release.yml@<commit>
 //	    permissions:
 //	      contents: write
 //	    with:
 //	      version: ${{ inputs.version }}
-//	      commit: ${{ needs.tag.outputs.commit }}
+//	      commit: ${{ github.sha }}
+//	      set-tag: true
 //	      program: tool
 //	      namespace: tool-release
 //	      signature-asset: checksums.txt.example.sig
 //	    secrets:
 //	      RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
 //
+// The tag job runs after the sign job and before the publish job and creates a lightweight tag on commit.
+// If the build, the approval of the environment or the signature fails, no tag exists and the version can be
+// used again. A tag that already points to commit is accepted, so an interrupted run can be repeated; a tag
+// on another commit is refused, by the plan job before anything is built and again by the tag job. A tag is
+// never moved. A failed tag job publishes nothing.
+//
+// Without set-tag the tag must exist before the call: the calling workflow sets it in a job that the call
+// waits for with needs:.
+//
 // In a called workflow github.ref and github.sha belong to the caller, here the branch the run started on,
-// so this mode takes nothing from them. The build job refuses unless the tag refs/tags/<version> exists and
-// resolves, as a lightweight or annotated tag, to commit; it checks out commit and takes the release
-// version from version and the source date from the tagged commit. The publish job checks again that the
-// tag in the repository points to commit before it creates the release. A refusal names its reason in the
-// name of a failed step. Deployment rules of the environment are checked against the caller's ref as well:
-// a rule that allows only tags v* refuses the sign job of a run started on main and must allow that branch.
+// so this mode takes nothing from them. The plan job refuses a tag refs/tags/<version> that does not
+// resolve, as a lightweight or annotated tag, to commit, and without set-tag also a missing one; it checks
+// out commit, takes the release version from version and the source date from commit. The publish job checks
+// again that the tag in the repository points to commit before it creates the release. A refusal of the plan
+// job names its reason in the name of a failed step. Deployment rules of the environment are checked against
+// the caller's ref as well: a rule that allows only tags v* refuses the sign job of a run started on main and
+// must allow that branch.
 //
 // # Dry run
 //
 // The input dry-run runs only the plan, build and merge jobs, on any ref, so a release can be tried on a branch before its
 // tag exists. It needs the input version, a SemVer tag name such as v1.2.3, which replaces the tag name as
-// the release version, and takes the source date from HEAD. The sign and publish jobs are skipped: a
+// the release version, and takes the source date from HEAD. The sign, tag and publish jobs are skipped: a
 // skipped job neither enters the protected environment nor receives the secret, and no signature or
 // release exists afterwards. Without dry-run the workflow still refuses a ref that is not a tag, unless
 // version and commit are set together for a release from a calling workflow. The assets of a dry run are
