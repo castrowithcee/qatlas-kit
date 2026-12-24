@@ -41,7 +41,8 @@ const (
 	FieldKey FieldKind = "key"
 	// FieldList shows the summary of a list the application edits in an editor of its own, opened by enter.
 	FieldList FieldKind = "list"
-	// FieldReadOnly shows a value with its hint and never takes the focus.
+	// FieldReadOnly shows a value and never takes the focus. Where the form scrolls, up, down, the wheel and the
+	// scroll bar bring it into view without moving the focus.
 	FieldReadOnly FieldKind = "readonly"
 	// FieldDate is a date, or a date with the time of day where FormField.Date says so, typed as
 	// YYYY-MM-DD or YYYY-MM-DD HH:MM in the local time zone of the process. It may be empty.
@@ -329,6 +330,10 @@ type Form struct {
 	// listTop is the first value the open list showed, so the list moves only as far as the mark needs, and listRows
 	// how many it showed.
 	listTop, listRows int
+	// away says that the form was scrolled from the focused field and shows the lines from scroll on; seen is what
+	// the last drawing showed.
+	away bool
+	seen formWindow
 	// stops are the places the scroll bar leads to, line the first line shown and lastLine that at the end of the
 	// fields, as the last drawing found them.
 	stops          []formStop
@@ -757,7 +762,10 @@ func (f *Form) setFocus(i int) {
 	if moved {
 		f.open, f.capture, f.cal, f.jumped = false, false, false, ""
 	}
-	f.focus, f.btn = i, -1
+	if moved {
+		f.seen = formWindow{}
+	}
+	f.focus, f.btn, f.away = i, -1, false
 	if l := f.pathLine(); moved && l != nil {
 		l.refresh()
 	}
@@ -952,6 +960,7 @@ func (f *Form) SetWarnings(warnings []FormWarning) {
 }
 
 func (f *Form) changed(i int) {
+	f.away = false
 	f.fields[i].edited = true
 	f.fields[i].pending, f.fields[i].confirmed = true, false
 	delete(f.problems, f.fields[i].ID)
@@ -1002,6 +1011,7 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	if focus == InputText {
 		field := &f.fields[f.focus]
 		handled, changed := field.line.edit(msg, field.Kind == FieldMasked, f.table)
+		f.away = f.away && !handled
 		if changed {
 			f.changed(f.focus)
 		}
@@ -1094,6 +1104,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		return f.actReadOnly(id)
 	}
 	field := &f.fields[f.focus]
+	if id != k.Up && id != k.Down {
+		f.away = false
+	}
 	if f.cal {
 		return f.calendarAct(id)
 	}
@@ -1173,13 +1186,16 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		f.changed(f.focus)
 	case k.Up:
 		if f.pathMove(-1) {
+			f.away = false
 			return "", true
 		}
-		return "", f.step(-1)
+		return "", f.scrollHidden(-1) || f.step(-1)
 	case k.Prev:
 		f.wrap(-1)
 	case k.Down:
-		if !f.pathMove(1) {
+		if f.pathMove(1) {
+			f.away = false
+		} else if !f.scrollHidden(1) {
 			f.step(1)
 		}
 	case k.Next:
@@ -1485,16 +1501,23 @@ func (f *Form) Wheel(steps int) {
 		by, steps = -1, -steps
 	}
 	for range steps {
-		f.step(by)
+		if f.scrollHidden(by) {
+			continue
+		}
+		// After a move the next drawing has to say what is out of sight, so no field is passed unseen.
+		unseen := f.seen.above != nil && slices.ContainsFunc(f.fields, func(field formField) bool { return field.Kind == FieldReadOnly })
+		if f.step(by) && unseen {
+			break
+		}
 	}
 }
 
 // formStop is a field that may take the focus, or where none does a field that may stand first, and the first line
-// the form then shows.
+// the form then shows. Beside a field with the focus, field -1 is a line the form shows without moving the focus.
 type formStop struct{ field, line int }
 
 // scrollTo gives the focus to the field that shows the form from about line at on. The focus moves no further than
-// that takes, so a form at one of its ends keeps it.
+// that takes, so a form at one of its ends keeps it. Where a read-only field stands there, the form only scrolls.
 func (f *Form) scrollTo(at int) {
 	defer f.report(false)
 	if len(f.stops) == 0 || f.Unfolded() || f.capture {
@@ -1508,19 +1531,31 @@ func (f *Form) scrollTo(at int) {
 	if now < 0 {
 		now = f.scroll
 	}
-	to := slices.MinFunc(f.stops, func(a, b formStop) int {
-		return cmp.Or(cmp.Compare(max(a.line-at, at-a.line), max(b.line-at, at-b.line)),
-			cmp.Compare(max(a.field-now, now-a.field), max(b.field-now, now-b.field)))
-	}).field
+	far := func(s formStop) int {
+		if s.field < 0 {
+			return 0
+		}
+		return max(s.field-now, now-s.field)
+	}
+	stop := slices.MinFunc(f.stops, func(a, b formStop) int {
+		return cmp.Or(cmp.Compare(max(a.line-at, at-a.line), max(b.line-at, at-b.line)), cmp.Compare(far(a), far(b)))
+	})
 	// The hint of the field that takes the focus may push the end out of view, so only the outermost field is sure
 	// to show it.
 	switch at {
 	case 0:
-		to = f.stops[0].field
+		stop = f.stops[0]
 	case f.lastLine:
-		to = f.stops[len(f.stops)-1].field
+		stop = f.stops[len(f.stops)-1]
+		// The focused field may be the last stop while read-only fields stand below it.
+		if w := f.seen; w.tail {
+			stop = formStop{-1, w.last()}
+		}
 	}
-	if f.focus < 0 {
+	to := stop.field
+	if to < 0 {
+		f.away, f.scroll = true, stop.line
+	} else if f.focus < 0 {
 		f.scroll = to
 	} else {
 		f.setFocus(to)
