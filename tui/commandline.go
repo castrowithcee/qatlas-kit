@@ -335,7 +335,7 @@ func (c *CommandLine) Update(msg tea.KeyPressMsg) (cmd Command, done bool) {
 	case is(c.nav.Enter):
 		return c.run(matches)
 	}
-	if _, changed := c.line.edit(msg, false); changed {
+	if _, changed := c.line.edit(msg, false, c.keys); changed {
 		c.cursor, c.msg = 0, ""
 	}
 	return Command{}, false

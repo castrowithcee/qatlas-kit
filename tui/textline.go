@@ -16,6 +16,7 @@ type textLine struct {
 	runes  []rune
 	cursor int
 	offset int
+	killed []rune // what a word or line deletion removed last, for yankKey; never of a masked line
 }
 
 func newTextLine(text string) textLine {
@@ -111,10 +112,18 @@ func (t *textLine) put(add []rune) bool {
 
 // edit applies a key press that moves the cursor, types or deletes text. handled is false for any other key;
 // changed reports that the text is not what it was. A masked line has no word boundaries to show: a word
-// jump goes to the end of the line and a word deletion removes everything on that side of the cursor.
-func (t *textLine) edit(msg tea.KeyPressMsg, masked bool) (handled, changed bool) {
+// jump goes to the end of the line and a word deletion removes everything on that side of the cursor. yankKey is
+// left to an action of keys that holds it, see Keymap.holdsYank, and is not handled while nothing is there to put in.
+func (t *textLine) edit(msg tea.KeyPressMsg, masked bool, keys *Keymap, redo ...ActionID) (handled, changed bool) {
 	if op, ok := lineEditOf(msg); ok {
 		return true, t.apply(op, masked)
+	}
+	if KeyName(msg) == yankKey {
+		if masked || keys.holdsYank(redo...) {
+			return false, false
+		}
+		put := t.put(slices.Clone(t.killed))
+		return put, put
 	}
 	if msg.Text != "" && msg.Mod&^tea.ModShift == 0 {
 		before := len(t.runes)
@@ -143,15 +152,24 @@ func (t *textLine) apply(op lineEdit, masked bool) (changed bool) {
 	case editDeleteRight:
 		return t.cut(t.cursor, t.cursor+1)
 	case editDeleteWordLeft:
-		return t.cut(t.wordStart(masked), t.cursor)
+		return t.kill(t.wordStart(masked), t.cursor, masked)
 	case editDeleteWordRight:
-		return t.cut(t.cursor, t.wordEnd(masked))
+		return t.kill(t.cursor, t.wordEnd(masked), masked)
 	case editDeleteToStart:
-		return t.cut(0, t.cursor)
+		return t.kill(0, t.cursor, masked)
 	case editDeleteToEnd:
-		return t.cut(t.cursor, len(t.runes))
+		return t.kill(t.cursor, len(t.runes), masked)
 	}
 	return false
+}
+
+// kill is cut for the deletions yankKey takes back. A masked line keeps no copy.
+func (t *textLine) kill(from, to int, masked bool) bool {
+	if !masked && from < to {
+		clear(t.killed)
+		t.killed = slices.Clone(t.runes[from:to])
+	}
+	return t.cut(from, to)
 }
 
 // cut removes the characters from to and puts the cursor at from.
@@ -198,10 +216,11 @@ func (t *textLine) wordEnd(masked bool) int {
 
 func (t *textLine) move(to int) { t.cursor = max(min(to, len(t.runes)), 0) }
 
-// clear empties the line and overwrites its buffer.
+// clear empties the line and overwrites its buffer and what a deletion kept.
 func (t *textLine) clear() {
 	clear(t.runes[:cap(t.runes)])
-	t.runes, t.cursor, t.offset = nil, 0, 0
+	clear(t.killed)
+	t.runes, t.cursor, t.offset, t.killed = nil, 0, 0, nil
 }
 
 // byteLen is the length of the text as UTF-8.

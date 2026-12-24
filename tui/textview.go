@@ -603,7 +603,7 @@ func (v *TextView) Update(msg tea.KeyPressMsg) (handled bool) {
 		}
 	}
 	if focus == InputText {
-		handled, changed := v.query.edit(msg, false)
+		handled, changed := v.query.edit(msg, false, v.keys)
 		if changed {
 			v.queryChanged()
 		}

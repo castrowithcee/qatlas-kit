@@ -261,6 +261,9 @@ func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool)
 	k := e.spec.Keys
 	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save,
 		k.Find, k.Back, k.NextMatch, k.PrevMatch, k.MatchCase, k.Regexp, k.InSelection, k.Replace, k.ReplaceAll} {
+		if id == k.Redo && e.field() != editorInText && KeyName(msg) == yankKey {
+			continue // it belongs to the field
+		}
 		for _, way := range e.keys.ways(id) {
 			if id != "" && e.keys.Is(msg, way, e.Input()) {
 				return e.Act(id)

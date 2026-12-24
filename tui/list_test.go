@@ -3044,3 +3044,16 @@ func TestListModalOfShortEntriesKeepsTheWidthOfDialogs(t *testing.T) {
 		t.Errorf("frame = %+v, want %d wide", frame, dialogMaxInner+4)
 	}
 }
+
+func TestListFilterTakesADeletionBack(t *testing.T) {
+	l := filledList(t, nil)
+	l.Act(l.spec.Keys.Search)
+	typeList(l, "mint")
+	keysTo(l, "ctrl+u")
+	if all := shownRows(l); !strings.Contains(all, "oak") {
+		t.Fatalf("without a filter: %s", all)
+	}
+	if _, handled := keysTo(l, "ctrl+y"); !handled || l.query.String() != "mint" || strings.Contains(shownRows(l), "oak") {
+		t.Errorf("handled %v, filter %q, rows %s", handled, l.query.String(), shownRows(l))
+	}
+}

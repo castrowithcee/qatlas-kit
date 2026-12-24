@@ -441,7 +441,7 @@ func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
 		}
 	}
 	if d.spec.Input != nil {
-		handled, changed := d.input.edit(msg, d.spec.Input.Masked)
+		handled, changed := d.input.edit(msg, d.spec.Input.Masked, d.keys)
 		if changed {
 			d.clearError()
 		}

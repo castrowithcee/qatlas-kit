@@ -109,6 +109,27 @@ var lineEdits = func() map[string]lineEdit {
 	return m
 }()
 
+// yankKey puts what a word or line deletion removed last back into a one-line text field. It is not in lineEdits,
+// whose keys no action may hold: ActionEditorRedo holds it, and so may an action of the application.
+const yankKey = "ctrl+y"
+
+// holdsYank reports whether an action this view sees takes yankKey where text is typed. An action of an overlay level
+// counts everywhere, since a field does not know the overlays open. ActionEditorRedo and redo do not count: they act
+// on the text of an Editor and never on a field.
+func (k *Keymap) holdsYank(redo ...ActionID) bool {
+	if k == nil {
+		return false
+	}
+	redo = append(redo, ActionEditorRedo)
+	for i, a := range k.actions {
+		if k.visible(i) && !slices.Contains(redo, k.firstWay(a.ID)) &&
+			slices.Contains(k.keysUnder(i, InputText), yankKey) {
+			return true
+		}
+	}
+	return false
+}
+
 // lineEditOf returns the edit a key press makes in a text field, if it is one.
 func lineEditOf(msg tea.KeyPressMsg) (lineEdit, bool) {
 	op, ok := lineEdits[KeyName(msg)]
