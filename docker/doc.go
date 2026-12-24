@@ -39,8 +39,8 @@
 // contexts of other tools. The socket must be an absolute path. A request is bounded by Options.Timeout and
 // a redirect is an error. A container reference must be a valid ID or name of at most 255 characters. Every
 // answer except a log or event stream is read only up to a limit, and an oversized one is an
-// output.CodeRuntime error. A list or a wait covers at most MaxContainers containers, and more is an error
-// rather than a silent cut.
+// output.CodeRuntime error. A list or a wait covers at most MaxContainers containers, 10,000, and more is an
+// error rather than a silent cut. A list inspects at most 8 containers at once.
 //
 // A server below MinAPIVersion, or one that reports no valid version, is refused. An *Error message never
 // carries an answer body, a header or a value of the container. Environment variables of a container are
