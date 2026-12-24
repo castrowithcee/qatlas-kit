@@ -25,6 +25,9 @@ func (f *formField) keepInput(o *formField) {
 	default:
 		f.line.reset(o.line.String())
 		f.line.move(o.line.cursor)
+		if !f.Kind.secret() {
+			f.line.killed, o.line.killed = o.line.killed, nil
+		}
 		if f.Kind == FieldDate {
 			f.recheck()
 		}

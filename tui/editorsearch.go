@@ -291,7 +291,7 @@ func (e *Editor) fieldKey(msg tea.KeyPressMsg) (EditorResult, bool) {
 		e.follow = false
 		return EditorResult{}, true
 	}
-	handled, changed := line.edit(msg, false)
+	handled, changed := line.edit(msg, false, e.keys, k.Redo)
 	if changed {
 		e.fieldChanged()
 	}

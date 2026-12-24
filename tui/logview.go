@@ -681,7 +681,7 @@ func (l *LogView) Update(msg tea.KeyPressMsg) (handled bool) {
 		}
 	}
 	if focus == InputText {
-		handled, changed := l.query.edit(msg, false)
+		handled, changed := l.query.edit(msg, false, l.keys)
 		if changed {
 			l.queryChanged()
 		}

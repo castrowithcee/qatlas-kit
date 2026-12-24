@@ -722,3 +722,28 @@ func BenchmarkEditorSearch(b *testing.B) {
 		}
 	}
 }
+
+func TestYankKeyActsWhereTheFocusIs(t *testing.T) {
+	e := searching(t, "|one two", "one two")
+	e.press(t, "ctrl+w")
+	if e.press(t, "ctrl+y ctrl+y"); e.search.find.String() != "one twotwo" {
+		t.Errorf("the search field holds %q", e.search.find.String())
+	}
+	e.press(t, "down")
+	e.Paste("example")
+	e.press(t, "ctrl+u ctrl+y")
+	if got := e.search.replace.String(); got != "example" || e.m.text.String() != "one two" {
+		t.Errorf("the replace field holds %q, the text is %q", got, e.m.text.String())
+	}
+
+	e = newEditor(t, EditorSpec{}, "")
+	e.press(t, "a ctrl+z alt+s")
+	e.Update(editKey("ctrl+y"))
+	if e.m.text.String() != "" {
+		t.Errorf("an empty search field lets the key change the text to %q", e.m.text.String())
+	}
+	e.press(t, "esc ctrl+y")
+	if e.m.text.String() != "a" {
+		t.Errorf("in the text the key gives %q", e.m.text.String())
+	}
+}
