@@ -414,3 +414,110 @@ func TestIdleTimerStaysOffDuringAHandover(t *testing.T) {
 		t.Fatal("the idle timer locked during a handover")
 	}
 }
+
+// flooded starts an operation that writes without end and returns its connection once a frame is stuck in it: the
+// caller took only the header of the first one. ended gets the error of the write that failed.
+func flooded(t *testing.T, r running, ended <-chan error) (conn net.Conn, first int) {
+	t.Helper()
+	conn, code := announce(t, r, "flood", longRequest{})
+	if code != "" {
+		t.Fatalf("the operation was refused with %q", code)
+	}
+	if err := writeFrame(conn, frameRun, nil); err != nil {
+		t.Fatal(err)
+	}
+	if kind, _, err := readHeader(conn); err != nil || kind != frameBegun {
+		t.Fatalf("the start = %d, %v", kind, err)
+	}
+	kind, first, err := readHeader(conn)
+	if err != nil || kind != frameData {
+		t.Fatalf("the first frame = %d, %v", kind, err)
+	}
+	select {
+	case err := <-ended:
+		t.Fatalf("the write ended early with %v", err)
+	default:
+	}
+	return conn, first
+}
+
+func flood(ended chan<- error) LongFunc {
+	return func(_ context.Context, session *LongSession, _ []byte) error {
+		for {
+			if _, err := session.Write(make([]byte, 2*maxPayload)); err != nil {
+				ended <- err
+				return err
+			}
+		}
+	}
+}
+
+func TestLongOutcomeFollowsAFrameThatWasBegun(t *testing.T) {
+	for name, test := range map[string]struct {
+		limit time.Duration
+		end   func(running)
+		code  string
+	}{
+		"lock":       {time.Hour, func(r running) { _ = r.server.Close() }, codeLocked},
+		"time limit": {2 * time.Second, func(running) {}, codeLongTimeLimit},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ended := make(chan error, 1)
+			r := serveLongs(t, LongGroup{MaxDuration: test.limit}, map[string]LongFunc{"flood": flood(ended)})
+			conn, size := flooded(t, r, ended)
+			test.end(r)
+			if err := await(t, "the end of the write", ended); err == nil {
+				t.Fatal("the write went on after the end of the context")
+			}
+			for piece := make([]byte, 32<<10); ; {
+				for size > 0 {
+					n, err := conn.Read(piece[:min(size, len(piece))])
+					if err != nil {
+						t.Fatalf("the frame that was begun = %v", err)
+					}
+					size -= n
+					time.Sleep(5 * time.Millisecond)
+				}
+				kind, next, err := readHeader(conn)
+				if err != nil {
+					t.Fatalf("the frame after it = %v", err)
+				}
+				if size = next; kind == frameData {
+					continue
+				}
+				if code, err := readCode(conn, size); kind != frameEnd || err != nil || code != test.code {
+					t.Fatalf("the outcome = %d, %q, %v; want %q", kind, code, err, test.code)
+				}
+				return
+			}
+		})
+	}
+}
+
+func TestLockDoesNotWaitForACallerThatStoppedReading(t *testing.T) {
+	ended := make(chan error, 1)
+	cfg := longConfig(t, LongGroup{MaxDuration: time.Hour}, map[string]LongFunc{"flood": flood(ended)})
+	log := attachHooks(&cfg)
+	r := serve(t, cfg, State{Identity: newIdentity(t), Document: []byte(testDocument)})
+	doc := r.server.doc
+	flooded(t, r, ended)
+	start := time.Now()
+	_ = r.server.Close()
+	eventually(t, "the end of the document", func() bool {
+		r.server.vault.Lock()
+		defer r.server.vault.Unlock()
+		return doc.bytes() == nil
+	})
+	select {
+	case <-r.server.served:
+		t.Error("Serve gave the connection no time for the outcome")
+	default:
+	}
+	if err := served(t, r); err != nil {
+		t.Errorf("Serve() = %v", err)
+	}
+	if took := time.Since(start); took > longGrace {
+		t.Errorf("the lock took %v", took)
+	}
+	log.lockEvent(t)
+}
