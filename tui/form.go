@@ -334,6 +334,10 @@ type Form struct {
 	// the last drawing showed.
 	away bool
 	seen formWindow
+	// peek is a section without a field that takes input, shown while the focus stays in another one, and single
+	// says that the last drawing showed only one section.
+	peek   SectionID
+	single bool
 	// stops are the places the scroll bar leads to, line the first line shown and lastLine that at the end of the
 	// fields, as the last drawing found them.
 	stops          []formStop
@@ -765,6 +769,7 @@ func (f *Form) setFocus(i int) {
 	if moved {
 		f.seen = formWindow{}
 	}
+	f.unpeek()
 	f.focus, f.btn, f.away = i, -1, false
 	if l := f.pathLine(); moved && l != nil {
 		l.refresh()
@@ -960,6 +965,7 @@ func (f *Form) SetWarnings(warnings []FormWarning) {
 }
 
 func (f *Form) changed(i int) {
+	f.unpeek()
 	f.away = false
 	f.fields[i].edited = true
 	f.fields[i].pending, f.fields[i].confirmed = true, false
@@ -1011,7 +1017,10 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	if focus == InputText {
 		field := &f.fields[f.focus]
 		handled, changed := field.line.edit(msg, field.Kind == FieldMasked, f.table)
-		f.away = f.away && !handled
+		if handled {
+			f.unpeek()
+			f.away = false
+		}
 		if changed {
 			f.changed(f.focus)
 		}
@@ -1104,7 +1113,13 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		return f.actReadOnly(id)
 	}
 	field := &f.fields[f.focus]
-	if id != k.Up && id != k.Down {
+	switch id {
+	case k.Up, k.Down:
+	case k.PageUp, k.PageDown:
+		// The keys between sections go on from the one shown.
+		f.away = f.away && f.peek != ""
+	default:
+		f.unpeek()
 		f.away = false
 	}
 	if f.cal {
@@ -1185,18 +1200,18 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		field.ticked[field.cursor] = !field.ticked[field.cursor]
 		f.changed(f.focus)
 	case k.Up:
-		if f.pathMove(-1) {
+		if f.peek == "" && f.pathMove(-1) {
 			f.away = false
 			return "", true
 		}
-		return "", f.scrollHidden(-1) || f.step(-1)
+		return "", f.scrollHidden(-1) || f.move(-1)
 	case k.Prev:
 		f.wrap(-1)
 	case k.Down:
-		if f.pathMove(1) {
+		if f.peek == "" && f.pathMove(1) {
 			f.away = false
 		} else if !f.scrollHidden(1) {
-			f.step(1)
+			f.move(1)
 		}
 	case k.Next:
 		if !f.complete() {
@@ -1296,25 +1311,20 @@ func (f *Form) choose(j int) {
 	f.confirm()
 }
 
-// jumpSection moves the focus to the first field of the section by places on, opening it.
+// jumpSection goes to the section by places on from the one shown, as enterSection does.
 func (f *Form) jumpSection(by int) bool {
 	if len(f.sections) < 2 {
 		return false
 	}
-	at := 0
-	for i, s := range f.sections {
-		if s.ID == f.fields[f.focus].Section {
-			at = i
-		}
-	}
-	next := at + by
+	next := f.sectionAt(f.shownSection()) + by
 	if next < 0 || next >= len(f.sections) {
 		return true
 	}
 	return f.enterSection(f.sections[next].ID)
 }
 
-// enterSection opens the section id and gives the focus to its first field that takes input.
+// enterSection opens the section id and gives the focus to its first field that takes input; a section without
+// one is only shown.
 func (f *Form) enterSection(id SectionID) bool {
 	f.pinned[id] = true
 	f.open = false // setFocus closes the list only on a move, and the first field may have the focus already
@@ -1323,6 +1333,9 @@ func (f *Form) enterSection(id SectionID) bool {
 			f.setFocus(i)
 			return true
 		}
+	}
+	if f.focus >= 0 {
+		f.peekAt(id, -1)
 	}
 	return true
 }
@@ -1506,7 +1519,8 @@ func (f *Form) Wheel(steps int) {
 		}
 		// After a move the next drawing has to say what is out of sight, so no field is passed unseen.
 		unseen := f.seen.above != nil && slices.ContainsFunc(f.fields, func(field formField) bool { return field.Kind == FieldReadOnly })
-		if f.step(by) && unseen {
+		peek := f.peek
+		if f.move(by) && unseen || f.peek != peek {
 			break
 		}
 	}

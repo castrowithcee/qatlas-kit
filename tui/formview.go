@@ -174,6 +174,11 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 // fieldsView is View of the fields alone; ok is false where it asks for a larger terminal.
 func (f *Form) fieldsView(styles Styles, width, height int) (view string, targets []Target, ok bool) {
 	d, ok := f.pickLayout(styles, width, height)
+	if !ok && f.peek != "" {
+		// The section shown may not stand where the focused one does.
+		f.unpeek()
+		d, ok = f.pickLayout(styles, width, height)
+	}
 	if !ok {
 		return f.sizeHint(width, height, styles), nil, false
 	}
@@ -202,13 +207,16 @@ func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) 
 	try := func(lay formLayout) (formDrawing, layoutResult) { return f.draw(lay, width, height, styles) }
 	if len(f.sections) >= 2 && width >= formListMinWidth && f.focus >= 0 {
 		if d, res := try(formLayout{list: true, boxed: true}); res == layoutDrawn {
+			f.single = true
 			return d, true
 		} else if res == layoutNarrow {
 			if d, res := try(formLayout{list: true}); res == layoutDrawn {
+				f.single = true
 				return d, true
 			}
 		}
 	}
+	f.single = false
 	d, res := try(formLayout{boxed: true, headings: true})
 	if res == layoutDrawn {
 		return d, true
@@ -226,6 +234,7 @@ func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) 
 	// its heading; the others come when the focus moves there.
 	if res == layoutNarrow && f.focus >= 0 {
 		if d, res = try(formLayout{headings: true, focused: true}); res == layoutDrawn {
+			f.single = true
 			return d, true
 		}
 	}
@@ -363,7 +372,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	if !lay.list {
 		var only SectionID
 		if lay.focused {
-			only = f.fields[f.focus].Section
+			only = f.shownSection()
 		}
 		blocks, ok := f.blocks(max(width-1, 1), lay.boxed, lay.headings, only, styles)
 		if !ok {
@@ -381,7 +390,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	}
 	list, listTargets, listWidth := f.sectionList(styles)
 	inner := width - listWidth - 1 - 4
-	current := f.fields[f.focus].Section
+	current := f.shownSection()
 	section, _ := f.section(current)
 	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(f.text.Lookup(section.Title)), inner))}
 	if section.Lead != "" {
@@ -466,7 +475,9 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 			start, end = around(f.scroll)
 		}
 	}
-	if height < above[end]-above[start] {
+	// Another section may stand without the focused field, and then even a tall field of it is shown cut.
+	away := f.peek != "" && !slices.ContainsFunc(blocks, func(b formBlock) bool { return b.field == f.focus })
+	if height < above[end]-above[start] && (!away || height < 1) {
 		return formDrawing{}, false
 	}
 	if f.focus < 0 {
@@ -485,8 +496,15 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 		if n := slices.IndexFunc(blocks[at+1:], takes); n >= 0 {
 			w.hi = above[at+1+n]
 		}
+		if f.peek != "" && f.scroll < 0 {
+			first := slices.IndexFunc(blocks, func(b formBlock) bool { return b.field >= 0 && f.fields[b.field].Section == f.peek })
+			f.scroll = above[max(first, 0)]
+		}
 		if f.away {
 			top = min(f.scroll, w.last())
+			if f.peek != "" {
+				f.scroll = top
+			}
 			bottom = w.bottom(top)
 		}
 		w.top, w.end = top, bottom
@@ -580,6 +598,8 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 	}
 	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue + 1
 	needH := 0
+	single := f.single
+	defer func() { f.single = single }() // the probes set theirs
 	if f.focus >= 0 && (bar != nil || !f.onButton()) {
 		needH = f.neededHeight(max(width, needW), styles)
 		f.seen = formWindow{} // drawing the probes left theirs
@@ -747,7 +767,7 @@ func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 // sectionList draws the numbered sections in a panel, the one of the focus behind ">" as a filled bar while
 // the form has the focus and a closed one dimmed, and returns it with a target per section and its width.
 func (f *Form) sectionList(styles Styles) ([]string, []Target, int) {
-	current := f.fields[f.focus].Section
+	current := f.shownSection()
 	texts := make([]string, len(f.sections))
 	dim := make([]bool, len(f.sections))
 	inner := 0

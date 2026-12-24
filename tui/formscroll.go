@@ -1,6 +1,9 @@
 package tui
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // formWindow is the part of a scrolling form the last drawing showed, in lines of all its blocks: the lines from
 // top to end, where each block starts in above followed by where the last one ends, and the lines from lo to hi that
@@ -73,6 +76,78 @@ func (f *Form) scrollHidden(by int) bool {
 	f.away, f.scroll = true, top
 	w.top, w.end = top, w.bottom(top)
 	return true
+}
+
+// shownSection is the section on screen: the one of the focus, or the one shown instead.
+func (f *Form) shownSection() SectionID {
+	if f.peek != "" {
+		return f.peek
+	}
+	return f.fields[f.focus].Section
+}
+
+func (f *Form) sectionAt(id SectionID) int {
+	return slices.IndexFunc(f.sections, func(s FormSection) bool { return s.ID == id })
+}
+
+// peekAt shows the section id from line at of the form on, from its start where at is negative.
+func (f *Form) peekAt(id SectionID, at int) {
+	f.peek, f.away, f.scroll, f.seen = id, true, at, formWindow{}
+}
+
+// unpeek shows the section of the focus again.
+func (f *Form) unpeek() {
+	if f.peek != "" {
+		f.peek, f.away, f.seen = "", false, formWindow{}
+	}
+}
+
+// move is step for up, down and the wheel: where only one section shows, the open ones without a field that takes
+// input are shown on the way, before the focus moves past them.
+func (f *Form) move(by int) bool {
+	if !f.single || len(f.sections) < 2 {
+		return f.step(by)
+	}
+	home := f.sectionAt(f.fields[f.focus].Section)
+	if f.peek == "" {
+		for i := f.focus + by; i >= 0 && i < len(f.fields); i += by {
+			if f.takes(i) && f.fields[i].Section == f.fields[f.focus].Section {
+				return f.step(by)
+			}
+		}
+	}
+	// Upwards a section is entered at its end.
+	at := -1
+	if by < 0 {
+		at = math.MaxInt
+	}
+	for i := f.sectionAt(f.shownSection()) + by; i >= 0 && i < len(f.sections); i += by {
+		id := f.sections[i].ID
+		if i == home {
+			f.unpeek()
+			return true
+		}
+		if f.closed(id) {
+			continue
+		}
+		takes := -1
+		for j := range f.fields {
+			if f.fields[j].Section == id && f.takes(j) && (takes < 0 || by < 0) {
+				takes = j
+			}
+		}
+		switch {
+		case takes < 0:
+			f.peekAt(id, at)
+		case (i-home)*by < 0:
+			// The way back from a section shown beyond one with fields leads to the focus.
+			f.unpeek()
+		default:
+			f.setFocus(takes)
+		}
+		return true
+	}
+	return false
 }
 
 // readOnlyStops are the places the scroll bar leads to that show a part no field with the focus is sure to show.

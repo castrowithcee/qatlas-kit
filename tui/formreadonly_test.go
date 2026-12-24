@@ -389,3 +389,207 @@ func TestFormScrollsAReadOnlyFieldTallerThanTheView(t *testing.T) {
 		t.Errorf("focus %s", f.Focused())
 	}
 }
+
+// passiveForm has the sections "a", "b" and "c", of which those in passive hold one read-only field "ro-<section>"
+// and the others one text field named like the section.
+func passiveForm(t *testing.T, passive string) *Form {
+	t.Helper()
+	return newSampleForm(t, i18n.English, func(s *FormSpec) {
+		s.Sections, s.Fields = nil, nil
+		for _, id := range []string{"a", "b", "c"} {
+			s.Sections = append(s.Sections, FormSection{ID: SectionID(id), Title: "sec.general"})
+			field := FormField{ID: FieldID(id), Section: SectionID(id), Kind: FieldText, Label: "f.name"}
+			if strings.Contains(passive, id) {
+				field.ID, field.Kind, field.Value = FieldID("ro-"+id), FieldReadOnly, FormValue{Text: "row-" + id}
+			}
+			s.Fields = append(s.Fields, field)
+		}
+	})
+}
+
+// shows draws the form and returns the passive sections whose value is on screen, and the targets.
+func shows(st Styles, f *Form, w int) (string, []Target) {
+	view, targets := f.View(st, w, 16)
+	out := ""
+	for _, id := range []string{"a", "b", "c"} {
+		if strings.Contains(ansi.Strip(view), "row-"+id) {
+			out += id
+		}
+	}
+	return out, targets
+}
+
+func clickSection(f *Form, id string) {
+	f.Click(MouseResult{Handled: true, Zone: ZoneForm, Item: formSectionRef + id})
+}
+
+// Widths 100 and 160 put the sections in a list, so only one of them shows at a time.
+func TestFormShowsSectionsWithoutInput(t *testing.T) {
+	st := looks(t)["noneascii"]
+	moves := map[string]func(f *Form, by int){
+		"keys":  func(f *Form, by int) { f.Update(keyOf(map[int]string{-1: "up", 1: "down"}[by])) },
+		"wheel": func(f *Form, by int) { f.Wheel(by) },
+		"pages": func(f *Form, by int) { f.Update(keyOf(map[int]string{-1: "pgup", 1: "pgdown"}[by])) },
+	}
+	for _, w := range []int{100, 160} {
+		for _, passive := range []string{"a", "b", "c", "ab", "bc"} {
+			for name, move := range moves {
+				t.Run(fmt.Sprintf("%d/%s/%s", w, passive, name), func(t *testing.T) {
+					f := passiveForm(t, passive)
+					values := f.Values()
+					// Walk to one end and then to the other; what shows and where the focus is, step by step.
+					var seen []string
+					walk := func(by int) {
+						for range 5 {
+							move(f, by)
+							now, _ := shows(st, f, w)
+							seen = append(seen, now)
+						}
+					}
+					shows(st, f, w)
+					walk(-1)
+					walk(1)
+					walk(-1)
+					got := strings.Join(seen, "")
+					for _, id := range passive {
+						if !strings.ContainsRune(got, id) {
+							t.Errorf("%c never shows: %q", id, seen)
+						}
+					}
+					if first := seen[len(seen)-1]; strings.Contains(passive, "a") && first != "a" {
+						t.Errorf("walking back ends at %q", seen)
+					}
+					if fmt.Sprint(f.Values()) != fmt.Sprint(values) || f.Changed() {
+						t.Error("showing a section changed a value")
+					}
+				})
+			}
+		}
+		t.Run(fmt.Sprintf("%d/click", w), func(t *testing.T) {
+			f := passiveForm(t, "bc")
+			for _, id := range []string{"b", "c", "b"} {
+				clickSection(f, id)
+				got, _ := shows(st, f, w)
+				view, _ := f.View(st, w, 16)
+				if got != id || f.Focused() != "a" || !strings.Contains(ansi.Strip(view), "> "+string(id[0]-'a'+'1')) {
+					t.Errorf("click on %s shows %q, focus %s:\n%s", id, got, f.Focused(), ansi.Strip(view))
+				}
+			}
+			clickSection(f, "a")
+			if view, _ := f.View(st, w, 16); !strings.Contains(ansi.Strip(view), "> name") {
+				t.Errorf("click on a does not return:\n%s", ansi.Strip(view))
+			}
+		})
+	}
+}
+
+func TestFormMovesThroughSectionsWithoutInput(t *testing.T) {
+	st := looks(t)["noneascii"]
+	f := passiveForm(t, "b")
+	step := func(key, want string, focus FieldID) {
+		t.Helper()
+		f.Update(keyOf(key))
+		if got, _ := shows(st, f, 120); got != want || f.Focused() != focus {
+			t.Errorf("%s shows %q, focus %s; want %q, %s", key, got, f.Focused(), want, focus)
+		}
+	}
+	shows(st, f, 120)
+	step("down", "b", "a")
+	step("down", "", "c")
+	step("up", "b", "c")
+	step("up", "", "a")
+	step("pgdown", "b", "a")
+	step("pgdown", "", "c")
+	step("pgup", "b", "c")
+	step("pgup", "", "a")
+}
+
+func TestFormInputLeavesASectionWithoutInput(t *testing.T) {
+	st := looks(t)["noneascii"]
+	for name, input := range map[string]func(f *Form){
+		"typing": func(f *Form) { f.Update(press("x")) },
+		"paste":  func(f *Form) { f.Paste("x") },
+		"cursor": func(f *Form) { f.Update(keyOf("left")) },
+		"enter":  func(f *Form) { f.Update(keyOf("enter")) },
+		"tab":    func(f *Form) { f.Update(keyOf("tab")) },
+	} {
+		f := passiveForm(t, "b")
+		shows(st, f, 120)
+		clickSection(f, "b")
+		if got, _ := shows(st, f, 120); got != "b" {
+			t.Fatalf("click shows %q", got)
+		}
+		input(f)
+		if got, _ := shows(st, f, 120); got != "" {
+			t.Errorf("%s still shows %q", name, got)
+		}
+	}
+}
+
+// At a narrow width with a long label elsewhere, only the section of the focus stands under its heading.
+func TestFormShowsASectionWithoutInputUnderItsHeading(t *testing.T) {
+	st := looks(t)["noneascii"]
+	const w = 20
+	for name, move := range map[string]func(f *Form){
+		"keys":  func(f *Form) { f.Update(keyOf("down")) },
+		"wheel": func(f *Form) { f.Wheel(1) },
+		"pages": func(f *Form) { f.Update(keyOf("pgdown")) },
+		"click": func(f *Form) { clickSection(f, "b") },
+	} {
+		f := passiveForm(t, "b")
+		f.fields[2].Label = "f.token" // too long to stand beside its value
+		view, _ := f.View(st, w, 16)
+		if strings.Count(ansi.Strip(view), "General") != 1 {
+			t.Fatalf("not the view of one section:\n%s", ansi.Strip(view))
+		}
+		move(f)
+		if got, _ := shows(st, f, w); got != "b" || f.Focused() != "a" {
+			t.Errorf("%s shows %q, focus %s", name, got, f.Focused())
+		}
+	}
+}
+
+// Where all sections stand under their headings, the keys between them still stop at one without input.
+func TestFormJumpsPastASectionWithoutInputBetweenHeadings(t *testing.T) {
+	st := looks(t)["noneascii"]
+	f := passiveForm(t, "b")
+	f.View(st, 40, 7)
+	f.Update(keyOf("pgdown"))
+	if view, _ := f.View(st, 40, 7); !strings.Contains(view, "row-b") || f.Focused() != "a" {
+		t.Errorf("pgdown, focus %s:\n%s", f.Focused(), ansi.Strip(view))
+	}
+	f.Update(keyOf("pgdown"))
+	if f.View(st, 40, 7); f.Focused() != "c" {
+		t.Errorf("focus %s", f.Focused())
+	}
+}
+
+func TestFormScrollsATallSectionWithoutInput(t *testing.T) {
+	st := looks(t)["noneascii"]
+	var words []string
+	for i := range 120 {
+		words = append(words, fmt.Sprintf("tok%03d", i))
+	}
+	f := passiveForm(t, "b")
+	f.fields[1].line.reset(strings.Join(words, " "))
+	seen := map[string]bool{}
+	look := func() {
+		view, _ := f.View(st, 100, 8)
+		for _, w := range words {
+			seen[w] = seen[w] || strings.Contains(view, w)
+		}
+	}
+	look()
+	for range 20 {
+		f.Update(keyOf("down"))
+		look()
+	}
+	for _, w := range words {
+		if !seen[w] {
+			t.Errorf("%s never shows", w)
+		}
+	}
+	if f.Focused() != "c" {
+		t.Errorf("focus %s", f.Focused())
+	}
+}
