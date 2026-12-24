@@ -689,10 +689,14 @@
 // A secret typed into a masked field is left out of every text.
 // An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
-// a surface. Where the height is short, the form scrolls with the focus, which is always in view: whole fields
-// stand around it, beside a scroll bar. Each section has its own label column,
-// in which a longer label wraps. Where the width holds the section of the focused field but not another open
-// one, only the focused section stands, under its heading, and another one follows when the focus moves there.
+// a surface. Where the height is short, the form scrolls with the focus: whole fields stand around it, beside a
+// scroll bar. A read-only field takes no focus, so up, down and the wheel first scroll to those out of sight
+// between the focused field and the next one that takes input, or the end of the form, and move the focus only
+// after that; the scroll bar leads to them without moving it. The focused field may then be out of view until the
+// focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. Each section has its
+// own label column, in which a longer label wraps. Where the width holds the section of the focused field but not
+// another open one, only the focused section stands, under its heading, and another one follows when the focus
+// moves there.
 // Where the focused field does not fit with its hint, the hint is cut short, its end first, or left out; label,
 // value and problems of the field stay. Only where even the focused field does not fit does the form ask for a
 // larger terminal. A click on a field focuses it and types nothing; on a choice or list field it is enter, as is a

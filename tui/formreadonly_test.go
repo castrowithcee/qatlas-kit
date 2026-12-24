@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -251,5 +252,140 @@ func TestRebuildIntoAndOutOfAFormWithoutInput(t *testing.T) {
 	}
 	if f.Focused() != "name" {
 		t.Fatalf("focus %q after the input field came back, want name", f.Focused())
+	}
+}
+
+// mixedForm has a read-only row before, between and after two fields that take input; long is the value of the
+// middle row, "row 02" without one. It returns the form with the least height it stands in.
+func mixedForm(t *testing.T, st Styles, long string) (*Form, int) {
+	t.Helper()
+	f := newSampleForm(t, i18n.English, func(s *FormSpec) {
+		ro := func(id FieldID, text string) FormField {
+			return FormField{ID: id, Kind: FieldReadOnly, Label: "f.origin", Value: FormValue{Text: text}}
+		}
+		text := func(id FieldID) FormField {
+			return FormField{ID: id, Kind: FieldText, Label: "f.name", Value: FormValue{Text: "basil"}}
+		}
+		s.Sections = nil
+		s.Fields = []FormField{ro("r1", "row 01"), text("a"), ro("r2", cmp.Or(long, "row 02")), text("b"), ro("r3", "row 03")}
+	})
+	for h := 1; h < 40; h++ {
+		if _, _, ok := f.viewFields(st, 40, h); ok {
+			return f, h
+		}
+	}
+	t.Fatal("the form never stands")
+	return nil, 0
+}
+
+func TestFormScrollsToReadOnlyFields(t *testing.T) {
+	st := looks(t)["noneascii"]
+	want := []string{"row 01", "row 02", "row 03"}
+	for name, move := range map[string]func(f *Form, by int){
+		"keys":  func(f *Form, by int) { f.Update(keyOf(map[int]string{-1: "up", 1: "down"}[by])) },
+		"wheel": func(f *Form, by int) { f.Wheel(by) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, h := mixedForm(t, st, "")
+			var seen, focus []string
+			walk := func(by int) {
+				for range 12 {
+					rows, view := visibleRows(st, f, h)
+					seen = append(seen, rows...)
+					before := f.Focused()
+					move(f, by)
+					if _, next := visibleRows(st, f, h); f.Focused() != before {
+						focus = append(focus, string(f.Focused()))
+					} else if next != view {
+						focus = append(focus, "-")
+					}
+				}
+			}
+			walk(1)
+			slices.Sort(seen)
+			if got := slices.Compact(seen); !slices.Equal(got, want[1:]) {
+				t.Errorf("down shows %v at height %d", got, h)
+			}
+			if got := strings.Join(focus, " "); got != "- b -" {
+				t.Errorf("down goes %q", got)
+			}
+			seen, focus = nil, nil
+			walk(-1)
+			slices.Sort(seen)
+			if got := slices.Compact(seen); !slices.Equal(got, want) {
+				t.Errorf("up shows %v", got)
+			}
+			if got := strings.Join(focus, " "); got != "- - a -" {
+				t.Errorf("up goes %q", got)
+			}
+			if f.Changed() {
+				t.Error("scrolling changed a value")
+			}
+		})
+	}
+}
+
+func TestFormScrollBarShowsReadOnlyFields(t *testing.T) {
+	st := looks(t)["noneascii"]
+	for _, focus := range []FieldID{"a", "b"} {
+		f, h := mixedForm(t, st, "")
+		f.Focus(focus)
+		var seen []string
+		for y := range h {
+			_, targets := f.View(st, 40, h)
+			i := slices.IndexFunc(targets, func(tg Target) bool { return tg.bar.part != nil })
+			f.scrollTo(targets[i].bar.place(y, h))
+			rows, _ := visibleRows(st, f, h)
+			seen = append(seen, rows...)
+		}
+		slices.Sort(seen)
+		if got := slices.Compact(seen); !slices.Equal(got, []string{"row 01", "row 02", "row 03"}) {
+			t.Errorf("focus %s: the bar shows %v at height %d", focus, got, h)
+		}
+	}
+}
+
+func TestFormInputBringsTheFocusedFieldBack(t *testing.T) {
+	st := looks(t)["noneascii"]
+	for name, input := range map[string]func(f *Form){
+		"typing": func(f *Form) { f.Update(press("x")) },
+		"paste":  func(f *Form) { f.Paste("x") },
+		"cursor": func(f *Form) { f.Update(keyOf("left")) },
+	} {
+		f, h := mixedForm(t, st, "")
+		f.View(st, 40, h)
+		f.Update(keyOf("down"))
+		if rows, view := visibleRows(st, f, h); !slices.Equal(rows, []string{"row 02"}) || f.Focused() != "a" {
+			t.Fatalf("down shows %v, focus %s:\n%s", rows, f.Focused(), view)
+		}
+		input(f)
+		if _, view := visibleRows(st, f, h); !strings.Contains(view, "> name") {
+			t.Errorf("%s leaves the focused field out of view:\n%s", name, view)
+		}
+	}
+}
+
+func TestFormScrollsAReadOnlyFieldTallerThanTheView(t *testing.T) {
+	st := looks(t)["noneascii"]
+	var words []string
+	for i := range 40 {
+		words = append(words, fmt.Sprintf("tok%02d", i))
+	}
+	f, h := mixedForm(t, st, strings.Join(words, " "))
+	seen := map[string]bool{}
+	for range 20 {
+		_, view := visibleRows(st, f, h)
+		for _, w := range words {
+			seen[w] = seen[w] || strings.Contains(view, w)
+		}
+		f.Update(keyOf("down"))
+	}
+	for _, r := range words {
+		if !seen[r] {
+			t.Errorf("%s never shows at height %d", r, h)
+		}
+	}
+	if f.Focused() != "b" {
+		t.Errorf("focus %s", f.Focused())
 	}
 }

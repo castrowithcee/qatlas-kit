@@ -71,7 +71,8 @@ type formDrawing struct {
 // A label longer than its column wraps inside it. The frames go only where the width does not hold them; then
 // a value stands on its own surface only in the focused field, so two fields never run together. Where the
 // height is short, the form scrolls: whole fields around the focus stand in the same layout beside a scroll bar, in
-// the last column or in the padding of the panel, and the focus is always in view. Where the focused field does not fit
+// the last column or in the padding of the panel. Only scrolling to read-only fields may leave the focus out of
+// view. Where the focused field does not fit
 // with its hint, the hint is cut short or left out; where even the field does not fit, the form asks for a
 // larger terminal. It never drops the frames for the height. Problems stand under
 // their fields, those without a field above the form. It returns a target for the free area of the form, one
@@ -451,7 +452,7 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 		return start, end
 	}
 	start, end := 0, len(blocks)
-	f.stops, f.line, f.lastLine = nil, 0, 0
+	f.stops, f.line, f.lastLine, f.seen = nil, 0, 0, formWindow{}
 	if f.focus < 0 {
 		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
 		last := max(len(blocks)-1, 0)
@@ -471,16 +472,48 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 	if f.focus < 0 {
 		f.page = end - start
 	}
-	var d formDrawing
-	for _, b := range blocks[start:end] {
-		if b.field == f.focus {
-			d.row, d.x, d.top = len(d.lines)+b.row, b.x, len(d.lines)+b.top
+	top, bottom := above[start], above[end]
+	if total > height && f.focus >= 0 && height > 0 {
+		takes := func(b formBlock) bool { return b.field >= 0 && f.takes(b.field) }
+		w := formWindow{above: above, height: height, hi: above[len(blocks)], tail: !takes(blocks[len(blocks)-1])}
+		for i := at - 1; i >= 0; i-- {
+			if takes(blocks[i]) {
+				w.lo = above[i+1]
+				break
+			}
 		}
-		d.targets = append(d.targets, OffsetTargets(b.targets, 0, len(d.lines))...)
-		d.lines = append(d.lines, b.lines...)
+		if n := slices.IndexFunc(blocks[at+1:], takes); n >= 0 {
+			w.hi = above[at+1+n]
+		}
+		if f.away {
+			top = min(f.scroll, w.last())
+			bottom = w.bottom(top)
+		}
+		w.top, w.end = top, bottom
+		f.seen = w
+	}
+	var d formDrawing
+	for i, b := range blocks {
+		from := above[i] - top
+		if above[i+1] <= top || above[i] >= bottom {
+			continue
+		}
+		if b.field == f.focus {
+			d.row, d.x, d.top = from+b.row, b.x, from+b.top
+		}
+		for _, t := range OffsetTargets(b.targets, 0, from) {
+			if t.Rect.Y >= 0 && t.Rect.Y+t.Rect.Height <= bottom-top {
+				d.targets = append(d.targets, t)
+			}
+		}
+		d.lines = append(d.lines, b.lines[max(-from, 0):min(len(b.lines), bottom-above[i])]...)
 	}
 	if total <= height {
 		return d, true
+	}
+	if f.seen.above != nil {
+		// They stand first, so that on the same line they win over a field that would take the focus.
+		f.stops = f.readOnlyStops(blocks)
 	}
 	for i, b := range blocks {
 		if f.focus < 0 && i <= f.maxScroll {
@@ -490,7 +523,8 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 			f.stops = append(f.stops, formStop{b.field, above[first]})
 		}
 	}
-	bar := scrollbar{part: f, at: above[start], shown: above[end] - above[start], total: above[len(blocks)]}
+	slices.SortStableFunc(f.stops, func(a, b formStop) int { return a.line - b.line })
+	bar := scrollbar{part: f, at: top, shown: bottom - top, total: above[len(blocks)]}
 	f.line, f.lastLine = bar.at, bar.last()
 	d.lines, d.targets = styles.scrollBar(d.lines, d.targets, bar, barAt, 0, height, ZoneForm)
 	return d, true
@@ -548,6 +582,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 	needH := 0
 	if f.focus >= 0 && (bar != nil || !f.onButton()) {
 		needH = f.neededHeight(max(width, needW), styles)
+		f.seen = formWindow{} // drawing the probes left theirs
 	}
 	if needH == 0 {
 		// No field has the focus, or a button has it: the height is that of the tallest field in question.
