@@ -109,6 +109,7 @@ func New(opts Options) (*Client, error) {
 				return dialer.DialContext(ctx, "unix", socket)
 			},
 			DisableCompression:    true,
+			MaxIdleConnsPerHost:   listParallel,
 			ResponseHeaderTimeout: headerTimeout,
 		}
 	}

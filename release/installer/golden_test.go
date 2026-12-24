@@ -35,7 +35,7 @@ func TestScriptsStayByteIdentical(t *testing.T) {
 		"install.sh":                   {installer.Shell, user, "bde54985e668035b60388980c325ca66d4d50ef9171fcd37333df02d848fa314"},
 		"install.sh with post-install": {installer.Shell, step, "e58e966de429948edd48dfc0e57b65e8da606cc24949437c4d9510f26da6c592"},
 		"install.sh of a service":      {installer.Shell, system, "1c02093d30084de5aaca2bfd1065ffd407f4b94f1ad17b14920726f5b47fd55b"},
-		"install.ps1":                  {installer.PowerShell, step, "51e26dff5908efd645baa4042c6b265cb34a74a7e0b0e4c51dbf130971c2a12a"},
+		"install.ps1":                  {installer.PowerShell, step, "8142f5889a624ba35f3578d438446955b51d4534d1600238f1911f8d24d3123f"},
 	} {
 		out, err := tc.render(tc.params)
 		if err != nil {

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/vault"
@@ -19,6 +20,10 @@ const (
 	DefaultLongWaiting  = 64
 	DefaultLongRequest  = 64 << 10
 )
+
+// longEndTimeout is how long the connection of an operation whose context ended may take for the frame that was
+// begun and the one with the outcome. It leaves a lock time within longGrace.
+const longEndTimeout = 2 * time.Second
 
 // LongGroup bounds the long operations that name it together.
 type LongGroup struct {
@@ -211,8 +216,9 @@ func (s *Server) endDrained() {
 }
 
 // serveLong takes over the connection of an announced long operation. Until it sent frameBegun, everything it
-// answers means that the handler did not run and will not run for this connection.
-func (s *Server) serveLong(conn net.Conn, req request) {
+// answers means that the handler did not run and will not run for this connection. It calls returned once the
+// handler returned.
+func (s *Server) serveLong(conn net.Conn, req request, returned func()) {
 	received := time.Now()
 	_ = conn.SetDeadline(time.Time{})
 	size, remaining := req.Long.Size, req.Long.Remaining
@@ -260,11 +266,15 @@ func (s *Server) serveLong(conn net.Conn, req request) {
 		_ = writeFrame(conn, frameEnd, []byte(code))
 		return
 	}
-	defer s.finishLong()
+	finish := sync.OnceFunc(s.finishLong)
+	defer finish()
 	if writeFrame(conn, frameBegun, nil) != nil {
 		return
 	}
-	s.runLong(ctx, cancel, conn, op.Handler, body)
+	s.runLong(ctx, cancel, conn, op.Handler, body, func() {
+		finish()
+		returned()
+	})
 }
 
 func (s *Server) boundWrite(conn net.Conn) {
@@ -397,11 +407,12 @@ func (s *Server) finishLong() {
 	s.touch()
 }
 
-// runLong runs the handler and answers how it ended.
-func (s *Server) runLong(ctx context.Context, cancel func(), conn net.Conn, handler LongFunc, body []byte) {
+// runLong runs the handler, calls returned and answers how it ended.
+func (s *Server) runLong(ctx context.Context, cancel func(), conn net.Conn, handler LongFunc, body []byte, returned func()) {
 	_ = conn.SetDeadline(time.Time{})
 	data := newStream(ctx, conn, true)
-	stop := interrupt(ctx, func() { _ = conn.SetWriteDeadline(past) })
+	boundEnd := func() { _ = conn.SetWriteDeadline(time.Now().Add(longEndTimeout)) }
+	stop := interrupt(ctx, boundEnd)
 	go func() {
 		defer cancel()
 		data.receive(func(string, error) error { return io.ErrUnexpectedEOF })
@@ -413,8 +424,16 @@ func (s *Server) runLong(ctx context.Context, cancel func(), conn net.Conn, hand
 		data.discard()
 	}()
 	code := s.callLong(ctx, handler, &LongSession{s: s, data: data}, body)
+	// A caller that reads slowly holds up only its connection, not the lock of the vault.
+	s.answers.Add(1)
+	defer s.answers.Done()
+	returned()
 	stop()
-	s.boundWrite(conn)
+	if ctx.Err() != nil {
+		boundEnd()
+	} else {
+		s.boundWrite(conn)
+	}
 	_ = data.write(frameEnd, []byte(code))
 }
 

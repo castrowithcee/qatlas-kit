@@ -89,6 +89,7 @@ type stream struct {
 	credit chan struct{} // the data frames the other side still takes
 	in     chan []byte   // data frames not read yet; closed after readErr was set
 	rest   []byte        // what is left of the frame being read
+	out    []byte        // the data frame being sent
 	// readErr is what Read returns once in is empty. Only receive uses inEnded.
 	readErr error
 	inEnded bool
@@ -164,7 +165,7 @@ func (s *stream) Read(p []byte) (int, error) {
 	clear(s.rest[:n])
 	s.rest = s.rest[n:]
 	if len(s.rest) == 0 {
-		_ = s.write(frameMore, nil) // if the connection is gone, receive finds out as well
+		_ = s.send(frameMore, nil) // if the connection is gone, receive finds out as well
 	}
 	return n, nil
 }
@@ -172,6 +173,10 @@ func (s *stream) Read(p []byte) (int, error) {
 func (s *stream) Write(p []byte) (int, error) {
 	written := 0
 	for written < len(p) {
+		// A frame the end of the context left behind may still use out.
+		if s.ctx.Err() != nil {
+			return written, s.ctx.Err()
+		}
 		select {
 		case <-s.credit:
 		case <-s.done:
@@ -180,7 +185,8 @@ func (s *stream) Write(p []byte) (int, error) {
 			return written, s.ctx.Err()
 		}
 		part := p[written:min(len(p), written+maxPayload)]
-		if err := s.write(frameData, part); err != nil {
+		s.out = append(s.out[:0], part...)
+		if err := s.send(frameData, s.out); err != nil {
 			if s.ctx.Err() != nil {
 				err = s.ctx.Err()
 			}
@@ -191,11 +197,29 @@ func (s *stream) Write(p []byte) (int, error) {
 	return written, nil
 }
 
-// write sends one frame as a whole. After a frame that was cut off nothing more is sent.
+// send is write for Read and Write, which return with the context. A frame begun by then goes on, up to the
+// deadline of the connection, since nothing can follow one that was cut off. It overwrites payload.
+func (s *stream) send(kind byte, payload []byte) error {
+	sent := make(chan error, 1)
+	go func() {
+		err := s.write(kind, payload)
+		clear(payload)
+		sent <- err
+	}()
+	select {
+	case err := <-sent:
+		return err
+	case <-s.ctx.Done():
+		return s.ctx.Err()
+	}
+}
+
+// write sends one frame as a whole. After a frame that was cut off nothing more is sent, and no data once the
+// context ended.
 func (s *stream) write(kind byte, payload []byte) error {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if s.broken || s.eof && kind == frameData {
+	if s.broken || kind == frameData && (s.eof || s.ctx.Err() != nil) {
 		return io.ErrClosedPipe
 	}
 	if kind == frameEOF {
