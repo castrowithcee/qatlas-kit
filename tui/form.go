@@ -1010,7 +1010,7 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	}
 	if focus == InputText {
 		field := &f.fields[f.focus]
-		handled, changed := field.line.edit(msg, field.Kind == FieldMasked)
+		handled, changed := field.line.edit(msg, field.Kind == FieldMasked, f.table)
 		f.away = f.away && !handled
 		if changed {
 			f.changed(f.focus)

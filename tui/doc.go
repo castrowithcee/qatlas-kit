@@ -1214,8 +1214,12 @@
 // edit with keys that no action may hold: the arrows, home, end, ctrl+a, ctrl+e, ctrl+b and ctrl+f move by a
 // character and to the ends; ctrl or alt with an arrow, alt+b and alt+f by a word; backspace, delete, ctrl+h,
 // ctrl+d, ctrl+w, alt+d, alt+backspace and alt+delete delete a character or a word; ctrl+u and ctrl+k delete
-// to the start or end. A word ends at white space; in a masked field a word jump goes to an end and a word
-// deletion takes everything on that side, so no boundary shows. The Paste of each of these parts and a
+// to the start or end. ctrl+y puts what a deletion of a word or to an end removed last in the field back at
+// the cursor, as often as it is pressed, until the field is cleared. A masked field keeps nothing for it.
+// Unlike the other keys an action may hold ctrl+y, and then wins over the fields; only ActionEditorRedo,
+// which acts on the text of an Editor, leaves the key to them, and the search of an Editor takes it before
+// any redo of that editor. A word ends at white space; in a masked field a word jump goes to an end and a
+// word deletion takes everything on that side, so no boundary shows. The Paste of each of these parts and a
 // suggestion a Dialog takes insert whole at the cursor, never as keys: line breaks at the end go, those and
 // tabs inside become one space, and other control characters, invalid UTF-8 and direction marks such as
 // U+202E are dropped, in a masked field too. Spaces of every kind, such as U+00A0, and the joiners U+200C and

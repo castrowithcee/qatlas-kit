@@ -143,13 +143,14 @@ function Install-{{.Env}} {
             }
         }
 
-        # A running program cannot be overwritten but can be renamed; the program is replaced last.
+        # A running program cannot be overwritten but can be renamed; the program is replaced last. An .old that
+        # still runs keeps its name, and the self-update cleans up .old-* as well.
         $exe = Join-Path $bindir "$program.exe"
         $old = $exe + '.old'
         $renamed = $false
         if (Test-Path -LiteralPath $exe) {
             if (Test-Path -LiteralPath $old) {
-                try { Remove-Item -LiteralPath $old -Force } catch { }
+                try { Remove-Item -LiteralPath $old -Force } catch { $old += '-' + [Guid]::NewGuid().ToString('N') }
             }
             Move-Item -LiteralPath $exe -Destination $old -Force
             $renamed = $true

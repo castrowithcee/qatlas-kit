@@ -814,7 +814,7 @@ func (l *List) Update(msg tea.KeyPressMsg) (open ItemID, handled bool) {
 	if focus != InputText {
 		return "", false
 	}
-	handled, changed := l.query.edit(msg, false)
+	handled, changed := l.query.edit(msg, false, l.keys)
 	if changed {
 		l.rebuild(l.mark())
 	}

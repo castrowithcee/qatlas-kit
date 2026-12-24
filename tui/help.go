@@ -299,7 +299,7 @@ func (h *Help) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 		}
 	}
 	if h.search != nil {
-		handled, changed := h.search.query.edit(msg, false)
+		handled, changed := h.search.query.edit(msg, false, h.keys)
 		if changed {
 			h.research()
 		}

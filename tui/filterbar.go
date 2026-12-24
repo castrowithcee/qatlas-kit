@@ -497,7 +497,7 @@ func (b *FilterBar) updateList(msg tea.KeyPressMsg) []FilterField {
 	case is(b.nav.Back):
 		b.open = false
 	default:
-		if _, changed := b.query.edit(msg, false); changed {
+		if _, changed := b.query.edit(msg, false, b.keys); changed {
 			if match = b.matches(); !slices.Contains(match, b.choice) && len(match) > 0 {
 				b.choice = match[0]
 			}

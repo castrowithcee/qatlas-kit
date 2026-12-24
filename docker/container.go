@@ -9,15 +9,18 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/output"
 )
 
-// Limits on what is read from the Engine and on how many containers List inspects.
+// Limits on what is read from the Engine and on how many containers List inspects, listParallel of them at once.
+// MaxContainers is a guard far above the size of a host.
 const (
-	MaxContainers   = 1024
-	listLimit       = 8 << 20
+	MaxContainers   = 10_000
+	listLimit       = MaxContainers * 8 << 10
+	listParallel    = 8
 	inspectLimit    = 2 << 20
 	labelProject    = "com.docker.compose.project"
 	labelWorkingDir = "com.docker.compose.project.working_dir"
@@ -252,26 +255,9 @@ func (c *Client) listDetails(ctx context.Context) ([]Details, error) {
 	if len(items) > MaxContainers {
 		return nil, &Error{Code: output.CodeRuntime, Message: "the " + subject + " reports too many containers"}
 	}
-	out := make([]Details, 0, len(items))
-	for _, item := range items {
-		answer, err := c.inspect(ctx, item.ID)
-		var failure *Error
-		switch {
-		case errors.As(err, &failure) && failure.Code == output.CodeNotFound:
-			continue
-		case errors.As(err, &failure) && failure.Code == output.CodeInvalidRequest:
-			return nil, &Error{Code: output.CodeRuntime, Message: "the " + subject + " returned an invalid response"}
-		case err != nil:
-			return nil, err
-		}
-		d := answer.details()
-		d.ID = item.ID
-		d.Name = itemName(item.Names)
-		d.Image = item.Image
-		d.State = item.State
-		d.Status = item.Status
-		d.Labels = item.Labels
-		out = append(out, d)
+	out, err := c.inspectAll(ctx, items)
+	if err != nil {
+		return nil, err
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Name != out[j].Name {
@@ -280,6 +266,71 @@ func (c *Client) listDetails(ctx context.Context) ([]Details, error) {
 		return out[i].ID < out[j].ID
 	})
 	return out, nil
+}
+
+// inspectAll inspects items, listParallel at once, and leaves out those that vanished. The first failure ends it.
+func (c *Client) inspectAll(ctx context.Context, items []listItem) ([]Details, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var (
+		wg     sync.WaitGroup
+		mu     sync.Mutex // guards the rest
+		next   int
+		failed error
+		out    = make([]Details, 0, len(items))
+	)
+	take := func() (item listItem, ok bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		if failed != nil || next == len(items) {
+			return listItem{}, false
+		}
+		next++
+		return items[next-1], true
+	}
+	for range min(listParallel, len(items)) {
+		wg.Go(func() {
+			for item, ok := take(); ok; item, ok = take() {
+				d, found, err := c.inspectItem(ctx, item)
+				mu.Lock()
+				switch {
+				case err != nil && failed == nil:
+					failed = err
+					cancel()
+				case err == nil && found:
+					out = append(out, d)
+				}
+				mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	if failed != nil {
+		return nil, failed
+	}
+	return out, nil
+}
+
+// inspectItem returns the details of a listed container; found is false if it vanished.
+func (c *Client) inspectItem(ctx context.Context, item listItem) (d Details, found bool, err error) {
+	answer, err := c.inspect(ctx, item.ID)
+	var failure *Error
+	switch {
+	case errors.As(err, &failure) && failure.Code == output.CodeNotFound:
+		return Details{}, false, nil
+	case errors.As(err, &failure) && failure.Code == output.CodeInvalidRequest:
+		return Details{}, false, &Error{Code: output.CodeRuntime, Message: "the " + subject + " returned an invalid response"}
+	case err != nil:
+		return Details{}, false, err
+	}
+	d = answer.details()
+	d.ID = item.ID
+	d.Name = itemName(item.Names)
+	d.Image = item.Image
+	d.State = item.State
+	d.Status = item.Status
+	d.Labels = item.Labels
+	return d, true, nil
 }
 
 // List returns all containers, also stopped ones, sorted by name. It inspects each container for its health,

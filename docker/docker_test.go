@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -223,6 +224,102 @@ func TestOversizedListIsRefused(t *testing.T) {
 	c := newFake(t, map[string]http.HandlerFunc{"/containers/json": jsonHandler(body)}).client(t)
 	_, err := c.List(context.Background())
 	asError(t, err, output.CodeRuntime)
+}
+
+// crowd serves count containers, listed in reverse order of their names. Each inspect takes delay; vanished ones
+// are listed and not found. most is the largest number of inspects that ran at once.
+func crowd(t *testing.T, count int, delay time.Duration, vanished ...int) (c *Client, most *atomic.Int32) {
+	t.Helper()
+	items := make([]string, 0, count)
+	for i := count - 1; i >= 0; i-- {
+		items = append(items, fmt.Sprintf(`{"Id":"%012x","Names":["/c%06d"],"Image":"example/web:1","State":"running"}`, i, i))
+	}
+	f := newFake(t, map[string]http.HandlerFunc{"/containers/json": jsonHandler("[" + strings.Join(items, ",") + "]")})
+	var running atomic.Int32
+	most = new(atomic.Int32)
+	for i := range count {
+		if slices.Contains(vanished, i) {
+			continue
+		}
+		f.routes[fmt.Sprintf("/containers/%012x/json", i)] = func(w http.ResponseWriter, _ *http.Request) {
+			now := running.Add(1)
+			defer running.Add(-1)
+			for seen := most.Load(); now > seen && !most.CompareAndSwap(seen, now); seen = most.Load() {
+			}
+			time.Sleep(delay)
+			_, _ = fmt.Fprintf(w, `{"RestartCount":%d}`, i)
+		}
+	}
+	return f.client(t), most
+}
+
+func TestListCarriesThousandsOfContainers(t *testing.T) {
+	const count = 2000
+	c, most := crowd(t, count, time.Millisecond, 7, 1500)
+	start := time.Now()
+	got, err := c.List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%d containers in %v", count, time.Since(start))
+	if len(got) != count-2 {
+		t.Fatalf("%d containers, want all but the two that vanished", len(got))
+	}
+	for i, d := range got {
+		if i > 0 && got[i-1].Name >= d.Name {
+			t.Fatalf("%s follows %s", d.Name, got[i-1].Name)
+		}
+		if want := fmt.Sprintf("c%06d", d.RestartCount); d.Name != want {
+			t.Fatalf("%s carries the details of %s", d.Name, want)
+		}
+	}
+	if n := most.Load(); n > listParallel {
+		t.Errorf("%d inspects at once", n)
+	}
+}
+
+func TestListEndsAtTheLimit(t *testing.T) {
+	c, _ := crowd(t, MaxContainers, 0)
+	if got, err := c.List(context.Background()); err != nil || len(got) != MaxContainers {
+		t.Errorf("at the limit: %d containers, %v", len(got), err)
+	}
+	c, most := crowd(t, MaxContainers+1, 0)
+	_, err := c.List(context.Background())
+	asError(t, err, output.CodeRuntime)
+	if most.Load() != 0 {
+		t.Error("containers over the limit were inspected")
+	}
+}
+
+func TestListEndsWithTheFirstFailure(t *testing.T) {
+	const count = 1000
+	var asked atomic.Int32
+	items := make([]string, count)
+	routes := map[string]http.HandlerFunc{}
+	for i := range count {
+		items[i] = fmt.Sprintf(`{"Id":"%012x"}`, i)
+		routes[fmt.Sprintf("/containers/%012x/json", i)] = func(w http.ResponseWriter, r *http.Request) {
+			asked.Add(1)
+			if i == 20 {
+				http.Error(w, "example", http.StatusForbidden)
+				return
+			}
+			select {
+			case <-r.Context().Done():
+			case <-time.After(time.Millisecond):
+			}
+			_, _ = w.Write([]byte("{}"))
+		}
+	}
+	routes["/containers/json"] = jsonHandler("[" + strings.Join(items, ",") + "]")
+	got, err := newFake(t, routes).client(t).List(context.Background())
+	asError(t, err, output.CodePermission)
+	if got != nil {
+		t.Errorf("%d containers beside the failure", len(got))
+	}
+	if n := asked.Load(); n > count/2 {
+		t.Errorf("%d inspects although one failed early", n)
+	}
 }
 
 func TestRedirectIsNotFollowed(t *testing.T) {

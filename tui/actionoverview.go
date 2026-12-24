@@ -351,7 +351,7 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	if !o.searching {
 		return "", false
 	}
-	handled, changed := o.query.edit(msg, false)
+	handled, changed := o.query.edit(msg, false, o.keys)
 	if changed {
 		o.cursor, o.placed = 0, [2]int{}
 	}

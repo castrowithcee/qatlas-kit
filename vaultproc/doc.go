@@ -60,8 +60,10 @@
 //
 // The operation's time is the shorter one of LongGroup.MaxDuration and the time the caller has left, and it
 // starts with the acceptance. Its context ends with that time, when the caller cancels or its connection ends,
-// and when the process locks. A slot is free again only when the handler returned, so a handler must return soon
-// after its context ended. A handover does not wait for operations; see below what becomes of them.
+// and when the process locks. Read and Write of its session return with it, and nothing the handler writes afterwards
+// is sent. A frame that was begun then and the outcome still have 2 s to reach a caller that reads. A slot is free
+// again only when the handler returned and the outcome was sent, so a handler must return soon after its context
+// ended. A handover does not wait for operations; see below what becomes of them.
 //
 // The idle period starts anew when the handler of a long operation starts, does not run while one runs, and starts
 // anew when the last one ended. Status.LocksAt then tells when the process would lock if the operation ended now.
@@ -73,7 +75,8 @@
 // within one, or a handler still runs, the vault is in use: OnLock does not run, Serve returns ErrHook if there is
 // one, and Held gives out nothing more. The document is then overwritten only when that section ended; if the
 // process ends first, the system frees the memory without that. A lock waits for short requests as long as they
-// take unless a long operation made it give up.
+// take unless a long operation made it give up. A caller that is slow to read the outcome of its operation does not hold
+// up OnLock or the end of the vault, only the return of Serve, within the same 5 s.
 //
 // # Handover
 //

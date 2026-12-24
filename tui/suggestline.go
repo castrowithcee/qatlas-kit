@@ -100,8 +100,8 @@ func (s *suggestLine) receive(token uint64, entries []Suggestion, notice string)
 // shown reports whether suggestions stand under the line.
 func (s *suggestLine) shown() bool { return len(s.items) > 0 }
 
-func (s *suggestLine) edit(msg tea.KeyPressMsg, masked bool) (handled, changed bool) {
-	handled, changed = s.textLine.edit(msg, masked)
+func (s *suggestLine) edit(msg tea.KeyPressMsg, masked bool, keys *Keymap) (handled, changed bool) {
+	handled, changed = s.textLine.edit(msg, masked, keys)
 	if changed {
 		s.refresh()
 	}
@@ -167,8 +167,11 @@ func (s *suggestLine) window() (start, end int) {
 // character, a direction mark or invalid UTF-8 into the value, and returns it.
 func (s *suggestLine) take(i int) Suggestion {
 	chosen := s.items[i]
+	killed := s.killed
+	s.killed = nil // what the user deleted stays theirs to put back
 	s.textLine.clear()
 	s.textLine.insert(s.takenText(chosen))
+	s.killed = killed
 	s.refresh()
 	return chosen
 }

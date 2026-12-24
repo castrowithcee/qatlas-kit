@@ -224,7 +224,11 @@ type Server struct {
 	listener net.Listener
 	stopped  chan struct{}
 	handlers sync.WaitGroup
-	served   chan struct{} // closed when Serve is done with the vault
+	// answers counts the long operations that returned and still send their outcome. graceOver is closed when the
+	// grace after the end of longCtx is over.
+	answers   sync.WaitGroup
+	graceOver chan struct{}
+	served    chan struct{} // closed when Serve is done with the vault
 }
 
 // NewServer returns a server holding state. It copies the document into memory of its own and clears
@@ -244,8 +248,9 @@ func NewServer(cfg Config, state State, successor bool) (*Server, error) {
 	now := time.Now()
 	s := &Server{cfg: cfg, program: localipc.ProgramReplaced, key: state.Identity, doc: newLocked(state.Document),
 		unlocked: state.UnlockedAt, stopped: make(chan struct{}), served: make(chan struct{}),
-		watchEvery: watchInterval, grace: longGrace}
+		watchEvery: watchInterval, grace: longGrace, graceOver: make(chan struct{})}
 	s.longCtx, s.endLong = context.WithCancelCause(context.Background())
+	context.AfterFunc(s.longCtx, func() { time.AfterFunc(s.grace, func() { close(s.graceOver) }) })
 	s.entry, s.endEntry = context.WithCancel(s.longCtx)
 	s.groups = newLongGroups(s.longCtx, cfg.LongGroups)
 	s.start = s.startSuccessor
@@ -296,9 +301,10 @@ func (s *Server) Refused(conn net.Conn, _ error) {
 // then closes l, waits for the requests in flight, overwrites what it holds and returns nil. It returns an
 // error only if l fails otherwise, and ErrHook.
 //
-// It waits at most 5 s for long operations. If one still runs then, Serve returns nevertheless and the program
-// must end the process. Such an operation no longer reaches the vault. A document its section of
-// LongSession.Vault still reads is overwritten only once the section ended, or freed with the process.
+// It waits at most 5 s for long operations and for their callers to take the outcome. If an operation still runs
+// then, Serve returns nevertheless and the program must end the process. Such an operation no longer reaches the
+// vault. A document its section of LongSession.Vault still reads is overwritten only once the section ended, or
+// freed with the process.
 //
 // After a handover it overwrites the vault at once and returns when the long operations ended, at the latest 5 s
 // after each of them had the LongGroup.Drain of its group, or 5 s after the successor locked or ended. The Serve of
@@ -318,7 +324,11 @@ func (s *Server) Serve(l net.Listener) (err error) {
 		if !s.stopping() {
 			s.stop(LockListenerFailed)
 		}
-		s.finish(s.awaitRequests())
+		ended := s.awaitRequests()
+		s.finish(ended)
+		if ended {
+			s.awaitAnswers()
+		}
 		if s.predecessor != nil {
 			<-s.predecessor.gone
 		}
@@ -348,8 +358,9 @@ func (s *Server) Serve(l net.Listener) (err error) {
 		}
 		s.handlers.Add(1)
 		go func() {
-			defer s.handlers.Done()
-			s.serveConn(conn)
+			returned := sync.OnceFunc(s.handlers.Done)
+			defer returned()
+			s.serveConn(conn, returned)
 		}()
 	}
 }
@@ -370,7 +381,7 @@ func (s *Server) awaitRequests() bool {
 	select {
 	case <-ended:
 		return true
-	case <-time.After(s.grace):
+	case <-s.graceOver:
 	}
 	s.mu.Lock()
 	running := s.running
@@ -380,6 +391,19 @@ func (s *Server) awaitRequests() bool {
 	}
 	<-ended
 	return true
+}
+
+// awaitAnswers waits for the outcomes still being sent, within the grace. finish ended longCtx before.
+func (s *Server) awaitAnswers() {
+	sent := make(chan struct{})
+	go func() {
+		s.answers.Wait()
+		close(sent)
+	}()
+	select {
+	case <-sent:
+	case <-s.graceOver:
+	}
 }
 
 // finish runs OnLock and overwrites what the server holds. Unless every request ended, the document may be in use
@@ -630,8 +654,8 @@ func (s *Server) answer(code string, result any) response {
 }
 
 // serveConn answers the challenge and then the one request of a connection, within one deadline. The
-// listener checked the peer before.
-func (s *Server) serveConn(conn net.Conn) {
+// listener checked the peer before. A long operation calls returned before it sends its outcome.
+func (s *Server) serveConn(conn net.Conn, returned func()) {
 	locks := false
 	defer func() {
 		if !locks {
@@ -674,7 +698,7 @@ func (s *Server) serveConn(conn net.Conn) {
 		return
 	}
 	if req.Long != nil {
-		s.serveLong(conn, req)
+		s.serveLong(conn, req, returned)
 		return
 	}
 	if !s.begin() {
