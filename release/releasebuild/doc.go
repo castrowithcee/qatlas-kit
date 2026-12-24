@@ -173,6 +173,11 @@
 // the tag in a release from a calling workflow; it is refused for a release on a pushed tag and has no
 // effect in a dry run.
 //
+// The input verified-commit (default empty) is the full SHA of a commit whose complete tests the calling
+// workflow has proved itself, for example with a check of its own. If the plan job checked out exactly this
+// commit, it skips go test; gofmt and go vet always run. With another commit or without the input the tests
+// run, in a dry run too, and a value that is no full SHA is refused. The workflow does not check the proof.
+//
 // # Release from a calling workflow
 //
 // A tag created with the GITHUB_TOKEN starts no other workflow, so a workflow that is not started by a tag,
@@ -208,7 +213,8 @@
 // never moved. A failed tag job publishes nothing.
 //
 // Without set-tag the tag must exist before the call: the calling workflow sets it in a job that the call
-// waits for with needs:.
+// waits for with needs:. A caller that tests the commit in an earlier job passes its SHA as verified-commit
+// too, so the tests do not run a second time.
 //
 // In a called workflow github.ref and github.sha belong to the caller, here the branch the run started on,
 // so this mode takes nothing from them. The plan job refuses a tag refs/tags/<version> that does not

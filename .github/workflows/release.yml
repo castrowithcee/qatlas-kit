@@ -53,6 +53,10 @@ on:
         description: Let the workflow create the tag of version on commit, after signing and before publishing; needs version and commit, and has no effect in a dry run.
         type: boolean
         default: false
+      verified-commit:
+        description: Full 40-character lowercase SHA of the commit whose complete tests the calling workflow has proved. The plan job skips go test, and nothing else, if it releases exactly this commit; empty runs the tests.
+        type: string
+        default: ''
     secrets:
       RELEASE_SIGNING_KEY:
         description: Private Ed25519 release key; passed by the caller or set in the environment.
@@ -84,6 +88,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           COMMIT: ${{ inputs.commit }}
           SET_TAG: ${{ inputs.set-tag }}
+          VERIFIED_COMMIT: ${{ inputs.verified-commit }}
         run: |
           set -euo pipefail
           if [ "${DRY_RUN:-false}" = true ]; then
@@ -111,6 +116,7 @@ jobs:
             case "$PREVIOUS_SIGNATURE_ASSET" in checksums.txt|allowed-signers|install.sh|install.ps1|install-user.sh) echo "previous signature asset name is reserved"; exit 1 ;; esac
           fi
           [ -n "$ENVIRONMENT" ] || { echo "the signing job needs a protected environment"; exit 1; }
+          [[ "${VERIFIED_COMMIT:-}" =~ ^([0-9a-f]{40})?$ ]] || { echo "verified-commit must be a full 40-character lowercase commit SHA"; exit 1; }
       # In a called workflow github.ref and github.sha belong to the caller, so a release from a calling
       # workflow takes its version, checkout and tag from the inputs only.
       - name: Check release version
@@ -170,6 +176,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Verify
+        env:
+          VERIFIED_COMMIT: ${{ inputs.verified-commit }}
         run: |
           set -euo pipefail
           unformatted=$(gofmt -l .)
@@ -178,7 +186,11 @@ jobs:
             exit 1
           fi
           go vet ./...
-          go test -count=1 ./...
+          if [ -n "${VERIFIED_COMMIT:-}" ] && [ "$VERIFIED_COMMIT" = "$(git rev-parse HEAD)" ]; then
+            echo "go test skipped: the calling workflow has proved the tests of $VERIFIED_COMMIT"
+          else
+            go test -count=1 ./...
+          fi
       - name: Release version and source date
         id: release
         env:
