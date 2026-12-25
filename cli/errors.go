@@ -277,7 +277,7 @@ func escapeUsage(usage string) string {
 }
 
 const (
-	AgentFlagHelp   = "agent mode: compact output by default, no progress, and no questions. Use --yes for actions that ask"
-	YesFlagHelp     = "answer this command's ordinary confirmation question with yes"
-	ConfirmFlagHelp = "confirm this one data-changing request, required separately from --yes"
+	AgentFlagHelp   = "agent mode: compact output by default, no progress, and no questions. Use --confirm or --yes for actions that ask"
+	YesFlagHelp     = "answer this command's question with yes; a request that changes data also needs --confirm"
+	ConfirmFlagHelp = "confirm this one data-changing request without a question; where --yes is offered, both are needed"
 )

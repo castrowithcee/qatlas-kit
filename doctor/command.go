@@ -42,7 +42,7 @@ type command struct {
 // and where c sits in its tree; Attach sets the flags, the argument check and the run function and refuses
 // a c that already has one. Without flags the command runs every check and writes the report to stdout in
 // the format of the run. With --fix it plans the repairs of all repairable findings, or of those whose IDs
-// are the arguments, and runs them only with --confirm and an answer to the question (--yes). Notes,
+// are the arguments, and runs them only after yes at a terminal or with --confirm and --yes. Notes,
 // plans and warnings go to stderr.
 func Attach(c *cobra.Command, p *cobracli.Program, reg *Registry, opts CommandOptions) error {
 	if c == nil || p == nil || reg == nil {
