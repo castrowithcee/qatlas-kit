@@ -247,6 +247,28 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// A terminal keeps the shape of its pointer, so a Hover highlights what a click would hit: every target that names an
+// action, area, tab, section or element, such as a button, a row, a column title, a field, an answer or a scroll bar.
+// The free area of a zone, the ground of a panel or window and what is no target never change, and of a row the
+// cells of its own targets, such as a tick box, are highlighted on their own. A plain cell takes the selection
+// fill, one with that fill a stronger one and one with the accent fill a blend with the text colour. With 16
+// colours, without colour and where no fill would differ the cells are underlined, and reversed where they are
+// underlined already. ProfileNone has no attributes and shows nothing. Only reports of the pointer with no button
+// held tell where it is: the application sets Hover.MouseMode on its view, tea.MouseModeAllMotion, with which the
+// terminal sends a report for every cell the pointer crosses, over a remote connection too. To draw no more than
+// needed, the application keeps the finished screen, after Styles.Paint and Icons.Place, and highlights that:
+//
+//	if event, ok := msg.(tea.MouseMsg); ok {
+//		if bare, changed := hover.Move(m, event); bare {
+//			if changed {
+//				view = hover.Draw(styles, screen, m)
+//			}
+//			return model, nil // nothing else reads this motion
+//		}
+//	}
+//
+// After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
+//
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
@@ -1354,7 +1376,8 @@
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
-// destructive question never answers it.
+// destructive question never answers it. A Hover changes the look of cells and never their text, highlights only
+// what the MouseMap of the frame would hit, nothing outside the screen and nothing where that map is disabled.
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
@@ -1670,6 +1693,8 @@
 //     and drags no scroll bar. The scroll bar itself has no option.
 //   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
 //     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
+//   - Hover.Off: no target is highlighted under the pointer and Hover.MouseMode asks for no motion without a button.
+//     Default: false, on for an application that uses a Hover.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.
