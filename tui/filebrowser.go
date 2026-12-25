@@ -76,8 +76,8 @@ type FileBrowserKeys struct {
 	// Search starts typing a filter. A filter that starts with "*" and goes on asks for matches below the
 	// shown folder instead, see FileSearch.
 	Search ActionID
-	// Back leaves the list of matches, then clears the filter, then goes up one folder; at the root it is left to
-	// the application.
+	// Back leaves the list of matches, then clears the filter, then goes up one folder; at the root, and with
+	// FileBrowserSpec.Tree in every folder, it is left to the application.
 	Back ActionID
 	// Reload asks for the entries of the shown folder again; empty for none.
 	Reload ActionID
@@ -804,6 +804,9 @@ func (b *FileBrowser) scrollTo(at int) {
 	b.vanished = nil
 }
 
+// backGoesUp reports whether Back shows the folder above. A tree leaves that to its row "..".
+func (b *FileBrowser) backGoesUp() bool { return b.spec.Tree == nil && len(b.dir) > 0 }
+
 // up goes one folder up; at the root there is none.
 func (b *FileBrowser) up() FileResult {
 	if len(b.dir) == 0 {
@@ -893,7 +896,7 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 		return b.activate(open), true
 	case handled:
 		return b.syncSearch(), true
-	case b.keys.Is(msg, b.spec.Keys.Back, focus) && len(b.dir) > 0:
+	case b.keys.Is(msg, b.spec.Keys.Back, focus) && b.backGoesUp():
 		return b.up(), true
 	}
 	return FileResult{}, false
@@ -944,7 +947,7 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 		return b.activate(open), true
 	case handled:
 		return b.syncSearch(), true
-	case id == k.Back && len(b.dir) > 0:
+	case id == k.Back && b.backGoesUp():
 		return b.up(), true
 	}
 	return FileResult{}, false

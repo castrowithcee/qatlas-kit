@@ -525,3 +525,14 @@ func TestFileTreeLeavesTheFilterAfterAReload(t *testing.T) {
 	b.Act("back")
 	treeLine(t, b, "seed.txt")
 }
+
+func TestFileTreeLeavesBackToTheApplication(t *testing.T) {
+	b := treeBrowser(t, nil)
+	answerWith(t, b, []string{"farm"}, []FileEntry{bedEntry})
+	if res, handled := b.Update(press("esc")); handled || res.Load != nil {
+		t.Errorf("back key: %+v, handled %v", res, handled)
+	}
+	if res, handled := b.Act("back"); handled || res.Load != nil {
+		t.Errorf("back action: %+v, handled %v", res, handled)
+	}
+}

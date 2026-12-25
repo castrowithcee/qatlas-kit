@@ -1011,13 +1011,13 @@
 // a click on its arrow, a double click, enter or right, and left closes it or goes to the folder above. A folder
 // is asked for when it first opens, with a FileLoad whose answer belongs to that folder alone; its loading,
 // empty or failed state stands in a row below it. The application has three duties. The row ".." reports
-// FileResult.Up, also at the root: the application decides what lies above and calls Load, since the browser
-// never moves there itself. A FileResult of a reload names further folders in More, which the application
-// answers like Load. An entry may lie in a folder below Dir: an action takes the folder from FileAction.Dir, or
-// from SelectedDir, never from Dir. Selection, order, hidden entries, marks and columns act on every level. A
-// typed filter searches the entries read so far, those of closed folders too, keeps the folders above a match
-// and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat list, and a
-// jump to one shows its folder.
+// FileResult.Up, also at the root: the application decides what lies above and calls Load, since the browser never
+// moves there itself, and the back key is left to it too. A FileResult of a reload names further folders in More,
+// which the application answers like Load. An entry may lie in a folder below Dir: an action takes the folder from
+// FileAction.Dir, or from SelectedDir, never from Dir. Selection, order, hidden entries, marks and columns act on
+// every level. A typed filter searches the entries read so far, those of closed folders too, keeps the folders
+// above a match and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat
+// list, and a jump to one shows its folder.
 //
 // FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
