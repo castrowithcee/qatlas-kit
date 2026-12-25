@@ -171,7 +171,12 @@ func TestCtrlCQuitsOverEveryWindowAndItsHelp(t *testing.T) {
 	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	atEachSize(t, func(t *testing.T, m *model) {
 		if !isQuit(m.handle(ctrlC)) {
-			t.Error("ctrl+c does not quit over the window")
+			// The window takes text, where nothing quits, and esc leads out of it.
+			m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+			if !isQuit(m.handle(ctrlC)) {
+				t.Error("ctrl+c does not quit over the window, also after esc")
+			}
+			return
 		}
 		m.Update(tea.KeyPressMsg{Code: tea.KeyF9})
 		if !isQuit(m.handle(ctrlC)) {

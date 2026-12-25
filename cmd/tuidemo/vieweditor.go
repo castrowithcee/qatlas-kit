@@ -46,6 +46,9 @@ func (b *editorBlock) took(res tui.EditorResult) {
 	switch {
 	case res.Err != nil:
 		m.say(tui.MessageError, res.Err.Error())
+	case res.Paste:
+		pasted, _ := b.editor.Paste(res.Text)
+		b.took(pasted)
 	case res.Copy:
 		b.cmd = tea.SetClipboard(res.Text)
 		status(m.text.Lookup(tui.TextCopyHandedOver))

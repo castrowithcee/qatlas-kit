@@ -26,7 +26,7 @@ These points are the same in every application, so that a person who knows one f
 | `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
 | `esc` | back | One step back, or closes what is open |
 | `q` | quit | Quits |
-| `ctrl+c` | quit | Quits at once, without asking |
+| `ctrl+c` | quit | Copies what is selected; else quits at once, without asking, but never while text is typed |
 | `ctrl+l` | lock or unlock | Locks the screen |
 | `ctrl+s` | save | Saves the changes |
 | `/` | search | Searches the text or list in view |

@@ -38,20 +38,27 @@ const (
 )
 
 // EditorActions are the actions only an editor needs, with their default keys, for an application to add to
-// its table; EditorKeys then names them. ActionEditorUndoZ, ctrl+z, is the second way of ActionEditorUndo and
+// its table; EditorKeys then names them. Undo, redo, copy, cut and select all have the keys of desktop
+// applications first, ctrl+z, ctrl+y, ctrl+c, ctrl+x and ctrl+a, and alt+z, alt+c and alt+a beside them.
+// ActionEditorUndoZ, ctrl+z, is the second way of ActionEditorUndo and
 // ActionEditorFindF, ctrl+f, that of ActionEditorFind, so a table that leaves out the first leaves out both. A
 // user may give each of the others one more key.
 func EditorActions() []Action {
 	act := func(id ActionID, key string, help, explain TextID) Action {
 		return Action{ID: id, Level: LevelCtrl, DefaultKeys: []string{key}, Help: help, Explain: explain, Rebind: RebindExtra}
 	}
+	both := func(id ActionID, key, second string, help, explain TextID) Action {
+		a := act(id, key, help, explain)
+		a.DefaultKeys = append(a.DefaultKeys, second)
+		return a
+	}
 	return []Action{
-		act(ActionEditorUndo, "alt+z", TextEditorUndo, TextExplainEditorUndo),
+		both(ActionEditorUndo, "ctrl+z", "alt+z", TextEditorUndo, TextExplainEditorUndo),
 		{ID: ActionEditorUndoZ, Level: LevelCtrl, DefaultKeys: []string{"ctrl+z"}, Help: TextEditorUndo, Explain: TextExplainEditorUndo, SecondWayOf: ActionEditorUndo},
 		act(ActionEditorRedo, "ctrl+y", TextEditorRedo, TextExplainEditorRedo),
-		act(ActionEditorCopy, "alt+c", TextKeyCopy, TextExplainEditorCopy),
+		both(ActionEditorCopy, copyKey, "alt+c", TextKeyCopy, TextExplainEditorCopy),
 		act(ActionEditorCut, "ctrl+x", TextEditorCut, TextExplainEditorCut),
-		act(ActionEditorSelectAll, "alt+a", TextEditorSelectAll, TextExplainEditorSelectAll),
+		both(ActionEditorSelectAll, "ctrl+a", "alt+a", TextEditorSelectAll, TextExplainEditorSelectAll),
 		act(ActionEditorWrap, "alt+w", TextLogWrap, TextExplainEditorWrap),
 		act(ActionEditorNumbers, "alt+r", TextViewNumbers, TextExplainEditorNumbers),
 		act(ActionEditorFind, "alt+s", TextKeySearch, TextExplainEditorFind),
@@ -109,6 +116,9 @@ type EditorResult struct {
 	// Copy says that Text goes to the clipboard, the bytes of the text as they are.
 	Copy bool
 	Text string
+	// Paste says that the user pressed ctrl+v: the application hands Editor.Paste a text, which by default is
+	// Text, what was copied last in the application (Keymap.Copied).
+	Paste bool
 	// Save says that the user asked to save: Snapshot gives what to save.
 	Save bool
 	// Err says why a change was refused, ErrEditorTooLarge. The text is then as before.
@@ -235,6 +245,9 @@ func (e *Editor) Position() (line, column int) {
 // SetReadOnly refuses every change of the text while on is true. The cursor, the selection and copying stay.
 func (e *Editor) SetReadOnly(on bool) { e.readOnly = on }
 
+// Selected reports whether text is selected, which ctrl+c then copies.
+func (e *Editor) Selected() bool { from, to := e.m.sel.span(); return from != to }
+
 // ReadOnly reports whether the editor refuses changes.
 func (e *Editor) ReadOnly() bool { return e.readOnly }
 
@@ -264,11 +277,23 @@ func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool)
 		if id == k.Redo && e.field() != editorInText && KeyName(msg) == yankKey {
 			continue // it belongs to the field
 		}
+		if id == k.SelectAll && e.field() != editorInText && KeyName(msg) == selectAllKey {
+			continue // it belongs to the field
+		}
+		if id == k.Copy && KeyName(msg) == copyKey && !e.Selected() {
+			continue // nothing to copy: the key is the application's
+		}
 		for _, way := range e.keys.ways(id) {
 			if id != "" && e.keys.Is(msg, way, e.Input()) {
 				return e.Act(id)
 			}
 		}
+	}
+	if KeyName(msg) == pasteKey {
+		if e.readOnly && e.field() == editorInText {
+			return EditorResult{}, false
+		}
+		return EditorResult{Paste: true, Text: e.keys.Copied()}, true
 	}
 	if e.field() != editorInText {
 		return e.fieldKey(msg)
@@ -321,6 +346,9 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 		return e.edit(func() error { e.m.redo(); return nil })
 	case k.Copy:
 		text := e.m.selected()
+		if text != "" {
+			e.keys.KeepCopy(text)
+		}
 		return EditorResult{Copy: text != "", Text: text}, true
 	case k.Cut:
 		text := e.m.selected()
@@ -330,6 +358,7 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 		result, handled = e.edit(func() error { return e.m.insert("") })
 		if handled {
 			result.Copy, result.Text = true, text
+			e.keys.KeepCopy(text)
 		}
 		return result, handled
 	case k.SelectAll:

@@ -276,8 +276,15 @@ func TestBackClosesEveryPartAndCtrlCQuits(t *testing.T) {
 			t.Errorf("%s: esc did not close it", name)
 		}
 		open(m)
-		if cmd := m.handle(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}); cmd == nil {
-			t.Errorf("%s: ctrl+c did not quit", name)
+		// A part with a field takes text, where nothing quits, and esc leads out of it.
+		typing := slices.Contains([]string{"input", "picker", "suggest", "snippets"}, name)
+		ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+		if quit := isQuit(m.handle(ctrlC)); quit == typing {
+			t.Errorf("%s: ctrl+c quit: %v", name, quit)
+		}
+		m.handle(tea.KeyPressMsg{Code: tea.KeyEscape})
+		if typing && !isQuit(m.handle(ctrlC)) {
+			t.Errorf("%s: ctrl+c did not quit after esc", name)
 		}
 	}
 }
@@ -448,7 +455,7 @@ func TestNoKeyTakesAReservedKeyWithAnotherMeaning(t *testing.T) {
 		for _, key := range a.DefaultKeys {
 			switch owner, ok := owners[key]; {
 			case !ok:
-			case owner != a.ID:
+			case owner != a.ID && !(key == "ctrl+c" && a.ID == tui.ActionEditorCopy): // the editor copies with it
 				t.Errorf("key %q of %q is reserved for %q", key, a.ID, owner)
 			default:
 				same++

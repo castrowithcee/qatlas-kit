@@ -88,17 +88,18 @@ func (l selLayout) pos(x, y int) (textPos, bool) {
 	return textPos{line: r.line, cell: min(max(cell, 0), r.lineLen)}, true
 }
 
-// TextSelection is the selection of text with the mouse, one for the screen, the zero value empty. Dragging
-// with the left button held selects characters of one part, also over several lines, and the part highlights
-// them; a click without motion selects nothing and stays a click. The selection holds until the next click or
-// until the application calls Clear, which it does on every key. A press on selectable text is held back, so a
-// drag never acts as a click: Holds says so after Mouse read the press, and Replay hands the press back at the
+// TextSelection is the selection of text with the mouse, one for the screen, the zero value empty. Dragging with
+// the left button held selects characters of one part, also over several lines, and the part highlights them; a
+// click without motion selects nothing and stays a click. The selection holds until the next click or until the
+// application calls Clear, which it does on every key CopyKey leaves. A press on selectable text is held back, so
+// a drag never acts as a click: Holds says so after Mouse read the press, and Replay hands the press back at the
 // release without motion, for the application to treat as the click it was.
 type TextSelection struct {
 	part           selectable
 	origin         Rect
 	anchor, head   textPos
 	pressed, moved bool
+	text           string // the selected text, as the release returned it
 	// click is the press held back, and replay says the release came without motion, so it is due.
 	click  tea.MouseClickMsg
 	replay bool
@@ -140,12 +141,23 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 		s.drag(event.X, event.Y)
 		s.pressed = false
 		if s.moved {
-			return s.part.selectionText(s.selected()), true
+			s.text = s.part.selectionText(s.selected())
+			return s.text, true
 		}
 		s.part, s.replay = nil, true
 		m.replay(event)
 	}
 	return "", false
+}
+
+// CopyKey reports whether msg is ctrl+c over a selection and returns its text again, which the application
+// hands to the clipboard. The selection stays, so a second press copies again instead of quitting. The
+// application asks before Clear and before it looks at the key itself.
+func (s *TextSelection) CopyKey(msg tea.KeyPressMsg) (text string, copied bool) {
+	if KeyName(msg) != copyKey || s.part == nil || s.pressed {
+		return "", false
+	}
+	return s.text, true
 }
 
 // Holds reports whether the press Mouse just read is held back: it started a selection, so the application does

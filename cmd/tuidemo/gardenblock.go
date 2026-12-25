@@ -225,8 +225,7 @@ func (g *gardenBlock) run(m *model, action tui.ActionID) (cmd tea.Cmd, done bool
 		g.notice(m, e)
 		return nil, true
 	case tui.ActionCopy:
-		m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
-		return tea.SetClipboard(e.name), true
+		return m.copySelection(e.name), true
 	case tui.ActionClone:
 		g.next++
 		twin := *e
