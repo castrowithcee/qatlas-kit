@@ -26,25 +26,22 @@ type Applied struct {
 }
 
 // apply runs the repair of f and checks again. It is unexported on purpose: the only caller is the command,
-// after the confirmation gate. A repair that needs root is not run without root and reports ran false.
-func (r *Registry) apply(ctx context.Context, f Finding, root bool) (a Applied, ran bool, err error) {
+// which leaves out repairs that lack root or consent.
+func (r *Registry) apply(ctx context.Context, f Finding) (a Applied, err error) {
 	rep := f.Repair
 	a = Applied{ID: f.ID, Summary: rep.Summary, Steps: slices.Clone(rep.Display), NeedsRoot: rep.NeedsRoot}
-	if rep.NeedsRoot && !root {
-		return a, false, nil
-	}
 	if rerr := runRepair(ctx, rep.Run); rerr != nil {
 		a.Error = sanitize(r.opts.Redactor, rerr.Error())
 	}
 	after, err := r.Run(ctx, f.Check)
 	if err != nil {
-		return a, true, err
+		return a, err
 	}
 	if n, ok := after.Find(f.ID); ok {
 		n.Repair = nil
 		a.After = &n
 	}
-	return a, true, nil
+	return a, nil
 }
 
 // runRepair turns an error and a panic of a repair into an error.

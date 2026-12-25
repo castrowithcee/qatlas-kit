@@ -96,6 +96,8 @@ type EditorSpec struct {
 	Indent string
 	// Wrap and Numbers are the start state of the two switches.
 	Wrap, Numbers bool
+	// Lists continues, indents and numbers Markdown lists.
+	Lists bool
 	// Highlight returns the sections of a text as TextView.SetText takes them, such as highlight.Highlight with
 	// a file name. Recolor runs it outside of the editor. Nil leaves the text plain. TextSpan.Masked has no
 	// effect: an editor shows its whole text.
@@ -394,6 +396,11 @@ func (e *Editor) edit(change func() error) (EditorResult, bool) {
 
 // breakLine starts a new line with the white space the line of the cursor starts with.
 func (e *Editor) breakLine() error {
+	if e.spec.Lists {
+		if done, err := e.listBreak(); done {
+			return err
+		}
+	}
 	from, _ := e.m.sel.span()
 	start := e.m.text.lineStart(e.m.text.lineAt(from))
 	return e.m.insert("\n" + e.leadingSpace(start, from))
@@ -419,6 +426,11 @@ func (e *Editor) selectedLines() (first, last int) {
 
 // indent puts the indent at the cursor or before every line of the selection that is not empty.
 func (e *Editor) indent() error {
+	if e.spec.Lists {
+		if done, err := e.listShift(false); done {
+			return err
+		}
+	}
 	if from, to := e.m.sel.span(); from == to {
 		return e.m.insert(e.spec.Indent)
 	}
@@ -434,24 +446,34 @@ func (e *Editor) indent() error {
 // outdent takes one indent, a tab or as many spaces as either is wide, from the start of every line of the
 // selection or of the line of the cursor.
 func (e *Editor) outdent() error {
-	most := e.spec.TabWidth
-	if e.spec.Indent[0] == ' ' {
-		most = len(e.spec.Indent)
+	if e.spec.Lists {
+		if done, err := e.listShift(true); done {
+			return err
+		}
 	}
 	var all []editorReplacement
 	e.eachSelectedLine(func(start int, line string) {
-		n := 0
-		for n < min(most, len(line)) && line[n] == ' ' {
-			n++
-		}
-		if strings.HasPrefix(line, "\t") {
-			n = 1
-		}
-		if n > 0 {
+		if n := e.outdentWidth(line); n > 0 {
 			all = append(all, editorReplacement{start, start + n, ""})
 		}
 	})
 	return e.m.replaceAll(slices.Values(all))
+}
+
+// outdentWidth is how many bytes one outdent takes from the start of line.
+func (e *Editor) outdentWidth(line string) int {
+	if strings.HasPrefix(line, "\t") {
+		return 1
+	}
+	most := e.spec.TabWidth
+	if e.spec.Indent[0] == ' ' {
+		most = len(e.spec.Indent)
+	}
+	n := 0
+	for n < min(most, len(line)) && line[n] == ' ' {
+		n++
+	}
+	return n
 }
 
 // eachSelectedLine calls f with the start and the first bytes of every line of selectedLines, in one pass over

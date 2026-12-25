@@ -61,7 +61,7 @@ func TestReadOnlyFormButtonsCycleAndAct(t *testing.T) {
 	if act, handled := f.Update(press("enter")); act != "save" || !handled {
 		t.Errorf("enter on the first button gave %q, %v", act, handled)
 	}
-	if act, handled := f.Update(press("f2")); act != "save" || !handled {
+	if act, handled := f.Update(press("ctrl+s")); act != "save" || !handled {
 		t.Errorf("the key of a button gave %q, %v", act, handled)
 	}
 	act, handled := f.Click(MouseResult{Handled: true, Action: "reload", Item: formButtonRef + "2"})
@@ -196,7 +196,7 @@ func TestGoldenReadOnlyForms(t *testing.T) {
 func TestReadOnlyFormSurvivesEveryInput(t *testing.T) {
 	st := looks(t)["noneascii"]
 	keys := []string{"up", "down", "tab", "shift+tab", "pgup", "pgdown", "left", "right", "home", "end", "enter", "space",
-		"f2", "esc", "ctrl+r", "f3", "f8", "f14", "x", "backspace"}
+		"ctrl+s", "esc", "ctrl+r", "f3", "f8", "f14", "x", "backspace"}
 	for _, buttons := range []bool{false, true} {
 		for _, h := range []int{1, 3, 6, 9, 30} {
 			f := readOnlyForm(t, 12, buttons)

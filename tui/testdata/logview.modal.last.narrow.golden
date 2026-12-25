@@ -12,9 +12,9 @@
   |   Unit  | minutes                  v | |  
   |         +----------------------------+ |  
   |                                        |  
-  | [ F2/enter apply ]  [ esc discard ]    |  
+  | [ ctrl+s/enter apply ]                 |  
+  | [ esc discard ]                        |  
   #========================================#  
-                                              
                                               
                                               
 [ L on ]  [ / ]  [ T all ]      lines 1-6 of 6

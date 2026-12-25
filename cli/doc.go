@@ -15,10 +15,11 @@
 // redacted before it is bounded: at most 8 entries, 800 bytes per message and 200 per other field, and the
 // block says "truncated" when something was cut.
 //
-// ConfirmRequest never reads standard input and never waits for an answer nobody can give: in agent mode
-// or without a terminal, a needed question becomes a failure that names the flag to repeat the request
-// with. A data-changing request needs its own confirmation in addition to the answer to an ordinary
-// question.
+// ConfirmRequest never reads standard input and never waits for an answer nobody can give. A question is
+// asked at the terminal itself, and yes to it also confirms a data-changing request. In agent mode or
+// without a terminal, an unconfirmed request becomes a failure that names the flag to repeat it with. A
+// data-changing request without a question always needs Confirm. Any answer but yes, and an aborted one,
+// refuses the request.
 //
 // # Options
 //
@@ -29,6 +30,9 @@
 //   - Failure.AgentNextStep: another next step for the agent route. Default: NextStep.
 //   - Failure.Detail: one JSON line after the next step. Default: none.
 //   - Failure.External: an external service's answer. Default: none.
-//   - Confirmation.RequiresConfirm: the request changes data and needs the Confirm flag besides Yes.
-//     Default: only an ordinary question is asked.
+//   - Confirmation.RequiresConfirm: the request changes data. In agent mode or without a terminal it needs
+//     Confirm, besides Yes when it has a question that ConfirmAnswers leaves open. Default: only an ordinary
+//     question is asked.
+//   - Confirmation.ConfirmAnswers: Confirm answers the question too, for a command without --yes.
+//     Default: only Yes answers it.
 package cli

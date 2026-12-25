@@ -15,7 +15,7 @@
 [90m  basil  r[m[34m│[m   [1;34mO       [m  report          [90mShows the season report.[m                         [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1mEverywhere[m                                                                   [34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   [1;34mF2      [m  save            [90mSaves your changes.[m                              [34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   [1;34mctrl+s  [m  save            [90mSaves your changes.[m                              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34m?/F9    [m  help            [90mOpens the help with topics and the keys of this[m  [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                             [90mscreen.[m                                          [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34m:       [m  commands        [90mGoes to a page or runs an action by its name.[m    [34m│[m[90m          [m
@@ -27,10 +27,10 @@
 [90m  basil  r[m[34m│[m   [1;34mq       [m  quit            [90mQuits the program.[m                               [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mc       [m  copy            [90mCopies the selected item or its text.[m            [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mC       [m  clone           [90mCreates a copy of the selected item.[m             [34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   [1;34md       [m  delete          [90mDeletes the selected item, after asking.[m         [34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   [1;34mdelete/d[m  delete          [90mDeletes the selected item, after asking.[m         [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mn       [m  new             [90mCreates a new item.[m                              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34me       [m  edit            [90mEdits the selected item.[m                         [34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   [1;34mr       [m  rename          [90mGives the selected item a new name.[m              [34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   [1;34mF2/r    [m  rename          [90mGives the selected item a new name.[m              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mf       [m  filter          [90mShows only the entries that match what you type.[m [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mR       [m  reload          [90mReads the data again from its source.[m            [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m   [1;34mU       [m  update          [90mChecks for a new version and installs it.[m        [34m│[m[90m          [m

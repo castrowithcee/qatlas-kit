@@ -202,9 +202,9 @@ func (k *Keymap) actionErrors(a Action) []error {
 			fail("key %q is listed twice", key)
 		case neverKeys[key] != "":
 			fail("key %q %s", key, neverKeys[key])
-		case reservedKeys[key] != "" && reservedKeys[key] != a.ID && !a.Level.overlay():
+		case reservedKeys[key] != "" && reservedKeys[key] != a.ID && reservedKeys[key] != a.SecondWayOf && !a.Level.overlay():
 			fail("key %q is reserved for the standard action %q", key, reservedKeys[key])
-		case takenKeys[key] != "" && a.SecondWayOf == "":
+		case takenKeys[key] != "" && a.SecondWayOf == "" && reservedKeys[key] != a.ID:
 			fail("key %q %s; only a second way of another action may hold it", key, takenKeys[key])
 		}
 	}
@@ -247,7 +247,9 @@ func (k *Keymap) collisionErrors() []error {
 		}
 		for _, key := range a.DefaultKeys {
 			at := space{level, key}
-			clash := slices.IndexFunc(seen[at], func(b Action) bool { return b.ID != a.ID && samePlace(a, b) })
+			clash := slices.IndexFunc(seen[at], func(b Action) bool {
+				return b.ID != a.ID && a.SecondWayOf != b.ID && b.SecondWayOf != a.ID && samePlace(a, b)
+			})
 			if clash >= 0 {
 				errs = append(errs, fmt.Errorf("actions %q and %q share the key %q", seen[at][clash].ID, a.ID, key))
 				continue
@@ -341,6 +343,9 @@ func (k *Keymap) Bind(overrides map[ActionID]string) error {
 		i := k.index[id]
 		k.bound[i] = effectiveKeys(k.actions[i], key, true)
 	}
+	if i, ok := k.index[ActionRename]; ok && usable[ActionSave] == formerSaveKey {
+		k.bound[i] = slices.DeleteFunc(k.bound[i], func(key string) bool { return key == formerSaveKey })
+	}
 	return nil
 }
 
@@ -409,7 +414,11 @@ func (k *Keymap) keysUnder(i int, focus InputFocus) []string {
 	case InputNavigation:
 		return k.bound[i]
 	case InputText:
-		return slices.DeleteFunc(slices.Clone(k.bound[i]), isTextKey)
+		// delete removes a character where text is typed, so it never deletes an item there.
+		deletes := k.firstWay(k.actions[i].ID) == ActionDelete
+		return slices.DeleteFunc(slices.Clone(k.bound[i]), func(key string) bool {
+			return isTextKey(key) || deletes && key == textDeleteKey
+		})
 	case InputKeyCapture:
 		if k.actions[i].Level != LevelGlobal {
 			return nil

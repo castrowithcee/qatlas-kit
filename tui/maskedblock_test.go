@@ -288,7 +288,7 @@ func TestMaskedBlockBackspaceClearsAndStoredKeeps(t *testing.T) {
 func TestMaskedBlockTabLeavesAndSaveSavesFromTheField(t *testing.T) {
 	f := newBlockForm(t, i18n.English, nil)
 	typeBlock(f, "ab\ncd")
-	if act, _ := f.Update(keyOf("f2")); act != "save" {
+	if act, _ := f.Update(keyOf("ctrl+s")); act != "save" {
 		t.Errorf("save key gave %q", act)
 	}
 	if blockValue(f) != "ab\ncd" {

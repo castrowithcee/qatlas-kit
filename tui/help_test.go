@@ -141,7 +141,7 @@ func TestHelpKeysChangeTopicScrollAndClose(t *testing.T) {
 			t.Errorf("%s: act %q, handled %v, want the close action", key, act, handled)
 		}
 	}
-	for _, key := range []string{"f2", "n", "enter", "ctrl+c"} {
+	for _, key := range []string{"ctrl+s", "n", "enter", "ctrl+c"} {
 		if act, handled := helpKeysTo(h, key); handled || act != "" {
 			t.Errorf("%s was taken by the help: act %q", key, act)
 		}

@@ -29,10 +29,13 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// StandardActions returns the actions every tool shares, each with a level, its default keys, a short name
 // (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; an application adds them
-// to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
-// way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
+// to its table with one append. ActionSave is on ctrl+s, ActionRename on f2 and then r, ActionDelete on delete
+// and then d. Where text is typed delete removes a character and never triggers ActionDelete. A user may move the
+// save key; one who bound it to f2, its earlier default, keeps it, and ActionRename then acts on r only.
+// The overlay levels may repeat their keys. A multiplexer may take ctrl+s for itself, so keep save reachable as
+// a button too. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
@@ -603,7 +606,9 @@
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
 // choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
 // the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
-// A choice changes only by a value taken from its list; left, right and the wheel never change it.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it. Taking a value
+// closes the list. With FormField.KeepOpen in a form with FormSpec.Apply it stays open, so values can be tried one after
+// the other, until back, a click beside it or on the field, or a value Apply refuses, whose problem it would cover.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 //
@@ -927,6 +932,12 @@
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
+// With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
+// without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
+// level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
+// below it. The numbers of the changed list then count anew, a new level from 1; a blank line before an item
+// numbered 1 separates two lists. Each such change is one undo step. Code blocks are not told apart.
+//
 // With EditorKeys.Find an Editor searches and replaces in two fields above the last row. Find opens them, with a
 // selection within one line as the search text, and returns to them from the text; Indent changes the field, enter
 // jumps to the next match or replaces, and Back closes them. Case is ignored, the umlauts included, until
@@ -1204,8 +1215,9 @@
 // everywhere, except that an action tied to pages (Action.Pages) may share it with an action whose pages are all
 // others, never with one that has a page in common or none; an empty or repeated page name is rejected. Only the
 // overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
-// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
-// held by any other action of the main levels whether or not the standard action is in the table, and a
+// themselves unless the action is the second way of another (Action.SecondWayOf) or the standard action of that
+// key, the key of a standard action held by any other action of the main levels but a second way of it, whether
+// or not the standard action is in the table, and a
 // rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
 // or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
 // another standard action and name the reason of every refusal. The input focus decides what reaches the
@@ -1531,6 +1543,8 @@
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or
 //     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
+//   - FormField.KeepOpen: the list of a choice field stays open when a value is taken; it acts only with
+//     FormSpec.Apply. Default: false, taking a value closes it.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as
@@ -1585,6 +1599,8 @@
 //   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
 //     inserts. Default: EditorDefaultTabWidth, one tab.
 //   - EditorSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - EditorSpec.Lists: enter continues a Markdown list and indent and outdent move its items and number them
+//     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.

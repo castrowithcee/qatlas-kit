@@ -15,7 +15,7 @@ Garden  ok
   basil  r|   O         report          Shows the season report.                         |          
   basil  r|                                                                              |          
   basil  r| Everywhere                                                                   |          
-  basil  r|   F2        save            Saves your changes.                              |          
+  basil  r|   ctrl+s    save            Saves your changes.                              |          
   basil  r|   ?/F9      help            Opens the help with topics and the keys of this  |          
   basil  r|                             screen.                                          |          
   basil  r|   :         commands        Goes to a page or runs an action by its name.    |          
@@ -27,10 +27,10 @@ Garden  ok
   basil  r|   q         quit            Quits the program.                               |          
   basil  r|   c         copy            Copies the selected item or its text.            |          
   basil  r|   C         clone           Creates a copy of the selected item.             |          
-  basil  r|   d         delete          Deletes the selected item, after asking.         |          
+  basil  r|   delete/d  delete          Deletes the selected item, after asking.         |          
   basil  r|   n         new             Creates a new item.                              |          
   basil  r|   e         edit            Edits the selected item.                         |          
-  basil  r|   r         rename          Gives the selected item a new name.              |          
+  basil  r|   F2/r      rename          Gives the selected item a new name.              |          
   basil  r|   f         filter          Shows only the entries that match what you type. |          
   basil  r|   R         reload          Reads the data again from its source.            |          
   basil  r|   U         update          Checks for a new version and installs it.        |          

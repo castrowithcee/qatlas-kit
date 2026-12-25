@@ -60,7 +60,7 @@ func newEditor(t testing.TB, spec EditorSpec, text string) *Editor {
 func editKey(name string) tea.KeyPressMsg {
 	codes := map[string]rune{"left": tea.KeyLeft, "right": tea.KeyRight, "up": tea.KeyUp, "down": tea.KeyDown,
 		"home": tea.KeyHome, "end": tea.KeyEnd, "pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "backspace": tea.KeyBackspace,
-		"delete": tea.KeyDelete, "enter": tea.KeyEnter, "tab": tea.KeyTab, "esc": tea.KeyEscape, "f2": tea.KeyF2, "f9": tea.KeyF9}
+		"delete": tea.KeyDelete, "enter": tea.KeyEnter, "tab": tea.KeyTab, "esc": tea.KeyEscape, "f9": tea.KeyF9}
 	var mod tea.KeyMod
 	for _, m := range []struct {
 		name string
@@ -268,7 +268,7 @@ func TestEditorReports(t *testing.T) {
 	if line, column := e.Position(); line != 1 || column != 5 {
 		t.Errorf("position %d:%d", line, column)
 	}
-	if res := e.press(t, "f2"); !res.Save || res.Changed {
+	if res := e.press(t, "ctrl+s"); !res.Save || res.Changed {
 		t.Errorf("save gives %+v", res)
 	}
 	text, revision := e.Snapshot()

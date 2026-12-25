@@ -27,4 +27,4 @@ entries, a name in double braces for a value asked for later.
                                                                                 
                                                                                 
                                                                                 
-* not saved yet                                     [ F2 save ]  [ esc discard ]
+* not saved yet                                 [ ctrl+s save ]  [ esc discard ]

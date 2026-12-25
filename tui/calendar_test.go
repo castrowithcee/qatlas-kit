@@ -333,7 +333,7 @@ func TestCalendarRetiresAHintAndSwallowsKeys(t *testing.T) {
 	if f.Input() != InputNavigation {
 		t.Error("typing stays on while the calendar is open")
 	}
-	if act, handled := f.Update(keyOf("f2")); act != "" || !handled {
+	if act, handled := f.Update(keyOf("ctrl+s")); act != "" || !handled {
 		t.Errorf("save in the calendar: %q %v", act, handled)
 	}
 	typeForm(f, "x")

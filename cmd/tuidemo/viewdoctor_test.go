@@ -223,7 +223,14 @@ func TestDoctorFailingExecutorIsShownAndTheCheckRunsAgain(t *testing.T) {
 func TestDoctorButtonsAndQuestionRunByClick(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	openByCommand(m)
+	// The harmless repair runs on the click, without a question.
 	mark(t, m, "disk")
+	m.refresh()
+	drain(m, clickAction(t, m, doctorview.ActionRepair))
+	if plain := ansi.Strip(m.view); m.doctor().view.Confirming() || !strings.Contains(plain, "warning 1") || !strings.Contains(plain, "ok 2") {
+		t.Fatalf("the harmless repair asked or did not run:\n%s", plain)
+	}
+	mark(t, m, "service")
 	m.refresh()
 	clickAction(t, m, doctorview.ActionRepair)
 	if !m.doctor().view.Confirming() {
@@ -238,12 +245,12 @@ func TestDoctorButtonsAndQuestionRunByClick(t *testing.T) {
 		t.Fatal("a click beside the question closed it")
 	}
 	drain(m, clickAction(t, m, actYes))
-	if plain := ansi.Strip(m.view); !strings.Contains(plain, "warning 1") || !strings.Contains(plain, "ok 2") {
+	if plain := ansi.Strip(m.view); !strings.Contains(plain, "error 0") || !strings.Contains(plain, "ok 3") {
 		t.Errorf("the repair by click did not change the list:\n%s", plain)
 	}
 	// Check again by its button, and cancel by click.
 	drain(m, clickAction(t, m, tui.ActionReload))
-	mark(t, m, "service")
+	mark(t, m, "socket")
 	m.refresh()
 	clickAction(t, m, doctorview.ActionRepair)
 	clickAction(t, m, actNo)

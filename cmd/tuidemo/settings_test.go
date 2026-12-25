@@ -18,8 +18,10 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 	act(t, term, "\x1b[B\x1b[C", lookBody) // the sub-tab line, then the Look tab
 	act(t, term, "\x1b[B", "> theme")      // the form
 	act(t, term, "\r\x1b[B\r", "theme: demo-dark")
-	act(t, term, " \x1b[B\r", "theme: demo-light")
-	act(t, term, "\r\x1b[A\r", "theme: demo-dark")
+	act(t, term, "\x1b[B\r", "theme: demo-light") // the list stays open
+	act(t, term, "\x1b[A\r", "theme: demo-dark")
+	act(t, term, "\x1b", "> theme")
+	gone(t, term, "tomorrow night")
 	act(t, term, "\x1b[19~theme\r", "theme: demo-light") // the command shows in the form
 	expect(t, term, "demo-light ")
 	act(t, term, "\x1b[19~icons\r", "icons: unicode")
@@ -170,7 +172,7 @@ func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
 	pressKeys(m, tea.KeyEnter, tea.KeyF9)
 	view := ansi.Strip(m.view)
-	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "F2" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: f2") {
+	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "ctrl+s" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: ctrl+s") {
 		t.Fatalf("keys %v:\n%s", m.prefs.Keys, view)
 	}
 	pressKeys(m, tea.KeyEnter, tea.KeyF6+10) // f16 is free
