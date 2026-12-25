@@ -86,6 +86,8 @@ type ChatSpec struct {
 	// Actions are quick replies drawn as buttons under the selected message, each an action of the key table
 	// and a label behind the key in force.
 	Actions []FormButton
+	// FieldLook draws the draft framed, the zero value, or flat, on a surface with a line below it.
+	FieldLook FieldLook
 	// Now is the clock that decides how much of a time is shown; nil takes time.Now.
 	Now func() time.Time
 }
@@ -131,6 +133,9 @@ func NewChat(spec ChatSpec, keys *Keymap, text Translator) (*Chat, error) {
 		return nil, errors.New("the chat needs a key table and a translator")
 	}
 	var errs []error
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, fmt.Errorf("chat: %w", err))
+	}
 	if spec.Empty == "" {
 		errs = append(errs, errors.New("chat: no text for the empty state"))
 	}
@@ -841,13 +846,24 @@ func (c *Chat) input(styles Styles, width, height int) ([]string, []Target) {
 	} else {
 		below = 1
 	}
-	rows := len(c.draft.rows(room))
-	n := max(min(rows, chatInputRows, height-2-below), 1)
-	field := c.draft.view(room, n, styles, focused, c.text.Lookup(TextChatPlaceholder))
+	flat := c.spec.FieldLook == FieldsFlat
+	textW, under := room, 0
+	if flat {
+		textW, under = max(room-2, 0), 1
+	}
+	rows := len(c.draft.rows(textW))
+	n := max(min(rows, chatInputRows, height-2-below-under), 1)
+	field := c.draft.view(textW, n, styles, focused, c.text.Lookup(TextChatPlaceholder))
 	lead := strings.Repeat(" ", gutter)
 	var lines []string
 	for _, f := range field {
+		if flat {
+			f = styles.fieldSurface(" "+f, room)
+		}
 		lines = append(lines, lead+f)
+	}
+	if flat && height > len(lines) {
+		lines = append(lines, lead+styles.fieldRule(room, focused))
 	}
 	targets := []Target{{Rect: Rect{Width: gutter + room, Height: len(lines)}, Zone: ZoneForm, Item: chatFieldRef}}
 	switch {

@@ -19,6 +19,8 @@ const (
 	minBoxInner = 8
 	// minFlatValue is the narrowest value a one-line field shows; below it the form asks for a larger terminal.
 	minFlatValue = 6
+	// settingsValue is the width of the value column of a flat form with Apply, which widens for a longer choice.
+	settingsValue = 24
 )
 
 // problemMark leads the line of a problem, so the line reads as an error without colour.
@@ -68,6 +70,8 @@ type formDrawing struct {
 // the fields of the focused section stand beside it in a panel under the title and lead of the section;
 // otherwise each section is a heading above its fields. Each field is its label in a column per section and
 // its value in a frame, the focused one behind the marker ">" with the frame and label in the accent colour.
+// With FieldsFlat each value stands on a surface with a line below, see FieldLook, under its label or, with
+// FormSpec.Apply, at the right of it.
 // A label longer than its column wraps inside it. The frames go only where the width does not hold them; then
 // a value stands on its own surface only in the focused field, so two fields never run together. Where the
 // height is short, the form scrolls: whole fields around the focus stand in the same layout beside a scroll bar, in
@@ -597,6 +601,9 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 		label = f.labelWidth(f.fields[f.focus].Section)
 	}
 	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue + 1
+	if f.look == FieldsFlat && f.apply == nil {
+		needW = 2 + minFlatValue + 1
+	}
 	needH := 0
 	single := f.single
 	defer func() { f.single = single }() // the probes set theirs
@@ -817,9 +824,15 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 		if _, ok := cols[section]; !ok {
 			cols[section] = min(f.labelWidth(section), max(minLabelColumn, width/3))
 		}
-		valueW := width - (f.markWidth() + 2 + cols[section] + 1)
+		valueW := width - (f.markWidth() + f.markerWidth() + cols[section] + 1)
+		if f.look == FieldsFlat {
+			if f.apply == nil {
+				valueW = width // the label stands above
+			}
+			valueW -= 2 // the padding of the surface
+		}
 		if (only == "" || section == only) && !f.closed(section) &&
-			(boxed && valueW-4 < minBoxInner || valueW < minFlatValue) {
+			(boxed && f.look == FieldsFramed && valueW-4 < minBoxInner || valueW < minFlatValue) {
 			return nil, false
 		}
 	}
@@ -869,14 +882,27 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBlock {
 	field := &f.fields[i]
 	focused := f.showsFocus(i)
-	headW := f.markWidth() + 2 + labelCol + 1
+	headW := f.markWidth() + f.markerWidth() + labelCol + 1
 	valueW := width - headW
+	flat := f.look == FieldsFlat
+	settings, stacked := flat && f.apply != nil, flat && f.apply == nil
+	if stacked {
+		headW, valueW, labelCol = 0, width, width-f.markWidth()-1
+	}
+	if settings {
+		valueW = min(valueW, f.settingsWidth(field.Section))
+		headW = width - valueW
+		labelCol = headW - f.markWidth() - f.markerWidth() - 1
+	}
 	labels := Wrap(f.label(i), max(labelCol, 1))
 	heads := make([]string, len(labels))
 	for j, l := range labels {
 		marker := "  "
 		if focused && j == 0 {
 			marker = "> "
+		}
+		if flat {
+			marker = ""
 		}
 		heads[j] = marker + Pad(l, labelCol) + " "
 		if focused {
@@ -898,7 +924,29 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		}
 		return blank
 	}
-	if boxed {
+	switch {
+	case stacked:
+		values, ticks := f.valueLines(i, valueW-2, styles)
+		b.lines = append(b.lines, heads...)
+		for _, v := range values {
+			b.lines = append(b.lines, styles.fieldSurface(" "+v, valueW))
+		}
+		b.targets = append(b.targets, OffsetTargets(ticks, 1, len(heads))...)
+		b.row, b.x = len(b.lines), 0
+		b.lines = append(b.lines, styles.fieldRule(valueW, focused))
+	case flat:
+		values, ticks := f.valueLines(i, valueW-2, styles)
+		for len(values) < len(heads) {
+			values = append(values, "")
+		}
+		for j, v := range values {
+			b.lines = append(b.lines, head(j)+styles.fieldSurface(" "+v, valueW))
+		}
+		between := styles.Render(StyleBorder, strings.Repeat(styles.Glyph(GlyphRule), headW-1)) + " "
+		b.targets = append(b.targets, OffsetTargets(ticks, headW+1, 0)...)
+		b.row, b.x = len(b.lines), headW
+		b.lines = append(b.lines, between+styles.fieldRule(valueW, focused))
+	case boxed:
 		values, ticks := f.valueLines(i, valueW-4, styles)
 		for len(values) < len(heads) {
 			values = append(values, "")
@@ -913,7 +961,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		}
 		b.targets = append(b.targets, OffsetTargets(ticks, headW+2, 1)...)
 		b.row, b.x = len(box)-1, headW
-	} else {
+	default:
 		values, ticks := f.valueLines(i, valueW, styles)
 		for len(values) < len(heads) {
 			values = append(values, "")
@@ -938,7 +986,9 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		b.targets = append([]Target{row}, b.targets...)
 	}
 	indent := blank
-	if valueW < 2*minFlatValue {
+	if flat {
+		indent = strings.Repeat(" ", f.markWidth())
+	} else if valueW < 2*minFlatValue {
 		indent = "    "
 	}
 	if focused && field.Kind == FieldPath {
@@ -980,6 +1030,30 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		b.lines = append(b.lines, f.warningLines(w, width, indent, styles)...)
 	}
 	return b
+}
+
+// markerWidth is the width of the column of the marker ">", which a flat form leaves out.
+func (f *Form) markerWidth() int {
+	if f.look == FieldsFlat {
+		return 0
+	}
+	return 2
+}
+
+// settingsWidth is the width of the value column of section in a flat form with Apply. It comes from the
+// choices and not from the typed text, so the column does not move while a person types.
+func (f *Form) settingsWidth(section SectionID) int {
+	w := settingsValue
+	for i := range f.fields {
+		if f.fields[i].Section != section {
+			continue
+		}
+		for _, c := range f.fields[i].Choices {
+			// The padding, the gap and the glyph of the choice.
+			w = max(w, lipgloss.Width(Escape(c.shown(f.text)))+4)
+		}
+	}
+	return w
 }
 
 // valueRows draws the value of field i in width cells and returns the targets of its tick boxes, counted

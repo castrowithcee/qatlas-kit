@@ -45,6 +45,8 @@ type DocTabsKeys struct {
 	// CloseOutside closes the choice on a click outside its frame. The default leaves such a click to do
 	// nothing.
 	CloseOutside bool
+	// FieldLook draws the search field of the choice framed, the zero value, or flat, with a line below it.
+	FieldLook FieldLook
 }
 
 // DocTabRequestKind says what a DocTabRequest asks for.
@@ -131,6 +133,9 @@ func NewDocTabs(keys DocTabsKeys, km *Keymap, text Translator) (*DocTabs, error)
 		}
 		used[n.id] = n.name
 	}
+	if err := keys.FieldLook.check(); err != nil {
+		errs = append(errs, fmt.Errorf("document tabs: %w", err))
+	}
 	c := keys.Choice
 	for _, id := range []ActionID{c.Up, c.Down, c.PageUp, c.PageDown, c.First, c.Last, c.Left, c.Right, c.Enter, c.Back} {
 		if id != "" && (id == keys.Close || id == keys.MoveLeft || id == keys.MoveRight) {
@@ -156,6 +161,7 @@ func (d *DocTabs) newList() (*List, error) {
 		Buttons: []FormButton{{Action: k.Close, Label: TextDocTabsClose}, {Action: k.MoveLeft, Label: TextDocTabsMoveLeft},
 			{Action: k.MoveRight, Label: TextDocTabsMoveRight}},
 		CloseOutside: k.CloseOutside,
+		FieldLook:    k.FieldLook,
 	}, d.km, d.text)
 }
 

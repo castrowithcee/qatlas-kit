@@ -740,6 +740,19 @@
 // bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.
+// FormSpec.FieldLook draws the fields framed, the zero value, or flat (FieldsFlat): each value on a faint
+// surface with a line below, without frame and without the marker ">", the labels keeping two fields apart. The
+// line of the focused field is heavy ("━", in ASCII "=") and in the accent colour, so the focus shows without
+// colour, and a line below tells a field from a button. A flat form keeps its lines at any width and height.
+// Each label stands above its field, which takes the width of the form. With Apply it stands at the left of the
+// value instead, with a line between the rows. Hint, problems and warnings stand below. Every other part that
+// draws an input takes the same FieldLook in its spec: FilterBarSpec (fields, modal and search line of the list
+// of values), ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec and LogViewSpec (search; LogView also its
+// filter), FileBrowserSpec (search), DocTabsKeys (search of the choice), EditorSpec (search and replace, their
+// labels at the left), DialogSpec and ChatSpec. A line takes one row and its click target covers it; where the
+// height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
+// and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
+// CommandLine draws no field and has no such option.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -1585,6 +1598,9 @@
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
+//   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
+//     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
+//     FieldsFramed, each part as without the option.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
