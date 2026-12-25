@@ -18,8 +18,10 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 	act(t, term, "\x1b[B\x1b[C", lookBody) // the sub-tab line, then the Look tab
 	act(t, term, "\x1b[B", "> theme")      // the form
 	act(t, term, "\r\x1b[B\r", "theme: demo-dark")
-	act(t, term, " \x1b[B\r", "theme: demo-light")
-	act(t, term, "\r\x1b[A\r", "theme: demo-dark")
+	act(t, term, "\x1b[B\r", "theme: demo-light") // the list stays open
+	act(t, term, "\x1b[A\r", "theme: demo-dark")
+	act(t, term, "\x1b", "> theme")
+	gone(t, term, "tomorrow night")
 	act(t, term, "\x1b[19~theme\r", "theme: demo-light") // the command shows in the form
 	expect(t, term, "demo-light ")
 	act(t, term, "\x1b[19~icons\r", "icons: unicode")

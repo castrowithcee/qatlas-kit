@@ -603,7 +603,9 @@
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
 // choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
 // the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
-// A choice changes only by a value taken from its list; left, right and the wheel never change it.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it. Taking a value
+// closes the list. With FormField.KeepOpen in a form with FormSpec.Apply it stays open, so values can be tried one after
+// the other, until back, a click beside it or on the field, or a value Apply refuses, whose problem it would cover.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 //
@@ -1537,6 +1539,8 @@
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or
 //     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
+//   - FormField.KeepOpen: the list of a choice field stays open when a value is taken; it acts only with
+//     FormSpec.Apply. Default: false, taking a value closes it.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as
