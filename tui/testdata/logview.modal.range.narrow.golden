@@ -13,7 +13,7 @@
   |   Until | empty                  [#] | |  
   |         +----------------------------+ |  
   |                                        |  
-  | [ F2 apply ]  [ esc discard ]          |  
+  | [ ctrl+s apply ]  [ esc discard ]      |  
   |                                        |  
   | enter calendar                         |  
   #========================================#  

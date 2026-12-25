@@ -172,7 +172,7 @@ func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
 	pressKeys(m, tea.KeyEnter, tea.KeyF9)
 	view := ansi.Strip(m.view)
-	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "F2" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: f2") {
+	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "ctrl+s" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: ctrl+s") {
 		t.Fatalf("keys %v:\n%s", m.prefs.Keys, view)
 	}
 	pressKeys(m, tea.KeyEnter, tea.KeyF6+10) // f16 is free

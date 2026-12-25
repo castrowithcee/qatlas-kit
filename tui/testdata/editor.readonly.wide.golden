@@ -7,4 +7,4 @@
 7                                                                                                                       
                                                                                                                         
                                                                                                                         
-[ F2 save ]  [ alt+s search ]  [ alt+w wrap lines off ]  [ +2 > ]                            read-only  line 1, column 1
+[ ctrl+s save ]  [ alt+s search ]  [ alt+w wrap lines off ]  [ +2 > ]                        read-only  line 1, column 1

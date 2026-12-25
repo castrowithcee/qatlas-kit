@@ -295,8 +295,8 @@ func TestInstantFormShowsNoChangeAndNoSave(t *testing.T) {
 func TestTheSaveKeyConfirmsInAnInstantForm(t *testing.T) {
 	f, a := instantForm(t, func(s *FormSpec) { s.Keys.Save = "save" })
 	typeForm(f, "x")
-	if act, handled := f.Update(press("f2")); act != "" || !handled || a.take() != "name=basilx" {
-		t.Fatalf("f2 gave %q, %v", act, handled)
+	if act, handled := f.Update(press("ctrl+s")); act != "" || !handled || a.take() != "name=basilx" {
+		t.Fatalf("ctrl+s gave %q, %v", act, handled)
 	}
 }
 

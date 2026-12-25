@@ -33,7 +33,7 @@ func formFocusCases() []focusCase {
 		{"button", 80, 20, withButtons, func(f *Form) {
 			f.Focus("notes")
 			formKeys(f, "tab")
-		}, []string{"> F2 save"}},
+		}, []string{"> ctrl+s save"}},
 	}
 }
 
@@ -55,8 +55,8 @@ func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 			want, _ := fresh.View(st, c.w, c.h)
 			for _, s := range c.signs {
 				// A focused button shows by its accent fill where there is colour, not by a character.
-				if s == "> F2 save" && look == "dark" {
-					if !strings.Contains(want, st.button(ButtonNormal, "F2", "save", true)) {
+				if s == "> ctrl+s save" && look == "dark" {
+					if !strings.Contains(want, st.button(ButtonNormal, "ctrl+s", "save", true)) {
 						t.Fatalf("%s: the focused form lacks the filled button:\n%s", name, want)
 					}
 				} else if look != "noneascii" && !strings.Contains(ansi.Strip(want), s) {
@@ -67,7 +67,7 @@ func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 			f.SetFocused(false)
 			view, _ := f.View(st, c.w, c.h)
 			plain := ansi.Strip(view)
-			if strings.Contains(view, st.button(ButtonNormal, "F2", "save", true)) {
+			if strings.Contains(view, st.button(ButtonNormal, "ctrl+s", "save", true)) {
 				t.Errorf("%s: a button still shows the focus:\n%s", name, plain)
 			}
 			for _, s := range append([]string{"> ", ">[", "A short name of the plant.", "press the new key"}, c.signs...) {
@@ -120,7 +120,7 @@ func TestFormOverlayDrawsTheFocusWithoutIt(t *testing.T) {
 
 // SetFocused only draws: keys, values, hints, the focused field and the button go as with the focus.
 func TestFormFocusChangesNoInput(t *testing.T) {
-	keys := []string{"tab", "down", "space", "tab", "tab", "tab", "enter", "down", "enter", "shift+tab", "f2", "esc"}
+	keys := []string{"tab", "down", "space", "tab", "tab", "tab", "enter", "down", "enter", "shift+tab", "ctrl+s", "esc"}
 	a := newSampleForm(t, i18n.English, withButtons)
 	b := newSampleForm(t, i18n.English, withButtons)
 	b.SetFocused(false)

@@ -89,7 +89,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "pickers", IconName: icons.ClipboardList, Key: "p", Title: textAreaPickers,
-				Tabs: []tui.Tab{{ID: "choose", Title: textTabPickChoose}, {ID: "files", Title: textTabPickFiles}, {ID: "suggest", Title: textTabPickSuggest}, {ID: "snippets", Title: textTabPickSnippets}}},
+				Tabs: []tui.Tab{{ID: "choose", Title: textTabPickChoose}, {ID: "files", Title: textTabPickFiles}, {ID: "tree", Title: textTabPickTree}, {ID: "suggest", Title: textTabPickSuggest}, {ID: "snippets", Title: textTabPickSnippets}}},
 			draw:    drawPicker,
 			actions: pickAction,
 			hints: map[tui.TabID][]tui.Hint{

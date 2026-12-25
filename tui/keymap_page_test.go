@@ -56,7 +56,7 @@ func TestNewKeymapRejectsPageCollisions(t *testing.T) {
 		{"same page", page("a.dup", "a", "g"), `"a.go" and "a.dup" share the key "g"`},
 		{"no page", page("plain", "", "g"), `"a.go" and "plain" share the key "g"`},
 		{"no page held earlier", page("a.new", "a", "n"), `"new" and "a.new" share the key "n"`},
-		{"reserved key", page("a.save", "a", "f2"), `key "f2" is reserved for the standard action "save"`},
+		{"reserved key", page("a.save", "a", "ctrl+s"), `key "ctrl+s" is reserved for the standard action "save"`},
 		{"reserved key of another page", page("b.search", "b", "/"), `key "/" is reserved for the standard action "search"`},
 	} {
 		_, err := NewKeymap(append(append(sampleActions(), pageActions()...), tt.extra), CharsetUnicode)
@@ -257,7 +257,7 @@ func TestActionOnSeveralPages(t *testing.T) {
 		{"no page", []Action{multi("x.ab", "f16", "a", "b"), multi("x.all", "f16")}, `"x.ab" and "x.all" share the key "f16"`},
 		{"empty name", []Action{multi("x.e", "f16", "a", "")}, "a page name is empty"},
 		{"repeated page", []Action{multi("x.r", "f16", "a", "a")}, `page "a" is listed twice`},
-		{"reserved on every page", []Action{multi("x.s", "f2", "a", "b")}, `key "f2" is reserved for the standard action "save"`},
+		{"reserved on every page", []Action{multi("x.s", "ctrl+s", "a", "b")}, `key "ctrl+s" is reserved for the standard action "save"`},
 	} {
 		if _, err := build(tt.extra...); err == nil || !strings.Contains(err.Error(), tt.want) {
 			t.Errorf("%s: err = %v, want %q", tt.name, err, tt.want)
@@ -287,7 +287,7 @@ func TestActionOnSeveralPages(t *testing.T) {
 	if _, err := k2.CheckBinding("x.re", "f16", nil); err != nil {
 		t.Errorf("a key held only on other pages was refused: %v", err)
 	}
-	if _, err := k2.CheckBinding("x.re", "f2", nil); err == nil || !strings.Contains(err.Error(), "save") {
+	if _, err := k2.CheckBinding("x.re", "ctrl+s", nil); err == nil || !strings.Contains(err.Error(), "save") {
 		t.Errorf("a reserved key: %v", err)
 	}
 }

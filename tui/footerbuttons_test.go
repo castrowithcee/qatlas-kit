@@ -38,7 +38,7 @@ func TestFooterDrawsItsHintsAsButtons(t *testing.T) {
 				}
 				foot := strings.Join(rows[ws.Y+ws.Height:], "\n")
 				for _, want := range []string{
-					st.KeyButton("enter", "open"), st.KeyButton("F2", "save"),
+					st.KeyButton("enter", "open"), st.KeyButton("ctrl+s", "save"),
 					st.KeyButton("y/n", "info"), st.KeyButton("?", "help"),
 				} {
 					if !strings.Contains(foot, want) {
@@ -72,7 +72,7 @@ func TestFooterButtonsAreTargetsOverTheirWholeWidth(t *testing.T) {
 			for _, b := range []struct {
 				key, label string
 				action     ActionID
-			}{{"enter", "open", "enter"}, {"F2", "save", "save"}, {"?", "help", "help"}} {
+			}{{"enter", "open", "enter"}, {"ctrl+s", "save", "save"}, {"?", "help", "help"}} {
 				text := ansi.Strip(st.KeyButton(b.key, b.label))
 				x := column(row, text)
 				if x < 0 {
@@ -127,14 +127,14 @@ func TestFooterPlainDrawsText(t *testing.T) {
 	spec := buttonSpec(120)
 	spec.FooterLook = FooterPlain
 	row := plainRows(first(f.Render(spec)))[spec.Height-1]
-	if !strings.HasPrefix(row, "enter open  F2 save  y/n info  ? help") {
+	if !strings.HasPrefix(row, "enter open  ctrl+s save  y/n info  ? help") {
 		t.Errorf("footer = %q", row)
 	}
 	// With colour the key stands in the accent colour, without a fill.
 	f, _ = sampleFrame(t, looks(t)["dark"], i18n.English)
 	lines := strings.Split(first(f.Render(spec)), "\n")
 	st := looks(t)["dark"]
-	if last := lines[len(lines)-1]; !strings.Contains(last, st.Render(StyleFooterKey, "F2")) || strings.Contains(last, "48;") {
+	if last := lines[len(lines)-1]; !strings.Contains(last, st.Render(StyleFooterKey, "ctrl+s")) || strings.Contains(last, "48;") {
 		t.Errorf("coloured footer = %q", last)
 	}
 }

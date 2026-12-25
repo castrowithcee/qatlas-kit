@@ -29,10 +29,13 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// StandardActions returns the actions every tool shares, each with a level, its default keys, a short name
 // (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; an application adds them
-// to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
-// way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
+// to its table with one append. ActionSave is on ctrl+s, ActionRename on f2 and then r, ActionDelete on delete
+// and then d. Where text is typed delete removes a character and never triggers ActionDelete. A user may move the
+// save key; one who bound it to f2, its earlier default, keeps it, and ActionRename then acts on r only.
+// The overlay levels may repeat their keys. A multiplexer may take ctrl+s for itself, so keep save reachable as
+// a button too. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
@@ -951,6 +954,12 @@
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
+// With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
+// without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
+// level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
+// below it. The numbers of the changed list then count anew, a new level from 1; a blank line before an item
+// numbered 1 separates two lists. Each such change is one undo step. Code blocks are not told apart.
+//
 // With EditorKeys.Find an Editor searches and replaces in two fields above the last row. Find opens them, with a
 // selection within one line as the search text, and returns to them from the text; Indent changes the field, enter
 // jumps to the next match or replaces, and Back closes them. Case is ignored, the umlauts included, until
@@ -1019,6 +1028,18 @@
 // the mark: the application asks it before it acts on the marked entry. An entry on screen may be gone during a
 // reload, so the check for existence before an action stays with the application. Another folder empties the list,
 // and so does an answer that failed.
+//
+// With Tree the folders show as a tree below a row ".." of the browser itself: a folder folds open in place by
+// a click on its arrow, a double click, enter or right, and left closes it or goes to the folder above. A folder
+// is asked for when it first opens, with a FileLoad whose answer belongs to that folder alone; its loading,
+// empty or failed state stands in a row below it. The application has three duties. The row ".." reports
+// FileResult.Up, also at the root: the application decides what lies above and calls Load, since the browser never
+// moves there itself, and the back key is left to it too. A FileResult of a reload names further folders in More,
+// which the application answers like Load. An entry may lie in a folder below Dir: an action takes the folder from
+// FileAction.Dir, or from SelectedDir, never from Dir. Selection, order, hidden entries, marks and columns act on
+// every level. A typed filter searches the entries read so far, those of closed folders too, keeps the folders
+// above a match and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat
+// list, and a jump to one shows its folder.
 //
 // FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
@@ -1228,8 +1249,9 @@
 // everywhere, except that an action tied to pages (Action.Pages) may share it with an action whose pages are all
 // others, never with one that has a page in common or none; an empty or repeated page name is rejected. Only the
 // overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
-// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
-// held by any other action of the main levels whether or not the standard action is in the table, and a
+// themselves unless the action is the second way of another (Action.SecondWayOf) or the standard action of that
+// key, the key of a standard action held by any other action of the main levels but a second way of it, whether
+// or not the standard action is in the table, and a
 // rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
 // or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
 // another standard action and name the reason of every refusal. The input focus decides what reaches the
@@ -1612,6 +1634,8 @@
 //   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
 //     inserts. Default: EditorDefaultTabWidth, one tab.
 //   - EditorSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - EditorSpec.Lists: enter continues a Markdown list and indent and outdent move its items and number them
+//     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
@@ -1632,6 +1656,10 @@
 //     entry shows and there is no switch.
 //   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
 //     room for one.
+//   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
+//     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
+//     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and
+//     "file".
 //   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.

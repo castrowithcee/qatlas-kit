@@ -54,7 +54,7 @@ func TestTakeOneReportsATakenKeyAtItsFieldAlone(t *testing.T) {
 			t.Errorf("%s: the refused value changed the preferences: %+v", tt.name, got)
 		}
 	}
-	got, problems := s.TakeOne(prefs, KeyField(tui.ActionSave), tui.FormValue{Text: "f2"}, text)
+	got, problems := s.TakeOne(prefs, KeyField(tui.ActionSave), tui.FormValue{Text: "ctrl+s"}, text)
 	if len(problems) > 0 || !reflect.DeepEqual(got.Keys, map[tui.ActionID]string{"weigh": "f7"}) || len(prefs.Keys) != 2 {
 		t.Errorf("the default key gives %v, %v", got.Keys, problems)
 	}

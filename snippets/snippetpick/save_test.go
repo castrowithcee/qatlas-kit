@@ -57,7 +57,7 @@ func TestSaveWritesTheSnippetThroughApply(t *testing.T) {
 		FieldName: text(" tail "), FieldTags: text("logs, , files"), FieldFiles: text("*.log"),
 		FieldConfirm: {Choice: "yes"}, FieldKey: text("t"),
 	})
-	act, _ := f.Update(press("f2"))
+	act, _ := f.Update(press("ctrl+s"))
 	if act != tui.ActionSave {
 		t.Fatalf("answer %q", act)
 	}
@@ -96,7 +96,7 @@ func TestRefusedSaveKeepsTheFormAndWritesNothing(t *testing.T) {
 			file := newFile(t)
 			f := newSaveForm(t, SaveSpec{File: file, Command: "ls {}"}, i18n.English)
 			fill(t, f, tt.values)
-			if act, handled := f.Update(press("f2")); act != "" || !handled {
+			if act, handled := f.Update(press("ctrl+s")); act != "" || !handled {
 				t.Fatalf("answer %q %v", act, handled)
 			}
 			if _, ok := f.Saved(); ok {
@@ -122,7 +122,7 @@ func TestSaveRefusesAUsedName(t *testing.T) {
 	}
 	f := newSaveForm(t, SaveSpec{File: file, Command: "false"}, i18n.German)
 	fill(t, f, map[tui.FieldID]tui.FormValue{FieldName: text("x")})
-	if act, _ := f.Update(press("f2")); act != "" {
+	if act, _ := f.Update(press("ctrl+s")); act != "" {
 		t.Fatalf("answer %q", act)
 	}
 	contains(t, plain(t, f, 100, 40), "Ein Snippet mit diesem Namen gibt es schon.")
@@ -144,14 +144,14 @@ func TestSaveFromARevisionRefusesAChangeMadeMeanwhile(t *testing.T) {
 	}
 	f := newSaveForm(t, SaveSpec{File: file, Seen: &seen, Command: "ls"}, i18n.English)
 	fill(t, f, map[tui.FieldID]tui.FormValue{FieldName: text("mine")})
-	if act, _ := f.Update(press("f2")); act != "" {
+	if act, _ := f.Update(press("ctrl+s")); act != "" {
 		t.Fatalf("answer %q", act)
 	}
 	contains(t, plain(t, f, 100, 40), "changed since they were read. Nothing was written.")
 	if items := loaded(t, file); len(items) != 1 {
 		t.Fatalf("written: %+v", items)
 	}
-	if act, _ := f.Update(press("f2")); act != tui.ActionSave {
+	if act, _ := f.Update(press("ctrl+s")); act != tui.ActionSave {
 		t.Fatalf("second save: %q", act)
 	}
 	if items := loaded(t, file); len(items) != 2 || items[1].Name != "mine" {
@@ -166,7 +166,7 @@ func TestSaveNeverWritesAFileOfANewerFormat(t *testing.T) {
 	}
 	f := newSaveForm(t, SaveSpec{File: file, Command: "ls"}, i18n.English)
 	fill(t, f, map[tui.FieldID]tui.FormValue{FieldName: text("x")})
-	if act, _ := f.Update(press("f2")); act != "" {
+	if act, _ := f.Update(press("ctrl+s")); act != "" {
 		t.Fatalf("answer %q", act)
 	}
 	contains(t, plain(t, f, 100, 40), "The snippet was not saved:", "newer")

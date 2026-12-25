@@ -16,7 +16,7 @@ Garden  ok
   |   O         report          Shows the season report.                     |  
   |                                                                          |  
   | Everywhere                                                               |  
-  |   F2        save            Saves your changes.                          |  
+  |   ctrl+s    save            Saves your changes.                          |  
   |   ?/F9      help            Opens the help with topics and the keys of   |  
   |                             this screen.                                 |  
   |   :         commands        Goes to a page or runs an action by its      |  
@@ -30,10 +30,10 @@ Garden  ok
   |   q         quit            Quits the program.                           |  
   |   c         copy            Copies the selected item or its text.        |  
   |   C         clone           Creates a copy of the selected item.         |  
-  |   d         delete          Deletes the selected item, after asking.     |  
+  |   delete/d  delete          Deletes the selected item, after asking.     |  
   |   n         new             Creates a new item.                          |  
   |   e         edit            Edits the selected item.                     |  
-  |   r         rename          Gives the selected item a new name.          |  
+  |   F2/r      rename          Gives the selected item a new name.          |  
   |   f         filter          Shows only the entries that match what you   |  
   |                             type.                                        |  
   |   R         reload          Reads the data again from its source.        |  

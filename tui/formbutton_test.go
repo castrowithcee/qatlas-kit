@@ -74,7 +74,7 @@ func TestFormButtonEnterClickAndKeyGiveTheSameAction(t *testing.T) {
 		key     string
 		act     ActionID
 		handled bool
-	}{{"save", "f2", "save", true}, {"back", "esc", "back", false}, {"reload", "ctrl+r", "reload", true}} {
+	}{{"save", "ctrl+s", "save", true}, {"back", "esc", "back", false}, {"reload", "ctrl+r", "reload", true}} {
 		f := newSampleForm(t, i18n.English, withButtons)
 		f.Focus("notes")
 		for range i + 1 {
@@ -128,13 +128,13 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 	f := newSampleForm(t, i18n.English, withButtons)
 	st := looks(t)["noneascii"]
 	view, _ := f.View(st, 80, 20)
-	if !strings.Contains(view, "[ F2 save ]") || !strings.Contains(view, "[ esc cancel ]") || strings.Contains(view, "> F2") {
+	if !strings.Contains(view, "[ ctrl+s save ]") || !strings.Contains(view, "[ esc cancel ]") || strings.Contains(view, "> ctrl+s") {
 		t.Errorf("no button has the focus:\n%s", view)
 	}
 	f.Focus("notes")
 	f.Update(press("tab"))
 	view, _ = f.View(st, 80, 20)
-	if !strings.Contains(view, "> F2 save") || !strings.Contains(view, "[ esc cancel ]") {
+	if !strings.Contains(view, "> ctrl+s save") || !strings.Contains(view, "[ esc cancel ]") {
 		t.Errorf("the focused button is not marked:\n%s", view)
 	}
 	if strings.Contains(view, "> notes") || strings.Contains(view, ">  notes") {
@@ -154,7 +154,7 @@ func TestFormButtonShowsTheKeyInForce(t *testing.T) {
 		t.Fatal(err)
 	}
 	view, _ := f.View(looks(t)["noneascii"], 80, 20)
-	if !strings.Contains(view, "F14 save") || strings.Contains(view, "F2") {
+	if !strings.Contains(view, "F14 save") || strings.Contains(view, "ctrl+s") {
 		t.Errorf("the rebound key is not on the button:\n%s", view)
 	}
 }
@@ -298,7 +298,11 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 			if needSize.MatchString(view) || strings.Contains(view, "Resize") {
 				continue // the form asks for a larger terminal
 			}
-			if !strings.Contains(view, "> F2 save") {
+			want := "> ctrl+s save"
+			if w == 10 {
+				want = "> ctrl+" // the button is wider than the form
+			}
+			if !strings.Contains(view, want) {
 				t.Errorf("%dx%d: the focused button is not in view:\n%s", w, h, view)
 			}
 			for _, tg := range targets {
@@ -377,10 +381,10 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	if !strings.HasPrefix(plain[0], "Garden") || strings.Contains(view, "\x1b[31m") {
 		t.Error("the screen behind is not dimmed and stripped")
 	}
-	if strings.Count(strings.Join(plain, "\n"), "F2 save") != 1 {
+	if strings.Count(strings.Join(plain, "\n"), "ctrl+s save") != 1 {
 		t.Errorf("save is not named exactly once:\n%s", ansi.Strip(view))
 	}
-	if !strings.Contains(plain[bottom-1], "F2 save") || strings.Contains(plain[bottom-1], "tab") {
+	if !strings.Contains(plain[bottom-1], "ctrl+s save") || strings.Contains(plain[bottom-1], "tab") {
 		t.Errorf("no button row above the frame: %q", plain[bottom-1])
 	}
 	if len(targets) == 0 {

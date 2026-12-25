@@ -1951,7 +1951,7 @@ func TestListHidesExtraHintsOnTextKeys(t *testing.T) {
 	}
 	l := newModalList(t, st, 5, extra)
 	line, _ := modalKeyLine(t, l, st, 100)
-	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "F2") {
+	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "ctrl+s") {
 		t.Errorf("a list that filters as typed: %q", line)
 	}
 	l.Update(press("?"))
@@ -1968,7 +1968,7 @@ func TestListHidesExtraHintsOnTextKeys(t *testing.T) {
 	}
 	l.Act("search")
 	line, _ = modalKeyLine(t, l, st, 100)
-	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "F2") {
+	if strings.Contains(line, "help") || strings.Contains(line, "commands") || !strings.Contains(line, "ctrl+s") {
 		t.Errorf("while the filter is typed: %q", line)
 	}
 }
