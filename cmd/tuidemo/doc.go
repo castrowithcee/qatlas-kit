@@ -151,6 +151,7 @@
 // discard in a bar at its foot while there are any; the one that adds a bed always shows it. F2 or save checks the
 // values and reports what is missing; the reset key in the footer starts the form again. The Long tab holds a form
 // larger than the screen with a section that closes once it is empty, and f6 opens a form in a window there.
+// The Flat tab shows the form that adds a bed once more, with flat fields (tui.FieldsFlat).
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
 // width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over

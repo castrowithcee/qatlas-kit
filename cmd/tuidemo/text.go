@@ -202,12 +202,14 @@ const (
 	textTabFormStatic tui.TextID = "demo.tab.form.static"
 	textTabFormLong   tui.TextID = "demo.tab.form.long"
 	textTabFormCodes  tui.TextID = "demo.tab.form.codes"
+	textTabFormFlat   tui.TextID = "demo.tab.form.flat"
 	textKeyReset      tui.TextID = "demo.key.reset"
 	textKeyAddCode    tui.TextID = "demo.key.code.add"
 	textKeyInWindow   tui.TextID = "demo.key.form.window"
 	textKeyDropCode   tui.TextID = "demo.key.code.drop"
 
 	textNoteFormFields tui.TextID = "demo.note.form.fields"
+	textNoteFormFlat   tui.TextID = "demo.note.form.flat"
 	textNoteFormDates  tui.TextID = "demo.note.form.dates"
 	textNoteFormPaths  tui.TextID = "demo.note.form.paths"
 	textNoteFormStatic tui.TextID = "demo.note.form.static"
@@ -571,6 +573,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabFormPaths:  "Paths",
 			textTabFormStatic: "Read-only",
 			textTabFormLong:   "Long",
+			textTabFormFlat:   "Flat",
+			textNoteFormFlat:  "The form of the tab Fields with flat fields: the line below the focused one is heavy.",
 			textKeyReset:      "reset",
 
 			textNoteFormFields: "A bed to add: {enter} goes on, opens the values of a choice, and {toggle} ticks an extra. {save} checks the form " +
@@ -939,6 +943,8 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabFormPaths:  "Pfade",
 			textTabFormStatic: "Nur lesen",
 			textTabFormLong:   "Lang",
+			textTabFormFlat:   "Flach",
+			textNoteFormFlat:  "Das Formular des Reiters Felder mit flachen Feldern: die Linie unter dem Feld mit Fokus ist fett.",
 			textKeyReset:      "zurücksetzen",
 
 			textNoteFormFields: "Ein Beet anlegen: {enter} geht weiter und öffnet die Werte eines Wahlfelds, {toggle} kreuzt ein Extra an. " +
