@@ -501,8 +501,8 @@
 // Position does not count it, and enter, left and right fold nothing.
 //
 // Overlay draws a list as a modal in the way of Dialog.Overlay: under ListSpec.Title the search line, which a
-// list that filters as typed always has, the table, one button per ListSpec.Buttons entry behind the key in
-// force, and the key line. A note of SetNote stands under the search line, fixed, and the table takes the rest
+// list that filters as typed always has, the table, one button per ListSpec.Buttons entry with its
+// label alone, and the key line. A note of SetNote stands under the search line, fixed, and the table takes the rest
 // of the height. The frame is as wide as the entries need: the mark, the room before the first column, the
 // table at its natural width and the group rows, the row of all and the tick rows, at least as wide as a
 // dialog and at most the room less its margin, where the columns give way as described above. The frame keeps
@@ -825,7 +825,7 @@
 // above it where it does not fit. Left and right move the day, up and down the week, page up and page down
 // the month, first goes to today, enter takes the day and back closes it unchanged; the keys are the form
 // keys and no others. The month view has a target per selectable day and one per button for the previous and
-// the next month and for today, each drawn with the key in force and acting as that key; the wheel moves by
+// the next month and for today, each drawn without a key and acting as its key; the wheel moves by
 // a week. A day outside Min and Max is drawn as dashes, has no target, and no key lands on it. A day taken
 // keeps the hour and minute of the field, 00:00 where it is empty, moved into the bounds where the day has no
 // such time. The week starts on the day of tui.calendar.weekstart and the names of months and weekdays come
@@ -953,11 +953,10 @@
 //
 // The status line holds a button for following, search, the period, wrap and the time column, and for the
 // previous and next match while a search has matches, with the position at its right. The period button, which
-// LogViewKeys.Filter enables, names the period in short form. Each button names the key in force and a switch
-// says on or off in words; a click does what its key does and no more. Where the width runs short the labels
-// go first, one by one by rank, and the keys stay; then buttons go by rank, following and search last and the
-// period before them; the position gives way last, to a shorter form. While the search text is typed the row
-// holds that field and the position only.
+// LogViewKeys.Filter enables, names the period in short form. Each button shows its label alone, a switch with
+// on or off in words; a click does what its key does and no more. Where the width runs short buttons go by
+// rank, following and search last and the period before them; the position gives way last, to a shorter form.
+// While the search text is typed the row holds that field and the position only.
 //
 // A TextView shows a text read-only: line numbers, scrolling by the rows drawn, wrapping, search and a status row
 // with the position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign

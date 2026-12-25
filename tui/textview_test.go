@@ -123,7 +123,7 @@ func TestTextViewShowsNumbersAndScrolls(t *testing.T) {
 	v := newText(t, TextViewSpec{Numbers: true}, i18n.English)
 	v.SetText(textNumbered(50), nil)
 	rows := textRows(t, v, "noneascii", 40, 6)
-	if !strings.Contains(rows[0], " 1 row 001") || !strings.Contains(rows[4], " 5 row 005") || !strings.Contains(rows[5], "lines 1-5 of 50") {
+	if !strings.Contains(rows[0], " 1 row 001") || !strings.Contains(rows[4], " 5 row 005") || !strings.Contains(rows[5], "1-5/50") {
 		t.Fatalf("first page:\n%s", strings.Join(rows, "\n"))
 	}
 	v.Update(keyOf("pgdown"))
@@ -137,7 +137,7 @@ func TestTextViewShowsNumbersAndScrolls(t *testing.T) {
 	}
 	v.Update(keyOf("end"))
 	rows = textRows(t, v, "noneascii", 40, 6)
-	if !strings.Contains(rows[4], "row 050") || !strings.Contains(rows[5], "lines 46-50 of 50") {
+	if !strings.Contains(rows[4], "row 050") || !strings.Contains(rows[5], "46-50/50") {
 		t.Errorf("end:\n%s", strings.Join(rows, "\n"))
 	}
 	v.Update(keyOf("home"))
@@ -390,7 +390,7 @@ func TestTextViewRevealsOnTheApplicationsCommand(t *testing.T) {
 	if !v.HasMasked() || v.Revealed() || strings.Contains(show(), "hunter2") {
 		t.Fatal("the text starts revealed")
 	}
-	if !strings.Contains(show(), "session = ******") || !strings.Contains(show(), "V reveal") {
+	if !strings.Contains(show(), "session = ******") || !strings.Contains(show(), "[ reveal ]") {
 		t.Errorf("hidden view:\n%s", show())
 	}
 	// The key only asks; the application decides.
@@ -398,7 +398,7 @@ func TestTextViewRevealsOnTheApplicationsCommand(t *testing.T) {
 		t.Fatal("the key must ask once and reveal nothing")
 	}
 	v.SetRevealed(true)
-	if out := show(); !strings.Contains(out, "session = hunter2-example-value") || !strings.Contains(out, "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=") || !strings.Contains(out, "V hide") {
+	if out := show(); !strings.Contains(out, "session = hunter2-example-value") || !strings.Contains(out, "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=") || !strings.Contains(out, "[ hide ]") {
 		t.Errorf("revealed view:\n%s", out)
 	}
 	// Hiding needs no permission.
@@ -569,7 +569,7 @@ func TestTextViewButtonsWorkByClick(t *testing.T) {
 	v.SetText(maskText, maskSpans())
 	v.typeQuery("e")
 	v.Update(keyOf("enter"))
-	out, targets := v.View(looks(t)["noneascii"], 120, 8)
+	out, targets := v.View(looks(t)["noneascii"], 160, 8)
 	row := strings.Split(out, "\n")[7]
 	byAction := map[ActionID]Target{}
 	for _, tg := range targets[2:] {
@@ -585,7 +585,7 @@ func TestTextViewButtonsWorkByClick(t *testing.T) {
 	}
 	clickButton := func(id ActionID) bool {
 		t.Helper()
-		_, tg := v.View(looks(t)["noneascii"], 120, 8)
+		_, tg := v.View(looks(t)["noneascii"], 160, 8)
 		for _, c := range tg[2:] {
 			if c.Action == id {
 				res := NewMouseMap(tg, true, nil).Handle(click(c.Rect.X, c.Rect.Y))

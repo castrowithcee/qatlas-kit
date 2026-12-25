@@ -10,10 +10,10 @@ import (
 // Every state of a button reads apart in every profile, and the forms are equally wide.
 func TestButtonStatesReadApartInEveryProfile(t *testing.T) {
 	for look, st := range looks(t) {
-		normal := st.button(ButtonNormal, "y", "Water", false)
-		focus := st.button(ButtonNormal, "y", "Water", true)
-		enter := st.button(ButtonPrimary, "y", "Water", false)
-		danger := st.button(ButtonDanger, "y", "Water", false)
+		normal := st.Button(ButtonNormal, "Water", false)
+		focus := st.Button(ButtonNormal, "Water", true)
+		enter := st.Button(ButtonPrimary, "Water", false)
+		danger := st.Button(ButtonDanger, "Water", false)
 		if focus == normal || danger == normal || danger == focus || danger == enter {
 			t.Errorf("%s: states look alike: %q %q %q %q", look, normal, focus, enter, danger)
 		}

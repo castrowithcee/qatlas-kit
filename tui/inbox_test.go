@@ -190,12 +190,12 @@ func TestInboxWindowByMouse(t *testing.T) {
 	if s, _ := v.Selected(); s.ID != "cert" {
 		t.Fatalf("click marked %q", s.ID)
 	}
-	a.clickText("d remove")
+	a.clickText("remove")
 	if got := inboxIDs(b); got != "backup note" {
 		t.Errorf("after the remove button: %q", got)
 	}
 	a.clickText("Backup failed")
-	a.clickText("enter open")
+	a.clickText("[ open ]")
 	if !slices.Equal(a.log, []string{string(actPage)}) {
 		t.Errorf("open button: %v", a.log)
 	}
@@ -209,7 +209,7 @@ func TestInboxWindowByMouse(t *testing.T) {
 	if len(b.Entries()) != 0 {
 		t.Errorf("after remove all: %q", inboxIDs(b))
 	}
-	a.clickText("esc close")
+	a.clickText("[ close ]")
 	if a.stack.Active() {
 		t.Error("the close button left the window open")
 	}

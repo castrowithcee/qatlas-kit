@@ -958,7 +958,6 @@ func (v *TextView) matchInfo() string {
 // on or off.
 func (v *TextView) buttons(styles Styles) []logButton {
 	k := v.spec.Keys
-	key := func(a ActionID) string { return v.keys.Label(a) }
 	join := func(parts ...string) string {
 		var out []string
 		for _, p := range parts {
@@ -974,11 +973,10 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		}
 		return v.text.Lookup(TextLogOff)
 	}
-	search := logButton{action: k.Search, rank: 0, key: key(k.Search), full: v.text.Lookup(TextKeySearch)}
+	search := logButton{action: k.Search, rank: 0, full: v.text.Lookup(TextKeySearch)}
 	if v.needle != "" {
 		q := logQueryTail(v.query.String(), styles.Glyph(GlyphEllipsis))
 		search.full = join(q, v.matchInfo())
-		search.short = search.full
 	}
 	btns := []logButton{search}
 	if k.Reveal != "" && v.hasMasked {
@@ -986,20 +984,20 @@ func (v *TextView) buttons(styles Styles) []logButton {
 		if v.revealed {
 			word = v.text.Lookup(TextViewHide)
 		}
-		btns = append(btns, logButton{action: k.Reveal, rank: 1, key: key(k.Reveal), full: word})
+		btns = append(btns, logButton{action: k.Reveal, rank: 1, full: word})
 	}
 	if v.needle != "" && len(v.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 3, key: key(k.PrevMatch), full: v.text.Lookup(TextLogPrevMatch)},
-			logButton{action: k.NextMatch, rank: 2, key: key(k.NextMatch), full: v.text.Lookup(TextLogNextMatch)})
+			logButton{action: k.PrevMatch, rank: 3, full: v.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 2, full: v.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 4, key: key(k.Wrap), full: join(v.text.Lookup(TextLogWrap), state(v.wrap)), short: state(v.wrap)},
-		logButton{action: k.Numbers, rank: 5, key: key(k.Numbers), full: join(v.text.Lookup(TextViewNumbers), state(v.numbers)), short: state(v.numbers)})
+		logButton{action: k.Wrap, rank: 4, full: join(v.text.Lookup(TextLogWrap), state(v.wrap))},
+		logButton{action: k.Numbers, rank: 5, full: join(v.text.Lookup(TextViewNumbers), state(v.numbers))})
 }
 
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.
-// Where the width runs short the labels go first, then buttons by rank, and the position gives way last, to
+// Where the width runs short buttons go by rank, and the position gives way last, to
 // a shorter form; the short form of the notice is a mark, so a cut text never reads as whole. While the search
 // text is typed, under adds the line below a flat field as a second row.
 func (v *TextView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {

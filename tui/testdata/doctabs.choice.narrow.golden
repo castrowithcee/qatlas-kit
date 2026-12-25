@@ -4,12 +4,13 @@ Garden  ok
   | Type to search                                       |  
   |   NAME             STATE    PLACE                    |  
   |   ------------------------------------------------   |  
+  |   bed-08-plan.txt           shed: garden/bed8/log   ||  
   |   bed-09-plan.txt           shed: garden/bed9/log   ||  
-  |   notes.txt        unsaved  shed: garden/bed10/log  ||  
+  |   notes.txt        unsaved  shed: garden/bed10/log  #|  
   |   bed-11-plan.txt           shed: garden/bed11/log  #|  
   |   bed-12-plan.txt           shed: garden/bed12/log  #|  
   |   bed-13-plan.txt  unsaved  shed: garden/bed13/log  #|  
-  |   notes.txt                 shed: garden/bed14/log  #|  
+  |   notes.txt                 shed: garden/bed14/log  ||  
   |   bed-15-plan.txt           shed: garden/bed15/log  ||  
   |   bed-16-plan.txt  unsaved  shed: garden/bed16/log  ||  
   |   bed-17-plan.txt           shed: garden/bed17/log  ||  
@@ -17,8 +18,7 @@ Garden  ok
   |   bed-19-plan.txt  unsaved  shed: garden/bed19/log  ||  
   | > bed-20-plan.txt           shed: garden/bed20/log  ||  
   |                                                      |  
-  | [ F7 close ]  [ shift+pgup move left ]               |  
-  | [ shift+pgdown move right ]                          |  
+  | [ close ]  [ move left ]  [ move right ]             |  
   |                                                      |  
   | enter open  esc back                                 |  
   #======================================================#  

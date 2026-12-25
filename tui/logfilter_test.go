@@ -238,12 +238,8 @@ func TestLogViewFollowStopsForAnEndedRange(t *testing.T) {
 		t.Error("follows a range that has ended")
 	}
 	row, _ := statusTargets(t, l, 160, 8)
-	if !strings.Contains(row, "[ L range ended ]") {
+	if !strings.Contains(row, "[ range ended ]") {
 		t.Errorf("the follow button does not say so: %q", row)
-	}
-	row, _ = statusTargets(t, l, 70, 8)
-	if !strings.Contains(row, "[ L off ]") {
-		t.Errorf("short form: %q", row)
 	}
 	for _, id := range []ActionID{ActionLogFollow, "last"} {
 		l.Act(id)
@@ -317,20 +313,20 @@ func TestLogViewFilterButton(t *testing.T) {
 	if !byKey.Act(ActionLogFilter) {
 		t.Error("Act does not handle the filter action")
 	}
-	// The key in force is named, with a filter on the button is primary and says what it shows.
+	// With a filter on the button is primary and says what it shows.
 	cases := []struct {
 		f    LogFilter
 		lang i18n.Lang
 		want string
 	}{
-		{LogFilter{}, i18n.English, "[ T period: all ]"},
-		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.English, "[ T period: last 30 min ]"},
-		{LogFilter{Kind: LogFilterLast, Count: 2, Unit: LogUnitMonths}, i18n.English, "[ T period: last 2 mo ]"},
-		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.German, "[ T Zeitraum: letzte 30 Min. ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.English, "[ T period: Nov 3 14:00–15:00 ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.German, "[ T Zeitraum: 03.11. 14:00–15:00 ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 2, 22, 0, 0), Until: lt(2026, time.November, 3, 1, 30, 0)}, i18n.German, "[ T Zeitraum: 02.11. 22:00–03.11. 01:30 ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2025, time.December, 31, 22, 0, 0), Until: lt(2026, time.January, 1, 1, 0, 0)}, i18n.English, "[ T period: Dec 31 2025 22:00–Jan 1 2026 01:00 ]"},
+		{LogFilter{}, i18n.English, "[ period: all ]"},
+		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.English, "[ period: last 30 min ]"},
+		{LogFilter{Kind: LogFilterLast, Count: 2, Unit: LogUnitMonths}, i18n.English, "[ period: last 2 mo ]"},
+		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.German, "[ Zeitraum: letzte 30 Min. ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.English, "[ period: Nov 3 14:00–15:00 ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.German, "[ Zeitraum: 03.11. 14:00–15:00 ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 2, 22, 0, 0), Until: lt(2026, time.November, 3, 1, 30, 0)}, i18n.German, "[ Zeitraum: 02.11. 22:00–03.11. 01:30 ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2025, time.December, 31, 22, 0, 0), Until: lt(2026, time.January, 1, 1, 0, 0)}, i18n.English, "[ period: Dec 31 2025 22:00–Jan 1 2026 01:00 ]"},
 	}
 	for _, tt := range cases {
 		v := clockLog(t, LogViewSpec{Filter: tt.f}, c, tt.lang)
@@ -338,26 +334,6 @@ func TestLogViewFilterButton(t *testing.T) {
 		if row, _ := statusTargets(t, v, 200, 4); !strings.Contains(row, tt.want) {
 			t.Errorf("%q missing in %q", tt.want, row)
 		}
-	}
-	// A remapped key shows on the button.
-	actions := LogViewActions()
-	for i := range actions {
-		actions[i].Level, actions[i].Rebind = LevelGlobal, RebindReplace
-		actions[i].DefaultKeys = []string{[]string{"f3", "f14", "f6", "f7", "f19", "f15"}[i]}
-	}
-	keys, err := NewKeymap(append(sampleActions(), actions...), CharsetUnicode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := keys.Bind(map[ActionID]string{ActionLogFilter: "f17"}); err != nil {
-		t.Fatal(err)
-	}
-	r, err := NewLogView(LogViewSpec{Keys: logKeys(), Now: c.now}, keys, newTranslator(t, i18n.English, nil, keys))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if row, _ := statusTargets(t, r, 160, 4); !strings.Contains(row, "[ F17 period: all ]") {
-		t.Errorf("remapped key: %q", row)
 	}
 }
 

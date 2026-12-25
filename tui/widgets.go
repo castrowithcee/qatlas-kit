@@ -240,16 +240,7 @@ const (
 // is bold. ProfileNone draws "[ label ]", "> label <" with the focus and "[!label ]" for danger. All forms
 // are equally wide.
 func (s Styles) Button(kind ButtonKind, label string, focused bool) string {
-	return s.button(kind, "", label, focused)
-}
-
-// button is Button with a key, which stands before the label and, on the quiet fill, in the accent colour.
-func (s Styles) button(kind ButtonKind, key, label string, focused bool) string {
-	key, label = Escape(key), Escape(label)
-	between := ""
-	if key != "" && label != "" {
-		between = " "
-	}
+	label = Escape(label)
 	danger := kind == ButtonDanger
 	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
 		lead, trail := "[ ", " ]"
@@ -259,29 +250,26 @@ func (s Styles) button(kind ButtonKind, key, label string, focused bool) string 
 		case danger:
 			lead = "[!"
 		}
-		return lead + key + between + label + trail
+		return lead + label + trail
 	}
 	lead := "  "
-	var body, keyStyle lipgloss.Style
+	var body lipgloss.Style
 	accent := focused || kind != ButtonNormal
 	fill := s.palette.Accent
 	if danger {
 		fill = s.palette.Fail
 	}
-	quiet, text, keyColor, hasQuiet := s.buttonColors()
+	quiet, text, _, hasQuiet := s.buttonColors()
 	switch {
 	case accent && !s.profile.Colorless() && fill != "":
 		body = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color(string(fill)))
 		if fg := s.onFill(fill); fg != "" {
 			body = body.Foreground(lipgloss.Color(string(fg)))
 		}
-		keyStyle = body
 	case !accent && hasQuiet:
 		body = lipgloss.NewStyle().Background(lipgloss.Color(string(quiet))).Foreground(lipgloss.Color(string(text)))
-		keyStyle = body.Bold(true).Foreground(lipgloss.Color(string(keyColor)))
 	default:
 		body = lipgloss.NewStyle().Reverse(true).Bold(accent)
-		keyStyle = body.Bold(true)
 		switch {
 		case focused:
 			lead = "> "
@@ -289,11 +277,7 @@ func (s Styles) button(kind ButtonKind, key, label string, focused bool) string 
 			lead = "! "
 		}
 	}
-	out := body.Render(lead)
-	if key != "" {
-		out += keyStyle.Render(key)
-	}
-	return out + body.Render(between+label+"  ")
+	return body.Render(lead) + body.Render(label+"  ")
 }
 
 // onFill is the colour of text on fill: the ground of the palette where it reads there, else black or white.

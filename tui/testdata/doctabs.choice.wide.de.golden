@@ -4,12 +4,13 @@ Garden  ok
   basil  resting  | Zum Suchen tippen                                            |                  
   basil  resting  |   NAME             ZUSTAND        ORT                        |                  
   basil  resting  |   ------------------------------------------------------     |                  
+  basil  resting  |   bed-08-plan.txt                 shed: garden/bed8/log     ||                  
   basil  resting  |   bed-09-plan.txt                 shed: garden/bed9/log     ||                  
-  basil  resting  |   notes.txt        ungespeichert  shed: garden/bed10/log    ||                  
+  basil  resting  |   notes.txt        ungespeichert  shed: garden/bed10/log    #|                  
   basil  resting  |   bed-11-plan.txt                 shed: garden/bed11/log    #|                  
   basil  resting  |   bed-12-plan.txt                 shed: garden/bed12/log    #|                  
   basil  resting  |   bed-13-plan.txt  ungespeichert  shed: garden/bed13/log    #|                  
-  basil  resting  |   notes.txt                       shed: garden/bed14/log    #|                  
+  basil  resting  |   notes.txt                       shed: garden/bed14/log    ||                  
   basil  resting  |   bed-15-plan.txt                 shed: garden/bed15/log    ||                  
   basil  resting  |   bed-16-plan.txt  ungespeichert  shed: garden/bed16/log    ||                  
   basil  resting  |   bed-17-plan.txt                 shed: garden/bed17/log    ||                  
@@ -17,8 +18,7 @@ Garden  ok
   basil  resting  |   bed-19-plan.txt  ungespeichert  shed: garden/bed19/log    ||                  
   basil  resting  | > bed-20-plan.txt                 shed: garden/bed20/log    ||                  
   basil  resting  |                                                              |                  
-  basil  resting  | [ F7 schließen ]  [ shift+pgup nach links ]                  |                  
-  basil  resting  | [ shift+pgdown nach rechts ]                                 |                  
+  basil  resting  | [ schließen ]  [ nach links ]  [ nach rechts ]               |                  
   basil  resting  |                                                              |                  
   basil  resting  | enter Öffnen  esc Zurück                                     |                  
   basil  resting  #==============================================================#                  

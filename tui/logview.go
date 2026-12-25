@@ -1016,16 +1016,14 @@ func matchTop(runes, hay, needle []rune, width, body int) int {
 type logButton struct {
 	action ActionID
 	rank   int
-	// key stands before the text, which is full with its label and short without it; both name the state of
-	// a switch in words.
-	key, full, short string
+	// full names the state of a switch in words.
+	full string
 }
 
 // logButtons are the buttons the view offers now, in the order they stand. A switch shows its state as
 // the word on or off.
 func (l *LogView) logButtons(styles Styles) []logButton {
 	k := l.spec.Keys
-	key := func(a ActionID) string { return l.keys.Label(a) }
 	join := func(parts ...string) string {
 		var out []string
 		for _, p := range parts {
@@ -1048,34 +1046,29 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 			word = l.text.Lookup(TextLogPausedNew, l.unseen)
 		}
 	}
-	followShort := state(l.following)
 	if !l.canFollow() {
 		word = l.text.Lookup(TextLogRangeEnded)
-	} else if !l.following && l.unseen > 0 {
-		followShort += ", " + l.text.Lookup(TextLogNew, l.unseen)
 	}
-	btns := []logButton{{action: k.Follow, rank: 0, key: key(k.Follow), full: word, short: followShort}}
-	search := logButton{action: k.Search, rank: 1, key: key(k.Search), full: l.text.Lookup(TextKeySearch)}
+	btns := []logButton{{action: k.Follow, rank: 0, full: word}}
+	search := logButton{action: k.Search, rank: 1, full: l.text.Lookup(TextKeySearch)}
 	if l.needle != "" {
 		info := l.matchInfo()
 		q := logQueryTail(l.query.String(), styles.Glyph(GlyphEllipsis))
 		search.full = join(q, info)
-		search.short = search.full
 	}
 	btns = append(btns, search)
 	if k.Filter != "" {
-		sum := l.filterSummary()
-		btns = append(btns, logButton{action: k.Filter, rank: 2, key: key(k.Filter),
-			full: join(l.text.Lookup(TextLogFilter)+":", sum), short: sum})
+		btns = append(btns, logButton{action: k.Filter, rank: 2,
+			full: join(l.text.Lookup(TextLogFilter)+":", l.filterSummary())})
 	}
 	if l.needle != "" && len(l.hits) > 0 {
 		btns = append(btns,
-			logButton{action: k.PrevMatch, rank: 4, key: key(k.PrevMatch), full: l.text.Lookup(TextLogPrevMatch)},
-			logButton{action: k.NextMatch, rank: 3, key: key(k.NextMatch), full: l.text.Lookup(TextLogNextMatch)})
+			logButton{action: k.PrevMatch, rank: 4, full: l.text.Lookup(TextLogPrevMatch)},
+			logButton{action: k.NextMatch, rank: 3, full: l.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 5, key: key(k.Wrap), full: join(l.text.Lookup(TextLogWrap), state(l.wrap)), short: state(l.wrap)},
-		logButton{action: k.Timestamps, rank: 6, key: key(k.Timestamps), full: join(l.text.Lookup(TextLogTimestamps), state(l.stamps)), short: state(l.stamps)})
+		logButton{action: k.Wrap, rank: 5, full: join(l.text.Lookup(TextLogWrap), state(l.wrap))},
+		logButton{action: k.Timestamps, rank: 6, full: join(l.text.Lookup(TextLogTimestamps), state(l.stamps))})
 }
 
 // filterSummary names the period in few words: all, the last count and unit, or the range with the dates in
@@ -1130,7 +1123,7 @@ func logQueryTail(q, mark string) string {
 }
 
 // status is the last row: buttons from the left and the position at the right. Where the width runs short,
-// first the labels go and the keys stay, then buttons go by rank, the period button before the follow and search buttons, and the
+// buttons go by rank, the period button before the follow and search buttons, and the
 // position gives way last: to a shorter form, and only below that is it cut. While the search text is typed
 // the row holds that field and the position. Flat, under adds the line below the field as a second row.
 func (l *LogView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {
@@ -1226,17 +1219,12 @@ func searchStatus(styles Styles, width int, keyLabel string, action ActionID, qu
 	return nil, "", 0
 }
 
-// fitButtons draws btns and the position in the least reduced form that fits width: first the labels go one
-// by one, the highest rank first; then, with every label gone, the buttons go by rank. The button of rank 0
-// and the one of the next lower rank outlast the long position, which takes its short form first.
+// fitButtons draws btns and the position in the least reduced form that fits width: the buttons go by rank, the
+// highest first. The button of rank 0 and the one of the next lower rank outlast the long position, which takes
+// its short form first.
 func fitButtons(styles Styles, width int, btns []logButton, long, short string) ([]statusItem, string) {
-	// A button draws without its label when its rank is shortFrom or higher.
-	draw := func(b logButton, shortFrom int) statusItem {
-		text := b.full
-		if b.rank >= shortFrom {
-			text = b.short
-		}
-		return statusItem{text: styles.button(ButtonNormal, b.key, text, false), action: b.action}
+	draw := func(b logButton) statusItem {
+		return statusItem{text: styles.Button(ButtonNormal, b.full, false), action: b.action}
 	}
 	keep := func(cut int) []logButton {
 		var out []logButton
@@ -1248,29 +1236,26 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 		return out
 	}
 	type step struct {
-		cut, shortFrom int
-		pos            string
+		cut int
+		pos string
 	}
 	var ranks []int
 	for _, b := range btns {
 		ranks = append(ranks, b.rank)
 	}
 	slices.SortFunc(ranks, func(a, b int) int { return b - a })
-	steps := []step{{ranks[0] + 1, ranks[0] + 1, long}}
-	for _, r := range ranks {
-		steps = append(steps, step{ranks[0] + 1, r, long})
-	}
+	var steps []step
 	for i, r := range ranks {
-		steps = append(steps, step{r + 1, 0, long})
+		steps = append(steps, step{r + 1, long})
 		if i >= len(ranks)-2 {
-			steps = append(steps, step{r + 1, 0, short})
+			steps = append(steps, step{r + 1, short})
 		}
 	}
-	steps = append(steps, step{0, 0, short}, step{0, 0, ""})
+	steps = append(steps, step{0, short}, step{0, ""})
 	for _, st := range steps {
 		var cand []statusItem
 		for _, b := range keep(st.cut) {
-			cand = append(cand, draw(b, st.shortFrom))
+			cand = append(cand, draw(b))
 		}
 		if statusFits(cand, st.pos, width) {
 			if cand == nil && st.pos == "" {
@@ -1279,16 +1264,11 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 			return cand, st.pos
 		}
 	}
-	// Not even the first button fits: its key and state, cut to the width.
+	// Not even the first button fits: its label, cut to the width.
 	f := btns[0]
-	both := strings.TrimSpace(f.key + " " + f.short)
-	text := styles.Truncate(Escape(both), width)
+	text := styles.Truncate(Escape(f.full), width)
 	if width >= 5 {
-		key, label := "", styles.Truncate(both, width-4)
-		if rest, ok := strings.CutPrefix(label, f.key); ok && f.key != "" {
-			key, label = f.key, strings.TrimPrefix(rest, " ")
-		}
-		text = styles.button(ButtonNormal, key, label, false)
+		text = styles.Button(ButtonNormal, styles.Truncate(f.full, width-4), false)
 	}
 	return []statusItem{{text: text, action: f.action}}, ""
 }

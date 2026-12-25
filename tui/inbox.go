@@ -297,15 +297,11 @@ func (v *InboxView) buttons(width int, styles Styles) ([]string, []Target) {
 		if h.Kind == HintNavigation {
 			continue
 		}
-		key := ""
-		if g := v.keys.Hints([]Hint{h}, InputNavigation, v.text); len(g) > 0 {
-			key = g[0].keyText()
-		}
 		kind := ButtonNormal
 		if h.Action == v.spec.Keys.Enter {
 			kind = ButtonPrimary
 		}
-		cells = append(cells, buttonCell{styles.button(kind, key, v.text.Lookup(h.Label), false), Target{Action: h.Action}})
+		cells = append(cells, buttonCell{styles.Button(kind, v.text.Lookup(h.Label), false), Target{Action: h.Action}})
 	}
 	return flowButtons(cells, width)
 }

@@ -204,14 +204,14 @@ func TestTextSelectionClickStaysAClick(t *testing.T) {
 	}
 	// A button of the status row lies over the area and acts as before.
 	_, targets := v.View(looks(t)["dark"], 30, 6)
-	wrap := findTarget(t, targets, func(tg Target) bool { return tg.Action == ActionLogWrap })
-	bx, by := wrap.Rect.X+1, wrap.Rect.Y+1
+	search := findTarget(t, targets, func(tg Target) bool { return tg.Action == "search" })
+	bx, by := search.Rect.X+1, search.Rect.Y+1
 	s.Mouse(m, tea.MouseClickMsg{X: bx, Y: by, Button: tea.MouseLeft})
 	s.Mouse(m, tea.MouseMotionMsg{X: 3, Y: 1, Button: tea.MouseLeft})
 	if _, ok := s.Mouse(m, tea.MouseReleaseMsg{X: 3, Y: 1, Button: tea.MouseLeft}); ok || s.Active() {
 		t.Error("a drag from a button selected")
 	}
-	if res := clickAt(m, bx, by); res.Action != ActionLogWrap {
+	if res := clickAt(m, bx, by); res.Action != "search" {
 		t.Errorf("the button reports %+v", res)
 	}
 	// A part drawn later over the text and a disabled map take no selection.

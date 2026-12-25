@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"charm.land/lipgloss/v2"
 )
 
 // editorCursor is the style of the cursor: reverse, underlined too where the selection is reverse as well.
@@ -238,12 +240,11 @@ func (e *Editor) buttons() []logButton {
 	k := e.spec.Keys
 	var btns []logButton
 	add := func(id ActionID, rank int, label TextID, state string) {
-		key, _ := e.keys.barKey(id, e.Input())
-		full, short := e.text.Lookup(label), ""
+		full := e.text.Lookup(label)
 		if state != "" {
-			full, short = full+" "+state, state
+			full += " " + state
 		}
-		btns = append(btns, logButton{action: id, rank: rank, key: key, full: full, short: short})
+		btns = append(btns, logButton{action: id, rank: rank, full: full})
 	}
 	toggle := func(id ActionID, rank int, label TextID, on bool) {
 		if on {
@@ -306,7 +307,7 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 	btns := e.buttons()
 	slices.SortStableFunc(btns, func(a, b logButton) int { return a.rank - b.rank })
 	draw := func(b logButton) statusItem {
-		return statusItem{text: styles.button(ButtonNormal, b.key, b.full, false), action: b.action}
+		return statusItem{text: styles.Button(ButtonNormal, b.full, false), action: b.action}
 	}
 	var items []statusItem
 	for _, b := range btns {
@@ -322,9 +323,10 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 	more := func(hidden int) statusItem {
 		return statusItem{text: styles.Button(ButtonNormal, fmt.Sprintf("+%d %s", hidden, styles.Glyph(GlyphPathSeparator)), false)}
 	}
-	for i, pos := range []string{long, short, "", short, ""} {
-		if i == 3 {
-			btns[e.firstButton].full = btns[e.firstButton].short
+	for i, pos := range []string{long, short, "", ""} {
+		if i == 3 { // too long even alone: cut the label, so the sign still leads past this button
+			room := width - lipgloss.Width(more(len(btns)).text) - len(buttonGap) - lipgloss.Width(styles.Button(ButtonNormal, "", false))
+			btns[e.firstButton].full = styles.Truncate(btns[e.firstButton].full, max(room, 1))
 		}
 		items = nil
 		for _, b := range btns[e.firstButton:] {

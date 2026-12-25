@@ -85,7 +85,7 @@ func ExampleChat() {
 	// > helper  09:58  ! waiting
 	// > Two bags cost 24.80. Approve?
 	// > > details (1)
-	// > [ a approve ]
+	// > [ approve ]
 	// ============================================
 	//   Thanks                            [ send ]
 	//   see you_

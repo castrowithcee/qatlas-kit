@@ -7,4 +7,4 @@
 7                                                                                                                       
                                                                                                                         
                                                                                                                         
-[ ctrl+s save ]  [ ctrl+z undo ]  [ alt+s search ]  [ ctrl+y redo ]  [ +5 > ]                          line 5, column 99
+[ save ]  [ undo ]  [ search ]  [ redo ]  [ wrap lines off ]  [ line numbers on ]  [ +3 > ]            line 5, column 99

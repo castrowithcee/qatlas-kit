@@ -7,4 +7,4 @@
                                                                                                                         
 search  port_                                                                                                  match 2/3
 replace                                                                                                                 
-[ alt+g next match ]  [ alt+u previous match ]  [ alt+x replace ]  [ alt+y replace all ]  [ +12 > ]    line 4, column 12
+[ next match ]  [ previous match ]  [ replace ]  [ replace all ]  [ match case off ]  [ +11 > ]        line 4, column 12

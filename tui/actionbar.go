@@ -58,9 +58,9 @@ func reachContrast(c, other, toward Color) Color {
 }
 
 // buttonColors are the colours of a filled button: the quiet fill every one of them stands on, the text on
-// it and the accent of its key, moved towards the text as far as it has to be read on the fill. ok is false
-// where no fill tells a button from the ground, as without colour or in a palette of 16 colours whose surface
-// is its ground.
+// it and the accent of the point between two buttons of the bar, moved towards the text as far as it has to be
+// read on the fill. ok is false where no fill tells a button from the ground, as without colour or in a palette
+// of 16 colours whose surface is its ground.
 func (s Styles) buttonColors() (fill, text, key Color, ok bool) {
 	p := s.palette
 	fill, text = p.Surface, p.Text

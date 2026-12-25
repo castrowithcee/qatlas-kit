@@ -7,4 +7,4 @@
                                                                                                                         
                                                                                                                         
 search  port_                                                                                                  3 matches
-[ alt+g next match ]  [ alt+u previous match ]  [ alt+t match case off ]  [ +7 > ]           read-only  line 1, column 1
+[ next match ]  [ previous match ]  [ match case off ]  [ +7 > ]                             read-only  line 1, column 1

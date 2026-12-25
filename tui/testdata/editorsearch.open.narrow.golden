@@ -7,4 +7,4 @@
                                         
 search  port_                  match 2/3
 replace                                 
-[ alt+g next match ]  [ +15 > ]     4:12
+[ next match ]  [ +15 > ]           4:12
