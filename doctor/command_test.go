@@ -183,18 +183,18 @@ func TestOnlyReportsWithoutATerminalOrForMachines(t *testing.T) {
 		"json":        {true, []string{"--output", "json"}},
 		"compact":     {true, []string{"--output", "compact"}},
 	} {
-		var asked *[]string
-		if tc.terminal {
-			asked = terminal(t, nil)
-		} else {
-			asked = new([]string)
-		}
-		e := newEnv(t, true, CommandOptions{}, nil)
-		e.safe["disk"] = true
-		code, out, errw := e.run(tc.args...)
-		if code != DefaultErrorExit || out == "" || errw != "" || e.total() != 0 || len(*asked) != 0 {
-			t.Errorf("%s: exit %d, runs %v, asked %q, stderr %q", name, code, e.runs, *asked, errw)
-		}
+		t.Run(name, func(t *testing.T) {
+			asked := new([]string)
+			if tc.terminal {
+				asked = terminal(t, nil)
+			}
+			e := newEnv(t, true, CommandOptions{}, nil)
+			e.safe["disk"] = true
+			code, out, errw := e.run(tc.args...)
+			if code != DefaultErrorExit || out == "" || errw != "" || e.total() != 0 || len(*asked) != 0 {
+				t.Errorf("exit %d, runs %v, asked %q, stderr %q", code, e.runs, *asked, errw)
+			}
+		})
 	}
 }
 
