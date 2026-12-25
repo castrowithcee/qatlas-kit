@@ -632,7 +632,7 @@ func TestInputDialogEditsWithTheLineKeys(t *testing.T) {
 			}
 		}
 	}
-	keys("ctrl+a", "delete", "alt+d")
+	keys("home", "delete", "alt+d")
 	if d.Value() != " two" {
 		t.Fatalf("the start edits give %q", d.Value())
 	}
@@ -649,7 +649,7 @@ func TestInputDialogEditsWithTheLineKeys(t *testing.T) {
 	if d.Value() != "two" {
 		t.Fatalf("ctrl+u gives %q", d.Value())
 	}
-	if _, handled := d.Update(press("ctrl+z")); handled {
+	if _, handled := d.Update(press("ctrl+g")); handled {
 		t.Error("a key that edits nothing is taken")
 	}
 	if !d.Paste("\x1b[0m x\r\n") || d.Value() != "[0m xtwo" {

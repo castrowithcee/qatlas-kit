@@ -377,7 +377,7 @@ func TestTheListScrollsWithTheChoice(t *testing.T) {
 			if !strings.Contains(chosen, fmt.Sprintf("entry %02d", i)) {
 				t.Fatalf("height %d, choice %d not visible:\n%s", height, i, strings.Join(rows, "\n"))
 			}
-			if n := len(targets) - 1; n > maxCommandRows || height == 40 && n != maxCommandRows {
+			if n := len(targets) - 2; n > maxCommandRows || height == 40 && n != maxCommandRows {
 				t.Errorf("height %d: %d rows shown", height, n)
 			}
 			if !hasBar(targets) {
@@ -500,7 +500,7 @@ func TestTheLineEditsInTheMiddle(t *testing.T) {
 	if c.Query() != "road" {
 		t.Errorf("backspace and delete in the middle: %q", c.Query())
 	}
-	in(ctrlKey('a'))
+	in(tea.KeyPressMsg{Code: tea.KeyHome})
 	typeInto(c, "re")
 	in(ctrlKey('e'))
 	typeInto(c, " now")
@@ -577,7 +577,7 @@ func TestALongInputScrollsAndKeepsTheCursorInView(t *testing.T) {
 	if got := plain(); !strings.Contains(got, text[len(text)-17:]+"_") || strings.Contains(got, "abcdef") {
 		t.Errorf("end of the text:\n%s", got)
 	}
-	updateIn(c, ctrlKey('a'), Context{})
+	updateIn(c, tea.KeyPressMsg{Code: tea.KeyHome}, Context{})
 	if got := plain(); !strings.Contains(got, text[:12]) || strings.Contains(got, "ABCD") {
 		t.Errorf("start of the text:\n%s", got)
 	}

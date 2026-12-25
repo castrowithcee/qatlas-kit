@@ -222,6 +222,10 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
+	// What a text field copied or cut goes to the clipboard of the system, as a selection of the screen does.
+	if text, ok := m.keys.TakeCopy(); ok {
+		cmd = tea.Batch(cmd, m.copySelection(text))
+	}
 	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
 	m.settle(was)
 	m.refresh()

@@ -28,6 +28,9 @@ type Clicks struct {
 	held   heldPress
 	replay heldReplay
 	grip   barGrip
+	// field is the drag in a text field, fieldPressed the press before in one, for its double click.
+	field        fieldGrip
+	fieldPressed fieldPress
 }
 
 // lastClick is a click that acted, with the frame it met. double says that it ended a double click, so a third

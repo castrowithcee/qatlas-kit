@@ -291,10 +291,18 @@ func (e *Editor) fieldKey(msg tea.KeyPressMsg) (EditorResult, bool) {
 		e.follow = false
 		return EditorResult{}, true
 	}
-	handled, changed := line.edit(msg, false, e.keys, k.Redo)
+	handled, changed := line.edit(msg, false, e.keys)
 	if changed {
 		e.fieldChanged()
 	}
+	name := KeyName(msg)
+	if handled && (name == copyKey || name == cutKey) {
+		if text, ok := e.keys.TakeCopy(); ok {
+			return EditorResult{Copy: true, Text: text}, true
+		}
+	}
+	// Never the text's while a field has the focus, also with nothing to do in the field.
+	handled = handled || name == selectAllKey || name == cutKey || name == undoKey || name == redoKey
 	return EditorResult{}, handled || fixed
 }
 
@@ -367,9 +375,10 @@ func (e *Editor) openSearch() {
 		var line textLine
 		if line.insert(selected); line.String() == selected {
 			if s.isRegexp {
-				line = newTextLine(regexp.QuoteMeta(selected))
+				selected = regexp.QuoteMeta(selected)
 			}
-			s.find = line
+			s.find.clear()
+			s.find = newTextLine(selected)
 			s.open = false // the matches of the old text are gone in any case
 		}
 	}
@@ -595,6 +604,7 @@ func (e *Editor) searchRows(styles Styles, width, most int) (lines []string, tar
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
+		at := lineTarget(line, label+1, len(lines), max(room, 1))
 		text := head + styles.Field(line.view(max(room, 1), styles, style == StyleActive, ""))
 		switch {
 		case info == "":
@@ -603,7 +613,7 @@ func (e *Editor) searchRows(styles Styles, width, most int) (lines []string, tar
 		default:
 			text += " " + styles.Render(StyleHint, info)
 		}
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows, Item: item})
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows, Item: item}, at)
 		lines = append(lines, text)
 	}
 	if most >= 2 || e.field() != editorInReplace {

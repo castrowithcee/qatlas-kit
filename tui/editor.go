@@ -276,11 +276,8 @@ func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool)
 	k := e.spec.Keys
 	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save,
 		k.Find, k.Back, k.NextMatch, k.PrevMatch, k.MatchCase, k.Regexp, k.InSelection, k.Replace, k.ReplaceAll} {
-		if id == k.Redo && e.field() != editorInText && KeyName(msg) == yankKey {
-			continue // it belongs to the field
-		}
-		if id == k.SelectAll && e.field() != editorInText && KeyName(msg) == selectAllKey {
-			continue // it belongs to the field
+		if e.field() != editorInText && isDesktopKey(KeyName(msg)) {
+			break // it belongs to the field
 		}
 		if id == k.Copy && KeyName(msg) == copyKey && !e.Selected() {
 			continue // nothing to copy: the key is the application's

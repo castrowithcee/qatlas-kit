@@ -756,6 +756,9 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	}
 	searchField := func(x, w int) string {
 		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: 1}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
+		if t, ok := list.queryTarget(x, 0, w); ok {
+			targets = append(targets, t)
+		}
 		return list.searchField(w, styles)
 	}
 	draw := func(widths []int, used, searchWidth int) string {
@@ -866,6 +869,9 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	}
 	lines := []string{query}
 	var targets []Target
+	if len(b.query.runes) > 0 && inner > 2 {
+		targets = append(targets, lineTarget(&b.query, 2, 0, inner-2))
+	}
 	for k := 0; k < rows; k++ {
 		if len(match) == 0 {
 			lines = append(lines, Pad("  "+styles.Render(StyleHint, sentence[k]), inner))

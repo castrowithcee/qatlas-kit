@@ -338,6 +338,15 @@ func (o *ActionOverview) Actions() []ActionID {
 // the filter are handled inside; handled is false for every other key, which the application drops. While a
 // filter is typed, a key that types a character is text and acts on nothing.
 func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+	// The keys of the filter come before the rows and the actions of an editor that share them.
+	if o.searching && (isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg)) {
+		if handled, changed := o.query.edit(msg, false, o.keys); handled {
+			if changed {
+				o.cursor, o.placed = 0, [2]int{}
+			}
+			return "", true
+		}
+	}
 	if id, ok := o.keys.Match(msg, o.Input()); ok {
 		if base := o.keys.firstWay(id); slices.Contains(o.modalKeys(), base) {
 			return o.Act(base)
@@ -485,6 +494,18 @@ func (o *ActionOverview) filterLine(styles Styles, width int) string {
 	}
 	room := max(width-lipgloss.Width(lead)-1, 0)
 	return styles.Field(Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), width), width))
+}
+
+// filterTargets are the target filter of the filter line in width cells and, where it draws text, that of the text.
+func (o *ActionOverview) filterTargets(filter Target, width int) []Target {
+	if len(o.query.runes) == 0 && !o.searching {
+		return []Target{filter}
+	}
+	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
+	if width <= lead {
+		return []Target{filter}
+	}
+	return []Target{filter, lineTarget(&o.query, filter.Rect.X+lead, filter.Rect.Y, width-lead)}
 }
 
 // keyColumns are the widths of the columns, from every row so they do not change with the filter. A
@@ -655,7 +676,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	filter := Target{Rect: Rect{Width: inner, Height: 1}, Action: o.spec.Keys.Search}
 	lines := []string{o.filterLine(styles, inner), ""}
 	body, bt := o.body(styles, inner+1, bodyH)
-	ts := append([]Target{filter}, OffsetTargets(bt, 0, len(lines))...)
+	ts := append(o.filterTargets(filter, inner), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < 2+bodyH {
 		lines = append(lines, "")
@@ -682,7 +703,7 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	var targets []Target
 	if height > len(lines) {
 		lines = append(lines, o.filterLine(styles, width), "")
-		targets = append(targets, Target{Rect: Rect{Y: 2, Width: width, Height: 1}, Action: o.spec.Keys.Search})
+		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: 2, Width: width, Height: 1}, Action: o.spec.Keys.Search}, width)...)
 	}
 	if room := height - len(lines); room > 0 {
 		body, bt := o.body(styles, width, room)

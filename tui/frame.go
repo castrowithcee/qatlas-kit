@@ -98,6 +98,8 @@ type Target struct {
 	editor *Editor
 	// bar is the scroll bar the target is, with a part where it is one.
 	bar scrollbar
+	// line is the text field whose text the target marks, for the mouse; such a target is hit by no click.
+	line *textLine
 	// owner is the part or window that drew the target, where a click has to tell it from another one.
 	owner any
 }

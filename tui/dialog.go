@@ -337,6 +337,7 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 		in := *spec.Input
 		d.spec.Input = &in
 		d.input = newSuggestLine(in.Value, in.Suggest)
+		d.input.secret = in.Masked
 	}
 	return d, nil
 }
@@ -834,7 +835,8 @@ func (d *Dialog) parts(width int, styles Styles) dialogParts {
 			mask = styles.Glyph(GlyphMask)
 		}
 		lines = append(lines, "")
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneForm, Item: dialogInputRef})
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneForm, Item: dialogInputRef},
+			lineTarget(&d.input.textLine, 0, len(lines), width))
 		lines = append(lines, fieldStyle(styles, false).Render(d.input.view(width, styles, true, mask)))
 		rows, rt := d.input.rows(width+1, styles)
 		targets = append(targets, OffsetTargets(rt, 0, len(lines))...)

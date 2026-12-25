@@ -10,13 +10,24 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// textLine is the text of a one-line input and its cursor. Its view scrolls sideways so the cursor stays in
-// view; the text itself is never cut.
+// textLine is the text of a one-line input, its cursor, selection and history. Its view scrolls sideways so the
+// cursor stays in view; the text itself is never cut.
 type textLine struct {
 	runes  []rune
 	cursor int
 	offset int
-	killed []rune // what a word or line deletion removed last, for yankKey; never of a masked line
+
+	// The selection lies between anchor and cursor while marked.
+	anchor int
+	marked bool
+
+	// secret says the line is masked: nothing of it is copied or kept for undo.
+	secret     bool
+	undo, redo []lineState
+	group      editorGroup
+	groupAt    int
+
+	mask string // what the last view drew for every character, for posAt
 }
 
 func newTextLine(text string) textLine {
@@ -71,18 +82,25 @@ func (t *textLine) insert(text string) bool {
 			add = append(add, r)
 		}
 	}
-	return t.put(add)
+	return t.replace(add, groupNone)
 }
 
 // typed puts the characters of a key press that keptRune takes at the cursor.
-func (t *textLine) typed(text string) {
+func (t *textLine) typed(text string) bool {
 	add := make([]rune, 0, utf8.RuneCountInString(text))
 	for _, r := range text {
 		if keptRune(r) {
 			add = append(add, r)
 		}
 	}
-	t.put(add)
+	return t.replace(add, groupTyped)
+}
+
+// takesEnd reports whether msg moves to an end of the text. A part whose rows have the same keys asks before them; an
+// empty field leaves the keys to the rows.
+func (t *textLine) takesEnd(msg tea.KeyPressMsg) bool {
+	op, ok := lineEditOf(msg)
+	return ok && (op == editStart || op == editEnd) && len(t.runes) > 0
 }
 
 // minLineCap is the room a line takes at its first growth, so a typical secret never outgrows its buffer.
@@ -110,66 +128,91 @@ func (t *textLine) put(add []rune) bool {
 	return true
 }
 
-// edit applies a key press that moves the cursor, types or deletes text. handled is false for any other key;
-// changed reports that the text is not what it was. A masked line has no word boundaries to show: a word
-// jump goes to the end of the line and a word deletion removes everything on that side of the cursor. yankKey is
-// left to an action of keys that holds it, see Keymap.holdsYank, and is not handled while nothing is there to put in.
-func (t *textLine) edit(msg tea.KeyPressMsg, masked bool, keys *Keymap, redo ...ActionID) (handled, changed bool) {
-	if op, ok := lineEditOf(msg); ok {
-		return true, t.apply(op, masked)
-	}
-	if KeyName(msg) == yankKey {
-		if masked || keys.holdsYank(redo...) {
+// edit applies a key press that moves the cursor, selects, types, deletes, copies, pastes or takes back.
+// handled is false for any other key, for copy and cut without a selection or in a masked line, and for undo and
+// redo with nothing to step to; changed reports that the text is not what it was. A masked line has no word
+// boundaries to show: a word jump goes to the end of the line and a word deletion removes everything on that
+// side of the cursor.
+func (t *textLine) edit(msg tea.KeyPressMsg, masked bool, keys *Keymap) (handled, changed bool) {
+	t.setSecret(masked)
+	switch name := KeyName(msg); name {
+	case selectAllKey:
+		t.selectAll()
+		return true, false
+	case copyKey, cutKey:
+		from, to, ok := t.selection()
+		if !ok || t.secret {
 			return false, false
 		}
-		put := t.put(slices.Clone(t.killed))
-		return put, put
+		keys.copyField(string(t.runes[from:to]))
+		if name == cutKey {
+			t.deleteRange(from, to, groupNone)
+		}
+		return true, name == cutKey
+	case pasteKey:
+		return true, t.insert(keys.Copied())
+	case undoKey:
+		ok := t.step(&t.undo, &t.redo)
+		return ok, ok
+	case redoKey:
+		ok := t.step(&t.redo, &t.undo)
+		return ok, ok
+	default:
+		if op, ok := lineSelects[name]; ok {
+			t.extend(t.target(op))
+			return true, false
+		}
+	}
+	if op, ok := lineEditOf(msg); ok {
+		return true, t.apply(op)
 	}
 	if msg.Text != "" && msg.Mod&^tea.ModShift == 0 {
-		before := len(t.runes)
-		t.typed(msg.Text)
-		return true, len(t.runes) != before
+		return true, t.typed(msg.Text)
 	}
 	return false, false
 }
 
-func (t *textLine) apply(op lineEdit, masked bool) (changed bool) {
+// target is where the move or deletion op leads from the cursor.
+func (t *textLine) target(op lineEdit) int {
 	switch op {
-	case editLeft:
-		t.move(t.cursor - 1)
-	case editRight:
-		t.move(t.cursor + 1)
-	case editWordLeft:
-		t.move(t.wordStart(masked))
-	case editWordRight:
-		t.move(t.wordEnd(masked))
-	case editStart:
-		t.move(0)
-	case editEnd:
-		t.move(len(t.runes))
-	case editDeleteLeft:
-		return t.cut(t.cursor-1, t.cursor)
-	case editDeleteRight:
-		return t.cut(t.cursor, t.cursor+1)
-	case editDeleteWordLeft:
-		return t.kill(t.wordStart(masked), t.cursor, masked)
-	case editDeleteWordRight:
-		return t.kill(t.cursor, t.wordEnd(masked), masked)
-	case editDeleteToStart:
-		return t.kill(0, t.cursor, masked)
-	case editDeleteToEnd:
-		return t.kill(t.cursor, len(t.runes), masked)
+	case editLeft, editDeleteLeft:
+		return t.cursor - 1
+	case editRight, editDeleteRight:
+		return t.cursor + 1
+	case editWordLeft, editDeleteWordLeft:
+		return t.wordStart(t.secret)
+	case editWordRight, editDeleteWordRight:
+		return t.wordEnd(t.secret)
+	case editStart, editDeleteToStart:
+		return 0
 	}
-	return false
+	return len(t.runes)
 }
 
-// kill is cut for the deletions yankKey takes back. A masked line keeps no copy.
-func (t *textLine) kill(from, to int, masked bool) bool {
-	if !masked && from < to {
-		clear(t.killed)
-		t.killed = slices.Clone(t.runes[from:to])
+func (t *textLine) apply(op lineEdit) (changed bool) {
+	switch op {
+	case editLeft:
+		t.stepCursor(-1)
+	case editRight:
+		t.stepCursor(1)
+	case editWordLeft, editWordRight, editStart, editEnd:
+		t.move(t.target(op))
+	default:
+		from, to, ok := t.selection()
+		group := groupNone
+		if !ok {
+			from, to = t.cursor, t.target(op)
+			from, to = max(min(from, to), 0), min(max(from, to), len(t.runes))
+			switch op {
+			case editDeleteLeft:
+				group = groupDeletedLeft
+			case editDeleteRight:
+				group = groupDeletedRight
+			}
+		}
+		return t.deleteRange(from, to, group)
 	}
-	return t.cut(from, to)
+	return false
 }
 
 // cut removes the characters from to and puts the cursor at from.
@@ -214,13 +257,17 @@ func (t *textLine) wordEnd(masked bool) int {
 	return i
 }
 
-func (t *textLine) move(to int) { t.cursor = max(min(to, len(t.runes)), 0) }
+// move puts the cursor at to and ends the selection.
+func (t *textLine) move(to int) {
+	t.cursor = max(min(to, len(t.runes)), 0)
+	t.marked, t.group = false, groupNone
+}
 
-// clear empties the line and overwrites its buffer and what a deletion kept.
+// clear empties the line and overwrites its buffer and its history.
 func (t *textLine) clear() {
 	clear(t.runes[:cap(t.runes)])
-	clear(t.killed)
-	t.runes, t.cursor, t.offset, t.killed = nil, 0, 0, nil
+	t.forget()
+	t.runes, t.cursor, t.offset, t.marked = nil, 0, 0, false
 }
 
 // byteLen is the length of the text as UTF-8.
@@ -242,9 +289,10 @@ func (t *textLine) bytes() []byte {
 }
 
 // view draws the line in width cells. A masked line draws mask for every character and never the character.
-// While focused, the cell of the cursor is drawn in reverse video, or as "_" at the end of a line in a
-// terminal without attributes.
+// While focused, the selected characters are drawn in reverse video, without a selection the cell of the cursor,
+// or "_" at the end of a line in a terminal without attributes.
 func (t *textLine) view(width int, styles Styles, focused bool, mask string) string {
+	t.mask = mask
 	if width <= 0 {
 		return ""
 	}
@@ -280,6 +328,7 @@ func (t *textLine) view(width int, styles Styles, focused bool, mask string) str
 		t.offset++
 	}
 	plain := styles.profile == ProfileNone || styles.profile > ProfileTrueColor
+	from, to, selected := t.selection()
 	var b strings.Builder
 	used := 0
 	for i := t.offset; i <= len(cells); i++ {
@@ -297,7 +346,9 @@ func (t *textLine) view(width int, styles Styles, focused bool, mask string) str
 		switch {
 		case focused && i == t.cursor && plain && i == len(cells):
 			b.WriteString("_")
-		case focused && i == t.cursor && !plain:
+		case focused && !plain && selected && i >= from && i < to:
+			b.WriteString(styles.Render(StyleActiveRow, cell))
+		case focused && i == t.cursor && !plain && !selected:
 			b.WriteString(styles.Render(StyleActiveRow, cell))
 		default:
 			b.WriteString(cell)

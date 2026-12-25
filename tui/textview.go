@@ -596,6 +596,10 @@ func (v *TextView) stepMatch(forward bool) {
 func (v *TextView) Update(msg tea.KeyPressMsg) (handled bool) {
 	focus := v.Input()
 	k := v.spec.Keys
+	if focus == InputText && v.query.takesEnd(msg) {
+		v.query.edit(msg, false, v.keys)
+		return true
+	}
 	for _, id := range []ActionID{k.Back, k.Enter, k.Search, k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last,
 		k.NextMatch, k.PrevMatch, k.Wrap, k.Numbers, k.Reveal} {
 		if id != "" && v.keys.Is(msg, id, focus) {
@@ -643,8 +647,10 @@ func (v *TextView) Act(id ActionID) (handled bool) {
 		v.searching = false
 		v.stepMatch(true)
 	case k.Search:
+		if !v.searching {
+			v.query.move(len(v.query.runes))
+		}
 		v.searching = true
-		v.query.move(len(v.query.runes))
 	case k.Up:
 		v.scroll(-1)
 	case k.Down:

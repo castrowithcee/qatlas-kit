@@ -621,6 +621,7 @@ func fieldErrors(f FormField, v FormValue) []error {
 
 // set makes v the value of the field.
 func (f *formField) set(v FormValue) {
+	f.line.secret = f.Kind.secret()
 	f.line.reset(v.Text)
 	if f.Kind == FieldDate {
 		f.date, f.issue = time.Time{}, dateOK
@@ -776,6 +777,10 @@ func (f *Form) setFocus(i int) {
 		f.seen = formWindow{}
 	}
 	f.unpeek()
+	// A field left with a selection would have the next typed character replace it unseen.
+	if moved && f.focus >= 0 && f.focus < len(f.fields) && i != f.focus {
+		f.fields[f.focus].line.marked = false
+	}
 	f.focus, f.btn, f.away = i, -1, false
 	if l := f.pathLine(); moved && l != nil {
 		l.refresh()
@@ -1234,7 +1239,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		case FieldMultiple:
 			field.cursor = wrap(field.cursor+by, len(field.Choices))
 		case FieldText, FieldMasked, FieldDate, FieldPath:
-			field.line.move(field.line.cursor + by)
+			field.line.stepCursor(by)
 		default:
 			return "", false
 		}

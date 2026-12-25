@@ -999,7 +999,7 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 	case FieldText, FieldPath:
 		switch {
 		case focused:
-			return []string{field.line.view(width, styles, true, "")}, nil
+			return []string{field.line.view(width, styles, true, "")}, []Target{lineTarget(&field.line.textLine, 0, 0, width)}
 		case text == "":
 			return hint(TextFormEmpty), nil
 		}
@@ -1007,7 +1007,7 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 	case FieldMasked:
 		switch {
 		case focused:
-			return []string{field.line.view(width, styles, true, styles.Glyph(GlyphMask))}, nil
+			return []string{field.line.view(width, styles, true, styles.Glyph(GlyphMask))}, []Target{lineTarget(&field.line.textLine, 0, 0, width)}
 		case len(field.line.runes) > 0:
 			return hint(TextFormMaskedEntered), nil
 		case field.Stored:
@@ -1060,13 +1060,14 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 		switch {
 		case focused:
 			value = field.line.view(room, styles, true, "")
+			targets = append(targets, lineTarget(&field.line.textLine, 0, 0, room))
 		case text == "":
 			value = Pad(styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(TextFormEmpty)), room)), room)
 		default:
 			value = Pad(styles.Truncate(Escape(text), room), room)
 		}
-		if targets == nil {
-			return []string{value}, nil
+		if width-sw-1 < minFlatValue {
+			return []string{value}, targets
 		}
 		return []string{value + " " + symbol}, targets
 	case FieldList:

@@ -45,9 +45,10 @@ func TestTextLineOverwritesAGrownBufferAndWipes(t *testing.T) {
 
 func TestTextLineDeleteLeavesNothingBehind(t *testing.T) {
 	l := newTextLine("abcdef-example")
+	l.secret = true
 	buf := l.runes
-	l.apply(editDeleteToStart, true)
-	l.apply(editDeleteToEnd, true)
+	l.apply(editDeleteToStart)
+	l.apply(editDeleteToEnd)
 	if !zeroed(buf) {
 		t.Fatal("deleting left characters in the buffer")
 	}

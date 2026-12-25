@@ -234,6 +234,7 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 		hint := styles.placeholder(styles.Truncate(Escape(h.text.Lookup(TextSearchPrompt)), max(width-1, 0)))
 		field = Pad(s.query.view(1, styles, true, "")+hint, width)
 	}
+	targets = append(targets, lineTarget(&s.query, 0, len(lines), width))
 	lines = append(lines, styles.Field(Pad(Clip(field, width), width)))
 	room--
 	switch {

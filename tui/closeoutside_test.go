@@ -75,6 +75,7 @@ func withoutPart(t Target) Target {
 		t.selection = selectable(&List{})
 	}
 	t.owner = nil
+	t.line = nil
 	return t
 }
 
