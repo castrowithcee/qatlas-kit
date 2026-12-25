@@ -507,6 +507,9 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 	}
 	lines = append(lines, msg...)
 	var kept []Target
+	if inner > len(commandPrompt) {
+		targets = append(targets, lineTarget(&c.line, len(commandPrompt), 0, inner-len(commandPrompt)))
+	}
 	for _, t := range targets {
 		if t.Rect.Y < room {
 			kept = append(kept, t)

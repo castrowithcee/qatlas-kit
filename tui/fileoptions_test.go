@@ -362,6 +362,11 @@ func TestFileBrowserSelectsMatchesByTheirPath(t *testing.T) {
 	}
 	b.Update(press("/"))
 	b.Update(tea.KeyPressMsg{Code: tea.KeyHome})
+	if b.Input() != InputText {
+		t.Error("home in the filter text ended typing")
+	}
+	b.Update(tea.KeyPressMsg{Code: tea.KeyUp})
+	b.Update(tea.KeyPressMsg{Code: tea.KeyHome})
 	b.Update(press("/"))
 	clickText(t, b, 100, 16, "", "range") // ends typing too
 	b.Update(tea.KeyPressMsg{Code: tea.KeyDown})

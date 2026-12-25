@@ -119,6 +119,9 @@ func (s *TextSelection) Mouse(m *MouseMap, msg tea.MouseMsg) (text string, copie
 		if !m.presses(event) {
 			return "", false
 		}
+		if _, field := m.fieldAt(event.X, event.Y); field {
+			return "", false // a field selects its own text
+		}
 		t, ok := m.top(event.X, event.Y)
 		if !ok || t.selection == nil {
 			return "", false

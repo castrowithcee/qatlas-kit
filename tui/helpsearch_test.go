@@ -510,6 +510,7 @@ func TestHelpSearchWindowAndTargetsCountTheBlankLine(t *testing.T) {
 	h := newSearchHelp(t, i18n.English)
 	searchFor(t, h, "water")
 	_, targets := h.View(looks(t)["noneascii"], 60, 9)
+	targets = targets[1:] // behind the target of the search text
 	if h.search.shown != 2 || len(targets) != 3 || !hasBar(targets) || targets[1].Rect.Y-targets[0].Rect.Y != 3 || targets[0].Rect.Height != 2 {
 		t.Fatalf("shown %d, targets %+v", h.search.shown, targets)
 	}

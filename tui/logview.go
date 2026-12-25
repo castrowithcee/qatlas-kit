@@ -679,6 +679,10 @@ func (l *LogView) Update(msg tea.KeyPressMsg) (handled bool) {
 	}
 	focus := l.Input()
 	k := l.spec.Keys
+	if focus == InputText && l.query.takesEnd(msg) {
+		l.query.edit(msg, false, l.keys)
+		return true
+	}
 	for _, id := range []ActionID{k.Back, k.Enter, k.Search, k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last,
 		k.Follow, k.NextMatch, k.PrevMatch, k.Wrap, k.Timestamps, k.Filter} {
 		if id != "" && l.keys.Is(msg, id, focus) {
@@ -729,8 +733,10 @@ func (l *LogView) Act(id ActionID) (handled bool) {
 		l.searching = false
 		l.stepMatch(true)
 	case k.Search:
+		if !l.searching {
+			l.query.move(len(l.query.runes))
+		}
 		l.searching = true
-		l.query.move(len(l.query.runes))
 	case k.Up:
 		l.scroll(-1, false)
 	case k.Down:
@@ -1161,6 +1167,9 @@ func searchRule(styles Styles, width int, line string, targets []Target, keyLabe
 type statusItem struct {
 	text   string
 	action ActionID
+	// line is the text field the piece draws from column lineX on in lineWidth cells.
+	line             *textLine
+	lineX, lineWidth int
 }
 
 // statusFits reports whether the items and the position fit one row of width cells.
@@ -1187,10 +1196,7 @@ func statusFits(items []statusItem, pos string, width int) bool {
 func searchStatus(styles Styles, width int, keyLabel string, action ActionID, query *textLine, info, long, short string, look FieldLook) (items []statusItem, pos string, fieldW int) {
 	const gap = len(buttonGap)
 	keyText := Escape(keyLabel) + " "
-	pad := 0
-	if look == FieldsFlat {
-		pad = 2
-	}
+	pad := 2 * look.pad()
 	for _, p := range []string{long, short, ""} {
 		room := width - lipgloss.Width(keyText) - 1 - pad
 		if p != "" {
@@ -1215,7 +1221,7 @@ func searchStatus(styles Styles, width int, keyLabel string, action ActionID, qu
 		if info != "" {
 			field += " " + styles.Render(StyleHint, Escape(info))
 		}
-		return []statusItem{{field, action}}, p, qw + pad
+		return []statusItem{{text: field, action: action, line: query, lineX: lipgloss.Width(keyText) + look.pad(), lineWidth: qw}}, p, qw + pad
 	}
 	return nil, "", 0
 }
@@ -1230,7 +1236,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 		if b.rank >= shortFrom {
 			text = b.short
 		}
-		return statusItem{styles.button(ButtonNormal, b.key, text, false), b.action}
+		return statusItem{text: styles.button(ButtonNormal, b.key, text, false), action: b.action}
 	}
 	keep := func(cut int) []logButton {
 		var out []logButton
@@ -1284,7 +1290,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 		}
 		text = styles.button(ButtonNormal, key, label, false)
 	}
-	return []statusItem{{text, f.action}}, ""
+	return []statusItem{{text: text, action: f.action}}, ""
 }
 
 // statusLine joins the items with the button gap and puts the position at the right edge. It returns a
@@ -1302,6 +1308,9 @@ func statusLine(styles Styles, width int, items []statusItem, pos string) (strin
 		w := lipgloss.Width(it.text)
 		if x < width {
 			targets = append(targets, Target{Rect: Rect{X: x, Width: min(w, width-x), Height: 1}, Zone: ZoneRows, Action: it.action})
+		}
+		if at := x + it.lineX; it.line != nil && at < width {
+			targets = append(targets, lineTarget(it.line, at, 0, min(it.lineWidth, width-at)))
 		}
 		line.WriteString(it.text)
 		x += w

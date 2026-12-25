@@ -810,7 +810,7 @@ func TestEveryControlHasATarget(t *testing.T) {
 	}
 	m := NewMouseMap(targets, true, nil)
 	for _, tg := range targets[1:] {
-		if tg.selection != nil {
+		if tg.selection != nil || tg.line != nil {
 			continue
 		}
 		if got := m.Handle(click(tg.Rect.X, tg.Rect.Y)); got.Action != tg.Action || got.Item != tg.Item {
@@ -2288,7 +2288,7 @@ func TestFilterEditsInTheMiddleAndKeepsTheSelection(t *testing.T) {
 	if l.Query() != "ap" || shownRows(l) != "apple,apricot,grape,maple" || selected(t, l) != "maple" {
 		t.Fatalf("typing at the start: %q shows %s", l.Query(), shownRows(l))
 	}
-	l.Update(ctrlKey('a'))
+	filterStart(l)
 	l.Update(tea.KeyPressMsg{Code: tea.KeyDelete})
 	if l.Query() != "p" || len(l.rows) != 5 {
 		t.Fatalf("delete at the start: %q", l.Query())
@@ -2310,15 +2310,15 @@ func TestFilterEditsInTheMiddleAndKeepsTheSelection(t *testing.T) {
 	if l.Query() != "apple " {
 		t.Fatalf("ctrl+w: %q", l.Query())
 	}
-	l.Update(ctrlKey('a'))
+	filterStart(l)
 	l.Update(ctrlKey('k'))
 	if l.Query() != "" || len(l.rows) != 5 {
 		t.Fatalf("ctrl+k from the start: %q", l.Query())
 	}
 }
 
-// Up, down, page up, page down, home and end move the rows while the filter takes text; the cursor in the
-// text stays where it is.
+// Up, down, page up and page down move the rows while the filter takes text, and the cursor in the text stays
+// where it is. Home and end move the rows only while the filter is empty.
 func TestRowKeysMoveTheRowsNotTheCursor(t *testing.T) {
 	l := typedList(t)
 	typeList(l, "p")
@@ -2330,7 +2330,7 @@ func TestRowKeysMoveTheRowsNotTheCursor(t *testing.T) {
 	for _, step := range []struct {
 		key  string
 		want ItemID
-	}{{"down", "apricot"}, {"end", "pear"}, {"home", "apple"}, {"pgdown", "pear"}, {"pgup", "apple"}} {
+	}{{"down", "apricot"}, {"pgdown", "pear"}, {"pgup", "apple"}} {
 		l.Update(keyOf(step.key))
 		if got := selected(t, l); got != step.want {
 			t.Errorf("%s marks %q, want %q", step.key, got, step.want)
@@ -2342,6 +2342,20 @@ func TestRowKeysMoveTheRowsNotTheCursor(t *testing.T) {
 	l.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	if l.query.cursor != 1 {
 		t.Errorf("right leaves the cursor at %d", l.query.cursor)
+	}
+	row := selected(t, l)
+	for key, want := range map[string]int{"home": 0, "end": 1} {
+		l.Update(keyOf(key))
+		if l.query.cursor != want || selected(t, l) != row {
+			t.Errorf("%s: cursor %d, row %q, want cursor %d, row %q", key, l.query.cursor, selected(t, l), want, row)
+		}
+	}
+	l.SetFilter("")
+	l.Update(keyOf("end"))
+	last := selected(t, l)
+	l.Update(keyOf("home"))
+	if first := selected(t, l); first == last || first != "apple" {
+		t.Errorf("in an empty filter end marks %q and home %q", last, first)
 	}
 }
 
@@ -2377,7 +2391,7 @@ func TestLongFilterScrollsAndKeepsTheCursorInView(t *testing.T) {
 	if got := first(Styles{}, 12); got != text[len(text)-11:]+"_" {
 		t.Errorf("end of the text: %q", got)
 	}
-	l.Update(ctrlKey('a'))
+	filterStart(l)
 	if got := first(Styles{}, 12); got != text[:12] {
 		t.Errorf("start of the text: %q", got)
 	}
@@ -2438,7 +2452,7 @@ func TestFilterTypingContinuesAtTheEnd(t *testing.T) {
 	keysTo(l, "enter")
 	l.Update(keyOf("left"))
 	keysTo(l, "/", "enter")
-	l.Update(ctrlKey('a'))
+	filterStart(l)
 	keysTo(l, "enter", "/")
 	typeList(l, "i")
 	if l.Query() != "apri" {
@@ -3053,7 +3067,13 @@ func TestListFilterTakesADeletionBack(t *testing.T) {
 	if all := shownRows(l); !strings.Contains(all, "oak") {
 		t.Fatalf("without a filter: %s", all)
 	}
-	if _, handled := keysTo(l, "ctrl+y"); !handled || l.query.String() != "mint" || strings.Contains(shownRows(l), "oak") {
+	if _, handled := keysTo(l, "ctrl+z"); !handled || l.query.String() != "mint" || strings.Contains(shownRows(l), "oak") {
 		t.Errorf("handled %v, filter %q, rows %s", handled, l.query.String(), shownRows(l))
 	}
+}
+
+// filterStart puts the cursor at the start of the filter text, where home and end are keys of the rows.
+func filterStart(l *List) {
+	l.Update(tea.KeyPressMsg{Code: tea.KeyHome, Mod: tea.ModShift})
+	l.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 }

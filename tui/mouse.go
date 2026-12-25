@@ -57,6 +57,9 @@ func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 		if _, ok := m.barOf(clicks.grip.part); !ok || !enabled {
 			clicks.hold(barGrip{})
 		}
+		if _, ok := m.targetOf(clicks.field.line); !ok || !enabled {
+			clicks.field = fieldGrip{}
+		}
 	}
 	return m
 }
@@ -85,6 +88,9 @@ func (m *MouseMap) Hit(x, y int) MouseResult {
 // Two clicks on the same target, at most Clicks.Within and one cell apart, are a double click, and the second sets
 // MouseResult.Double. A second click that quick on a cell where the first one brought up something else is no click on
 // it: it goes to the row or field of the first click where that only moved, and else does nothing.
+//
+// In a text field the left button places the cursor, motion with the button held selects, and a double click
+// selects a word, or the whole text of a masked field. Handle does that itself; the part gets the click as before.
 //
 // Handle also scrolls the part whose scroll bar the left button presses or drags, for which it takes motion and release
 // too. The press reports the zone of the bar, motion and release report nothing.
@@ -119,13 +125,16 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 			return m.menu(replay.spot, event.X, event.Y)
 		}
 		r := m.click(event.X, event.Y)
+		m.pressField(event.X, event.Y, r.Double)
 		if !replay.on && r == m.spot(event.X, event.Y).hit {
 			m.hold(event) // the second click of two opened the element, so it holds nothing
 		}
 		return r
 	case tea.MouseMotionMsg:
 		m.moved(event)
+		m.dragField(event.X, false)
 	case tea.MouseReleaseMsg:
+		m.dragField(event.X, true)
 		if spot, long := m.released(event); long {
 			return m.menu(spot, event.X, event.Y)
 		}
@@ -150,7 +159,7 @@ func (m *MouseMap) at(x, y int, match func(Target) bool) (Target, bool) {
 	for i := len(m.targets) - 1; i >= 0; i-- {
 		t := m.targets[i]
 		r := t.Rect
-		if match(t) && x >= r.X && x < r.X+r.Width && y >= r.Y && y < r.Y+r.Height {
+		if t.line == nil && match(t) && x >= r.X && x < r.X+r.Width && y >= r.Y && y < r.Y+r.Height {
 			return t, true
 		}
 	}

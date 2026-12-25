@@ -102,11 +102,14 @@ type Keymap struct {
 
 // keyState is the state a Keymap and its page views share.
 type keyState struct {
-	copied  string // see KeepCopy
-	actions []Action
-	index   map[ActionID]int
-	bound   [][]string
-	charset CharsetMode
+	copied string // see KeepCopy
+	// fieldCopy is what a text field copied and the application has not taken yet, see TakeCopy.
+	fieldCopy   string
+	fieldCopied bool
+	actions     []Action
+	index       map[ActionID]int
+	bound       [][]string
+	charset     CharsetMode
 }
 
 // Page returns a view of the same table for page: Match, Is, Hints and every component that takes a *Keymap
@@ -277,7 +280,30 @@ func (k *Keymap) bindDefaults() {
 func (k *Keymap) KeepCopy(text string) { k.copied = text }
 
 // Copied returns the text KeepCopy took last, empty before the first.
-func (k *Keymap) Copied() string { return k.copied }
+func (k *Keymap) Copied() string {
+	if k == nil {
+		return ""
+	}
+	return k.copied
+}
+
+// TakeCopy returns the text a text field copied or cut since the last call, and true once for it. The
+// application calls it after it handed a key to a part and hands the text to the clipboard; without that,
+// what a field copies stays within the application. An Editor reports its copies in EditorResult instead, the
+// fields of its search included. A masked field copies nothing.
+func (k *Keymap) TakeCopy() (string, bool) {
+	text, ok := k.fieldCopy, k.fieldCopied
+	k.fieldCopy, k.fieldCopied = "", false
+	return text, ok
+}
+
+// copyField keeps what a text field copied.
+func (k *Keymap) copyField(text string) {
+	if k != nil {
+		k.KeepCopy(text)
+		k.fieldCopy, k.fieldCopied = text, true
+	}
+}
 
 // Actions returns a copy of the table in its order.
 func (k *Keymap) Actions() []Action {

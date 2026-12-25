@@ -74,7 +74,9 @@ func (s *suggestLine) lead() []Suggestion {
 // reset replaces the text, which asks the source anew.
 func (s *suggestLine) reset(text string) {
 	s.textLine.clear()
+	secret := s.secret
 	s.textLine = newTextLine(text)
+	s.secret = secret
 	s.refresh()
 }
 
@@ -167,11 +169,9 @@ func (s *suggestLine) window() (start, end int) {
 // character, a direction mark or invalid UTF-8 into the value, and returns it.
 func (s *suggestLine) take(i int) Suggestion {
 	chosen := s.items[i]
-	killed := s.killed
-	s.killed = nil // what the user deleted stays theirs to put back
-	s.textLine.clear()
+	// One step, which undo takes back.
+	s.selectAll()
 	s.textLine.insert(s.takenText(chosen))
-	s.killed = killed
 	s.refresh()
 	return chosen
 }

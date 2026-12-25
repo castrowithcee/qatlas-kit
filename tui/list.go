@@ -659,6 +659,7 @@ func (l *List) SetGrouped(on bool) {
 // SetFilter sets the filter text without typing it.
 func (l *List) SetFilter(query string) {
 	prev := l.mark()
+	l.query.clear()
 	l.query = newTextLine(query)
 	l.rebuild(prev)
 }
@@ -826,6 +827,10 @@ func (l *List) Position() string {
 func (l *List) Update(msg tea.KeyPressMsg) (open ItemID, handled bool) {
 	focus := l.Input()
 	k := l.spec.Keys
+	if focus == InputText && l.query.takesEnd(msg) {
+		l.query.edit(msg, false, l.keys)
+		return "", true
+	}
 	for _, id := range []ActionID{k.Back, k.Enter, k.Search, k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last, k.Left, k.Right, k.Toggle} {
 		at := focus
 		if id == k.Toggle && l.spec.TickWhileTyping {
@@ -1073,6 +1078,9 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if l.spec.Keys.Search != "" {
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + b2i(showUnder)}, Zone: ZoneRows, Action: l.spec.Keys.Search})
 		}
+		if t, ok := l.queryTarget(0, len(lines), width, l.spec.FieldLook); ok {
+			targets = append(targets, t)
+		}
 		lines = append(lines, l.searchField(width, l.spec.FieldLook, styles))
 		if showUnder {
 			lines = append(lines, styles.fieldRule(width, l.searchFocused()))
@@ -1292,6 +1300,22 @@ func (l *List) searchRows() int {
 		return 1
 	}
 	return l.spec.FieldLook.rows()
+}
+
+// queryTarget marks the filter text in the search field drawn from column x of row y in width cells, where it
+// draws text.
+func (l *List) queryTarget(x, y, width int, look FieldLook) (Target, bool) {
+	if len(l.query.runes) == 0 && !l.searching {
+		return Target{}, false
+	}
+	lead := 0
+	if l.spec.Search == SearchByKey {
+		lead = lipgloss.Width(Escape(l.keys.Label(l.spec.Keys.Search))) + 1
+	}
+	if width -= 2 * look.pad(); width <= lead {
+		return Target{}, false
+	}
+	return lineTarget(&l.query, x+look.pad()+lead, y, width-lead), true
 }
 
 // note is a dimmed sentence wrapped into width cells.

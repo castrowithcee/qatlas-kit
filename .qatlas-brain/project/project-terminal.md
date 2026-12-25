@@ -43,6 +43,8 @@ These points are the same in every application, so that a person who knows one f
 
 - A multiplexer may take `ctrl+s` for itself, so saving always stands as a button and in the action overview too.
   In a text field `delete` removes a character and deletes no item.
+- A text field holds `ctrl+a`, `ctrl+c`, `ctrl+x`, `ctrl+v`, `ctrl+z` and `ctrl+y` as an editor does. Hand what
+  `Keymap.TakeCopy` returns after a key to the clipboard (`tea.SetClipboard`).
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
 - **The settings page** is the only place to change theme, language, mouse, right click and icons: they have no key of

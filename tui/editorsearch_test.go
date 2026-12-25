@@ -602,7 +602,9 @@ func TestEditorSearchesALargeTextBesideTyping(t *testing.T) {
 		t.Errorf("after undo %s", info)
 	}
 	// A change of much text needs one again, and a late result of the old text is dropped.
-	e.press(t, "alt+a ctrl+x")
+	e.press(t, "alt+a")
+	e.search.field = editorInText
+	e.press(t, "ctrl+x")
 	if len(e.allMatches()) != 0 {
 		t.Error("an empty text has matches")
 	}
@@ -723,17 +725,26 @@ func BenchmarkEditorSearch(b *testing.B) {
 	}
 }
 
-func TestYankKeyActsWhereTheFocusIs(t *testing.T) {
+func TestDesktopKeysActInTheFieldOfTheSearch(t *testing.T) {
 	e := searching(t, "|one two", "one two")
 	e.press(t, "ctrl+w")
-	if e.press(t, "ctrl+y ctrl+y"); e.search.find.String() != "one twotwo" {
+	if e.press(t, "ctrl+z"); e.search.find.String() != "one two" {
 		t.Errorf("the search field holds %q", e.search.find.String())
 	}
-	e.press(t, "down")
-	e.Paste("example")
-	e.press(t, "ctrl+u ctrl+y")
-	if got := e.search.replace.String(); got != "example" || e.m.text.String() != "one two" {
-		t.Errorf("the replace field holds %q, the text is %q", got, e.m.text.String())
+	res := e.press(t, "ctrl+a ctrl+c")
+	if !res.Copy || res.Text != "one two" || e.keys.Copied() != "one two" {
+		t.Errorf("ctrl+c in the search field: %+v", res)
+	}
+	if res = e.press(t, "ctrl+x"); !res.Copy || res.Changed || e.search.find.String() != "" || e.m.text.String() != "one two" {
+		t.Errorf("ctrl+x in the search field: %+v, field %q", res, e.search.find.String())
+	}
+	if _, ok := e.keys.TakeCopy(); ok {
+		t.Error("a copy of the search field is reported twice")
+	}
+	// Nothing to do in the field, and still not the text's.
+	e.press(t, "ctrl+x ctrl+a ctrl+z ctrl+y ctrl+y ctrl+y")
+	if e.m.text.String() != "one two" {
+		t.Errorf("the text is %q", e.m.text.String())
 	}
 
 	e = newEditor(t, EditorSpec{}, "")

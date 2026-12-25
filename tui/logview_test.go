@@ -907,7 +907,9 @@ func TestLogViewSearchEditsWithTheLineKeys(t *testing.T) {
 	if !l.Paste("disk\nfull\r\n") || l.Query() != "disk full" {
 		t.Fatalf("a paste gives %q", l.Query())
 	}
-	keys("ctrl+a", "alt+d")
+	l.Update(tea.KeyPressMsg{Code: tea.KeyHome, Mod: tea.ModShift})
+	l.Update(lineKey("left"))
+	keys("alt+d")
 	if l.Query() != " full" || len(l.hits) != 2 {
 		t.Fatalf("alt+d gives %q with %d matches", l.Query(), len(l.hits))
 	}
@@ -921,12 +923,13 @@ func TestLogViewSearchEditsWithTheLineKeys(t *testing.T) {
 		t.Fatalf("the edits give %q", l.Query())
 	}
 	typeText(l, "net")
-	keys("ctrl+a")
+	l.Update(tea.KeyPressMsg{Code: tea.KeyHome, Mod: tea.ModShift})
+	l.Update(lineKey("left"))
 	l.Paste("x\x1b‮\x00")
 	if l.Query() != "xnet" {
 		t.Errorf("a paste at the start gives %q", l.Query())
 	}
-	if l.Update(lineKey("ctrl+z")) {
+	if l.Update(press("ctrl+g")) {
 		t.Error("a key that edits nothing is taken")
 	}
 	l.Update(tea.KeyPressMsg{Code: tea.KeyEnter})

@@ -1111,7 +1111,7 @@ func TestFormTextFieldsEditWithTheLineKeys(t *testing.T) {
 		}
 	}
 	// "basil": the table's keys work in a text field, the form's own left, right, home and end first.
-	keys("ctrl+a", "delete", "ctrl+e", "backspace")
+	keys("home", "delete", "ctrl+e", "backspace")
 	if name() != "asi" {
 		t.Fatalf("the edits give %q", name())
 	}
@@ -1126,7 +1126,7 @@ func TestFormTextFieldsEditWithTheLineKeys(t *testing.T) {
 	if name() != "" {
 		t.Fatalf("the end edits give %q", name())
 	}
-	if _, handled := f.Update(press("ctrl+z")); handled {
+	if _, handled := f.Update(press("ctrl+g")); handled {
 		t.Error("a key that edits nothing is taken")
 	}
 	f.Paste("ab")

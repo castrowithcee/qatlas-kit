@@ -371,6 +371,15 @@ func (o *ActionOverview) Actions() []ActionID {
 // filter is typed, a key that types a character is text and acts on nothing.
 func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	o.chosen = false
+	// The keys of the filter come before the rows and the actions of an editor that share them.
+	if o.searching && (isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg)) {
+		if handled, changed := o.query.edit(msg, false, o.keys); handled {
+			if changed {
+				o.cursor, o.placed = 0, [2]int{}
+			}
+			return "", true
+		}
+	}
 	if id, ok := o.keys.Match(msg, o.Input()); ok {
 		if base := o.keys.firstWay(id); slices.Contains(o.modalKeys(), base) {
 			return o.Act(base)
@@ -537,6 +546,19 @@ func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []stri
 		return styles.flatInput(text, width, o.searching, under)
 	}
 	return []string{styles.Field(text)}
+}
+
+// filterTargets are the target filter of the filter line in width cells and, where it draws text, that of the text.
+func (o *ActionOverview) filterTargets(filter Target, width int) []Target {
+	if len(o.query.runes) == 0 && !o.searching {
+		return []Target{filter}
+	}
+	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
+	pad := o.spec.FieldLook.pad()
+	if width <= lead+2*pad {
+		return []Target{filter}
+	}
+	return []Target{filter, lineTarget(&o.query, filter.Rect.X+pad+lead, filter.Rect.Y, width-lead-2*pad)}
 }
 
 // keyColumns are the widths of the columns, from every row so they do not change with the filter. A
@@ -713,7 +735,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	lines = append(lines, "")
 	above := len(lines)
 	body, bt := o.body(styles, inner+1, bodyH)
-	ts := append([]Target{filter}, OffsetTargets(bt, 0, len(lines))...)
+	ts := append(o.filterTargets(filter, inner), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < above+bodyH {
 		lines = append(lines, "")
@@ -741,7 +763,7 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	if height > len(lines) {
 		// The line needs room for itself beside the gap and a row of the list.
 		field := o.filterLine(styles, width, o.spec.FieldLook == FieldsFlat && height >= 6)
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search})
+		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
 		lines = append(append(lines, field...), "")
 	}
 	if room := height - len(lines); room > 0 {

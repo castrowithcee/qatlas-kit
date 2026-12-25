@@ -20,8 +20,25 @@ const copyKey = "ctrl+c"
 // selectAllKey selects all of the text, and in a field it stays a key of the field.
 const selectAllKey = "ctrl+a"
 
-// pasteKey asks the application for a text to paste.
+// pasteKey asks the application for a text to paste; a field inserts the text copied last itself.
 const pasteKey = "ctrl+v"
+
+// cutKey, undoKey and redoKey are the other keys of desktop editing that text fields hold.
+const (
+	cutKey  = "ctrl+x"
+	undoKey = "ctrl+z"
+	redoKey = "ctrl+y"
+)
+
+// isDesktopKey reports whether name is one of the keys of desktop editing: select all, copy, cut, paste, undo
+// and redo.
+func isDesktopKey(name string) bool {
+	switch name {
+	case selectAllKey, copyKey, cutKey, pasteKey, undoKey, redoKey:
+		return true
+	}
+	return false
+}
 
 // typingKeys are the keys of desktop editing that an action of the editor holds as its own, although the
 // terminal, a multiplexer or ActionForceQuit claim them elsewhere.
@@ -121,7 +138,7 @@ var lineEdits = func() map[string]lineEdit {
 	add(editRight, "right", "ctrl+f")
 	add(editWordLeft, "ctrl+left", "alt+left", "alt+b")
 	add(editWordRight, "ctrl+right", "alt+right", "alt+f")
-	add(editStart, "home", "ctrl+a")
+	add(editStart, "home")
 	add(editEnd, "end", "ctrl+e")
 	add(editDeleteLeft, "backspace", "ctrl+h")
 	add(editDeleteRight, "delete", "ctrl+d")
@@ -132,25 +149,10 @@ var lineEdits = func() map[string]lineEdit {
 	return m
 }()
 
-// yankKey puts what a word or line deletion removed last back into a one-line text field. It is not in lineEdits,
-// whose keys no action may hold: ActionEditorRedo holds it, and so may an action of the application.
-const yankKey = "ctrl+y"
-
-// holdsYank reports whether an action this view sees takes yankKey where text is typed. An action of an overlay level
-// counts everywhere, since a field does not know the overlays open. ActionEditorRedo and redo do not count: they act
-// on the text of an Editor and never on a field.
-func (k *Keymap) holdsYank(redo ...ActionID) bool {
-	if k == nil {
-		return false
-	}
-	redo = append(redo, ActionEditorRedo)
-	for i, a := range k.actions {
-		if k.visible(i) && !slices.Contains(redo, k.firstWay(a.ID)) &&
-			slices.Contains(k.keysUnder(i, InputText), yankKey) {
-			return true
-		}
-	}
-	return false
+// lineSelects are the keys that select from the cursor to where the move leads.
+var lineSelects = map[string]lineEdit{
+	"shift+left": editLeft, "shift+right": editRight, "shift+home": editStart, "shift+end": editEnd,
+	"ctrl+shift+left": editWordLeft, "ctrl+shift+right": editWordRight,
 }
 
 // lineEditOf returns the edit a key press makes in a text field, if it is one.

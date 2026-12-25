@@ -306,7 +306,7 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 	btns := e.buttons()
 	slices.SortStableFunc(btns, func(a, b logButton) int { return a.rank - b.rank })
 	draw := func(b logButton) statusItem {
-		return statusItem{styles.button(ButtonNormal, b.key, b.full, false), b.action}
+		return statusItem{text: styles.button(ButtonNormal, b.key, b.full, false), action: b.action}
 	}
 	var items []statusItem
 	for _, b := range btns {
@@ -320,7 +320,7 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 		e.firstButton = 0
 	}
 	more := func(hidden int) statusItem {
-		return statusItem{styles.Button(ButtonNormal, fmt.Sprintf("+%d %s", hidden, styles.Glyph(GlyphPathSeparator)), false), ""}
+		return statusItem{text: styles.Button(ButtonNormal, fmt.Sprintf("+%d %s", hidden, styles.Glyph(GlyphPathSeparator)), false)}
 	}
 	for i, pos := range []string{long, short, "", short, ""} {
 		if i == 3 {

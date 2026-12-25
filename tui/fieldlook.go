@@ -32,6 +32,14 @@ func (l FieldLook) rows() int {
 	return 1
 }
 
+// pad is the number of cells the surface of a flat field keeps free on either side of its text.
+func (l FieldLook) pad() int {
+	if l == FieldsFlat {
+		return 1
+	}
+	return 0
+}
+
 // flatInput draws a one-line input in width cells: text, already fitted to width-2, on the surface and, where under
 // is set, the line below it. A part without room for both leaves the line out, never the input.
 func (s Styles) flatInput(text string, width int, focused, under bool) []string {

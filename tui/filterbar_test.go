@@ -1107,7 +1107,7 @@ func TestFilterBarValueListSearch(t *testing.T) {
 	if !strings.Contains(lines[1], "VALUE 1") {
 		t.Errorf("the search line is not the first row:\n%s", plain)
 	}
-	if strings.Contains(plain, "/") || strings.Contains(plain, "total") || len(targets) != 1+8+1 {
+	if strings.Contains(plain, "/") || strings.Contains(plain, "total") || len(targets) != 1+1+8+1 { // the panel, the search text, the values and the bar
 		t.Errorf("a position, or %d targets:\n%s", len(targets), plain)
 	}
 	if strings.Contains(plain, "Value 05") {

@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -92,7 +91,8 @@ func TestEveryEditKeyOfTheTableActsAtEveryPosition(t *testing.T) {
 
 func TestOtherKeysAreNoLineEdits(t *testing.T) {
 	line := lineAt("abc", 1)
-	for _, msg := range []tea.KeyPressMsg{{Code: 'z', Mod: tea.ModCtrl}, {Code: tea.KeyUp}, {Code: tea.KeyDown},
+	for _, msg := range []tea.KeyPressMsg{{Code: 'z', Mod: tea.ModCtrl}, {Code: 'y', Mod: tea.ModCtrl},
+		{Code: 'c', Mod: tea.ModCtrl}, {Code: 'x', Mod: tea.ModCtrl}, {Code: tea.KeyUp}, {Code: tea.KeyDown},
 		{Code: tea.KeyF2}, {Code: tea.KeyEnter}, {Code: tea.KeyTab}, {Code: tea.KeyEscape}, {Code: 'x', Mod: tea.ModAlt},
 		{Code: tea.KeyPgUp}, {Code: tea.KeyBackspace, Mod: tea.ModShift}} {
 		if handled, changed := line.edit(msg, false, nil); handled || changed || line.String() != "abc" || line.cursor != 1 {
@@ -128,96 +128,6 @@ func TestWordsEndAtWhiteSpace(t *testing.T) {
 	line.edit(lineKey("ctrl+w"), false, nil)
 	if line.String() != "" {
 		t.Errorf("deleting the word of spaces leaves %q", line.String())
-	}
-}
-
-func TestYankPutsTheLastDeletionBack(t *testing.T) {
-	yank := func(line *textLine) (handled, changed bool) { return line.edit(lineKey(yankKey), false, nil) }
-	for name, killed := range map[string]string{"ctrl+u": "one t", "ctrl+k": "wo", "ctrl+w": "t", "alt+backspace": "t",
-		"alt+d": "wo", "alt+delete": "wo"} {
-		line := lineAt("one two", 5)
-		if handled, changed := yank(&line); handled || changed || line.String() != "one two" {
-			t.Errorf("without a deletion: handled %v changed %v text %q", handled, changed, line.String())
-		}
-		line.edit(lineKey(name), false, nil)
-		left := line.String()
-		line.edit(lineKey("home"), false, nil)
-		for times := 1; times <= 2; times++ {
-			handled, changed := yank(&line)
-			want := strings.Repeat(killed, times)
-			if !handled || !changed || line.String() != want+left || line.cursor != len(want) {
-				t.Errorf("%s, %d times: handled %v changed %v text %q cursor %d", name, times, handled, changed, line.String(), line.cursor)
-			}
-		}
-	}
-
-	line := lineAt("one two three", 13)
-	for _, name := range []string{"ctrl+w", "ctrl+w", "backspace", "delete", "ctrl+k"} {
-		line.edit(lineKey(name), false, nil)
-	}
-	if yank(&line); line.String() != "onetwo " {
-		t.Errorf("a character or an empty deletion replaces the last one: %q", line.String())
-	}
-	kept := line.killed
-	line.clear()
-	if slices.ContainsFunc(kept, func(r rune) bool { return r != 0 }) || line.killed != nil {
-		t.Errorf("clear leaves %q", string(kept))
-	}
-	if yank(&line); line.String() != "" {
-		t.Errorf("a cleared line gets %q", line.String())
-	}
-}
-
-func TestTakingASuggestionKeepsTheDeletion(t *testing.T) {
-	line := newSuggestLine("one two", func(string) []Suggestion { return []Suggestion{{Text: "example"}} })
-	line.edit(lineKey("ctrl+w"), false, nil)
-	line.take(0)
-	if line.edit(lineKey(yankKey), false, nil); line.String() != "exampletwo" {
-		t.Errorf("after the suggestion the key gives %q", line.String())
-	}
-}
-
-func TestMaskedLinesKeepNoDeletion(t *testing.T) {
-	for _, name := range []string{"ctrl+u", "ctrl+k", "ctrl+w", "alt+backspace", "alt+d", "alt+delete"} {
-		line := lineAt("example-secret", 7)
-		line.edit(lineKey(name), true, nil)
-		left := line.String()
-		if handled, changed := line.edit(lineKey(yankKey), true, nil); handled || changed || line.String() != left || line.killed != nil {
-			t.Errorf("%s: a masked line keeps %q", name, string(line.killed))
-		}
-	}
-}
-
-func TestAnActionKeepsTheYankKey(t *testing.T) {
-	own := Action{ID: "sync", Level: LevelCtrl, DefaultKeys: []string{yankKey}, Help: "act.save"}
-	paged, overlay := own, own
-	paged.Pages = []string{"other"}
-	overlay.Level = LevelConfirm
-	for name, tt := range map[string]struct {
-		actions []Action
-		page    string
-		held    bool
-	}{
-		"no action":                {},
-		"redo of an editor":        {actions: EditorActions()},
-		"action":                   {actions: []Action{own}, held: true},
-		"action of this page":      {actions: []Action{paged}, page: "other", held: true},
-		"action of another page":   {actions: []Action{paged}, page: "this"},
-		"action of a confirmation": {actions: []Action{overlay}, held: true},
-	} {
-		keys, err := NewKeymap(append(sampleActions(), tt.actions...), CharsetUnicode)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		keys = keys.Page(tt.page)
-		line := lineAt("one two", 7)
-		line.edit(lineKey("ctrl+u"), false, keys)
-		if handled, _ := line.edit(lineKey(yankKey), false, keys); handled == tt.held {
-			t.Errorf("%s: the field takes the key: %v", name, handled)
-		}
-		if id, ok := keys.Match(lineKey(yankKey), InputText, LevelConfirm); tt.held && (!ok || id != "sync") {
-			t.Errorf("%s: the key gives %q", name, id)
-		}
 	}
 }
 

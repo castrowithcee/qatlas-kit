@@ -113,6 +113,9 @@ func (b *FileBrowser) moveIDs() []ActionID {
 }
 
 func (b *FileBrowser) isMove(msg tea.KeyPressMsg, focus InputFocus) bool {
+	if focus == InputText && b.list.query.takesEnd(msg) {
+		return false
+	}
 	return slices.ContainsFunc(b.moveIDs(), func(id ActionID) bool { return b.keys.Is(msg, id, focus) })
 }
 

@@ -52,8 +52,8 @@
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
 // of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
-// set of keys. A screen asks its own actions first, so a Form, a LogView and a List keep theirs for left,
-// right, home and end, and a second way of an action wins over an edit. The Paste of each of these parts and
+// set of keys. A screen asks its own actions first, so a List keeps left and right while a group is left to fold,
+// and a second way of an action wins over an edit; home and end are the field's while it holds text. The Paste of each of these parts and
 // a suggestion a Dialog takes insert whole at the cursor, never as keys.
 //
 // The parts with state share one shape, and Dialog, Help, Explanation, Form and ActionOverview, which answer with an
@@ -1291,27 +1291,40 @@
 // keys never leave InputText cannot quit by ctrl+c.
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
-// Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
-// edit with keys that no action may hold: the arrows, home, end, ctrl+a, ctrl+e, ctrl+b and ctrl+f move by a
-// character and to the ends; ctrl or alt with an arrow, alt+b and alt+f by a word; backspace, delete, ctrl+h,
-// ctrl+d, ctrl+w, alt+d, alt+backspace and alt+delete delete a character or a word; ctrl+u and ctrl+k delete
-// to the start or end. ctrl+y puts what a deletion of a word or to an end removed last in the field back at
-// the cursor, as often as it is pressed, until the field is cleared. A masked field keeps nothing for it.
-// Unlike the other keys an action may hold ctrl+y, and then wins over the fields; only ActionEditorRedo,
-// which acts on the text of an Editor, leaves the key to them, and the search of an Editor takes it before
-// any redo of that editor. A word ends at white space; in a masked field a word jump goes to an end and a
-// word deletion takes everything on that side, so no boundary shows. The Paste of each of these parts and a
-// suggestion a Dialog takes insert whole at the cursor, never as keys: line breaks at the end go, those and
-// tabs inside become one space, and other control characters, invalid UTF-8 and direction marks such as
-// U+202E are dropped, in a masked field too. Spaces of every kind, such as U+00A0, and the joiners U+200C and
-// U+200D stay, typed or pasted.
+// Form, the value search of a FilterBar, the search of a LogView, a TextView, a Help and an ActionOverview, the
+// filter of a List, the input of a CommandLine and the fields of the search of an Editor, edits with fixed keys:
+// left, right, ctrl+b and ctrl+f move by a character; ctrl or alt with an arrow, alt+b and alt+f by a word;
+// home and ctrl+e or end to the ends. Shift with left, right, home or end selects, and ctrl+shift with left or
+// right by words. Typing or pasting replaces the selection, and every deletion key removes it: backspace,
+// delete, ctrl+h and ctrl+d, which otherwise delete a character, ctrl+w, alt+d, alt+backspace and alt+delete a
+// word, ctrl+u and ctrl+k to the start or end. As in an Editor, ctrl+a selects all, ctrl+c copies, ctrl+x cuts,
+// ctrl+v inserts what was copied last in the application (Keymap.Copied), ctrl+z undoes and ctrl+y redoes,
+// word by word through what was typed. ctrl+c and ctrl+x without a selection, and ctrl+z and ctrl+y with
+// nothing to step to, are left to the application, except in the search of an Editor, where ctrl+x, ctrl+z
+// and ctrl+y never act on the text; alt+z does there. Home and end move in the field also where a part
+// binds them to its rows, as a List, a LogView, a TextView and an ActionOverview do; an empty field leaves them to
+// the rows. Emptying a field forgets its history.
+//
+// The left button places the cursor in a field that shows one, dragging selects and a double click selects a
+// word; MouseMap.Handle does that, and a TextSelection leaves a field alone. What a field copies or cuts stays
+// within the application unless it takes it to the clipboard: after a key it asks Keymap.TakeCopy. The search
+// of an Editor reports its copies in EditorResult as the text does.
+//
+// A masked field selects and replaces, but copies and cuts nothing and keeps nothing for undo. A word ends at
+// white space; in a masked field a word jump goes to an end, a word deletion takes everything on that side and
+// a double click selects all, so no boundary shows. The Paste of each of these parts and a suggestion a Dialog
+// takes insert whole at the cursor, never as keys: line breaks at the end go, those and tabs inside become one
+// space, and other control characters, invalid UTF-8 and direction marks such as U+202E are dropped, in a
+// masked field too. Spaces of every kind, such as U+00A0, and the joiners U+200C and U+200D stay, typed or
+// pasted. The field of a Chat holds many lines and has only typing, deleting a character and the cursor keys of
+// ChatKeys.
 //
 // An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
-// with a move selects, except for the moves on a letter. ctrl+a is the exception, the key of its SelectAll action.
-// They are fixed, and it reads the actions of EditorKeys before them. A word ends where letters, digits and
-// underscores meet other characters. Paste changes nothing but
-// the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
-// and its input focus is InputNavigation but for the field of its search.
+// with a move selects, except for the moves on a letter. Copy, cut, undo, redo and select all are the actions
+// of EditorKeys, which it reads before the fixed keys. A word ends where letters, digits and underscores meet
+// other characters. Paste changes nothing but the line breaks of a text. While it is read-only the editor takes
+// no key, click or paste that changes the text, and its input focus is InputNavigation but for the field of its
+// search.
 //
 // Specs. Every NewX checks its XSpec against the Keymap and the Translator and refuses what cannot work: a
 // missing key or one that names no action of the key table, two keys that name one action, a missing text or

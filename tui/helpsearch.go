@@ -242,6 +242,7 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 	if flat {
 		input = styles.flatInput(field, width, true, room >= 2)
 	}
+	targets = append(targets, lineTarget(&s.query, h.spec.FieldLook.pad(), len(lines), inner))
 	lines = append(lines, input...)
 	room -= len(input)
 	switch {

@@ -291,10 +291,18 @@ func (e *Editor) fieldKey(msg tea.KeyPressMsg) (EditorResult, bool) {
 		e.follow = false
 		return EditorResult{}, true
 	}
-	handled, changed := line.edit(msg, false, e.keys, k.Redo)
+	handled, changed := line.edit(msg, false, e.keys)
 	if changed {
 		e.fieldChanged()
 	}
+	name := KeyName(msg)
+	if handled && (name == copyKey || name == cutKey) {
+		if text, ok := e.keys.TakeCopy(); ok {
+			return EditorResult{Copy: true, Text: text}, true
+		}
+	}
+	// Never the text's while a field has the focus, also with nothing to do in the field.
+	handled = handled || name == selectAllKey || name == cutKey || name == undoKey || name == redoKey
 	return EditorResult{}, handled || fixed
 }
 
@@ -367,9 +375,10 @@ func (e *Editor) openSearch() {
 		var line textLine
 		if line.insert(selected); line.String() == selected {
 			if s.isRegexp {
-				line = newTextLine(regexp.QuoteMeta(selected))
+				selected = regexp.QuoteMeta(selected)
 			}
-			s.find = line
+			s.find.clear()
+			s.find = newTextLine(selected)
 			s.open = false // the matches of the old text are gone in any case
 		}
 	}
@@ -586,7 +595,9 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 	under := flat && spare >= fields
 	find, replace := e.text.Lookup(TextKeySearch), e.text.Lookup(TextEditorReplace)
 	label := max(lipgloss.Width(Escape(find)), lipgloss.Width(Escape(replace)))
+	drawn := 0
 	row := func(name string, line *textLine, field editorField, item, info string, bad bool) {
+		drawn++
 		style := StyleHint
 		if e.field() == field && !e.blurred {
 			style = StyleActive
@@ -602,6 +613,8 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
+		pad := e.spec.FieldLook.pad()
+		at := lineTarget(line, label+1+pad, len(lines), max(room-2*pad, 1))
 		var text string
 		var rule []string
 		if flat {
@@ -622,14 +635,14 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		default:
 			text += " " + styles.Render(StyleHint, info)
 		}
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item})
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item}, at)
 		lines = append(append(lines, text), rule...)
 	}
 	if most >= 2 || e.field() != editorInReplace {
 		info, bad := e.searchInfo(styles)
 		row(find, &e.search.find, editorInFind, editorFindItem, info, bad)
 	}
-	if !e.readOnly && len(targets) < most {
+	if !e.readOnly && drawn < most {
 		row(replace, &e.search.replace, editorInReplace, editorReplaceItem, "", false)
 	}
 	return lines, targets
