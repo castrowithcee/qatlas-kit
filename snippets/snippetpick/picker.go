@@ -42,6 +42,8 @@ type Spec struct {
 	// Shell is the shell that runs at the target: snippets.ShellSh (also where empty) or
 	// snippets.ShellPowerShell. Snippets written for another shell are not listed.
 	Shell string
+	// FieldLook draws the filter and the input of a value framed, the zero value, or flat, see tui.FieldLook.
+	FieldLook tui.FieldLook
 }
 
 // Result is what the picker hands back: the snippet and its values in both forms of the call.
@@ -162,7 +164,7 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	}
 	list, err := tui.NewList(tui.ListSpec{
 		Columns: []tui.Column{{Title: TextColName}, {Title: TextColCommand, Flex: true}, {Title: TextColTags, Dimmed: true, Optional: true}},
-		Keys:    l, Search: tui.SearchAsTyped, Empty: TextEmptyBare, Title: TextTitle,
+		Keys:    l, Search: tui.SearchAsTyped, Empty: TextEmptyBare, Title: TextTitle, FieldLook: spec.FieldLook,
 	}, keys, text)
 	if err != nil {
 		return nil, err
@@ -255,7 +257,7 @@ func (p *Picker) promptDialog(name string, step, total int, command, value strin
 		Details:  []tui.DialogLine{{Prefix: "$ ", Text: command, Style: tui.StyleHint}},
 		Input:    &tui.DialogInput{Value: value},
 		Answers:  []tui.Answer{{Action: k.Enter, Label: TextPromptOK}, {Action: k.Back, Label: TextPromptBack}},
-		Default:  k.Enter, Keys: tui.DialogKeys{Enter: k.Enter},
+		Default:  k.Enter, Keys: tui.DialogKeys{Enter: k.Enter}, FieldLook: p.spec.FieldLook,
 	}, p.keys, p.text)
 }
 

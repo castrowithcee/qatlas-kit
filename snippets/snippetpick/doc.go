@@ -97,6 +97,8 @@
 //   - Spec.Filter: the text the filter starts with. Default: empty.
 //   - Spec.Save: the action of the key that saves a command, named in the empty list. Default: none, the list says
 //     that a command can be saved without naming a key.
+//   - Spec.FieldLook, SaveSpec.FieldLook: draw the inputs flat, a surface with a line below. Default:
+//     tui.FieldsFramed.
 //   - SaveSpec.Seen: the revision a change is based on. Default: nil, the snippet is added to whatever the file holds.
 //   - Spec.Shell: the shell at the target. Default: empty, sh.
 //   - SaveSpec.Shell: the shell the form starts with. Default: empty, sh.
