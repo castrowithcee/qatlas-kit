@@ -174,6 +174,8 @@ const (
 	tickRowRef = "\x00r"
 	// listButtonRef starts the target item of a button, followed by its index.
 	listButtonRef = "\x00B"
+	// foldRef starts the target item of the fold glyph of a tree row, followed by the item of the row.
+	foldRef = "\x00f"
 )
 
 // groupIndent is the indent of the entries below their group row. The row of all keeps the shallower
@@ -297,6 +299,18 @@ type listPart struct {
 	sign func(ItemID) (string, TextStyle)
 	// from is where a range starts that ends at the marked row; its boxes show "[+]".
 	from ItemID
+	// tree shapes the rows of a tree.
+	tree func(ItemID) listTreeRow
+}
+
+// listTreeRow is what a row of a tree shows beside its cells. indent is the room before the icon, which ends in
+// the two cells of the fold glyph. A plain row is no entry and takes no box and no menu; its note, if any, is
+// drawn in place of the cells and widens no column.
+type listTreeRow struct {
+	indent      int
+	fold, open  bool
+	plain, warn bool
+	note        string
 }
 
 // NewList checks spec and returns an empty list. It rejects a list without columns, a column without title,
@@ -978,7 +992,7 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 // MenuEntry marks the entry whose context menu r asks for (MouseResult.Menu) and returns it. ok is false for any
 // other result and once the list no longer shows the entry, so ContextMenuSpec.Acts asks it again with the same r.
 func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
-	id = ItemID(strings.TrimPrefix(r.Item, tickRef))
+	id = ItemID(strings.TrimPrefix(strings.TrimPrefix(r.Item, tickRef), foldRef))
 	if !l.spec.Menu || !r.Menu || !l.reselect(listMark{id: id, ok: true}) {
 		return "", false
 	}
@@ -1099,6 +1113,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		r := l.rows[i]
 		ref, text, boxAt := "", "", 0
 		var d listDrawn
+		foldAt, plain := 0, false
 		switch {
 		case r.all:
 			box := l.box(tickScope{all: true}, styles)
@@ -1114,8 +1129,14 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		default:
 			it := l.items[r.item]
 			ref, text, boxAt = string(it.ID), indent, len(indent)
+			var node listTreeRow
+			if l.part.tree != nil {
+				node = l.part.tree(it.ID)
+			}
 			switch {
 			case !l.spec.Ticks:
+			case node.plain:
+				text += strings.Repeat(" ", tickWidth)
 			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor):
 				text += styles.Render(StyleActive, "[+]") + " "
 			case l.part.ticked != nil:
@@ -1127,21 +1148,52 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				mark, style := l.part.sign(it.ID)
 				text += Pad(styles.Render(style, mark), signWidth)
 			}
+			lay := layout
+			if node.indent > 0 {
+				arrow := ""
+				if node.fold {
+					g := GlyphCollapsed
+					if node.open {
+						g = GlyphExpanded
+					}
+					arrow = styles.Glyph(g)
+					foldAt = 2 + len(indent) + tick + sign + node.indent - 2
+				}
+				text += strings.Repeat(" ", node.indent-2) + Pad(arrow, 2)
+				lay.widths = slices.Clone(layout.widths)
+				lay.widths[0] = max(lay.widths[0]-node.indent, 0)
+			}
 			text += Pad(styles.Icon(it.IconName), icon)
-			text += l.line(it, layout, styles)
-			d.x, d.chars = 2+len(indent)+tick+sign+icon, l.rowChars(it.Cells, 0, 0, layout, styles)
+			d.x = 2 + len(indent) + tick + sign + node.indent + icon
+			if node.note != "" {
+				note := styles.Truncate(Escape(node.note), max(rowWidth-d.x, 0))
+				style := StyleHint
+				if node.warn {
+					style = StyleWarn
+				}
+				text += styles.Render(style, note)
+				d.chars = valueChars(note, 0)
+			} else {
+				text += l.line(it, lay, styles)
+				d.chars = l.rowChars(it.Cells, 0, 0, lay, styles)
+			}
+			plain = node.plain
 		}
-		if l.spec.Ticks {
+		if l.spec.Ticks && !plain {
 			d.boxX, d.boxW = 2+boxAt, 3
 		}
 		a, b := l.drawn.sel.cells(uint64(i), len(d.chars))
 		text = d.highlight(text, a, b, i == l.cursor && (modal || l.focused), styles)
 		l.drawn.rows = append(l.drawn.rows, d)
 		l.drawn.layout = append(l.drawn.layout, d.selRow(uint64(i)))
-		menu := l.spec.Menu && r.item >= 0
+		menu := l.spec.Menu && r.item >= 0 && !plain
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows,
 			Action: l.spec.Keys.Enter, Item: ref, Menu: menu, MenuHold: menu && !l.spec.ClickOpens})
-		if l.spec.Ticks {
+		if foldAt > 0 {
+			targets = append(targets, Target{Rect: Rect{X: foldAt, Y: len(lines), Width: 2, Height: 1}, Zone: ZoneRows,
+				Action: l.spec.Keys.Enter, Item: foldRef + ref, Menu: menu})
+		}
+		if l.spec.Ticks && !plain {
 			// The box is drawn after the row, so it lies on top of it and a click on it never folds or opens.
 			targets = append(targets, Target{Rect: Rect{X: 2 + boxAt, Y: len(lines), Width: 3, Height: 1}, Zone: ZoneRows,
 				Action: l.spec.Keys.Toggle, Item: tickRef + ref, Menu: menu})
@@ -1495,6 +1547,10 @@ func (l *List) index(from int) {
 				short = cellWidth(s)
 			} else {
 				short = long
+			}
+			if c == 0 && l.part.tree != nil {
+				indent := l.part.tree(it.ID).indent
+				long, short = long+indent, short+indent
 			}
 			l.widths[c] = [2]int{max(l.widths[c][0], long), max(l.widths[c][1], short)}
 		}

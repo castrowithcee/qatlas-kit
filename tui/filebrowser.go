@@ -68,7 +68,8 @@ type FileMark struct {
 // FileBrowserKeys are the actions of the key table a file browser reads.
 type FileBrowserKeys struct {
 	Up, Down, PageUp, PageDown, First, Last ActionID
-	// Left and Right must name actions too; a folder has no groups to fold, so they do nothing.
+	// Left and Right must name actions too. With FileBrowserSpec.Tree they close and open folders; the list has
+	// no groups to fold, so there they do nothing.
 	Left, Right ActionID
 	// Enter opens the marked folder; on a file or a link it reports the action Enter.
 	Enter ActionID
@@ -122,6 +123,9 @@ type FileBrowserSpec struct {
 	// Menu says that the entries of a folder have a context menu, see MenuEntry. The matches of a search have none,
 	// since enter is all they take. The default has no menu.
 	Menu bool
+	// Tree shows the folders as a tree below a row ".." that asks for the folder above, see FileResult.Up. Nil,
+	// the default, lists one folder at a time.
+	Tree *FileTree
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -133,7 +137,8 @@ type FileLoad struct {
 	Token uint64
 }
 
-// FileAction reports that the action Action was triggered. Dir is the shown folder and Entry the marked
+// FileAction reports that the action Action was triggered. Dir is the folder Entry lies in, the shown folder
+// except for an entry of an open folder of a tree, and Entry the marked
 // entry, valid where HasEntry is true; the application runs the action and checks the names against its root.
 // Before it acts on Entry it asks FileBrowser.Vanished whether the user chose that entry.
 type FileAction struct {
@@ -196,6 +201,11 @@ type FileResult struct {
 	Load   *FileLoad
 	Search *FileSearch
 	Action *FileAction
+	// Up says that the user asked for the folder above the shown one with the row ".." of a tree, also at the
+	// root. The browser does not move: the application calls Load with the folder to show, which starts anew.
+	Up bool
+	// More are the further folders to ask for, only with FileBrowserSpec.Tree.
+	More *FileReload
 }
 
 // FileBrowser shows the folders and files below a root as a table with a clickable path line. The actions of
@@ -209,9 +219,18 @@ type FileBrowser struct {
 	text Translator
 	list *List
 
-	dir     []string
-	token   uint64
-	loading bool
+	dir []string
+	// token is the last one given to a FileLoad, shown that of the shown folder.
+	token, shown uint64
+	loading      bool
+
+	// The tree: the opened folders below the shown one by folderKey, what the rows show, the row of a vanished
+	// entry, and left once the folder above was asked for.
+	branches map[string]*fileBranch
+	rows     map[ItemID]fileRow
+	notes    map[ItemID]fileNote
+	lost     ItemID
+	left     bool
 	// keep is the entry to mark once it is listed, as long as the mark stays on keepFrom, where it stood when
 	// the first entries came.
 	keep, keepFrom ItemID
@@ -342,6 +361,10 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 	if spec.Marks {
 		list.part.sign = b.sign
 	}
+	if spec.Tree != nil {
+		tree := *spec.Tree
+		b.spec.Tree, list.part.tree = &tree, b.treeRow
+	}
 	return b, nil
 }
 
@@ -371,19 +394,29 @@ func (b *FileBrowser) Load(dir []string) FileResult {
 	if slices.ContainsFunc(dir, func(n string) bool { return !validFileName(n) }) {
 		return FileResult{}
 	}
+	if b.left {
+		b.listed, b.left = false, false
+	}
 	return b.request(slices.Clone(dir), "")
 }
 
 func (b *FileBrowser) request(dir []string, keep ItemID) FileResult {
+	b.left = false
 	if b.listed && slices.Equal(dir, b.dir) {
 		b.token++
+		b.shown = b.token
 		b.loading, b.next = true, &fileListing{}
-		return FileResult{Load: &FileLoad{Dir: slices.Clone(dir), Token: b.token}}
+		res := FileResult{Load: &FileLoad{Dir: slices.Clone(dir), Token: b.token}}
+		if b.spec.Tree != nil {
+			res.More = b.reloadBranches()
+		}
+		return res
 	}
 	b.dir, b.keep, b.keepFrom = dir, keep, ""
 	b.hits, b.waiting, b.seen, b.matches, b.found, b.note = false, false, "", nil, nil, ""
 	b.choosing, b.list.part.from = false, ""
 	b.token++
+	b.shown = b.token
 	b.loading = true
 	b.clear(b.text.Lookup(TextFileLoading))
 	return FileResult{Load: &FileLoad{Dir: slices.Clone(dir), Token: b.token}}
@@ -392,6 +425,7 @@ func (b *FileBrowser) request(dir []string, keep ItemID) FileResult {
 // clear drops the entries and shows the sentence empty, which waits where the matches are shown.
 func (b *FileBrowser) clear(empty string) {
 	b.fileListing, b.listed, b.next, b.vanished, b.empty = fileListing{}, false, nil, nil, empty
+	b.branches, b.rows = nil, nil
 	if !b.hits {
 		b.refresh()
 		b.list.Reset()
@@ -403,8 +437,17 @@ func (b *FileBrowser) clear(empty string) {
 // meantime never replaces the shown one. An entry with an invalid name, or a name listed twice, refuses the
 // whole folder: it is shown as failed and err says why.
 func (b *FileBrowser) SetEntries(load FileLoad, entries []FileEntry) (current bool, err error) {
-	if load.Token != b.token || !b.loading {
-		return false, nil
+	if load.Token != b.shown || !b.loading {
+		br := b.pending(load)
+		if br == nil {
+			return false, nil
+		}
+		br.next = &fileListing{}
+		if err := b.addBranch(br, entries); err != nil {
+			return true, err
+		}
+		b.endBranch(br)
+		return true, nil
 	}
 	b.next = &fileListing{}
 	if err := b.store(b.next, entries); err != nil {
@@ -422,8 +465,12 @@ func (b *FileBrowser) SetEntries(load FileLoad, entries []FileEntry) (current bo
 // some hundreds of entries at once rather than single ones. The parts of a folder read again stay back until the
 // end, since the entries from before are still shown.
 func (b *FileBrowser) AddEntries(load FileLoad, entries []FileEntry) (current bool, err error) {
-	if load.Token != b.token || !b.loading {
-		return false, nil
+	if load.Token != b.shown || !b.loading {
+		br := b.pending(load)
+		if br == nil {
+			return false, nil
+		}
+		return true, b.addBranch(br, entries)
 	}
 	if b.next != nil {
 		return true, b.store(b.next, entries)
@@ -443,8 +490,12 @@ func (b *FileBrowser) AddEntries(load FileLoad, entries []FileEntry) (current bo
 // EndEntries says that the entries AddEntries brought are the whole folder. current is false as for SetEntries.
 // Only now is an entry that is not listed known to be gone: see Selection.
 func (b *FileBrowser) EndEntries(load FileLoad) (current bool) {
-	if load.Token != b.token || !b.loading {
-		return false
+	if load.Token != b.shown || !b.loading {
+		br := b.pending(load)
+		if br != nil {
+			b.endBranch(br)
+		}
+		return br != nil
 	}
 	again := b.listed
 	b.empty = b.text.Lookup(TextFileEmpty)
@@ -452,12 +503,18 @@ func (b *FileBrowser) EndEntries(load FileLoad) (current bool) {
 		b.replaceEntries()
 	}
 	b.loading, b.listed, b.keep = false, true, ""
-	b.dropGone()
+	if b.spec.Tree != nil {
+		b.prune(b.dir, &b.fileListing)
+	}
+	b.dropGone(b.dir, b.byID)
 	if !b.hits {
 		b.list.SetEmpty(b.emptyText())
 		// A filter typed over the entries of before stays, so no key meant for it acts as a command.
 		if len(b.entries) == 0 && !again {
 			b.list.Reset()
+		}
+		if b.spec.Tree != nil {
+			b.showTree(true)
 		}
 	}
 	return true
@@ -466,6 +523,12 @@ func (b *FileBrowser) EndEntries(load FileLoad) (current bool) {
 // replaceEntries shows the collected answer in place of the entries of before. The mark stays on its entry, also
 // on one that an earlier answer had missed and this one lists again.
 func (b *FileBrowser) replaceEntries() {
+	if b.spec.Tree != nil {
+		b.fileListing, b.next = *b.next, nil
+		b.showTree(true)
+		b.restoreMark()
+		return
+	}
 	marked, ok := b.Selected()
 	if b.hits {
 		ok = false
@@ -513,6 +576,16 @@ func (b *FileBrowser) moved(move bool, before ItemID) {
 
 // store checks entries and keeps them in l; on a bad name it shows the folder as failed.
 func (b *FileBrowser) store(l *fileListing, entries []FileEntry) error {
+	name, err := l.add(entries)
+	if err != nil {
+		b.loading = false
+		b.clear(b.text.Lookup(TextFileBadName, name))
+	}
+	return err
+}
+
+// add checks entries and keeps them in l. On a bad name it returns the name quoted and why.
+func (l *fileListing) add(entries []FileEntry) (string, error) {
 	if l.byID == nil {
 		l.byID = make(map[ItemID]int, len(entries))
 	}
@@ -525,21 +598,23 @@ func (b *FileBrowser) store(l *fileListing, entries []FileEntry) error {
 			err = fmt.Errorf("the entry %q is listed twice", e.Name)
 		}
 		if err != nil {
-			b.loading = false
-			b.clear(b.text.Lookup(TextFileBadName, strconv.Quote(e.Name)))
-			return err
+			return strconv.Quote(e.Name), err
 		}
 		l.byID[id] = len(l.entries)
 		l.entries = append(l.entries, e)
 		l.ids = append(l.ids, id)
 	}
-	return nil
+	return "", nil
 }
 
 // refresh hands the list everything it shows anew: the entries of the folder, or the matches.
 func (b *FileBrowser) refresh() {
 	if b.hits {
 		b.showMatches(b.none)
+		return
+	}
+	if b.spec.Tree != nil {
+		b.showTree(false)
 		return
 	}
 	b.sortKeys = nil
@@ -552,6 +627,10 @@ func (b *FileBrowser) refresh() {
 
 // grow hands the list the entries from place from on.
 func (b *FileBrowser) grow(from int) {
+	if b.spec.Tree != nil {
+		b.refresh()
+		return
+	}
 	items := b.listItems(from)
 	b.list.addItems(items, b.placeNew(b.list.part.order, len(items)))
 	b.list.SetEmpty(b.emptyText())
@@ -602,14 +681,18 @@ func (b *FileBrowser) restoreMark() {
 // the entries shown before; like SetEntries it ignores a load that is not the last request. cause is
 // untrusted text and shown escaped.
 func (b *FileBrowser) SetError(load FileLoad, cause error) (current bool) {
-	if load.Token != b.token || !b.loading {
-		return false
-	}
-	b.loading = false
 	reason := ""
 	if cause != nil {
 		reason = cause.Error()
 	}
+	if load.Token != b.shown || !b.loading {
+		br := b.pending(load)
+		if br != nil {
+			b.failBranch(br, b.text.Lookup(TextFileFailed, reason))
+		}
+		return br != nil
+	}
+	b.loading = false
 	b.clear(b.text.Lookup(TextFileFailed, reason))
 	return true
 }
@@ -658,12 +741,28 @@ func fileSize(n int64) string {
 	return ""
 }
 
+// SelectedDir is the folder the marked entry lies in: Dir, or an open folder below it in a tree. Without a
+// marked entry it is Dir.
+func (b *FileBrowser) SelectedDir() []string {
+	if b.spec.Tree != nil && !b.hits {
+		id, _ := b.list.Selected()
+		if r, ok := b.rows[id]; ok {
+			return slices.Clone(r.dir)
+		}
+	}
+	return b.Dir()
+}
+
 // Selected is the marked entry; none while the list is empty or failed, or another folder loads. While the shown
 // folder is read again it is an entry of before, which may be gone by now.
 func (b *FileBrowser) Selected() (FileEntry, bool) {
 	id, ok := b.list.Selected()
 	if !ok {
 		return FileEntry{}, false
+	}
+	if b.spec.Tree != nil && !b.hits {
+		r, ok := b.rows[id]
+		return r.entry, ok
 	}
 	i, ok := b.byID[id]
 	if !ok {
@@ -725,6 +824,9 @@ func (b *FileBrowser) activate(id ItemID) FileResult {
 		}
 		return b.request(dir, entryID(name))
 	}
+	if b.spec.Tree != nil {
+		return b.treeActivate(id)
+	}
 	i, ok := b.byID[id]
 	if !ok {
 		return FileResult{}
@@ -739,7 +841,7 @@ func (b *FileBrowser) activate(id ItemID) FileResult {
 }
 
 func (b *FileBrowser) report(action ActionID) FileResult {
-	a := &FileAction{Action: action, Dir: slices.Clone(b.dir)}
+	a := &FileAction{Action: action, Dir: b.SelectedDir()}
 	a.Entry, a.HasEntry = b.Selected()
 	return FileResult{Action: a}
 }
@@ -772,6 +874,9 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 				return res, true
 			}
 		}
+	}
+	if res, ok := b.treeKeyPress(msg, focus); ok {
+		return res, true
 	}
 	before, _ := b.list.Selected()
 	open, handled := b.list.Update(msg)
@@ -824,6 +929,9 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 	if res, ok := b.hitKey(id); ok {
 		return res, true
 	}
+	if res, ok := b.treeKey(id); ok {
+		return res, true
+	}
 	before, _ := b.list.Selected()
 	open, handled := b.list.Act(id)
 	b.moved(slices.Contains(b.moveIDs(), id), before)
@@ -866,6 +974,9 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 	}
 	if b.choosing {
 		return FileResult{}, b.chooseClick(r)
+	}
+	if res, ok := b.foldClick(r.Item); ok {
+		return res, true
 	}
 	if b.headClick(r.Item) || b.boxClick(r.Item) {
 		return FileResult{}, true
@@ -1017,6 +1128,9 @@ func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) 
 	var note []string
 	if b.hits && b.note != "" {
 		note = []string{"  " + styles.Render(StyleHint, styles.Truncate(Escape(b.note), max(width-2, 0)))}
+	}
+	if failed := b.failedNote(); failed != "" {
+		note = b.list.note(failed, width, styles)
 	}
 	controls, cts := b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
 	b.drawTitles(styles)

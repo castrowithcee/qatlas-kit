@@ -126,6 +126,10 @@ func (b *FileBrowser) sortBy(s FileSort) {
 		return
 	}
 	b.sort = s
+	if b.spec.Tree != nil {
+		b.refresh()
+		return
+	}
 	b.sortKeys = b.sortKeys[:0]
 	for _, it := range b.list.items {
 		b.sortKeys = append(b.sortKeys, s.key(b.entries[b.byID[it.ID]]))
