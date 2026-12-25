@@ -103,9 +103,9 @@
 // of the warning, also t, removes its cause and the notice with it.
 //
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
-// keys of the entries (n new, e edit, r rename, c copy, C duplicate, d delete after asking, / search, f filter, R
-// reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and Y approve all, both after
-// asking, x reject a proposal or cancel a run). The footer and the action overview name only the actions that
+// keys of the entries (n new, e edit, f2 or r rename, c copy, C duplicate, delete or d delete after asking, / search,
+// f filter, R reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and
+// Y approve all, both after asking, x reject a proposal or cancel a run). The footer and the action overview name only the actions that
 // act on the marked entry in its state, for instance y only on a proposal, and a key of another action does
 // nothing. A run ends by itself on a 100 ms tick of the program that runs only while an entry does; the header shows
 // what runs and what failed, and a click on its mark leads to the first such entry. The mark stays on its entry
@@ -148,7 +148,7 @@
 // others mark at a click and open at a double click or a click on open in the footer) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. A form marks its changed fields and shows save and
-// discard in a bar at its foot while there are any; the one that adds a bed always shows it. F2 or save checks the
+// discard in a bar at its foot while there are any; the one that adds a bed always shows it. ctrl+s or save checks the
 // values and reports what is missing; the reset key in the footer starts the form again. The Long tab holds a form
 // larger than the screen with a section that closes once it is empty, and f6 opens a form in a window there.
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
@@ -168,7 +168,7 @@
 // a system that lets the program create no links goes without both.
 // The Views tab shows a read-only text with syntax colours, line numbers, search and a masked secret that the
 // workbench uncovers only after a question (V, answered by y or n); an editor of the same configuration with
-// undo, selection, copying, search and replace (alt+s) and syntax colours, which F2 saves in the memory of the
+// undo, selection, copying, search and replace (alt+s) and syntax colours, which ctrl+s saves in the memory of the
 // program only and where tab indents, so Esc closes the search and then leads out of it; a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (T) with a calendar for a range; and a chat
 // whose field takes several lines (enter breaks the line, tab leads to the send button, where enter sends) and

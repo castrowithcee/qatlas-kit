@@ -362,11 +362,11 @@ func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	if strings.Contains(rows[7], "? help") || strings.Contains(rows[7], "q quit") {
 		t.Errorf("a text line names keys that type text:\n%s\n%s", rows[0], rows[7])
 	}
-	if !strings.Contains(rows[7], "esc back") || !strings.Contains(rows[7], "F2 save") {
+	if !strings.Contains(rows[7], "esc back") || !strings.Contains(rows[7], "ctrl+s save") {
 		t.Errorf("a text line drops keys that act:\n%s\n%s", rows[0], rows[7])
 	}
 	spec.Input = InputNativeTerminal
-	if rows := plainRows(first(f.Render(spec))); strings.Contains(rows[7], "F2") || strings.Contains(rows[7], "esc") {
+	if rows := plainRows(first(f.Render(spec))); strings.Contains(rows[7], "ctrl+s") || strings.Contains(rows[7], "esc") {
 		t.Errorf("an embedded terminal names a key:\n%s\n%s", rows[0], rows[7])
 	}
 	groups := keys.Hints([]Hint{{Action: "nosuch", Label: "ex.help"}, {Label: "ex.type"}, {}}, InputNavigation, f.text)
@@ -413,7 +413,7 @@ func TestHintsFoldEqualLabels(t *testing.T) {
 func TestFooterGivesWayByRank(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := sampleSpec(0, 12)
-	order := []string{"up move", "3/12", "i info", "q quit", "F2 save", "enter open"}
+	order := []string{"up move", "3/12", "i info", "q quit", "ctrl+s save", "enter open"}
 	gone := 0
 	for width := 100; width >= 1; width-- {
 		spec.Width = width

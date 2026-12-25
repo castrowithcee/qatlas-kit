@@ -130,8 +130,10 @@ func looks(t *testing.T) map[string]tui.Styles {
 
 // press is the key press a terminal reports for a key name of the example table.
 func press(name string) tea.KeyPressMsg {
-	named := map[string]rune{"esc": tea.KeyEscape, "enter": tea.KeyEnter, "up": tea.KeyUp, "down": tea.KeyDown, "f2": tea.KeyF2,
-		"tab": tea.KeyTab}
+	named := map[string]rune{"esc": tea.KeyEscape, "enter": tea.KeyEnter, "up": tea.KeyUp, "down": tea.KeyDown, "tab": tea.KeyTab}
+	if name == "ctrl+s" {
+		return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
+	}
 	if code, ok := named[name]; ok {
 		return tea.KeyPressMsg{Code: code}
 	}

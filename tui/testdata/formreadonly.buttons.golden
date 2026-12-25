@@ -8,5 +8,5 @@
   name | row 03                       | 
        +------------------------------+ 
                                         
-> F2 save <  [ esc cancel ]             
+> ctrl+s save <  [ esc cancel ]         
 [ ctrl+r reload ]                       

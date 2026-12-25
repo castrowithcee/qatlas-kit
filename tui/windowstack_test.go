@@ -634,7 +634,7 @@ func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 
 // For every kind and every row of its overview, the choice leads to the state and the answer of the key itself.
 func TestAChosenRowActsAsItsKey(t *testing.T) {
-	names := map[ActionID]string{"yes": "y", "no": "n", "enter": "enter", ActionBack: "esc", "up": "up", "down": "down", ActionSave: "f2",
+	names := map[ActionID]string{"yes": "y", "no": "n", "enter": "enter", ActionBack: "esc", "up": "up", "down": "down", ActionSave: "ctrl+s",
 		"next": "tab", "prev": "shift+tab", ActionCopy: "c", ActionInfo: "i", "close.tab": "f7", "left": "left", "right": "right"}
 	for _, how := range []string{"enter", "click"} {
 		for _, k := range windowKinds() {
@@ -771,7 +771,7 @@ func TestTheOverviewOfAFormHoldsItsButtonsAndInfo(t *testing.T) {
 		t.Errorf("rows %v", got)
 	}
 	a.choose("link")
-	a.press("i", "f2")
+	a.press("i", "ctrl+s")
 	a.wantLog(t, "link", "save")
 	if f.Values()["name"].Text != "basili" {
 		t.Errorf("the field holds %q", f.Values()["name"].Text)
@@ -818,7 +818,7 @@ func TestRebindingsActInTheStack(t *testing.T) {
 	}
 	f := a.newForm(nil)
 	a.stack.Open(f, a.answer("form"))
-	a.press("f4", "f2", "?")
+	a.press("f4", "ctrl+s", "?")
 	if a.part() != Modal(f) || f.Values()["name"].Text != "basil?" {
 		t.Fatalf("%T is on top, the field holds %q", a.part(), f.Values()["name"].Text)
 	}
@@ -892,7 +892,7 @@ func TestAnswersStayWithTheirWindow(t *testing.T) {
 		}
 		return nil, act != ActionSave
 	})
-	a.press("x", "f2", "esc", "n")
+	a.press("x", "ctrl+s", "esc", "n")
 	if a.part() != Modal(f) || f.Values()["name"].Text != "basilx" {
 		t.Fatalf("after no %T is on top", a.part())
 	}
@@ -977,7 +977,7 @@ func TestTypedAnswers(t *testing.T) {
 		a.log = append(a.log, string(row)+" "+string(act))
 		return nil, false
 	})
-	a.press("a", "x", "o", "enter", "f2")
+	a.press("a", "x", "o", "enter", "ctrl+s")
 	a.press("f8")
 	a.clickOn("link")
 	button := findTarget(t, a.mouse.targets, func(tg Target) bool { return tg.Action == ActionSave })

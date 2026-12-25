@@ -29,10 +29,13 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// StandardActions returns the actions every tool shares, each with a level, its default keys, a short name
 // (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; an application adds them
-// to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
-// way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
+// to its table with one append. ActionSave is on ctrl+s, ActionRename on f2 and then r, ActionDelete on delete
+// and then d. Where text is typed delete removes a character and never triggers ActionDelete. A user may move the
+// save key; one who bound it to f2, its earlier default, keeps it, and ActionRename then acts on r only.
+// The overlay levels may repeat their keys. A multiplexer may take ctrl+s for itself, so keep save reachable as
+// a button too. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
@@ -1212,8 +1215,9 @@
 // everywhere, except that an action tied to pages (Action.Pages) may share it with an action whose pages are all
 // others, never with one that has a page in common or none; an empty or repeated page name is rejected. Only the
 // overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
-// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
-// held by any other action of the main levels whether or not the standard action is in the table, and a
+// themselves unless the action is the second way of another (Action.SecondWayOf) or the standard action of that
+// key, the key of a standard action held by any other action of the main levels but a second way of it, whether
+// or not the standard action is in the table, and a
 // rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
 // or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
 // another standard action and name the reason of every refusal. The input focus decides what reaches the
