@@ -109,6 +109,8 @@ type EditorSpec struct {
 	// a file name. Recolor runs it outside of the editor. Nil leaves the text plain. TextSpan.Masked has no
 	// effect: an editor shows its whole text.
 	Highlight func(text string) [][]TextSpan
+	// FieldLook draws the fields of the search framed, the zero value, or flat, with a line below each.
+	FieldLook FieldLook
 }
 
 // EditorResult is what a key press, a click or a paste asks of the application.
@@ -186,6 +188,9 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 	errs := []error{err}
 	if spec.TabWidth < 0 || spec.TabWidth > EditorMaxTabWidth {
 		errs = append(errs, fmt.Errorf("editor: the tab width is %d; it must be from 0 to %d", spec.TabWidth, EditorMaxTabWidth))
+	}
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, fmt.Errorf("editor: %w", err))
 	}
 	if strings.Trim(spec.Indent, " \t") != "" {
 		errs = append(errs, fmt.Errorf("editor: the indent %q holds more than tabs and spaces", spec.Indent))

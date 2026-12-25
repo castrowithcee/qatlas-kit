@@ -1,9 +1,11 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
@@ -172,6 +174,58 @@ func TestEveryFieldTakesTheKeysTheMouseAndAPaste(t *testing.T) {
 		}
 		if got := selectedIn(p.text()); got != "red [pear]" {
 			t.Errorf("%s: a double click gives %q", name, got)
+		}
+	}
+}
+
+// The target of a field lies on the text it draws, on a flat field as on a framed one.
+func TestTheTargetOfAFieldLiesOnItsText(t *testing.T) {
+	st := looks(t)["dark"]
+	for _, look := range []FieldLook{FieldsFramed, FieldsFlat} {
+		f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.FieldLook = look })
+		f.fields[f.index("name")].line.reset("")
+		f.Focus("name")
+		f.Paste("red pear")
+		spec := plainInputSpec()
+		spec.Input.Value, spec.FieldLook = "red pear", look
+		d := newSampleDialog(t, spec, i18n.English)
+		l := filledList(t, func(s *ListSpec) { s.FieldLook = look })
+		l.Act(l.spec.Keys.Search)
+		l.Paste("red pear")
+		log := newLog(t, LogViewSpec{FieldLook: look}, i18n.English)
+		log.Update(typed('/'))
+		log.Paste("red pear")
+		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = look })
+		o.Act(o.spec.Keys.Search)
+		o.query.insert("red pear")
+		h := newSearchHelp(t, i18n.English)
+		h.spec.FieldLook = look
+		searchFor(t, h, "red pear")
+		e := searching(t, "|text", "red pear")
+		e.spec.FieldLook = look
+		for name, draw := range map[string]func() (string, []Target){
+			"form":     func() (string, []Target) { return f.View(st, 60, 20) },
+			"dialog":   func() (string, []Target) { return d.View(st, 60, 20) },
+			"list":     func() (string, []Target) { return l.View(st, 60, 20) },
+			"log":      func() (string, []Target) { return log.View(st, 80, 10) },
+			"overview": func() (string, []Target) { return o.View(st, 80, 30) },
+			"help":     func() (string, []Target) { return h.View(st, 60, 20) },
+			"editor":   func() (string, []Target) { return e.View(st, 80, 10) },
+		} {
+			out, targets := draw()
+			rows, found := strings.Split(ansi.Strip(out), "\n"), false
+			for _, tg := range targets {
+				if tg.line == nil || tg.line.String() != "red pear" {
+					continue
+				}
+				found = true
+				if got := []rune(rows[tg.Rect.Y])[tg.Rect.X:]; !strings.HasPrefix(string(got), "red pear") {
+					t.Errorf("%s, look %d: the target starts at %q", name, look, string(got))
+				}
+			}
+			if !found {
+				t.Errorf("%s, look %d: the field has no target", name, look)
+			}
 		}
 	}
 }

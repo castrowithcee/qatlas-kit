@@ -103,6 +103,8 @@ type TextViewSpec struct {
 	MaxLines, MaxLineRunes int
 	// Wrap and Numbers are the start state of the two switches.
 	Wrap, Numbers bool
+	// FieldLook draws the search field framed, the zero value, or flat, with a line below it.
+	FieldLook FieldLook
 }
 
 type textRun struct {
@@ -194,6 +196,9 @@ func NewTextView(spec TextViewSpec, keys *Keymap, text Translator) (*TextView, e
 		{"back", k.Back, true}, {"next match", k.NextMatch, true}, {"previous match", k.PrevMatch, true},
 		{"wrap", k.Wrap, true}, {"numbers", k.Numbers, true}, {"reveal", k.Reveal, false},
 	})...)
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, fmt.Errorf("text view: %w", err))
+	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
@@ -731,6 +736,11 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 	if height >= 2 {
 		v.body = height - 1
 	}
+	// The line below a flat search field takes a row of the text, while one is left beside it.
+	under := v.searching && v.spec.FieldLook == FieldsFlat && height >= 3
+	if under {
+		v.body--
+	}
 	v.layout, v.maskGlyph = v.layout[:0], styles.Glyph(GlyphMask)
 	g := v.geometry()
 	var lines []string
@@ -762,9 +772,9 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 		for len(lines) < v.body {
 			lines = append(lines, "")
 		}
-		status, st := v.status(styles, width, v.top, shown)
+		status, st := v.status(styles, width, v.top, shown, under)
 		targets = append(targets, OffsetTargets(st, 0, v.body)...)
-		lines = append(lines, status)
+		lines = append(lines, status...)
 	}
 	return finishPage(lines, targets, width, height)
 }
@@ -990,8 +1000,9 @@ func (v *TextView) buttons(styles Styles) []logButton {
 
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.
 // Where the width runs short the labels go first, then buttons by rank, and the position gives way last, to
-// a shorter form; the short form of the notice is a mark, so a cut text never reads as whole.
-func (v *TextView) status(styles Styles, width, at, shown int) (string, []Target) {
+// a shorter form; the short form of the notice is a mark, so a cut text never reads as whole. While the search
+// text is typed, under adds the line below a flat field as a second row.
+func (v *TextView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {
 	var long, short string
 	if n := len(v.lines); n > 0 && shown > 0 {
 		long = v.text.Lookup(TextScrollPosition, at+1, at+shown, n)
@@ -1002,12 +1013,17 @@ func (v *TextView) status(styles Styles, width, at, shown int) (string, []Target
 	}
 	var items []statusItem
 	var pos string
+	fieldW := 0
 	if v.searching {
-		items, pos = searchStatus(styles, width, v.keys.Label(v.spec.Keys.Search), v.spec.Keys.Search, &v.query, v.matchInfo(), long, short)
+		items, pos, fieldW = searchStatus(styles, width, v.keys.Label(v.spec.Keys.Search), v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, v.spec.FieldLook)
 	} else {
 		items, pos = fitButtons(styles, width, v.buttons(styles), long, short)
 	}
-	return statusLine(styles, width, items, pos)
+	line, targets := statusLine(styles, width, items, pos)
+	if !under {
+		return []string{line}, targets
+	}
+	return searchRule(styles, width, line, targets, v.keys.Label(v.spec.Keys.Search), fieldW)
 }
 
 func (v *TextView) selectPos(x, y int) (textPos, bool) { return v.layout.pos(x, y) }

@@ -247,6 +247,28 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// A terminal keeps the shape of its pointer, so a Hover highlights what a click would hit: every target that names an
+// action, area, tab, section or element, such as a button, a row, a column title, a field, an answer or a scroll bar.
+// The free area of a zone, the ground of a panel or window and what is no target never change, and of a row the
+// cells of its own targets, such as a tick box, are highlighted on their own. A plain cell takes the selection
+// fill, one with that fill a stronger one and one with the accent fill a blend with the text colour. With 16
+// colours, without colour and where no fill would differ the cells are underlined, and reversed where they are
+// underlined already. ProfileNone has no attributes and shows nothing. Only reports of the pointer with no button
+// held tell where it is: the application sets Hover.MouseMode on its view, tea.MouseModeAllMotion, with which the
+// terminal sends a report for every cell the pointer crosses, over a remote connection too. To draw no more than
+// needed, the application keeps the finished screen, after Styles.Paint and Icons.Place, and highlights that:
+//
+//	if event, ok := msg.(tea.MouseMsg); ok {
+//		if bare, changed := hover.Move(m, event); bare {
+//			if changed {
+//				view = hover.Draw(styles, screen, m)
+//			}
+//			return model, nil // nothing else reads this motion
+//		}
+//	}
+//
+// After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
+//
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
@@ -718,6 +740,19 @@
 // bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.
+// FormSpec.FieldLook draws the fields framed, the zero value, or flat (FieldsFlat): each value on a faint
+// surface with a line below, without frame and without the marker ">", the labels keeping two fields apart. The
+// line of the focused field is heavy ("━", in ASCII "=") and in the accent colour, so the focus shows without
+// colour, and a line below tells a field from a button. A flat form keeps its lines at any width and height.
+// Each label stands above its field, which takes the width of the form. With Apply it stands at the left of the
+// value instead, with a line between the rows. Hint, problems and warnings stand below. Every other part that
+// draws an input takes the same FieldLook in its spec: FilterBarSpec (fields, modal and search line of the list
+// of values), ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec and LogViewSpec (search; LogView also its
+// filter), FileBrowserSpec (search), DocTabsKeys (search of the choice), EditorSpec (search and replace, their
+// labels at the left), DialogSpec and ChatSpec. A line takes one row and its click target covers it; where the
+// height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
+// and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
+// CommandLine draws no field and has no such option.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -1380,7 +1415,8 @@
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
-// destructive question never answers it.
+// destructive question never answers it. A Hover changes the look of cells and never their text, highlights only
+// what the MouseMap of the frame would hit, nothing outside the screen and nothing where that map is disabled.
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
@@ -1575,6 +1611,9 @@
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
+//   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
+//     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
+//     FieldsFramed, each part as without the option.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
@@ -1697,6 +1736,8 @@
 //     and drags no scroll bar. The scroll bar itself has no option.
 //   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
 //     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
+//   - Hover.Off: no target is highlighted under the pointer and Hover.MouseMode asks for no motion without a button.
+//     Default: false, on for an application that uses a Hover.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

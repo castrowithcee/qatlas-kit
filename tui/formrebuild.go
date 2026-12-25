@@ -47,6 +47,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
+	f.look = spec.FieldLook
 	f.creates, f.buttonsBelow, f.bar = spec.Creates, spec.ButtonsBelow, barButtons(spec)
 	f.apply = spec.Apply
 	for i := range f.fields {

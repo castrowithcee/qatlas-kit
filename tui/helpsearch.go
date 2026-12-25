@@ -229,14 +229,22 @@ func (s Styles) mark(text string) string {
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
 	s, barAt := h.search, width-1
 	width = max(width-1, 1)
-	field := s.query.view(width, styles, true, "")
-	if len(s.query.runes) == 0 {
-		hint := styles.placeholder(styles.Truncate(Escape(h.text.Lookup(TextSearchPrompt)), max(width-1, 0)))
-		field = Pad(s.query.view(1, styles, true, "")+hint, width)
+	flat, inner := h.spec.FieldLook == FieldsFlat, width
+	if flat {
+		inner = max(width-2, 0)
 	}
-	targets = append(targets, lineTarget(&s.query, 0, len(lines), width))
-	lines = append(lines, styles.Field(Pad(Clip(field, width), width)))
-	room--
+	field := s.query.view(inner, styles, true, "")
+	if len(s.query.runes) == 0 {
+		hint := styles.placeholder(styles.Truncate(Escape(h.text.Lookup(TextSearchPrompt)), max(inner-1, 0)))
+		field = Pad(s.query.view(1, styles, true, "")+hint, inner)
+	}
+	input := []string{styles.Field(Pad(Clip(field, width), width))}
+	if flat {
+		input = styles.flatInput(field, width, true, room >= 2)
+	}
+	targets = append(targets, lineTarget(&s.query, h.spec.FieldLook.pad(), len(lines), inner))
+	lines = append(lines, input...)
+	room -= len(input)
 	switch {
 	case len(s.needle) == 0 || room < 1:
 	case len(s.hits) == 0:

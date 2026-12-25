@@ -52,6 +52,8 @@ type ActionOverviewSpec struct {
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
+	// FieldLook draws the filter line framed, the zero value, or flat, with a line below it.
+	FieldLook FieldLook
 }
 
 const (
@@ -117,7 +119,7 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 		{"back", k.Back, true}, {"overview", k.Overview, true}, {"page up", k.PageUp, false},
 		{"page down", k.PageDown, false}, {"first", k.First, false}, {"last", k.Last, false},
 	})...)
-	if err != nil {
+	if err = errors.Join(err, spec.FieldLook.check()); err != nil {
 		return nil, err
 	}
 	if err := checkOverviewLists(spec, keys); err != nil {
@@ -485,15 +487,25 @@ func (o *ActionOverview) Hints() []Hint {
 func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle) }
 
 // filterLine is the filter in width cells: the placeholder with the search key while it is empty, else the key
-// and the text with its cursor while it is typed.
-func (o *ActionOverview) filterLine(styles Styles, width int) string {
+// and the text with its cursor while it is typed. Flat, under adds the line below it.
+func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []string {
+	flat, inner := o.spec.FieldLook == FieldsFlat, width
+	if flat {
+		inner = max(width-2, 0)
+	}
 	lead := Escape(o.keys.Label(o.spec.Keys.Search))
+	var text string
 	if len(o.query.runes) == 0 && !o.searching {
 		hint := Escape(o.text.Lookup(TextSearchKey, lead))
-		return styles.Field(Pad(styles.placeholder(styles.Truncate(hint, width)), width))
+		text = Pad(styles.placeholder(styles.Truncate(hint, inner)), inner)
+	} else {
+		room := max(inner-lipgloss.Width(lead)-1, 0)
+		text = Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), inner), inner)
 	}
-	room := max(width-lipgloss.Width(lead)-1, 0)
-	return styles.Field(Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), width), width))
+	if flat {
+		return styles.flatInput(text, width, o.searching, under)
+	}
+	return []string{styles.Field(text)}
 }
 
 // filterTargets are the target filter of the filter line in width cells and, where it draws text, that of the text.
@@ -502,10 +514,11 @@ func (o *ActionOverview) filterTargets(filter Target, width int) []Target {
 		return []Target{filter}
 	}
 	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
-	if width <= lead {
+	pad := o.spec.FieldLook.pad()
+	if width <= lead+2*pad {
 		return []Target{filter}
 	}
-	return []Target{filter, lineTarget(&o.query, filter.Rect.X+lead, filter.Rect.Y, width-lead)}
+	return []Target{filter, lineTarget(&o.query, filter.Rect.X+pad+lead, filter.Rect.Y, width-lead-2*pad)}
 }
 
 // keyColumns are the widths of the columns, from every row so they do not change with the filter. A
@@ -672,13 +685,19 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	if inner < actionOverviewMinInner || avail < actionOverviewMinBody {
 		return "", nil, false
 	}
+	under := o.spec.FieldLook == FieldsFlat && avail > actionOverviewMinBody
+	if under {
+		avail--
+	}
 	bodyH := min(o.wanted(styles, inner), avail)
-	filter := Target{Rect: Rect{Width: inner, Height: 1}, Action: o.spec.Keys.Search}
-	lines := []string{o.filterLine(styles, inner), ""}
+	lines := o.filterLine(styles, inner, under)
+	filter := Target{Rect: Rect{Width: inner, Height: len(lines)}, Action: o.spec.Keys.Search}
+	lines = append(lines, "")
+	above := len(lines)
 	body, bt := o.body(styles, inner+1, bodyH)
 	ts := append(o.filterTargets(filter, inner), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
-	for len(lines) < 2+bodyH {
+	for len(lines) < above+bodyH {
 		lines = append(lines, "")
 	}
 	keyLine, kt := styles.keyLines(o.keys.Hints(o.Hints(), o.Input(), o.text), inner, true)
@@ -702,8 +721,10 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	lines := []string{styles.TitleLine(o.title(), "", width), ""}
 	var targets []Target
 	if height > len(lines) {
-		lines = append(lines, o.filterLine(styles, width), "")
-		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: 2, Width: width, Height: 1}, Action: o.spec.Keys.Search}, width)...)
+		// The line needs room for itself beside the gap and a row of the list.
+		field := o.filterLine(styles, width, o.spec.FieldLook == FieldsFlat && height >= 6)
+		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
+		lines = append(append(lines, field...), "")
 	}
 	if room := height - len(lines); room > 0 {
 		body, bt := o.body(styles, width, room)

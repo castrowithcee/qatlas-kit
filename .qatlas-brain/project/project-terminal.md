@@ -78,6 +78,9 @@ These points are the same in every application, so that a person who knows one f
   row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
   opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the
   footer.
+- **What can be clicked shows it under the pointer** (`tui.Hover`): every target that names an element, never the free
+  area of a zone or the ground of a window, lighter in a dark theme and darker in a light one. A tool that uses it sets
+  its mouse mode and draws again only when another target is reached, so motion costs nothing over a slow connection.
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It is not the menu `m`, which leads to other pages.
@@ -150,6 +153,9 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
+- **Input fields** are framed. A tool with much on a page can choose flat fields (`tui.FieldsFlat`, the
+  `FieldLook` of each spec that draws an input): a surface with a line below, the label above it, and on a settings
+  page the label at the left and the value at the right. Choose one look for the whole tool.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 

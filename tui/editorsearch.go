@@ -584,11 +584,20 @@ func (e *Editor) searchInfo(styles Styles) (info string, bad bool) {
 	return e.text.Lookup(TextLogMatches, count), false
 }
 
-// searchRows draws the fields of the search in at most most rows, the one with the focus first of all.
-func (e *Editor) searchRows(styles Styles, width, most int) (lines []string, targets []Target) {
+// searchRows draws the fields of the search in at most most rows, the one with the focus first of all. Flat, it
+// draws the line below each field as well where spare, the rows left beside the fields, holds them all.
+func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []string, targets []Target) {
+	fields := min(most, 2)
+	if e.readOnly {
+		fields = 1
+	}
+	flat := e.spec.FieldLook == FieldsFlat
+	under := flat && spare >= fields
 	find, replace := e.text.Lookup(TextKeySearch), e.text.Lookup(TextEditorReplace)
 	label := max(lipgloss.Width(Escape(find)), lipgloss.Width(Escape(replace)))
+	drawn := 0
 	row := func(name string, line *textLine, field editorField, item, info string, bad bool) {
+		drawn++
 		style := StyleHint
 		if e.field() == field && !e.blurred {
 			style = StyleActive
@@ -604,8 +613,21 @@ func (e *Editor) searchRows(styles Styles, width, most int) (lines []string, tar
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
-		at := lineTarget(line, label+1, len(lines), max(room, 1))
-		text := head + styles.Field(line.view(max(room, 1), styles, style == StyleActive, ""))
+		pad := e.spec.FieldLook.pad()
+		at := lineTarget(line, label+1+pad, len(lines), max(room-2*pad, 1))
+		var text string
+		var rule []string
+		if flat {
+			// As on a settings page, the label stands at the left and a faint line runs on under it.
+			fieldW := max(room, 3)
+			input := styles.flatInput(line.view(max(fieldW-2, 1), styles, style == StyleActive, ""), fieldW, style == StyleActive, under)
+			text = head + input[0]
+			if under {
+				rule = []string{styles.Render(StyleBorder, strings.Repeat(styles.Glyph(GlyphRule), label)) + " " + input[1]}
+			}
+		} else {
+			text = head + styles.Field(line.view(max(room, 1), styles, style == StyleActive, ""))
+		}
 		switch {
 		case info == "":
 		case bad:
@@ -613,14 +635,14 @@ func (e *Editor) searchRows(styles Styles, width, most int) (lines []string, tar
 		default:
 			text += " " + styles.Render(StyleHint, info)
 		}
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows, Item: item}, at)
-		lines = append(lines, text)
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item}, at)
+		lines = append(append(lines, text), rule...)
 	}
 	if most >= 2 || e.field() != editorInReplace {
 		info, bad := e.searchInfo(styles)
 		row(find, &e.search.find, editorInFind, editorFindItem, info, bad)
 	}
-	if !e.readOnly && len(lines) < most {
+	if !e.readOnly && drawn < most {
 		row(replace, &e.search.replace, editorInReplace, editorReplaceItem, "", false)
 	}
 	return lines, targets

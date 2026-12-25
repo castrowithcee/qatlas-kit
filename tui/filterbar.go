@@ -42,6 +42,9 @@ type FilterBarSpec struct {
 	// List is the list the bar stands above. Where it draws its search in the bar, its search field stands at
 	// the right end of the bar; nil is none.
 	List *List
+	// FieldLook draws the fields, the search field of the list and the search line of the list of values framed,
+	// the zero value, or flat. Flat, the bar takes two rows, see Height.
+	FieldLook FieldLook
 }
 
 // The target items of a filter bar start with a control character, which no field or value ID holds.
@@ -87,6 +90,7 @@ type FilterBar struct {
 	draft   []int
 	mfocus  int
 	mshown  int // fields with room in the last ModalView
+	look    FieldLook
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -166,10 +170,13 @@ func NewFilterBar(spec FilterBarSpec, keys *Keymap, text Translator) (*FilterBar
 		}
 		list[i] = f
 	}
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, err)
+	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
-	return &FilterBar{fields: list, nav: nav, list: spec.List, keys: keys, text: text, focus: -1}, nil
+	return &FilterBar{fields: list, nav: nav, list: spec.List, keys: keys, text: text, look: spec.FieldLook, focus: -1}, nil
 }
 
 // optionProblems lists what is wrong with the values of a field: none at all, an ID that is empty, holds a
@@ -712,7 +719,10 @@ func barMarker(focused bool) string {
 	return "  "
 }
 
-// View draws the bar on one line of width cells: the fields as choice fields "label: value", the focused one
+// Height is the number of rows View draws: one, or two with FieldsFlat for the lines below the fields.
+func (b *FilterBar) Height() int { return b.look.rows() }
+
+// View draws the bar on one line of width cells, on two with FieldsFlat (see Height): the fields as choice fields "label: value", the focused one
 // behind the marker ">", and the search field of the list of the spec at the right end where the list draws
 // its search in the bar. Where the fields do not all fit, their values are cut; where even that is not
 // enough, a button stands for all fields with the number of those not at their first value, the search field
@@ -727,7 +737,21 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	for i := range b.fields {
 		labels[i], values[i] = b.label(i)
 	}
-	targets := []Target{{Rect: Rect{Width: width, Height: 1}, Zone: ZoneFilters}}
+	flat, rows := b.look == FieldsFlat, b.Height()
+	marker := 2
+	if flat {
+		marker = 0
+	}
+	// rule is the second row of a flat bar, from column 0.
+	var rule strings.Builder
+	ruleAt := 0
+	under := func(x, w int, focused bool) {
+		if flat {
+			rule.WriteString(strings.Repeat(" ", max(x-ruleAt, 0)) + styles.fieldRule(w, focused))
+			ruleAt = x + w
+		}
+	}
+	targets := []Target{{Rect: Rect{Width: width, Height: rows}, Zone: ZoneFilters}}
 	search := list != nil && list.spec.SearchInBar
 	idle := !search || (!list.searching && len(list.query.runes) == 0)
 	const gap = 2
@@ -737,7 +761,7 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 		widths, total := make([]int, n), gap*(n-1)
 		for i := range widths {
 			widths[i] = natural(i)
-			total += 2 + widths[i]
+			total += marker + widths[i]
 		}
 		for total > budget {
 			widest := -1
@@ -755,11 +779,12 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 		return widths, total, true
 	}
 	searchField := func(x, w int) string {
-		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: 1}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
-		if t, ok := list.queryTarget(x, 0, w); ok {
+		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: rows}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
+		if t, ok := list.queryTarget(x, 0, w, b.look); ok {
 			targets = append(targets, t)
 		}
-		return list.searchField(w, styles)
+		under(x, w, list.searchFocused() && b.focus < 0)
+		return list.searchField(w, b.look, styles)
 	}
 	draw := func(widths []int, used, searchWidth int) string {
 		var line strings.Builder
@@ -770,13 +795,18 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 				x += gap
 			}
 			text := fieldText(styles, labels[i], values[i], widths[i])
-			line.WriteString(barMarker(i == b.focus) + fieldStyle(styles, i == b.focus).Render(text))
-			w := 2 + lipgloss.Width(text)
+			w := marker + lipgloss.Width(text)
+			if flat {
+				line.WriteString(fieldStyle(styles, false).Render(text))
+				under(x, w, i == b.focus)
+			} else {
+				line.WriteString(barMarker(i == b.focus) + fieldStyle(styles, i == b.focus).Render(text))
+			}
 			action := b.nav.Enter
 			if a := b.fields[i].Action; a != "" {
 				action = a
 			}
-			targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: 1}, Zone: ZoneFilters,
+			targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: rows}, Zone: ZoneFilters,
 				Action: action, Item: fieldRef + string(b.fields[i].ID)})
 			x += w
 		}
@@ -817,7 +847,11 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 			}
 		}
 	}
-	return Pad(Clip(line, width), width), targets
+	out := Pad(Clip(line, width), width)
+	if flat {
+		out += "\n" + Pad(Clip(rule.String(), width), width)
+	}
+	return out, targets
 }
 
 // The most values the open list shows at once; it scrolls beyond.
@@ -832,7 +866,8 @@ const maxValueRows = 8
 // returns a target for the panel and, above it, one per drawn value and one for the scroll bar, counted from the
 // top left of the panel.
 func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Target) {
-	if !b.open || b.focus < 0 || width < 5 || height < 3 {
+	extra := b.look.rows() - 1 // the line below a flat search line
+	if !b.open || b.focus < 0 || width < 5 || height < 3+extra {
 		return "", nil
 	}
 	f := b.fields[b.focus]
@@ -850,11 +885,11 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	inner = max(min(inner, width-4), 1)
 	// The rows below the search line: the values, or the wrapped sentence of a search without match.
 	var sentence []string
-	rows := min(len(match), maxValueRows, height-3)
+	rows := min(len(match), maxValueRows, height-3-extra)
 	if len(match) == 0 {
 		back := b.keys.Label(b.nav.Back)
 		sentence = Wrap(Escape(b.text.Lookup(TextFilterNoValue, b.query.String(), back)), max(inner-2, 1))
-		rows = min(len(sentence), maxValueRows, height-3)
+		rows = min(len(sentence), maxValueRows, height-3-extra)
 	}
 	rows = max(rows, 0)
 	b.page = max(rows, 1)
@@ -868,6 +903,9 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 		query = Pad("  "+styles.placeholder(styles.Truncate(prompt, max(inner-2, 0))), inner)
 	}
 	lines := []string{query}
+	if b.look == FieldsFlat {
+		lines = []string{styles.fieldSurface(query, inner), styles.fieldRule(inner, true)}
+	}
 	var targets []Target
 	if len(b.query.runes) > 0 && inner > 2 {
 		targets = append(targets, lineTarget(&b.query, 2, 0, inner-2))
@@ -883,11 +921,11 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 			lead = mark
 		}
 		lines = append(lines, styles.Row(lead+labels[j], inner, j == b.choice))
-		targets = append(targets, Target{Rect: Rect{Y: 1 + k, Width: inner, Height: 1}, Zone: ZoneFilters,
+		targets = append(targets, Target{Rect: Rect{Y: 1 + extra + k, Width: inner, Height: 1}, Zone: ZoneFilters,
 			Action: b.nav.Enter, Item: optionRef + string(f.ID) + "\x00" + string(f.Options[j].ID)})
 	}
 	if bar := (scrollbar{part: b, at: b.scroll, shown: rows, total: len(match)}); rows > 0 && bar.last() > 0 {
-		t := bar.target(Rect{X: inner, Y: 1, Width: 1, Height: rows}, ZoneFilters)
+		t := bar.target(Rect{X: inner, Y: 1 + extra, Width: 1, Height: rows}, ZoneFilters)
 		t.Item = panelRef // a click beside the panel closes it, and this one is none
 		targets = append(targets, t)
 		styles.drawBars(lines, targets)
@@ -911,7 +949,7 @@ func (b *FilterBar) Hints() []Hint {
 }
 
 // modalRows draws one row per field in width cells, label and pending value under a marker for the field in
-// focus, and returns two targets per row, counted from the top left of the rows: the label, which focuses the
+// focus, two rows with FieldsFlat, where the line shows the focus, and returns two targets per field, counted from the top left of the rows: the label, which focuses the
 // field, and the value, which takes the next one.
 func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 	n := len(b.fields)
@@ -924,18 +962,25 @@ func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 		}
 		lw = max(lw, lipgloss.Width(labels[i]))
 	}
-	rows := make([]string, n)
+	per := b.look.rows()
+	rows := make([]string, 0, n*per)
 	var targets []Target
 	for i, f := range b.fields {
 		label := Pad(labels[i], lw)
 		head, _ := fieldFrame(styles, label)
 		text := Pad(fieldText(styles, label, values[i], max(width-2, fieldLeast(styles, label))), max(width-2, 0))
-		rows[i] = barMarker(i == b.mfocus) + fieldStyle(styles, i == b.mfocus).Render(text)
-		split := 2 + lipgloss.Width(head)
-		if r, ok := clipRect(Rect{Y: i, Width: split, Height: 1}, width); ok {
+		marker := 2
+		if b.look == FieldsFlat {
+			marker = 0
+			rows = append(rows, fieldStyle(styles, false).Render(text), styles.fieldRule(lipgloss.Width(text), i == b.mfocus))
+		} else {
+			rows = append(rows, barMarker(i == b.mfocus)+fieldStyle(styles, i == b.mfocus).Render(text))
+		}
+		split := marker + lipgloss.Width(head)
+		if r, ok := clipRect(Rect{Y: i * per, Width: split, Height: per}, width); ok {
 			targets = append(targets, Target{Rect: r, Zone: ZoneFilters, Item: modalFieldRef + string(f.ID)})
 		}
-		if r, ok := clipRect(Rect{X: split, Y: i, Width: width - split, Height: 1}, width); ok {
+		if r, ok := clipRect(Rect{X: split, Y: i * per, Width: width - split, Height: per}, width); ok {
 			targets = append(targets, Target{Rect: r, Zone: ZoneFilters, Item: modalValueRef + string(f.ID)})
 		}
 	}
@@ -999,8 +1044,11 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 		return "", nil
 	}
 	rows, targets := b.modalRows(styles, max(width-3, 1))
-	b.mshown = height
-	start := max(min(b.mfocus-height+1, len(rows)-height), 0)
+	// The modal scrolls by whole fields.
+	per := b.look.rows()
+	b.mshown = max(height/per, 1)
+	first := max(min(b.mfocus-b.mshown+1, len(b.fields)-b.mshown), 0)
+	start := first * per
 	out := make([]string, height)
 	for i := range out {
 		line := ""
@@ -1012,10 +1060,11 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 	var kept []Target
 	for _, t := range OffsetTargets(targets, 2, -start) {
 		if r, ok := clipRect(t.Rect, width); ok && r.Y >= 0 && r.Y < height {
+			r.Height = min(r.Height, height-r.Y)
 			t.Rect = r
 			kept = append(kept, t)
 		}
 	}
-	out, kept = styles.scrollBar(out, kept, scrollbar{part: filterRows{b}, at: start, shown: height, total: len(rows)}, width-1, 0, height, ZoneFilters)
+	out, kept = styles.scrollBar(out, kept, scrollbar{part: filterRows{b}, at: first, shown: b.mshown, total: len(b.fields)}, width-1, 0, height, ZoneFilters)
 	return strings.Join(out, "\n"), kept
 }

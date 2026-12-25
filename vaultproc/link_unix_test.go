@@ -431,8 +431,9 @@ func TestDrainingProcessKeepsItsOwnLimits(t *testing.T) {
 			if s.longCtx.Err() != nil {
 				t.Fatal("the operations ended with the handover")
 			}
-			await(t, "the end of the operations", s.longCtx.Done())
-			if cause := context.Cause(s.groups["remote"].ctx); !errors.Is(cause, vault.ErrLocked) {
+			ctx := s.groups["remote"].ctx
+			await(t, "the end of the operations", ctx.Done())
+			if cause := context.Cause(ctx); !errors.Is(cause, vault.ErrLocked) {
 				t.Errorf("cause = %v", cause)
 			}
 		})

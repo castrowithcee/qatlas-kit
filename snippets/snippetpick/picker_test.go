@@ -432,3 +432,18 @@ func TestCatalogHoldsEveryTextInBothLanguages(t *testing.T) {
 		}
 	}
 }
+
+func TestFieldLookReachesEveryInput(t *testing.T) {
+	spec := sampleSpec()
+	framed := plain(t, newPicker(t, spec, i18n.English), 80, 20)
+	spec.FieldLook = tui.FieldsFlat
+	if flat := plain(t, newPicker(t, spec, i18n.English), 80, 20); flat == framed || !strings.Contains(flat, "====") {
+		t.Errorf("the filter is not flat:\n%s", flat)
+	}
+	spec.FieldLook = tui.FieldsFlat + 1
+	keys := keymap(t, tui.CharsetASCII)
+	spec.Keys = exampleKeys()
+	if _, err := New(spec, keys, translator(t, i18n.English, keys)); err == nil {
+		t.Error("the picker takes an unknown look")
+	}
+}
