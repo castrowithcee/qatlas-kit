@@ -106,6 +106,24 @@ func TestFilesSearchLeavesOutMatchesOutsideTheRoot(t *testing.T) {
 	}
 }
 
+func TestFilesTakeAPastedSearch(t *testing.T) {
+	m, b, ch := searchBlock(t)
+	m.Update(tea.PasteMsg{Content: "*n8n"})
+	if b.browser.Searching() {
+		t.Fatal("a paste without a filter searches")
+	}
+	typeInto(m, b, "")
+	m.Update(tea.PasteMsg{Content: "*n8n"})
+	if d := awaitSearch(t, ch); d.search.Query != "n8n" || d.err != nil {
+		t.Errorf("searched %q: %v", d.search.Query, d.err)
+	}
+	m.Update(tea.KeyPressMsg{Code: 'a', Mod: tea.ModCtrl})
+	m.Update(tea.PasteMsg{Content: "other"})
+	if b.browser.Searching() || b.cancel != nil {
+		t.Error("the search goes on after a paste over it")
+	}
+}
+
 func TestFilesSearchStopsWhenLeft(t *testing.T) {
 	m, b, ch := searchBlock(t)
 	typeInto(m, b, "*n")

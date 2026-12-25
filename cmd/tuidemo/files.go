@@ -20,6 +20,7 @@ import (
 // else, also where a link leads out of it.
 type filesBlock struct {
 	browser *tui.FileBrowser
+	model   *model
 	root    string
 	chosen  string // the last file taken, as a "/" path below the root
 	note    tui.TextID
@@ -56,7 +57,7 @@ func newFilesBlock(m *model, tab tui.TabID, tree *tui.FileTree, note tui.TextID,
 	if err != nil {
 		return nil, err
 	}
-	b := &filesBlock{browser: br, root: m.root, note: note}
+	b := &filesBlock{browser: br, model: m, root: m.root, note: note}
 	if b.root != "" {
 		b.run(m, br.Load(dir))
 	}
@@ -223,8 +224,18 @@ func (b *filesBlock) wheel(res tui.MouseResult) {
 		b.browser.Wheel(res.WheelSteps)
 	}
 }
-func (b *filesBlock) paste(string)                   {}
 func (b *filesBlock) hints(tui.FocusZone) []tui.Hint { return b.browser.Hints() }
+
+func (b *filesBlock) paste(text string) {
+	if !b.browser.Paste(text) {
+		return
+	}
+	var res tui.FileResult
+	if s, ok := b.browser.TakeSearch(); ok {
+		res.Search = &s
+	}
+	b.run(b.model, res)
+}
 
 func (b *filesBlock) key(m *model, msg tea.KeyPressMsg) bool {
 	res, handled := b.browser.Update(msg)

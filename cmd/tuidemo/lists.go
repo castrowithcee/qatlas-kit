@@ -270,7 +270,13 @@ func (b *listBlock) act(m *model, action tui.ActionID) bool {
 	return true
 }
 
-func (b *listBlock) paste(text string) { b.list.Paste(text) }
+func (b *listBlock) paste(text string) {
+	if b.bar != nil && b.bar.Focused() {
+		b.bar.Paste(text)
+		return
+	}
+	b.list.Paste(text)
+}
 
 func (b *listBlock) hints(zone tui.FocusZone) []tui.Hint {
 	if zone == tui.ZoneFilters {

@@ -505,12 +505,27 @@ func (b *FilterBar) updateList(msg tea.KeyPressMsg) []FilterField {
 		b.open = false
 	default:
 		if _, changed := b.query.edit(msg, false, b.keys); changed {
-			if match = b.matches(); !slices.Contains(match, b.choice) && len(match) > 0 {
-				b.choice = match[0]
-			}
+			b.queryChanged()
 		}
 	}
 	return nil
+}
+
+// queryChanged moves the cursor to the first match where the search text no longer finds the value under it.
+func (b *FilterBar) queryChanged() {
+	if match := b.matches(); !slices.Contains(match, b.choice) && len(match) > 0 {
+		b.choice = match[0]
+	}
+}
+
+// Paste puts pasted text into the search of the open list of values at its cursor, cleaned as a text line
+// cleans it, and reports whether the bar took it. Nothing is taken unless that list is open.
+func (b *FilterBar) Paste(text string) bool {
+	if !b.open || !b.query.insert(text) {
+		return false
+	}
+	b.queryChanged()
+	return true
 }
 
 func (b *FilterBar) openModal() {

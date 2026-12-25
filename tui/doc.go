@@ -51,8 +51,9 @@
 // such a pair ties each to its own pages (Action.Pages), or NewKeymap reports the shared key.
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
-// of a LogView, the filter of a List, the search of a Help and the input of a CommandLine edit with a fixed
-// set of keys. A screen asks its own actions first, so a List keeps left and right while a group is left to fold,
+// of a LogView, a TextView, a Help and an ActionOverview, the value search of a FilterBar, the filter of a List and
+// a FileBrowser and the input of a CommandLine edit with a fixed set of keys. A screen asks its own actions
+// first, so a List keeps left and right while a group is left to fold,
 // and a second way of an action wins over an edit; home and end are the field's while it holds text. The Paste of each of these parts and
 // a suggestion a Dialog takes insert whole at the cursor, never as keys.
 //
@@ -1025,7 +1026,8 @@
 // actions of the application stand first in the action bar of the frame: BarActions gives them for FrameSpec.Bar, and a
 // click on a button comes back as MouseResult.Action, which the application runs with Act as its key.
 // A filter that starts with "*" and goes on is no filter but a search below the shown folder at any depth:
-// the browser asks with a FileSearch and shows the FileFound it gets in place of the entries, as paths below
+// the browser asks with a FileSearch, which TakeSearch hands out after a Paste, and shows the FileFound it
+// gets in place of the entries, as paths below
 // the shown folder with a line under the list that names why a search stopped early; the application runs the
 // search, stops the one the browser no longer waits for (Searching) and names the limit it hit as values.
 // Enter or a double click jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
@@ -1302,7 +1304,8 @@
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the value search of a FilterBar, the search of a LogView, a TextView, a Help and an ActionOverview, the
-// filter of a List, the input of a CommandLine and the fields of the search of an Editor, edits with fixed keys:
+// filter of a List and a FileBrowser, the input of a CommandLine and the fields of the search of an Editor,
+// edits with fixed keys:
 // left, right, ctrl+b and ctrl+f move by a character; ctrl or alt with an arrow, alt+b and alt+f by a word;
 // home and ctrl+e or end to the ends. Shift with left, right, home or end selects, and ctrl+shift with left or
 // right by words. Typing or pasting replaces the selection, and every deletion key removes it: backspace,

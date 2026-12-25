@@ -401,6 +401,16 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	return "", handled
 }
 
+// Paste puts pasted text into the filter at its cursor, cleaned as a text line cleans it, and reports whether
+// the overview took it. Nothing is taken unless a filter is being typed.
+func (o *ActionOverview) Paste(text string) bool {
+	if !o.searching || !o.query.insert(text) {
+		return false
+	}
+	o.cursor, o.placed = 0, [2]int{}
+	return true
+}
+
 // Chosen reports whether the last action Update, Click or Act returned is that of a row. It tells a chosen row of
 // Keys.Back from the key that only closes the overview.
 func (o *ActionOverview) Chosen() bool { return o.chosen }

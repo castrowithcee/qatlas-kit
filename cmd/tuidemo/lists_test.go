@@ -50,6 +50,21 @@ func TestListsFilterBarByKeyAndByClick(t *testing.T) {
 	gone(t, term, "Fennel")
 }
 
+func TestListsPasteGoesToTheOpenValuesOfTheBar(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("lists")
+	m.zone = tui.ZoneFilters
+	m.refresh()
+	b := m.live().(*listBlock)
+	m.Update(tea.PasteMsg{Content: "by place"})
+	pressNamed(t, m, "enter")
+	m.Update(tea.PasteMsg{Content: "by place"})
+	pressNamed(t, m, "enter")
+	if b.bar.Value("group") != "place" || b.list.Query() != "" {
+		t.Errorf("group %q, filter %q", b.bar.Value("group"), b.list.Query())
+	}
+}
+
 func TestListsGroupsFoldByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	clickOn(t, term, "Lists", "types a filter")
