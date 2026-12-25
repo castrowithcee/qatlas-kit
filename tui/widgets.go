@@ -234,7 +234,7 @@ const (
 	ButtonDanger
 )
 
-// Button draws a label as a button, a filled block in the look of KeyButton. Only the focused button and
+// Button draws a label as a button, a block on the quiet fill every button stands on. Only the focused button and
 // ButtonPrimary, the one that answers enter, take the accent fill; ButtonDanger takes the fail fill. Where
 // colour cannot show it, a ">" leads the focused button, a "!" the destroying one, and the answer to enter
 // is bold. ProfileNone draws "[ label ]", "> label <" with the focus and "[!label ]" for danger. All forms

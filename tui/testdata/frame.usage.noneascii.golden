@@ -3,6 +3,7 @@ example                                                          * store open  s
    Overview   Items  [Settings]                                                           
   (General)  Advanced                                                                     
 ------------------------------------------------------------------------------------------
+ open | save | quit | info                                                           help 
 first line                                                                                
 second line                                                                               
                                                                                           
@@ -10,5 +11,4 @@ second line
                                                                                           
                                                                                           
                                                                                           
-------------------------------------------------------------------------------------------
-[ ? help ] [ enter open ] [ ctrl+s save ] [ q quit ] [ i info ]                       3/12
+                                                                                      3/12

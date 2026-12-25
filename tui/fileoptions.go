@@ -44,7 +44,7 @@ func (b *FileBrowser) hides(marked bool, names ...string) bool {
 	return !b.showHidden && (marked || slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, ".") }))
 }
 
-// fileOptionKey is a key of an option: required where the option is on, with its label for the footer.
+// fileOptionKey is a key of an option: required where the option is on, with its label for FrameSpec.Footer.
 type fileOptionKey struct {
 	namedKey
 	label TextID

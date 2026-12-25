@@ -13,7 +13,7 @@
 // the catalog it hands tui.NewTranslator, and New refuses a translator without them.
 //
 // The view has the shape of the tui parts that run work: Update reads a key, Act runs an action for a click
-// on a button of the action bar or the footer or for a command, and Click reads a MouseResult of a target the
+// on a button of the action bar or for a command, and Click reads a MouseResult of a target the
 // view drew; each returns a tea.Cmd, nil for none, and whether it handled the input. A key or click the view
 // does not handle, such as back without a filter, is the application's. Run starts a run of every check, for
 // the application to call when it opens the view. The checks and the repair run in the tea.Cmd, never in
@@ -36,7 +36,7 @@
 //
 // BarActions gives repair, where the marked finding has a repair and the view has an executor, and check
 // again, both only while no run is under way, for FrameSpec.Bar; Hints gives the same actions and the keys of
-// the list for the footer. A click on such a button reports its action, which the application hands to Act,
+// the list for FrameSpec.Footer, and the frame draws each once. A click on such a button reports its action, which the application hands to Act,
 // so a click does what the key does. Repair runs a repair marked doctor.Repair.Harmless at once, as Confirm
 // does below; for any other it opens a question as a tui.Dialog: the question with the subject,
 // the sentence on what follows, with root rights where the repair needs them, and the plan as its details.
@@ -45,7 +45,7 @@
 // and the result line says whether the repair ran or failed, with the error, and what the check reports now.
 // Check again runs every check. While the question is open, Confirming is true and the view takes the keys,
 // clicks and wheel notches of the question; the application draws ModalOverlay over the screen, or ModalView
-// in the workspace and Hints in the footer where that does not fit, and passes the targets of the question
+// in the workspace and Hints in the action bar where that does not fit, and passes the targets of the question
 // alone. An application with a tui.WindowStack calls OpenQuestion after every input it gave the view instead: the
 // stack draws the question, gives it its input and returns the tea.Cmd of a confirmed repair.
 //

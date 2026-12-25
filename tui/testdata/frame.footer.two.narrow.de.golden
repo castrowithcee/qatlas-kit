@@ -2,6 +2,7 @@ example            * store open  session off
    Übersicht   Einträge  [Einstellungen]    
   (Allgemein)  Erweitert                    
 --------------------------------------------
+ öffnen | speichern        Aktionen | Hilfe 
 first line                                  
 second line                                 
                                             
@@ -10,5 +11,5 @@ second line
                                             
                                             
                                             
-[ ? Hilfe ] [ y ja, entfernen ]             
-[ n nein, behalten ] [ k Aktionen ]         
+tippen zum Filtern  Erweitert  ja, entfernen
+nein, behalten                          3/12

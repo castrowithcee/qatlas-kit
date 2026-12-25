@@ -40,9 +40,10 @@ type keeper struct {
 	sorts  int
 	theme  string
 	typing bool
-	// hints are the actions of the footer and unclickable those without a target.
+	// hints are the actions the tool names and unclickable those without a target; label is one all of them share.
 	hints       []tui.ActionID
 	unclickable []tui.ActionID
+	label       tui.TextID
 	// on takes a message before the tool does, to break a rule.
 	on func(k *keeper, msg tea.Msg) (cmd tea.Cmd, done bool)
 }
@@ -185,7 +186,11 @@ func keeperOptions() Options {
 		Hints: func(m tea.Model) []tui.Hint {
 			var hints []tui.Hint
 			for _, id := range m.(*keeper).hints {
-				hints = append(hints, tui.Hint{Action: id, Label: "weigh"})
+				label := m.(*keeper).label
+				if label == "" {
+					label = tui.TextID(id)
+				}
+				hints = append(hints, tui.Hint{Action: id, Label: label})
 			}
 			return hints
 		},
@@ -285,6 +290,13 @@ func TestADoubtAnotherScreenMayRefuteWaitsForIt(t *testing.T) {
 func TestAKeyWithoutAClickTargetIsReported(t *testing.T) {
 	got := problemsOf(t, keeperApp(keeperScreen("hives", func(k *keeper) { k.unclickable = []tui.ActionID{actWeigh} })))
 	wantOnly(t, got, "hives at 400x24 en", `rule mouse: "weigh"`, "no place of it takes a click")
+}
+
+func TestHintsWithOneLabelShareAButton(t *testing.T) {
+	got := problemsOf(t, keeperApp(keeperScreen("hives", func(k *keeper) { k.label, k.unclickable = "weigh", []tui.ActionID{actWeigh} })))
+	if len(got) != 0 {
+		t.Errorf("problems:\n%s", strings.Join(got, "\n"))
+	}
 }
 
 func TestAClickThatDiffersFromItsKeyIsReported(t *testing.T) {

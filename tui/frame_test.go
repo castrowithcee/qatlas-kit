@@ -78,8 +78,8 @@ func sampleSpec(width, height int) FrameSpec {
 
 func plainRows(out string) []string { return strings.Split(ansi.Strip(out), "\n") }
 
-// The frame reads from the top: header, tab line, sub-tabs where the area has them, rule, workspace, and the
-// footer as the last line; every line is exactly as wide as the terminal at every size.
+// The frame reads from the top: header, tab line, sub-tabs where the area has them, rule, action bar, workspace, and
+// the footer as the last line; every line is exactly as wide as the terminal at every size.
 func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
@@ -101,7 +101,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 						t.Errorf("%s %dx%d: row %d is %d cells: %q", look, width, height, i, w, r)
 					}
 				}
-				if width >= 60 && !strings.Contains(ansi.Strip(rows[height-1]), "help") {
+				if width >= 60 && height > 1 && !strings.HasSuffix(ansi.Strip(rows[height-1]), "3/12") {
 					t.Errorf("%s %dx%d: the last row is no footer: %q", look, width, height, rows[height-1])
 				}
 			}
@@ -119,15 +119,17 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 		t.Errorf("sub-tab line: %q", rows[2])
 	case !strings.HasPrefix(rows[3], "----"):
 		t.Errorf("rule: %q", rows[3])
-	case !strings.HasPrefix(rows[4], "first line") || !strings.HasPrefix(rows[5], "second line"):
-		t.Errorf("workspace: %q %q", rows[4], rows[5])
+	case !strings.HasPrefix(rows[4], " open | save "):
+		t.Errorf("action bar: %q", rows[4])
+	case !strings.HasPrefix(rows[5], "first line") || !strings.HasPrefix(rows[6], "second line"):
+		t.Errorf("workspace: %q %q", rows[5], rows[6])
 	}
-	if r := f.Workspace(sampleSpec(80, 10)); r != (Rect{X: 0, Y: 4, Width: 80, Height: 5}) {
+	if r := f.Workspace(sampleSpec(80, 10)); r != (Rect{X: 0, Y: 5, Width: 80, Height: 4}) {
 		t.Errorf("Workspace = %+v", r)
 	}
 	spec := sampleSpec(80, 10)
 	spec.ActiveArea = "items"
-	if r := f.Workspace(spec); r.Y != 3 || r.Height != 6 {
+	if r := f.Workspace(spec); r.Y != 4 || r.Height != 5 {
 		t.Errorf("an area without sub-tabs has no sub-tab line: %+v", r)
 	}
 	if rows := plainRows(first(f.Render(spec))); !strings.HasPrefix(rows[2], "---") {
@@ -351,23 +353,19 @@ func TestRankedHeaderEscapesControlCharacters(t *testing.T) {
 	}
 }
 
-// A hint names a key only where it acts: on a text line the help key types text, so the footer does not name
-// it, while esc still leads back. A key the table does not know shows as its placeholder.
+// A hint stands only where a key of it acts: on a text line the quit key types text, so the bar does not offer it, while
+// esc still leads back. A key the table does not know shows as its placeholder.
 func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	f, keys := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := sampleSpec(100, 8)
 	spec.Input = InputText
 	spec.Footer = append(spec.Footer, Hint{Action: "back", Label: "ex.back", Priority: 2})
-	rows := plainRows(first(f.Render(spec)))
-	if strings.Contains(rows[7], "? help") || strings.Contains(rows[7], "q quit") {
-		t.Errorf("a text line names keys that type text:\n%s\n%s", rows[0], rows[7])
-	}
-	if !strings.Contains(rows[7], "esc back") || !strings.Contains(rows[7], "ctrl+s save") {
-		t.Errorf("a text line drops keys that act:\n%s\n%s", rows[0], rows[7])
+	if row := barRow(f, spec); strings.TrimSpace(row) != "back | open | save" {
+		t.Errorf("a text line offers %q", row)
 	}
 	spec.Input = InputNativeTerminal
-	if rows := plainRows(first(f.Render(spec))); strings.Contains(rows[7], "ctrl+s") || strings.Contains(rows[7], "esc") {
-		t.Errorf("an embedded terminal names a key:\n%s\n%s", rows[0], rows[7])
+	if row := barRow(f, spec); strings.TrimSpace(row) != "" {
+		t.Errorf("an embedded terminal offers %q", row)
 	}
 	groups := keys.Hints([]Hint{{Action: "nosuch", Label: "ex.help"}, {Label: "ex.type"}, {}}, InputNavigation, f.text)
 	if len(groups) != 2 || groups[0].Text() != "{nosuch} help" || groups[1].Text() != "type to filter" {
@@ -407,19 +405,18 @@ func TestHintsFoldEqualLabels(t *testing.T) {
 	}
 }
 
-// When the footer runs short, navigation goes first, then the position, then the normal hints by priority,
-// the later of equal ones first; the help key stays and the answers of a question are shortened, never
-// dropped.
+// When the footer runs short, the position goes first, then its text by priority, and a hint that stays is cut at last.
 func TestFooterGivesWayByRank(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(0, 12)
-	order := []string{"up move", "3/12", "i info", "q quit", "ctrl+s save", "enter open"}
+	spec := wrapFooterSpec(0)
+	spec.FooterRows = 1
+	order := []string{"3/12", "no, keep it", "yes, remove it", "Advanced"}
 	gone := 0
-	for width := 100; width >= 1; width-- {
+	for width := 100; width >= 14; width-- {
 		spec.Width = width
 		row := footerOf(f, spec)
-		if !strings.Contains(row, "? help") && width >= 8 {
-			t.Fatalf("%d columns drop the help key: %q", width, row)
+		if !strings.Contains(row, "type to filter") {
+			t.Fatalf("%d columns drop the hint that stays: %q", width, row)
 		}
 		for gone < len(order) && !strings.Contains(row, order[gone]) {
 			gone++
@@ -433,66 +430,32 @@ func TestFooterGivesWayByRank(t *testing.T) {
 	if gone != len(order) {
 		t.Errorf("the narrowest footer keeps %q", order[gone:])
 	}
-	spec.Footer = []Hint{
-		{Action: "help", Label: "ex.help", Kind: HintAlways},
-		{Action: "yes", Label: "ex.yes", Kind: HintAnswer},
-		{Action: "no", Label: "ex.no", Kind: HintAnswer},
-		{Action: "back", Label: "ex.back", Priority: 1},
-	}
-	for width := 60; width >= 26; width-- {
-		spec.Width = width
-		row := footerOf(f, spec)
-		if !strings.Contains(row, "? help") || !strings.Contains(row, "y ") || !strings.Contains(row, "n ") {
-			t.Errorf("%d columns drop an answer or the help key: %q", width, row)
-		}
-	}
-	spec.Width = 22
-	if row := footerOf(f, spec); !strings.Contains(row, "~") {
-		t.Errorf("a short answer carries no cut mark: %q", row)
-	}
 }
 
-// The position stands at the right end of the footer, the hints at the left, and the moves of the spec nowhere.
+// The position stands at the right end of the footer, its text at the left.
 func TestFooterPutsPositionRight(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	row := plainRows(first(f.Render(sampleSpec(100, 8))))[7]
-	if !strings.HasPrefix(row, "[ ? help ] [ enter open ]") || !strings.HasSuffix(row, "  3/12") || strings.Contains(row, "move") {
+	spec := sampleSpec(40, 8)
+	spec.Footer = append(spec.Footer, Hint{Label: "ex.type"})
+	if row := plainRows(first(f.Render(spec)))[7]; row != "type to filter"+strings.Repeat(" ", 22)+"3/12" {
 		t.Errorf("footer = %q", row)
 	}
-	spec := sampleSpec(40, 8)
 	spec.Footer = nil
 	if row := plainRows(first(f.Render(spec)))[7]; !strings.HasSuffix(row, "3/12") || strings.TrimSpace(row) != "3/12" {
 		t.Errorf("a footer of the position alone = %q", row)
 	}
 }
 
-// A rebinding shows in the footer of the next frame at once; two frames do not share state.
-func TestFramesFollowTheirOwnKeymap(t *testing.T) {
-	st := looks(t)["noneascii"]
-	f, keys := sampleFrame(t, st, i18n.English)
-	other, _ := sampleFrame(t, st, i18n.English)
-	if err := keys.Bind(map[ActionID]string{"help": "f14"}); err != nil {
-		t.Fatal(err)
-	}
-	rows := plainRows(first(f.Render(sampleSpec(100, 8))))
-	if !strings.Contains(rows[7], "F14 help") {
-		t.Errorf("the rebinding does not show: %q", rows[7])
-	}
-	if rows := plainRows(first(other.Render(sampleSpec(100, 8)))); !strings.Contains(rows[7], "? help") {
-		t.Errorf("another frame follows the rebinding: %q", rows[7])
-	}
-}
-
-// Every target covers what it names in the row it stands in: a footer key its action, a tab its area and a sub-tab its tab; nothing reaches beyond the terminal.
+// Every target covers what it names in the row it stands in: a button its action, a tab its area and a sub-tab its tab; nothing reaches beyond the terminal.
 func TestTargetsCoverWhatTheyName(t *testing.T) {
-	f, keys := sampleFrame(t, looks(t)["noneascii"], i18n.English)
+	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
+	labels := map[ActionID]string{"help": "help", "enter": "open", "save": "save", "quit": "quit", "info": "info"}
 	for _, width := range []int{100, 60, 30, 12} {
 		spec := sampleSpec(width, 12)
 		spec.Version = HeaderVersion{Running: "v1.4.0", Newer: "v1.5.0", Action: ActionUpdate}
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		ws := f.Workspace(spec)
-		footTop := ws.Y + ws.Height
 		found := map[string]bool{}
 		for _, tg := range targets {
 			r := tg.Rect
@@ -513,17 +476,17 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 				if tg.Action != ActionUpdate || !strings.HasSuffix(cells, "v1.4.0 -> v1.5.0") {
 					t.Errorf("%d columns: header target %s covers %q", width, tg.Action, cells)
 				}
-			case r.Y >= footTop:
-				found["foot "+string(tg.Action)] = true
-				if label := keys.Label(tg.Action); !strings.Contains(cells, label) && !strings.Contains(rows[r.Y], label+" "+cells) {
-					t.Errorf("%d columns: footer target %s covers %q", width, tg.Action, cells)
+			case r.Y == ws.Y-1:
+				found["bar "+string(tg.Action)] = true
+				if cells != " "+labels[tg.Action]+" " {
+					t.Errorf("%d columns: the button of %s covers %q", width, tg.Action, cells)
 				}
 			default:
 				t.Errorf("%d columns: target in row %d: %+v", width, r.Y, tg)
 			}
 		}
 		if width == 100 {
-			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head update", "foot help", "foot enter"} {
+			for _, want := range []string{"tab overview", "tab settings", "sub general", "sub advanced", "head update", "bar help", "bar enter"} {
 				if !found[want] {
 					t.Errorf("no target %q", want)
 				}
@@ -572,7 +535,7 @@ func TestFrameEscapesControlCharacters(t *testing.T) {
 	}
 }
 
-// German texts fit the same widths, and a German footer folds the two ways of opening into one group.
+// German texts fit the same widths, and a German bar folds the two ways of opening into one button.
 func TestGermanFrame(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.German)
 	spec := sampleSpec(100, 8)
@@ -584,7 +547,7 @@ func TestGermanFrame(t *testing.T) {
 		{Action: "left", Label: "ex.move", Kind: HintNavigation},
 	}
 	rows := plainRows(first(f.Render(spec)))
-	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "session off") || !strings.Contains(rows[len(rows)-1], "down/1-6 öffnen") {
+	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "session off") || barRow(f, spec) != " öffnen"+strings.Repeat(" ", 86)+" Hilfe " {
 		t.Errorf("German frame:\n%s", strings.Join(rows, "\n"))
 	}
 }

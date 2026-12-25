@@ -41,6 +41,13 @@ type WindowStack struct {
 	windows []*Window
 	// drawn is the window the last Draw put on top: the targets on screen are its own and no other's.
 	drawn *Window
+	// page are the actions the page showed in the last Draw, for the overview of the page.
+	page []Hint
+}
+
+// opens reports whether id opens the help or the overview over a window.
+func (s *WindowStackSpec) opens(id ActionID) bool {
+	return id == s.Help || id == s.Overview.Overview
 }
 
 // Window is an open window of a stack.
@@ -140,6 +147,11 @@ func (s *WindowStack) Open(part Modal, answer func(act ActionID) (cmd tea.Cmd, d
 	}
 	if form, ok := w.traits().part.(*Form); ok {
 		form.window = true // it takes keys before the first drawing
+	}
+	// An overview of the application over the page, or over a help on its way to it, is that of the page.
+	if o, ok := part.(*ActionOverview); ok && o.spec.Hints == nil &&
+		!slices.ContainsFunc(s.windows, func(under *Window) bool { return under.traits().kind == "" }) {
+		o.spec.Hints = s.page
 	}
 	s.windows = append(s.windows, w)
 	return w
@@ -358,13 +370,13 @@ func (s *WindowStack) openOverview(w *Window) {
 	if err != nil {
 		return // NewWindowStack checked the keys, and every row is an action of the table
 	}
-	part := &overviewWindow{ActionOverview: o}
+	part := &overviewWindow{o}
 	s.Open(part, func(act ActionID) (tea.Cmd, bool) {
 		if act == s.spec.Help {
 			s.openHelp(w)
 			return nil, true
 		}
-		if !part.chosen {
+		if !o.Chosen() {
 			return nil, true
 		}
 		return w.take(w.act(shown[act])), true
@@ -373,10 +385,15 @@ func (s *WindowStack) openOverview(w *Window) {
 
 // Draw draws the frame of spec with frame and the open windows over it, each over the dimmed one below, and
 // returns the targets of the top window alone. Where the terminal is too small for a window, it stands in the
-// workspace with its keys in the footer, and only these of the frame take a click. While no window is open it is
+// workspace with its actions in the action bar, and only these of the frame take a click. While no window is open it is
 // Frame.Render. The stack has to draw whenever a window is open, since a click counts only on what it drew.
 func (s *WindowStack) Draw(styles Styles, frame *Frame, spec FrameSpec) (view string, targets []Target) {
 	s.drawn = s.top()
+	s.page = make([]Hint, 0, len(spec.Bar)+len(spec.Footer))
+	for _, a := range spec.Bar {
+		s.page = append(s.page, Hint{Action: a.Action, Label: a.Label})
+	}
+	s.page = append(s.page, spec.Footer...)
 	// The toast is drawn after every window, over the workspace of the frame that is in view below them.
 	page := spec
 	page.Toast = Toast{}
@@ -397,14 +414,16 @@ func (w *Window) draw(styles Styles, frame *Frame, spec, under FrameSpec, screen
 	}
 	spec.Footer, spec.Input, spec.Focus = w.part.Hints(), w.input(), ""
 	spec.Bar, spec.Position = nil, ""
-	room := frame.Workspace(spec)
+	run := &frameRun{styles: styles, text: frame.text, keys: frame.keys, over: &w.stack.spec}
+	room := run.workspace(spec)
 	body, targets := w.part.View(styles, room.Width, room.Height)
 	spec.Workspace = body
-	view, all := frame.Render(styles, spec)
-	// The footer comes last, so it keeps its clicks where a part draws a target beyond the room.
+	view, all := run.render(spec)
+	// The bar comes last, so it keeps its clicks where a part draws a target beyond the room.
 	targets = OffsetTargets(targets, room.X, room.Y)
+	bar, ok := run.barRow(spec)
 	for _, t := range all {
-		if t.Rect.Y >= room.Y+room.Height {
+		if ok && t.Rect.Y == bar {
 			targets = append(targets, t)
 		}
 	}
@@ -456,8 +475,8 @@ func (w *Window) press(msg tea.KeyPressMsg) ActionID {
 	return ""
 }
 
-// click is press for a click. A key of the key line or the footer has an action and no item, and a part that
-// does not read such a click itself runs the action.
+// click is press for a click. A key of the key line or a button of the action bar has an action and no item, and a
+// part that does not read such a click itself runs the action.
 func (w *Window) click(r MouseResult) ActionID {
 	t := w.traits()
 	act, handled := w.part.Click(r)

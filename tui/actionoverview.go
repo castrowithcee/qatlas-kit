@@ -12,7 +12,7 @@ import (
 )
 
 // ActionOverviewKeys are the actions of the key table the action overview reads. They act inside the overview and
-// are not listed in it, nor are their second ways (Action.SecondWayOf).
+// are not listed in it unless ActionOverviewSpec names them, nor are their second ways (Action.SecondWayOf).
 type ActionOverviewKeys struct {
 	// Up and Down move the selection and stop at the ends. PageUp and PageDown, where the table has them,
 	// move by a page, and First and Last jump to the ends.
@@ -42,13 +42,18 @@ type ActionOverviewRow struct {
 
 // ActionOverviewSpec is the keys the action overview reads and how it closes. Without Screen and Everywhere, what it
 // shows comes from the key table: the actions of the page of the Keymap it is built with. With either of them
-// it shows exactly the rows of the lists.
+// it shows exactly the rows of the lists. Hints adds rows to both.
 type ActionOverviewSpec struct {
 	Keys ActionOverviewKeys
 	// Screen are the rows of "This screen", Everywhere the actions of "Everywhere", each in the order shown.
 	// Action.Group has no effect with them.
 	Screen     []ActionOverviewRow
 	Everywhere []ActionID
+	// Hints are the actions the page shows in its action bar: those of FrameSpec.Bar and FrameSpec.Footer. One that has
+	// no row yet, such as enter, search and back, which the overview reads itself, gets one in "This screen" with the
+	// label of the hint, so every button of the bar has its key here, also one the bar has no room for. Moves get none.
+	// Default: nil, only the rows above; a WindowStack then sets the actions of the page it drew last.
+	Hints []Hint
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
@@ -85,6 +90,7 @@ type ActionOverview struct {
 	page      int
 	query     textLine
 	searching bool
+	chosen    bool
 	// spans are the rows of the last drawing and drawn its width and height in lines. placed is the drawn in which
 	// the scroll bar chose offset, which then stays as it is until the selection moves.
 	spans         []keySpan
@@ -211,12 +217,36 @@ func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 	return r, true
 }
 
-// rows are the listed rows: those of the lists of the tool where it gave any, else those of the table.
+// rows are the listed rows: those of the lists of the tool where it gave any, else those of the table, with those of
+// the hints none of them holds.
 func (o *ActionOverview) rows() []keyRow {
+	rows := o.tableRows
 	if len(o.spec.Screen)+len(o.spec.Everywhere) > 0 {
-		return o.listedRows()
+		rows = o.listedRows
 	}
-	return o.tableRows()
+	return o.withHints(rows())
+}
+
+// withHints adds the missing rows of the hints behind the rows of "This screen" without a subsection.
+func (o *ActionOverview) withHints(rows []keyRow) []keyRow {
+	k := o.keys
+	at := 0
+	for at < len(rows) && rows[at].group == TextHelpKeysScreen && rows[at].sub == "" {
+		at++
+	}
+	for _, h := range o.spec.Hints {
+		id := k.firstWay(h.Action)
+		if !h.onBar() || !k.known(id) || id == o.spec.Keys.Overview ||
+			slices.ContainsFunc(rows, func(r keyRow) bool { return slices.Contains(r.ids, id) }) {
+			continue
+		}
+		if r, ok := o.row(k.actions[k.index[id]], h.Label, ""); ok {
+			r.group = TextHelpKeysScreen
+			rows = slices.Insert(rows, at, r)
+			at++
+		}
+	}
+	return rows
 }
 
 // listedRows are exactly the rows of the lists, "This screen" first: the rows without a subsection, then the
@@ -340,6 +370,7 @@ func (o *ActionOverview) Actions() []ActionID {
 // the filter are handled inside; handled is false for every other key, which the application drops. While a
 // filter is typed, a key that types a character is text and acts on nothing.
 func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
+	o.chosen = false
 	// The keys of the filter come before the rows and the actions of an editor that share them.
 	if o.searching && (isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg)) {
 		if handled, changed := o.query.edit(msg, false, o.keys); handled {
@@ -355,6 +386,7 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 		}
 		for _, r := range o.shown() {
 			if slices.Contains(r.ids, id) {
+				o.chosen = true
 				return r.action, true
 			}
 		}
@@ -369,11 +401,16 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	return "", handled
 }
 
+// Chosen reports whether the last action Update, Click or Act returned is that of a row. It tells a chosen row of
+// Keys.Back from the key that only closes the overview.
+func (o *ActionOverview) Chosen() bool { return o.chosen }
+
 // Act runs one of the overview keys as its key does, for a click or a command that stands for the key; a second
 // way acts as its first. An action of the table that is no overview key is not handled here.
 func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 	k := o.spec.Keys
 	n := len(o.shown())
+	o.chosen = false
 	if id == "" {
 		return "", false
 	}
@@ -394,6 +431,7 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 			return "", true
 		}
 		if a, ok := o.Selected(); ok {
+			o.chosen = true
 			return a, true
 		}
 	case k.Search:
@@ -423,6 +461,7 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 // on a row hands over its action, one on a key of the key line or the filter acts as its key does, and one
 // outside the frame closes the overview as Back does where CloseOutside is set.
 func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
+	o.chosen = false
 	switch {
 	case !r.Handled:
 		return "", false
@@ -435,6 +474,7 @@ func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 	if id, ok := strings.CutPrefix(r.Item, keyRowRef); ok {
 		for _, row := range o.shown() {
 			if row.action == ActionID(id) {
+				o.chosen = true
 				return row.action, true
 			}
 		}
@@ -467,7 +507,7 @@ func (o *ActionOverview) scrollTo(at int) {
 }
 
 // Hints are the keys of the overview as hints of a key line. The overview drawn over the screen shows them
-// itself; in the workspace, the application puts them into the footer.
+// itself; in the workspace, the application puts them into FrameSpec.Footer.
 func (o *ActionOverview) Hints() []Hint {
 	k := o.spec.Keys
 	back := TextHelpClose
@@ -677,7 +717,7 @@ func (o *ActionOverview) wanted(styles Styles, width int) int {
 // cover, with the filter, the rows in their groups, a scroll bar where they do not fit, and the key line. The
 // frame is as high as all rows need and room allows and keeps that height while the filter changes. Every
 // row and key is a target, and with CloseOutside so is the screen around the frame. ok is false where room is
-// too small; the application then draws View in the workspace and Hints in the footer.
+// too small; the application then draws View in the workspace and Hints in the action bar.
 func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(actionOverviewMaxInner, room.Width-8)
 	// The frame, the filter and the gap under it, the gap above the key line and the key line.
@@ -712,7 +752,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 }
 
 // View draws the overview with styles as the content of a workspace of width by height cells, for a terminal
-// too small to draw it over the screen: the title, the filter and the rows; the keys stand in the footer.
+// too small to draw it over the screen: the title, the filter and the rows; the keys stand in the action bar.
 func (o *ActionOverview) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {

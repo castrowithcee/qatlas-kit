@@ -1,6 +1,6 @@
 ---
 description: >
-  Rules for applications with a terminal user interface: fixed and suggested keys, the settings page, what footer,
+  Rules for applications with a terminal user interface: fixed and suggested keys, the settings page, what action bar,
   action overview, menu, command line and context menu are for, help, header, feedback, calm pages and clear texts,
   the questions to settle before building with their defaults, and what to check before showing it.
 type: policy
@@ -59,25 +59,25 @@ These points are the same in every application, so that a person who knows one f
 
 | Place | Answers | Holds |
 | --- | --- | --- |
-| Footer | What do I use most here? | Only actions of the current page, the most important ones, and the fixed keys, as key and short name |
+| Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label alone, and "actions" and "help" at the right end |
 | Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere |
 | Menu, `m` | Where can I go? | All areas and their pages, no actions |
 | Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
 
 - **`k` is no reference of all keys.** It holds nothing of other pages, not even dimmed, and never becomes a way to
   them. A list over all pages grows until nobody can use it.
-- **`k` relieves the footer.** Name the important actions in the footer, the most important first, and do not squeeze in
-  the rest: it stands behind the hint of `k`, which always stays. A key acts whether or not the footer names it.
-- **Every action in the footer is a button**: a click does what its key does. All buttons look alike. An action that
-  deletes is marked in the question it asks, not in the footer. Keys that only move or scroll are not shown; the help
-  names them.
-- **The footer is the one place for the buttons of a page** and takes a second line where one is too short. An action
-  bar above the content (`FrameSpec.Bar`) is an option, not the pattern: it costs a line on every page and splits the
-  actions between two places.
+- **`k` relieves the action bar.** Name the important actions of a page, the most important first, and do not squeeze
+  in the rest: what does not fit stands in `k`. A key acts whether or not the bar names it.
+- **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. All buttons
+  look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
+  are not shown; the help names them.
+- **The action bar is the one place for the buttons of a page**, one row that never wraps. The footer holds only state,
+  such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
+  `Chosen` on back, see the package documentation of `tui`.
 - **A click marks, a double click opens**, wherever another action can act on an element before it is opened, such as a
   row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
   opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the
-  footer.
+  action bar.
 - **What can be clicked shows it under the pointer** (`tui.Hover`): every target that names an element, never the free
   area of a zone or the ground of a window, lighter in a dark theme and darker in a light one. A tool that uses it sets
   its mouse mode and draws again only when another target is reached, so motion costs nothing over a slow connection.
@@ -147,7 +147,7 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   is out, a note stands in place of the version, "Update v1.4.0 → v1.5.0", and a click on it runs `update` (`U`). At
   the right stand only states the user must react to, such as locked, running or failed, each with its next step:
   "Scale offline" appears when the scale stops reporting and goes when it is back. The header holds no key hints, so
-  the way back stands in the footer, and paths belong on the overview.
+  the way back stands in the action bar, and paths belong on the overview.
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
   person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
@@ -195,7 +195,7 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    *Default:* the tab line, no digit keys.
 3. What does the header show?
    *Default:* the header described above, with the note on a newer release where the application updates itself.
-4. Which actions does each page have, and on which keys? Which of them stand in the footer, and which one is the most
+4. Which actions does each page have, and on which keys? Which of them stand in the action bar, and which one is the most
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
    every area and page, a `do` command for the actions that help by name.

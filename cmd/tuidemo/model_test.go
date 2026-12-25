@@ -239,7 +239,9 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 					res := m.mouse.Hit(x, y)
 					// The line to the action overview is part of the help: a click on it runs the action of the overview.
 					own := topOf(m) == topHelp || topOf(m) == topOverview || slices.ContainsFunc(m.windows.Top().(interface{ Hints() []tui.Hint }).Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
-					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own) {
+					// A part without room over the screen stands below the action bar, where help and overview act as their keys.
+					bar := y == m.frame.Workspace(m.frameSpec()).Y-1 && (res.Action == actHelp || res.Action == tui.ActionActions)
+					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own && !bar) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
 					}
 				}
@@ -379,8 +381,8 @@ func TestCommandLineFillsTheWorkspaceInASmallTerminal(t *testing.T) {
 	if len(lines) != minHeight || !strings.Contains(m.view, "go overview") {
 		t.Fatalf("%d lines:\n%s", len(lines), m.view)
 	}
-	if strings.Contains(lines[len(lines)-1], "╚") || !strings.Contains(strings.Join(lines[len(lines)-2:], "\n"), "esc") {
-		t.Errorf("the keys are not in the footer:\n%s", m.view)
+	if !strings.Contains(barText(m), "back") || !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actBack }) || topOf(m) != "" {
+		t.Errorf("the keys are not in the action bar:\n%s", m.view)
 	}
 }
 
@@ -691,12 +693,12 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 
 func TestFooterNamesNoMoveOfABlock(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.Update(tea.WindowSizeMsg{Width: 300, Height: 30}) // wide enough for every footer hint on its one line
+	m.Update(tea.WindowSizeMsg{Width: 300, Height: 30}) // wide enough for every hint in the action bar
 	m.openArea("lists")
 	m.zone = tui.ZoneRows
 	m.refresh()
 	if clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actDown && m.inBlock(r.Zone) == nil }) {
-		t.Error("a footer hint moves down in the list")
+		t.Error("a hint moves down in the list")
 	}
 }
 

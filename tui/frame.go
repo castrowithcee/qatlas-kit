@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -218,28 +219,28 @@ type FrameSpec struct {
 	// ToastClearance keeps that many rows at the bottom of the workspace free below the toast, for what the
 	// application draws there. Default: 0.
 	ToastClearance int
-	Footer         []Hint
-	// Bar is the action bar: the most important actions of the page in the order of their weight, as filled
-	// buttons in one fixed row directly below the rule, right-aligned: the first action
-	// stands at the right end, the next ones left of it. The bar keeps the actions that fit the width from
-	// the front, so the last ones leave at the left, and never wraps; what does not fit stands in Footer as
-	// before, and an action that stands in the bar is left out of the footer. Without a button there is no
-	// row. Default: empty.
+	// Footer are the hints of the page. Each with an action is a button of the action bar, one row directly below the
+	// rule: the bar holds the actions of Bar, then these by their priority, and at its right end the action overview and
+	// the help, which the frame adds from the key table. A button shows its label alone. What does not fit leaves the
+	// bar and stands in the action overview, see ActionOverviewSpec.Hints. A hint without an action is dimmed text at
+	// the left of the footer. Default: none.
+	Footer []Hint
+	// Bar are the most important actions of the page in the order of their weight, which stand first in the action bar.
+	// An action that stands here and in Footer is drawn once. Default: empty, the hints of Footer alone.
 	Bar []BarAction
-	// Position is the position in a list, such as "3/12", dimmed at the right end of the footer.
+	// Position is the position in a list, such as "3/12", dimmed at the right end of the footer. Without it and without
+	// a hint of text alone there is no footer.
 	Position string
 	// FooterRows is the most lines the footer may take: 1, or 2 for every other value. With 2 the footer
-	// takes a second line only where the hints at the left do not fit one; for the position alone it opens none,
-	// it gives way. No group is split between the lines, and only where two lines do not suffice
+	// takes a second line only where the text at the left does not fit one; for the position alone it opens none,
+	// it gives way. No hint is split between the lines, and only where two lines do not suffice
 	// other hints give way. The workspace gives up the second line only while
 	// it is used and while it keeps FooterMinWorkspace rows. Default: up to two lines.
 	FooterRows int
-	// FooterLook is how the footer draws its hints. Default: FooterButtons.
-	FooterLook FooterLook
 }
 
-// Frame draws the frame every screen of one TUI stands in: header, tab line, sub-tabs, rule, workspace and
-// footer. It holds no state of its own; every Render draws from its FrameSpec alone.
+// Frame draws the frame every screen of one TUI stands in: header, tab line, sub-tabs, rule, action bar, workspace
+// and footer. It holds no state of its own; every Render draws from its FrameSpec alone.
 type Frame struct {
 	text Translator
 	keys *Keymap
@@ -255,21 +256,23 @@ type frameRun struct {
 	styles Styles
 	text   Translator
 	keys   *Keymap
+	// over is the stack of the window the frame is drawn for, nil for the page.
+	over *WindowStackSpec
 }
 
 // Workspace is the room the content of spec has: the full width between the rule below the header and the
-// footer. The action bar takes one row below the upper rule. The footer takes
-// one row, or two where its hints do not fit one and FooterRows does not keep it to one, and the rule above
-// it one more while the workspace keeps FooterMinWorkspace rows.
+// footer. The action bar takes one row below the upper rule. A footer takes one row, or two where its text does not
+// fit one and FooterRows does not keep it to one, and the rule above it one more while the workspace keeps
+// FooterMinWorkspace rows; without anything to show it takes none.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
 	// The rows of the footer do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
-// drawn note on a newer release, marks, tabs and footer keys. The footer is always the last line or the last
-// two, below a rule where there is room for one; the workspace is cut or padded to its rows, and a terminal lower than the frame loses the rows above the footer from the
-// bottom up. FrameSpec.Toast is drawn last, its target with it.
+// drawn note on a newer release, marks, tabs and buttons of the action bar. A footer is always the last line or the
+// last two, below a rule where there is room for one; the workspace is cut or padded to its rows, and a terminal lower
+// than the frame loses the rows between the header and the action bar from the bottom up. FrameSpec.Toast is drawn last, its target with it.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
 	run := &frameRun{styles: styles, text: f.text, keys: f.keys}
 	view, targets := run.render(spec)
@@ -295,18 +298,25 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	return top, max(spec.Height-top-footer, 0), footer
 }
 
-// footerRows are the rows of the footer of spec.
+// footerItems are the hints of spec that are text alone, and the position.
+func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
+	text := slices.DeleteFunc(slices.Clone(spec.Footer), func(h Hint) bool { return h.Action != "" })
+	return footerItems(f.keys.Hints(text, spec.Input, f.text), spec.Position)
+}
+
+// footerRows are the rows of the footer of spec, none where it has nothing to show.
 func (f *frameRun) footerRows(spec FrameSpec) int {
+	most := spec.FooterRows
 	if spec.Height-f.baseRows(spec)-2 < FooterMinWorkspace {
-		return 1
+		most = 1
 	}
-	return footerRows(f.footerItems(spec), max(spec.Width, 0), spec.FooterRows)
+	return footerRows(f.footerItems(spec), max(spec.Width, 0), most)
 }
 
 // footerRule reports whether the rule stands above a footer of rows lines. It gives way before the second
 // line of the footer does; like that line it does not count the usage line.
 func (f *frameRun) footerRule(spec FrameSpec, rows int) bool {
-	return spec.Height-f.baseRows(spec)-rows-1 >= FooterMinWorkspace
+	return rows > 0 && spec.Height-f.baseRows(spec)-rows-1 >= FooterMinWorkspace
 }
 
 // baseRows are the rows above the workspace without the usage line.
@@ -321,7 +331,7 @@ func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	if hasSectionLine(spec) {
 		top++
 	}
-	if len(f.actionBar(spec)) > 0 {
+	if f.barStands(spec) {
 		top++ // the bar stands below the rule
 	}
 	return top
@@ -376,10 +386,11 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		add(spec.DocTabs.View(f.styles, width, spec.Focus == ZoneDocTabs))
 	}
 	add(f.rule(width), nil)
-	if bar := f.actionBar(spec); len(bar) > 0 {
-		add(f.barLine(bar, width))
+	barRow, bar := f.barRow(spec)
+	if bar {
+		add(f.barLine(spec, width))
 	}
-	_, rows, footerRows := f.rows(spec)
+	top, rows, footerRows := f.rows(spec)
 	body := strings.Split(spec.Workspace, "\n")
 	for i := range rows {
 		line := ""
@@ -388,32 +399,28 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		}
 		add(line, nil)
 	}
-	footLines := f.footerRows(spec)
-	foot, footTargets := f.styles.footerLines(f.footerItems(spec), width, footLines)
-	if footerRows > footLines {
-		foot = append([]string{f.rule(width)}, foot...)
-		footTargets = OffsetTargets(footTargets, 0, 1)
+	var foot []string
+	if footLines := f.footerRows(spec); footLines > 0 {
+		foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click
+		if footerRows > footLines {
+			foot = append([]string{f.rule(width)}, foot...)
+		}
 	}
-	// A terminal lower than the frame loses the rows above the footer first, then the first footer row.
-	if drop := len(foot) - spec.Height; drop > 0 {
-		foot = foot[drop:]
-		footTargets = OffsetTargets(footTargets, 0, -drop)
+	// A terminal lower than the frame loses the rows above the bar first, then the footer.
+	if bar && barRow < top-1 {
+		lines[barRow] = lines[top-1]
+		targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= barRow && t.Rect.Y != top-1 })
+		for i := range targets {
+			targets[i].Rect.Y = min(targets[i].Rect.Y, barRow)
+		}
+	}
+	foot = foot[:min(len(foot), spec.Height)]
+	if bar {
+		foot = foot[:min(len(foot), spec.Height-barRow-1)]
 	}
 	if keep := spec.Height - len(foot); len(lines) > keep {
 		lines = lines[:keep]
-		kept := targets[:0]
-		for _, t := range targets {
-			if t.Rect.Y < keep {
-				kept = append(kept, t)
-			}
-		}
-		targets = kept
-	}
-	for _, t := range footTargets {
-		if t.Rect.Y >= 0 {
-			t.Rect.Y += len(lines)
-			targets = append(targets, t)
-		}
+		targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= keep })
 	}
 	lines = append(lines, foot...)
 	return strings.Join(lines, "\n"), targets

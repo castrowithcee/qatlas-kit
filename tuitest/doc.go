@@ -65,9 +65,10 @@
 // where the screen opens may act after another key of the screen or on another screen that shows the same page in
 // another state, such as a list with a ticked entry; a key that acts in none of them is dead.
 //
-// RuleMouse: every key a page names takes a click, at a width that leaves none out; in a window that holds for the
-// hints that always stay (tui.HintAlways). A move (tui.HintNavigation) stands in no key line and needs none. A click on the target of an action does what its key does. A target with an
-// item, such as a row of a list, belongs to its part and is only clicked. No click and no turn of the wheel on a target
+// RuleMouse: every hint of a page has a button that takes a click, at a width that leaves none out; in a window that
+// holds for the hints that always stay (tui.HintAlways). Hints with the same label count as one, since they share a
+// button. A move (tui.HintNavigation) has no button and needs none. A click on the target of an action does what its key
+// does. A target with an item, such as a row of a list, belongs to its part and is only clicked. No click and no turn of the wheel on a target
 // or on cells all over the screen panics.
 //
 // RuleAction: every action of the key table has its short name and its sentence in every language.
@@ -100,7 +101,7 @@
 //   - Options.Mouse: the click targets of the frame drawn last. Check needs it. Default: none, Program.Mouse is nil.
 //   - Options.Keys: the key table as the open screen sees it, see tui.Keymap.Page. Check needs it. Default: none,
 //     Program.Keys is nil.
-//   - Options.Hints: what the screen says its keys do: the hints of the part on top, else those of the footer. Check
+//   - Options.Hints: what the screen says its keys do: the hints of the part on top, else those of FrameSpec.Footer. Check
 //     needs it. Default: none, Program.Hints is empty.
 //   - Options.Input: the input focus of the screen, or of the part on top. Check needs it. Default: none.
 //   - Options.Overview: the open action overview, nil while none is open. Check needs it where the key table has one.

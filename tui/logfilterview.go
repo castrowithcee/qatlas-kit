@@ -307,7 +307,7 @@ func (l *LogView) filterHints() []Hint {
 // height cells, in the way of Dialog.Overlay: the screen dimmed, the form with the fields of the chosen kind
 // in its frame, the apply and discard buttons of the form and the key line, centred in room. The targets are the modal's
 // alone, so the view behind it takes no click. ok is false where room is too small, and while the choice is
-// closed; the application then draws ModalView in the workspace and Hints in the footer.
+// closed; the application then draws ModalView in the workspace and Hints in the action bar.
 func (l *LogView) ModalOverlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	m := l.fm
 	if m == nil {
@@ -318,7 +318,7 @@ func (l *LogView) ModalOverlay(styles Styles, screen string, width, height int, 
 
 // ModalView draws the open choice of the period with styles as the content of a workspace of width by height
 // cells, for a terminal too small to draw it over the screen: the form with its buttons where they fit, and the keys
-// in the footer through Hints. Empty while the choice is closed.
+// in the action bar through Hints. Empty while the choice is closed.
 func (l *LogView) ModalView(styles Styles, width, height int) (string, []Target) {
 	if l.fm == nil {
 		return "", nil

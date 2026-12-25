@@ -410,7 +410,7 @@ func (p *PathNav) Wheel(steps int) {
 }
 
 // Overlay draws the open overlay over screen as List.Overlay does; ok is false where none is open or the room
-// is too small, and the application then draws View in the workspace and Hints in the footer.
+// is too small, and the application then draws View in the workspace and Hints in the action bar.
 func (p *PathNav) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	if p.list == nil {
 		return "", nil, false
@@ -426,7 +426,7 @@ func (p *PathNav) View(styles Styles, width, height int) (string, []Target) {
 	return p.list.View(styles, width, height)
 }
 
-// Hints are the keys of the open overlay for the footer.
+// Hints are the keys of the open overlay for FrameSpec.Footer.
 func (p *PathNav) Hints() []Hint {
 	if p.list == nil {
 		return nil

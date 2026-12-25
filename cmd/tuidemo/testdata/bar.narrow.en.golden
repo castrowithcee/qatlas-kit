@@ -3,6 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
   (About)  Sample data   Metrics   Icons                              
                                                                       
 ──────────────────────────────────────────────────────────────────────
+ menu • commands • info • quit                         actions • help 
 Terminal building blocks at work                                      
                                                                       
 Every tab shows one group of blocks with invented data. Open the      
@@ -15,10 +16,9 @@ q quits.
                                                                       
                                                                       
                                                                       
+                                                                      
+                                                                      
                                              ╭──────────────────────╮ 
                                              │ ● language: english  │ 
                                              │ ━━━━━━━━━━━━━━━━━━━━ │ 
                                              ╰──────────────────────╯ 
-──────────────────────────────────────────────────────────────────────
-[ m menu ] [ : commands ] [ i info ] [ ? help ] [ q quit ]            
-[ k actions ]                                                         

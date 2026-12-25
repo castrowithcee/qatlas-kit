@@ -3,6 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ check again • search • back • menu • commands • info • quit                         actions • help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    
@@ -17,14 +18,13 @@ The command doctor opens this tab from any area.
   i info       Program version  system                                                              
   ✓ ok         System clock     system                                                              
 > ✓ ok         Garden service   service                                                             
+                                                                                                    
 ╭─ Garden service ────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
+│                                                                                                  │
 │                                                                                                  │
 │                                                                          ╭──────────────────────╮│
 │                                                                          │ ● language: english  ││
 │                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m menu ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ] [ ? help ]         
-[ q quit ] [ k actions ]                                                                            

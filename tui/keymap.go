@@ -328,6 +328,9 @@ func (k *Keymap) SecondWays(id ActionID) []ActionID {
 
 // firstWay is the action a second way stands for, else id.
 func (k *Keymap) firstWay(id ActionID) ActionID {
+	if k == nil {
+		return id
+	}
 	if i, ok := k.index[id]; ok && k.actions[i].SecondWayOf != "" {
 		return k.actions[i].SecondWayOf
 	}
@@ -483,7 +486,7 @@ func (k *Keymap) Label(id ActionID) string {
 // KeyLabel is Label for a Translator; it reports false for an unknown action.
 func (k *Keymap) KeyLabel(id ActionID) (string, bool) { return k.labelUnder(id, InputNavigation) }
 
-// Labels returns the labels of the keys that act under focus, for the footer of a screen in that focus:
+// Labels returns the labels of the keys that act under focus, for a key line of a screen in that focus:
 // on a text line an action shows only the keys that work there. The result follows later bindings.
 func (k *Keymap) Labels(focus InputFocus) KeyLabels { return focusLabels{k, focus} }
 

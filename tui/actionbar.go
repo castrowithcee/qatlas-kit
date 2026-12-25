@@ -1,26 +1,42 @@
 package tui
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 )
 
-// BarAction is one action of the action bar of a page: the button shows the key of Action in force, then
-// the text Label.
+// BarAction is one action FrameSpec.Bar puts first in the action bar, as a button with the text Label.
 type BarAction struct {
 	Action ActionID
 	Label  TextID
 }
 
-// barGap stands between two buttons of the bar.
-const barGap = " "
+// barClass orders the buttons at the left of the bar.
+type barClass uint8
 
-// barButton is a button of the bar with the key and label it shows.
+const (
+	barGiven  barClass = iota // an action of FrameSpec.Bar
+	barAnswer                 // an answer of an open question
+	barHint                   // a hint of the page
+	barAlways                 // a hint that stays
+)
+
+// barButton is a button of the bar.
 type barButton struct {
-	action     ActionID
-	key, label string
+	action ActionID
+	label  string
+	class  barClass
+}
+
+// cells is the width of the button, the same in every look: the label with a blank on both sides.
+func (b barButton) cells() int { return lipgloss.Width(b.label) + 2 }
+
+// barEnds are the two actions at the right end of every bar, each with the label the frame gives it.
+func barEnds() [2]BarAction {
+	return [2]BarAction{{ActionActions, TextKeyActions}, {ActionHelp, TextKeyHelp}}
 }
 
 // reachContrast is c moved towards the colour toward, in steps of a twentieth, until it reads against other
@@ -40,9 +56,6 @@ func reachContrast(c, other, toward Color) Color {
 	}
 	return t.hex()
 }
-
-// width is the cells of the button, the same in every look.
-func (b barButton) width(s Styles) int { return lipgloss.Width(s.KeyButton(b.key, b.label)) }
 
 // buttonColors are the colours of a filled button: the quiet fill every one of them stands on, the text on
 // it and the accent of its key, moved towards the text as far as it has to be read on the fill. ok is false
@@ -64,42 +77,77 @@ func (s Styles) buttonColors() (fill, text, key Color, ok bool) {
 	return fill, text, key, true
 }
 
-// KeyButton draws a button as a filled block: the key, bold in the accent colour, and the label in the text
-// colour, on one quiet fill that is the same for every button. Where no fill can be told from the ground, the
-// block is reversed and the key bold, and ProfileNone draws "[ key label ]". All forms are equally wide.
-func (s Styles) KeyButton(key, label string) string {
-	return s.button(ButtonNormal, key, label, false)
+// onBar reports whether h is a button of the action bar; a move is none, and text without an action stays in the
+// footer.
+func (h Hint) onBar() bool { return h.Action != "" && h.Kind != HintNavigation }
+
+// barStands reports whether the bar takes its row. The input focus does not count, so the workspace keeps its
+// height where a text field or an embedded terminal leaves no key to act.
+func (f *frameRun) barStands(spec FrameSpec) bool {
+	ends := barEnds()
+	return len(spec.Bar) > 0 || slices.ContainsFunc(spec.Footer, Hint.onBar) ||
+		slices.ContainsFunc(ends[:], func(a BarAction) bool { return f.keys.known(a.Action) })
 }
 
-// actionBar resolves the actions of the bar of spec: an action without a key that acts in the input focus
-// of the screen, a repeated action and a label that is empty leave out; of the rest as many stand, in the
-// order given, as fit the width, and the first that does not fit ends the list, so the actions that give way
-// are the last ones, which draw leftmost.
-func (f *frameRun) actionBar(spec FrameSpec) []barButton {
-	var out []barButton
-	width, seen := 0, map[ActionID]bool{}
-	for _, a := range spec.Bar {
-		key, ok := f.keys.barKey(a.Action, spec.Input)
-		label := Escape(lookup(f.text, a.Label))
-		if !ok || label == "" || seen[a.Action] {
-			continue
-		}
-		b := barButton{a.Action, Escape(key), label}
-		w := b.width(f.styles)
-		if len(out) > 0 {
-			w += len(barGap)
-		}
-		if width+w > spec.Width {
-			break
-		}
-		width += w
-		seen[a.Action] = true
-		out = append(out, b)
+// barRow is the row of the bar in the drawn frame; false where there is none. A terminal lower than the frame keeps
+// the bar as the last row above its footer.
+func (f *frameRun) barRow(spec FrameSpec) (int, bool) {
+	if !f.barStands(spec) || spec.Height <= 0 {
+		return 0, false
 	}
-	return out
+	top, _, footer := f.rows(spec)
+	return min(top, max(spec.Height-footer, 1)) - 1, true
 }
 
-// barKey is the first key of id that acts under focus, spelled as the footer spells it; false where there
+// barButtons are the buttons of the bar. At the left stand the actions of FrameSpec.Bar, the answers, the other hints
+// by priority and those that stay; at the right the action overview and the help, which the frame adds where spec
+// does not name them. An action without a key that acts in the input focus leaves out.
+func (f *frameRun) barButtons(spec FrameSpec) (left, right []barButton) {
+	ends := barEnds()
+	var found [len(ends)]barButton
+	place := func(b barButton, ids ...ActionID) {
+		for i, end := range ends {
+			if found[i].action == "" && slices.ContainsFunc(ids, func(id ActionID) bool { return f.keys.firstWay(id) == end.Action }) {
+				found[i] = b
+				return
+			}
+		}
+		left = append(left, b)
+	}
+	given := map[ActionID]bool{}
+	for _, a := range spec.Bar {
+		label := Escape(lookup(f.text, a.Label))
+		if _, ok := f.keys.barKey(a.Action, spec.Input); ok && label != "" && !given[a.Action] {
+			given[a.Action] = true
+			place(barButton{a.Action, label, barGiven}, a.Action)
+		}
+	}
+	hints := slices.DeleteFunc(slices.Clone(spec.Footer), func(h Hint) bool { return !h.onBar() || given[h.Action] })
+	groups := f.keys.Hints(hints, spec.Input, f.text)
+	slices.SortStableFunc(groups, func(a, b HintGroup) int {
+		return cmp.Or(cmp.Compare(barClassOf(a.Kind), barClassOf(b.Kind)), cmp.Compare(a.Priority, b.Priority))
+	})
+	for _, g := range groups {
+		var ids []ActionID
+		for _, k := range g.Keys {
+			ids = append(ids, k.Action)
+		}
+		place(barButton{ids[0], f.barLabel(g), barClassOf(g.Kind)}, ids...)
+	}
+	for i, end := range ends {
+		if found[i].action == "" && (f.over == nil || f.over.opens(end.Action)) {
+			if id, ok := f.keys.wayUnder(end.Action, spec.Input); ok {
+				found[i] = barButton{id, Escape(lookup(f.text, end.Label)), barAlways}
+			}
+		}
+		if found[i].action != "" {
+			right = append(right, found[i])
+		}
+	}
+	return left, right
+}
+
+// barKey is the first key of id that acts under focus, spelled as a key line spells it; false where there
 // is none or the action is unknown or belongs to another page.
 func (k *Keymap) barKey(id ActionID, focus InputFocus) (string, bool) {
 	if k == nil {
@@ -116,59 +164,120 @@ func (k *Keymap) barKey(id ActionID, focus InputFocus) (string, bool) {
 	return k.KeyNameLabel(keys[0]), true
 }
 
-// barLine draws the buttons as one line of the given width and returns one click target for each. The
-// first button, the most important, stands at the right end and the next ones left of it.
-func (f *frameRun) barLine(buttons []barButton, width int) (string, []Target) {
-	total := 0
-	for i, btn := range buttons {
-		if i > 0 {
-			total += len(barGap)
-		}
-		total += btn.width(f.styles)
+func barClassOf(kind HintKind) barClass {
+	switch kind {
+	case HintAnswer:
+		return barAnswer
+	case HintAlways:
+		return barAlways
 	}
-	var b strings.Builder
-	var targets []Target
-	x := max(width-total, 0)
-	b.WriteString(strings.Repeat(" ", x))
-	for i := len(buttons) - 1; i >= 0; i-- {
-		btn := buttons[i]
-		b.WriteString(f.styles.KeyButton(btn.key, btn.label))
-		w := btn.width(f.styles)
-		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: btn.action})
-		x += w
-		if i > 0 {
-			b.WriteString(barGap)
-			x += len(barGap)
-		}
-	}
-	return b.String(), targets
+	return barHint
 }
 
-// footerItems are the groups of the footer of spec in its look, with the position.
-func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
-	return footerItems(f.footerHints(spec), spec.Position, spec.FooterLook)
+// barLabel is the text of the button of g: its label, else the name of its action in the key table. An action the
+// table does not know keeps its placeholder, so the mistake is visible.
+func (f *frameRun) barLabel(g HintGroup) string {
+	id := g.Keys[0].Action
+	switch {
+	case !f.keys.known(id):
+		return g.Text()
+	case g.Label == "":
+		return Escape(lookup(f.text, f.keys.actions[f.keys.index[id]].Help))
+	}
+	return g.Label
 }
 
-// footerHints are the hints of the footer without those whose action stands in the bar as a button. The
-// fixed hint of the action overview is added for the way to it that acts in the input focus, unless the
-// application gives that action itself in the footer or the bar.
-func (f *frameRun) footerHints(spec FrameSpec) []HintGroup {
-	hints := spec.Footer
-	shown := map[ActionID]bool{}
-	bar := f.actionBar(spec)
-	for _, b := range bar {
-		shown[b.action] = true
+// fitBar drops buttons until the bar fits width: the hints from the last one, the actions of FrameSpec.Bar, the hints
+// that stay; then it shortens the answers, the longest first, and drops the help. The action overview, which lists
+// what is gone, stays to the end.
+func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barButton) {
+	fits := func() bool {
+		total := -1
+		for _, b := range left {
+			total += b.cells() + 1
+		}
+		for _, b := range right {
+			total += b.cells() + 1
+		}
+		return total <= width
 	}
-	if len(bar) > 0 {
-		hints = nil
-		for _, h := range spec.Footer {
-			if h.Action == "" || !shown[h.Action] {
-				hints = append(hints, h)
+	for _, class := range []barClass{barHint, barGiven, barAlways} {
+		for i := len(left) - 1; i >= 0 && !fits(); i-- {
+			if left[i].class == class {
+				left = slices.Delete(left, i, i+1)
 			}
 		}
 	}
-	if id, ok := f.keys.wayUnder(ActionActions, spec.Input); ok && !shown[id] && !slices.ContainsFunc(hints, func(h Hint) bool { return h.Action == id }) {
-		hints = append(slices.Clone(hints), Hint{Action: id, Label: TextKeyActions, Kind: HintAlways})
+	for !fits() && len(left) > 0 {
+		longest := slices.MaxFunc(left, func(a, b barButton) int { return cmp.Compare(a.cells(), b.cells()) })
+		w := longest.cells() - 2
+		if w <= minAnswerLabel {
+			break
+		}
+		i := slices.Index(left, longest)
+		left[i].label = s.Truncate(longest.label, w-1)
 	}
-	return f.keys.Hints(hints, spec.Input, f.text)
+	if len(right) > 1 && !fits() {
+		right = right[:1]
+	}
+	return left, right
+}
+
+// barLine draws the bar as one line of width cells on one fill, the buttons parted by a point, and returns a click
+// target over each button.
+func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
+	left, right := f.barButtons(spec)
+	left, right = f.styles.fitBar(left, right, width)
+	ground, point := f.styles.barStyles()
+	sep := point.Render(f.styles.Glyph(GlyphBarSeparator))
+	var b strings.Builder
+	var targets []Target
+	x := 0
+	draw := func(buttons []barButton) {
+		for i, btn := range buttons {
+			if i > 0 {
+				b.WriteString(sep)
+				x++
+			}
+			b.WriteString(ground.Render(" " + btn.label + " "))
+			if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
+				targets = append(targets, Target{Rect: r, Action: btn.action})
+			}
+			x += btn.cells()
+		}
+	}
+	draw(left)
+	end := len(right) - 1
+	for _, btn := range right {
+		end += btn.cells()
+	}
+	switch gap := width - x - max(end, 0); {
+	case len(left) > 0 && len(right) > 0 && gap <= 1:
+		b.WriteString(sep)
+		x++
+	case gap > 0:
+		b.WriteString(ground.Render(strings.Repeat(" ", gap)))
+		x += gap
+	}
+	draw(right)
+	if x <= width {
+		return b.String(), targets
+	}
+	return f.styles.Truncate(b.String(), width), targets
+}
+
+// barStyles are the fill of the bar with the text on it and the point between two buttons: the quiet fill of a button,
+// with the point in the accent colour as far as that reads there. Where no fill can be told from the ground the bar is
+// reversed, and without any style it is text.
+func (s Styles) barStyles() (ground, point lipgloss.Style) {
+	fill, text, accent, ok := s.buttonColors()
+	switch {
+	case ok:
+		ground = lipgloss.NewStyle().Background(lipgloss.Color(string(fill)))
+		return ground.Foreground(lipgloss.Color(string(text))), ground.Foreground(lipgloss.Color(string(accent)))
+	case s.profile == ProfileNone || s.profile > ProfileTrueColor:
+		return ground, point
+	}
+	ground = lipgloss.NewStyle().Reverse(true)
+	return ground, ground
 }

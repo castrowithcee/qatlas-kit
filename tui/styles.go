@@ -52,7 +52,7 @@ const (
 	StyleFail
 	// StyleKey is a key in a hint: bold.
 	StyleKey
-	// StyleFooterKey is a key in the footer: bold in the accent colour.
+	// StyleFooterKey is a key in a key line: bold in the accent colour.
 	StyleFooterKey
 	// StyleActiveRow is the selected row across its full width: the selection fill, reverse without one.
 	StyleActiveRow
@@ -196,6 +196,7 @@ const (
 	GlyphScrollTrack                // a row of a scroll bar
 	GlyphScrollThumb                // a row of a scroll bar where the part in sight stands
 	GlyphNotice                     // leads the title of an information
+	GlyphBarSeparator               // between two buttons of the action bar
 	glyphCount
 )
 
@@ -222,6 +223,7 @@ var glyphs = [glyphCount][2]string{
 	GlyphScrollTrack:   {"▕", "|"},
 	GlyphScrollThumb:   {"▐", "#"},
 	GlyphNotice:        {"ⓘ", "i"},
+	GlyphBarSeparator:  {"•", "|"},
 }
 
 // Glyph is the form of g in the character set of the styles.

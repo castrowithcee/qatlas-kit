@@ -4,8 +4,8 @@
 // building on the kit.
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
-// version or the step to a newer release beside the name and at its right what runs or failed, a footer of buttons for the actions with the fixed
-// hint of the action overview, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
+// version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
+// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
 // icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
@@ -32,11 +32,11 @@
 // back to the sub-tab line, except in the text, the editor, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
-// jumps there, and the thumb can be dragged. The footer shows the keys of the focused block, or else enter where it acts, and each
-// sub-tab adds the keys of its own actions only. Each action there is a button, all alike: one quiet fill with the key in the accent colour, the most important
-// one first; keys that only move or scroll are not shown, and a thin line stands above the footer where the screen
-// is high enough. What does not fit two lines leaves the footer, and the fixed hint k actions, in a text field F4 actions, always stays and opens the action overview, which
-// lists the actions of the open tab and those that work everywhere, each with its sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
+// jumps there, and the thumb can be dragged. The action bar below the header shows the actions of the focused block, or else enter where it acts, and each
+// sub-tab adds those of its own actions only. Each is a button with its label alone, the most important one first;
+// keys that only move or scroll are not shown. What does not fit leaves the bar, and at its right end the action
+// overview and the help always stay. The overview lists the actions of the open tab and those that work
+// everywhere, each with its key and sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
 // and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.
 //
@@ -76,8 +76,8 @@
 // whole program.
 //
 // The Icons tab names the form in force, the method of the terminal and the size of a cell. Its section Kit icons (n)
-// lists every icon of the set under its topic, led by its name in the kit; the search (/ or a click on its key in the
-// footer) finds an icon by name or topic, and an icon without a symbol shows its name alone. Logos (g) shows the logos
+// lists every icon of the set under its topic, led by its name in the kit; the search (/ or a click on its button in the
+// action bar) finds an icon by name or topic, and an icon without a symbol shows its name alone. Logos (g) shows the logos
 // of services in the colours of their brand, in the height of a line and as tiles of 8 by 4 cells; Infomaniak has one
 // colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph
 // where the font has one. The logos are those of tui/logos. The small ones are shown by tui.Icons like the icons; the
@@ -105,7 +105,7 @@
 // The Sample data tab of the Overview is a list of invented watering jobs that shows how a tool feels, with the standard
 // keys of the entries (n new, e edit, f2 or r rename, c copy, C duplicate, delete or d delete after asking, / search,
 // f filter, R reload) and the suggested keys (t test, s start, S stop, ctrl+r restart, l logs, y approve and
-// Y approve all, both after asking, x reject a proposal or cancel a run). The footer and the action overview name only the actions that
+// Y approve all, both after asking, x reject a proposal or cancel a run). The action bar and the action overview name only the actions that
 // act on the marked entry in its state, for instance y only on a proposal, and a key of another action does
 // nothing. A run ends by itself on a 100 ms tick of the program that runs only while an entry does; the header shows
 // what runs and what failed, and a click on its mark leads to the first such entry. The mark stays on its entry
@@ -128,7 +128,7 @@
 // of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command
 // line (:), which opens tabs and sub-tabs (go) and runs actions such as the settings (do) by name. The command line stands over the
 // dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
-// it fills the workspace and its keys stand in the footer. Esc closes whatever stands over the screen, and
+// it fills the workspace and its keys stand in the action bar. Esc closes whatever stands over the screen, and
 // nothing behind it takes a key or a click meanwhile. Everything over the screen opens on one tui.WindowStack: F9
 // opens the help over any of it, F4 the overview of what can be done there, and closing either leads back with
 // everything typed. The workbench turns on the CloseOutside option of the
@@ -138,18 +138,18 @@
 // destroying answer ignores it and stays open.
 //
 // k opens the action overview wherever nothing is typed and F4 from anywhere, a text field included, where k is
-// text; it stands over the dimmed screen or, where it does not fit, in the workspace with its keys in the footer. It lists every action of the key table with its
+// text; it stands over the dimmed screen or, where it does not fit, in the workspace with its keys in the action bar. It lists every action of the key table with its
 // keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
 // a click or the action's own key as a click on the line to the overview in the help does; Esc, k and F4 close
 // it, F4 also while the filter is typed. It names the actions of the open tab, which carry its page, and those
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
-// others mark at a click and open at a double click or a click on open in the footer) and a list with tick boxes. The Forms
+// others mark at a click and open at a double click or a click on open in the action bar) and a list with tick boxes. The Forms
 // tab shows a form that adds a bed (text, choice, tick boxes and a masked field) and one with date fields and
 // their calendar, opened by enter or a click on its symbol. A form marks its changed fields and shows save and
 // discard in a bar at its foot while there are any; the one that adds a bed always shows it. ctrl+s or save checks the
-// values and reports what is missing; the reset key in the footer starts the form again. The Long tab holds a form
+// values and reports what is missing; the reset button in the action bar starts the form again. The Long tab holds a form
 // larger than the screen with a section that closes once it is empty, and f6 opens a form in a window there.
 // The Flat tab shows the form that adds a bed once more, with flat fields (tui.FieldsFlat).
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
@@ -176,7 +176,7 @@
 // whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built
 // by package doctorview over a doctor.Registry (sampledoctor.go): the findings sorted by severity, with one of
 // every severity, the details of the marked one, the filter (/), F to repair the marked finding and R to run
-// every check again, both also as buttons of the footer. F asks first, with the plan and whether root is
+// every check again, both also as buttons of the action bar. F asks first, with the plan and whether root is
 // needed, and only the repair button or y runs the repair; the harmless one of the cached thumbnails runs at
 // once. Repairs run through an invented executor that sets a flag in memory and never touches the host; the
 // checks then run again for that finding. The repair of the control
@@ -218,14 +218,15 @@
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
 //
-// The footer takes a second line where its buttons do not fit one. The command footer and the footer field in the
-// Settings tab (Look) keep it to one line, and then buttons leave it; the choice is kept in memory only. The workspace gives up the row only while it is used.
+// The footer holds only the position in a list and text without an action, and there is none without either. The
+// command footer and the footer field in the Settings tab (Look) keep it to one line; the choice is kept in memory
+// only.
 //
 // The version and the releases in the header are invented, and nothing is fetched or installed: U, the command update
 // or a click on the note about the newer release makes it the running version, and U again finds the next one.
 //
-// Every function can be clicked while the mouse is on: tabs, the busy mark and the note on a newer release in the header, the key hints of
-// the footer (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the
+// Every function can be clicked while the mouse is on: tabs, the busy mark and the note on a newer release in the header, the buttons of
+// the action bar (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click
 // on its field switches the mouse off, and only the keyboard (the field of the Settings area or the command

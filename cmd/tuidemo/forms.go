@@ -326,7 +326,7 @@ func (b *formBlock) click(m *model, res tui.MouseResult) {
 	b.done(m, act)
 }
 
-// act takes the save and reset keys from anywhere, as a footer hint or a key left over names them, and the
+// act takes the save and reset keys from anywhere, as a button of the action bar or a key left over names them, and the
 // moves only while the focus lies in the form.
 func (b *formBlock) act(m *model, action tui.ActionID) bool {
 	if action != tui.ActionSave && action != actReset && action != actInWindow && m.zone != tui.ZoneForm {

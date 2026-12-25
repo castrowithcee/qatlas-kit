@@ -587,7 +587,7 @@ func (b *FilterBar) clickModal(r MouseResult) ([]FilterField, bool) {
 	if r.Item != "" || r.Action == "" {
 		return nil, false
 	}
-	// A key of the key line, drawn in the modal or in the footer, runs the way its key does.
+	// A key of the key line, drawn in the modal or the action bar, runs the way its key does.
 	for _, key := range []ActionID{b.nav.Enter, b.nav.Back, b.nav.Up, b.nav.Down, b.nav.Left, b.nav.Right} {
 		if r.Action == key {
 			return b.updateModal(func(id ActionID) bool { return id == key }), true
@@ -1008,7 +1008,7 @@ func (b *FilterBar) modalWidth(styles Styles) (want, least int) {
 // ModalOverlay draws the open modal with styles over screen, the drawn screen of width by height cells, in the
 // way of Dialog.Overlay: the screen dimmed and the modal in its frame, with all fields one under the other and
 // the key line, centred in room. The targets are the modal's alone. ok is false where room is too small, and
-// while the modal is closed; the application then draws ModalView in the workspace and Hints in the footer.
+// while the modal is closed; the application then draws ModalView in the workspace and Hints in the action bar.
 func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	if !b.modal {
 		return "", nil, false

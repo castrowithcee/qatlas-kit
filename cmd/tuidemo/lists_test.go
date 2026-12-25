@@ -25,7 +25,7 @@ func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	gone(t, term, "Opened")
 	doubleClickOn(t, term, "Mint", "Opened Mint")
 	clickOn(t, term, "Thyme", "> Thyme")
-	clickOn(t, term, "enter open  ", "Opened Thyme")
+	clickOn(t, term, "open •", "Opened Thyme")
 	act(t, term, "\x1b", "(Filter)") // the next back leaves the rows
 }
 

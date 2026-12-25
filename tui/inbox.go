@@ -270,7 +270,7 @@ func (v *InboxView) Click(r MouseResult) (act ActionID, handled bool) {
 // Wheel scrolls the messages, WheelTextLines a notch.
 func (v *InboxView) Wheel(steps int) { v.scroll.by(steps * WheelTextLines) }
 
-// Hints are the keys of the window: its buttons over the screen, the footer in the workspace.
+// Hints are the keys of the window: its buttons over the screen, the action bar in the workspace.
 func (v *InboxView) Hints() []Hint {
 	k := v.spec.Keys
 	var hints []Hint
@@ -417,7 +417,7 @@ func (v *InboxView) place(lines []string, targets []Target, room, width int, sty
 }
 
 // Overlay draws the window over screen, centred in room, with its buttons below the messages. ok is false
-// where room is too small; the window then stands in the workspace with its keys in the footer.
+// where room is too small; the window then stands in the workspace with its keys in the action bar.
 func (v *InboxView) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
 	if inner < dialogMinInner {
@@ -441,7 +441,7 @@ func (v *InboxView) Overlay(styles Styles, screen string, width, height int, roo
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }
 
-// View draws the window as the content of a workspace of width by height cells; its keys stand in the footer.
+// View draws the window as the content of a workspace of width by height cells; its keys stand in the action bar.
 func (v *InboxView) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {

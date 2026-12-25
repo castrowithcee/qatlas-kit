@@ -9,7 +9,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// A press anywhere beside an open list or calendar, on a tab, the footer or nothing at all, only closes it.
+// A press anywhere beside an open list or calendar, on a tab, the action bar or nothing at all, only closes it.
 func TestAClickBesideAnOpenListOrCalendarOnlyClosesIt(t *testing.T) {
 	place := func(m *model) *tui.Form { return m.live().(*formBlock).form }
 	for _, c := range []struct {
@@ -32,7 +32,7 @@ func TestAClickBesideAnOpenListOrCalendarOnlyClosesIt(t *testing.T) {
 			hits := map[string]func(tui.MouseResult) bool{
 				"nothing": func(r tui.MouseResult) bool { return r.Missed },
 				"a tab":   func(r tui.MouseResult) bool { return r.Area != "" && r.Area != c.area },
-				"footer":  func(r tui.MouseResult) bool { return r.Zone == "" && r.Item == "" && r.Action != "" },
+				"bar":     func(r tui.MouseResult) bool { return r.Zone == "" && r.Item == "" && r.Action != "" },
 			}
 			for name, hit := range hits {
 				c.open(m)

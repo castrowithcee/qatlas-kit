@@ -125,8 +125,8 @@ type ListSpec struct {
 	// its text from TextListAll.
 	AllRow bool
 	// TickWhileTyping makes the toggle key tick in the text focus of a list that filters as typed: every key
-	// bound to Toggle, a text key such as space too, acts before the filter reads it, and the footer and the
-	// key line of the modal name it. The price is that the key no longer types its character into the filter.
+	// bound to Toggle, a text key such as space too, acts before the filter reads it, and the hints of the
+	// list name it. The price is that the key no longer types its character into the filter.
 	// It needs Ticks and SearchAsTyped.
 	TickWhileTyping bool
 	// Outline draws a grouped list as an outline: the groups stand in the order of SetGroups, not by title, and
@@ -149,7 +149,7 @@ type ListSpec struct {
 	// Menu says that the entries have a context menu, which MenuEntry names the entry for. A long press opens it too,
 	// but not with ClickOpens. Groups and the rows that tick several entries have none. The default has no menu.
 	Menu bool
-	// Extra are hints of the application for the key line of the modal and the footer, such as the command
+	// Extra are hints of the application for the key line of the modal and the action bar, such as the command
 	// line and the help. They stand behind the hints of the list in the order given and give way before them
 	// where the line is short, by Priority as the other normal hints do. Each is a click target, but the list
 	// does not act on it: Update and Click report it as not handled, so the application runs the action. Each
@@ -2141,7 +2141,7 @@ func align(text string, width int, right bool) string {
 	return Pad(text, width)
 }
 
-// Hints are the keys of the list for the footer and the key line of the modal: the buttons first, then enter,
+// Hints are the keys of the list for FrameSpec.Footer and the key line of the modal: the buttons first, then enter,
 // which reads "open" while an entry is marked that it opens, toggle on a list with tick boxes, the search key, back and the moves, then ListSpec.Extra. An action of a
 // button stands once, as the button.
 func (l *List) Hints() []Hint {
@@ -2240,7 +2240,7 @@ func (l *List) need(styles Styles) int {
 // height that is left and keeps the marked row in view.
 // The targets are the modal's alone, so the screen behind it takes no click. ok is false where room is too
 // small for the search line, the note, the titles, one row, the buttons and the key line; the application
-// then draws View in the workspace and Hints in the footer.
+// then draws View in the workspace and Hints in the action bar.
 func (l *List) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(max(l.need(styles), dialogMaxInner), room.Width-8)
 	if inner < dialogMinInner {

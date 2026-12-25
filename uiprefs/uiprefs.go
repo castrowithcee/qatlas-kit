@@ -152,7 +152,7 @@ type Prefs struct {
 	// RightClick is whether the right button opens the context menu; the application sets tui.Clicks.NoRightClick to
 	// the opposite. It is false where the schema does not offer it.
 	RightClick bool
-	// FooterRows is the most lines the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
+	// FooterRows is the most lines the text of the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
 	// as 2 and Save leaves the key out for 2. Every application offers the setting.
 	FooterRows int
 }

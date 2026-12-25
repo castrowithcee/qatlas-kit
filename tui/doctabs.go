@@ -576,7 +576,7 @@ func (d *DocTabs) ChoiceView(styles Styles, width, height int) (string, []Target
 	return d.list.View(styles, width, height)
 }
 
-// Hints are the keys for the footer: those of the open choice, else those of the line.
+// Hints are the keys for FrameSpec.Footer: those of the open choice, else those of the line.
 func (d *DocTabs) Hints() []Hint {
 	if d.list != nil {
 		return d.list.Hints()
