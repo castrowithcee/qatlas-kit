@@ -26,7 +26,7 @@ These points are the same in every application, so that a person who knows one f
 | `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
 | `esc` | back | One step back, or closes what is open |
 | `q` | quit | Quits |
-| `ctrl+c` | quit | Quits at once, without asking |
+| `ctrl+c` | quit | Copies what is selected; else quits at once, without asking, but never while text is typed |
 | `ctrl+l` | lock or unlock | Locks the screen |
 | `ctrl+s` | save | Saves the changes |
 | `/` | search | Searches the text or list in view |
@@ -76,6 +76,9 @@ These points are the same in every application, so that a person who knows one f
   row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
   opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the
   footer.
+- **What can be clicked shows it under the pointer** (`tui.Hover`): every target that names an element, never the free
+  area of a zone or the ground of a window, lighter in a dark theme and darker in a light one. A tool that uses it sets
+  its mouse mode and draws again only when another target is reached, so motion costs nothing over a slow connection.
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It is not the menu `m`, which leads to other pages.

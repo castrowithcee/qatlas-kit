@@ -12,8 +12,8 @@ import (
 // and what they lead to.
 type WindowStackSpec struct {
 	// ForceQuit is the action OnForceQuit runs for, ActionForceQuit in the standard table, over every window
-	// and also while text is typed or a key is captured. The stack only reports it: no window closes by it.
-	// Both are required.
+	// and also while a key is captured, but never where text is typed or a window has a selection to copy. The
+	// stack only reports it: no window closes by it. Both are required.
 	ForceQuit   ActionID
 	OnForceQuit func() tea.Cmd
 	// Back is the action a window answers with where it has no answer of its own for that key, ActionBack in
@@ -124,7 +124,8 @@ func (s *WindowStack) top() *Window {
 // answer closes the window on any action. A part that is open already stays as it is, and its window is returned.
 //
 // A Modal of the application may have Input() InputFocus and Paste(string) bool as Dialog has them. Without the
-// first the stack reads its keys under InputNavigation, without the second a paste is dropped. One that wraps a
+// first the stack reads its keys under InputNavigation, without the second a paste is dropped. With Selected() bool,
+// as Editor has it, the copy key goes to part while it reports true, instead of quitting. One that wraps a
 // Form may also have its Unfolded() bool: while it is true, part gets every click, also one beside
 // the window, and no key of a key line acts. Without it a click beside the window leaves an open list open.
 func (s *WindowStack) Open(part Modal, answer func(act ActionID) (cmd tea.Cmd, done bool)) *Window {
@@ -213,8 +214,7 @@ func (s *WindowStack) Update(msg tea.Msg, mouse *MouseMap) (cmd tea.Cmd, handled
 
 func (s *WindowStack) key(w *Window, msg tea.KeyPressMsg) tea.Cmd {
 	focus := w.input()
-	// InputText leaves out only the keys that type, so the action also acts while a key is captured.
-	if s.keys.Is(msg, s.spec.ForceQuit, focus) || s.keys.Is(msg, s.spec.ForceQuit, InputText) {
+	if s.keys.Is(msg, s.spec.ForceQuit, focus) && !(KeyName(msg) == copyKey && w.selected()) {
 		return s.spec.OnForceQuit()
 	}
 	if focus != InputKeyCapture {
@@ -425,6 +425,12 @@ func (w *Window) take(act ActionID) tea.Cmd {
 		w.Close()
 	}
 	return cmd
+}
+
+// selected reports whether the part has a selection that the copy key takes.
+func (w *Window) selected() bool {
+	p, ok := w.part.(interface{ Selected() bool })
+	return ok && p.Selected()
 }
 
 func (w *Window) input() InputFocus {

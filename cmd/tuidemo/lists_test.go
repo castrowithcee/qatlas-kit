@@ -106,7 +106,7 @@ func TestListsTakeTheFocusByTabAndKeepLettersAsKeysOutsideTyping(t *testing.T) {
 	if m.pathnav.Open() || topOf(m) != "" || !reflect.DeepEqual(m.prefs, prefs) {
 		t.Fatalf("a letter typed into the filter acted: %+v", m.prefs)
 	}
-	// Back clears the filter, the next back leaves the rows, and ctrl+c always quits.
+	// Back clears the filter, the next back leaves the rows, and ctrl+c quits outside the filter.
 	press(tea.KeyPressMsg{Code: tea.KeyEscape})
 	press(tea.KeyPressMsg{Code: tea.KeyEscape})
 	if m.zone != tui.ZoneSubtabs {
@@ -114,8 +114,13 @@ func TestListsTakeTheFocusByTabAndKeepLettersAsKeysOutsideTyping(t *testing.T) {
 	}
 	press(tea.KeyPressMsg{Code: tea.KeyTab})
 	press(tea.KeyPressMsg{Code: '/', Text: "/"})
-	if _, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}); cmd == nil {
-		t.Fatal("ctrl+c did not quit while the filter types")
+	ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	if _, cmd := m.Update(ctrlC); isQuit(cmd) {
+		t.Fatal("ctrl+c quit while the filter types")
+	}
+	press(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if _, cmd := m.Update(ctrlC); !isQuit(cmd) {
+		t.Fatal("ctrl+c did not quit once the filter was left")
 	}
 }
 

@@ -247,6 +247,28 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// A terminal keeps the shape of its pointer, so a Hover highlights what a click would hit: every target that names an
+// action, area, tab, section or element, such as a button, a row, a column title, a field, an answer or a scroll bar.
+// The free area of a zone, the ground of a panel or window and what is no target never change, and of a row the
+// cells of its own targets, such as a tick box, are highlighted on their own. A plain cell takes the selection
+// fill, one with that fill a stronger one and one with the accent fill a blend with the text colour. With 16
+// colours, without colour and where no fill would differ the cells are underlined, and reversed where they are
+// underlined already. ProfileNone has no attributes and shows nothing. Only reports of the pointer with no button
+// held tell where it is: the application sets Hover.MouseMode on its view, tea.MouseModeAllMotion, with which the
+// terminal sends a report for every cell the pointer crosses, over a remote connection too. To draw no more than
+// needed, the application keeps the finished screen, after Styles.Paint and Icons.Place, and highlights that:
+//
+//	if event, ok := msg.(tea.MouseMsg); ok {
+//		if bare, changed := hover.Move(m, event); bare {
+//			if changed {
+//				view = hover.Draw(styles, screen, m)
+//			}
+//			return model, nil // nothing else reads this motion
+//		}
+//	}
+//
+// After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
+//
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
@@ -335,12 +357,13 @@
 // block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
-// the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
+// the MouseMap of the frame on screen. On every key it first asks CopyKey, which hands back the text for ctrl+c and
+// keeps the selection, and else calls Clear. Dragging with the left button held from the
 // text of a part that supports it selects characters of that part, over several lines too, and the part highlights
 // them in the selection fill, reverse video without one; a terminal without colour shows no highlight. The release
 // returns the text, which the application hands to the clipboard and reports. A press starts a selection only
 // where that text is the topmost target, so a button, an overlay or a part drawn later keeps its click; the
-// selection stays within the rows shown and does not scroll, and it ends with the next click or key.
+// selection stays within the rows shown and does not scroll, and it ends with the next click or other key.
 //
 // A click and a drag stay apart. A press on selectable text is held back: after Mouse read a click, Holds says so,
 // and the application does not hand that press to Handle. At the release without motion, Replay returns the held
@@ -936,6 +959,12 @@
 // so both take the same events. Tab indents, so Back, which the editor takes only to close its search, is the way
 // out by key.
 //
+// ctrl+a selects all, ctrl+c copies, ctrl+x cuts, ctrl+z undoes, ctrl+y redoes and ctrl+v asks for a text to
+// paste: EditorResult.Paste is set and Text holds what was copied last in the application (Keymap.Copied), which the
+// application hands to Editor.Paste, or another text of its own. What the terminal itself pastes arrives at Paste as
+// any pasted text. Copying and cutting keep the text with Keymap.KeepCopy; the application does the same for what it
+// copies otherwise. ctrl+c without a selection is left to the application.
+//
 // A new line takes the line break most lines of the loaded text have and the white space its line starts with;
 // pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
@@ -1250,6 +1279,11 @@
 // while a key is captured as a new binding only ctrl+c and esc act; in an embedded terminal no key does. No
 // action of a key table may hold ctrl+enter, which the chat uses to send.
 //
+// ctrl+c copies what is selected and never quits where text is typed: under InputText the force quit action has no
+// ctrl+c, so Match, Is and the key lines leave it out there, and every field is left by esc before ctrl+c quits. A
+// program therefore reports InputText only while a field takes text, and lets esc lead out of it. A program whose
+// keys never leave InputText cannot quit by ctrl+c.
+//
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
 // edit with keys that no action may hold: the arrows, home, end, ctrl+a, ctrl+e, ctrl+b and ctrl+f move by a
@@ -1267,8 +1301,9 @@
 // U+200D stay, typed or pasted.
 //
 // An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
-// with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
-// before them. A word ends where letters, digits and underscores meet other characters. Paste changes nothing but
+// with a move selects, except for the moves on a letter. ctrl+a is the exception, the key of its SelectAll action.
+// They are fixed, and it reads the actions of EditorKeys before them. A word ends where letters, digits and
+// underscores meet other characters. Paste changes nothing but
 // the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
 // and its input focus is InputNavigation but for the field of its search.
 //
@@ -1367,11 +1402,13 @@
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
-// destructive question never answers it.
+// destructive question never answers it. A Hover changes the look of cells and never their text, highlights only
+// what the MouseMap of the frame would hit, nothing outside the screen and nothing where that map is disabled.
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
-// while text is typed and while a key is captured, and the stack itself never acts on it. A click counts only on the
+// also while a key is captured, never where text is typed or where the window reports a selection with Selected,
+// and the stack itself never acts on it. A click counts only on the
 // window the last Draw put on top. The overview over a window lists and runs nothing but actions of that window and
 // the help. NewWindowStack refuses a stack without the force quit action, its function or the back action.
 //
@@ -1686,6 +1723,8 @@
 //     and drags no scroll bar. The scroll bar itself has no option.
 //   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
 //     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
+//   - Hover.Off: no target is highlighted under the pointer and Hover.MouseMode asks for no motion without a button.
+//     Default: false, on for an application that uses a Hover.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

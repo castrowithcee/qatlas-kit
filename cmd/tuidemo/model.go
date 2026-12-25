@@ -100,6 +100,9 @@ type model struct {
 	pathArea bool
 
 	mouse *tui.MouseMap
+	// hover highlights the target under the pointer; base is the drawn screen without the highlight.
+	hover tui.Hover
+	base  string
 	// clicks tells a double click from two single ones, over every frame.
 	clicks *tui.Clicks
 	// The text the mouse selects in the text and log views.
@@ -220,6 +223,15 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// A motion without a button changes nothing but the highlight, which needs no new drawing of the screen.
+	if event, ok := msg.(tea.MouseMsg); ok {
+		if bare, changed := m.hover.Move(m.mouse, event); bare {
+			if changed {
+				m.view = m.hover.Draw(m.styles, m.base, m.mouse)
+			}
+			return m, nil
+		}
+	}
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
 	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
@@ -279,6 +291,9 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			b.paste(msg.Content)
 		}
 	case tea.KeyPressMsg:
+		if text, copied := m.sel.CopyKey(msg); copied {
+			return m.copySelection(text)
+		}
 		m.sel.Clear()
 		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
 			return cmd
@@ -297,8 +312,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		// The selection reads every mouse event first. A press on selectable text is held back, so a drag never
 		// acts as a click; the release without motion hands the click on, as the press would have.
 		if text, copied := m.sel.Mouse(m.mouse, msg); copied {
-			m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
-			return tea.SetClipboard(text)
+			return m.copySelection(text)
 		}
 		if _, ok := msg.(tea.MouseClickMsg); ok && m.sel.Holds() {
 			return nil
@@ -315,6 +329,13 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.click(msg)
 	}
 	return nil
+}
+
+// copySelection hands text to the clipboard, says so and keeps it for ctrl+v.
+func (m *model) copySelection(text string) tea.Cmd {
+	m.keys.KeepCopy(text)
+	m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
+	return tea.SetClipboard(text)
 }
 
 func (m *model) takeTerminalColors() {

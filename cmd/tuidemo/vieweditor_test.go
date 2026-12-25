@@ -41,7 +41,7 @@ func TestViewsEditorByKeyAndClick(t *testing.T) {
 	clickOnly(t, term, "Saved in memory") // the toast covers the buttons until it is closed
 	gone(t, term, "Saved in memory")
 	act(t, term, "\x1b[200~gate\x1b[201~", "gate: 8443")
-	clickOn(t, term, "  alt+z", "  : 8443")
+	clickOn(t, term, "  ctrl+z", "  : 8443")
 	clickOn(t, term, " ›", "wrap lines off") // the buttons that do not fit
 	act(t, term, "\x1bw", "wrap lines on")
 	clickOn(t, term, "wrap lines on", "wrap lines off")

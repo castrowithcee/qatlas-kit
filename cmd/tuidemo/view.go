@@ -223,7 +223,8 @@ func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
 // part's targets alone, so the background takes no click.
 func (m *model) refresh() {
 	if m.width < minWidth || m.height < minHeight {
-		m.view = m.text.Lookup(textTooSmall)
+		m.base = m.text.Lookup(textTooSmall)
+		m.view = m.base
 		m.shown = nil
 		m.mouse = tui.NewMouseMap(nil, false, m.clicks)
 		return
@@ -250,6 +251,8 @@ func (m *model) refresh() {
 	m.clicks.NoRightClick = !m.prefs.RightClick
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
+	m.base = m.view
+	m.view = m.hover.Draw(m.styles, m.base, m.mouse)
 }
 
 func (m *model) View() tea.View {
@@ -257,7 +260,7 @@ func (m *model) View() tea.View {
 	v.AltScreen = true
 	v.Images = m.shown
 	if m.prefs.MouseEnabled {
-		v.MouseMode = tea.MouseModeCellMotion
+		v.MouseMode = m.hover.MouseMode()
 	}
 	return v
 }

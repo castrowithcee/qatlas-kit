@@ -76,7 +76,7 @@ var fileTime = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
 // where the last click was.
 func stateOf(m *model) string {
 	prefix, _, _ := strings.Cut(m.text.Lookup(textMouseLast, 0, 0, ""), " ")
-	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(m.view, "<time>"), "\n"), func(line string) bool {
+	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(m.base, "<time>"), "\n"), func(line string) bool {
 		return strings.HasPrefix(ansi.Strip(line), prefix+" ")
 	}), "\n")
 }
