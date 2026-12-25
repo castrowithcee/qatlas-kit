@@ -110,7 +110,7 @@ func TestFilterModalOpensWithTheCurrentPeriod(t *testing.T) {
 		t.Fatal("the filter key does not open the modal")
 	}
 	out, _ := modalDraw(t, l, 80, 24)
-	for _, want := range []string{"Time period", "last n units", "45", "hours", "[ ctrl+s/enter apply ]", "[ esc discard ]"} {
+	for _, want := range []string{"Time period", "last n units", "45", "hours", "> apply <", "[ discard ]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q missing in\n%s", want, out)
 		}
@@ -150,20 +150,20 @@ func TestFilterModalTabWraps(t *testing.T) {
 		t.Errorf("tab twice gave %q", got)
 	}
 	send(l, keyTab())
-	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Save {
-		t.Errorf("tab past the unit reaches %q, %v; it is apply", a, ok)
+	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Back {
+		t.Errorf("tab past the unit reaches %q, %v; it is discard", a, ok)
 	}
 	send(l, keyTab())
-	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Back {
-		t.Errorf("tab on apply reaches %q, %v; it is discard", a, ok)
+	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Save {
+		t.Errorf("tab on discard reaches %q, %v; it is apply", a, ok)
 	}
 	send(l, keyTab())
 	if got := l.fm.form.Focused(); got != logFieldKind || l.fm.form.onButton() {
-		t.Errorf("tab past discard gave %q; it wraps to the kind", got)
+		t.Errorf("tab past apply gave %q; it wraps to the kind", got)
 	}
 	l.Update(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
-	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Back {
-		t.Errorf("shift+tab on the kind reaches %q, %v; it is discard", a, ok)
+	if a, ok := l.fm.form.FocusedButton(); !ok || a != l.spec.Keys.FilterForm.Save {
+		t.Errorf("shift+tab on the kind reaches %q, %v; it is apply", a, ok)
 	}
 	if !l.FilterOpen() {
 		t.Error("the modal closed")
@@ -178,7 +178,7 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	l.fm.form.Focus(logFieldCount)
 	clearText(l, 1)
 	typeModal(l, "7")
-	send(l, keyTab(), keyTab(), keyEnter())
+	send(l, keyTab(), keyTab(), keyTab(), keyEnter())
 	if l.FilterOpen() || l.filter.Count != 7 {
 		t.Errorf("enter on apply: open %v, filter %+v", l.FilterOpen(), l.filter)
 	}
@@ -187,7 +187,7 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	l.fm.form.Focus(logFieldCount)
 	clearText(l, 1)
 	typeModal(l, "9")
-	send(l, keyTab(), keyTab(), keyTab(), keyEnter())
+	send(l, keyTab(), keyTab(), keyEnter())
 	if l.FilterOpen() || l.filter.Count != 5 {
 		t.Errorf("enter on discard: open %v, filter %+v", l.FilterOpen(), l.filter)
 	}
@@ -196,7 +196,7 @@ func TestFilterModalEnterOnAButton(t *testing.T) {
 	l.Update(typed('T'))
 	l.fm.form.Focus(logFieldCount)
 	clearText(l, 1)
-	send(l, keyTab(), keyTab(), keyEnter())
+	send(l, keyTab(), keyTab(), keyTab(), keyEnter())
 	if !l.FilterOpen() || l.filter.Count != 5 {
 		t.Errorf("enter on apply with no count: open %v, filter %+v", l.FilterOpen(), l.filter)
 	}
@@ -221,7 +221,7 @@ func TestFilterModalEnterOnAButtonIsOneAction(t *testing.T) {
 		button string
 		tabs   int
 		count  int
-	}{{"apply", 2, 7}, {"discard", 3, 5}} {
+	}{{"apply", 3, 7}, {"discard", 2, 5}} {
 		for by, enter := range map[string]func(*LogView){
 			"key": func(l *LogView) { l.Update(keyEnter()) },
 			"click": func(l *LogView) {
@@ -261,7 +261,7 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 			l.Update(typed('T'))
 			clickItem(t, l, w, h, item(mFieldRef(logFieldKind)))
 			clickItem(t, l, w, h, item(mOptionRef(logFieldKind, logKindAll)))
-			clickItem(t, l, w, h, item(formButtonRef+"0"))
+			clickItem(t, l, w, h, item(formButtonRef+"1"))
 		}},
 		{"last", LogFilter{Kind: LogFilterLast, Count: 45, Unit: LogUnitDays}, func(l *LogView) {
 			l.Update(typed('T'))
@@ -278,7 +278,7 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 			typeModal(l, "45")
 			clickItem(t, l, w, h, item(mFieldRef(logFieldUnit)))
 			clickItem(t, l, w, h, item(mOptionRef(logFieldUnit, "days")))
-			clickItem(t, l, w, h, item(formButtonRef+"0"))
+			clickItem(t, l, w, h, item(formButtonRef+"1"))
 		}},
 		{"range", LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 14, 45, 0)}, func(l *LogView) {
 			l.Update(typed('T'))
@@ -296,7 +296,7 @@ func TestFilterModalKindsByKeyAndByClick(t *testing.T) {
 			typeModal(l, "2026-11-03 14:00")
 			clickItem(t, l, w, h, item(mFieldRef(logFieldUntil)))
 			typeModal(l, "2026-11-03 14:45")
-			clickItem(t, l, w, h, item(formButtonRef+"0"))
+			clickItem(t, l, w, h, item(formButtonRef+"1"))
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -359,7 +359,7 @@ func TestFilterModalRefusesWhatIsInvalid(t *testing.T) {
 			l.Update(typed('T'))
 			tt.keys(l)
 			if byClick {
-				clickItem(t, l, 80, 24, item(formButtonRef+"0"))
+				clickItem(t, l, 80, 24, item(formButtonRef+"1"))
 			} else {
 				l.Update(keySave())
 			}
@@ -402,7 +402,7 @@ func TestFilterModalEscDiscards(t *testing.T) {
 		send(l, keyTab())
 		typeModal(l, "7")
 		if byClick {
-			clickItem(t, l, 80, 24, item(formButtonRef+"1"))
+			clickItem(t, l, 80, 24, item(formButtonRef+"0"))
 		} else {
 			l.Update(keyEsc())
 		}
@@ -585,33 +585,11 @@ func TestFilterModalControlsAreTargets(t *testing.T) {
 		for _, tg := range targets {
 			if tg.Item == formButtonRef+"0" || tg.Item == formButtonRef+"1" {
 				text := string([]rune(rows[tg.Rect.Y])[tg.Rect.X : tg.Rect.X+tg.Rect.Width])
-				if !strings.HasPrefix(text, "[ ") || !strings.HasSuffix(text, " ]") {
+				if !(strings.HasPrefix(text, "[ ") && strings.HasSuffix(text, " ]")) && !(strings.HasPrefix(text, "> ") && strings.HasSuffix(text, " <")) {
 					t.Errorf("%s: target %q is no whole button", kind, text)
 				}
 			}
 		}
-	}
-	// A button names the key in force.
-	actions := LogViewActions()
-	for i := range actions {
-		actions[i].Level, actions[i].Rebind = LevelGlobal, RebindReplace
-		actions[i].DefaultKeys = []string{[]string{"f3", "f14", "f6", "f7", "f19", "f15"}[i]}
-	}
-	keys, err := NewKeymap(append(sampleActions(), actions...), CharsetUnicode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := keys.Bind(map[ActionID]string{"save": "f18"}); err != nil {
-		t.Fatal(err)
-	}
-	c := modalClock()
-	l, err := NewLogView(LogViewSpec{Keys: logKeys(), Now: c.now}, keys, newTranslator(t, i18n.English, nil, keys))
-	if err != nil {
-		t.Fatal(err)
-	}
-	l.Act(ActionLogFilter)
-	if out, _ := modalDraw(t, l, 80, 24); !strings.Contains(out, "[ F18/enter apply ]") {
-		t.Errorf("remapped save key:\n%s", out)
 	}
 }
 

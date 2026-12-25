@@ -45,7 +45,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		oldButton = f.button(f.btn).Action
 	}
 
-	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), slices.Clone(spec.Buttons)
+	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), orderButtons(spec.Buttons, spec.Keys)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
 	f.look = spec.FieldLook
 	f.creates, f.buttonsBelow, f.bar = spec.Creates, spec.ButtonsBelow, barButtons(spec)
@@ -74,7 +74,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		// Nothing takes input any more: the first button has the focus, and the fields scroll from the top.
 		f.scroll, f.maxScroll = 0, len(f.fields)
 		if len(f.buttons) > 0 {
-			f.btn = 0
+			f.btn = f.buttonAt(spec.Buttons[0].Action)
 		}
 	} else if !f.Focus(oldID) {
 		for i := oldAt; i < len(f.fields); i++ {

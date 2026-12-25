@@ -439,8 +439,11 @@ func (c *CommandLine) View(styles Styles, width, height int) (string, []Target) 
 		x0, y0, inner, room = 0, 0, width, height
 	}
 	lines, targets := c.content(styles, inner, room)
-	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: width, Height: height, Focused: true, flush: true})
-	return strings.Join(box, "\n"), OffsetTargets(targets, x0, y0)
+	box, closing := styles.windowPanel(PanelSpec{Title: title, Lines: lines, Width: width, Height: height, Focused: true, flush: true}, c.nav.Back)
+	if height < 2 {
+		closing = nil
+	}
+	return strings.Join(box, "\n"), append(OffsetTargets(targets, x0, y0), closing...)
 }
 
 // Overlay draws the command line with styles over screen, the drawn screen of width by height cells: the
@@ -460,7 +463,8 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 	keyLine, kt := styles.keyLines(c.keys.Hints(c.Hints(), InputText, c.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
-	box := styles.PanelWith(PanelSpec{Title: c.text.Lookup(TextCommandTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: c.text.Lookup(TextCommandTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}, c.nav.Back)
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	if len(box) > room.Height {
 		return "", nil, false
 	}

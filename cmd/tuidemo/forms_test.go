@@ -391,7 +391,7 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 	once := func() {
 		t.Helper()
 		view := strings.ToLower(screen())
-		for _, word := range []string{"ctrl+s save", "esc discard"} {
+		for _, word := range []string{"[ save ]", "[ discard ]"} {
 			if n := strings.Count(view, word); n != 1 {
 				t.Fatalf("%q stands %d times:\n%s", word, n, screen())
 			}
@@ -403,7 +403,7 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 			}
 		}
 	}
-	if strings.Contains(strings.ToLower(screen()), "ctrl+s save") {
+	if strings.Contains(strings.ToLower(screen()), "[ save ]") {
 		t.Fatalf("save without a change:\n%s", screen())
 	}
 	press('x')

@@ -37,7 +37,7 @@ func TestFormButtonsJoinTheTabCycle(t *testing.T) {
 		seen = append(seen, focusPlace(f))
 	}
 	// The read-only field and the closed section stay skipped; the cycle ends on the first field.
-	if got := strings.Join(seen, ","); got != "button:save,button:back,button:reload,name,kind,water" {
+	if got := strings.Join(seen, ","); got != "button:reload,button:back,button:save,name,kind,water" {
 		t.Errorf("tab walks %s", got)
 	}
 	f.Focus("name")
@@ -48,7 +48,7 @@ func TestFormButtonsJoinTheTabCycle(t *testing.T) {
 		}
 		seen = append(seen, focusPlace(f))
 	}
-	if got := strings.Join(seen, ","); got != "button:reload,button:back,button:save,notes,token" {
+	if got := strings.Join(seen, ","); got != "button:save,button:back,button:reload,notes,token" {
 		t.Errorf("shift+tab walks %s", got)
 	}
 }
@@ -74,7 +74,7 @@ func TestFormButtonEnterClickAndKeyGiveTheSameAction(t *testing.T) {
 		key     string
 		act     ActionID
 		handled bool
-	}{{"save", "ctrl+s", "save", true}, {"back", "esc", "back", false}, {"reload", "ctrl+r", "reload", true}} {
+	}{{"reload", "ctrl+r", "reload", true}, {"back", "esc", "back", false}, {"save", "ctrl+s", "save", true}} {
 		f := newSampleForm(t, i18n.English, withButtons)
 		f.Focus("notes")
 		for range i + 1 {
@@ -128,13 +128,13 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 	f := newSampleForm(t, i18n.English, withButtons)
 	st := looks(t)["noneascii"]
 	view, _ := f.View(st, 80, 20)
-	if !strings.Contains(view, "[ ctrl+s save ]") || !strings.Contains(view, "[ esc cancel ]") || strings.Contains(view, "> ctrl+s") {
+	if !strings.Contains(view, "[ reload ]  [ cancel ]  [ save ]") || strings.Contains(view, "> save") {
 		t.Errorf("no button has the focus:\n%s", view)
 	}
 	f.Focus("notes")
 	f.Update(press("tab"))
 	view, _ = f.View(st, 80, 20)
-	if !strings.Contains(view, "> ctrl+s save") || !strings.Contains(view, "[ esc cancel ]") {
+	if !strings.Contains(view, "> reload <  [ cancel ]") {
 		t.Errorf("the focused button is not marked:\n%s", view)
 	}
 	if strings.Contains(view, "> notes") || strings.Contains(view, ">  notes") {
@@ -142,20 +142,11 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 	}
 }
 
-func TestFormButtonShowsTheKeyInForce(t *testing.T) {
-	keys := sampleKeymap(t, CharsetUnicode)
-	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
-		t.Fatal(err)
-	}
-	spec := sampleFormSpec()
-	withButtons(&spec)
-	f, err := NewForm(spec, keys, newTranslator(t, i18n.English, formCatalogs(), keys))
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestFormButtonsNameNoKey(t *testing.T) {
+	f := newSampleForm(t, i18n.English, withButtons)
 	view, _ := f.View(looks(t)["noneascii"], 80, 20)
-	if !strings.Contains(view, "F14 save") || strings.Contains(view, "ctrl+s") {
-		t.Errorf("the rebound key is not on the button:\n%s", view)
+	if strings.Contains(view, "ctrl+") || strings.Contains(view, "esc ") {
+		t.Errorf("a button names its key:\n%s", view)
 	}
 }
 
@@ -194,7 +185,7 @@ func TestFormOnAButtonTypingChangesNoField(t *testing.T) {
 		}
 	}
 	f.Wheel(2)
-	if place := focusPlace(f); place != "button:save" {
+	if place := focusPlace(f); place != "button:reload" {
 		t.Errorf("focus moved to %s", place)
 	}
 	for id, v := range f.Values() {
@@ -218,7 +209,7 @@ func TestFormButtonsShowInTheHints(t *testing.T) {
 		t.Errorf("the hints of a page repeat its buttons: %+v", h)
 	}
 	f.window = true
-	if h := f.Hints(); len(h) == 0 || h[0].Action != "enter" || h[0].Label != "b.save" {
+	if h := f.Hints(); len(h) == 0 || h[0].Action != "enter" || h[0].Label != "b.reload" {
 		t.Errorf("hints on a button: %+v", h)
 	}
 }
@@ -298,9 +289,9 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 			if needSize.MatchString(view) || strings.Contains(view, "Resize") {
 				continue // the form asks for a larger terminal
 			}
-			want := "> ctrl+s save"
+			want := "> reload"
 			if w == 10 {
-				want = "> ctrl+" // the button is wider than the form
+				want = "> relo" // the button may be wider than the form
 			}
 			if !strings.Contains(view, want) {
 				t.Errorf("%dx%d: the focused button is not in view:\n%s", w, h, view)
@@ -381,10 +372,10 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	if !strings.HasPrefix(plain[0], "Garden") || strings.Contains(view, "\x1b[31m") {
 		t.Error("the screen behind is not dimmed and stripped")
 	}
-	if strings.Count(strings.Join(plain, "\n"), "ctrl+s save") != 1 {
+	if strings.Count(strings.Join(plain, "\n"), "  save  ") != 1 {
 		t.Errorf("save is not named exactly once:\n%s", ansi.Strip(view))
 	}
-	if !strings.Contains(plain[bottom-1], "ctrl+s save") || strings.Contains(plain[bottom-1], "tab") {
+	if !strings.HasSuffix(strings.TrimRight(plain[bottom-1][:strings.LastIndex(plain[bottom-1], "│")], " "), "save") || strings.Contains(plain[bottom-1], "tab") {
 		t.Errorf("no button row above the frame: %q", plain[bottom-1])
 	}
 	if len(targets) == 0 {
@@ -392,7 +383,7 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	}
 	for _, tg := range targets {
 		r := tg.Rect
-		if r.X < left || r.X+r.Width > 100-right || r.Y <= top || r.Y >= bottom {
+		if r.X < left || r.X+r.Width > 100-right || r.Y < top || r.Y >= bottom {
 			t.Errorf("target %+v lies outside the frame (rows %d-%d, columns %d-%d)", tg, top, bottom, left, 100-right)
 		}
 	}
@@ -408,7 +399,7 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 		}
 		got = append(got, pressFor(t, f, tg))
 	}
-	if !slices.Equal(got, []ActionID{"save", "back", "reload"}) {
+	if !slices.Equal(got, []ActionID{"reload", "back", "save"}) {
 		t.Errorf("the buttons gave %v", got)
 	}
 	// A click on a field focuses it.
@@ -433,7 +424,7 @@ func TestFormOverlayWithoutTitleHasNoTitle(t *testing.T) {
 	}
 	for _, line := range strings.Split(ansi.Strip(view), "\n") {
 		if j := strings.Index(line, "╭"); j >= 0 {
-			if frame := line[j:]; strings.Trim(frame[:strings.Index(frame, "╮")+len("╮")], "╭─╮") != "" {
+			if frame := line[j:]; strings.Trim(frame[:strings.Index(frame, "╮")+len("╮")], "╭─╮× ") != "" {
 				t.Errorf("the frame carries a title: %q", line)
 			}
 		}

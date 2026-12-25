@@ -17,4 +17,4 @@ Saving replaces the stored plant. Other plants stay as they are.
                                                                                                                         
                                                                                                                         
                                                                                                                         
-[ ctrl+s save ]  [ esc cancel ]  [ ctrl+r reload ]                                                                      
+                                                                                       [ reload ]  [ cancel ]  [ save ] 

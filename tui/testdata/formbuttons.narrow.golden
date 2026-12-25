@@ -4,13 +4,13 @@ General                                #
           #===========================##
           A short name of the plant.   #
           +---------------------------+#
-   kind   | herb                    v ||
+   kind   | herb                    v |#
           +---------------------------+|
           +---------------------------+|
    origin | greenhouse (set by the    ||
           | nursery)                  ||
           +---------------------------+|
                                        |
+                                       |
                                         
-[ ctrl+s save ]  [ esc cancel ]         
-[ ctrl+r reload ]                       
+       [ reload ]  [ cancel ]  [ save ] 

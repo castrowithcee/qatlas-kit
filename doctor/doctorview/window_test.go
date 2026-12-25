@@ -102,7 +102,7 @@ func TestTheQuestionOnAWindowStack(t *testing.T) {
 		}{
 			{"confirm key", func(q *questionStack) tea.Cmd { return q.send(press("y")) }, false, true},
 			{"confirm click", func(q *questionStack) tea.Cmd { return q.click(actYes) }, false, true},
-			{"confirm row", func(q *questionStack) tea.Cmd { q.send(f4); return q.send(press("enter")) }, false, true},
+			{"confirm row", func(q *questionStack) tea.Cmd { q.send(f4); q.send(press("down")); return q.send(press("enter")) }, false, true},
 			{"cancel key", func(q *questionStack) tea.Cmd { return q.send(press("n")) }, false, false},
 			{"cancel click", func(q *questionStack) tea.Cmd { return q.click(actNo) }, false, false},
 			{"back key", func(q *questionStack) tea.Cmd { return q.send(press("esc")) }, false, false},

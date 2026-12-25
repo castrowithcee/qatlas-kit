@@ -155,7 +155,7 @@ func TestTheSaveBarStandsExactlyWhileSomethingIsUnsaved(t *testing.T) {
 		f.Focus("name")
 		typeForm(f, "x")
 		view, _ := f.View(st, 90, 14)
-		if row := lastRow(view); !strings.HasPrefix(row, one) || !strings.HasSuffix(row, "]") || !strings.Contains(row, "[ ctrl+s ") || !strings.Contains(row, "[ esc ") {
+		if row := lastRow(view); !strings.HasPrefix(row, one) || !strings.HasSuffix(row, "]") || !strings.HasSuffix(row, map[i18n.Lang]string{i18n.English: "[ discard ]  [ save ]", i18n.German: "[ Verwerfen ]  [ Speichern ]"}[lang]) {
 			t.Errorf("one change: %q", row)
 		}
 		// Nothing above the bar moves: every line but that of the field and the bar is as before.
@@ -191,8 +191,8 @@ func TestTheSaveBarGivesTheActionsOfItsKeys(t *testing.T) {
 		edit func(*FormSpec)
 		save string
 	}{
-		{"without buttons", nil, "[ ctrl+s save ]"},
-		{"with own labels", func(s *FormSpec) { withButtons(s); s.ButtonsBelow = false; s.Buttons[0].Label = "b.reload" }, "[ ctrl+s reload ]"},
+		{"without buttons", nil, "[ save ]"},
+		{"with own labels", func(s *FormSpec) { withButtons(s); s.ButtonsBelow = false; s.Buttons[0].Label = "b.reload" }, "[ reload ]"},
 	} {
 		f := newSampleForm(t, i18n.English, tt.edit)
 		f.Focus("notes")
@@ -224,18 +224,19 @@ func TestTheSaveBarGivesTheActionsOfItsKeys(t *testing.T) {
 			f.Update(keyOf("tab"))
 			walk = append(walk, focusPlace(f))
 		}
-		if got := strings.Join(walk, ","); got != "button:save,button:back,name" {
+		if got := strings.Join(walk, ","); got != "button:back,button:save,name" {
 			t.Errorf("%s: tab walks %s", tt.name, got)
 		}
 		f.Focus("notes")
 		f.Update(keyOf("tab"))
-		if view, _ := f.View(looks(t)["noneascii"], 90, 20); !strings.Contains(lastRow(view), "> ctrl+s") {
+		f.Update(keyOf("tab"))
+		if view, _ := f.View(looks(t)["noneascii"], 90, 20); !strings.Contains(lastRow(view), "> "+strings.Trim(tt.save, "[ ]")+" <") {
 			t.Errorf("%s: the focused button is not marked: %q", tt.name, lastRow(view))
 		}
 		if act, handled := f.Update(keyOf("enter")); act != "save" || !handled {
 			t.Errorf("%s: enter on save gave %q, %v", tt.name, act, handled)
 		}
-		f.Update(keyOf("tab"))
+		f.Update(keyOf("shift+tab"))
 		if act, handled := f.Update(keyOf("enter")); act != "back" || handled {
 			t.Errorf("%s: enter on discard gave %q, %v", tt.name, act, handled)
 		}
@@ -314,7 +315,7 @@ func TestTheHintsOfAPageRepeatNoButton(t *testing.T) {
 		t.Errorf("with a change: %v", got)
 	}
 	f.Update(keyOf("tab"))
-	if got := names(f); focusPlace(f) != "button:save" || !slices.Equal(got, []ActionID{"reload"}) {
+	if got := names(f); focusPlace(f) != "button:back" || !slices.Equal(got, []ActionID{"reload"}) {
 		t.Errorf("on %s: %v", focusPlace(f), got)
 	}
 	if act, handled := f.Act("reload"); act != "reload" || !handled {
@@ -334,7 +335,7 @@ func TestAFormThatCreatesAlwaysHasTheBarAndNoMark(t *testing.T) {
 	for _, text := range []string{"", "x"} {
 		typeForm(f, text)
 		view, targets := f.View(st, 90, 20)
-		if row := lastRow(view); !strings.HasPrefix(row, "* not saved yet") || !strings.Contains(row, "[ ctrl+s save ]") || targetsHold(targets, formChangesRef) {
+		if row := lastRow(view); !strings.HasPrefix(row, "* not saved yet") || !strings.Contains(row, "[ save ]") || targetsHold(targets, formChangesRef) {
 			t.Errorf("after %q: %q", text, row)
 		}
 		if strings.Contains(view, "was:") || !strings.HasPrefix(changeRow(t, view, "> name"), "> name") {
@@ -342,7 +343,7 @@ func TestAFormThatCreatesAlwaysHasTheBarAndNoMark(t *testing.T) {
 		}
 	}
 	f.Focus("notes")
-	if f.Update(keyOf("tab")); focusPlace(f) != "button:save" {
+	if f.Update(keyOf("tab")); focusPlace(f) != "button:back" {
 		t.Errorf("tab went to %s", focusPlace(f))
 	}
 }
@@ -366,7 +367,7 @@ func TestAFormInAWindowKeepsItsButtonsAndMarksChanges(t *testing.T) {
 		t.Errorf("a changed form:\n%s", view)
 	}
 	f.Focus("notes")
-	if f.Update(keyOf("tab")); focusPlace(f) != "button:save" {
+	if f.Update(keyOf("tab")); focusPlace(f) != "button:reload" {
 		t.Errorf("tab went to %s", focusPlace(f))
 	}
 }
@@ -377,7 +378,7 @@ func TestButtonsBelowStandWithoutAChange(t *testing.T) {
 	for _, text := range []string{"", "x"} {
 		typeForm(f, text)
 		view, targets := f.View(st, 80, 14)
-		if row := lastRow(view); row != Pad("[ ctrl+s save ]  [ esc cancel ]  [ ctrl+r reload ]", 80) || targetsHold(targets, formChangesRef) {
+		if row := lastRow(view); row != Pad(strings.Repeat(" ", 79-32)+"[ reload ]  [ cancel ]  [ save ]", 80) || targetsHold(targets, formChangesRef) {
 			t.Errorf("after %q: %q", text, row)
 		}
 	}
@@ -394,6 +395,7 @@ func TestMarkSavedTakesTheValuesOfTheSave(t *testing.T) {
 	typeForm(f, "x")
 	f.Update(keyOf("tab")) // kind
 	f.Focus("notes")
+	f.Update(keyOf("tab"))
 	f.Update(keyOf("tab"))
 	if act, _ := f.Update(keyOf("enter")); act != "save" {
 		t.Fatalf("enter on save gave %q", act)
@@ -497,7 +499,7 @@ func TestTheSaveBarInEverySize(t *testing.T) {
 					}
 				}
 				rows := f.SaveBarRows(w)
-				if h > rows && (!targetsHold(targets, formChangesRef) || !strings.Contains(strings.Join(lines[h-rows:], "\n"), "ctrl+s")) {
+				if h > rows && (!targetsHold(targets, formChangesRef) || !strings.Contains(strings.Join(lines[h-rows:], "\n"), "save")) {
 					t.Errorf("%s at %dx%d: no save bar:\n%s", id, w, h, view)
 				}
 				if needW, needH, asks := formNeed(f, w, h); asks {
@@ -512,7 +514,7 @@ func TestTheSaveBarInEverySize(t *testing.T) {
 
 func TestSaveBarRows(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
-	for _, tt := range []struct{ width, rows int }{{120, 1}, {54, 1}, {48, 2}, {20, 3}} {
+	for _, tt := range []struct{ width, rows int }{{120, 1}, {54, 1}, {40, 2}, {20, 3}} {
 		if got := f.SaveBarRows(tt.width); got != tt.rows {
 			t.Errorf("width %d: %d rows, want %d", tt.width, got, tt.rows)
 		}
@@ -535,7 +537,7 @@ func TestAReadOnlyPageNamesItsButtonsInTheHints(t *testing.T) {
 		t.Errorf("enter gave %q, %v", act, handled)
 	}
 	view, _ := f.View(looks(t)["noneascii"], 80, 12)
-	if h := f.Hints(); len(h) != 3 || h[2].Action != "reload" || strings.Contains(view, "reload") {
+	if h := f.Hints(); len(h) != 3 || h[0].Action != "reload" || strings.Contains(view, "reload") {
 		t.Errorf("hints %+v:\n%s", h, view)
 	}
 }

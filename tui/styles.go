@@ -190,7 +190,7 @@ const (
 	GlyphCalendar                   // the symbol of a date field that opens its calendar
 	GlyphPathSeparator              // between the sections of the path line
 	GlyphRule                       // the horizontal line under column titles
-	GlyphClose                      // closes a tab
+	GlyphClose                      // closes a tab or a window
 	GlyphSortUp                     // a column sorted in ascending order
 	GlyphSortDown                   // a column sorted in descending order
 	GlyphScrollTrack                // a row of a scroll bar

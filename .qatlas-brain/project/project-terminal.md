@@ -74,6 +74,8 @@ These points are the same in every application, so that a person who knows one f
 - **The action bar is the one place for the buttons of a page**, one row that never wraps. The footer holds only state,
   such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
   `Chosen` on back, see the package documentation of `tui`.
+- **Answers stand at the bottom right**, after the content, in dialogs and forms alike: further ones, then cancel, and the
+  main one last. They show no key either. The `×` in the head of a window does what `esc` does.
 - **A click marks, a double click opens**, wherever another action can act on an element before it is opened, such as a
   row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
   opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the

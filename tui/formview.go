@@ -134,10 +134,12 @@ func (f *Form) viewFields(styles Styles, width, height int) (string, []Target, b
 		return f.barView(rows, targets, f.barStands(), f.SaveBarRows, styles, width, height)
 	case !f.window && f.focus >= 0 && len(f.buttons) > 0:
 		rows, targets := f.buttonRows(max(width-1, 1), styles)
+		alignRight(rows, targets, max(width-1, 1))
 		count := func(width int) int { rows, _ := f.buttonRows(max(width-1, 1), styles); return len(rows) }
 		return f.barView(rows, targets, true, count, styles, width, height)
 	}
 	if rows, targets := f.buttonRows(max(width-1, 1), styles); len(rows) > 0 {
+		alignRight(rows, targets, max(width-1, 1))
 		// The buttons keep the bottom rows. A field with the focus gives way to them only if it cannot be drawn
 		// above them; a button with the focus never does, and the fields get what is left.
 		need := len(rows) + 1
@@ -1199,19 +1201,16 @@ func (f *Form) enterAnswers(id ActionID) bool {
 		f.fields[f.focus].Kind != FieldDate
 }
 
-// buttonRows draws the buttons in rows of at most width cells, each behind the keys now in force, and returns
-// a target per button, counted from the top left of the rows.
+// buttonRows draws the buttons in rows of at most width cells and returns a target per button, counted from the
+// top left of the rows. The one enter gives from a field is marked as the focused one is.
 func (f *Form) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range f.buttons {
-		kind, key := ButtonNormal, f.table.Label(b.Action)
-		if f.enterAnswers(b.Action) {
+		kind, enter := ButtonNormal, f.enterAnswers(b.Action)
+		if enter {
 			kind = ButtonPrimary
-			if enter := f.table.Label(f.keys.Enter); enter != "" {
-				key += "/" + enter
-			}
 		}
-		cells = append(cells, buttonCell{styles.button(kind, key, f.text.Lookup(b.Label), f.focused && f.btn == j),
+		cells = append(cells, buttonCell{styles.Button(kind, f.text.Lookup(b.Label), enter || f.focused && f.btn == j),
 			Target{Zone: ZoneForm, Action: b.Action, Item: formButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)
@@ -1294,9 +1293,10 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 	for i, line := range lines {
 		lines[i] = Pad(Clip(line, inner+1), inner+1)
 	}
-	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}, f.keys.Back)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	ts = withOutside(f.outside, f, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), ts, true
 }

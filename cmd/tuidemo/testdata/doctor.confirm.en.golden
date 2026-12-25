@@ -3,7 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- Repair • Cancel • menu • commands • info • quit                                     actions • help 
+ Cancel • Repair • menu • commands • info • quit                                     actions • help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    
@@ -16,7 +16,7 @@ The command doctor opens this tab from any area.
   ⚠ warning    Con║ Restart the service.                                         ║                  
   ? unchecked  Bac║ - systemctl restart example-garden.service                   ║                  
   i info       Pro║                                                              ║                  
-  ✓ ok         Sys║ [!y Repair ]  [ n Cancel ]                                   ║                  
+  ✓ ok         Sys║                                       [ Cancel ]  [!Repair ] ║                  
                   ╚══════════════════════════════════════════════════════════════╝                  
 ╭─ Garden service ─────────────────────────────────────────────────────────────────────── ✗ error ─╮
 │ ID: service                                                                                      │

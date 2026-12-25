@@ -1,7 +1,7 @@
 Garden  ok                                                                                                              
   1 Plants  2 Beds                                                                                                      
   basil  resting                                                                                                        
-  basil  resting            #= Edit plant =================================================#                            
+  basil  resting            #= Edit plant ============================================= x =#                            
   basil  resting            | General                                                      |                            
   basil  resting            |           #================================================# |                            
   basil  resting            |  > name   | basil_                                         | |                            
@@ -25,6 +25,6 @@ Garden  ok
   basil  resting            |                 +------------------------------------------+ |                            
   basil  resting            | Extra (closed)                                               |                            
   basil  resting            |                                                              |                            
-  basil  resting            | [ ctrl+s save ]  [ esc cancel ]  [ ctrl+r reload ]           |                            
+  basil  resting            |                             [ reload ]  [ cancel ]  [ save ] |                            
   basil  resting            #==============================================================#                            
   basil  resting                                                                                                        

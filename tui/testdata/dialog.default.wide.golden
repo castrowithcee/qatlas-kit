@@ -10,7 +10,7 @@ Garden  ok
   basil  resting  | 5 plants                                                     |                  
   basil  resting  | 2 of them are resting                                        |                  
   basil  resting  |                                                              |                  
-  basil  resting  | [ y/enter Water ]  [ n Not now ]                             |                  
+  basil  resting  |                                       [ Not now ]  > Water < |                  
   basil  resting  #==============================================================#                  
   basil  resting                                                                                    
   basil  resting                                                                                    

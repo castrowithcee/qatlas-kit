@@ -95,7 +95,8 @@ type DialogSpec struct {
 	// Notice makes the dialog a calm message headed by Question: no warning glyph, the consequence optional,
 	// and at least one detail line, since a dialog that interrupts has something to read. It cannot carry an
 	// input or a danger.
-	Notice  bool
+	Notice bool
+	// Answers are shown in their order, except that the one that cancels and then the main one move to the end.
 	Answers []Answer
 	// Default is the answer the key Enter gives too; its button shows focused. Empty for a question that
 	// enter does not answer.
@@ -327,6 +328,7 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 	spec.Answers = slices.Clone(spec.Answers)
 	spec.Details = slices.Clone(spec.Details)
 	d := &Dialog{spec: spec, keys: keys, text: text}
+	d.orderAnswers()
 	if spec.OpenedBy != "" {
 		if d.spec.Now == nil {
 			d.spec.Now = time.Now
@@ -682,12 +684,71 @@ func (d *Dialog) Hints() []Hint {
 	return hints
 }
 
+// cancelAnswer is the answer that leaves the question as it was, which the close sign gives: the one Esc gives, else
+// the default of a destructive question. It is never the danger, and empty where the dialog has none.
+func (d *Dialog) cancelAnswer() ActionID {
+	for _, a := range d.spec.Answers {
+		if a.Action != d.spec.Danger && d.keys.cancels(a.Action) {
+			return a.Action
+		}
+	}
+	if d.spec.Danger != "" {
+		return d.spec.Default
+	}
+	return ""
+}
+
+// pressedByEnter is the answer the key enter gives, also where only the binding of the answer says so.
+func (d *Dialog) pressedByEnter() ActionID {
+	if id := d.enterAnswer(); id != "" {
+		return id
+	}
+	for _, a := range d.spec.Answers {
+		if d.keys.onEnter(a.Action) {
+			return a.Action
+		}
+	}
+	return ""
+}
+
+// orderAnswers puts the answers in the order they are shown in: further ones, then cancel, and the main answer
+// last. The main answer is the danger of a destructive question, else the one enter gives, else the first that does
+// not cancel. Answers that read the same share a button and so a place.
+func (d *Dialog) orderAnswers() {
+	cancel := d.cancelAnswer()
+	main := d.spec.Danger
+	if main == "" {
+		main = d.pressedByEnter()
+	}
+	if main == "" || main == cancel {
+		for _, a := range d.spec.Answers {
+			if a.Action != cancel {
+				main = a.Action
+				break
+			}
+		}
+	}
+	rank := map[string]int{}
+	for _, a := range d.spec.Answers {
+		label := d.text.Lookup(a.Label)
+		switch a.Action {
+		case main:
+			rank[label] = 2
+		case cancel:
+			rank[label] = max(rank[label], 1)
+		}
+	}
+	slices.SortStableFunc(d.spec.Answers, func(a, b Answer) int {
+		return cmp.Compare(rank[d.text.Lookup(a.Label)], rank[d.text.Lookup(b.Label)])
+	})
+}
+
 // answerKind is the look of the button of a.
 func (d *Dialog) answerKind(a Answer) ButtonKind {
 	switch a.Action {
 	case d.spec.Danger:
 		return ButtonDanger
-	case d.spec.Default:
+	case d.pressedByEnter():
 		return ButtonPrimary
 	}
 	return ButtonNormal
@@ -978,17 +1039,23 @@ func flowButtons(cells []buttonCell, width int) ([]string, []Target) {
 	return rows, targets
 }
 
-// buttons draws one button per answer label in rows of width cells, each behind all the keys of its answer
-// that act now, the default, which enter gives, on the accent fill and the danger on the fail fill, none
-// focused since a dialog has no focus to move. It returns a target per button, counted from the top left of
-// the rows.
-func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
-	keys := map[string]string{}
-	for _, g := range d.keys.Hints(d.Hints(), d.focus(), d.text) {
-		if g.Kind == HintAnswer {
-			keys[g.Label] = g.keyText()
+// alignRight moves the button rows of flowButtons and their targets to the right end of width cells.
+func alignRight(rows []string, targets []Target, width int) {
+	for y, row := range rows {
+		pad := max(width-lipgloss.Width(row), 0)
+		rows[y] = strings.Repeat(" ", pad) + row
+		for i := range targets {
+			if targets[i].Rect.Y == y {
+				targets[i].Rect.X += pad
+			}
 		}
 	}
+}
+
+// buttons draws one button per answer label in rows of width cells, aligned to the right, the answer enter gives
+// on the accent fill and the danger on the fail fill. Without colour the answer to enter is marked as a focused button
+// is, since a dialog has no focus to move. It returns a target per button, counted from the top left of the rows.
+func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
 	var labels []string
 	kinds, actions := map[string]ButtonKind{}, map[string]ActionID{}
 	for _, a := range d.spec.Answers {
@@ -1001,10 +1068,12 @@ func (d *Dialog) buttons(width int, styles Styles) ([]string, []Target) {
 	}
 	var cells []buttonCell
 	for _, label := range labels {
-		cells = append(cells, buttonCell{styles.button(kinds[label], keys[Escape(label)], label, false),
+		cells = append(cells, buttonCell{styles.Button(kinds[label], label, kinds[label] == ButtonPrimary),
 			Target{Action: actions[label]}})
 	}
-	return flowButtons(cells, width)
+	rows, targets := flowButtons(cells, width)
+	alignRight(rows, targets, width)
+	return rows, targets
 }
 
 // keyHints are the hints of the key line under the buttons: those of Hints without the answers, which the
@@ -1071,12 +1140,13 @@ func (d *Dialog) boxed(styles Styles, screen string, width, height int, room Rec
 		return "", nil, false
 	}
 	lines, ts := d.content(inner, styles, p, avail)
-	box := styles.PanelWith(PanelSpec{Title: d.text.Lookup(d.spec.Title), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: d.text.Lookup(d.spec.Title), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}, d.cancelAnswer())
 	if len(box) > room.Height {
 		return "", nil, false
 	}
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	targets = withOutside(d.outside() != "", d, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})
 	return overlay(screen, box, width, height, top, left, styles), targets, true
 }

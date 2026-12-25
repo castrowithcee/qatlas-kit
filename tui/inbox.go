@@ -432,8 +432,9 @@ func (v *InboxView) Overlay(styles Styles, screen string, width, height int, roo
 	lines = append(lines, "")
 	ts = append(ts, OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, buttons...)
-	box := styles.PanelWith(PanelSpec{Title: v.text.Lookup(TextInboxTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2,
-		Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: v.text.Lookup(TextInboxTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2,
+		Focused: true, flush: true}, v.spec.Keys.Back)
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	targets = withOutside(v.spec.CloseOutside, v, OffsetTargets(ts, left+2, top+1), width, height,

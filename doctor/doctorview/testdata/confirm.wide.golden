@@ -13,7 +13,7 @@
 | Area: services  | Start the example service.                                   |                 |
 | Cause: The servi| - systemctl start example.service                            |                 |
 | Next step: Start|                                                              |                 |
-| Repair: Start th| [!y Repair ]  [ n Cancel ]                                   |                 |
+| Repair: Start th|                                       [ Cancel ]  [!Repair ] |                 |
 |   - systemctl st#==============================================================#                 |
 | The repair needs root.                                                                           |
 |                                                                                                  |

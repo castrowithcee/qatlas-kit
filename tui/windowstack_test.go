@@ -618,7 +618,7 @@ func TestHelpAndOverviewStandOverEveryWindow(t *testing.T) {
 func TestTheOverviewOverAWindowHoldsItsActionsAlone(t *testing.T) {
 	want := map[string][]ActionID{
 		"question":    {"yes", "no", "enter", ActionBack, "up", "down"},
-		"input":       {"enter", ActionBack},
+		"input":       {ActionBack, "enter"},
 		"form":        {ActionSave, ActionBack, "next", "prev"},
 		"explanation": {ActionCopy, ActionBack, ActionInfo, "up", "down"},
 		"path":        {"enter", ActionBack, "up", "down"},
