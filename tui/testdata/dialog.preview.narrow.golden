@@ -12,7 +12,7 @@ Garden  ok
   |   /srv/example/demo/very-long-director |  
   |   y-name/settings.toml --verbose       |  
   |                                        |  
-  | [!y Reset ]  [ n Cancel ]              |  
+  |                  [ Cancel ]  [!Reset ] |  
   #========================================#  
   basil  resting                              
   basil  resting                              

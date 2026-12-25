@@ -40,6 +40,8 @@ type PanelSpec struct {
 	Focused bool
 	// flush gives Lines the cell of padding at the right too, for a scroll bar.
 	flush bool
+	// closeSign ends the head in the sign that closes a window, in place of Note.
+	closeSign bool
 }
 
 // PanelWith is Panel with a key mark and a colour. Size, clipping and the panel fill are those of Panel.
@@ -67,10 +69,16 @@ func (s Styles) PanelWith(p PanelSpec) []string {
 	head = lead + head
 	label := ""
 	if t := Escape(p.Title); t != "" || head != "" {
-		label = s.Truncate(" "+head+t+" ", inner+1)
+		room := inner + 1
+		if p.closeSign {
+			room -= closeSignWidth + 1 // at least one cell of rule stands before the tail
+		}
+		label = s.Truncate(" "+head+t+" ", room)
 	}
 	tail := ""
-	if note != "" {
+	if p.closeSign {
+		tail = " " + s.Glyph(GlyphClose) + " "
+	} else if note != "" {
 		if t := " " + note + " "; lipgloss.Width(t) <= inner+1-lipgloss.Width(label)-2 {
 			tail = t
 		}

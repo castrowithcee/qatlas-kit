@@ -2286,7 +2286,8 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 	if l.spec.Title != "" {
 		title = l.text.Lookup(l.spec.Title)
 	}
-	box := styles.PanelWith(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: title, Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}, l.spec.Keys.Back)
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	ts = withOutside(l.spec.CloseOutside, l, OffsetTargets(ts, left+2, top+1), width, height, Rect{X: left, Y: top, Width: inner + 4, Height: len(box)})

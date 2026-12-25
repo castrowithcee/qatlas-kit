@@ -521,3 +521,12 @@ func checkKeyRules(a Action, key string) (string, error) {
 	}
 	return refuse("not a single key. Use a character, F2 to F20, ctrl+l, ctrl+x, ctrl+] or ctrl+\\")
 }
+
+// cancels reports whether a key of id is the one that goes back, and onEnter whether one is the enter key.
+func (k *Keymap) cancels(id ActionID) bool { return k.hasKey(id, "esc") }
+
+func (k *Keymap) onEnter(id ActionID) bool { return k.hasKey(id, "enter") }
+
+func (k *Keymap) hasKey(id ActionID, key string) bool {
+	return slices.ContainsFunc(k.ways(id), func(way ActionID) bool { return slices.Contains(k.Keys(way), key) })
+}

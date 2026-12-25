@@ -11,7 +11,7 @@ Garden  ok
   |   /srv/example/demo/very-long-director |  
   |   y-name/settings.toml                 |  
   |                                        |  
-  | [ n/enter Close ]                      |  
+  |                              > Close < |  
   #========================================#  
   basil  resting                              
   basil  resting                              

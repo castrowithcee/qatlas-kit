@@ -377,7 +377,8 @@ func TestTheListScrollsWithTheChoice(t *testing.T) {
 			if !strings.Contains(chosen, fmt.Sprintf("entry %02d", i)) {
 				t.Fatalf("height %d, choice %d not visible:\n%s", height, i, strings.Join(rows, "\n"))
 			}
-			if n := len(targets) - 2; n > maxCommandRows || height == 40 && n != maxCommandRows {
+			// The bar, the field and the close sign are targets too.
+			if n := len(targets) - 3; n > maxCommandRows || height == 40 && n != maxCommandRows {
 				t.Errorf("height %d: %d rows shown", height, n)
 			}
 			if !hasBar(targets) {
@@ -848,7 +849,7 @@ func TestTheOverlayTargetsMatchWhatIsDrawn(t *testing.T) {
 	zones := map[FocusZone]int{}
 	for _, tg := range targets {
 		zones[tg.Zone]++
-		if tg.Rect.Y < 3 || tg.Rect.Y >= 2+len(rows) || tg.Rect.X < (100-64)/2 || tg.Rect.X+tg.Rect.Width > (100+64)/2 {
+		if tg.Rect.Y < 2 || tg.Rect.Y >= 2+len(rows) || tg.Rect.X < (100-64)/2 || tg.Rect.X+tg.Rect.Width > (100+64)/2 {
 			t.Errorf("target %+v outside the box", tg)
 		}
 	}

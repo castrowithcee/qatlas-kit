@@ -13,7 +13,7 @@
 | Bereich: service| Start the example service.                                   |                 |
 | Ursache: The ser| - systemctl start example.service                            |                 |
 | Nächster Schritt|                                                              |                 |
-| Reparatur: Start| [!y Reparieren ]  [ n Abbrechen ]                            |                 |
+| Reparatur: Start|                                [ Abbrechen ]  [!Reparieren ] |                 |
 |   - systemctl st#==============================================================#                 |
 | Die Reparatur braucht root-Rechte.                                                               |
 |                                                                                                  |

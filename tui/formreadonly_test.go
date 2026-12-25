@@ -54,7 +54,7 @@ func TestReadOnlyFormButtonsCycleAndAct(t *testing.T) {
 		f.Update(press("tab"))
 		seen = append(seen, focusPlace(f))
 	}
-	if got := strings.Join(seen, ","); got != "button:back,button:reload,button:save,button:back" {
+	if got := strings.Join(seen, ","); got != "button:reload,button:back,button:save,button:reload" {
 		t.Errorf("tab walks %s", got)
 	}
 	f.Update(press("shift+tab"))
@@ -64,7 +64,7 @@ func TestReadOnlyFormButtonsCycleAndAct(t *testing.T) {
 	if act, handled := f.Update(press("ctrl+s")); act != "save" || !handled {
 		t.Errorf("the key of a button gave %q, %v", act, handled)
 	}
-	act, handled := f.Click(MouseResult{Handled: true, Action: "reload", Item: formButtonRef + "2"})
+	act, handled := f.Click(MouseResult{Handled: true, Action: "reload", Item: formButtonRef + "0"})
 	if act != "reload" || !handled {
 		t.Errorf("click on a button gave %q, %v", act, handled)
 	}

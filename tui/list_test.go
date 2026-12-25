@@ -1597,7 +1597,7 @@ func TestListModalTargetsAreTheModalsAndOffset(t *testing.T) {
 	frame := overlayFrame(t, view)
 	for _, tg := range targets {
 		r := tg.Rect
-		if r.X <= frame.X || r.X+r.Width > frame.X+frame.Width-1 || r.Y <= top || r.Y+r.Height > bottom {
+		if r.X <= frame.X || r.X+r.Width > frame.X+frame.Width-1 || r.Y < top || r.Y+r.Height > bottom {
 			t.Errorf("target %+v lies outside the frame (%+v, rows %d-%d)", tg, frame, top, bottom)
 		}
 	}

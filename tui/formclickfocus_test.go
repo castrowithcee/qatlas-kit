@@ -37,7 +37,7 @@ func TestFormClickWithoutFocusActsByDefault(t *testing.T) {
 		t.Fatalf("handled %v, open %v, focus %q: want the list of kind open", ok, f.Open(), f.Focused())
 	}
 	formKeys(f, "esc")
-	if act, ok := clickFormItem(f, formButtonRef+"0"); act != "save" || !ok {
+	if act, ok := clickFormItem(f, formButtonRef+"2"); act != "save" || !ok {
 		t.Fatalf("button click gave %q %v, want save", act, ok)
 	}
 }
@@ -94,7 +94,7 @@ func TestFormClickFocusesNothingElseWithFocusOrOutside(t *testing.T) {
 		t.Errorf("outside click gave %q, want back", act)
 	}
 	f.SetFocused(true)
-	if act, ok := clickFormItem(f, formButtonRef+"0"); act != "save" || !ok {
+	if act, ok := clickFormItem(f, formButtonRef+"2"); act != "save" || !ok {
 		t.Errorf("button with focus gave %q %v", act, ok)
 	}
 }

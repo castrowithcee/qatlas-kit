@@ -221,8 +221,15 @@
 // Every button of the kit stands on the same fill, so what has a fill takes a click and plain text does not;
 // Styles.Button draws one with its label. Only the focused button and the one that answers enter take the
 // accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
-// show it, a ">" leads the focused button, a "!" the destroying one and the answer to enter names its key and
-// is bold; only ProfileNone draws brackets around a button outside the action bar.
+// show it, a ">" leads the focused button, and the answer to enter in a dialog or form, and a "!" the destroying
+// one; only ProfileNone draws brackets around a button outside the action bar.
+//
+// The answers of a dialog and the buttons of a form stand bottom right, after the content, in one order:
+// further ones, then cancel, and the main one last, also where they wrap; tab and shift+tab reach them in that
+// order. Every framed window with a head ends it in a close sign, "×" or "x" without Unicode, a click target that
+// does what the back key of the window does: a Dialog gives the answer that cancels, never the destroying one, and
+// a Form reports back, so the application asks before it leaves a changed form. A ContextMenu, the list of values of
+// a FilterBar or a Form and the calendar have none.
 //
 // The mouse is a second way to the same actions and never stronger than a key. Render and the other drawing
 // parts return the targets they drew; a MouseMap holds the targets of one drawn frame. A click reports the
@@ -648,13 +655,14 @@
 // Form.MarkSaved after a save that succeeded. A refused save keeps every input and mark. A read-only field never
 // counts as changed.
 // While a value is unsaved, View shows the save bar in its bottom rows, which never scroll: the number of changes at the
-// left, save and discard at the right. The rows stay blank without a change, so nothing moves when the bar comes or
+// left, discard and save at the right. The rows stay blank without a change, so nothing moves when the bar comes or
 // goes, and SaveBarRows tells how many they are, for what the application draws over the form. A click on the number
 // goes to the first changed field, a further one to the next, and opens a closed section. Save gives FormKeys.Save and
 // discard FormKeys.Back, as their keys do. The bar keeps its rows before the fields do: where the focused field does
 // not fit above it, the form asks for a larger terminal over the bar.
-// FormSpec.Buttons are the buttons of the form, each an action of the key table and a label drawn behind the key in
-// force. On a page the save bar takes the labels of the ones for save and back, and Hints names the others for the
+// FormSpec.Buttons are the buttons of the form, each an action of the key table and a label; the button shows no
+// key. The one of FormKeys.Back is the cancel, and the Primary one, else the one of FormKeys.Save, is the main one.
+// Where no field takes input, the first button of the spec has the focus. On a page the save bar takes the labels of the ones for save and back, and Hints names the others for the
 // action bar, where one stands only while its key acts, so a letter gives none while a text is typed. Hints names
 // neither save nor discard there, so no page shows them twice, and an application that names back in the bar itself
 // leaves it out while Changed. FormSpec.Creates marks a form for a new entry: its bar always stands and says that
@@ -825,8 +833,10 @@
 // only focuses it.
 //
 // A Dialog asks a question over the screen: the warning glyph and the question in bold, one sentence on what
-// follows, the details and one button per answer with all its keys, such as "y/enter OK", so no dialog names
-// one twice. Answers whose labels read the same share a button. Under the buttons a key line names the other
+// follows, the details and one button per answer, which shows its label alone. Answers whose labels read the same
+// share a button. The cancel is the answer esc gives, else the default of a destructive question; the main answer is
+// the destroying one, else the one enter gives. A dialog without cancel has no close sign. The keys of the answers
+// stand in Hints, so in the action overview over the window and in the action bar. Under the buttons a key line names the other
 // Hints, and there is none where nothing is left. A detail is a DialogLine of plain text, optionally behind a prefix such as a prompt sign; the dialog
 // wraps it before it styles, and Irreversible draws the sentence on what follows in the warn colour. A detail
 // may also carry an address, drawn in full under its text, each wrapped piece linked to the whole address
@@ -835,7 +845,7 @@
 // hint to open it; the key and a click come back to the application not handled, as an extra hint does, and
 // the application opens the address, since the dialog opens nothing. A Notice
 // is a calm message headed by its Question, without the warning glyph. Enter gives the default, whose button
-// names the enter key and takes the accent fill; a dialog has no focus. The destroying answer takes the fail
+// takes the accent fill, without colour the ">" of a focused button; a dialog has no focus. The destroying answer takes the fail
 // fill. A dialog with an input is a text field, shows what runs and
 // the last error inside itself and drops the error when the text changes. Overlay dims the screen behind it
 // and returns the targets of the dialog alone; where it does not fit, View fills the workspace and Hints go
@@ -934,9 +944,9 @@
 // form where they fit, and Hints serve a terminal too small for that, as for a Dialog. Back discards; the save
 // key and enter apply, enter from every field but a date, where it opens the calendar as in every form. A
 // choice opens its list by the toggle key or a click on the field; a list or the calendar takes
-// every key, enter chooses, and back closes only that. The apply button takes the accent fill and names enter
-// while enter applies from a field. The form's buttons apply and discard show the save and
-// back keys in force and act as they do, enter on one of them included. A period that is not valid, no count
+// every key, enter chooses, and back closes only that. The apply button takes the accent fill
+// while enter applies from a field. The form's buttons discard and apply act as the back and save keys do, enter on
+// one of them included. A period that is not valid, no count
 // or one below 1, an empty date or an end before the start, stays open with its problem under the field. An
 // applied period that differs from the current one is reported once.
 //
@@ -1404,7 +1414,7 @@
 //
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
-// status marks keep their word, the selected row its mark, the default of a dialog its key, the active tab its
+// status marks keep their word, the selected row its mark, the answer to enter a ">", the active tab its
 // brackets, a button its reversed block or, in ProfileNone, its brackets, in the action bar the stroke between two, and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every

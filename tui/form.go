@@ -212,8 +212,8 @@ type FormKeys struct {
 
 // FormButton is a button of a form, see FormSpec.Buttons. Action is the action of the key table it stands for: its
 // key, its click and enter on the focused button all give it, as Update and Click report it. Label is its
-// text, drawn behind the key now in force. Primary marks the main button; it looks like the others, since only
-// the focus and the answer to enter take a fill.
+// text; the button shows no key. Primary marks the main button, which stands last; it looks like the others, since
+// only the focus and the answer to enter take a fill.
 type FormButton struct {
 	Action  ActionID
 	Label   TextID
@@ -223,7 +223,7 @@ type FormButton struct {
 // FormSpec is the content of a form. The application supplies every text and checks the values when it
 // saves; the form knows no schema.
 //
-// While a value is unsaved, View shows a save bar in its bottom rows: the number of changes, save and discard. It
+// While a value is unsaved, View shows a save bar in its bottom rows: the number of changes, discard and save. It
 // takes the labels of the Buttons whose actions are Keys.Save and Keys.Back; the other Buttons are named by Hints
 // for FrameSpec.Footer. A form drawn by Overlay stands in a window from then on: it has all Buttons below the fields and
 // no save bar. Tab reaches the buttons on screen after the last field.
@@ -399,7 +399,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	}
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
-		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
+		buttons: orderButtons(spec.Buttons, k), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
 		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.FieldLook, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
@@ -408,7 +408,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 		// Nothing takes input: the first button has the focus, and the fields scroll.
 		f.maxScroll = len(f.fields)
 		if len(f.buttons) > 0 {
-			f.btn = 0
+			f.btn = f.buttonAt(spec.Buttons[0].Action)
 		}
 	}
 	if l := f.pathLine(); l != nil {

@@ -282,7 +282,7 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 		t.Error("the screen behind keeps its colours")
 	}
 	text := strings.Join(plain, "\n")
-	order := []string{"⚠ Delete \"basil\"?", "Its notes go with it.", "y Delete"}
+	order := []string{"⚠ Delete \"basil\"?", "Its notes go with it.", "  Keep  ", "  Delete  "}
 	at := 0
 	for _, part := range order {
 		i := strings.Index(text[at:], part)
@@ -291,8 +291,8 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 		}
 		at += i
 	}
-	if strings.Count(text, "Keep") != 1 || !strings.Contains(text, "n/esc Keep") || strings.Count(text, "y Delete") != 1 {
-		t.Errorf("every answer stands once, with all its keys:\n%s", text)
+	if strings.Count(text, "Keep") != 1 || strings.Count(text, "  Delete  ") != 1 || strings.Contains(text, "n/esc") {
+		t.Errorf("every answer stands once, without its keys:\n%s", text)
 	}
 	if strings.Contains(text, "> Delete <") {
 		t.Error("a question that enter does not answer shows a default")
@@ -302,11 +302,11 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 			t.Errorf("target %+v lies outside the dialog", tg)
 		}
 	}
-	danger := st.button(ButtonDanger, "y", "Delete", false)
+	danger := st.Button(ButtonDanger, "Delete", false)
 	if !holdsButton(view, danger) {
 		t.Error("the destroying answer is not the danger button")
 	}
-	keep := st.button(ButtonNormal, "n/esc", "Keep", false)
+	keep := st.Button(ButtonNormal, "Keep", false)
 	if !holdsButton(view, keep) {
 		t.Error("the keeping answer is not a normal button")
 	}
@@ -314,16 +314,16 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 		c := newSampleDialog(t, confirmSpec(), i18n.English)
 		view, _, _ := c.Overlay(st, sampleScreen(100, 30), 100, 30, room)
 		plain := ansi.Strip(view)
-		if holdsButton(view, st.button(ButtonDanger, "y/enter", "Water", false)) || !strings.Contains(plain, "y/enter Water") {
-			t.Errorf("a question without danger draws one, or its default does not show the enter key:\n%s", plain)
+		if holdsButton(view, st.Button(ButtonDanger, "Water", false)) || strings.Contains(plain, "y/enter") {
+			t.Errorf("a question without danger draws one, or a button names a key:\n%s", plain)
 		}
-		if !holdsButton(view, st.button(ButtonPrimary, "y/enter", "Water", false)) {
+		if !holdsButton(view, st.Button(ButtonPrimary, "Water", true)) {
 			t.Error("the default is not the primary button")
 		}
 		if strings.Contains(plain, "> ") && strings.Contains(plain, " <") {
 			t.Errorf("a dialog has no focus, so no button reads \"> label <\":\n%s", plain)
 		}
-		if strings.Count(plain, "Water") != 2 || strings.Count(plain, "y/enter") != 1 {
+		if strings.Count(plain, "Water") != 2 {
 			t.Errorf("the question and one button name the default, nothing else:\n%s", ansi.Strip(view))
 		}
 	}
@@ -354,7 +354,7 @@ func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 	frame := NewFrame(keys, d.text)
 	out, targets := frame.Render(st, FrameSpec{Width: 40, Height: 10, Product: "Garden", Workspace: page, Footer: d.Hints(),
 		Input: d.Input()})
-	if !strings.HasPrefix(plainRows(out)[2], " Water ") {
+	if !strings.HasPrefix(plainRows(out)[2], " Not now ") {
 		t.Fatalf("the bar lacks the answers:\n%s", ansi.Strip(out))
 	}
 	m := NewMouseMap(targets, true, nil)
@@ -499,7 +499,7 @@ func TestDialogReadsWithoutColourAndInGerman(t *testing.T) {
 			if spec.Input != nil && strings.Contains(plain, "⚠") {
 				t.Errorf("%s: an input dialog carries the warning mark", look)
 			}
-			if spec.Input == nil && (!strings.Contains(plain, "y Löschen") || !strings.Contains(plain, "! ") && !strings.Contains(plain, "[!y ") || !strings.Contains(plain, "Pflanze löschen")) {
+			if spec.Input == nil && (!strings.Contains(plain, "Löschen") || !strings.Contains(plain, "! ") && !strings.Contains(plain, "[!") || !strings.Contains(plain, "Pflanze löschen")) {
 				t.Errorf("%s: German question:\n%s", look, plain)
 			}
 			for _, line := range strings.Split(plain, "\n") {
@@ -809,7 +809,7 @@ func TestDialogScrollsLongDetails(t *testing.T) {
 		if !ok {
 			t.Fatal("the dialog gives up although its details can scroll")
 		}
-		for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "[ y/enter Water ]", "[ n Not now ]"} {
+		for _, part := range []string{"Water every plant now?", "The pump runs for a minute.", "> Water <", "[ Not now ]"} {
 			if !strings.Contains(text, part) {
 				t.Fatalf("step %d: %q is missing:\n%s", step, part, text)
 			}
@@ -1180,13 +1180,13 @@ func TestDialogExtraHintsStandBehindTheAnswersInOrder(t *testing.T) {
 	for _, h := range hints {
 		actions = append(actions, h.Action)
 	}
-	want := []ActionID{"yes", "enter", "no", "help", "command"}
+	want := []ActionID{"no", "yes", "enter", "help", "command"}
 	if !slices.Equal(actions, want) {
 		t.Errorf("hints %v, want %v", actions, want)
 	}
 	plain := dialogFooter(t, d, 80)
 	iy, ih, ic := strings.Index(plain, "y/enter Water"), strings.Index(plain, "? help"), strings.Index(plain, ": commands")
-	if iy < 0 || ih < iy || ic < ih || !strings.Contains(plain, "n Not now") {
+	if iy < 0 || ih < iy || ic < ih || strings.Index(plain, "n Not now") > iy {
 		t.Errorf("footer %q", plain)
 	}
 	// Scroll hints stand behind the extra hints.
@@ -1209,7 +1209,7 @@ func TestDialogExtraHintsGiveWayBeforeTheAnswers(t *testing.T) {
 	widths := map[int]bool{}
 	for w := 80; w >= 14; w-- {
 		plain := dialogFooter(t, d, w)
-		for _, k := range []string{"y/enter", "  n"} {
+		for _, k := range []string{"y/enter", "n"} {
 			if !strings.Contains(plain, k) {
 				t.Fatalf("width %d lost an answer %q: %q", w, k, plain)
 			}
@@ -1229,7 +1229,7 @@ func TestDialogExtraHintsGiveWayBeforeTheAnswers(t *testing.T) {
 	overlayText(t, d, 14)
 	for w := 60; w >= 14; w-- {
 		plain := dialogFooter(t, d, w)
-		if !strings.Contains(plain, "y/enter") || !strings.Contains(plain, "  n") {
+		if !strings.Contains(plain, "y/enter") || !strings.Contains(plain, "n ") {
 			t.Fatalf("width %d lost an answer: %q", w, plain)
 		}
 	}

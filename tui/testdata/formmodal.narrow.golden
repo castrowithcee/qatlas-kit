@@ -9,7 +9,7 @@ Garden  ok
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  
-  #= Edit plant ===============================#  
+  #= Edit plant =========================== x =#  
   | General                                    |  
   |           #==============================# |  
   |  > name   | basil_                       | |  
@@ -36,9 +36,9 @@ Garden  ok
   |                 +------------------------+ |  
   | Extra (closed)                             |  
   |                                            |  
-  | [ ctrl+s save ]  [ esc cancel ]            |  
-  | [ ctrl+r reload ]                          |  
+  |           [ reload ]  [ cancel ]  [ save ] |  
   #============================================#  
+  basil  resting                                  
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  

@@ -33,7 +33,7 @@ func formFocusCases() []focusCase {
 		{"button", 80, 20, withButtons, func(f *Form) {
 			f.Focus("notes")
 			formKeys(f, "tab")
-		}, []string{"> ctrl+s save"}},
+		}, []string{"> reload"}},
 	}
 }
 
@@ -55,8 +55,8 @@ func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 			want, _ := fresh.View(st, c.w, c.h)
 			for _, s := range c.signs {
 				// A focused button shows by its accent fill where there is colour, not by a character.
-				if s == "> ctrl+s save" && look == "dark" {
-					if !strings.Contains(want, st.button(ButtonNormal, "ctrl+s", "save", true)) {
+				if s == "> reload" && look == "dark" {
+					if !strings.Contains(want, st.Button(ButtonNormal, "reload", true)) {
 						t.Fatalf("%s: the focused form lacks the filled button:\n%s", name, want)
 					}
 				} else if look != "noneascii" && !strings.Contains(ansi.Strip(want), s) {
@@ -67,7 +67,7 @@ func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 			f.SetFocused(false)
 			view, _ := f.View(st, c.w, c.h)
 			plain := ansi.Strip(view)
-			if strings.Contains(view, st.button(ButtonNormal, "ctrl+s", "save", true)) {
+			if strings.Contains(view, st.Button(ButtonNormal, "reload", true)) {
 				t.Errorf("%s: a button still shows the focus:\n%s", name, plain)
 			}
 			for _, s := range append([]string{"> ", ">[", "A short name of the plant.", "press the new key"}, c.signs...) {

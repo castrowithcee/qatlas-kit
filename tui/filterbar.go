@@ -1025,7 +1025,8 @@ func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int
 	for i, l := range lines {
 		lines[i] = Pad(Clip(l, inner), inner)
 	}
-	box := styles.Panel(b.text.Lookup(TextFilterTitle), "", lines, inner+4, len(lines)+2, true)
+	box, closing := styles.windowPanel(PanelSpec{Title: b.text.Lookup(TextFilterTitle), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true}, b.nav.Back)
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	if len(box) > room.Height {
 		return "", nil, false
 	}

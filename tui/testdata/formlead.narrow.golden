@@ -19,6 +19,6 @@ General                                #
                                        |
                                        |
                                        |
+                                       |
                                         
-[ ctrl+s save ]  [ esc cancel ]         
-[ ctrl+r reload ]                       
+       [ reload ]  [ cancel ]  [ save ] 

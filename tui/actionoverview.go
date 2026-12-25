@@ -743,7 +743,8 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	keyLine, kt := styles.keyLines(o.keys.Hints(o.Hints(), o.Input(), o.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
-	box := styles.PanelWith(PanelSpec{Title: o.title(), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true})
+	box, closing := styles.windowPanel(PanelSpec{Title: o.title(), Lines: lines, Width: inner + 4, Height: len(lines) + 2, Focused: true, flush: true}, o.spec.Keys.Back)
+	ts = append(ts, OffsetTargets(closing, -2, -1)...)
 	top := room.Y + (room.Height-len(box))/2
 	left := room.X + (room.Width-inner-4)/2
 	frame := Rect{X: left, Y: top, Width: inner + 4, Height: len(box)}

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -99,7 +100,7 @@ func (f *Form) noteSave() {
 }
 
 // below reports whether the buttons stand below the fields: always in a window, and where the form asks for it.
-// Otherwise the save bar holds save and discard, and Hints names the other buttons.
+// Otherwise the save bar holds discard and save, and Hints names the other buttons.
 func (f *Form) below() bool { return f.buttonsBelow || f.window }
 
 // barStands reports whether the save bar is drawn.
@@ -109,7 +110,7 @@ func (f *Form) barStands() bool {
 
 // barButtons are the buttons of the save bar, with the labels spec gives its own save and back button.
 func barButtons(spec FormSpec) []FormButton {
-	bar := []FormButton{{Action: spec.Keys.Save, Label: TextKeySave, Primary: true}, {Action: spec.Keys.Back, Label: TextKeyDiscard}}
+	bar := []FormButton{{Action: spec.Keys.Back, Label: TextKeyDiscard}, {Action: spec.Keys.Save, Label: TextKeySave, Primary: true}}
 	for _, b := range spec.Buttons {
 		for i := range bar {
 			if bar[i].Action == b.Action {
@@ -118,6 +119,29 @@ func barButtons(spec FormSpec) []FormButton {
 		}
 	}
 	return bar
+}
+
+// orderButtons is a copy of buttons in the order they are shown and reached in: further ones, then the one of
+// Keys.Back, and the main one last, which is the Primary one, else the one of Keys.Save.
+func orderButtons(buttons []FormButton, k FormKeys) []FormButton {
+	primary := slices.ContainsFunc(buttons, func(b FormButton) bool { return b.Primary })
+	rank := func(b FormButton) int {
+		switch {
+		case b.Primary || !primary && k.Save != "" && b.Action == k.Save:
+			return 2
+		case b.Action == k.Back:
+			return 1
+		}
+		return 0
+	}
+	out := slices.Clone(buttons)
+	slices.SortStableFunc(out, func(a, b FormButton) int { return cmp.Compare(rank(a), rank(b)) })
+	return out
+}
+
+// buttonAt is the place of the button of id among the buttons of the spec.
+func (f *Form) buttonAt(id ActionID) int {
+	return max(slices.IndexFunc(f.buttons, func(b FormButton) bool { return b.Action == id }), 0)
 }
 
 // button is button j, counted through the buttons of the spec and then those of the save bar.
@@ -308,7 +332,7 @@ func (f *Form) SaveBarRows(width int) int {
 	return len(rows) + 1
 }
 
-// barRows draws the save bar in the rows of SaveBarRows: the changes at the left, save and discard at the right end,
+// barRows draws the save bar in the rows of SaveBarRows: the changes at the left, discard and save at the right end,
 // or below them where the width does not hold one line. While the bar does not stand, the rows are blank.
 func (f *Form) barRows(width int, styles Styles) ([]string, []Target) {
 	out := make([]string, f.SaveBarRows(width))
@@ -328,6 +352,7 @@ func (f *Form) barRows(width int, styles Styles) ([]string, []Target) {
 		out[0] = Pad(left, x) + rows[0]
 		return out, append(targets, OffsetTargets(buttons, x, 0)...)
 	}
+	alignRight(rows, buttons, width)
 	return append([]string{left}, rows...), append(targets, OffsetTargets(buttons, 0, 1)...)
 }
 
