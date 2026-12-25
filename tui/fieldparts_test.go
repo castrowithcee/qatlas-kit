@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,9 +49,17 @@ func TestEveryFieldTakesTheKeysTheMouseAndAPaste(t *testing.T) {
 		"filter values": func() part {
 			b, _ := longBar(t, i18n.English, pagedKeys())
 			keysTo2(b, "enter")
-			return part{func(m tea.KeyPressMsg) { b.Update(m) }, nil,
+			return part{func(m tea.KeyPressMsg) { b.Update(m) }, func(s string) { b.Paste(s) },
 				func() []Target { _, ts := b.ValueList(st, 60, 24); return ts },
 				func() *textLine { return &b.query }, func() *Keymap { return b.keys },
+				func(r MouseResult) { b.Click(r) }}
+		},
+		"file browser": func() part {
+			b := loaded(t, i18n.English, nil, mixedEntries())
+			b.Update(press("/"))
+			return part{func(m tea.KeyPressMsg) { b.Update(m) }, func(s string) { b.Paste(s) },
+				func() []Target { _, ts := b.View(st, 80, 20); return ts },
+				func() *textLine { return &b.list.query }, func() *Keymap { return b.keys },
 				func(r MouseResult) { b.Click(r) }}
 		},
 		"list": func() part {
@@ -88,7 +97,7 @@ func TestEveryFieldTakesTheKeysTheMouseAndAPaste(t *testing.T) {
 		"action overview": func() part {
 			o := newActionOverview(t, i18n.English, "")
 			o.Act(o.spec.Keys.Search)
-			return part{func(m tea.KeyPressMsg) { o.Update(m) }, nil,
+			return part{func(m tea.KeyPressMsg) { o.Update(m) }, func(s string) { o.Paste(s) },
 				func() []Target { _, ts := o.View(st, 80, 30); return ts },
 				func() *textLine { return &o.query }, func() *Keymap { return o.keys },
 				func(r MouseResult) { o.Click(r) }}
@@ -144,13 +153,7 @@ func TestEveryFieldTakesTheKeysTheMouseAndAPaste(t *testing.T) {
 			t.Errorf("%s: end leaves the cursor at %d", name, c)
 		}
 		p.press(deskKey("ctrl+a"))
-		if p.paste != nil {
-			p.paste("red pear")
-		} else {
-			// A filter and the action overview have no Paste of their own.
-			p.keys().KeepCopy("red pear")
-			p.press(deskKey("ctrl+v"))
-		}
+		p.paste("red pear")
 		if got := p.text().String(); got != "red pear" {
 			t.Errorf("%s: a paste over the selection gives %q", name, got)
 		}
@@ -197,7 +200,7 @@ func TestTheTargetOfAFieldLiesOnItsText(t *testing.T) {
 		log.Paste("red pear")
 		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = look })
 		o.Act(o.spec.Keys.Search)
-		o.query.insert("red pear")
+		o.Paste("red pear")
 		h := newSearchHelp(t, i18n.English)
 		h.spec.FieldLook = look
 		searchFor(t, h, "red pear")
@@ -227,5 +230,64 @@ func TestTheTargetOfAFieldLiesOnItsText(t *testing.T) {
 				t.Errorf("%s, look %d: the field has no target", name, look)
 			}
 		}
+	}
+}
+
+// A part takes a paste only while its field takes text, and what it shows follows the pasted text.
+func TestAPasteNeedsAFieldThatTakesText(t *testing.T) {
+	o := newActionOverview(t, i18n.English, "")
+	rows := len(o.shown())
+	if o.Paste("quit") || o.query.String() != "" {
+		t.Error("the overview took a paste without a filter")
+	}
+	o.Act(o.spec.Keys.Search)
+	o.cursor = 1
+	if !o.Paste("quit\n") || o.query.String() != "quit" || o.cursor != 0 || len(o.shown()) >= rows {
+		t.Errorf("overview: %q, cursor %d, %d of %d rows", o.query.String(), o.cursor, len(o.shown()), rows)
+	}
+
+	b, _ := longBar(t, i18n.English, pagedKeys())
+	last := b.fields[b.focus].Options[len(b.fields[b.focus].Options)-2].shown(b.text)
+	if b.Paste(last) || b.query.String() != "" {
+		t.Error("the bar took a paste without open values")
+	}
+	keysTo2(b, "enter")
+	if !b.Paste(last+"\n") || b.query.String() != last || !slices.Contains(b.matches(), b.choice) {
+		t.Errorf("filter values: %q, cursor on %d of %v", b.query.String(), b.choice, b.matches())
+	}
+	b.openModal()
+	if b.Paste("x") {
+		t.Error("the filter modal took a paste")
+	}
+
+	f := loaded(t, i18n.English, []string{"beds"}, mixedEntries())
+	if f.Paste("*n8n") || f.list.Query() != "" {
+		t.Error("the browser took a paste without a filter")
+	}
+}
+
+func TestAPastedSearchOfAFileBrowserIsTakenOnce(t *testing.T) {
+	b := loaded(t, i18n.English, []string{"beds"}, mixedEntries())
+	b.Update(press("/"))
+	if !b.Paste("*n8n\n") || !b.Searching() {
+		t.Fatal("the paste starts no search")
+	}
+	s, ok := b.TakeSearch()
+	if !ok || s.Query != "n8n" || !slices.Equal(s.Dir, []string{"beds"}) {
+		t.Fatalf("request %+v, %v", s, ok)
+	}
+	if _, again := b.TakeSearch(); again {
+		t.Error("the request is handed out twice")
+	}
+	if current, _ := b.SetMatches(s, FileFound{Matches: hitPaths()}); !current {
+		t.Error("the answer is not taken")
+	}
+
+	b.Paste("x")
+	if r, _ := b.Update(press("y")); r.Search == nil {
+		t.Fatal("typing asks for nothing")
+	}
+	if s, ok := b.TakeSearch(); ok {
+		t.Errorf("a request typing replaced is handed out: %+v", s)
 	}
 }
