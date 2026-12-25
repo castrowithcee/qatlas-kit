@@ -20,7 +20,7 @@ func sampleActions() []Action {
 	rebind := func(a Action, r Rebinding) Action { a.Rebind = r; return a }
 	second := func(a Action, of ActionID) Action { a.SecondWayOf = of; return a }
 	return []Action{
-		rebind(act("save", LevelGlobal, "f2"), RebindReplace),
+		rebind(act("save", LevelGlobal, "ctrl+s"), RebindReplace),
 		rebind(act("help", LevelGlobal, "?"), RebindReplace),
 		rebind(act("command", LevelGlobal, ":"), RebindReplace),
 		rebind(act("lock", LevelGlobal, "ctrl+l"), RebindReplace),
@@ -105,7 +105,7 @@ func TestSampleKeyNamesAreTheReportedOnes(t *testing.T) {
 
 func TestLabelsSpellTheKeysInForce(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
-	for id, want := range map[ActionID]string{"save": "F2", "lock": "ctrl+l", "area": "1-6", "up": "↑", "info": "i",
+	for id, want := range map[ActionID]string{"save": "ctrl+s", "lock": "ctrl+l", "area": "1-6", "up": "↑", "info": "i",
 		"remove": "F8", "update": "U", "toggle": "space"} {
 		if got := k.Label(id); got != want {
 			t.Errorf("Label(%s) = %q, want %q", id, got, want)
@@ -198,7 +198,7 @@ func TestCheckBindingRejectsWithReason(t *testing.T) {
 		action      ActionID
 		key, reason string
 	}{
-		{"info", "f2", "already the key of save"},
+		{"info", "ctrl+s", "already the key of save"},
 		{"info", "i", "already the key of info"},
 		{"save", "?", "already the key of help"},
 		{"save", "x", "acts on text lines"},
@@ -304,7 +304,7 @@ func TestBindChangesMatchLabelAndTextTogether(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := text.Lookup("sample.footer"); got != "F2 save · ? help" {
+	if got := text.Lookup("sample.footer"); got != "ctrl+s save · ? help" {
 		t.Fatalf("footer = %q", got)
 	}
 	if err := k.Bind(map[ActionID]string{"save": "f14", "help": "ctrl+x", "info": "f3"}); err != nil {
@@ -329,7 +329,7 @@ func TestBindChangesMatchLabelAndTextTogether(t *testing.T) {
 	if err := k.Bind(map[ActionID]string{"lock": "ctrl+x"}); err != nil {
 		t.Fatal(err)
 	}
-	if k.Label("save") != "F2" || k.Label("help") != "?" || k.Label("info") != "i" || k.Label("lock") != "ctrl+x" {
+	if k.Label("save") != "ctrl+s" || k.Label("help") != "?" || k.Label("info") != "i" || k.Label("lock") != "ctrl+x" {
 		t.Errorf("labels = %s %s %s %s", k.Label("save"), k.Label("help"), k.Label("info"), k.Label("lock"))
 	}
 }
@@ -387,7 +387,7 @@ func TestBindIsAllOrNothing(t *testing.T) {
 			t.Errorf("error lacks %q: %v", want, err)
 		}
 	}
-	if k.Label("save") != "F2" || k.Label("lock") != "ctrl+l" {
+	if k.Label("save") != "ctrl+s" || k.Label("lock") != "ctrl+l" {
 		t.Errorf("a refused set changed the keys: save %s lock %s", k.Label("save"), k.Label("lock"))
 	}
 }
@@ -398,7 +398,7 @@ func TestKeymapsAreIndependent(t *testing.T) {
 	if err := a.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if b.Label("save") != "F2" || a.Label("save") != "F14" {
+	if b.Label("save") != "ctrl+s" || a.Label("save") != "F14" {
 		t.Errorf("a binding leaked: a %s, b %s", a.Label("save"), b.Label("save"))
 	}
 	table := sampleActions()
@@ -409,7 +409,7 @@ func TestKeymapsAreIndependent(t *testing.T) {
 	table[0].DefaultKeys[0] = "f19"
 	got := k.Actions()
 	got[1].DefaultKeys[0] = "!"
-	if k.Label("save") != "F2" || k.Label("help") != "?" {
+	if k.Label("save") != "ctrl+s" || k.Label("help") != "?" {
 		t.Errorf("the table is shared with the caller: save %s help %s", k.Label("save"), k.Label("help"))
 	}
 }
@@ -424,8 +424,8 @@ func TestResolveKeepsWhatIsValid(t *testing.T) {
 	}{
 		{"collision drops both", map[ActionID]string{"save": "f3", "help": "f3", "info": "f5", "lock": "x"}, nil,
 			[]ActionID{"save", "help", "info", "lock"}},
-		{"cascade", map[ActionID]string{"save": "f3", "info": "f3", "lock": "f2"}, nil, []ActionID{"save", "info", "lock"}},
-		{"defaults are no deviation", map[ActionID]string{"save": "F2", "info": ""}, nil, nil},
+		{"cascade", map[ActionID]string{"save": "f3", "info": "f3", "lock": "ctrl+s"}, nil, []ActionID{"save", "info", "lock"}},
+		{"defaults are no deviation", map[ActionID]string{"save": "Ctrl+S", "info": ""}, nil, nil},
 		{"fixed and unknown", map[ActionID]string{"back": "f3", "gone": "f14", "help": "f6"}, map[ActionID]string{"help": "f6"},
 			[]ActionID{"gone", "back"}},
 	}
@@ -513,11 +513,11 @@ func TestMatchFollowsTheInputFocus(t *testing.T) {
 		acts  []string
 		text  []string
 	}{
-		{InputText, []string{"f2", "ctrl+l", "esc", "ctrl+c", "enter", "tab", "f3", "up", "ctrl+r", "ctrl+p"},
+		{InputText, []string{"ctrl+s", "ctrl+l", "esc", "ctrl+c", "enter", "tab", "f3", "up", "ctrl+r", "ctrl+p"},
 			[]string{"q", "i", "?", ":", "K", "j", "3", "/", "space", "U", "d"}},
-		{InputNavigation, []string{"f2", "q", "i", "?", "K", "3", "/", "space", "U", "f3"}, nil},
-		{InputKeyCapture, []string{"esc", "ctrl+c"}, []string{"f2", "ctrl+l", "?", "q", "enter", "tab", "f3"}},
-		{InputNativeTerminal, nil, []string{"ctrl+c", "esc", "f2", "q", "enter", "f3"}},
+		{InputNavigation, []string{"ctrl+s", "q", "i", "?", "K", "3", "/", "space", "U", "f3"}, nil},
+		{InputKeyCapture, []string{"esc", "ctrl+c"}, []string{"ctrl+s", "ctrl+l", "?", "q", "enter", "tab", "f3"}},
+		{InputNativeTerminal, nil, []string{"ctrl+c", "esc", "ctrl+s", "q", "enter", "f3"}},
 	}
 	for _, c := range cases {
 		for _, key := range c.acts {
@@ -635,7 +635,7 @@ func TestCtrlPunctuationKeysThatStayRefused(t *testing.T) {
 	for key, reason := range map[string]string{
 		"ctrl+[": "same as esc", "ctrl+^": "ctrl+6, which vim uses", "ctrl+_": "readline uses to undo",
 		"ctrl+/": "readline uses to undo", "ctrl+a": "Free are", "ctrl+e": "Free are", "ctrl+w": "Free are",
-		"ctrl+m": "Free are", "ctrl+z": "Free are", "ctrl+s": "Free are",
+		"ctrl+m": "Free are", "ctrl+z": "Free are",
 	} {
 		for _, action := range []ActionID{"save", "info"} {
 			if _, err := k.CheckBinding(action, key, nil); err == nil || !strings.Contains(err.Error(), reason) {

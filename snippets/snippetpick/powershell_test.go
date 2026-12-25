@@ -55,7 +55,7 @@ func TestSaveChoosesTheShell(t *testing.T) {
 	file := newFile(t)
 	f := newSaveForm(t, SaveSpec{File: file, Command: "Get-Item {}", Shell: snippets.ShellPowerShell}, i18n.English)
 	fill(t, f, map[tui.FieldID]tui.FormValue{FieldName: text("ps")})
-	if act, _ := f.Update(press("f2")); act != tui.ActionSave {
+	if act, _ := f.Update(press("ctrl+s")); act != tui.ActionSave {
 		t.Fatalf("answer %q", act)
 	}
 	if got := loaded(t, file); len(got) != 1 || got[0].Shell != snippets.ShellPowerShell {
@@ -65,14 +65,14 @@ func TestSaveChoosesTheShell(t *testing.T) {
 	g := newFile(t)
 	h := newSaveForm(t, SaveSpec{File: g, Command: "ls"}, i18n.English)
 	fill(t, h, map[tui.FieldID]tui.FormValue{FieldName: text("sh")})
-	h.Update(press("f2"))
+	h.Update(press("ctrl+s"))
 	if got := loaded(t, g); len(got) != 1 || got[0].Shell != "" {
 		t.Errorf("saved %+v", got)
 	}
 	// Quotes are judged by the chosen shell: a backtick quotes in sh, not in PowerShell.
 	k := newSaveForm(t, SaveSpec{File: newFile(t), Command: "echo `{}`", Shell: snippets.ShellPowerShell}, i18n.English)
 	fill(t, k, map[tui.FieldID]tui.FormValue{FieldName: text("x")})
-	if act, _ := k.Update(press("f2")); act != tui.ActionSave {
+	if act, _ := k.Update(press("ctrl+s")); act != tui.ActionSave {
 		t.Errorf("PowerShell backtick refused: %q", act)
 	}
 }

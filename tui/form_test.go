@@ -176,8 +176,8 @@ func TestFormOpensOnTheFirstFieldInSectionOrder(t *testing.T) {
 func TestSaveFromEveryFieldAndEnterNeverSaves(t *testing.T) {
 	f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.Sections[2].Advanced = false })
 	for range f.fields {
-		if act, handled := f.Update(press("f2")); act != "save" || !handled {
-			t.Errorf("F2 on %s gave %q, %v", f.Focused(), act, handled)
+		if act, handled := f.Update(press("ctrl+s")); act != "save" || !handled {
+			t.Errorf("ctrl+s on %s gave %q, %v", f.Focused(), act, handled)
 		}
 		f.Act("next")
 	}

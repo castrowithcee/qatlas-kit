@@ -34,12 +34,12 @@ func TestActionBarCutsFromTheLeft(t *testing.T) {
 		width int
 		want  string
 	}{
-		{100, "[ F8 Remove ] [ n New ] [ F2 save ]"},
-		{35, "[ F8 Remove ] [ n New ] [ F2 save ]"},
-		{34, "[ n New ] [ F2 save ]"},
-		{21, "[ n New ] [ F2 save ]"},
-		{20, "[ F2 save ]"},
-		{11, "[ F2 save ]"},
+		{100, "[ F8 Remove ] [ n New ] [ ctrl+s save ]"},
+		{39, "[ F8 Remove ] [ n New ] [ ctrl+s save ]"},
+		{38, "[ n New ] [ ctrl+s save ]"},
+		{25, "[ n New ] [ ctrl+s save ]"},
+		{24, "[ ctrl+s save ]"},
+		{15, "[ ctrl+s save ]"},
 	} {
 		if got := barRow(f, barSpec(tt.width)); got != strings.Repeat(" ", tt.width-len(tt.want))+tt.want {
 			t.Errorf("width %d: %q, want %q", tt.width, got, tt.want)
@@ -47,7 +47,7 @@ func TestActionBarCutsFromTheLeft(t *testing.T) {
 	}
 	// Where not even the first fits, there is no row.
 	spec := barSpec(10)
-	if rows := plainRows(first(f.Render(spec))); strings.Contains(strings.Join(rows, "\n"), "F2 save ]") {
+	if rows := plainRows(first(f.Render(spec))); strings.Contains(strings.Join(rows, "\n"), "ctrl+s save ]") {
 		t.Errorf("a button that does not fit stands:\n%s", strings.Join(rows, "\n"))
 	}
 }
@@ -57,7 +57,7 @@ func TestActionBarKeepsTheOrderOfTheApplication(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := barSpec(100)
 	spec.Bar[0], spec.Bar[2] = spec.Bar[2], spec.Bar[0]
-	if got := strings.TrimSpace(barRow(f, spec)); got != "[ F2 save ] [ n New ] [ F8 Remove ]" {
+	if got := strings.TrimSpace(barRow(f, spec)); got != "[ ctrl+s save ] [ n New ] [ F8 Remove ]" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -99,12 +99,12 @@ func TestActionBarLeavesOutAnActionWithoutKey(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := barSpec(100)
 	spec.Bar = []BarAction{{Action: "new", Label: "ex.new"}, {Action: "nothing", Label: "ex.open"}, {Action: "save", Label: "ex.save"}}
-	if got := strings.TrimSpace(barRow(f, spec)); got != "[ F2 save ] [ n New ]" {
+	if got := strings.TrimSpace(barRow(f, spec)); got != "[ ctrl+s save ] [ n New ]" {
 		// in InputNavigation the letter key acts
 		t.Errorf("navigation: %q", got)
 	}
 	spec.Input = InputText // the letter key types text there
-	if got := strings.TrimSpace(barRow(f, spec)); got != "[ F2 save ]" {
+	if got := strings.TrimSpace(barRow(f, spec)); got != "[ ctrl+s save ]" {
 		t.Errorf("text: %q", got)
 	}
 	spec.Bar = []BarAction{{Action: "new", Label: "ex.new"}}
@@ -123,7 +123,7 @@ func TestActionBarButtonsAreClickTargets(t *testing.T) {
 	y := f.Workspace(spec).Y - 1
 	row := plainRows(out)[y]
 	m := NewMouseMap(targets, true, nil)
-	for action, label := range map[ActionID]string{"save": "F2 save", "new": "n New", "remove": "F8 Remove"} {
+	for action, label := range map[ActionID]string{"save": "ctrl+s save", "new": "n New", "remove": "F8 Remove"} {
 		x := strings.Index(row, label)
 		for _, dx := range []int{0, len(label) - 1} {
 			res := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: x + dx, Y: y})
@@ -153,7 +153,7 @@ func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 		}
 		spec.Bar = bar
 		rows := plainRows(first(f.Render(spec)))
-		if len(rows) != spec.Height || !strings.HasSuffix(rows[with.Y-1], "[ F2 save ]") || !strings.HasPrefix(rows[with.Y-2], "---") {
+		if len(rows) != spec.Height || !strings.HasSuffix(rows[with.Y-1], "[ ctrl+s save ]") || !strings.HasPrefix(rows[with.Y-2], "---") {
 			t.Errorf("nav %d: bar and rule misplaced:\n%s", nav, strings.Join(rows, "\n"))
 		}
 	}
