@@ -68,7 +68,8 @@ func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	var barTargets []Target
 	if e.search.open && height >= 2 {
 		status = height >= 3
-		bar, barTargets = e.searchRows(styles, width, max(min(height-2, 2), 1))
+		most := max(min(height-2, 2), 1)
+		bar, barTargets = e.searchRows(styles, width, most, height-1-boolInt(status)-most)
 	}
 	if e.body -= len(bar); status {
 		e.body--

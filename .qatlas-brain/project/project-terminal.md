@@ -151,6 +151,9 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
+- **Input fields** are framed. A tool with much on a page can choose flat fields (`tui.FieldsFlat`, the
+  `FieldLook` of each spec that draws an input): a surface with a line below, the label above it, and on a settings
+  page the label at the left and the value at the right. Choose one look for the whole tool.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 

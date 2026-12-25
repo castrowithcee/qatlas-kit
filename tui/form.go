@@ -250,6 +250,9 @@ type FormSpec struct {
 	// ButtonsBelow keeps the Buttons below the fields in View too, changed or not, in place of the save bar. The
 	// default is the save bar.
 	ButtonsBelow bool
+	// FieldLook draws the fields framed, the zero value, or flat. A flat form sets each label above its field;
+	// with Apply it sets it at the left and the value at the right, with a line between the rows.
+	FieldLook FieldLook
 	// Apply makes a form whose values take effect at once, such as a page of personal settings. The form calls it
 	// once for each confirmed change, within the call that confirmed it: a value taken from a list or a calendar, a
 	// box ticked, a key taken, and a text at enter or once its field is left. The application checks, saves and puts
@@ -356,6 +359,7 @@ type Form struct {
 	outside, clickFocuses bool
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
+	look                  FieldLook
 	// apply is FormSpec.Apply, and reporting says that it runs.
 	apply     func(FieldID, FormValue) []FormProblem
 	reporting bool
@@ -396,7 +400,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: slices.Clone(spec.Buttons), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.FieldLook, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
 	f.focus = f.firstTaking()
@@ -428,6 +432,9 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			name string
 			id   ActionID
 		}{"info", k.Info})
+	}
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, err)
 	}
 	used := map[ActionID]string{}
 	for _, n := range named {

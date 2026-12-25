@@ -83,7 +83,8 @@ func groups() []group {
 		{
 			area: tui.Area{ID: "forms", IconName: icons.Edit, Key: "r", Title: textAreaForms,
 				Tabs: []tui.Tab{{ID: "fields", Title: textTabFormFields}, {ID: "dates", Title: textTabFormDates}, {ID: "paths", Title: textTabFormPaths},
-					{ID: "codes", Title: textTabFormCodes}, {ID: "static", Title: textTabFormStatic}, {ID: "long", Title: textTabFormLong}}},
+					{ID: "codes", Title: textTabFormCodes}, {ID: "static", Title: textTabFormStatic}, {ID: "long", Title: textTabFormLong},
+					{ID: "flat", Title: textTabFormFlat}}},
 			draw:   drawLive,
 			blocks: formBlocks,
 		},

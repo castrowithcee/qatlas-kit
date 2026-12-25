@@ -57,6 +57,8 @@ type HelpSpec struct {
 	// CloseOutside closes the help on a click outside its frame, as Back does. The default leaves such a
 	// click to do nothing.
 	CloseOutside bool
+	// FieldLook draws the search line framed, the zero value, or flat, with a line below it.
+	FieldLook FieldLook
 }
 
 // helpMaxInner is the widest text of the help drawn over the screen.
@@ -124,6 +126,9 @@ func NewHelp(spec HelpSpec, keys *Keymap, text Translator) (*Help, error) {
 		}
 	case len(spec.Topics) == 0:
 		fail("no topic and no pages")
+	}
+	if err := spec.FieldLook.check(); err != nil {
+		fail("%w", err)
 	}
 	if l, ok := i18n.Parse(string(spec.Lang)); spec.Lang != "" && (!ok || l != spec.Lang) {
 		fail("unknown language %q", spec.Lang)

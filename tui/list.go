@@ -115,6 +115,9 @@ type ListSpec struct {
 	NoGroup TextID
 	// SearchInBar draws the search field in the FilterBar of the list instead of a line of its own.
 	SearchInBar bool
+	// FieldLook draws the search field framed, the zero value, or flat, with a line below it. In a FilterBar
+	// that of the bar counts.
+	FieldLook FieldLook
 	// Ticks puts a tick box before every entry and a three-state box before every group, so the list picks
 	// any number of entries. Toggle must name an action of the key table.
 	Ticks bool
@@ -354,6 +357,9 @@ func NewList(spec ListSpec, keys *Keymap, text Translator) (*List, error) {
 	}
 	if spec.Empty == "" {
 		errs = append(errs, errors.New("the list has no text for its empty state"))
+	}
+	if err := spec.FieldLook.check(); err != nil {
+		errs = append(errs, err)
 	}
 	if spec.Search > SearchNone {
 		errs = append(errs, fmt.Errorf("unknown search mode %d", spec.Search))
@@ -1045,7 +1051,8 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	// With too little height the head gives way until one line is left for the rows or their sentence: first
 	// the rule, then the column titles, then the note, last the search line.
 	showRule, showTitle, showNote, showSearch := table, table, len(note) > 0, search
-	over := len(note) + 2*b2i(table) + b2i(search) - (height - 1)
+	showUnder := search && l.spec.FieldLook == FieldsFlat
+	over := len(note) + 2*b2i(table) + b2i(search) + b2i(showUnder) - (height - 1)
 	if over > 0 && showRule {
 		showRule, over = false, over-1
 	}
@@ -1055,15 +1062,21 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	if over > 0 && showNote {
 		showNote, over = false, over-len(note)
 	}
+	if over > 0 && showUnder {
+		showUnder, over = false, over-1
+	}
 	if over > 0 {
 		showSearch = false
 	}
 	var lines []string
 	if showSearch {
 		if l.spec.Keys.Search != "" {
-			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows, Action: l.spec.Keys.Search})
+			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + b2i(showUnder)}, Zone: ZoneRows, Action: l.spec.Keys.Search})
 		}
-		lines = append(lines, l.searchField(width, styles))
+		lines = append(lines, l.searchField(width, l.spec.FieldLook, styles))
+		if showUnder {
+			lines = append(lines, styles.fieldRule(width, l.searchFocused()))
+		}
 	}
 	if showNote {
 		lines = append(lines, note...)
@@ -1246,7 +1259,12 @@ func (l *List) searchLine() bool {
 
 // searchField draws the filter in width cells: after the search key while it is typed or kept, with a
 // cursor while it is typed, and the placeholder while it is empty.
-func (l *List) searchField(width int, styles Styles) string {
+func (l *List) searchField(width int, look FieldLook, styles Styles) string {
+	field, full := styles.Field, width
+	if look == FieldsFlat {
+		width = max(full-2, 0)
+		field = func(text string) string { return styles.fieldSurface(" "+text, full) }
+	}
 	typing := l.searching || l.spec.Search == SearchAsTyped
 	lead := ""
 	if l.spec.Search == SearchByKey {
@@ -1257,10 +1275,23 @@ func (l *List) searchField(width int, styles Styles) string {
 		if l.spec.Search == SearchByKey {
 			hint = l.text.Lookup(TextSearchKey, l.keys.Label(l.spec.Keys.Search))
 		}
-		return styles.Field(Pad(styles.placeholder(styles.Truncate(Escape(hint), width)), width))
+		return field(Pad(styles.placeholder(styles.Truncate(Escape(hint), width)), width))
 	}
 	room := max(width-lipgloss.Width(lead), 0)
-	return styles.Field(Pad(Clip(lead+l.query.view(room, styles, typing, ""), width), width))
+	return field(Pad(Clip(lead+l.query.view(room, styles, typing, ""), width), width))
+}
+
+// searchFocused reports whether what is typed goes into the search field.
+func (l *List) searchFocused() bool {
+	return l.focused && (l.searching || l.spec.Search == SearchAsTyped)
+}
+
+// searchRows is the height the modal keeps for the search line, with the line below a flat one.
+func (l *List) searchRows() int {
+	if l.spec.Search == SearchNone || l.spec.SearchInBar {
+		return 1
+	}
+	return l.spec.FieldLook.rows()
 }
 
 // note is a dimmed sentence wrapped into width cells.
@@ -2145,7 +2176,7 @@ func (l *List) wanted(inner int, styles Styles) int {
 			rows++
 		}
 	}
-	return 1 + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
+	return l.searchRows() + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
 }
 
 // need is the inner width of the modal that shows every row whole: the mark, the room before the first
@@ -2204,7 +2235,7 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 	avail := room.Height - 2 - fixed
 	noteH := len(l.fixedNote(inner, styles))
 	listH := min(l.wanted(inner, styles), avail)
-	if listH < 4+noteH {
+	if listH < 3+l.searchRows()+noteH {
 		return "", nil, false
 	}
 	body, ts := l.view(styles, inner, listH, true)

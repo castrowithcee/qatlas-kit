@@ -91,6 +91,7 @@
 //     no repair.
 //   - Keys.Repair, Confirm, Cancel: the keys of the repair and its answers, set together with Spec.Repair.
 //     Default: empty, no repair.
+//   - Spec.FieldLook: draws the search field flat, a surface with a line below. Default: tui.FieldsFramed.
 //   - Command: the name, kind, action and availability of the entry of the command line. Default: "doctor",
 //     kind tui.CommandGo, ActionOpen without a key, available everywhere.
 //   - OpenQuestion: puts the question of a repair on a tui.WindowStack. Default: not called, the application draws

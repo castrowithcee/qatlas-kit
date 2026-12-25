@@ -61,6 +61,8 @@ type Spec struct {
 	// the repair where it is marked doctor.Repair.Harmless. Nil, the
 	// default, offers no repair.
 	Repair func(ctx context.Context, f doctor.Finding) error
+	// FieldLook draws the search field of the findings framed, the zero value, or flat, see tui.FieldLook.
+	FieldLook tui.FieldLook
 }
 
 // View shows the findings of a run, the details of the marked one and runs checks and repairs through the
@@ -146,7 +148,7 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*View, error) {
 	}
 	v := &View{spec: spec, keys: keys, text: text, byID: map[tui.ItemID]int{}, tones: map[string]tui.TextStyle{}}
 	columns[0].Tone = func(cell string) tui.TextStyle { return v.tones[cell] }
-	list, err := tui.NewList(tui.ListSpec{Columns: columns, Keys: l, Empty: TextEmptyNotRun}, keys, text)
+	list, err := tui.NewList(tui.ListSpec{Columns: columns, Keys: l, Empty: TextEmptyNotRun, FieldLook: spec.FieldLook}, keys, text)
 	if err != nil {
 		return nil, err
 	}
