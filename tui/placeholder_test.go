@@ -24,7 +24,7 @@ func TestSearchPlaceholderLook(t *testing.T) {
 		want := st.placeholder("Type to search")
 		helpView, _ := help.View(st, 60, 14)
 		barView, _ := bar.ValueList(st, 60, 24)
-		fields := map[string]string{"list": list.searchField(40, st), "help": helpView, "bar": barView}
+		fields := map[string]string{"list": list.searchField(40, FieldsFramed, st), "help": helpView, "bar": barView}
 		if strings.Contains(want, "\x1b[") {
 			if strings.Contains(want, st.Render(StyleHint, "Type to search")) || !italic.MatchString(want) {
 				t.Errorf("%s: placeholder %q is dimmed or not italic", name, want)
@@ -74,7 +74,7 @@ func TestSearchPlaceholderEscapesControlCharacters(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			views[name] = l.searchField(60, st)
+			views[name] = l.searchField(60, FieldsFramed, st)
 		}
 		hkeys := f9Keymap(t)
 		h, err := NewHelp(searchSpec(i18n.English), hkeys, rawPlaceholders{newTranslator(t, i18n.English, helpCatalogs(), hkeys), raw})
