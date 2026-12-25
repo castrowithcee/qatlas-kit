@@ -15,11 +15,11 @@ import (
 	"time"
 )
 
-// Target is where a new folder can appear. Local is one.
+// Target is where a new folder or a new archive can appear. Local is one.
 type Target interface {
 	// WindowsNames reports whether an entry can only have a name that Windows allows.
 	WindowsNames() bool
-	// Lstat is that of Source. Unpack asks it only for a name in the target itself.
+	// Lstat is that of Source. It is only asked for a name in the target itself.
 	Lstat(ctx context.Context, name string) (Info, error)
 	// Stage makes a new empty folder under a temporary name that only the user may look into, or nothing.
 	Stage(ctx context.Context) (Stage, error)
@@ -46,12 +46,14 @@ type Stage interface {
 	// Publish gives the folder its name in the target, in one step. It never replaces anything: that is fs.ErrExist,
 	// after which Publish may be called again with another name.
 	Publish(ctx context.Context, name string) error
+	// PublishFile gives the file made as from its name in the target instead, just as Publish does it for the folder.
+	PublishFile(ctx context.Context, from, name string) error
 	// Discard removes what is left under the temporary name, which is only the rest after Publish. It is always the
 	// last call.
 	Discard(ctx context.Context) error
 }
 
-// Progress is how far Unpack is.
+// Progress is how far Unpack or Pack is.
 type Progress struct {
 	// Entry is the name of the entry in work.
 	Entry string
@@ -72,9 +74,9 @@ type UnpackOptions struct {
 	OutsideLinks bool
 }
 
-// Left is an entry that is not in the unpacked folder.
+// Left is an entry that is not in the unpacked folder or in the new archive.
 type Left struct {
-	// Name is that of the entry, which can hold anything.
+	// Name is that of the entry in the archive or, for Pack, in the Source. It can hold anything.
 	Name string
 	Err  error
 }
@@ -95,7 +97,7 @@ const (
 	// parallel is how many entries are written at once, so that small ones do not wait for each answer of a distant
 	// target.
 	parallel = 8
-	// clearTime bounds the end of an unpacking that failed or was stopped, which may have to delete many files.
+	// clearTime bounds the end of work that failed or was stopped, which may have to delete many files.
 	clearTime = 2 * time.Minute
 )
 
@@ -111,14 +113,11 @@ func (a *Archive) Unpack(ctx context.Context, to Target, name string, opts Unpac
 }
 
 func (r *unpacking) all(ctx context.Context, name string) (out Unpacked, err error) {
-	if err := r.checkFolder(name); err != nil {
+	if err := checkNew(name, r.windows); err != nil {
 		return out, err
 	}
 	if r.opts.Another == nil {
-		// Nobody should wait for a folder that has no place.
-		if _, err := r.target.Lstat(ctx, name); err == nil {
-			return out, named(name, fs.ErrExist)
-		} else if !errors.Is(err, fs.ErrNotExist) {
+		if err := free(ctx, r.target, name); err != nil {
 			return out, err
 		}
 	}
@@ -138,18 +137,40 @@ func (r *unpacking) all(ctx context.Context, name string) (out Unpacked, err err
 	if err == nil {
 		out.Left = r.left
 	}
-	clearing, stop := context.WithTimeout(context.WithoutCancel(ctx), clearTime)
-	defer stop()
-	out.Leftover = r.stage.Discard(clearing)
+	out.Leftover = discard(ctx, r.stage)
 	return out, err
 }
 
-// checkFolder refuses a name that is no name of one entry.
-func (r *unpacking) checkFolder(name string) error {
-	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\x00") {
+// discard also works after a stop.
+func discard(ctx context.Context, stage Stage) error {
+	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), clearTime)
+	defer stop()
+	return stage.Discard(ctx)
+}
+
+// free fails where name is taken, so that nobody waits for something that has no place.
+func free(ctx context.Context, to Target, name string) error {
+	_, err := to.Lstat(ctx, name)
+	if err == nil {
+		return named(name, fs.ErrExist)
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// oneName reports whether name can be that of one entry.
+func oneName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\x00")
+}
+
+// checkNew refuses what cannot be the name of something new in the target.
+func checkNew(name string, windows bool) error {
+	if !oneName(name) {
 		return named(name, fs.ErrInvalid)
 	}
-	if r.windows {
+	if windows {
 		if err := windowsName(name); err != nil {
 			return named(name, err)
 		}
@@ -468,7 +489,7 @@ func (r *unpacking) publish(ctx context.Context, name string) (string, error) {
 		if next == "" {
 			return "", err
 		}
-		if err := r.checkFolder(next); err != nil {
+		if err := checkNew(next, r.windows); err != nil {
 			return "", err
 		}
 		name = next

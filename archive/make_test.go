@@ -33,6 +33,7 @@ var toy = Compression{
 	Endings:   []string{".tar.toy", ".ttoy"},
 	Match:     func(head []byte) bool { return bytes.HasPrefix(head, []byte{0x78}) },
 	NewReader: func(in io.Reader) (io.Reader, error) { return zlib.NewReader(in) },
+	NewWriter: func(out io.Writer) (io.WriteCloser, error) { return zlib.NewWriter(out), nil },
 }
 
 var withToy = Options{Compressions: []Compression{toy}}

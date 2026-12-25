@@ -19,7 +19,7 @@ func userName(int) string                { return "" }
 func groupName(int) string               { return "" }
 
 // moveNew needs the path of the folder, since os.Root only knows a rename that replaces files.
-func (l *Local) moveNew(dir, from, to string) error {
+func (l *Local) moveNew(dir, from, to string, _ bool) error {
 	old, err := windows.UTF16PtrFromString(filepath.Join(l.dir, dir, from))
 	if err != nil {
 		return err

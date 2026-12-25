@@ -4,6 +4,7 @@ package archive
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os/user"
 	"path/filepath"
@@ -39,7 +40,7 @@ func groupName(id int) string {
 	return g.Name
 }
 
-func (l *Local) moveNew(dir, from, to string) error {
+func (l *Local) moveNew(dir, from, to string, folder bool) error {
 	in, err := l.root.Open(dir)
 	if err != nil {
 		return err
@@ -54,9 +55,21 @@ func (l *Local) moveNew(dir, from, to string) error {
 		err = renameExclusive(int(in.Fd()), from, int(out.Fd()), to)
 	}
 	if errors.Is(err, syscall.EINVAL) || errors.Is(err, errors.ErrUnsupported) {
-		// The file system has no exclusive rename. A name that appears after the look of the caller is only replaced
-		// where it is an empty folder too.
+		// The file system has no exclusive rename.
+		if !folder {
+			return l.linkNew(dir, from, to)
+		}
+		// A name that appears after the look of the caller is only replaced where it is an empty folder too.
 		return l.root.Rename(filepath.Join(dir, from), to)
+	}
+	return err
+}
+
+// linkNew gives a file a second name, which never replaces anything. The first one goes with the temporary folder.
+func (l *Local) linkNew(dir, from, to string) error {
+	err := l.root.Link(filepath.Join(dir, from), to)
+	if errors.Is(err, syscall.EPERM) || errors.Is(err, errors.ErrUnsupported) {
+		return fmt.Errorf("%w: this file system cannot name a file without the risk to replace another", errors.ErrUnsupported)
 	}
 	return err
 }

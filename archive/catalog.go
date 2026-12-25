@@ -40,6 +40,8 @@ type format struct {
 	unpack func(io.Reader) (io.Reader, error)
 	// trailing is Compression.Trailing.
 	trailing error
+	// pack is Compression.NewWriter.
+	pack func(io.Writer) (io.WriteCloser, error)
 }
 
 const zipped = "zip"
@@ -53,10 +55,11 @@ func formats(more []Compression) []format {
 		{name: "tar", endings: []string{".tar"}, match: isTar},
 		{name: "tar.gz", endings: []string{".tar.gz", ".tgz"}, trailing: gzip.ErrHeader,
 			match:  func(head []byte) bool { return bytes.HasPrefix(head, []byte("\x1f\x8b")) },
-			unpack: func(in io.Reader) (io.Reader, error) { return gzip.NewReader(in) }},
+			unpack: func(in io.Reader) (io.Reader, error) { return gzip.NewReader(in) },
+			pack:   func(out io.Writer) (io.WriteCloser, error) { return gzip.NewWriter(out), nil }},
 	}
 	for _, c := range more {
-		all = append(all, format{name: c.Format, endings: c.Endings, match: c.Match, unpack: c.NewReader, trailing: c.Trailing})
+		all = append(all, format{name: c.Format, endings: c.Endings, match: c.Match, unpack: c.NewReader, trailing: c.Trailing, pack: c.NewWriter})
 	}
 	return all
 }

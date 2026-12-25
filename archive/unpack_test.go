@@ -148,6 +148,8 @@ func TestNothingOutside(t *testing.T) {
 			"through a link to a link":    {{name: "k", link: ".."}, {name: "l", link: "k"}, {name: "l/through", content: "x"}},
 			"a link in place of a folder": {{name: "l/", mode: 0o755}, {name: "l/through", content: "x"}, {name: "l", link: there}},
 			"a link behind a file":        {{name: "l/through", content: "x"}, {name: "l", link: there}},
+			"a file in place of a link":   {{name: "l", link: there + "/theirs"}, {name: "l", content: "x"}},
+			"a link in place of a file":   {{name: "l", content: "x"}, {name: "l", link: there + "/theirs"}},
 		}
 		if ending != ".zip" {
 			bad["a hard link"] = []member{{name: "h", hard: there + "/theirs"}}
@@ -164,13 +166,17 @@ func TestNothingOutside(t *testing.T) {
 				if len(made.Left) == 0 {
 					t.Error("nothing is reported")
 				}
+				replaced := map[string]string{"a file in place of a link": "x", "a link in place of a file": "-> " + there + "/theirs"}[about]
+				if replaced != "" && (made.Left[0].Name != "l" || !errors.Is(made.Left[0].Err, ErrReplaced)) {
+					t.Errorf("out is %+v, want the first l", made.Left)
+				}
 				for _, left := range made.Left {
-					if !errors.Is(left.Err, ErrUnsafe) && !errors.Is(left.Err, ErrSpecial) && !(onWindows && (errors.Is(left.Err, ErrName) || errors.Is(left.Err, errors.ErrUnsupported))) {
+					if !errors.Is(left.Err, ErrUnsafe) && !(replaced != "" && errors.Is(left.Err, ErrReplaced)) && !errors.Is(left.Err, ErrSpecial) && !(onWindows && (errors.Is(left.Err, ErrName) || errors.Is(left.Err, errors.ErrUnsupported))) {
 						t.Errorf("%q: %v", left.Name, left.Err)
 					}
 				}
 				wantOnly(t, l, "x")
-				if got := holds(t, filepath.Join(l.dir, "x")); got["good"] != "good" {
+				if got := holds(t, filepath.Join(l.dir, "x")); got["good"] != "good" || replaced != "" && got["l"] != replaced && !(onWindows && got["l"] == "") {
 					t.Errorf("the folder holds %q", got)
 				}
 				if entries, err := os.ReadDir(filepath.Dir(l.dir)); err != nil || slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.Name() == "up" || e.Name() == "through" }) {
@@ -530,6 +536,10 @@ func (s *fakeStage) Publish(ctx context.Context, name string) error {
 	return cmpErr(s.t.call("publish", name), func() error { return s.Stage.Publish(ctx, name) })
 }
 
+func (s *fakeStage) PublishFile(ctx context.Context, from, name string) error {
+	return cmpErr(s.t.call("publish", name), func() error { return s.Stage.PublishFile(ctx, from, name) })
+}
+
 func (s *fakeStage) Discard(ctx context.Context) error {
 	return cmp.Or(s.Stage.Discard(ctx), s.t.stuck)
 }
@@ -648,7 +658,8 @@ func TestErrorsAreQuoted(t *testing.T) {
 	must(t, err)
 	defer func() { must(t, s.Discard(t.Context())) }()
 	made := s.Create(t.Context(), name+"/x", 0o644, strings.NewReader(""))
-	for _, err := range []error{stat, open, list, made, s.Mkdir(t.Context(), "../"+name, 0o755), s.Publish(t.Context(), "../"+name)} {
+	for _, err := range []error{stat, open, list, made, s.Mkdir(t.Context(), "../"+name, 0o755), s.Publish(t.Context(), "../"+name),
+		s.PublishFile(t.Context(), name, name), s.PublishFile(t.Context(), "../"+name, "x")} {
 		if err == nil || strings.ContainsFunc(err.Error(), func(r rune) bool { return r < ' ' }) {
 			t.Errorf("error %q", err)
 		}

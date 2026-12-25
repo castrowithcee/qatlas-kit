@@ -19,7 +19,7 @@ import (
 )
 
 // DefaultTempPrefix is what LocalOptions.TempPrefix is where nothing else is set.
-const DefaultTempPrefix = ".unpack-"
+const DefaultTempPrefix = ".archive-"
 
 // LocalOptions tune OpenLocal. The zero value is safe.
 type LocalOptions struct {
@@ -241,14 +241,14 @@ func failed(op, name string, err error) error {
 	}
 }
 
-// move gives the entry from in the folder dir the name to in l, without replacing anything.
-func (l *Local) move(dir, from, to string) error {
+// move gives the entry from in the folder dir, a folder or a file, the name to in l, without replacing anything.
+func (l *Local) move(dir, from, to string, folder bool) error {
 	if _, err := l.root.Lstat(to); err == nil {
 		return fs.ErrExist
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	return fileretry.Do(func() error { return l.moveNew(dir, from, to) }, fileretry.Options{Transient: fileretry.Transient})
+	return fileretry.Do(func() error { return l.moveNew(dir, from, to, folder) }, fileretry.Options{Transient: fileretry.Transient})
 }
 
 // Stage implements Target.
@@ -354,16 +354,25 @@ func (s *localStage) Restrict(ctx context.Context, name string, perm fs.FileMode
 
 func (s *localStage) Publish(ctx context.Context, name string) error {
 	return s.do(ctx, "create", name, func(at string) error {
-		if name == "." || strings.Contains(name, "/") {
+		if !oneName(name) {
 			return fs.ErrInvalid
 		}
 		// Windows moves no folder that is open.
 		_ = s.root.Close()
-		err := s.l.move(s.outer, stageFolder, at)
+		err := s.l.move(s.outer, stageFolder, at, true)
 		if err == nil {
 			s.restricted = nil
 		}
 		return err
+	})
+}
+
+func (s *localStage) PublishFile(ctx context.Context, from, name string) error {
+	return s.do(ctx, "create", name, func(at string) error {
+		if !oneName(from) || !oneName(name) {
+			return fs.ErrInvalid
+		}
+		return s.l.move(filepath.Join(s.outer, stageFolder), from, at, false)
 	})
 }
 

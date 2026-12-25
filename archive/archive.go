@@ -16,8 +16,8 @@ var (
 	// ErrNoArchive means that the content of a file is no archive of a known format.
 	ErrNoArchive = errors.New("the file is no archive")
 	ErrDamaged   = errors.New("the archive is damaged")
-	// ErrTooLarge means that an archive goes beyond Options.MaxEntries or Options.MaxBytes, or that its directory
-	// takes too much memory.
+	// ErrTooLarge means that an archive goes beyond MaxEntries or MaxBytes of the options, or that its directory takes
+	// too much memory.
 	ErrTooLarge = errors.New("the archive is larger than allowed")
 	// ErrChanged means that something else changed a file while it was read.
 	ErrChanged   = errors.New("the file changed while it was read")
@@ -27,7 +27,7 @@ var (
 	ErrUnsafe = errors.New("the place of the entry is not allowed")
 	// ErrOutside is the reason for a link that leads out of the unpacked folder, or may do so.
 	ErrOutside = errors.New("the link leads out of the folder")
-	// ErrSpecial is the reason for a device, a pipe or a socket.
+	// ErrSpecial is the reason for a device, a pipe or a socket, and for what else is no file, folder or link.
 	ErrSpecial = errors.New("a device, pipe or socket stays out")
 	// ErrReplaced is the reason for an entry that a later one of the same name replaces.
 	ErrReplaced = errors.New("a later entry of the archive has the same name")
@@ -76,7 +76,7 @@ type File interface {
 type Source interface {
 	// Lstat describes the entry itself, also when it is a link, whose target is in Info.Link then.
 	Lstat(ctx context.Context, name string) (Info, error)
-	// List describes what a folder holds, in no particular order.
+	// List describes what a folder holds as Lstat does, in no particular order.
 	List(ctx context.Context, name string) ([]Info, error)
 	// Open opens a regular file; anything else is errors.ErrUnsupported.
 	Open(ctx context.Context, name string) (File, error)
@@ -96,9 +96,12 @@ type Compression struct {
 	// Trailing is the error of the reader at data after the packed one that is packed in no such way. It is ignored
 	// behind a complete archive, as programs do. Without it such data is damage.
 	Trailing error
+	// NewWriter packs, and nil means that Pack cannot. Its Close ends the packed data and not out. As nobody closes the
+	// result after an error, it must not start a goroutine or hold more than memory.
+	NewWriter func(out io.Writer) (io.WriteCloser, error)
 }
 
-// The limits that apply where Options sets none.
+// The limits that apply where the options set none.
 const (
 	DefaultMaxEntries = 100_000
 	DefaultMaxBytes   = 4 << 30
@@ -208,10 +211,17 @@ func Detect(ctx context.Context, file File, opts Options) (string, error) {
 // Stem is name without the ending of an archive, such as for the folder it goes to. It is not ok for any other name.
 func Stem(name string, more ...Compression) (stem string, ok bool) {
 	for _, f := range formats(more) {
-		for _, ending := range f.endings {
-			if at := len(name) - len(ending); at > 0 && strings.EqualFold(name[at:], ending) {
-				return name[:at], true
-			}
+		if stem, ok := f.stem(name); ok {
+			return stem, true
+		}
+	}
+	return name, false
+}
+
+func (f format) stem(name string) (string, bool) {
+	for _, ending := range f.endings {
+		if at := len(name) - len(ending); at > 0 && strings.EqualFold(name[at:], ending) {
+			return name[:at], true
 		}
 	}
 	return name, false
