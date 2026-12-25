@@ -176,8 +176,9 @@
 // by package doctorview over a doctor.Registry (sampledoctor.go): the findings sorted by severity, with one of
 // every severity, the details of the marked one, the filter (/), F to repair the marked finding and R to run
 // every check again, both also as buttons of the footer. F asks first, with the plan and whether root is
-// needed, and only the repair button or y runs the repair, through an invented executor that sets a flag in
-// memory and never touches the host; the checks then run again for that finding. The repair of the control
+// needed, and only the repair button or y runs the repair; the harmless one of the cached thumbnails runs at
+// once. Repairs run through an invented executor that sets a flag in memory and never touches the host; the
+// checks then run again for that finding. The repair of the control
 // socket is refused by the executor on purpose, to show a failure. The command doctor of the command line
 // opens the tab from any area and starts the checks; its help page is the one package doctorview brings,
 // merged with the pages in help/ (helpfs.go). A switch of the language builds the tab again with its first

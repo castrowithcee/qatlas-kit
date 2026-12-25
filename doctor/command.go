@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/castrowithcee/qatlas-kit/cli"
 	"github.com/castrowithcee/qatlas-kit/cobracli"
@@ -29,21 +30,36 @@ type CommandOptions struct {
 	Applied func(ctx context.Context, a Applied) error
 }
 
+// atTerminal and confirm are test seams.
+var (
+	// atTerminal reports whether a person sees the run and can answer it: stricter than cli.Interactive, since
+	// a redirected stream must never lead to a repair nobody confirmed.
+	atTerminal = func() bool {
+		for _, f := range []*os.File{os.Stdin, os.Stdout, os.Stderr} {
+			if !term.IsTerminal(int(f.Fd())) {
+				return false
+			}
+		}
+		return true
+	}
+	confirm = func(g *cobracli.Gate, req cobracli.Request) error { return g.Run(req, func() error { return nil }) }
+)
+
 type command struct {
 	program *cobracli.Program
 	reg     *Registry
 	opts    CommandOptions
 	exit    *cobracli.Exit
 	gate    *cobracli.Gate
-	fix     bool
 }
 
 // Attach turns c into the doctor command of an application. The application chooses c.Use, the help texts
 // and where c sits in its tree; Attach sets the flags, the argument check and the run function and refuses
-// a c that already has one. Without flags the command runs every check and writes the report to stdout in
-// the format of the run. With --fix it plans the repairs of all repairable findings, or of those whose IDs
-// are the arguments, and runs them only after yes at a terminal or with --confirm and --yes. Notes,
-// plans and warnings go to stderr.
+// a c that already has one. The command runs every check and writes the report to stdout in the format of
+// the run; finding IDs as arguments restrict the report and the repairs to them. At a terminal it then runs
+// the harmless repairs, asks once about the others and writes the new report. With --confirm it repairs
+// without a question and writes only the report of the state after the repairs. Otherwise it only reports.
+// Notes, plans and warnings go to stderr.
 func Attach(c *cobra.Command, p *cobracli.Program, reg *Registry, opts CommandOptions) error {
 	if c == nil || p == nil || reg == nil {
 		return errors.New("doctor: Attach needs a command, a program and a registry")
@@ -59,14 +75,8 @@ func Attach(c *cobra.Command, p *cobracli.Program, reg *Registry, opts CommandOp
 		return fmt.Errorf("doctor: ErrorExit: %w", err)
 	}
 	d := &command{program: p, reg: reg, opts: opts, exit: exit}
-	c.Flags().BoolVar(&d.fix, "fix", false, "repair findings: all that offer a repair, or the findings named as arguments")
-	d.gate = p.AddGate(c, cobracli.Gates{Question: true, Change: true})
-	c.Args = func(_ *cobra.Command, args []string) error {
-		if len(args) > 0 && !d.fix {
-			return cobracli.Syntax(errors.New("finding IDs are only accepted with --fix"))
-		}
-		return nil
-	}
+	d.gate = p.AddGate(c, cobracli.Gates{Change: true})
+	c.Args = cobra.ArbitraryArgs
 	c.RunE = d.run
 	return nil
 }
@@ -76,23 +86,44 @@ func (d *command) run(c *cobra.Command, args []string) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	report, err := d.reg.Run(ctx)
+	full, err := d.reg.Run(ctx)
 	if err != nil {
 		return err
 	}
-	if d.fix {
-		targets, err := repairable(report, args)
-		if err != nil {
-			return err
+	for _, id := range args {
+		if _, ok := full.Find(id); !ok {
+			return unknownFinding(full, id)
 		}
-		if len(targets) == 0 {
-			fmt.Fprintln(c.ErrOrStderr(), "nothing to repair")
-		} else if report, err = d.repair(ctx, c.ErrOrStderr(), report, targets); err != nil {
+	}
+	report := restrict(full, args)
+	confirmed, err := c.Flags().GetBool("confirm")
+	if err != nil {
+		return err
+	}
+	ask := !confirmed && !d.program.Agent() && d.program.Format() == output.FormatTable && atTerminal()
+	write := func() error { return output.Encode(c.OutOrStdout(), d.program.Format(), report.Result()) }
+	if ask {
+		if err := write(); err != nil {
 			return err
 		}
 	}
-	if err := output.Encode(c.OutOrStdout(), d.program.Format(), report.Result()); err != nil {
-		return err
+	ran := false
+	if confirmed || ask {
+		if ran, err = d.repair(ctx, c, report, confirmed); err != nil {
+			return err
+		}
+	}
+	if ran {
+		if full, err = d.reg.Run(ctx); err != nil {
+			return err
+		}
+		report = restrict(full, args)
+	}
+	// At a terminal the report already stands there and only a repair changes it.
+	if !ask || ran {
+		if err := write(); err != nil {
+			return err
+		}
 	}
 	if report.HasError() {
 		return d.exit
@@ -100,67 +131,100 @@ func (d *command) run(c *cobra.Command, args []string) error {
 	return nil
 }
 
-// repairable picks the findings to repair, in report order: those named by ids, or all that have a repair.
-// An ID that is unknown or has no repair is a usage problem that names the available ones.
-func repairable(report Report, ids []string) ([]Finding, error) {
-	var all []Finding
-	var names []string
-	for _, f := range report.Findings {
-		if f.Repair != nil {
-			all = append(all, f)
-			names = append(names, f.ID)
-		}
-	}
+// restrict keeps the findings named by ids, or all without ids. A named finding that the report no longer
+// holds is stood in for by the finding of its check, so a repaired or failed check does not vanish.
+func restrict(r Report, ids []string) Report {
 	if len(ids) == 0 {
-		return all, nil
+		return r
 	}
+	want := map[string]bool{}
 	for _, id := range ids {
-		if !slices.Contains(names, id) {
-			next := "No finding offers a repair."
-			if len(names) > 0 {
-				next = "Choose from: " + strings.Join(names, ", ") + "."
-			}
-			return nil, &cli.Failure{
-				Code: output.CodeUsage, Usage: true, Message: fmt.Sprintf("%q is not a finding with a repair", id), NextStep: next,
-			}
+		if _, ok := r.Find(id); !ok {
+			id, _, _ = strings.Cut(id, ".")
+		}
+		want[id] = true
+	}
+	var out Report
+	for _, f := range r.Findings {
+		if want[f.ID] {
+			out.Findings = append(out.Findings, f)
 		}
 	}
-	var picked []Finding
-	for _, f := range all {
-		if slices.Contains(ids, f.ID) {
-			picked = append(picked, f)
-		}
-	}
-	return picked, nil
+	return out
 }
 
-// repair shows the plan, asks the gate and only then runs the repairs. It returns the report of a full run
-// after the repairs.
-func (d *command) repair(ctx context.Context, stderr io.Writer, report Report, targets []Finding) (Report, error) {
-	root := d.reg.opts.IsRoot != nil && d.reg.opts.IsRoot()
-	writePlan(stderr, targets, root)
-	req := cobracli.Request{
-		Question: fmt.Sprintf("Run the %d repair(s) of the plan above? They change this host as the plan lists.", len(targets)),
-		Changes:  true,
+func unknownFinding(r Report, id string) error {
+	names := make([]string, len(r.Findings))
+	for i, f := range r.Findings {
+		names[i] = f.ID
 	}
-	err := d.gate.Run(req, func() error {
-		for _, f := range targets {
-			a, ran, err := d.reg.apply(ctx, f, root)
-			if err != nil {
-				return err
-			}
-			if !ran {
-				fmt.Fprintf(stderr, "%s: not run, the repair needs root\n", visible(f.ID))
-				continue
-			}
-			fmt.Fprintf(stderr, "%s: %s\n", visible(a.ID), visible(a.outcome()))
-			d.record(ctx, stderr, a)
+	return &cli.Failure{
+		Code: output.CodeUsage, Usage: true, Message: fmt.Sprintf("%q is not a finding", id),
+		NextStep: "Choose from: " + strings.Join(names, ", ") + ".",
+	}
+}
+
+// repair shows the plan, asks once about the repairs that are not harmless unless confirmed is set, and runs
+// what may run, in report order. It reports whether any repair ran.
+func (d *command) repair(ctx context.Context, c *cobra.Command, report Report, confirmed bool) (bool, error) {
+	stderr := c.ErrOrStderr()
+	root := d.reg.opts.IsRoot != nil && d.reg.opts.IsRoot()
+	var harmless, asked, blocked []Finding
+	for _, f := range report.Findings {
+		switch {
+		case f.Repair == nil:
+		case f.Repair.NeedsRoot && !root:
+			blocked = append(blocked, f)
+		case f.Repair.Harmless && !confirmed:
+			harmless = append(harmless, f)
+		default:
+			asked = append(asked, f)
 		}
-		var err error
-		report, err = d.reg.Run(ctx)
-		return err
-	})
-	return report, err
+	}
+	writePlan(stderr, "Harmless repairs, run without a question", harmless)
+	writePlan(stderr, "Repair plan", asked)
+	if len(blocked) > 0 {
+		again := "sudo " + c.CommandPath()
+		if confirmed {
+			again += " --confirm"
+		}
+		for _, f := range blocked {
+			again += " " + f.ID
+		}
+		writePlan(stderr, "Not run without root, repair with: "+visible(again), blocked)
+	}
+
+	approved := confirmed
+	if !confirmed && len(asked) > 0 {
+		err := confirm(d.gate, cobracli.Request{
+			Question: fmt.Sprintf("Run the %d repair(s) of the repair plan above? They change this host as the plan lists.", len(asked)),
+			Changes:  true,
+		})
+		var failure *cli.Failure
+		switch {
+		case err == nil:
+			approved = true
+		case errors.As(err, &failure) && failure.Code == output.CodeConfirmationDeclined:
+			fmt.Fprintln(stderr, "declined, the repair plan was not run")
+		default:
+			return false, err
+		}
+	}
+
+	ran := false
+	for _, f := range report.Findings {
+		if f.Repair == nil || f.Repair.NeedsRoot && !root || !approved && !f.Repair.Harmless {
+			continue
+		}
+		a, err := d.reg.apply(ctx, f)
+		if err != nil {
+			return false, err
+		}
+		ran = true
+		fmt.Fprintf(stderr, "%s: %s\n", visible(a.ID), visible(a.outcome()))
+		d.record(ctx, stderr, a)
+	}
+	return ran, nil
 }
 
 // record hands a to the application's hook; a failure of the hook is only a warning.
@@ -182,16 +246,16 @@ func (d *command) record(ctx context.Context, stderr io.Writer, a Applied) {
 	}
 }
 
-func writePlan(w io.Writer, targets []Finding, root bool) {
-	fmt.Fprintf(w, "Repair plan, %d repair(s):\n", len(targets))
+// writePlan lists the repairs of targets under title; without targets it writes nothing.
+func writePlan(w io.Writer, title string, targets []Finding) {
+	if len(targets) == 0 {
+		return
+	}
+	fmt.Fprintf(w, "%s (%d):\n", title, len(targets))
 	for _, f := range targets {
 		fmt.Fprintf(w, "  %s: %s\n", visible(f.ID), visible(f.Repair.Summary))
 		if f.Repair.NeedsRoot {
-			if root {
-				fmt.Fprintln(w, "    needs root: yes")
-			} else {
-				fmt.Fprintln(w, "    needs root: yes, not available, so it will not run")
-			}
+			fmt.Fprintln(w, "    needs root: yes")
 		}
 		for _, s := range f.Repair.Display {
 			fmt.Fprintf(w, "    %s\n", visible(s))

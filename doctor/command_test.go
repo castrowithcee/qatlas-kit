@@ -11,14 +11,35 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/cli"
 	"github.com/castrowithcee/qatlas-kit/cobracli"
+	"github.com/castrowithcee/qatlas-kit/output"
 	"github.com/castrowithcee/qatlas-kit/redact"
 )
 
 const secret = "s3cr3t-token"
 
+// terminal fakes a person at a terminal who answers every question with answer (nil means yes) and returns
+// the questions asked. Without it the tests run without a terminal.
+func terminal(t *testing.T, answer error) *[]string {
+	t.Helper()
+	oldTerminal, oldConfirm := atTerminal, confirm
+	t.Cleanup(func() { atTerminal, confirm = oldTerminal, oldConfirm })
+	var asked []string
+	atTerminal = func() bool { return true }
+	confirm = func(_ *cobracli.Gate, req cobracli.Request) error {
+		asked = append(asked, req.Question)
+		return answer
+	}
+	return &asked
+}
+
+func declinedAnswer() error {
+	return &cli.Failure{Code: output.CodeConfirmationDeclined, Usage: true, Message: "confirmation was declined"}
+}
+
 type env struct {
 	prog  *cobracli.Program
-	runs  map[string]int // repair runs by finding ID
+	safe  map[string]bool // findings whose repair is harmless
+	runs  map[string]int  // repair runs by finding ID
 	fixed map[string]bool
 	hooks []Applied
 }
@@ -27,7 +48,7 @@ type env struct {
 // unit (error, needs root), fail (repair fails with a secret) and boom (repair panics).
 func newEnv(t *testing.T, root bool, opts CommandOptions, red *redact.Redactor) *env {
 	t.Helper()
-	e := &env{runs: map[string]int{}, fixed: map[string]bool{}}
+	e := &env{runs: map[string]int{}, fixed: map[string]bool{}, safe: map[string]bool{}}
 	reg := New(Options{IsRoot: func() bool { return root }, Redactor: red})
 	add := func(id string, sev Severity, needsRoot bool, run func() error) {
 		must(t, reg, Check{ID: id, Title: id, Area: "core", Run: func(context.Context) ([]Finding, error) {
@@ -36,7 +57,7 @@ func newEnv(t *testing.T, root bool, opts CommandOptions, red *redact.Redactor) 
 			}
 			return []Finding{{Severity: sev, Subject: id, Cause: "bad " + secret + "\x1b[31m",
 				Repair: &Repair{Summary: "fix " + id, Display: []string{"tool fix " + id + " --key " + secret + "\x1b[0m"},
-					NeedsRoot: needsRoot, Run: func(context.Context) error {
+					NeedsRoot: needsRoot, Harmless: e.safe[id], Run: func(context.Context) error {
 						e.runs[id]++
 						if err := run(); err != nil {
 							return err
@@ -102,59 +123,124 @@ func TestCheckOnlyTableAndJSON(t *testing.T) {
 	}
 }
 
-func TestFixWithoutConfirmShowsPlanOnly(t *testing.T) {
+func TestAtTerminalYesShowsReportPlanAndNewReport(t *testing.T) {
+	asked := terminal(t, nil)
 	e := newEnv(t, true, CommandOptions{}, nil)
-	code, out, errw := e.run("--fix")
-	if code != cli.ExitUsage || e.total() != 0 || out != "" || len(e.hooks) != 0 {
-		t.Fatalf("exit %d, runs %v, stdout %q", code, e.runs, out)
+	code, out, errw := e.run()
+	if code != 0 || e.total() != 4 || len(*asked) != 1 || !strings.Contains((*asked)[0], "4 repair(s)") {
+		t.Fatalf("exit %d, runs %v, asked %q", code, e.runs, *asked)
 	}
-	for _, want := range []string{"Repair plan, 4 repair(s)", "disk: fix disk", "tool fix unit", "needs root: yes", "confirmation-required"} {
+	if strings.Count(out, "SEVERITY") != 2 {
+		t.Errorf("want the report before and after:\n%s", out)
+	}
+	for _, want := range []string{"Repair plan (4)", "disk: fix disk", "tool fix unit", "needs root: yes", "disk: repair ran and the check now reports ok"} {
 		if !strings.Contains(errw, want) {
 			t.Errorf("stderr lacks %q:\n%s", want, errw)
 		}
 	}
 }
 
-func TestFixWithConfirmButNoAnswerRunsNothing(t *testing.T) {
+func TestAtTerminalNoAndAbortChangeNothing(t *testing.T) {
+	asked := terminal(t, declinedAnswer())
 	e := newEnv(t, true, CommandOptions{}, nil)
-	// No terminal in tests, so the question cannot be answered.
-	code, _, errw := e.run("--fix", "--confirm")
-	if code != cli.ExitUsage || e.total() != 0 || !strings.Contains(errw, "--yes") {
-		t.Fatalf("exit %d, runs %v: %s", code, e.runs, errw)
+	code, out, errw := e.run()
+	if code != DefaultErrorExit || e.total() != 0 || len(*asked) != 1 || strings.Count(out, "SEVERITY") != 1 ||
+		!strings.Contains(errw, "declined") {
+		t.Fatalf("exit %d, runs %v: %s %s", code, e.runs, out, errw)
 	}
-	if code, _, _ := e.run("--fix", "--agent", "--confirm"); code != cli.ExitUsage || e.total() != 0 {
-		t.Fatalf("--agent without --yes: exit %d, runs %v", code, e.runs)
+	terminal(t, errors.New("terminal gone"))
+	if code, _, _ := e.run(); code != cli.ExitRuntime || e.total() != 0 {
+		t.Fatalf("failed question: exit %d, runs %v", code, e.runs)
 	}
 }
 
-func TestFixRunsAndChecksAgain(t *testing.T) {
+func TestHarmlessRunsAtATerminalWhateverTheAnswer(t *testing.T) {
+	asked := terminal(t, declinedAnswer())
 	e := newEnv(t, true, CommandOptions{}, nil)
-	code, out, errw := e.run("--fix", "disk", "unit", "--confirm", "--yes", "--output", "json")
-	if e.runs["disk"] != 1 || e.runs["unit"] != 1 || e.total() != 2 {
-		t.Fatalf("runs %v", e.runs)
+	e.safe["disk"] = true
+	_, out, errw := e.run()
+	if e.runs["disk"] != 1 || e.total() != 1 || len(*asked) != 1 || !strings.Contains((*asked)[0], "3 repair(s)") ||
+		strings.Count(out, "SEVERITY") != 2 {
+		t.Fatalf("runs %v, asked %q: %s", e.runs, *asked, out)
 	}
-	// unit was the only error and is fixed, so the state afterwards has none.
-	if code != 0 {
-		t.Fatalf("exit %d: %s", code, errw)
+	if !strings.Contains(errw, "without a question (1):\n  disk:") || !strings.Contains(errw, "Repair plan (3)") {
+		t.Errorf("plan does not tell them apart:\n%s", errw)
 	}
-	var rows []map[string]any
-	if err := json.Unmarshal([]byte(out), &rows); err != nil || rows[0]["severity"] != "ok" || rows[1]["severity"] != "ok" {
-		t.Fatalf("%v: %s", err, out)
-	}
-	if !strings.Contains(errw, "disk: repair ran and the check now reports ok") {
-		t.Errorf("stderr: %s", errw)
-	}
-	if len(e.hooks) != 2 || e.hooks[0].ID != "disk" || e.hooks[0].Error != "" || e.hooks[0].After == nil ||
-		e.hooks[0].After.Severity != SeverityOK || len(e.hooks[0].Steps) != 1 {
-		t.Errorf("hooks %+v", e.hooks)
+	// Only a harmless repair to run means no question.
+	e.fixed["disk"] = false
+	if _, _, _ = e.run("disk"); e.runs["disk"] != 2 || len(*asked) != 1 {
+		t.Errorf("runs %v, asked %q", e.runs, *asked)
 	}
 }
 
-func TestFixAllReportsFailureAndPanic(t *testing.T) {
+func TestOnlyReportsWithoutATerminalOrForMachines(t *testing.T) {
+	for name, tc := range map[string]struct {
+		terminal bool
+		args     []string
+	}{
+		"no terminal": {false, nil},
+		"agent":       {true, []string{"--agent"}},
+		"json":        {true, []string{"--output", "json"}},
+		"compact":     {true, []string{"--output", "compact"}},
+	} {
+		var asked *[]string
+		if tc.terminal {
+			asked = terminal(t, nil)
+		} else {
+			asked = new([]string)
+		}
+		e := newEnv(t, true, CommandOptions{}, nil)
+		e.safe["disk"] = true
+		code, out, errw := e.run(tc.args...)
+		if code != DefaultErrorExit || out == "" || errw != "" || e.total() != 0 || len(*asked) != 0 {
+			t.Errorf("%s: exit %d, runs %v, asked %q, stderr %q", name, code, e.runs, *asked, errw)
+		}
+	}
+}
+
+func TestRedirectedStreamsAreNoTerminal(t *testing.T) {
+	// The test binary's standard input is not a terminal under go test.
+	if atTerminal() {
+		t.Error("atTerminal is true without a terminal")
+	}
+}
+
+func TestNothingToRepairAsksNothing(t *testing.T) {
+	asked := terminal(t, nil)
+	e := newEnv(t, true, CommandOptions{}, nil)
+	for _, id := range []string{"disk", "unit", "fail", "boom"} {
+		e.fixed[id] = true
+	}
+	code, out, errw := e.run()
+	if code != 0 || errw != "" || len(*asked) != 0 || strings.Count(out, "SEVERITY") != 1 {
+		t.Fatalf("exit %d, asked %q: %s %s", code, *asked, out, errw)
+	}
+}
+
+func TestConfirmRepairsAndWritesOneReport(t *testing.T) {
+	asked := terminal(t, nil)
+	for _, args := range [][]string{{"--confirm", "--output", "json"}, {"--confirm", "--agent", "--output", "json"}} {
+		e := newEnv(t, true, CommandOptions{}, nil)
+		e.safe["disk"] = true
+		code, out, errw := e.run(args...)
+		var rows []map[string]any
+		if err := json.Unmarshal([]byte(out), &rows); err != nil || code != 0 || e.total() != 4 || rows[1]["severity"] != "ok" {
+			t.Fatalf("%v: exit %d, runs %v: %v %s %s", args, code, e.runs, err, out, errw)
+		}
+		if len(e.hooks) != 4 || e.hooks[0].After == nil || e.hooks[0].After.Severity != SeverityOK || len(e.hooks[0].Steps) != 1 {
+			t.Errorf("hooks %+v", e.hooks)
+		}
+	}
+	if len(*asked) != 0 {
+		t.Errorf("asked %q", *asked)
+	}
+}
+
+func TestFailureAndPanicOfARepairAreReported(t *testing.T) {
 	var red redact.Redactor
 	red.Add(secret)
 	e := newEnv(t, true, CommandOptions{}, &red)
-	code, out, errw := e.run("--fix", "--confirm", "--yes")
+	code, out, errw := e.run("--confirm")
 	if e.total() != 4 || code != 0 {
 		t.Fatalf("exit %d, runs %v: %s", code, e.runs, errw)
 	}
@@ -176,35 +262,50 @@ func TestFixAllReportsFailureAndPanic(t *testing.T) {
 	}
 }
 
-func TestFixNeedsRootWithoutRoot(t *testing.T) {
+func TestRepairsNeedingRootWithoutRoot(t *testing.T) {
+	asked := terminal(t, nil)
 	e := newEnv(t, false, CommandOptions{}, nil)
-	// The check of unit does not need root; only its repair does.
-	code, _, errw := e.run("--fix", "unit", "--confirm", "--yes")
-	if e.total() != 0 || len(e.hooks) != 0 || code != DefaultErrorExit {
-		t.Fatalf("exit %d, runs %v, hooks %v", code, e.runs, e.hooks)
+	e.safe["unit"] = true // harmless does not lift the need for root
+	code, out, errw := e.run("unit")
+	if e.total() != 0 || len(*asked) != 0 || code != DefaultErrorExit || strings.Count(out, "SEVERITY") != 1 ||
+		!strings.Contains(errw, "sudo tool doctor unit") {
+		t.Fatalf("exit %d, runs %v, asked %q: %s", code, e.runs, *asked, errw)
 	}
-	if !strings.Contains(errw, "not available") || !strings.Contains(errw, "unit: not run, the repair needs root") {
-		t.Errorf("stderr: %s", errw)
+	// With others to repair the question is about those alone.
+	_, _, errw = e.run()
+	if e.runs["unit"] != 0 || e.total() != 3 || len(*asked) != 1 || !strings.Contains((*asked)[0], "3 repair(s)") ||
+		!strings.Contains(errw, "sudo tool doctor unit") {
+		t.Fatalf("runs %v, asked %q: %s", e.runs, *asked, errw)
 	}
-}
-
-func TestUnknownOrUnrepairableFindingIsUsageBeforeAnyEffect(t *testing.T) {
-	e := newEnv(t, true, CommandOptions{}, nil)
-	e.fixed["fail"] = true // no longer offers a repair
-	for _, id := range []string{"nope", "fail"} {
-		code, _, errw := e.run("--fix", "disk", id, "--confirm", "--yes")
-		if code != cli.ExitUsage || e.total() != 0 || !strings.Contains(errw, "Choose from: disk, unit, boom") ||
-			strings.Contains(errw, "Usage:") {
-			t.Fatalf("%s: exit %d, runs %v: %s", id, code, e.runs, errw)
-		}
+	if _, _, errw = e.run("unit", "--confirm"); e.runs["unit"] != 0 || !strings.Contains(errw, "sudo tool doctor --confirm unit") {
+		t.Errorf("runs %v: %s", e.runs, errw)
 	}
 }
 
-func TestArgumentsNeedFix(t *testing.T) {
+func TestArgumentsRestrictReportAndRepairs(t *testing.T) {
 	e := newEnv(t, true, CommandOptions{}, nil)
-	code, out, errw := e.run("disk")
-	if code != cli.ExitUsage || out != "" || e.total() != 0 || !strings.Contains(errw, "--fix") {
-		t.Fatalf("exit %d: %s", code, errw)
+	e.fixed["fail"] = true // reports ok and offers no repair, which is still a finding to name
+	code, out, errw := e.run("disk", "fail", "--output", "json")
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(out), &rows); err != nil || code != 0 || errw != "" || len(rows) != 2 || e.total() != 0 {
+		t.Fatalf("exit %d: %v %s %s", code, err, out, errw)
+	}
+	code, out, _ = e.run("disk", "--confirm", "--output", "json")
+	if err := json.Unmarshal([]byte(out), &rows); err != nil || code != 0 || len(rows) != 1 || rows[0]["severity"] != "ok" ||
+		e.runs["disk"] != 1 || e.total() != 1 {
+		t.Fatalf("exit %d, runs %v: %v %s", code, e.runs, err, out)
+	}
+	code, out, errw = e.run("unit", "nope", "--confirm")
+	if code != cli.ExitUsage || out != "" || e.total() != 1 || !strings.Contains(errw, "Choose from: disk, unit, fail, boom") ||
+		strings.Contains(errw, "Usage:") {
+		t.Fatalf("exit %d, runs %v: %s", code, e.runs, errw)
+	}
+}
+
+func TestRestrictKeepsTheCheckOfAGoneFinding(t *testing.T) {
+	after := Report{Findings: []Finding{{ID: "paths"}, {ID: "disk"}}}
+	if got := restrict(after, []string{"paths.data"}); len(got.Findings) != 1 || got.Findings[0].ID != "paths" {
+		t.Errorf("got %+v", got)
 	}
 }
 
@@ -216,8 +317,8 @@ func TestHookFailureIsAWarning(t *testing.T) {
 		var red redact.Redactor
 		red.Add(secret)
 		e := newEnv(t, true, CommandOptions{Applied: hook}, &red)
-		code, _, errw := e.run("--fix", "disk", "--confirm", "--yes")
-		if code != DefaultErrorExit || e.runs["disk"] != 1 { // unit error remains, repair stays valid
+		code, _, errw := e.run("--confirm")
+		if code != 0 || e.runs["disk"] != 1 { // a failing hook leaves the repair valid
 			t.Fatalf("%s: exit %d, runs %v", name, code, e.runs)
 		}
 		if !strings.Contains(errw, "warning: the repair of disk ran, but recording it failed") || strings.Contains(errw, secret) {
@@ -235,7 +336,7 @@ func TestMaskingThroughCommand(t *testing.T) {
 	for _, format := range []string{"table", "json", "compact"} {
 		e := newEnv(t, true, CommandOptions{}, &red)
 		_, out, _ := e.run("--output", format)
-		_, _, plan := e.run("--fix")
+		_, _, plan := e.run("--confirm")
 		if strings.Contains(out+plan, secret) || strings.ContainsRune(out+plan, 0x1b) {
 			t.Errorf("%s leaks: %q %q", format, out, plan)
 		}
@@ -248,7 +349,7 @@ func TestMaskingThroughCommand(t *testing.T) {
 	if !strings.Contains(out, `\u001b`) {
 		t.Errorf("json does not escape the control character: %q", out)
 	}
-	_, _, plan := e.run("--fix")
+	_, _, plan := e.run("--confirm")
 	if !strings.Contains(plan, `\u001b[0m`) {
 		t.Errorf("plan does not show the control character: %q", plan)
 	}

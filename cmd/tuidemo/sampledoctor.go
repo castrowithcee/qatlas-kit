@@ -59,11 +59,13 @@ func sampleChecks(host *sampleHost, text tui.Translator) (*doctor.Registry, erro
 		return &doctor.Repair{Summary: text.Lookup(doctorText(check, "summary")), Display: []string{step}, NeedsRoot: root,
 			Run: func(context.Context) error { host.fix(check); return nil }}
 	}
+	// Cached thumbnails come back by themselves, so this repair asks nothing.
+	harmless := func(r *doctor.Repair) *doctor.Repair { r.Harmless = true; return r }
 	for _, c := range []doctor.Check{
 		{ID: "clock", Title: text.Lookup(doctorText("clock", "title")), Area: "system", Run: find("clock", doctor.SeverityOK, nil)},
 		{ID: "update", Title: text.Lookup(doctorText("update", "title")), Area: "system", Run: find("update", doctor.SeverityInfo, nil)},
 		{ID: "disk", Title: text.Lookup(doctorText("disk", "title")), Area: "storage",
-			Run: find("disk", doctor.SeverityWarning, plan("disk", "rm -r ~/.cache/example-garden/thumbs", false))},
+			Run: find("disk", doctor.SeverityWarning, harmless(plan("disk", "rm -r ~/.cache/example-garden/thumbs", false)))},
 		{ID: "backup", Title: text.Lookup(doctorText("backup", "title")), Area: "storage", NeedsRoot: true,
 			Run: find("backup", doctor.SeverityWarning, nil)},
 		{ID: "service", Title: text.Lookup(doctorText("service", "title")), Area: "service",
@@ -96,8 +98,8 @@ func doctorCatalog() i18n.Catalogs[tui.TextID] {
 			textTabViewDoctor:    "Doctor",
 			textDoctorReason:     "needs root rights, which the demo does not have",
 			textDoctorExecFailed: "the demo executor refuses this repair (invented)",
-			textNoteViewDoctor: "Findings of invented checks. {doctor.repair} repairs the marked finding after a question, {reload} runs every " +
-				"check again, {search} filters. Repairs only set a flag in memory. The control socket one fails on purpose. " +
+			textNoteViewDoctor: "Findings of invented checks. {doctor.repair} repairs after a question, cached thumbnails at once, {reload} runs " +
+				"every check again, {search} filters. Repairs only set a flag in memory. The control socket one fails on purpose. " +
 				"The command doctor opens this tab from any area.",
 
 			doctorText("clock", "title"):  "System clock",
@@ -128,9 +130,9 @@ func doctorCatalog() i18n.Catalogs[tui.TextID] {
 			textTabViewDoctor:    "Doctor",
 			textDoctorReason:     "braucht root-Rechte, die die Demo nicht hat",
 			textDoctorExecFailed: "der Ausführer der Demo lehnt diese Reparatur ab (erfunden)",
-			textNoteViewDoctor: "Befunde erfundener Prüfungen. {doctor.repair} repariert den markierten Befund nach einer Rückfrage, {reload} " +
-				"prüft alles erneut, {search} filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert " +
-				"absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.",
+			textNoteViewDoctor: "Befunde erfundener Prüfungen. {doctor.repair} repariert nach Rückfrage, Vorschaubilder sofort, {reload} prüft " +
+				"erneut, {search} filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert " +
+				"absichtlich. Der Befehl doctor öffnet den Reiter aus jedem Bereich.",
 
 			doctorText("clock", "title"):  "Systemuhr",
 			doctorText("update", "title"): "Programmversion",
