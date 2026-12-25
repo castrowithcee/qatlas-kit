@@ -30,7 +30,11 @@ type Repair struct {
 	Display []string
 	// NeedsRoot reports whether Run requires root.
 	NeedsRoot bool
-	// Run performs the repair. It is called only by code that has a person's confirmation.
+	// Harmless marks a repair that may run at a terminal without a question. The zero value asks, since a
+	// repair may change rights, move files aside or restart services.
+	Harmless bool
+	// Run performs the repair. It is called only by code that has a person's confirmation or, for a harmless
+	// repair, a person at a terminal.
 	Run func(ctx context.Context) error
 }
 

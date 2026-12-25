@@ -12,7 +12,8 @@
 // with a Reason), the subject, the cause, the next step and optionally a Repair. A check that returns no
 // findings is reported as one ok finding. A check that reports several findings suffixes the check ID with
 // "." and a segment. A Repair is data: a sentence in plain words, the exact commands or file changes to
-// display, whether it needs root and the function that performs it. This package never calls that function.
+// display, whether it needs root, whether it is harmless enough to run without a question and the function that
+// performs it. Only the command of Attach calls that function.
 //
 // Report.Result maps a report to an output.Collection with fixed columns (id, area, severity, subject,
 // cause, next_step, reason, repair, repair_steps, repair_root), so output.Encode renders it as table,
@@ -20,34 +21,42 @@
 // report. Report.HasError tells whether any finding has severity error.
 //
 // Attach turns a Cobra command of the application into its doctor command. The application chooses the
-// name, the texts and the place in its tree. Without flags the command runs every check and writes the
-// report to stdout in the format of the run (Program.Format). With --fix it repairs every finding that has
-// a Repair, with --fix and finding IDs as arguments only those. The flow is: run the checks, show the plan
-// on stderr (for each finding its ID, the sentence, the exact steps and whether root is needed), ask the
-// confirmation gate of cobracli (--confirm for the change, --yes for the question), run each repair, run
-// its check again with Registry.Run, report the result of each repair on stderr, hand each executed
-// repair to CommandOptions.Applied and write the report of a full run after the repairs to stdout. An ID
-// that is unknown or has no repair is a usage problem that names the available ones, before any effect.
-// Arguments without --fix are a syntax error. Stdout carries only the report; the plan, notes and warnings
-// go to stderr.
+// name, the texts and the place in its tree. The command runs every check and writes the report to stdout in
+// the format of the run (Program.Format). Finding IDs as arguments restrict the report and the repairs to
+// those findings; an ID that no finding has is a usage problem that names the available ones, before any
+// effect.
+//
+// At a terminal the command then shows the plan of the repairs on stderr (for each finding its ID, the
+// sentence, the exact steps and whether root is needed), the harmless ones apart, asks one question about the
+// others, runs the repairs in report order, each followed by its check again with Registry.Run, reports the
+// result of each on stderr, hands each executed repair to CommandOptions.Applied and, if any repair ran,
+// writes the report of the state after the repairs to stdout. A no leaves everything it was asked about as it
+// was. Without anything to repair it asks nothing. With --confirm it repairs without a question, harmless or
+// not, and writes one report to stdout, the state after the repairs. A terminal means that standard input,
+// output and error are terminals, the format is table and --agent is not set; otherwise, without --confirm,
+// the command only reports and changes nothing. Stdout carries only reports; the plan, notes and warnings go
+// to stderr.
+//
+// A repair that needs root is never run without root. It is listed with the way to run it through sudo, and
+// only the others are asked about.
 //
 // Exit code: a run whose state at the end (after repairs) has a finding of severity error exits with
 // CommandOptions.ErrorExit, DefaultErrorExit (3) when zero, silently, since the report is the output. A run
 // without such a finding exits with 0. A runtime failure of the command exits with 1 and a usage problem
 // with 2, so the codes tell the three cases apart; the severity column of the report says which finding.
-// A warning, an unchecked finding and a repair that failed but left no error finding do not change the
-// code.
+// A warning, an unchecked finding, a declined question and a repair that failed but left no error finding do
+// not change the code.
 //
 // # Always enforced
 //
-// No repair runs without yes to the question at a terminal, or --confirm and --yes. The gate is
-// cobracli.Gate and cannot be switched off. Without a terminal and with --agent a missing --confirm or --yes
-// ends before any effect; only the plan appears. The package exports no function that runs a repair
-// other than through that gate, and a hook receives an Applied without any function.
+// A repair that is not marked Repair.Harmless runs only after yes to the question at a terminal, or with
+// --confirm. A harmless one runs without a question only at a terminal as defined above, so a script or agent
+// that merely checks never changes anything. The question is asked through cobracli.Gate. The package exports
+// no function that runs a repair, and a hook receives an Applied without any function.
 //
-// A repair that needs root is not run without root (Options.IsRoot) and is reported as not run. An error and
-// a panic of a repair are reported as its result, never a crash, and the check runs again anyway. A failure
-// or panic of CommandOptions.Applied is a warning on stderr and does not undo the repair.
+// A repair that needs root is not run without root (Options.IsRoot). An error and a panic of a repair are
+// reported as its result, never a crash, and the check runs again anyway. A failure or panic of
+// CommandOptions.Applied is a warning on stderr and does not undo the repair.
 //
 // A check whose prerequisite has any finding that is not ok is not called and is reported as unchecked with
 // the reason. A check that needs root is not called without root and is reported as unchecked.
