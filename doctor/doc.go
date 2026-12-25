@@ -40,9 +40,9 @@
 //
 // # Always enforced
 //
-// No repair runs without --confirm and an answer to the question: --yes, or yes at a terminal. The gate is
-// cobracli.Gate and cannot be switched off. Without --confirm only the plan appears. Without a terminal and
-// with --agent a missing --yes ends before any effect. The package exports no function that runs a repair
+// No repair runs without yes to the question at a terminal, or --confirm and --yes. The gate is
+// cobracli.Gate and cannot be switched off. Without a terminal and with --agent a missing --confirm or --yes
+// ends before any effect; only the plan appears. The package exports no function that runs a repair
 // other than through that gate, and a hook receives an Applied without any function.
 //
 // A repair that needs root is not run without root (Options.IsRoot) and is reported as not run. An error and

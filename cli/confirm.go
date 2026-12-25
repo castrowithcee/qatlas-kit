@@ -12,16 +12,18 @@ import (
 	"github.com/castrowithcee/qatlas-kit/output"
 )
 
-// Confirmation describes the two distinct gates of a changing command.
+// Confirmation describes what a request needs before it takes effect and which flags the caller gave.
 type Confirmation struct {
 	Agent           bool
 	Yes             bool
 	Confirm         bool
 	RequiresConfirm bool
-	Question        string
+	// ConfirmAnswers makes Confirm answer Question too, for a command that offers no --yes.
+	ConfirmAnswers bool
+	Question       string
 }
 
-// ConfirmAction checks all confirmation gates before invoking action.
+// ConfirmAction invokes action only after ConfirmRequest accepts the request.
 func ConfirmAction(options Confirmation, action func() error) error {
 	if err := ConfirmRequest(options); err != nil {
 		return err
@@ -51,31 +53,28 @@ func Interactive() bool {
 }
 
 func confirmWith(options Confirmation, interactive func() bool, open func() (terminalPair, error)) error {
-	if options.RequiresConfirm && !options.Confirm {
-		return &Failure{
-			Code: output.CodeConfirmationRequired, Usage: true,
-			Message:  "this request needs --confirm",
-			NextStep: "Review the effects, then repeat this request with --confirm.",
-		}
-	}
-	if options.Question == "" || options.Yes {
+	confirmed := options.Confirm || !options.RequiresConfirm
+	answered := options.Question == "" || options.Yes || options.ConfirmAnswers && options.Confirm
+	if confirmed && answered {
 		return nil
 	}
-	if options.Agent || !interactive() {
-		return &Failure{
-			Code: output.CodeConfirmationRequired, Usage: true,
-			Message:  "this request needs an explicit answer",
-			NextStep: "Review the effects, then repeat this request with --yes.",
-		}
+	flag, message := "--yes", "this request needs an explicit answer"
+	if !confirmed || options.ConfirmAnswers {
+		flag, message = "--confirm", "this request needs --confirm"
+	}
+	refused := &Failure{
+		Code: output.CodeConfirmationRequired, Usage: true,
+		Message:  message,
+		NextStep: "Review the effects, then repeat this request with " + flag + ".",
+	}
+	if options.Question == "" || options.Agent || !interactive() {
+		return refused
 	}
 	tty, err := open()
 	if err != nil {
-		return &Failure{
-			Code: output.CodeConfirmationRequired, Usage: true,
-			Message:  "no terminal is available for confirmation",
-			NextStep: "Repeat this request with --yes after reviewing its effects.",
-			Cause:    err,
-		}
+		refused.Message = "no terminal is available for confirmation"
+		refused.Cause = err
+		return refused
 	}
 	defer tty.close()
 	if _, err := io.WriteString(tty.out, options.Question+" [y/N] "); err != nil {
