@@ -1286,6 +1286,14 @@ func (l *List) searchFocused() bool {
 	return l.focused && (l.searching || l.spec.Search == SearchAsTyped)
 }
 
+// searchRows is the height the modal keeps for the search line, with the line below a flat one.
+func (l *List) searchRows() int {
+	if l.spec.Search == SearchNone || l.spec.SearchInBar {
+		return 1
+	}
+	return l.spec.FieldLook.rows()
+}
+
 // note is a dimmed sentence wrapped into width cells.
 func (l *List) note(text string, width int, styles Styles) []string {
 	lines := Wrap(Escape(text), max(width-2, 1))
@@ -2168,7 +2176,7 @@ func (l *List) wanted(inner int, styles Styles) int {
 			rows++
 		}
 	}
-	return l.spec.FieldLook.rows() + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
+	return l.searchRows() + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
 }
 
 // need is the inner width of the modal that shows every row whole: the mark, the room before the first
@@ -2227,7 +2235,7 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 	avail := room.Height - 2 - fixed
 	noteH := len(l.fixedNote(inner, styles))
 	listH := min(l.wanted(inner, styles), avail)
-	if listH < 3+l.spec.FieldLook.rows()+noteH {
+	if listH < 3+l.searchRows()+noteH {
 		return "", nil, false
 	}
 	body, ts := l.view(styles, inner, listH, true)

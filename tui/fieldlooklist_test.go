@@ -107,3 +107,17 @@ func TestFlatFileBrowserSearchFieldStandsOnALine(t *testing.T) {
 		checkFlat(t, look, st, view, 60, 14, true)
 	}
 }
+
+func TestFlatListWithoutSearchKeepsItsModalHeight(t *testing.T) {
+	st := looks(t)["mono"]
+	height := func(look FieldLook, search ListSearch) int {
+		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.FieldLook, s.Search = look, search })
+		return l.wanted(40, st)
+	}
+	if framed, flat := height(FieldsFramed, SearchNone), height(FieldsFlat, SearchNone); flat != framed {
+		t.Errorf("without a search the flat list wants %d rows, the framed one %d", flat, framed)
+	}
+	if framed, flat := height(FieldsFramed, SearchAsTyped), height(FieldsFlat, SearchAsTyped); flat != framed+1 {
+		t.Errorf("with a search the flat list wants %d rows, the framed one %d", flat, framed)
+	}
+}
