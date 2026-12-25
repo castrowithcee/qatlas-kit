@@ -174,6 +174,8 @@ const (
 	tickRowRef = "\x00r"
 	// listButtonRef starts the target item of a button, followed by its index.
 	listButtonRef = "\x00B"
+	// foldRef starts the target item of the fold glyph of a tree row, followed by the item of the row.
+	foldRef = "\x00f"
 )
 
 // groupIndent is the indent of the entries below their group row. The row of all keeps the shallower
@@ -279,6 +281,11 @@ type List struct {
 	notice    string
 	noteWarn  bool
 	drawn     listSel
+	// above marks the entries of a tree the filter shows something below, unmatched says that it found nothing
+	// and asked is the filter of the last rebuild.
+	above     []bool
+	unmatched bool
+	asked     string
 	part      listPart
 }
 
@@ -287,6 +294,9 @@ type List struct {
 type listPart struct {
 	// order is the order the entries show in while the list is not grouped, as indexes of them; nil is their own.
 	order []int
+	// levels is the depth of every entry of a tree in preorder, whose first one is the way up; nil for none. A
+	// filter then keeps that one and everything above a match.
+	levels []int
 	// heads are the target items of the column titles, empty for a title that takes no click.
 	heads []string
 	// hidden are the columns left out whatever the width.
@@ -297,6 +307,20 @@ type listPart struct {
 	sign func(ItemID) (string, TextStyle)
 	// from is where a range starts that ends at the marked row; its boxes show "[+]".
 	from ItemID
+	// tree shapes the rows of a tree.
+	tree func(ItemID) listTreeRow
+}
+
+// listTreeRow is what a row of a tree shows beside its cells. indent is the room before the icon, which ends in
+// the two cells of the fold glyph. A plain row is no entry and takes no box and no menu; its note, if any, is
+// drawn in place of the cells and widens no column.
+type listTreeRow struct {
+	indent      int
+	fold, open  bool
+	plain, warn bool
+	note        string
+	// openIcon takes the place of the icon of an open folder where it shows something.
+	openIcon IconName
 }
 
 // NewList checks spec and returns an empty list. It rejects a list without columns, a column without title,
@@ -978,7 +1002,7 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 // MenuEntry marks the entry whose context menu r asks for (MouseResult.Menu) and returns it. ok is false for any
 // other result and once the list no longer shows the entry, so ContextMenuSpec.Acts asks it again with the same r.
 func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
-	id = ItemID(strings.TrimPrefix(r.Item, tickRef))
+	id = ItemID(strings.TrimPrefix(strings.TrimPrefix(r.Item, tickRef), foldRef))
 	if !l.spec.Menu || !r.Menu || !l.reselect(listMark{id: id, ok: true}) {
 		return "", false
 	}
@@ -1081,7 +1105,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if showRule {
 			lines = append(lines, lead+styles.Render(StyleHint, strings.Repeat(styles.Glyph(GlyphRule), min(tableWidth(layout.widths), room))))
 		}
-		if len(l.rows) == 0 {
+		if len(l.rows) == 0 || l.unmatched {
 			lines = append(lines, l.note(l.text.Lookup(TextListNoMatch, l.query.String(), l.keys.Label(l.spec.Keys.Back)), width, styles)...)
 		}
 	}
@@ -1099,6 +1123,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		r := l.rows[i]
 		ref, text, boxAt := "", "", 0
 		var d listDrawn
+		foldAt, plain := 0, false
 		switch {
 		case r.all:
 			box := l.box(tickScope{all: true}, styles)
@@ -1114,9 +1139,15 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		default:
 			it := l.items[r.item]
 			ref, text, boxAt = string(it.ID), indent, len(indent)
+			var node listTreeRow
+			if l.part.tree != nil {
+				node = l.part.tree(it.ID)
+			}
 			switch {
 			case !l.spec.Ticks:
-			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor):
+			case node.plain:
+				text += strings.Repeat(" ", tickWidth)
+			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor) && !l.onlyAbove(r.item):
 				text += styles.Render(StyleActive, "[+]") + " "
 			case l.part.ticked != nil:
 				text += styles.TickBox(l.part.ticked(it.ID)) + " "
@@ -1127,21 +1158,56 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				mark, style := l.part.sign(it.ID)
 				text += Pad(styles.Render(style, mark), signWidth)
 			}
-			text += Pad(styles.Icon(it.IconName), icon)
-			text += l.line(it, layout, styles)
-			d.x, d.chars = 2+len(indent)+tick+sign+icon, l.rowChars(it.Cells, 0, 0, layout, styles)
+			lay := layout
+			if node.indent > 0 {
+				arrow := ""
+				if node.fold {
+					g := GlyphCollapsed
+					if node.open || r.item < len(l.above) && l.above[r.item] {
+						g = GlyphExpanded
+					}
+					arrow = styles.Glyph(g)
+					foldAt = 2 + len(indent) + tick + sign + node.indent - 2
+				}
+				text += strings.Repeat(" ", node.indent-2) + Pad(arrow, 2)
+				lay.widths = slices.Clone(layout.widths)
+				lay.widths[0] = max(lay.widths[0]-node.indent, 0)
+			}
+			name := it.IconName
+			if (node.open || r.item < len(l.above) && l.above[r.item]) && styles.Icon(node.openIcon) != "" {
+				name = node.openIcon
+			}
+			text += Pad(styles.Icon(name), icon)
+			d.x = 2 + len(indent) + tick + sign + node.indent + icon
+			if node.note != "" {
+				note := styles.Truncate(Escape(node.note), max(rowWidth-d.x, 0))
+				style := StyleHint
+				if node.warn {
+					style = StyleWarn
+				}
+				text += styles.Render(style, note)
+				d.chars = valueChars(note, 0)
+			} else {
+				text += l.line(it, lay, styles)
+				d.chars = l.rowChars(it.Cells, 0, 0, lay, styles)
+			}
+			plain = node.plain
 		}
-		if l.spec.Ticks {
+		if l.spec.Ticks && !plain {
 			d.boxX, d.boxW = 2+boxAt, 3
 		}
 		a, b := l.drawn.sel.cells(uint64(i), len(d.chars))
 		text = d.highlight(text, a, b, i == l.cursor && (modal || l.focused), styles)
 		l.drawn.rows = append(l.drawn.rows, d)
 		l.drawn.layout = append(l.drawn.layout, d.selRow(uint64(i)))
-		menu := l.spec.Menu && r.item >= 0
+		menu := l.spec.Menu && r.item >= 0 && !plain
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows,
 			Action: l.spec.Keys.Enter, Item: ref, Menu: menu, MenuHold: menu && !l.spec.ClickOpens})
-		if l.spec.Ticks {
+		if foldAt > 0 {
+			targets = append(targets, Target{Rect: Rect{X: foldAt, Y: len(lines), Width: 2, Height: 1}, Zone: ZoneRows,
+				Action: l.spec.Keys.Enter, Item: foldRef + ref, Menu: menu})
+		}
+		if l.spec.Ticks && !plain {
 			// The box is drawn after the row, so it lies on top of it and a click on it never folds or opens.
 			targets = append(targets, Target{Rect: Rect{X: 2 + boxAt, Y: len(lines), Width: 3, Height: 1}, Zone: ZoneRows,
 				Action: l.spec.Keys.Toggle, Item: tickRef + ref, Menu: menu})
@@ -1376,6 +1442,7 @@ func (l *List) rebuild(prev listMark) {
 	for i := range l.items {
 		l.hit[i] = query == "" || strings.Contains(l.search[i], query)
 	}
+	first := l.keepAbove(query)
 	l.recount()
 	l.rows = l.rows[:0]
 	if l.spec.Ticks && l.spec.AllRow && l.boxes[tickScope{all: true}].shown > 0 {
@@ -1408,9 +1475,45 @@ func (l *List) rebuild(prev listMark) {
 			}
 		}
 	}
-	if !l.reselect(prev) {
+	found := l.reselect(prev)
+	if !found {
 		l.cursor = min(max(l.cursor, 0), max(len(l.rows)-1, 0))
 	}
+	// A newly typed filter of a tree moves the mark to a match where it has none or stands on the way up.
+	if first.ok && query != l.asked && (!found || prev.id == l.items[0].ID) {
+		l.reselect(first)
+	}
+	l.asked = query
+}
+
+// keepAbove lets the folders above every match of a tree through the filter, and the way up, and returns the
+// first match.
+func (l *List) keepAbove(query string) (first listMark) {
+	l.above, l.unmatched = l.above[:0], false
+	if l.part.levels == nil || query == "" {
+		return first
+	}
+	l.above = slices.Grow(l.above, len(l.items))[:len(l.items)]
+	clear(l.above)
+	need := 0 // the entries of a lower level before this place are above something shown
+	for i := len(l.items) - 1; i > 0; i-- {
+		level, hit := l.part.levels[i], l.hit[i]
+		l.above[i] = level < need
+		if hit {
+			first = listMark{id: l.items[i].ID, ok: true}
+		}
+		if hit || l.above[i] {
+			l.hit[i], need = true, level
+		}
+	}
+	l.hit[0], l.unmatched = true, !first.ok
+	return first
+}
+
+// onlyAbove reports whether entry i of a tree shows under the filter for what is below it, not as a match.
+func (l *List) onlyAbove(i int) bool {
+	query := l.queryKey()
+	return l.part.levels != nil && query != "" && !strings.Contains(l.search[i], query)
 }
 
 // groupOrder is the groups of a grouped list in the order they show.
@@ -1495,6 +1598,13 @@ func (l *List) index(from int) {
 				short = cellWidth(s)
 			} else {
 				short = long
+			}
+			if c == 0 && l.part.tree != nil {
+				node := l.part.tree(it.ID)
+				long, short = long+node.indent, short+node.indent
+				if node.openIcon != "" {
+					l.icons[node.openIcon] = true
+				}
 			}
 			l.widths[c] = [2]int{max(l.widths[c][0], long), max(l.widths[c][1], short)}
 		}

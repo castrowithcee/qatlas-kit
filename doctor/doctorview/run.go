@@ -33,8 +33,8 @@ func (v *View) Run() tea.Cmd {
 }
 
 // start marks the view busy and returns the command that repairs f, where f is set, and then checks again.
-// It is the only place that hands a finding to the executor, and it is reached from a confirmed question
-// alone.
+// It is the only place that hands a finding to the executor, and it is reached from a confirmed question or
+// from the repair action on a harmless repair alone.
 func (v *View) start(f *doctor.Finding) tea.Cmd {
 	v.token++
 	v.busy, v.msg, v.subject = true, nil, ""

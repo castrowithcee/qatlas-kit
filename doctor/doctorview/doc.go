@@ -1,8 +1,8 @@
 // Package doctorview shows the findings of package doctor in a terminal user interface built with package
-// tui, and repairs a finding only after a person confirmed its plan, through an executor the application
-// supplies. It holds the mechanism only: the checks, their texts and the way a repair is carried out, such as
-// with sudo, are the application's. It is a package of its own so that neither tui nor doctor depends on the
-// other.
+// tui, and repairs a finding only after a person confirmed its plan, or asked for a harmless repair, through an
+// executor the application supplies. It holds the mechanism only: the checks, their texts and the way a repair
+// is carried out, such as with sudo, are the application's. It is a package of its own so that neither tui nor
+// doctor depends on the other.
 //
 // An application creates a View with New from a Spec, the key table and a translator. Spec.Check runs the
 // checks, as doctor.Registry.Run does: without IDs every check, with IDs only those. Spec.Repair carries out
@@ -37,7 +37,8 @@
 // BarActions gives repair, where the marked finding has a repair and the view has an executor, and check
 // again, both only while no run is under way, for FrameSpec.Bar; Hints gives the same actions and the keys of
 // the list for the footer. A click on such a button reports its action, which the application hands to Act,
-// so a click does what the key does. Repair opens a question as a tui.Dialog: the question with the subject,
+// so a click does what the key does. Repair runs a repair marked doctor.Repair.Harmless at once, as Confirm
+// does below; for any other it opens a question as a tui.Dialog: the question with the subject,
 // the sentence on what follows, with root rights where the repair needs them, and the plan as its details.
 // Confirm runs the repair with Spec.Repair in a tea.Cmd and then the check of the finding again with
 // Spec.Check and its check ID; its findings replace those of that check in the list, the others keep theirs,
@@ -61,9 +62,10 @@
 //
 // # Always enforced
 //
-// No repair runs without a confirmation: Spec.Repair is called only after the answer Confirm to the open
-// question of that finding, by its key, its button or Act while the question is open. Cancel, back and every
-// other key close or keep the question and run nothing; enter answers nothing, since the question has no
+// No repair runs without a person asking for it, and none runs by itself after a check. A repair not marked
+// doctor.Repair.Harmless runs only after a confirmation: Spec.Repair is called for it only after the answer
+// Confirm to the open question of that finding, by its key, its button or Act while the question is open.
+// Cancel, back and every other key close or keep the question and run nothing; enter answers nothing, since the question has no
 // default; a click beside the question does nothing, since the confirming answer is the destroying one of
 // the dialog and so no click outside its frame answers it. Only the confirming button is drawn in the colour
 // of danger. Without Spec.Repair the view has no repair action, column or button. The package never calls

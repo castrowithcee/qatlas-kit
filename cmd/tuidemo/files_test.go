@@ -10,6 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/castrowithcee/qatlas-kit/projectpath"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -115,4 +117,41 @@ func TestFilesSearchStopsWhenLeft(t *testing.T) {
 		t.Errorf("searching %v, running %v after leaving", b.browser.Searching(), b.cancel != nil)
 	}
 	awaitSearch(t, ch) // the stopped search still answers; the browser drops it
+}
+
+func TestFileTreeTabFoldsAndGoesUp(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("pickers")
+	m.tabs["pickers"] = "tree"
+	b := m.live().(*filesBlock)
+	root, err := newSampleRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(root) })
+	b.root = root
+	m.zone = tui.ZoneRows
+	b.run(m, b.browser.Load([]string{"beds"}))
+	view := func() string {
+		out, _ := b.browser.View(m.styles, 100, 20)
+		return ansi.Strip(out)
+	}
+	press := func(codes ...rune) {
+		for _, c := range codes {
+			b.key(m, tea.KeyPressMsg{Code: c})
+		}
+	}
+
+	press(tea.KeyDown, tea.KeyRight) // pots, the only folder of beds
+	if !strings.Contains(view(), "pot-1.txt") || !slices.Equal(b.browser.Dir(), []string{"beds"}) {
+		t.Fatalf("pots does not open in place:\n%s", view())
+	}
+	b.run(m, tui.FileResult{Up: true})
+	if len(b.browser.Dir()) != 0 || !strings.Contains(view(), "seeds/") {
+		t.Fatalf(".. does not lead to the root:\n%s", view())
+	}
+	b.run(m, tui.FileResult{Up: true})
+	if len(b.browser.Dir()) != 0 || !strings.Contains(m.toast.Text, "top of the sample") {
+		t.Errorf("Dir = %q after .. at the root", b.browser.Dir())
+	}
 }

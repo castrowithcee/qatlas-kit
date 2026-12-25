@@ -116,3 +116,30 @@ func BenchmarkFileBrowserSort(b *testing.B) {
 		br.Act("sort")
 	}
 }
+
+// BenchmarkFileTreeParts loads an open folder of a tree in parts, drawing after each.
+func BenchmarkFileTreeParts(b *testing.B) {
+	const n, size = 50_000, 500
+	entries := benchEntries(n)
+	spec := optionSpec()
+	spec.Tree = &FileTree{}
+	var longest time.Duration
+	for b.Loop() {
+		br, load := benchBrowser(b, spec)
+		if _, err := br.SetEntries(load, []FileEntry{{Name: "bed", Kind: FileDir}}); err != nil {
+			b.Fatal(err)
+		}
+		br.Act("down")
+		res, _ := br.Act("right")
+		for from := 0; from < n; from += size {
+			start := time.Now()
+			if _, err := br.AddEntries(*res.Load, entries[from:from+size]); err != nil {
+				b.Fatal(err)
+			}
+			br.View(Styles{}, benchWidth, benchHeight)
+			longest = max(longest, time.Since(start))
+		}
+		br.EndEntries(*res.Load)
+	}
+	b.ReportMetric(float64(longest)/1e6, "ms/longest-part")
+}

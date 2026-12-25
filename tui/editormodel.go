@@ -261,6 +261,12 @@ func (m *editorModel) replaceAll(all iter.Seq[editorReplacement]) error {
 	return m.commit(edits, sel, groupNone)
 }
 
+// settle puts the selection that the newest step leaves, for one that replaceAll would not.
+func (m *editorModel) settle(sel editorSelection) {
+	m.sel = m.snap(sel)
+	m.steps[m.applied-1].after = m.sel
+}
+
 // breaks is text with every "\r\n", "\r" and "\n" as the line break of the loaded text. Terminals paste a line
 // break as "\r".
 func (m *editorModel) breaks(text string) string {

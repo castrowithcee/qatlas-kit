@@ -23,7 +23,7 @@ func newEditorBlock(m *model) (*editorBlock, error) {
 			NextMatch: tui.ActionEditorNextMatch, PrevMatch: tui.ActionEditorPrevMatch, MatchCase: tui.ActionEditorMatchCase,
 			Regexp: tui.ActionEditorRegexp, InSelection: tui.ActionEditorInSelection, Replace: tui.ActionEditorReplace,
 			ReplaceAll: tui.ActionEditorReplaceAll},
-		Indent: "  ", Numbers: true,
+		Indent: "  ", Numbers: true, Lists: true,
 		Highlight: func(text string) [][]tui.TextSpan { return highlight.Highlight("sample.yaml", text) },
 	}, m.tabKeys("views", "editor"), m.text)
 	if err != nil {
