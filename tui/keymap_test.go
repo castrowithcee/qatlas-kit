@@ -497,8 +497,8 @@ func TestMatchGivesOverlaysPrecedence(t *testing.T) {
 	}
 }
 
-// Where text is typed every key that types a character is text; while a key is captured only ctrl+c and
-// esc act; in an embedded terminal no key acts.
+// Where text is typed every key that types a character is text and ctrl+c does nothing; while a key is captured
+// only ctrl+c and esc act; in an embedded terminal no key acts.
 func TestMatchFollowsTheInputFocus(t *testing.T) {
 	k := sampleKeymap(t, CharsetUnicode)
 	if err := k.Bind(map[ActionID]string{"info": "f3"}); err != nil {
@@ -513,8 +513,8 @@ func TestMatchFollowsTheInputFocus(t *testing.T) {
 		acts  []string
 		text  []string
 	}{
-		{InputText, []string{"ctrl+s", "ctrl+l", "esc", "ctrl+c", "enter", "tab", "f3", "up", "ctrl+r", "ctrl+p"},
-			[]string{"q", "i", "?", ":", "K", "j", "3", "/", "space", "U", "d"}},
+		{InputText, []string{"ctrl+s", "ctrl+l", "esc", "enter", "tab", "f3", "up", "ctrl+r", "ctrl+p"},
+			[]string{"ctrl+c", "q", "i", "?", ":", "K", "j", "3", "/", "space", "U", "d"}},
 		{InputNavigation, []string{"ctrl+s", "q", "i", "?", "K", "3", "/", "space", "U", "f3"}, nil},
 		{InputKeyCapture, []string{"esc", "ctrl+c"}, []string{"ctrl+s", "ctrl+l", "?", "q", "enter", "tab", "f3"}},
 		{InputNativeTerminal, nil, []string{"ctrl+c", "esc", "ctrl+s", "q", "enter", "f3"}},

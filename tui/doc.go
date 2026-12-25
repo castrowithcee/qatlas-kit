@@ -357,12 +357,13 @@
 // block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
-// the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
+// the MouseMap of the frame on screen. On every key it first asks CopyKey, which hands back the text for ctrl+c and
+// keeps the selection, and else calls Clear. Dragging with the left button held from the
 // text of a part that supports it selects characters of that part, over several lines too, and the part highlights
 // them in the selection fill, reverse video without one; a terminal without colour shows no highlight. The release
 // returns the text, which the application hands to the clipboard and reports. A press starts a selection only
 // where that text is the topmost target, so a button, an overlay or a part drawn later keeps its click; the
-// selection stays within the rows shown and does not scroll, and it ends with the next click or key.
+// selection stays within the rows shown and does not scroll, and it ends with the next click or other key.
 //
 // A click and a drag stay apart. A press on selectable text is held back: after Mouse read a click, Holds says so,
 // and the application does not hand that press to Handle. At the release without motion, Replay returns the held
@@ -945,6 +946,12 @@
 // so both take the same events. Tab indents, so Back, which the editor takes only to close its search, is the way
 // out by key.
 //
+// ctrl+a selects all, ctrl+c copies, ctrl+x cuts, ctrl+z undoes, ctrl+y redoes and ctrl+v asks for a text to
+// paste: EditorResult.Paste is set and Text holds what was copied last in the application (Keymap.Copied), which the
+// application hands to Editor.Paste, or another text of its own. What the terminal itself pastes arrives at Paste as
+// any pasted text. Copying and cutting keep the text with Keymap.KeepCopy; the application does the same for what it
+// copies otherwise. ctrl+c without a selection is left to the application.
+//
 // A new line takes the line break most lines of the loaded text have and the white space its line starts with;
 // pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
@@ -1259,6 +1266,11 @@
 // while a key is captured as a new binding only ctrl+c and esc act; in an embedded terminal no key does. No
 // action of a key table may hold ctrl+enter, which the chat uses to send.
 //
+// ctrl+c copies what is selected and never quits where text is typed: under InputText the force quit action has no
+// ctrl+c, so Match, Is and the key lines leave it out there, and every field is left by esc before ctrl+c quits. A
+// program therefore reports InputText only while a field takes text, and lets esc lead out of it. A program whose
+// keys never leave InputText cannot quit by ctrl+c.
+//
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
 // edit with keys that no action may hold: the arrows, home, end, ctrl+a, ctrl+e, ctrl+b and ctrl+f move by a
@@ -1276,8 +1288,9 @@
 // U+200D stay, typed or pasted.
 //
 // An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
-// with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
-// before them. A word ends where letters, digits and underscores meet other characters. Paste changes nothing but
+// with a move selects, except for the moves on a letter. ctrl+a is the exception, the key of its SelectAll action.
+// They are fixed, and it reads the actions of EditorKeys before them. A word ends where letters, digits and
+// underscores meet other characters. Paste changes nothing but
 // the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
 // and its input focus is InputNavigation but for the field of its search.
 //
@@ -1381,7 +1394,8 @@
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
-// while text is typed and while a key is captured, and the stack itself never acts on it. A click counts only on the
+// also while a key is captured, never where text is typed or where the window reports a selection with Selected,
+// and the stack itself never acts on it. A click counts only on the
 // window the last Draw put on top. The overview over a window lists and runs nothing but actions of that window and
 // the help. NewWindowStack refuses a stack without the force quit action, its function or the back action.
 //

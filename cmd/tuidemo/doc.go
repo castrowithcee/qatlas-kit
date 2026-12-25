@@ -20,8 +20,8 @@
 // on the count or N opens the window, where enter leads to the sample list, d takes the marked message out and D
 // all of them.
 //
-// Operation: m opens the overview of all areas in every form of the navigation, and q or ctrl+c quits. The focus stands on the tab line, the
-// sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
+// Operation: m opens the overview of all areas in every form of the navigation, and q quits, as ctrl+c does where
+// no text is typed or selected. The focus stands on the tab line, the sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
 // into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
 // terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the

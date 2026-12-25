@@ -14,6 +14,19 @@ import (
 
 const spaceKey = "space"
 
+// copyKey copies what is selected. Without a selection it force quits, but never where text is typed.
+const copyKey = "ctrl+c"
+
+// selectAllKey selects all of the text, and in a field it stays a key of the field.
+const selectAllKey = "ctrl+a"
+
+// pasteKey asks the application for a text to paste.
+const pasteKey = "ctrl+v"
+
+// typingKeys are the keys of desktop editing that an action of the editor holds as its own, although the
+// terminal, a multiplexer or ActionForceQuit claim them elsewhere.
+var typingKeys = map[string]ActionID{selectAllKey: ActionEditorSelectAll, copyKey: ActionEditorCopy, "ctrl+z": ActionEditorUndo}
+
 // takenKeys are the keys terminals, multiplexers and text lines take for themselves in their default
 // setup, with the reason. No action holds one unless it is the second way of another.
 var takenKeys = func() map[string]string {
@@ -231,7 +244,7 @@ func editorKeyOf(msg tea.KeyPressMsg) (editorKey, bool) {
 
 // fixedKeys keep their meaning on every screen, so no binding may take them.
 var fixedKeys = map[string]string{
-	"ctrl+c":    "ctrl+c quits",
+	"ctrl+c":    "ctrl+c copies and quits",
 	"esc":       "esc goes back",
 	"tab":       "tab and shift+tab move between fields",
 	"shift+tab": "tab and shift+tab move between fields",

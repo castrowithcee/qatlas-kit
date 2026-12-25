@@ -291,6 +291,9 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 			b.paste(msg.Content)
 		}
 	case tea.KeyPressMsg:
+		if text, copied := m.sel.CopyKey(msg); copied {
+			return m.copySelection(text)
+		}
 		m.sel.Clear()
 		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
 			return cmd
@@ -309,8 +312,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		// The selection reads every mouse event first. A press on selectable text is held back, so a drag never
 		// acts as a click; the release without motion hands the click on, as the press would have.
 		if text, copied := m.sel.Mouse(m.mouse, msg); copied {
-			m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
-			return tea.SetClipboard(text)
+			return m.copySelection(text)
 		}
 		if _, ok := msg.(tea.MouseClickMsg); ok && m.sel.Holds() {
 			return nil
@@ -327,6 +329,13 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return m.click(msg)
 	}
 	return nil
+}
+
+// copySelection hands text to the clipboard, says so and keeps it for ctrl+v.
+func (m *model) copySelection(text string) tea.Cmd {
+	m.keys.KeepCopy(text)
+	m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
+	return tea.SetClipboard(text)
 }
 
 func (m *model) takeTerminalColors() {

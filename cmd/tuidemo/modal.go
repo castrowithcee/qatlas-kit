@@ -195,8 +195,7 @@ func (m *model) openExplanation() {
 		if act != actCopy {
 			return nil, true
 		}
-		m.say(tui.MessageStatus, m.text.Lookup(tui.TextCopyHandedOver))
-		return tea.SetClipboard(e.Text()), false
+		return m.copySelection(e.Text()), false
 	})
 }
 
