@@ -726,7 +726,7 @@ func TestTheOverviewAndHelpOfThePage(t *testing.T) {
 		page()
 		a.press("/", "x")
 		a.send(tea.PasteMsg{Content: "water"})
-		if o := a.part().(*ActionOverview); o.query.String() != "x" {
+		if o := a.part().(*ActionOverview); o.query.String() != "xwater" {
 			t.Errorf("the filter holds %q", o.query.String())
 		}
 		a.press("f9")

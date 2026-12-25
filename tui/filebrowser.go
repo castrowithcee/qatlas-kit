@@ -266,6 +266,8 @@ type FileBrowser struct {
 	hits    bool
 	waiting bool
 	stoken  uint64
+	// pasted is the request of the last paste until TakeSearch hands it out.
+	pasted  *FileSearch
 	seen    string
 	matches map[ItemID]FileMatch
 	found   []ItemID // the matches in the order they were given
@@ -902,6 +904,33 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 		return b.up(), true
 	}
 	return FileResult{}, false
+}
+
+// Paste puts pasted text into the filter at its cursor, cleaned as a text line cleans it, and reports whether
+// the browser took it. Nothing is taken unless the filter takes text. A filter that asks for a search leaves
+// the request to TakeSearch.
+func (b *FileBrowser) Paste(text string) bool {
+	if b.choosing {
+		return false
+	}
+	before, _ := b.list.Selected()
+	if !b.list.Paste(text) {
+		return false
+	}
+	b.moved(false, before)
+	b.pasted = b.syncSearch().Search
+	return true
+}
+
+// TakeSearch returns the search the last Paste asks the application to run, once: the application calls it
+// after a paste. ok is false when there is none or the browser no longer waits for it.
+func (b *FileBrowser) TakeSearch() (search FileSearch, ok bool) {
+	p := b.pasted
+	b.pasted = nil
+	if p == nil || !b.waiting || p.Token != b.stoken {
+		return FileSearch{}, false
+	}
+	return *p, true
 }
 
 // actionIDs are the actions of the buttons and the reload key.
