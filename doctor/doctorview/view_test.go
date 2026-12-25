@@ -558,3 +558,18 @@ func TestKeyNamesStayInTheKeyTable(t *testing.T) {
 		Hint:  "ask the Keymap for the action instead of naming its key",
 	}}, nil)
 }
+
+func TestHarmlessRepairRunsWithoutAQuestion(t *testing.T) {
+	v, f := newView(t, i18n.English)
+	f.state["config"][0].Repair.Harmless = true
+	run(t, v, v.Run())
+	selectID(t, v, "config")
+	cmd, handled := v.Act(ActionRepair)
+	if !handled || v.Confirming() {
+		t.Fatalf("handled %v, confirming %v", handled, v.Confirming())
+	}
+	run(t, v, cmd)
+	if len(f.fixed) != 1 || f.fixed[0].ID != "config" || f.ranRepair {
+		t.Errorf("repaired %+v", f.fixed)
+	}
+}

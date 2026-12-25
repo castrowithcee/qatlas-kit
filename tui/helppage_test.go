@@ -186,13 +186,13 @@ func TestHelpPagePlaceholderFollowsTheBinding(t *testing.T) {
 	st := looks(t)["noneascii"]
 	keys := sampleKeymap(t, CharsetUnicode)
 	h := newPageHelp(t, keys, i18n.English)
-	if view := pageView(h, st, 80); !strings.Contains(view, "then press F2 to keep") {
+	if view := pageView(h, st, 80); !strings.Contains(view, "then press ctrl+s to keep") {
 		t.Errorf("the placeholder is not resolved:\n%s", view)
 	}
 	if err := keys.Bind(map[ActionID]string{"save": "f14"}); err != nil {
 		t.Fatal(err)
 	}
-	if view := pageView(h, st, 80); !strings.Contains(view, "then press F14 to keep") || strings.Contains(view, "F2 to keep") {
+	if view := pageView(h, st, 80); !strings.Contains(view, "then press F14 to keep") || strings.Contains(view, "ctrl+s to keep") {
 		t.Errorf("the placeholder does not follow the binding:\n%s", view)
 	}
 }
@@ -207,8 +207,8 @@ func TestHelpPageDrawsTheMarkdownSubset(t *testing.T) {
 	lines := strings.Split(view, "\n")
 	for _, want := range []string{
 		"Getting started",
-		"Plant a seed first, then press F2 to",
-		"keep the bed.",
+		"Plant a seed first, then press ctrl+s",
+		"to keep the bed.",
 		"Beds",
 		"- Choose a bed with loam and enough",
 		"  light for the whole summer.",

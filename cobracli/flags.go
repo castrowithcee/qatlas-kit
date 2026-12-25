@@ -119,7 +119,8 @@ func (f *Fields) ProjectJSON(list json.RawMessage, available []string) (json.Raw
 type Gates struct {
 	// Question registers --yes, which answers the command's ordinary question in advance.
 	Question bool
-	// Change registers --confirm, which every request that changes data needs.
+	// Change registers --confirm, which confirms a request that changes data. Without Question it also
+	// answers the question in advance; with Question, agents and scripts need both flags.
 	Change bool
 }
 
@@ -147,23 +148,23 @@ func (p *Program) AddGate(c *cobra.Command, gates Gates) *Gate {
 
 // Request describes what one run of a command needs before it takes effect.
 type Request struct {
-	// Question is asked at a terminal unless --yes answers it; empty asks nothing.
+	// Question is asked at a terminal unless the flags of the gate answer it; empty asks nothing.
 	Question string
-	// Changes marks a request that changes data and therefore needs --confirm.
+	// Changes marks a request that changes data. It needs --confirm, or yes to Question at a terminal.
 	Changes bool
 }
 
-// Run checks the confirmation of req before it invokes action. A request needs the flag its gate offers;
-// a question or change the command has no flag for is refused, since nobody could confirm it.
+// Run checks the confirmation of req before it invokes action. A question or change the command has no flag
+// for is refused, since an agent or script could not confirm it.
 func (g *Gate) Run(req Request, action func() error) error {
-	if req.Question != "" && !g.gates.Question {
-		return errors.New("the request asks a question, but its command has no --yes flag")
+	if req.Question != "" && !g.gates.Question && !g.gates.Change {
+		return errors.New("the request asks a question, but its command has no --yes or --confirm flag")
 	}
 	if req.Changes && !g.gates.Change {
 		return errors.New("the request changes data, but its command has no --confirm flag")
 	}
 	return cli.ConfirmAction(cli.Confirmation{
 		Agent: g.program.agent, Yes: g.yes, Confirm: g.confirm,
-		RequiresConfirm: req.Changes, Question: req.Question,
+		RequiresConfirm: req.Changes, ConfirmAnswers: !g.gates.Question, Question: req.Question,
 	}, action)
 }

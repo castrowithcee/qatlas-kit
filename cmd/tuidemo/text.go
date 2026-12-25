@@ -278,6 +278,9 @@ const (
 	textTabPickChoose    tui.TextID = "demo.tab.pick.choose"
 	textTabPickFiles     tui.TextID = "demo.tab.pick.files"
 	textTabPickSuggest   tui.TextID = "demo.tab.pick.suggest"
+	textTabPickTree      tui.TextID = "demo.tab.pick.tree"
+	textNotePickTree     tui.TextID = "demo.note.pick.tree"
+	textFileTop          tui.TextID = "demo.file.top"
 	textKeyPick          tui.TextID = "demo.key.pick"
 	textKeySuggest       tui.TextID = "demo.key.suggest"
 	textKeySnippets      tui.TextID = "demo.key.snippets"
@@ -653,6 +656,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAreaPickers:      "Pickers",
 			textTabPickChoose:    "Choice",
 			textTabPickFiles:     "Files",
+			textTabPickTree:      "Tree",
+			textFileTop:          "This is the top of the sample folder.",
+			textNotePickTree:     "The same folder as a tree, from beds on. {enter}, a double click, {right} or a click on an arrow opens a folder in place, {left} closes it. A double click or {enter} on .. asks for the folder above. A filter keeps the folders above a match and searches what was read.",
 			textTabPickSuggest:   "Suggestions",
 			textKeyPick:          "choose bed",
 			textKeySuggest:       "enter path",
@@ -1023,6 +1029,9 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textAreaPickers:      "Picker",
 			textTabPickChoose:    "Auswahl",
 			textTabPickFiles:     "Dateien",
+			textTabPickTree:      "Baum",
+			textFileTop:          "Das ist die oberste Ebene des Beispielordners.",
+			textNotePickTree:     "Derselbe Ordner als Baum, ab beds. {enter}, ein Doppelklick, {right} oder ein Klick auf einen Pfeil öffnet einen Ordner an Ort und Stelle, {left} schließt ihn. Ein Doppelklick oder {enter} auf .. fragt nach dem Ordner darüber. Ein Filter behält die Ordner über einem Treffer und durchsucht, was gelesen wurde.",
 			textTabPickSuggest:   "Vorschlag",
 			textKeyPick:          "Beet wählen",
 			textKeySuggest:       "Pfad eingeben",

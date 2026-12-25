@@ -28,19 +28,21 @@ These points are the same in every application, so that a person who knows one f
 | `q` | quit | Quits |
 | `ctrl+c` | quit | Quits at once, without asking |
 | `ctrl+l` | lock or unlock | Locks the screen |
-| `f2` | save | Saves the changes |
+| `ctrl+s` | save | Saves the changes |
 | `/` | search | Searches the text or list in view |
 | `f` | filter | Shows only matching entries |
 | `i` | info | Details of the selected item |
 | `n` | new | Creates an item |
 | `e` | edit | Edits the selected item |
-| `r` | rename | Renames the selected item |
+| `f2` | rename | Renames the selected item; `r` does the same |
 | `c` | copy | Copies the selected item or its text to the clipboard |
 | `C` | clone | Duplicates the selected item |
-| `d` | delete | Deletes the selected item, after asking |
+| `delete` | delete | Deletes the selected item, after asking; `d` does the same |
 | `R` | reload | Reads the data again |
 | `U` | update | Checks for a new version and installs it |
 
+- A multiplexer may take `ctrl+s` for itself, so saving always stands as a button and in the action overview too.
+  In a text field `delete` removes a character and deletes no item.
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
 - **The settings page** is the only place to change theme, language, mouse, right click and icons: they have no key of

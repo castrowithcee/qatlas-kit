@@ -59,7 +59,8 @@ type Settings struct {
 
 // Fields are the common fields with the values of prefs: theme, language, start view, navigation, icons, pictures,
 // mouse, right click, usage line, footer, editor and release check, then one key per rebindable action in the order of the key
-// table. A setting Schema does not offer has no field. A value of prefs that is not valid shows as its default. The
+// table. The list of the theme stays open while values are tried, see tui.FormField.KeepOpen. A setting Schema does
+// not offer has no field. A value of prefs that is not valid shows as its default. The
 // slice is the caller's: it may reorder or drop fields and put its own between them. An invalid schema is an error.
 func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 	if err := s.Schema.check(); err != nil {
@@ -100,6 +101,7 @@ func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 	}
 
 	pick(FieldTheme, tui.TextSettingTheme, tui.TextSettingThemeHint, themes, prefs.Theme, def.Theme)
+	fields[len(fields)-1].KeepOpen = true
 	pick(FieldLanguage, tui.TextSettingLanguage, tui.TextSettingLanguageHint, []tui.Choice{
 		{ID: LanguageEnglish, Label: tui.TextSettingLanguageEnglish}, {ID: LanguageGerman, Label: tui.TextSettingLanguageGerman},
 		{ID: LanguageSystem, Label: tui.TextSettingLanguageSystem}}, prefs.Language, def.Language)

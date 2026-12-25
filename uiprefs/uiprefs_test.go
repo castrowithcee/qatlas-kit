@@ -18,7 +18,7 @@ func testSchema(t *testing.T) Schema {
 		return tui.Action{ID: id, Level: level, DefaultKeys: keys, Help: tui.TextID("sample." + id), Rebind: r}
 	}
 	keys, err := tui.NewKeymap([]tui.Action{
-		act("save", tui.LevelGlobal, tui.RebindReplace, "f2"),
+		act("save", tui.LevelGlobal, tui.RebindReplace, "ctrl+s"),
 		act("help", tui.LevelGlobal, tui.RebindReplace, "?"),
 		act("command", tui.LevelGlobal, tui.RebindReplace, ":"),
 		act("lock", tui.LevelGlobal, tui.RebindReplace, "ctrl+l"),
@@ -131,7 +131,7 @@ func TestSaveRoundTripWritesOnlyKnownKeysAndDeviations(t *testing.T) {
 		t.Fatalf("Load() = %+v, %v; want %+v", got, warnings, want)
 	}
 	standard := Default(s)
-	standard.Keys = map[tui.ActionID]string{"save": "F2", "info": ""}
+	standard.Keys = map[tui.ActionID]string{"save": "Ctrl+S", "info": ""}
 	if err := Save(path, standard, s); err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestInvalidKeysFallBackWithWarning(t *testing.T) {
 		t.Fatalf("warnings = %v, want one per dropped key", warnings)
 	}
 	for _, w := range []string{"keys.info f5: terminals take", "keys.lock x: lock acts on text lines", "keys.back f6: cannot be rebound",
-		"keys.save f3: already the key of help, using F2", "keys.help f3: already the key of save, using ?", "using no extra key"} {
+		"keys.save f3: already the key of help, using ctrl+s", "keys.help f3: already the key of save, using ?", "using no extra key"} {
 		found := false
 		for _, got := range warnings {
 			found = found || strings.Contains(got, w)

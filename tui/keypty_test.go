@@ -45,8 +45,8 @@ func TestKeyHelperProcess(t *testing.T) {
 	os.Exit(0)
 }
 
-// A terminal sends ctrl+] as the byte 0x1d and ctrl+\ as 0x1c, and the key rules name them as the program
-// reads them from a real pseudo-terminal.
+// ctrl+s reaches a program with its own screen rather than stopping the output. A terminal sends ctrl+] as the
+// byte 0x1d and ctrl+\ as 0x1c, and the key rules name them as the program reads them from a real pseudo-terminal.
 func TestControlBytesReachTheProgramAsCtrlPunctuation(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows reports these keys as ] and \\ events, not as control bytes")
@@ -70,7 +70,7 @@ func TestControlBytesReachTheProgramAsCtrlPunctuation(t *testing.T) {
 	for _, c := range []struct {
 		bytes []byte
 		want  string
-	}{{[]byte{0x1d}, "key<ctrl+]>"}, {[]byte{0x1c}, `key<ctrl+\>`}} {
+	}{{[]byte{0x13}, "key<ctrl+s>"}, {[]byte{0x1d}, "key<ctrl+]>"}, {[]byte{0x1c}, `key<ctrl+\>`}} {
 		if _, err := term.Write(c.bytes); err != nil {
 			t.Fatal(err)
 		}

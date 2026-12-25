@@ -305,8 +305,8 @@ func TestEmptyCollectionNamesTheNextStep(t *testing.T) {
 		lang i18n.Lang
 		want string
 	}{
-		{"missing, with key", Spec{Save: tui.ActionSave}, i18n.English, "No snippets yet. Press F2 on a command to save it as the first one."},
-		{"missing, with key in German", Spec{Save: tui.ActionSave}, i18n.German, "Noch keine Snippets. F2 auf einem Befehl speichert ihn als erstes."},
+		{"missing, with key", Spec{Save: tui.ActionSave}, i18n.English, "No snippets yet. Press ctrl+s on a command to save it as the first one."},
+		{"missing, with key in German", Spec{Save: tui.ActionSave}, i18n.German, "Noch keine Snippets. ctrl+s auf einem Befehl speichert ihn als erstes."},
 		{"empty, no key", Spec{Snippets: []snippets.Snippet{}}, i18n.English, "No snippets yet. Save a command as a snippet"},
 		{"none fits", Spec{Snippets: sample()[:1], Entries: []string{"b.txt"}}, i18n.English, "No snippet fits the selected entries."},
 	} {

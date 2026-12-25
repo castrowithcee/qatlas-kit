@@ -26,14 +26,14 @@ const (
 	ActionActionsF4 ActionID = "keys.f4"
 )
 
-// StandardActions returns the standard actions, each with one default key, so that every tool feels the
+// StandardActions returns the standard actions, each with its default keys, so that every tool feels the
 // same, each with a short name (Help) and a sentence (Explain). An application adds them to its table with append(StandardActions(), own...); it may leave some out,
 // but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp and
 // ActionActionsF4 that of ActionActions, so a table that leaves out the first way leaves them out too. Every call
 // returns a new copy.
 func StandardActions() []Action {
 	return []Action{
-		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"f2"}, Help: TextKeySave, Explain: TextExplainSave, Rebind: RebindReplace},
+		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"ctrl+s"}, Help: TextKeySave, Explain: TextExplainSave, Rebind: RebindReplace},
 		{ID: ActionHelp, Level: LevelGlobal, DefaultKeys: []string{"?"}, Help: TextKeyHelp, Explain: TextExplainHelp, Rebind: RebindReplace},
 		// f9 reaches the help from a text field, where "?" types a character; it is a separate action because
 		// a replaceable action has exactly one key, and it is not rebindable.
@@ -52,10 +52,10 @@ func StandardActions() []Action {
 		{ID: ActionQuit, Level: LevelLetter, DefaultKeys: []string{"q"}, Help: TextKeyQuit, Explain: TextExplainQuit},
 		{ID: ActionCopy, Level: LevelLetter, DefaultKeys: []string{"c"}, Help: TextKeyCopy, Explain: TextExplainCopy},
 		{ID: ActionClone, Level: LevelLetter, DefaultKeys: []string{"C"}, Help: TextKeyClone, Explain: TextExplainClone},
-		{ID: ActionDelete, Level: LevelLetter, DefaultKeys: []string{"d"}, Help: TextKeyDelete, Explain: TextExplainDelete},
+		{ID: ActionDelete, Level: LevelLetter, DefaultKeys: []string{"delete", "d"}, Help: TextKeyDelete, Explain: TextExplainDelete},
 		{ID: ActionNew, Level: LevelLetter, DefaultKeys: []string{"n"}, Help: TextKeyNew, Explain: TextExplainNew},
 		{ID: ActionEdit, Level: LevelLetter, DefaultKeys: []string{"e"}, Help: TextKeyEdit, Explain: TextExplainEdit},
-		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"r"}, Help: TextKeyRename, Explain: TextExplainRename},
+		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"f2", "r"}, Help: TextKeyRename, Explain: TextExplainRename},
 		{ID: ActionFilter, Level: LevelLetter, DefaultKeys: []string{"f"}, Help: TextKeyFilter, Explain: TextExplainFilter},
 		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload, Explain: TextExplainReload},
 		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate, Explain: TextExplainUpdate},

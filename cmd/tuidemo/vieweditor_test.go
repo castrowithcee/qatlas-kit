@@ -36,7 +36,7 @@ func TestViewsEditorByKeyAndClick(t *testing.T) {
 	}
 	act(t, term, "\x18", "  : 8443") // ctrl+x
 	waitClipboard(t, term, 1)
-	act(t, term, keyF2, "Saved in memory")
+	act(t, term, keyCtrlS, "Saved in memory")
 	gone(t, term, "modified")
 	clickOnly(t, term, "Saved in memory") // the toast covers the buttons until it is closed
 	gone(t, term, "Saved in memory")
@@ -85,7 +85,7 @@ func TestViewsEditorColoursSavesAndKeepsTheSavedText(t *testing.T) {
 		t.Error("a switch of the language kept a text that was not saved")
 	}
 	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
-	m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
 	if m.editor().editor.Modified() || m.toast.Text == "" || !strings.Contains(m.toast.Text, "gesichert") {
 		t.Errorf("not saved: %+v", m.toast)
 	}

@@ -59,7 +59,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 	answers = nil
 	stack.Open(f, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "listing"})
-	send(press("f2"))
+	send(press("ctrl+s"))
 	if stack.Active() || len(answers) != 1 || answers[0] != tui.ActionSave {
 		t.Fatalf("active %v, answers %v", stack.Active(), answers)
 	}

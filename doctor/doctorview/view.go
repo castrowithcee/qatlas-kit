@@ -45,8 +45,8 @@ type Keys struct {
 	List tui.ListKeys
 	// Recheck runs every check again, such as tui.ActionReload.
 	Recheck tui.ActionID
-	// Repair asks to repair the marked finding, such as ActionRepair. Confirm and Cancel are the answers of
-	// that question, actions of the level tui.LevelConfirm. All three are set exactly when Spec.Repair is.
+	// Repair repairs the marked finding, after a question unless the repair is harmless, such as ActionRepair.
+	// Confirm and Cancel are the answers of that question, actions of the level tui.LevelConfirm. All three are set exactly when Spec.Repair is.
 	Repair, Confirm, Cancel tui.ActionID
 }
 
@@ -57,7 +57,8 @@ type Spec struct {
 	// doctor.Registry.Run does. It is called in a tea.Cmd, never in Update. Required.
 	Check func(ctx context.Context, ids ...string) (doctor.Report, error)
 	// Repair carries out the repair of a finding, for example by calling its Repair.Run with the rights the
-	// application chooses. It is called in a tea.Cmd and only after a person confirmed the plan. Nil, the
+	// application chooses. It is called in a tea.Cmd and only after a person confirmed the plan, or asked for
+	// the repair where it is marked doctor.Repair.Harmless. Nil, the
 	// default, offers no repair.
 	Repair func(ctx context.Context, f doctor.Finding) error
 	// FieldLook draws the search field of the findings framed, the zero value, or flat, see tui.FieldLook.
@@ -333,8 +334,7 @@ func (v *View) Act(id tui.ActionID) (tea.Cmd, bool) {
 	case id == k.Recheck:
 		return v.Run(), true
 	case id == k.Repair:
-		v.ask()
-		return nil, true
+		return v.ask(), true
 	}
 	_, handled := v.list.Act(id)
 	return nil, handled
@@ -377,25 +377,30 @@ func (v *View) Paste(text string) bool {
 	return v.list.Paste(text)
 }
 
-// ask opens the question of the marked finding's repair, or says why there is none.
-func (v *View) ask() {
+// ask starts a harmless repair of the marked finding, opens the question of any other, or says why there is
+// none.
+func (v *View) ask() tea.Cmd {
 	if v.busy || v.spec.Repair == nil {
-		return
+		return nil
 	}
 	f, ok := v.selected()
 	if !ok {
-		return
+		return nil
 	}
 	if f.Repair == nil {
 		v.msg = &tui.Message{Kind: tui.MessageStatus, Text: v.text.Lookup(TextNoRepair, tui.Escape(name(f)))}
-		return
+		return nil
+	}
+	if f.Repair.Harmless {
+		return v.start(&f)
 	}
 	d, err := v.question(f)
 	if err != nil {
 		v.msg = &tui.Message{Kind: tui.MessageError, Text: tui.Escape(err.Error())}
-		return
+		return nil
 	}
 	v.dialog, v.pending = d, f
+	return nil
 }
 
 // question is the dialog that asks to repair f: the question, what follows, the plan as details and the

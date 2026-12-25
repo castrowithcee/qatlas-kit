@@ -25,6 +25,6 @@ Garden  ok
   basil  resting            |                 +------------------------------------------+ |                            
   basil  resting            | Extra (closed)                                               |                            
   basil  resting            |                                                              |                            
-  basil  resting            | [ F2 save ]  [ esc cancel ]  [ ctrl+r reload ]               |                            
+  basil  resting            | [ ctrl+s save ]  [ esc cancel ]  [ ctrl+r reload ]           |                            
   basil  resting            #==============================================================#                            
   basil  resting                                                                                                        
