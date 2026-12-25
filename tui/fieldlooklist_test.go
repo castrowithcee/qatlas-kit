@@ -98,3 +98,12 @@ func TestFlatChatDraftStandsOnALine(t *testing.T) {
 		}
 	}
 }
+
+func TestFlatFileBrowserSearchFieldStandsOnALine(t *testing.T) {
+	for look, st := range looks(t) {
+		b := optionLoaded(t, func(s *FileBrowserSpec) { s.FieldLook = FieldsFlat })
+		b.Update(press("/"))
+		view, _ := b.View(st, 60, 14)
+		checkFlat(t, look, st, view, 60, 14, true)
+	}
+}

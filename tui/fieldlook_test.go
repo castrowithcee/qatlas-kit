@@ -78,7 +78,7 @@ func TestFlatFormDrawsEveryFieldKindOnALine(t *testing.T) {
 					if ansi.StringWidth(l) != width {
 						t.Fatalf("%s %d: line of %d cells %q", look, width, ansi.StringWidth(l), l)
 					}
-					if p := ansi.Strip(l); strings.HasPrefix(p, "> ") || strings.HasPrefix(p, " > ") || strings.ContainsAny(p, "╭╮╰╯│║+") {
+					if p := ansi.Strip(l); strings.HasPrefix(p, "> ") || strings.HasPrefix(p, " > ") || strings.ContainsAny(p, "╭╮╰╯│║") || strings.Contains(p, "+-") {
 						t.Errorf("%s %d: frame or marker in %q", look, width, p)
 					}
 				}

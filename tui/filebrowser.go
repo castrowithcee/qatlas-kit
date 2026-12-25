@@ -126,6 +126,8 @@ type FileBrowserSpec struct {
 	// Tree shows the folders as a tree below a row ".." that asks for the folder above, see FileResult.Up. Nil,
 	// the default, lists one folder at a time.
 	Tree *FileTree
+	// FieldLook draws the search field framed, the zero value, or flat, with a line below it.
+	FieldLook FieldLook
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -344,7 +346,7 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 		},
 		Keys:  listKeys,
 		Empty: TextFileEmpty,
-		Ticks: spec.Select,
+		Ticks: spec.Select, FieldLook: spec.FieldLook,
 	}, keys, text)
 	if err != nil {
 		return nil, err
