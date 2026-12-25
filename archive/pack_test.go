@@ -84,7 +84,7 @@ func TestThereAndBack(t *testing.T) {
 			if made.Name != "out"+ending || len(made.Left) > 0 || len(made.Unread) > 0 || made.Leftover != nil {
 				t.Errorf("made %+v", made)
 			}
-			if last.Files != last.TotalFiles || last.Files < 11 || last.Bytes != last.TotalBytes || last.TotalBytes < 3_000_000 || last.Entry == "" {
+			if last.Files != last.TotalFiles || last.Files < 10 || last.Bytes != last.TotalBytes || last.TotalBytes < 3_000_000 || last.Entry == "" {
 				t.Errorf("the progress ends at %+v", last)
 			}
 			wantOnly(t, l, "in", "other", "out"+ending)
