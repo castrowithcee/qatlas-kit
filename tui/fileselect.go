@@ -158,10 +158,10 @@ func (b *FileBrowser) endRange() {
 	rows := l.rows[min(from, l.cursor) : max(from, l.cursor)+1]
 	on := slices.ContainsFunc(rows, func(r listRow) bool {
 		_, _, entry := b.place(l.items[r.item].ID)
-		return entry && !b.isSelected(l.items[r.item].ID)
+		return entry && !l.onlyAbove(r.item) && !b.isSelected(l.items[r.item].ID)
 	})
 	for _, r := range rows {
-		if dir, name, ok := b.place(l.items[r.item].ID); ok {
+		if dir, name, ok := b.place(l.items[r.item].ID); ok && !l.onlyAbove(r.item) {
 			b.selected.set(dir, name, on)
 		}
 	}

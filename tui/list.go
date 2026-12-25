@@ -281,6 +281,11 @@ type List struct {
 	notice    string
 	noteWarn  bool
 	drawn     listSel
+	// above marks the entries of a tree the filter shows something below, unmatched says that it found nothing
+	// and asked is the filter of the last rebuild.
+	above     []bool
+	unmatched bool
+	asked     string
 	part      listPart
 }
 
@@ -289,6 +294,9 @@ type List struct {
 type listPart struct {
 	// order is the order the entries show in while the list is not grouped, as indexes of them; nil is their own.
 	order []int
+	// levels is the depth of every entry of a tree in preorder, whose first one is the way up; nil for none. A
+	// filter then keeps that one and everything above a match.
+	levels []int
 	// heads are the target items of the column titles, empty for a title that takes no click.
 	heads []string
 	// hidden are the columns left out whatever the width.
@@ -311,6 +319,8 @@ type listTreeRow struct {
 	fold, open  bool
 	plain, warn bool
 	note        string
+	// openIcon takes the place of the icon of an open folder where it shows something.
+	openIcon IconName
 }
 
 // NewList checks spec and returns an empty list. It rejects a list without columns, a column without title,
@@ -1095,7 +1105,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if showRule {
 			lines = append(lines, lead+styles.Render(StyleHint, strings.Repeat(styles.Glyph(GlyphRule), min(tableWidth(layout.widths), room))))
 		}
-		if len(l.rows) == 0 {
+		if len(l.rows) == 0 || l.unmatched {
 			lines = append(lines, l.note(l.text.Lookup(TextListNoMatch, l.query.String(), l.keys.Label(l.spec.Keys.Back)), width, styles)...)
 		}
 	}
@@ -1137,7 +1147,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			case !l.spec.Ticks:
 			case node.plain:
 				text += strings.Repeat(" ", tickWidth)
-			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor):
+			case rangeFrom >= 0 && min(rangeFrom, l.cursor) <= i && i <= max(rangeFrom, l.cursor) && !l.onlyAbove(r.item):
 				text += styles.Render(StyleActive, "[+]") + " "
 			case l.part.ticked != nil:
 				text += styles.TickBox(l.part.ticked(it.ID)) + " "
@@ -1153,7 +1163,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				arrow := ""
 				if node.fold {
 					g := GlyphCollapsed
-					if node.open {
+					if node.open || r.item < len(l.above) && l.above[r.item] {
 						g = GlyphExpanded
 					}
 					arrow = styles.Glyph(g)
@@ -1163,7 +1173,11 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				lay.widths = slices.Clone(layout.widths)
 				lay.widths[0] = max(lay.widths[0]-node.indent, 0)
 			}
-			text += Pad(styles.Icon(it.IconName), icon)
+			name := it.IconName
+			if (node.open || r.item < len(l.above) && l.above[r.item]) && styles.Icon(node.openIcon) != "" {
+				name = node.openIcon
+			}
+			text += Pad(styles.Icon(name), icon)
 			d.x = 2 + len(indent) + tick + sign + node.indent + icon
 			if node.note != "" {
 				note := styles.Truncate(Escape(node.note), max(rowWidth-d.x, 0))
@@ -1428,6 +1442,7 @@ func (l *List) rebuild(prev listMark) {
 	for i := range l.items {
 		l.hit[i] = query == "" || strings.Contains(l.search[i], query)
 	}
+	first := l.keepAbove(query)
 	l.recount()
 	l.rows = l.rows[:0]
 	if l.spec.Ticks && l.spec.AllRow && l.boxes[tickScope{all: true}].shown > 0 {
@@ -1460,9 +1475,45 @@ func (l *List) rebuild(prev listMark) {
 			}
 		}
 	}
-	if !l.reselect(prev) {
+	found := l.reselect(prev)
+	if !found {
 		l.cursor = min(max(l.cursor, 0), max(len(l.rows)-1, 0))
 	}
+	// A newly typed filter of a tree moves the mark to a match where it has none or stands on the way up.
+	if first.ok && query != l.asked && (!found || prev.id == l.items[0].ID) {
+		l.reselect(first)
+	}
+	l.asked = query
+}
+
+// keepAbove lets the folders above every match of a tree through the filter, and the way up, and returns the
+// first match.
+func (l *List) keepAbove(query string) (first listMark) {
+	l.above, l.unmatched = l.above[:0], false
+	if l.part.levels == nil || query == "" {
+		return first
+	}
+	l.above = slices.Grow(l.above, len(l.items))[:len(l.items)]
+	clear(l.above)
+	need := 0 // the entries of a lower level before this place are above something shown
+	for i := len(l.items) - 1; i > 0; i-- {
+		level, hit := l.part.levels[i], l.hit[i]
+		l.above[i] = level < need
+		if hit {
+			first = listMark{id: l.items[i].ID, ok: true}
+		}
+		if hit || l.above[i] {
+			l.hit[i], need = true, level
+		}
+	}
+	l.hit[0], l.unmatched = true, !first.ok
+	return first
+}
+
+// onlyAbove reports whether entry i of a tree shows under the filter for what is below it, not as a match.
+func (l *List) onlyAbove(i int) bool {
+	query := l.queryKey()
+	return l.part.levels != nil && query != "" && !strings.Contains(l.search[i], query)
 }
 
 // groupOrder is the groups of a grouped list in the order they show.
@@ -1549,8 +1600,11 @@ func (l *List) index(from int) {
 				short = long
 			}
 			if c == 0 && l.part.tree != nil {
-				indent := l.part.tree(it.ID).indent
-				long, short = long+indent, short+indent
+				node := l.part.tree(it.ID)
+				long, short = long+node.indent, short+node.indent
+				if node.openIcon != "" {
+					l.icons[node.openIcon] = true
+				}
 			}
 			l.widths[c] = [2]int{max(l.widths[c][0], long), max(l.widths[c][1], short)}
 		}

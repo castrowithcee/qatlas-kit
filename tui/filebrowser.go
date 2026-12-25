@@ -230,7 +230,9 @@ type FileBrowser struct {
 	rows     map[ItemID]fileRow
 	notes    map[ItemID]fileNote
 	lost     ItemID
-	left     bool
+	// filtering says that the rows of the tree were built under a filter.
+	filtering bool
+	left      bool
 	// keep is the entry to mark once it is listed, as long as the mark stays on keepFrom, where it stood when
 	// the first entries came.
 	keep, keepFrom ItemID
@@ -274,6 +276,8 @@ type fileListing struct {
 	entries []FileEntry
 	ids     []ItemID
 	byID    map[ItemID]int
+	// rowCells are the cells of the first entries, kept by a tree, which builds all its rows anew for every part.
+	rowCells [][]string
 }
 
 // The target items of a file browser.

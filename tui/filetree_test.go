@@ -307,3 +307,221 @@ func TestFileTreeIcons(t *testing.T) {
 		}
 	}
 }
+
+// openedYard is a tree with bed and, below it, deep opened.
+func openedYard(t *testing.T, edit func(*FileBrowserSpec)) *FileBrowser {
+	t.Helper()
+	b := treeBrowser(t, edit)
+	answerWith(t, b, nil, []FileEntry{bedEntry, {Name: "shed", Kind: FileDir}, seedEntry})
+	answerLoad(t, b, clickArrow(t, b, "bed/"), "bed", FileEntry{Name: "deep", Kind: FileDir}, FileEntry{Name: "leaf"},
+		FileEntry{Name: ".moss"})
+	answerLoad(t, b, clickArrow(t, b, "deep/"), "bed/deep", FileEntry{Name: "root.txt", Mark: FileMark{"A", StyleOK}},
+		FileEntry{Name: "bulb.txt", Size: 9})
+	return b
+}
+
+func TestFileTreeFilterKeepsTheFoldersAboveAMatch(t *testing.T) {
+	b := openedYard(t, nil)
+	clickName(t, b, "..", false)
+	typeFilter(t, b, "root")
+	view := treeText(t, b)
+	for _, want := range []string{"..", "bed/", "deep/", "root.txt"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("no %q in\n%s", want, view)
+		}
+	}
+	for _, not := range []string{"leaf", "shed", "seed", "bulb", "empty", "No entry"} {
+		if strings.Contains(view, not) {
+			t.Errorf("%q shows in\n%s", not, view)
+		}
+	}
+	if markedName(b) != "root.txt" {
+		t.Errorf("marked %q", markedName(b))
+	}
+
+	// A closed folder read before is searched, and leaving the filter opens the way to the marked match.
+	b.Update(press("esc"))
+	clickArrow(t, b, "bed/")
+	typeFilter(t, b, "bulb")
+	if markedName(b) != "bed" {
+		t.Errorf("the mark leaves a folder above a match: %q", markedName(b))
+	}
+	b.Act("last")
+	if markedName(b) != "bulb.txt" || !strings.Contains(treeText(t, b), "deep/") {
+		t.Fatalf("closed folders are not searched: %q\n%s", markedName(b), treeText(t, b))
+	}
+	b.Update(press("esc"))
+	if markedName(b) != "bulb.txt" || !strings.Contains(treeText(t, b), "leaf") {
+		t.Errorf("the mark does not follow its entry: %q\n%s", markedName(b), treeText(t, b))
+	}
+
+	// A folder never read is not asked for, and a filter without match says so.
+	typeFilter(t, b, "nothing")
+	if view := treeText(t, b); !strings.Contains(view, "No entry") || !strings.Contains(view, "..") {
+		t.Errorf("view:\n%s", view)
+	}
+}
+
+func TestFileTreeFilterStatesOfFolders(t *testing.T) {
+	b := treeBrowser(t, nil)
+	answerWith(t, b, nil, []FileEntry{bedEntry, {Name: "empty", Kind: FileDir}, {Name: "bad", Kind: FileDir}})
+	answerLoad(t, b, clickArrow(t, b, "empty/"), "empty")
+	b.SetError(*clickArrow(t, b, "bad/").Load, errors.New("denied"))
+	clickArrow(t, b, "bed/")
+	typeFilter(t, b, "be")
+	view := treeText(t, b)
+	for _, not := range []string{"Loading", "This folder", "Could not"} {
+		if strings.Contains(view, not) {
+			t.Errorf("%q shows in\n%s", not, view)
+		}
+	}
+}
+
+func TestFileTreeSelectsAcrossLevels(t *testing.T) {
+	b := openedYard(t, nil)
+	clickName(t, b, "leaf", false)
+	b.Act("toggle")
+	clickName(t, b, "root.txt", false)
+	b.Act("toggle")
+	want := [][]string{{"bed", "deep", "root.txt"}, {"bed", "leaf"}}
+	if got := b.Selection(); !slices.EqualFunc(got, want, slices.Equal) {
+		t.Fatalf("Selection = %q", got)
+	}
+
+	// A range over every row takes the entries of all levels, and the same range takes them back.
+	b.ClearSelection()
+	for _, n := range []int{7, 0} {
+		b.Act("first")
+		b.Act("down")
+		b.Act("range")
+		b.Act("last")
+		b.Act("range")
+		if b.SelectionCount() != n {
+			t.Fatalf("SelectionCount = %d, want %d\n%q", b.SelectionCount(), n, b.Selection())
+		}
+	}
+
+	// Under a filter the folders above a match are not part of a range.
+	typeFilter(t, b, "root")
+	b.Update(press("enter"))
+	b.Act("first")
+	b.Act("down")
+	b.Act("range")
+	b.Act("last")
+	b.Act("range")
+	if got := b.Selection(); !slices.EqualFunc(got, want[:1], slices.Equal) {
+		t.Fatalf("a filtered range selects %q", got)
+	}
+	b.Update(press("esc"))
+
+	// An entry gone from an open folder leaves the selection, as does what was below a folder gone.
+	clickName(t, b, "leaf", false)
+	b.Act("toggle")
+	res, _ := b.Act("reload")
+	answerLoad(t, b, res, "", bedEntry)
+	for _, load := range res.More.Loads {
+		entries := []FileEntry{{Name: "leaf"}}
+		if len(load.Dir) == 1 {
+			entries = append(entries, FileEntry{Name: "other"})
+		}
+		b.SetEntries(load, entries)
+	}
+	if got := b.Selection(); !slices.EqualFunc(got, want[1:], slices.Equal) {
+		t.Errorf("Selection after reload = %q", got)
+	}
+}
+
+func TestFileTreeSortsHidesAndMarksOnEveryLevel(t *testing.T) {
+	old, young := fileTime, fileTime.Add(1)
+	entries := func() []FileEntry {
+		return []FileEntry{{Name: "a.z", Size: 3, Modified: young}, {Name: "b.a", Size: 9, Modified: old, Mark: FileMark{"M", StyleWarn}},
+			{Name: ".h"}}
+	}
+	for by, want := range map[FileSortBy]string{
+		FileSortName: "a.z b.a", FileSortSize: "a.z b.a", FileSortModified: "b.a a.z", FileSortType: "b.a a.z",
+	} {
+		b := treeBrowser(t, func(s *FileBrowserSpec) { s.Sort = FileSort{By: by, DirsFirst: true} })
+		answerWith(t, b, nil, append(entries(), bedEntry))
+		answerLoad(t, b, clickArrow(t, b, "bed/"), "bed", entries()...)
+		var got []string
+		marks := 0
+		for _, l := range plainView(t, b, 100, 30) {
+			for _, f := range strings.Fields(l) {
+				if f == "a.z" || f == "b.a" {
+					got = append(got, f)
+					marks += strings.Count(l, " M ")
+					break
+				}
+			}
+		}
+		if strings.Join(got, " ") != want+" "+want || marks != 2 || strings.Contains(treeText(t, b), ".h") {
+			t.Errorf("sort %d: %q, %d marks\n%s", by, got, marks, treeText(t, b))
+		}
+		b.Act("hidden")
+		if n := strings.Count(treeText(t, b), ".h"); n != 2 {
+			t.Errorf("sort %d: %d hidden entries shown", by, n)
+		}
+	}
+}
+
+func TestFileTreeOpenFolderAlwaysShowsAnIcon(t *testing.T) {
+	icons, err := NewIcons(IconsSpec{Icons: []Icon{{Name: "folder", Symbol: "\u25b1", NerdFont: "\uf07b"},
+		{Name: "folder-open", NerdFont: "\U000f0770"}}, Environ: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := treeBrowser(t, nil)
+	answerWith(t, b, nil, []FileEntry{bedEntry})
+	answerLoad(t, b, clickArrow(t, b, "bed/"), "bed", seedEntry)
+	for form, want := range map[IconForm]string{IconSymbols: "\u25b1", IconNerdFont: "\U000f0770"} {
+		if err := icons.Choose(IconChoice{Form: form, NoPictures: true}); err != nil {
+			t.Fatal(err)
+		}
+		styles := looks(t)["dark"].WithIcons(icons)
+		view, _ := b.View(styles, 100, 30)
+		view, _ = icons.Place(styles, view, 100, 30)
+		if !strings.Contains(view, want) {
+			t.Errorf("form %d: no %q in\n%s", form, want, view)
+		}
+	}
+}
+
+func TestFileTreeColumnsAndSearchJump(t *testing.T) {
+	b := openedYard(t, nil)
+	b.Act("columns")
+	b.Act("toggle")
+	b.Act("columns")
+	if view := treeText(t, b); strings.Contains(view, "9 B") {
+		t.Errorf("the size stays:\n%s", view)
+	}
+
+	search := typeFilter(t, b, "*bulb").Search
+	b.SetMatches(*search, FileFound{Matches: []FileMatch{{Path: []string{"bed", "deep", "bulb.txt"}}}})
+	res, _ := b.Update(press("enter"))
+	answerLoad(t, b, res, "bed/deep", FileEntry{Name: "root.txt"}, FileEntry{Name: "bulb.txt"})
+	if !slices.Equal(b.Dir(), []string{"bed", "deep"}) || markedName(b) != "bulb.txt" {
+		t.Errorf("jumped to %q, %q", b.Dir(), markedName(b))
+	}
+}
+
+// A closed folder is searched only by the filter, and a reload forgets it: leaving the filter then opens nothing.
+func TestFileTreeLeavesTheFilterAfterAReload(t *testing.T) {
+	b := treeBrowser(t, nil)
+	answerWith(t, b, nil, []FileEntry{bedEntry, seedEntry})
+	answerLoad(t, b, clickArrow(t, b, "bed/"), "bed", FileEntry{Name: "leaf"})
+	clickArrow(t, b, "bed/")
+	b.Update(press("/"))
+	for _, r := range "leaf" {
+		b.Update(press(string(r)))
+	}
+	b.Update(press("enter"))
+	if markedName(b) != "leaf" {
+		t.Fatalf("the filter marks %q", markedName(b))
+	}
+	b.Act("reload")
+	if markedName(b) == "leaf" {
+		t.Fatalf("a forgotten folder still shows its entries:\n%s", treeText(t, b))
+	}
+	b.Act("back")
+	treeLine(t, b, "seed.txt")
+}

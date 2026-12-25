@@ -996,6 +996,18 @@
 // reload, so the check for existence before an action stays with the application. Another folder empties the list,
 // and so does an answer that failed.
 //
+// With Tree the folders show as a tree below a row ".." of the browser itself: a folder folds open in place by
+// a click on its arrow, a double click, enter or right, and left closes it or goes to the folder above. A folder
+// is asked for when it first opens, with a FileLoad whose answer belongs to that folder alone; its loading,
+// empty or failed state stands in a row below it. The application has three duties. The row ".." reports
+// FileResult.Up, also at the root: the application decides what lies above and calls Load, since the browser
+// never moves there itself. A FileResult of a reload names further folders in More, which the application
+// answers like Load. An entry may lie in a folder below Dir: an action takes the folder from FileAction.Dir, or
+// from SelectedDir, never from Dir. Selection, order, hidden entries, marks and columns act on every level. A
+// typed filter searches the entries read so far, those of closed folders too, keeps the folders above a match
+// and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat list, and a
+// jump to one shows its folder.
+//
 // FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
 // application resolves the link and checks the result against its root for every load on such a path.
@@ -1605,6 +1617,10 @@
 //     entry shows and there is no switch.
 //   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
 //     room for one.
+//   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
+//     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
+//     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and
+//     "file".
 //   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.

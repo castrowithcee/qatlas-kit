@@ -8,10 +8,12 @@ import (
 )
 
 // FileTree shows the folders of a file browser as a tree: each folder folds open in place and is asked for with
-// a FileLoad the first time it opens.
+// a FileLoad the first time it opens. A typed filter searches the entries read so far, those of closed folders
+// too, keeps the folders above a match and asks for nothing.
 type FileTree struct {
 	// Icon picks the icon of an entry, open for a folder that is open; "" shows none. Nil takes "folder-open",
-	// "folder" and "file", which show where Styles.WithIcons holds icons of these names.
+	// "folder" and "file", which show where Styles.WithIcons holds icons of these names. An open folder whose icon
+	// shows nothing keeps that of the closed one.
 	Icon func(e FileEntry, open bool) IconName
 }
 
@@ -39,6 +41,7 @@ type fileRow struct {
 	entry  FileEntry
 	parent ItemID
 	depth  int
+	open   bool
 }
 
 // fileNote is a row that says the state of an open folder.
@@ -84,9 +87,13 @@ func (b *FileBrowser) showTree(answer bool) {
 	was, entry := b.rows[prev]
 	_, note := b.notes[prev]
 	at := b.list.cursor
-	b.rows, b.notes = map[ItemID]fileRow{}, map[ItemID]fileNote{}
-	items := []ListItem{{ID: fileUpID, Cells: b.nameCells(fileUpName)}}
-	b.walk(&items, &b.fileListing, slices.Clone(b.dir), "", 0)
+	b.filtering = b.list.queryKey() != ""
+	room := len(b.list.items) + 1
+	b.rows, b.notes = make(map[ItemID]fileRow, room), map[ItemID]fileNote{}
+	items := append(make([]ListItem, 0, room), ListItem{ID: fileUpID, Cells: b.nameCells(fileUpName)})
+	levels := append(make([]int, 0, room), 0)
+	b.walk(&items, &levels, &b.fileListing, slices.Clone(b.dir), "", 0)
+	b.list.part.levels = levels
 	b.list.replaceItems(items, nil)
 	b.list.offset += b.list.cursor - at // the marked entry keeps its line of the screen
 	// The state of the shown folder stands above the rows, which always hold the way up.
@@ -114,8 +121,12 @@ func (b *FileBrowser) nameCells(name string) []string {
 	return cells
 }
 
-// walk appends the rows of the folder dir, listed in l, and of the open folders below it.
-func (b *FileBrowser) walk(items *[]ListItem, l *fileListing, dir []string, parent ItemID, depth int) {
+// walk appends the rows of the folder dir, listed in l, and of the folders below it that are open, or under a
+// filter read, with their levels.
+func (b *FileBrowser) walk(items *[]ListItem, levels *[]int, l *fileListing, dir []string, parent ItemID, depth int) {
+	for _, e := range l.entries[len(l.rowCells):] {
+		l.rowCells = append(l.rowCells, b.cells(e))
+	}
 	order := make([]int, 0, len(l.entries))
 	var keys []fileSortKey
 	for i, e := range l.entries {
@@ -135,17 +146,20 @@ func (b *FileBrowser) walk(items *[]ListItem, l *fileListing, dir []string, pare
 			id = parent + "/" + id
 		}
 		var br *fileBranch
-		child := append(slices.Clone(dir), e.Name)
-		if e.isFolder() && b.isOpen(child) {
+		var child []string
+		if e.isFolder() && len(b.branches) > 0 {
+			child = append(slices.Clone(dir), e.Name)
 			br = b.branches[folderKey(child)]
 		}
-		b.rows[id] = fileRow{dir: dir, entry: e, parent: parent, depth: depth}
-		*items = append(*items, ListItem{ID: id, Cells: b.cells(e), IconName: b.icon(e, br != nil)})
-		if br == nil {
+		open := br != nil && br.open
+		b.rows[id] = fileRow{dir: dir, entry: e, parent: parent, depth: depth, open: open}
+		*items = append(*items, ListItem{ID: id, Cells: l.rowCells[i], IconName: b.icon(e, false)})
+		*levels = append(*levels, depth)
+		if br == nil || !open && (!b.filtering || len(br.entries) == 0) {
 			continue
 		}
 		before := len(*items)
-		b.walk(items, &br.fileListing, child, id, depth+1)
+		b.walk(items, levels, &br.fileListing, child, id, depth+1)
 		note := fileNote{folder: id, depth: depth + 1}
 		switch {
 		case br.failed != "":
@@ -162,6 +176,7 @@ func (b *FileBrowser) walk(items *[]ListItem, l *fileListing, dir []string, pare
 		noteID := fileNoteMark + id
 		b.notes[noteID] = note
 		*items = append(*items, ListItem{ID: noteID, Cells: b.nameCells("")})
+		*levels = append(*levels, depth+1)
 	}
 }
 
@@ -173,7 +188,7 @@ func (b *FileBrowser) treeRow(id ItemID) listTreeRow {
 	if r, ok := b.rows[id]; ok {
 		t := listTreeRow{indent: 2*r.depth + 2}
 		if r.entry.isFolder() {
-			t.fold, t.open = true, b.isOpen(append(slices.Clone(r.dir), r.entry.Name))
+			t.fold, t.open, t.openIcon = true, r.open, b.icon(r.entry, true)
 		}
 		return t
 	}
@@ -181,6 +196,23 @@ func (b *FileBrowser) treeRow(id ItemID) listTreeRow {
 		return listTreeRow{indent: 2*n.depth + 2, plain: true, note: n.text, warn: n.failed}
 	}
 	return listTreeRow{indent: 2, plain: true}
+}
+
+// syncTreeFilter gives the tree the rows the filter searches: with one, also those of the closed folders
+// that were read. Leaving it opens the folders above the marked entry, so the mark stays on it.
+func (b *FileBrowser) syncTreeFilter() {
+	filtering := b.list.queryKey() != ""
+	if b.spec.Tree == nil || b.hits || filtering == b.filtering {
+		return
+	}
+	if !filtering {
+		id, _ := b.list.Selected()
+		for r := b.rows[id]; r.parent != ""; r = b.rows[r.parent] {
+			b.branches[folderKey(r.dir)].open = true
+		}
+	}
+	b.list.asked = "" // the matches of the closed folders are new
+	b.showTree(false)
 }
 
 // fold opens or closes the folder of the row id. A folder opened for the first time, or again after it could
@@ -231,6 +263,7 @@ func (b *FileBrowser) reloadBranches() *FileReload {
 	}
 	if len(open) == 0 {
 		b.branches = nil
+		b.showTree(true) // under a filter the rows held entries of closed folders
 		return nil
 	}
 	slices.SortFunc(open, func(x, y *fileBranch) int { return slices.Compare(x.dir, y.dir) })
@@ -247,7 +280,7 @@ func (b *FileBrowser) reloadBranches() *FileReload {
 		b.branches[folderKey(br.dir)] = br
 		res.Loads = append(res.Loads, FileLoad{Dir: slices.Clone(br.dir), Token: br.token})
 	}
-	b.showTree(false)
+	b.showTree(true)
 	return res
 }
 
