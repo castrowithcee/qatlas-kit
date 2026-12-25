@@ -47,9 +47,9 @@ type formBlock struct {
 	field   int
 	lines   []string
 	targets []Target
-	// row is the line the value of the field starts on, and x the column, for the list of values.
+	// row is the line a list of values below the field starts after, and x the column of the list.
 	row, x int
-	// top is the line the frame of the field starts on, which a calendar above it ends before.
+	// top is the line the frame of the field starts on, which a calendar or list of values above it ends before.
 	top int
 	// hint are the lines of the hint under the focused field as wrapped, plain, starting at line hintAt and
 	// drawn after indent in width cells, so the hint can give way to the height.
@@ -291,7 +291,7 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 	}
 	if f.open {
 		n := len(f.fields[f.focus].Choices)
-		below, above := height-row-1, row
+		below := height - row - 1
 		// Below the field, else above it; it never covers the field itself. Where neither side holds every
 		// value, the larger side shows a part of them around the mark, and where neither side holds even a
 		// framed line, the list covers the form from its top.
@@ -299,7 +299,7 @@ func (f *Form) finish(lines []string, targets []Target, row, above, x, width, he
 		switch {
 		case n+2 <= below:
 		case n+2 <= above:
-			top = row - n - 2
+			top = above - n - 2
 		case max(below, above) >= 3 && below >= above:
 			rows = below - 2
 		case max(below, above) >= 3:
