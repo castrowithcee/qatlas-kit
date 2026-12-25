@@ -929,6 +929,12 @@
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
+// With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
+// without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
+// level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
+// below it. The numbers of the changed list then count anew, a new level from 1; a blank line before an item
+// numbered 1 separates two lists. Each such change is one undo step. Code blocks are not told apart.
+//
 // With EditorKeys.Find an Editor searches and replaces in two fields above the last row. Find opens them, with a
 // selection within one line as the search text, and returns to them from the text; Indent changes the field, enter
 // jumps to the next match or replaces, and Back closes them. Case is ignored, the umlauts included, until
@@ -1589,6 +1595,8 @@
 //   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
 //     inserts. Default: EditorDefaultTabWidth, one tab.
 //   - EditorSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - EditorSpec.Lists: enter continues a Markdown list and indent and outdent move its items and number them
+//     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
