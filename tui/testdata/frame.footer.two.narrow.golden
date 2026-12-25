@@ -2,6 +2,7 @@ example            * store open  session off
    Overview   Items  [Settings]             
   (General)  Advanced                       
 --------------------------------------------
+ open | save | quit | info | actions | help 
 first line                                  
 second line                                 
                                             
@@ -10,5 +11,5 @@ second line
                                             
                                             
                                             
-[ ? help ] [ y yes, remove it ]             
-[ n no, keep it ] [ k actions ]             
+type to filter  Advanced  yes, remove it    
+no, keep it                             3/12

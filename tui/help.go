@@ -429,7 +429,7 @@ func (h *Help) Wheel(steps int) {
 }
 
 // Hints are the help keys as hints of a key line. The help drawn over the screen shows them itself; where it
-// fills the workspace, the application puts them into the footer.
+// fills the workspace, the application puts them into FrameSpec.Footer.
 func (h *Help) Hints() []Hint {
 	k := h.spec.Keys
 	if h.search != nil {
@@ -596,7 +596,7 @@ func placeText(lines []string, targets []Target, rows []textRow, doc *selDoc, wi
 // dimmed and the help in its frame centred in room, the part of the screen it may cover, with the topic tabs
 // (none over pages), the text of the topic or page shown, a scroll bar where it does not fit, and the key line.
 // The targets are the help's alone. ok is false where room is too small; the application then draws View in
-// the workspace and Hints in the footer.
+// the workspace and Hints in the action bar.
 func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(helpMaxInner, room.Width-8)
 	var lines []string
@@ -631,7 +631,7 @@ func (h *Help) Overlay(styles Styles, screen string, width, height int, room Rec
 
 // View draws the help with styles as the content of a workspace of width by height cells, for a terminal too
 // small to draw it over the screen: the title and the topic tabs (none over pages), then the text; the keys
-// stand in the footer.
+// stand in the action bar.
 func (h *Help) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if height == 0 || width == 0 {

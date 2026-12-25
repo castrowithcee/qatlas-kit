@@ -37,59 +37,56 @@ var (
 )
 
 // k opens the action overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
-// and esc close it. The fixed hint of the footer names the key that acts in the focus and opens the overview
-// by a click, in one footer line and in two.
+// and esc close it. The button of the action bar shows no key and opens the overview by a click, the way of it that
+// acts in the focus.
 func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
 	// Everywhere: the screen, a field of a form, the message field of the chat.
-	for _, rows := range []int{1, 2} {
-		m.setFooterRows(rows)
-		for _, where := range []struct {
-			area  tui.AreaID
-			tab   tui.TabID
-			zone  tui.FocusZone
-			typed bool
-		}{{"overview", "about", tui.ZoneTabs, false}, {"forms", "fields", tui.ZoneForm, true}, {"views", "chat", tui.ZoneForm, true}} {
-			at := func() {
-				m.openArea(where.area)
-				m.tabs[where.area], m.zone = where.tab, where.zone
-				m.refresh()
+	for _, where := range []struct {
+		area  tui.AreaID
+		tab   tui.TabID
+		zone  tui.FocusZone
+		typed bool
+	}{{"overview", "about", tui.ZoneTabs, false}, {"forms", "fields", tui.ZoneForm, true}, {"views", "chat", tui.ZoneForm, true}} {
+		// A fresh program, as a second click on the same cell is a double click.
+		m := testModel(t, uiprefs.IconsNone)
+		at := func() {
+			m.openArea(where.area)
+			m.tabs[where.area], m.zone = where.tab, where.zone
+			m.refresh()
+		}
+		at()
+		if where.typed != (m.input() == tui.InputText) {
+			t.Fatalf("%s/%s: the focus is %v", where.area, where.tab, m.input())
+		}
+		way, other, opens := tui.ActionActions, tui.ActionActionsF4, []tea.KeyPressMsg{kKey, f4Key}
+		if where.typed {
+			way, other, opens = tui.ActionActionsF4, tui.ActionActions, []tea.KeyPressMsg{f4Key}
+			m.Update(kKey)
+			if topOf(m) != "" {
+				t.Errorf("%s/%s: k in a text field opened kind %q", where.area, where.tab, topOf(m))
 			}
-			at()
-			if where.typed != (m.input() == tui.InputText) {
-				t.Fatalf("%s/%s: the focus is %v", where.area, where.tab, m.input())
-			}
-			hint, way, opens := "k actions", tui.ActionActions, []tea.KeyPressMsg{kKey, f4Key}
-			if where.typed {
-				hint, way, opens = "F4 actions", tui.ActionActionsF4, []tea.KeyPressMsg{f4Key}
-				m.Update(kKey)
-				if topOf(m) != "" {
-					t.Errorf("%s/%s: k in a text field opened kind %q", where.area, where.tab, topOf(m))
+		}
+		if bar := barText(m); !strings.HasSuffix(bar, "actions • help ") || strings.Contains(bar, "k actions") ||
+			strings.Contains(bar, "F4") || clickable(m, other) {
+			t.Errorf("%s/%s: the bar does not hold the button of %s alone: %q", where.area, where.tab, way, bar)
+		}
+		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == way }) || topOf(m) != topOverview {
+			t.Errorf("%s/%s: a click on the button opens kind %q, want the overview", where.area, where.tab, topOf(m))
+		}
+		closeAll(m)
+		at()
+		for _, open := range opens {
+			for _, close := range []tea.KeyPressMsg{kKey, f4Key, {Code: tea.KeyEscape}} {
+				m.Update(open)
+				if topOf(m) != topOverview {
+					t.Fatalf("%s/%s: %s opens kind %q, want the action overview", where.area, where.tab, open.String(), topOf(m))
 				}
-			}
-			lines := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-			if footer := strings.Join(lines[len(lines)-footerRows(m):], "\n"); !strings.Contains(footer, hint) ||
-				strings.Contains(footer, "k actions") == where.typed {
-				t.Errorf("%s/%s, %d lines: the footer does not name %q alone:\n%s", where.area, where.tab, rows, hint, footer)
-			}
-			if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == way }) || topOf(m) != topOverview {
-				t.Errorf("%s/%s, %d lines: a click on the hint opens kind %q, want the overview", where.area, where.tab, rows, topOf(m))
-			}
-			closeAll(m)
-			at()
-			for _, open := range opens {
-				for _, close := range []tea.KeyPressMsg{kKey, f4Key, {Code: tea.KeyEscape}} {
-					m.Update(open)
-					if topOf(m) != topOverview {
-						t.Fatalf("%s/%s: %s opens kind %q, want the action overview", where.area, where.tab, open.String(), topOf(m))
-					}
-					if plain := ansi.Strip(m.view); !strings.Contains(plain, "Actions") || !strings.Contains(plain, m.text.Lookup(tui.TextExplainCommands)) {
-						t.Errorf("the overview shows no title or sentence:\n%s", plain)
-					}
-					m.Update(close)
-					if topOf(m) != "" {
-						t.Errorf("%s/%s: %s does not close the overview", where.area, where.tab, close.String())
-					}
+				if plain := ansi.Strip(m.view); !strings.Contains(plain, "Actions") || !strings.Contains(plain, m.text.Lookup(tui.TextExplainCommands)) {
+					t.Errorf("the overview shows no title or sentence:\n%s", plain)
+				}
+				m.Update(close)
+				if topOf(m) != "" {
+					t.Errorf("%s/%s: %s does not close the overview", where.area, where.tab, close.String())
 				}
 			}
 		}
@@ -137,7 +134,7 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	if topOf(m) != "" || !m.working {
 		t.Errorf("a click did not run the action: open %q, working %v", topOf(m), m.working)
 	}
-	// While the filter runs, letters are text and the footer shows the text input.
+	// While the filter runs, letters are text.
 	m = open()
 	keys(m, "/", "q")
 	if topOf(m) != topOverview || m.windows.Top().(*tui.ActionOverview).Input() != tui.InputText {
@@ -145,20 +142,19 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	}
 }
 
-// The footer is one line with the fixed hint of the overview; at 100 columns help, commands, info and quit
-// stay in it as click targets and keys with the menu, and a click on the hint opens the overview.
-func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testing.T) {
+// There is no footer, the workspace reaches the last row; at 100 columns help, commands, info, quit, the menu and
+// the overview stand in the action bar as click targets, and a click on the last opens the overview.
+func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	for _, area := range []tui.AreaID{"overview", "settings", "lists", "forms"} {
 		m.openArea(area)
 		m.refresh()
-		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height-2 { // the rule and one footer line
+		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height {
 			t.Errorf("%s: %d rows below the workspace", area, m.height-ws.Y-ws.Height)
 		}
-		rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-		if len(rows) != m.height || !strings.Contains(rows[len(rows)-1], "k actions") {
-			t.Errorf("%s: no keys hint in the last row:\n%s", area, m.view)
+		if bar := barText(m); !strings.HasSuffix(bar, "actions • help ") {
+			t.Errorf("%s: bar %q", area, bar)
 		}
 		for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions, actMenu} {
 			if !clickable(m, a) {
@@ -169,6 +165,6 @@ func TestFooterIsOneLineWithTheKeysHintAndTheCommonActionsStayReachable(t *testi
 	m.openArea("overview")
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == tui.ActionActions }) || topOf(m) != topOverview {
-		t.Errorf("a click on the keys hint opens kind %q, want the overview", topOf(m))
+		t.Errorf("a click on actions opens kind %q, want the overview", topOf(m))
 	}
 }

@@ -448,7 +448,7 @@ func (c *CommandLine) View(styles Styles, width, height int) (string, []Target) 
 // across it, with the content of View and the key line under it. The box is as high as its content and at
 // most room is. The targets are the line's alone. ok is false where room is too small for the frame, the
 // input line, one match and the key line, or for the message that belongs to them; the
-// application then draws View in the workspace and Hints in the footer.
+// application then draws View in the workspace and Hints in the action bar.
 func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
 	// Frame, input line, the blank under it, one match, the blank above the key line and the key line.

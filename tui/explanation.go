@@ -221,7 +221,7 @@ func (e *Explanation) Wheel(steps int) { e.scroll.by(steps * WheelTextLines) }
 
 // Hints are the explanation keys as hints of a key line: scrolling only where the last drawing did not show
 // the whole text. The explanation drawn over the screen shows them itself; in the workspace, the application
-// puts them into the footer.
+// puts them into FrameSpec.Footer.
 func (e *Explanation) Hints() []Hint {
 	k := e.spec.Keys
 	var hints []Hint
@@ -346,7 +346,7 @@ func (e *Explanation) place(lines []string, targets []Target, room, width int, z
 // screen dimmed and the explanation in its frame, titled with the title, centred in room, the part of the
 // screen it may cover, as high as its text needs and room allows, with a scroll bar where it does not fit and the
 // key line. The targets are the explanation's alone; a click on it outside its keys and address closes it. ok
-// is false where room is too small; the application then draws View in the workspace and Hints in the footer.
+// is false where room is too small; the application then draws View in the workspace and Hints in the action bar.
 func (e *Explanation) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
 	textRoom := room.Height - 2 - 2 - 2
@@ -367,7 +367,7 @@ func (e *Explanation) Overlay(styles Styles, screen string, width, height int, r
 }
 
 // View draws the explanation with styles as the content of a workspace of width by height cells, for a
-// terminal too small to draw it over the screen: the title, then the text; the keys stand in the footer.
+// terminal too small to draw it over the screen: the title, then the text; the keys stand in the action bar.
 func (e *Explanation) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {

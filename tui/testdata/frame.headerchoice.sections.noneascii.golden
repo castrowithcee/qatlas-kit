@@ -2,6 +2,6 @@ example   Settings v                                   * store open  session off
    General  (Advanced)                                                          
    General   Advanced  |  >Tools   Items                                        
 --------------------------------------------------------------------------------
+ open | save | quit | info                                                 help 
 body                                                                            
-                                                                                
-[ ? help ] [ enter open ] [ ctrl+s save ] [ q quit ] [ i info ]             3/12
+                                                                            3/12

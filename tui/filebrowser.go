@@ -1017,9 +1017,8 @@ func (b *FileBrowser) MenuEntry(r MouseResult) (entry FileEntry, ok bool) {
 	return b.Selected()
 }
 
-// BarActions are the actions of the application for the action bar of the frame, in the order of
-// FileBrowserSpec.Actions. The footer folds the hints of these
-// actions away while they stand in the bar. There are none while the columns are chosen, since no entry shows then.
+// BarActions are the actions of the application for FrameSpec.Bar, in the order of FileBrowserSpec.Actions. Hints names
+// them too, and the frame draws each once. There are none while the columns are chosen, since no entry shows then.
 func (b *FileBrowser) BarActions() []BarAction {
 	if b.choosing {
 		return nil
@@ -1031,9 +1030,8 @@ func (b *FileBrowser) BarActions() []BarAction {
 	return out
 }
 
-// Hints are the keys of the browser for the footer: the actions of the application first, then the keys of
-// the list, the reload key and the keys of the options. Each carries its action, so the frame leaves out those
-// that stand in the bar.
+// Hints are the keys of the browser for FrameSpec.Footer: the actions of the application first, then the keys of
+// the list, the reload key and the keys of the options. Each carries its action, so the frame shows none twice.
 func (b *FileBrowser) Hints() []Hint {
 	if b.choosing {
 		hints := b.chooser.Hints()

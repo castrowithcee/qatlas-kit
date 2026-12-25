@@ -48,7 +48,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "period: all")
-	act(t, term, "\t", "lines 42-60") // the keys of the log give the footer its second line
+	act(t, term, "\t", "lines 40-60") // the log takes the focus
 	act(t, term, "T", "Time period")
 	// Last 1 hour: the count is the first text field, its unit the choice behind it.
 	act(t, term, " \x1b[B\r", "last n units")
@@ -72,7 +72,7 @@ func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Log", "L following")
-	act(t, term, "\t", "lines 42-60") // the keys of the log give the footer its second line
+	act(t, term, "\t", "lines 40-60") // the log takes the focus
 	act(t, term, "L", "L paused")
 	gone(t, term, "L following")
 	act(t, term, "w", "w wrap lines on")
@@ -89,7 +89,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
-	act(t, term, "\t", "enter later") // the messages first, whose keys give the footer its second line
+	act(t, term, "\t", "later • back") // the messages first, whose buttons stand in the action bar
 	clickOn(t, term, "Write a message", "Write a message")
 	act(t, term, "first line\rsecond line", "second line")
 	expect(t, term, "first line")

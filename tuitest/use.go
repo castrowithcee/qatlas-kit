@@ -210,7 +210,7 @@ func (u *user) doubt(rule string, id tui.ActionID, format string, args ...any) {
 	u.found = u.found[:last]
 }
 
-// roomy is a size at which a page has room for every hint of its footer.
+// roomy is a size at which the action bar of a page has room for every hint.
 var roomy = [2]int{400, 24}
 
 // use presses the keys and clicks the targets of a screen at the smallest and at a roomy size and returns the
@@ -381,7 +381,12 @@ func (u *user) check(p *Program, wide bool) {
 		name(h.Action, focus, "a hint")
 		// A move stands in no key line, so the screen need not offer a place for it.
 		if h.Kind == tui.HintAlways || wide && !u.screen.Window && h.Kind != tui.HintNavigation {
-			if !slices.ContainsFunc(targets, func(t target) bool { return t.hit.Action == h.Action }) {
+			// Hints that read the same share a button, which runs the first of them.
+			if !slices.ContainsFunc(targets, func(t target) bool {
+				return t.hit.Action == h.Action || slices.ContainsFunc(hints, func(o tui.Hint) bool {
+					return o.Action == t.hit.Action && o.Label == h.Label && o.Kind == h.Kind && h.Label != ""
+				})
+			}) {
 				u.add(RuleMouse, string(h.Action), "the screen names the key of this action, but no place of it takes a click for it")
 			}
 		}

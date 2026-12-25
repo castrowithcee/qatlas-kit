@@ -3,6 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ repair • check again • search • back • menu • commands • info • quit                actions • help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    
@@ -16,15 +17,14 @@ The command doctor opens this tab from any area.
   ? unchecked  Backup target    storage                                                             
   i info       Program version  system                                                              
   ✓ ok         System clock     system                                                              
+                                                                                                    
 ╭─ Garden service ─────────────────────────────────────────────────────────────────────── ✗ error ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
 │ Cause: The service example-garden.service is stopped.                                            │
 │ Next step: Start the service.                                                                    │
-│ Repair: Restart the service.                                             ╭──────────────────────╮│
-│   - systemctl restart example-garden.service                             │ ● language: english  ││
-│ The repair needs root.                                                   │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Repair: Restart the service.                                                                     │
+│   - systemctl restart example-garden.service                             ╭──────────────────────╮│
+│ The repair needs root.                                                   │ ● language: english  ││
+│                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m menu ] [ F repair ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ]       
-[ ? help ] [ q quit ] [ k actions ]                                                                 

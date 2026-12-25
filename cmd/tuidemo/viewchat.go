@@ -89,7 +89,7 @@ func (b *chatBlock) click(m *model, res tui.MouseResult) {
 	b.took(m, r)
 }
 
-// act takes the keys of the chat that a footer hint names, while the focus lies in it.
+// act takes the keys of the chat that a button of the action bar names, while the focus lies in it.
 func (b *chatBlock) act(m *model, action tui.ActionID) bool {
 	if m.zone != tui.ZoneRows && m.zone != tui.ZoneForm {
 		return false

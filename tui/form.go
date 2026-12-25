@@ -225,7 +225,7 @@ type FormButton struct {
 //
 // While a value is unsaved, View shows a save bar in its bottom rows: the number of changes, save and discard. It
 // takes the labels of the Buttons whose actions are Keys.Save and Keys.Back; the other Buttons are named by Hints
-// for the footer. A form drawn by Overlay stands in a window from then on: it has all Buttons below the fields and
+// for FrameSpec.Footer. A form drawn by Overlay stands in a window from then on: it has all Buttons below the fields and
 // no save bar. Tab reaches the buttons on screen after the last field.
 type FormSpec struct {
 	// Title is the text in the frame of the form drawn by Overlay; without one the frame has no title.
@@ -1608,7 +1608,7 @@ func (f formValues) scrollTo(at int) {
 	f.pick, f.listTop = WheelStep(f.pick, n, at-f.listTop), at
 }
 
-// Hints are the keys of the focused field for the footer: what enter does there, toggle on a multiple
+// Hints are the keys of the focused field for FrameSpec.Footer: what enter does there, toggle on a multiple
 // choice, the Buttons that are not on screen, and the moves between fields. Save and discard stand in the save bar,
 // so they are never among them on a page. In a window save is, also beside its button, which gives way where the
 // room is too small. In an open list of values its moves, enter and back; while a

@@ -15,7 +15,7 @@ type group struct {
 	draw func(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Target)
 	// actions are the buttons of a tab in the order of the focus, as the actions their clicks run.
 	actions func(area tui.Area, tab tui.TabID) []tui.ActionID
-	// hints are the footer hints of a tab, behind the common ones: each tab shows the keys of its own
+	// hints are the action bar hints of a tab, behind the common ones: each tab shows the keys of its own
 	// actions only.
 	hints map[tui.TabID][]tui.Hint
 	// blocks returns the live block of each tab that shows one, see block; nil for a group without any. A

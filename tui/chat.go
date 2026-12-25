@@ -575,7 +575,7 @@ func (c *Chat) Click(r MouseResult) (ChatResult, bool) {
 	return ChatResult{}, true
 }
 
-// Hints are the keys of the focused part for the footer. In the field they name ctrl+enter for sending as
+// Hints are the keys of the focused part for FrameSpec.Footer. In the field they name ctrl+enter for sending as
 // text alone, since not every terminal tells it from enter, and the next key, which leads to the send button.
 func (c *Chat) Hints() []Hint {
 	k := c.spec.Keys

@@ -20,7 +20,7 @@ type gardenBlock struct {
 	// filter is the state the filter bar shows alone; the zero value shows all.
 	filter gstate
 	next   int
-	// help is the short name of each action, for the hints of the footer.
+	// help is the short name of each action, for the buttons of the action bar.
 	help map[tui.ActionID]tui.TextID
 	// on says that the tick chain of run gen is going; step is its count, for the wait indicator.
 	on        bool
@@ -116,7 +116,7 @@ func (g *gardenBlock) hints(zone tui.FocusZone) []tui.Hint {
 	if zone != tui.ZoneRows {
 		return g.listBlock.hints(zone)
 	}
-	// Enter opens nothing here, so the footer does not offer it.
+	// Enter opens nothing here, so the action bar does not offer it.
 	rest := slices.DeleteFunc(g.listBlock.hints(zone), func(h tui.Hint) bool { return h.Action == actEnter })
 	return append(g.own(gardenActions), rest...)
 }

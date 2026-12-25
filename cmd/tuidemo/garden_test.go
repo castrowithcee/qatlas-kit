@@ -64,7 +64,7 @@ func marked(t *testing.T, m *model) tui.ItemID {
 
 var gardenLanguages = []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman}
 
-// A key and a click on the hint of the footer do the same for every action of the sample list; the questions
+// A key and a click on the button of the action bar do the same for every action of the sample list; the questions
 // answer yes and no.
 func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 	for _, language := range gardenLanguages {
@@ -208,7 +208,7 @@ func TestSampleActionsRunByKeyAndByClick(t *testing.T) {
 	}
 }
 
-// The footer and the action overview name exactly the actions that act on the marked entry, and the key of
+// The action bar and the action overview name exactly the actions that act on the marked entry, and the key of
 // reject and cancel, which is the same, never means both.
 func TestSampleFooterAndOverviewFollowTheStateOfTheEntry(t *testing.T) {
 	std := []tui.ActionID{tui.ActionNew, tui.ActionFilter, tui.ActionReload}
@@ -244,7 +244,7 @@ func TestSampleFooterAndOverviewFollowTheStateOfTheEntry(t *testing.T) {
 				if !sameSet(hinted, want) {
 					t.Errorf("hints %v, want %v", hinted, want)
 				}
-				// The footer on screen holds the same keys, each as a click target.
+				// The action bar on screen holds the same actions, each as a click target.
 				for _, id := range gardenActions {
 					if clickable(m, id) != slices.Contains(want, id) {
 						t.Errorf("%s: clickable %v, wanted %v", id, clickable(m, id), slices.Contains(want, id))

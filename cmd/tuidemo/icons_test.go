@@ -117,7 +117,9 @@ func eachIconPage(m *model, fn func(plain []string)) {
 	m.Update(tea.KeyPressMsg{Code: tea.KeyHome})
 	for prev := ""; m.view != prev; m.Update(tea.KeyPressMsg{Code: tea.KeyPgDown}) {
 		prev = m.view
-		fn(strings.Split(strings.NewReplacer("▐", " ", "▕", " ").Replace(ansi.Strip(m.view)), "\n"))
+		lines := strings.Split(strings.NewReplacer("▐", " ", "▕", " ").Replace(ansi.Strip(m.view)), "\n")
+		lines[m.frame.Workspace(m.frameSpec()).Y-1] = "" // the action bar ends in "help", which is an icon name
+		fn(lines)
 	}
 }
 

@@ -244,8 +244,11 @@ func TestToastOverAWindow(t *testing.T) {
 		if !ok || targets[len(targets)-1].Item != ItemToast || !strings.Contains(toastRows(view, at), "Copied") {
 			t.Fatalf("%v: no toast over the window: %+v\n%s", size, at, ansi.Strip(view))
 		}
-		if at.Y+at.Height > size[1]-1 {
-			t.Errorf("%v: toast %+v covers the footer", size, at)
+		if at.Y+at.Height > size[1] {
+			t.Errorf("%v: toast %+v leaves the screen", size, at)
+		}
+		if size[0] == 24 && slices.ContainsFunc(targets, func(tg Target) bool { return tg.Action != "" && tg.Rect.Y >= at.Y }) {
+			t.Errorf("%v: toast %+v covers the actions of the window", size, at)
 		}
 		m := NewMouseMap(targets, true, nil)
 		if _, handled := app.stack.Update(tea.MouseClickMsg{X: at.X, Y: at.Y, Button: tea.MouseLeft}, m); !handled ||

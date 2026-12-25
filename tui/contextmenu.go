@@ -155,7 +155,7 @@ func (c *ContextMenu) choose(i int) (ActionID, bool) {
 	return id, true
 }
 
-// Click handles a click on a target the menu drew: one on a row chooses its action, one on a key of the footer acts
+// Click handles a click on a target the menu drew: one on a row chooses its action, one on a key of the key line acts
 // as the key, and one beside the menu, also of the right button, closes it.
 func (c *ContextMenu) Click(r MouseResult) (act ActionID, handled bool) {
 	if r.Zone == ZoneOutside && (r.Handled || r.Menu) {
@@ -182,7 +182,7 @@ func (c *ContextMenu) scrollTo(at int) {
 	c.cursor, c.offset = WheelStep(c.cursor, len(c.rows), at-c.offset), at
 }
 
-// Hints are the listed actions and the keys of the menu, for the footer below View; the menu over the screen shows
+// Hints are the listed actions and the keys of the menu, for FrameSpec.Footer below View; the menu over the screen shows
 // its keys itself.
 func (c *ContextMenu) Hints() []Hint {
 	var out []Hint
@@ -230,7 +230,7 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 // below the pointer and to its right, above it or to its left where room ends there, and always whole within room,
 // the part of the screen it may cover. Where the actions do not fit they scroll beside a scroll bar. Each row is
 // a target and so is the screen around the menu. ok is false where room holds no row; the application then draws View
-// in the workspace and Hints in the footer.
+// in the workspace and Hints in the action bar.
 func (c *ContextMenu) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	_, inner := c.inner()
 	inner = min(inner, room.Width-4)
@@ -259,7 +259,7 @@ func (c *ContextMenu) Overlay(styles Styles, screen string, width, height int, r
 }
 
 // View draws the menu with styles as the content of a workspace of width by height cells, for a terminal too small to
-// draw it over the screen; the keys stand in the footer.
+// draw it over the screen; the keys stand in the action bar.
 func (c *ContextMenu) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {

@@ -3,28 +3,28 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ Repair • Cancel • menu • commands • info • quit                                     actions • help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    
                                                                                                     
-  ✗ error 1 · ⚠ warning 2 · ? unchecked 1 · i info 1 · ✓ ok 1                                       
-  SEVERITY     SUB╔═ Repair ═════════════════════════════════════════════════════╗                  
-  ────────────────║ ⚠ Repair Garden service?                                     ║                  
-> ✗ error      Gar║                                                              ║                  
-  ⚠ warning    Fre║ These changes are made with root rights, then the check runs ║                  
-  ⚠ warning    Con║ again.                                                       ║                  
-  ? unchecked  Bac║ Restart the service.                                         ║                  
-  i info       Pro║ - systemctl restart example-garden.service                   ║                  
-  ✓ ok         Sys║                                                              ║                  
-                  ║ [!y Repair ]  [ n Cancel ]                                   ║                  
-╭─ Garden service ╚══════════════════════════════════════════════════════════════╝─────── ✗ error ─╮
+  ✗ error 1 · ⚠ wa╔═ Repair ═════════════════════════════════════════════════════╗                  
+  SEVERITY     SUB║ ⚠ Repair Garden service?                                     ║                  
+  ────────────────║                                                              ║                  
+> ✗ error      Gar║ These changes are made with root rights, then the check runs ║                  
+  ⚠ warning    Fre║ again.                                                       ║                  
+  ⚠ warning    Con║ Restart the service.                                         ║                  
+  ? unchecked  Bac║ - systemctl restart example-garden.service                   ║                  
+  i info       Pro║                                                              ║                  
+  ✓ ok         Sys║ [!y Repair ]  [ n Cancel ]                                   ║                  
+                  ╚══════════════════════════════════════════════════════════════╝                  
+╭─ Garden service ─────────────────────────────────────────────────────────────────────── ✗ error ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
 │ Cause: The service example-garden.service is stopped.                                            │
 │ Next step: Start the service.                                                                    │
-│ Repair: Restart the service.                                             ╭──────────────────────╮│
-│   - systemctl restart example-garden.service                             │ ● language: english  ││
-│ The repair needs root.                                                   │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Repair: Restart the service.                                                                     │
+│   - systemctl restart example-garden.service                             ╭──────────────────────╮│
+│ The repair needs root.                                                   │ ● language: english  ││
+│                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m menu ] [ y Repair ] [ n Cancel ] [ : commands ] [ i info ] [ ? help ] [ q quit ] [ k actions ]  

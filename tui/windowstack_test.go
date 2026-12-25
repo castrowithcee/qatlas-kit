@@ -134,7 +134,7 @@ func windowKey(name string) tea.KeyPressMsg {
 	return keyOf(name)
 }
 
-// clickOn clicks the target of an action without an item, as the key line and the footer draw it.
+// clickOn clicks the target of an action without an item, as the key line and the action bar draw it.
 func (a *windowApp) clickOn(id ActionID) {
 	a.t.Helper()
 	for _, tg := range slices.Backward(a.mouse.targets) {
@@ -741,6 +741,64 @@ func TestTheOverviewAndHelpOfThePage(t *testing.T) {
 	}
 }
 
+// The stack gives the overview of the page the actions the page shows, also where the help leads to it, and leaves one
+// alone that the application opens over a window or gives hints of its own.
+func TestTheOverviewOfThePageHasItsBar(t *testing.T) {
+	added := func(a *windowApp, spec ActionOverviewSpec) []ActionID {
+		t.Helper()
+		spec.Keys = windowOverviewKeys()
+		o, err := NewActionOverview(spec, a.keys, a.text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.stack.Open(o, nil)
+		return slices.DeleteFunc(rowActions(o), func(id ActionID) bool { return id != "enter" && id != ActionSearch && id != ActionBack })
+	}
+	start := func() *windowApp {
+		a := newWindowApp(t, 100, 30)
+		a.spec.Bar = []BarAction{{Action: ActionSearch, Label: TextKeySearch}}
+		a.spec.Footer = append(a.spec.Footer, Hint{Action: "enter", Label: "w.water"})
+		a.draw()
+		return a
+	}
+	if got := added(start(), ActionOverviewSpec{}); !slices.Equal(got, []ActionID{ActionSearch, "enter"}) {
+		t.Errorf("over the page: %q", got)
+	}
+	a := start()
+	a.stack.Open(a.help(), nil)
+	if got := added(a, ActionOverviewSpec{}); !slices.Equal(got, []ActionID{ActionSearch, "enter"}) {
+		t.Errorf("over the help: %q", got)
+	}
+	a = start()
+	a.stack.Open(a.newDialog(nil), nil)
+	if got := added(a, ActionOverviewSpec{}); len(got) != 0 {
+		t.Errorf("over a dialog: %q", got)
+	}
+	if got := added(start(), ActionOverviewSpec{Hints: []Hint{{Action: ActionBack}}}); !slices.Equal(got, []ActionID{ActionBack}) {
+		t.Errorf("own hints: %q", got)
+	}
+}
+
+// In the workspace a window offers the help and the overview only where the stack opens them.
+func TestAWindowInTheWorkspaceOffersWhatTheStackOpens(t *testing.T) {
+	for _, own := range []bool{true, false} {
+		a := newWindowApp(t, 34, 10)
+		if !own {
+			var err error
+			if a.stack, err = NewWindowStack(WindowStackSpec{ForceQuit: ActionForceQuit, OnForceQuit: func() tea.Cmd { return nil }, Back: ActionBack}, a.keys, a.text); err != nil {
+				t.Fatal(err)
+			}
+		}
+		a.stack.Open(a.newDialog(nil), nil)
+		a.draw()
+		for _, id := range []ActionID{ActionActions, ActionHelp} {
+			if got := slices.ContainsFunc(a.mouse.targets, func(tg Target) bool { return tg.Action == id }); got != own {
+				t.Errorf("own %v: %q in the bar is %v:\n%s", own, id, got, ansi.Strip(a.view))
+			}
+		}
+	}
+}
+
 func TestHelpOverAFormWithAnOpenListKeepsIt(t *testing.T) {
 	for _, size := range windowSizes {
 		a := newWindowApp(t, size[0], size[1])
@@ -1091,8 +1149,8 @@ func TestTopNamesThePartThatWasOpened(t *testing.T) {
 	}
 }
 
-// Where a window stands in the workspace, the footer holds its keys and they act on it; the tabs do nothing.
-func TestTheFooterServesAWindowInTheWorkspace(t *testing.T) {
+// Where a window stands in the workspace, the action bar holds its actions and they act on it; the tabs do nothing.
+func TestTheActionBarServesAWindowInTheWorkspace(t *testing.T) {
 	a := newWindowApp(t, 34, 10)
 	f := a.newForm(nil)
 	a.stack.Open(f, a.answer("form"))
@@ -1108,7 +1166,7 @@ func TestTheFooterServesAWindowInTheWorkspace(t *testing.T) {
 		}
 	}
 	a.wantLog(t)
-	// The fixed hint of the frame names the overview, which is that of the window.
+	// The bar has the overview, which is that of the window.
 	a.clickOn(ActionActionsF4)
 	if rows := rowActions(a.overview()); slices.Contains(rows, actPage) || !slices.Contains(rows, ActionSave) {
 		t.Errorf("rows %v", rows)

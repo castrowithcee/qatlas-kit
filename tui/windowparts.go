@@ -95,33 +95,8 @@ func (c *ContextMenu) windowTraits() windowTraits {
 	return windowTraits{part: c, keys: c.keys, text: c.text}
 }
 
-// overviewWindow tells a chosen row from a key that closes the overview, which may be the same action.
-type overviewWindow struct {
-	*ActionOverview
-	chosen bool
-}
-
-func (w *overviewWindow) Update(msg tea.KeyPressMsg) (ActionID, bool) {
-	id, _ := w.keys.Match(msg, w.Input())
-	run := w.keys.firstWay(id)
-	return w.take(run)(w.ActionOverview.Update(msg))
-}
-
-func (w *overviewWindow) Click(r MouseResult) (ActionID, bool) {
-	run := r.Action
-	if strings.HasPrefix(r.Item, keyRowRef) {
-		run = w.spec.Keys.Enter
-	}
-	return w.take(run)(w.ActionOverview.Click(r))
-}
-
-// take notes whether the answer to the key or click run is a chosen row.
-func (w *overviewWindow) take(run ActionID) func(ActionID, bool) (ActionID, bool) {
-	return func(act ActionID, handled bool) (ActionID, bool) {
-		w.chosen = act != "" && (run == w.spec.Keys.Enter || act != w.spec.Keys.Back && act != w.spec.Keys.Overview)
-		return act, handled
-	}
-}
+// overviewWindow is the overview the stack opens over a window, unlike one the application opens over its page.
+type overviewWindow struct{ *ActionOverview }
 
 // OpenList opens l as a choice. answer gets the marked entry, empty where none is, with the action: the enter key
 // for an opened entry, the back key once no filter is left to clear, a button or an extra hint of the list. done
