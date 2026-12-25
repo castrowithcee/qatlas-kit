@@ -352,6 +352,37 @@ func TestGateAccepts(t *testing.T) {
 	}
 }
 
+func TestGateWithConfirmOnly(t *testing.T) {
+	for _, tc := range []struct {
+		request Request
+		args    []string
+		runs    bool
+	}{
+		{Request{Question: "Drop it?", Changes: true}, []string{"drop", "--agent"}, false},
+		{Request{Question: "Drop it?", Changes: true}, []string{"drop", "--agent", "--confirm"}, true},
+		{Request{Question: "Drop it?"}, []string{"drop", "--agent"}, false},
+		{Request{Question: "Drop it?"}, []string{"drop", "--agent", "--confirm"}, true},
+		{Request{Changes: true}, []string{"drop"}, false},
+	} {
+		program, err := New(&cobra.Command{Use: "tool"}, Options{Version: "1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		changed := false
+		var gate *Gate
+		drop := &cobra.Command{Use: "drop", Short: "Drop the example", RunE: func(*cobra.Command, []string) error {
+			return gate.Run(tc.request, func() error { changed = true; return nil })
+		}}
+		gate = program.AddGate(drop, Gates{Change: true})
+		program.root.AddCommand(drop)
+		var stdout, stderr bytes.Buffer
+		code := program.Execute(tc.args, &stdout, &stderr)
+		if changed != tc.runs || (code == 0) != tc.runs || !tc.runs && !strings.Contains(stderr.String(), "--confirm") {
+			t.Fatalf("%+v %v: exit %d, changed %v: %s", tc.request, tc.args, code, changed, stderr.String())
+		}
+	}
+}
+
 func TestGateWithoutFlagRefuses(t *testing.T) {
 	root := &cobra.Command{Use: "tool"}
 	program, err := New(root, Options{Version: "1"})
