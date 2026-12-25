@@ -116,7 +116,7 @@ func TestLogViewFollowsNewLines(t *testing.T) {
 	l := newLog(t, LogViewSpec{}, i18n.English)
 	l.Append(numbered(50)...)
 	rows := viewLines(t, l, 40, 6)
-	if !strings.Contains(rows[4], "line 050") || !strings.Contains(rows[5], "[ L on ]") {
+	if !strings.Contains(rows[4], "line 050") || !strings.Contains(rows[5], "[ following ]") {
 		t.Fatalf("a following view shows the newest line:\n%s", strings.Join(rows, "\n"))
 	}
 	l.Append(LogLine{Text: "line 051"})
@@ -130,13 +130,13 @@ func TestLogViewFollowsNewLines(t *testing.T) {
 	before := viewLines(t, l, 120, 6)[0]
 	l.Append(LogLine{Text: "line 052"}, LogLine{Text: "line 053"})
 	rows = viewLines(t, l, 120, 6)
-	if rows[0] != before || !strings.Contains(rows[5], "L paused, 2 new") {
+	if rows[0] != before || !strings.Contains(rows[5], "[ paused, 2 new ]") {
 		t.Errorf("a paused view moved or misses the count:\n%s", strings.Join(rows, "\n"))
 	}
 	// The end key resumes.
 	l.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
 	rows = viewLines(t, l, 40, 6)
-	if !l.Following() || !strings.Contains(rows[4], "line 053") || !strings.Contains(rows[5], "[ L on ]") {
+	if !l.Following() || !strings.Contains(rows[4], "line 053") || !strings.Contains(rows[5], "[ following ]") {
 		t.Errorf("end does not resume:\n%s", strings.Join(rows, "\n"))
 	}
 	// The follow action pauses and resumes.
@@ -641,7 +641,7 @@ func TestLogViewEveryVisibleControlIsATarget(t *testing.T) {
 	}
 }
 
-func TestLogViewButtonsNameTheKeyAndTheState(t *testing.T) {
+func TestLogViewButtonsNameTheStateAndNoKey(t *testing.T) {
 	actions := LogViewActions()
 	for i := range actions {
 		actions[i].Level, actions[i].Rebind = LevelGlobal, RebindReplace
@@ -669,7 +669,7 @@ func TestLogViewButtonsNameTheKeyAndTheState(t *testing.T) {
 	typeText(l, "hit")
 	l.Act("enter")
 	row, _ := statusTargets(t, l, 200, 8)
-	for _, want := range []string{"[ F13 paused ]", "[ F17 wrap lines off ]", "[ F19 timestamps off ]", "[ F16 period: all ]", "[ F6 previous match ]", "[ F14 next match ]"} {
+	for _, want := range []string{"[ paused ]", "[ wrap lines off ]", "[ timestamps off ]", "[ period: all ]", "[ previous match ]", "[ next match ]"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("%q missing in %q", want, row)
 		}
@@ -677,15 +677,10 @@ func TestLogViewButtonsNameTheKeyAndTheState(t *testing.T) {
 	l.Act(ActionLogWrap)
 	l.Act(ActionLogFollow)
 	row, _ = statusTargets(t, l, 200, 8)
-	for _, want := range []string{"[ F13 following ]", "[ F17 wrap lines on ]"} {
+	for _, want := range []string{"[ following ]", "[ wrap lines on ]"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("%q missing in %q", want, row)
 		}
-	}
-	// Without labels the keys stay and the state is still in words.
-	row, _ = statusTargets(t, l, 110, 8)
-	if !strings.Contains(row, "[ F17 on ]") || !strings.Contains(row, "[ F19 off ]") {
-		t.Errorf("short form: %q", row)
 	}
 	// Match jumps need a search with matches.
 	plain := newLog(t, LogViewSpec{}, i18n.English)
@@ -697,16 +692,9 @@ func TestLogViewButtonsNameTheKeyAndTheState(t *testing.T) {
 
 func TestLogViewStatusDegradesByRank(t *testing.T) {
 	l := buttonLog(t)
-	// Labels go in this order, then the buttons go in this order, the first one first.
-	order := []struct {
-		action ActionID
-		labels []string
-	}{
-		{ActionLogTimestamps, []string{"timestamps"}}, {ActionLogWrap, []string{"wrap lines"}},
-		{ActionLogPrevMatch, []string{"previous match"}}, {ActionLogNextMatch, []string{"next match"}},
-		{ActionLogFilter, []string{"period"}},
-		{ActionLogFollow, []string{"following", "paused"}},
-	}
+	// The buttons go in this order, the first one first.
+	order := []ActionID{ActionLogTimestamps, ActionLogWrap, ActionLogPrevMatch, ActionLogNextMatch,
+		ActionLogFilter, ActionLogFollow}
 	prev := 1 << 30
 	var prevKept map[ActionID]bool
 	for w := 160; w >= 20; w-- {
@@ -717,29 +705,14 @@ func TestLogViewStatusDegradesByRank(t *testing.T) {
 		if !strings.Contains(row, "of 30") && !strings.Contains(row, "/30") {
 			t.Fatalf("width %d: position missing: %q", w, row)
 		}
-		cells := []rune(row)
 		kept := map[ActionID]bool{}
-		labelled := map[ActionID]bool{}
 		for _, tg := range targets {
 			kept[tg.Action] = true
-			text := string(cells[tg.Rect.X : tg.Rect.X+tg.Rect.Width])
-			for _, o := range order {
-				if o.action != tg.Action {
-					continue
-				}
-				for _, word := range o.labels {
-					labelled[tg.Action] = labelled[tg.Action] || strings.Contains(text, word)
-				}
-			}
 		}
-		for i := range order {
-			for j := i + 1; j < len(order); j++ {
-				hi, lo := order[i].action, order[j].action // hi goes before lo
-				if kept[hi] && labelled[hi] && kept[lo] && !labelled[lo] {
-					t.Errorf("width %d: %s keeps its label where %s lost it: %q", w, hi, lo, row)
-				}
-				if kept[lo] && !kept[hi] && labelled[lo] {
-					t.Errorf("width %d: %s is gone before %s lost its label: %q", w, hi, lo, row)
+		for i, hi := range order {
+			for _, lo := range order[i+1:] { // hi goes before lo
+				if kept[hi] && !kept[lo] {
+					t.Errorf("width %d: %s is gone before %s: %q", w, lo, hi, row)
 				}
 			}
 		}

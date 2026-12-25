@@ -2,6 +2,7 @@ Garden  ok
   1 Plants  2 Beds                                  
   basil  resting                                    
   basil  resting                                    
+  basil  resting                                    
   #= Pick plants ============================ x =#  
   |       NAME   STATE     SIZE  NOTE            |  
   |       -------------------------------------- |  
@@ -12,8 +13,7 @@ Garden  ok
   |   [ ] fern   resting     40  shade           |  
   |                                              |  
   |                                              |  
-  | [ enter take ]  [ ctrl+r reload ]            |  
-  | [ esc drop ]                                 |  
+  | [ take ]  [ reload ]  [ drop ]               |  
   |                                              |  
   | space toggle  ? help  : commands             |  
   #==============================================#  

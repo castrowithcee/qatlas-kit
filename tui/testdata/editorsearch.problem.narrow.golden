@@ -7,4 +7,4 @@
                                         
 search  (port_       ! a ( is not closed
 replace                                 
-[ alt+g next match ]  [ +13 > ]      1:1
+[ next match ]  [ +13 > ]            1:1

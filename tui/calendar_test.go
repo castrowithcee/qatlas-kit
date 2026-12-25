@@ -401,7 +401,7 @@ func TestEveryCalendarControlHasATargetAndClicksAsItsKey(t *testing.T) {
 					}
 				case strings.HasPrefix(tg.Item, formCalBtnRef):
 					key := map[string]ActionID{calPrev: "pageup", calNext: "pagedown", calToday: "first"}[strings.Split(tg.Item, "\x00")[2]]
-					if tg.Action != key || !strings.Contains(cover(tg), f.table.Label(key)) {
+					if tg.Action != key || strings.Contains(cover(tg), f.table.Label(key)) {
 						t.Errorf("%s %d: button %q covers %q with action %q", name, width, tg.Item, cover(tg), tg.Action)
 					}
 					g := newCalForm(t, i18n.English, nil)
@@ -419,7 +419,7 @@ func TestEveryCalendarControlHasATargetAndClicksAsItsKey(t *testing.T) {
 				t.Errorf("%s %d: %d day targets, want 28", name, width, days)
 			}
 			// The drawn buttons are all there.
-			for _, text := range []string{"pgup <", "pgdown >", "home today"} {
+			for _, text := range []string{" < ", " > ", " today "} {
 				if !strings.Contains(strings.Join(lines, "\n"), text) {
 					t.Errorf("%s %d: no button %q:\n%s", name, width, text, view)
 				}

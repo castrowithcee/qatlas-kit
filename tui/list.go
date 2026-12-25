@@ -135,8 +135,8 @@ type ListSpec struct {
 	Outline bool
 	// Title is the text in the frame of the modal drawn by Overlay; without one the frame has no title.
 	Title TextID
-	// Buttons stand below the list in the modal, each an action of the key table and a label drawn behind
-	// the key in force. A click on one acts as its key does.
+	// Buttons stand below the list in the modal, each an action of the key table and a label, which the button shows
+	// alone. A click on one acts as its key does.
 	Buttons []FormButton
 	// CloseOutside makes a click outside the frame of Overlay act as the Back key does through Act: it clears
 	// a filter and otherwise comes back with handled false, which the application closes the modal on as it
@@ -2170,11 +2170,12 @@ func (l *List) Hints() []Hint {
 	return append(hints, l.spec.Extra...)
 }
 
-// buttonRows draws the buttons in rows of at most width cells, each behind the key now in force, with a target per button, counted from the top left of the rows.
+// buttonRows draws the buttons in rows of at most width cells, with a target per button, counted from the top
+// left of the rows.
 func (l *List) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range l.spec.Buttons {
-		cells = append(cells, buttonCell{styles.button(ButtonNormal, l.keys.Label(b.Action), l.text.Lookup(b.Label), false),
+		cells = append(cells, buttonCell{styles.Button(ButtonNormal, l.text.Lookup(b.Label), false),
 			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)

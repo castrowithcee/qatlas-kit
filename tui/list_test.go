@@ -1640,7 +1640,7 @@ func TestListModalNamesNoActionTwice(t *testing.T) {
 		}
 	}
 	// Without another key than the buttons and the moves there is no key line under the buttons.
-	if !strings.Contains(rows[bottom-1], "esc drop") {
+	if !strings.Contains(rows[bottom-1], "drop") {
 		t.Errorf("the buttons do not end the frame: %q", rows[bottom-1])
 	}
 }

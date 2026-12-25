@@ -7,4 +7,4 @@
                                                                                                                         
 Suchen   (port): (\d+)                                                                                         2 ersetzt
 Ersetzen $1: 1$2_                                                                                                       
-[ alt+g nächster Treffer ]  [ alt+u voriger Treffer ]  [ alt+x Ersetzen ]  [ +11 > ]       * geändert  Zeile 1, Spalte 1
+[ nächster Treffer ]  [ voriger Treffer ]  [ Ersetzen ]  [ Alle ersetzen ]  [ +10 > ]      * geändert  Zeile 1, Spalte 1

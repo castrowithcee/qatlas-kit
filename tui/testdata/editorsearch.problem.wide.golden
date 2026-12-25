@@ -7,4 +7,4 @@
                                                                                                                         
 search  (port_                                                                                       ! a ( is not closed
 replace                                                                                                                 
-[ alt+g next match ]  [ alt+u previous match ]  [ alt+x replace ]  [ alt+y replace all ]  [ +10 > ]     line 1, column 1
+[ next match ]  [ previous match ]  [ replace ]  [ replace all ]  [ match case off ]  [ +9 > ]          line 1, column 1

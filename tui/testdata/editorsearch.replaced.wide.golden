@@ -7,4 +7,4 @@
                                                                                                                         
 search  (port): (\d+)                                                                                         2 replaced
 replace $1: 1$2_                                                                                                        
-[ alt+g next match ]  [ alt+u previous match ]  [ alt+x replace ]  [ +11 > ]                * modified  line 1, column 1
+[ next match ]  [ previous match ]  [ replace ]  [ replace all ]  [ +10 > ]                 * modified  line 1, column 1

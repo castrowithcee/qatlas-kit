@@ -84,7 +84,7 @@ type ChatSpec struct {
 	// Empty is the dimmed sentence of a chat without messages, with the next step.
 	Empty TextID
 	// Actions are quick replies drawn as buttons under the selected message, each an action of the key table
-	// and a label behind the key in force.
+	// and a label, which the button shows alone.
 	Actions []FormButton
 	// FieldLook draws the draft framed, the zero value, or flat, on a surface with a line below it.
 	FieldLook FieldLook
@@ -815,12 +815,12 @@ func (c *Chat) stamp(at time.Time) string {
 	return at.Format(c.text.Lookup(TextLogDateTimeYear))
 }
 
-// replies draws the quick replies in rows of at most width cells, each behind the key in force, the focused
-// one as focused, with a target per button counted from the top left of the rows.
+// replies draws the quick replies in rows of at most width cells, the focused one as focused, with a target per
+// button counted from the top left of the rows.
 func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range c.spec.Actions {
-		cells = append(cells, buttonCell{styles.button(ButtonNormal, c.keys.Label(b.Action), c.text.Lookup(b.Label), c.active && c.at == j),
+		cells = append(cells, buttonCell{styles.Button(ButtonNormal, c.text.Lookup(b.Label), c.active && c.at == j),
 			Target{Zone: ZoneRows, Action: b.Action, Item: chatReplyRef + strconv.Itoa(j)}})
 	}
 	return flowButtons(cells, width)

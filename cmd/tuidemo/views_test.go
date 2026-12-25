@@ -37,11 +37,11 @@ func TestViewsTextNumbersSearchAndRevealByKeyAndClick(t *testing.T) {
 	act(t, term, "V", "reveal") // hiding needs no question
 	gone(t, term, "example-not-a-secret")
 	// By click: the button of the status row, then the answer.
-	clickOn(t, term, "V reveal", "Show the masked secret?")
+	clickOn(t, term, "  reveal", "Show the masked secret?")
 	clickOn(t, term, "yes", "example-not-a-secret")
-	clickOn(t, term, "V hide", "reveal")
+	clickOn(t, term, "  hide", "reveal")
 	gone(t, term, "example-not-a-secret")
-	clickOn(t, term, "# line numbers on", "line numbers off")
+	clickOn(t, term, "  line numbers on", "line numbers off")
 }
 
 func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
@@ -60,9 +60,9 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	expect(t, term, "period: last 3")
 	gone(t, term, "Time period")
 	// By click: the button of the status row, then the buttons of the dialog.
-	clickOn(t, term, "T period", "Time period")
+	clickOn(t, term, "  period", "Time period")
 	clickOn(t, term, "discard", "period: last 3")
-	clickOn(t, term, "T period", "Time period")
+	clickOn(t, term, "  period", "Time period")
 	act(t, term, " \x1b[A\r", "all")
 	clickOn(t, term, "apply", "Period applied")
 	expect(t, term, "period: all")
@@ -71,17 +71,16 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 func TestViewsLogSwitchByKeyAndClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("views"), "Sample configuration")
-	clickOn(t, term, "Log", "L following")
+	clickOn(t, term, "Log", "  following")
 	act(t, term, "\t", "lines 40-60") // the log takes the focus
-	act(t, term, "L", "L paused")
-	gone(t, term, "L following")
-	act(t, term, "w", "w wrap lines on")
-	act(t, term, "t", "t off")
+	act(t, term, "L", "  paused")
+	gone(t, term, "  following")
+	act(t, term, "w", "  wrap lines on")
+	send(t, term, "t") // the narrow row has no room for the timestamps button
 	gone(t, term, "21:54:00")
-	clickOn(t, term, "L paused", "L following")
-	clickOn(t, term, "w wrap lines on", "w wrap lines off")
-	clickOn(t, term, "t off", "t on")
-	expect(t, term, "21:54:00")
+	clickOn(t, term, "  paused", "  following")
+	clickOn(t, term, "  wrap lines on", "wrap lines off")
+	act(t, term, "t", "21:54:00")
 }
 
 func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
@@ -95,7 +94,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	expect(t, term, "first line")
 	act(t, term, "\t\r", "Message sent") // tab leads to the send button, enter sends
 	expect(t, term, "Noted: first line")
-	clickOn(t, term, "j thanks", "Thanks, that helps.")
+	clickOn(t, term, "  thanks", "Thanks, that helps.")
 	act(t, term, "\x1b", "Noted:")
 }
 

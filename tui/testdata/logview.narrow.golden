@@ -19,4 +19,4 @@
   09:27:08 api    GET /beds/2 500 17ms |
                   error: bed not found |
   09:27:09 db     checkpoint complete  |
-[ L off ]  [ / fail match 1/2 ]  1-12/14
+[ paused ]  [ fail match 1/2 ]   1-12/14
