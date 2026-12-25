@@ -73,7 +73,7 @@ func TestWarningsStayAndTouchNothing(t *testing.T) {
 	if view := warnView(t, f, 70); !strings.Contains(view, "! keep me") {
 		t.Errorf("the warning went after a change or SetProblems:\n%s", view)
 	}
-	if act, _ := f.Update(press("f2")); act != sampleFormKeys.Save {
+	if act, _ := f.Update(press("ctrl+s")); act != sampleFormKeys.Save {
 		t.Errorf("a warning changed the save action: %q", act)
 	}
 	f.SetWarnings(nil)

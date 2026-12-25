@@ -17,13 +17,13 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-const keyF2 = "\x1bOQ"
+const keyCtrlS = "\x13"
 
-func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
+func TestFormFieldsFillByKeyAndSaveWithCtrlS(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
 	act(t, term, "\t\t", "> Name") // tab twice: the sub-tab line, then the form
-	act(t, term, keyF2, "The name is empty.")
+	act(t, term, keyCtrlS, "The name is empty.")
 	act(t, term, "Fern bed", "Fern bed")
 	gone(t, term, "The name is empty.")
 	act(t, term, "\t", "> Note")
@@ -33,7 +33,7 @@ func TestFormFieldsFillByKeyAndSaveWithF2(t *testing.T) {
 	act(t, term, "\t", "> Shed code")
 	act(t, term, "abc", "Shed code")
 	gone(t, term, "abc") // a masked field never shows what is typed
-	act(t, term, keyF2, "Added bed Fern bed with 1 extras")
+	act(t, term, keyCtrlS, "Added bed Fern bed with 1 extras")
 }
 
 func TestFormNoteStatusFollowsTheText(t *testing.T) {
@@ -60,18 +60,18 @@ func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Dates", "Planting day")
 	act(t, term, "\t", "> Planting day") // the click on the tab took the sub-tab line
-	act(t, term, keyF2, "The planting day is empty.")
+	act(t, term, keyCtrlS, "The planting day is empty.")
 	act(t, term, "\r", "May 2031")
 	act(t, term, "\x1b[C\r", "2031-05-07")
 	gone(t, term, "May 2031")
-	act(t, term, keyF2, "Planting on 2031-05-07 saved")
+	act(t, term, keyCtrlS, "Planting on 2031-05-07 saved")
 	column, row := find(t, term, "▦")
 	act(t, term, click(column, row), "May 2031") // the calendar symbol, one cell wide, opens it
 	act(t, term, "\x1b", "2031-05-07")
 	gone(t, term, "May 2031")
 	act(t, term, "\t", "> Harvest")
 	act(t, term, "2031-05-08 09:30", "2031-05-08 09:30")
-	act(t, term, keyF2, "Planting on 2031-05-07 saved")
+	act(t, term, keyCtrlS, "Planting on 2031-05-07 saved")
 }
 
 func TestFormButtonsClick(t *testing.T) {
@@ -391,7 +391,7 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 	once := func() {
 		t.Helper()
 		view := strings.ToLower(screen())
-		for _, word := range []string{"f2 save", "esc discard"} {
+		for _, word := range []string{"ctrl+s save", "esc discard"} {
 			if n := strings.Count(view, word); n != 1 {
 				t.Fatalf("%q stands %d times:\n%s", word, n, screen())
 			}
@@ -400,7 +400,7 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 			t.Fatalf("the footer repeats esc:\n%s", screen())
 		}
 	}
-	if strings.Contains(strings.ToLower(screen()), "f2 save") {
+	if strings.Contains(strings.ToLower(screen()), "ctrl+s save") {
 		t.Fatalf("save without a change:\n%s", screen())
 	}
 	press('x')
@@ -412,9 +412,10 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 		t.Fatalf("the bar left while scrolling:\n%s", screen())
 	}
 	once()
-	press(tea.KeyF2)
+	m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	m.refresh()
 	if b.form.Changed() || strings.Contains(screen(), "unsaved") {
-		t.Fatalf("f2 did not save:\n%s", screen())
+		t.Fatalf("ctrl+s did not save:\n%s", screen())
 	}
 	press('x')
 	once() // the toast of the save stands above the bar
@@ -463,7 +464,7 @@ func TestLongFormOpensAFormInAWindow(t *testing.T) {
 	if view := ansi.Strip(m.view); !strings.Contains(view, "Bed in a window") || !strings.Contains(view, "was: Herb corner") {
 		t.Fatalf("no window with a marked field:\n%s", view)
 	}
-	press(tea.KeyPressMsg{Code: tea.KeyF2})
+	press(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
 	if topOf(m) != "" {
 		t.Fatalf("save left %q open", topOf(m))
 	}

@@ -36,7 +36,7 @@ Garden  ok
   |                 +------------------------+ |  
   | Extra (closed)                             |  
   |                                            |  
-  | [ F2 save ]  [ esc cancel ]                |  
+  | [ ctrl+s save ]  [ esc cancel ]            |  
   | [ ctrl+r reload ]                          |  
   #============================================#  
   basil  resting                                  

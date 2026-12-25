@@ -126,7 +126,7 @@ func TestHelpSearchReadsPlainTextWithKeysAndStaysEmptyWithoutInput(t *testing.T)
 		t.Errorf("the marks of Markdown are searched: %v", hitTitles(h))
 	}
 	h.search.query.clear()
-	helpType(h, "press F2 to keep")
+	helpType(h, "press ctrl+s to keep")
 	h.research()
 	if got := hitTitles(h); len(got) != 1 || got[0] != "Getting started" {
 		t.Errorf("the key placeholder is not searched as drawn: %v", got)

@@ -131,7 +131,7 @@ func TestExplanationKeys(t *testing.T) {
 			t.Errorf("%s: %q %v, want scrolling inside", key, act, handled)
 		}
 	}
-	for _, key := range []string{"f2", "n", "enter", "?"} {
+	for _, key := range []string{"ctrl+s", "n", "enter", "?"} {
 		if act, handled := e.Update(press(key)); handled || act != "" {
 			t.Errorf("%s was taken by the explanation: %q", key, act)
 		}

@@ -204,7 +204,7 @@ func TestTakeChangesOnlyWhatHasAField(t *testing.T) {
 	got, problems = s.Take(prefs, map[tui.FieldID]tui.FormValue{FieldTheme: {Choice: tui.ThemeTerminal}, FieldStart: {Choice: "items"},
 		FieldIcons: {Choice: IconsNone}, FieldLanguage: {Choice: LanguageSystem}, FieldNavigation: {Choice: NavigationHeaderChoice},
 		FieldMouse: {Choice: ChoiceOff}, FieldUsageLine: {Choice: ChoiceOff}, FieldReleaseCheck: {Choice: ChoiceOff}, FieldPictures: {Choice: ChoiceOff}, FieldRightClick: {Choice: ChoiceOff}, FieldFooter: {Choice: "2"},
-		FieldEditor: {Text: " nano "}, KeyField(tui.ActionInfo): {Text: "f7"}, KeyField(tui.ActionSave): {Text: "f2"}}, text)
+		FieldEditor: {Text: " nano "}, KeyField(tui.ActionInfo): {Text: "f7"}, KeyField(tui.ActionSave): {Text: "ctrl+s"}}, text)
 	if !reflect.DeepEqual(got, all) || problems != nil {
 		t.Fatalf("Take() = %+v, %v; want %+v", got, problems, all)
 	}
@@ -225,7 +225,7 @@ func TestDefaultKeyTakesTheBindingBack(t *testing.T) {
 	s := fullSettings(t)
 	prefs := Default(s.Schema)
 	prefs.Keys = map[tui.ActionID]string{tui.ActionInfo: "f6", tui.ActionSave: "f7"}
-	got, problems := s.Take(prefs, map[tui.FieldID]tui.FormValue{KeyField(tui.ActionInfo): {Text: "i"}, KeyField(tui.ActionSave): {Text: "f2"}},
+	got, problems := s.Take(prefs, map[tui.FieldID]tui.FormValue{KeyField(tui.ActionInfo): {Text: "i"}, KeyField(tui.ActionSave): {Text: "ctrl+s"}},
 		translator(t, i18n.English, s.Schema.Keys))
 	if got.Keys != nil || problems != nil {
 		t.Fatalf("Take() = %v, %v", got.Keys, problems)
@@ -322,8 +322,8 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 	form.Focus(KeyField(tui.ActionSave))
 	press(tea.KeyEnter)
 	press(tea.KeyF9)
-	if press(tea.KeyF2) != tui.ActionSave {
-		t.Fatal("f2 does not save")
+	if act, _ := form.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}); act != tui.ActionSave {
+		t.Fatal("ctrl+s does not save")
 	}
 	if _, ok := savePage(t, s, path, prefs, form, text); ok || form.Focused() != KeyField(tui.ActionSave) {
 		t.Fatalf("the taken key passed, focus %s", form.Focused())

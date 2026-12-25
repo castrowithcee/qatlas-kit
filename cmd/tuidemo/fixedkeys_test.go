@@ -38,7 +38,7 @@ func keyNamed(t *testing.T, name string) tea.KeyPressMsg {
 	base := parts[len(parts)-1]
 	codes := map[string]rune{"enter": tea.KeyEnter, "esc": tea.KeyEscape, "tab": tea.KeyTab, "space": tea.KeySpace, "up": tea.KeyUp,
 		"down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight, "home": tea.KeyHome, "end": tea.KeyEnd,
-		"pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown}
+		"pgup": tea.KeyPgUp, "pgdown": tea.KeyPgDown, "delete": tea.KeyDelete}
 	for i := range 12 {
 		codes["f"+string(rune('1'+i))] = tea.KeyF1 + rune(i) // f10 to f12 are not in the table
 	}
