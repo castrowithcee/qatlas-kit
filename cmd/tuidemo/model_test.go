@@ -98,6 +98,24 @@ func TestThemeStepsBackAndWrapsAtBothEnds(t *testing.T) {
 	}
 }
 
+func TestThemesAreTriedWithoutReopeningTheList(t *testing.T) {
+	for _, tab := range []tui.TabID{"page", "look"} {
+		m := testModel(t, uiprefs.IconsUnicode)
+		m.openArea("settings")
+		m.tabs["settings"] = tab
+		m.refresh()
+		m.zone = tui.ZoneForm
+		m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+		for _, want := range m.themes.Names()[1:] {
+			m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+			m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+			if form := m.live().(*formBlock).form; m.prefs.Theme != want || !form.Open() {
+				t.Fatalf("%s: theme %q, list open %v, want %q in an open list", tab, m.prefs.Theme, form.Open(), want)
+			}
+		}
+	}
+}
+
 func TestThemeStepsBackByCommandAndNotByLeftInTheForm(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
 	m.openArea("settings")
