@@ -1,4 +1,4 @@
 _(windows|darwin|linux|unix|other|nolinux)(_test)?\.go$
-^(background|configfile|docker|doctor/syscheck|exteditor|filelock|fileretry|hostmetrics|localipc|projectpath|ptytest|release/installer|release/releasebuild|selfupdate|sqlite|sudosftp|sysservice|tcppeer|transition|userservice|vault|vaultproc)/
+^(archive|background|configfile|docker|doctor/syscheck|exteditor|filelock|fileretry|hostmetrics|localipc|projectpath|ptytest|release/installer|release/releasebuild|selfupdate|sqlite|sudosftp|sysservice|tcppeer|transition|userservice|vault|vaultproc)/
 ^(auditlog/auditlog_test|cli/confirm|cmd/tuidemo/pty_test|snippets/placeholder_test|snippets/snippets_test|snippets/snippetpick/shell_pty_test|tui/keypty_test|uiprefs/language_test|uiprefs/uiprefs_test)\.go$
 ^(scripts/|\.gitattributes$|go\.mod$|go\.sum$|justfile$|\.github/workflows/(ci|final-check)\.yml$)
