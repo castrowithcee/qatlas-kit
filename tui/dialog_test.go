@@ -331,7 +331,7 @@ func TestDialogStandsOverTheDimmedScreen(t *testing.T) {
 
 func abs(n int) int { return max(n, -n) }
 
-// Where the dialog does not fit, the question fills the workspace and its answers stand in the footer, whose
+// Where the dialog does not fit, the question fills the workspace and its answers stand in the action bar, whose
 // targets answer it.
 func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 	st := looks(t)["dark"]
@@ -354,8 +354,8 @@ func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 	frame := NewFrame(keys, d.text)
 	out, targets := frame.Render(st, FrameSpec{Width: 40, Height: 10, Product: "Garden", Workspace: page, Footer: d.Hints(),
 		Input: d.Input()})
-	if !strings.Contains(ansi.Strip(out), "y/enter Water") {
-		t.Fatalf("the footer lacks the answers:\n%s", ansi.Strip(out))
+	if !strings.HasPrefix(plainRows(out)[2], " Water ") {
+		t.Fatalf("the bar lacks the answers:\n%s", ansi.Strip(out))
 	}
 	m := NewMouseMap(targets, true, nil)
 	answered := map[ActionID]bool{}
@@ -365,7 +365,7 @@ func TestDialogTooSmallFillsTheWorkspace(t *testing.T) {
 		}
 	}
 	if !answered["yes"] || !answered["no"] || len(answered) != 2 {
-		t.Errorf("the footer answers %v", answered)
+		t.Errorf("the bar answers %v", answered)
 	}
 }
 

@@ -6,7 +6,7 @@ screens: [frame/mouse]
 ---
 # The mouse
 
-A click does what its key does, with the same checks. Keys, tabs, rows and buttons are click targets. In a list or a table a click marks the row and a double click opens it, as {enter} and the button in the footer do. Where a row can do nothing but open, one click is enough. The wheel scrolls where text is longer than its room.
+A click does what its key does, with the same checks. Keys, tabs, rows and buttons are click targets. In a list or a table a click marks the row and a double click opens it, as {enter} and the button in the bar at the top do. Where a row can do nothing but open, one click is enough. The wheel scrolls where text is longer than its room.
 
 Where not everything fits, a narrow bar stands at the right edge. Its light part shows which piece you see. Drag it to scroll, or click beside it to jump there.
 

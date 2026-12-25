@@ -14,7 +14,7 @@ Beim Symbolsatz `none` erscheint kein Icon, in keiner Form.
 
 Die erste Zeile dieses Reiters nennt die wirksame Form.
 
-Der Abschnitt `Icons des Kits` listet jedes Icon des Kits unter seinem Thema, mit dem Namen, den ein Programm im Code schreibt. {search} oder ein Klick auf die Taste in der Fußzeile grenzt die Liste nach Name oder Thema ein. Ein Icon ohne Symbol zeigt nur seinen Namen.
+Der Abschnitt `Icons des Kits` listet jedes Icon des Kits unter seinem Thema, mit dem Namen, den ein Programm im Code schreibt. {search} oder ein Klick auf ihre Schaltfläche in der Leiste oben grenzt die Liste nach Name oder Thema ein. Ein Icon ohne Symbol zeigt nur seinen Namen.
 
 Die Symbole gibt es in drei Zeichensätzen: `Umriss`, `Kästen` und `gefüllt`. {set.symbols} wechselt sie für das ganze Programm, die Einstellungen halten denselben Wert.
 

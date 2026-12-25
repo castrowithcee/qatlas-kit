@@ -155,7 +155,7 @@ func TestNoSwitchHasAKeyAndNoDigitOpensAnArea(t *testing.T) {
 		m := tabModel(t, p.area, p.tab)
 		for _, h := range m.footerHints() {
 			if slices.Contains(switches, h.Action) {
-				t.Errorf("%s/%s: the footer hints the switch %s", p.area, p.tab, h.Action)
+				t.Errorf("%s/%s: the hints name the switch %s", p.area, p.tab, h.Action)
 			}
 		}
 		m.Update(keyNamed(t, "2"))
@@ -250,7 +250,7 @@ func TestFixedKeysActInEveryAreaAndEveryFormOfTheNavigation(t *testing.T) {
 			}
 			m = fresh()
 			if !slices.ContainsFunc(m.footerHints(), func(h tui.Hint) bool { return h.Action == actMenu }) {
-				t.Errorf("%s: the footer does not hint m", name)
+				t.Errorf("%s: the hints do not name m", name)
 			}
 			m.Update(keyNamed(t, "m"))
 			if !m.pathnav.Open() {

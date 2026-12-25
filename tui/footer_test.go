@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -9,18 +10,11 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
+// wrapFooterSpec has text for the footer that takes two lines below 53 columns.
 func wrapFooterSpec(width int) FrameSpec {
-	spec := sampleSpec(width, 14)
-	spec.Footer = []Hint{
-		{Action: "help", Label: "ex.help", Kind: HintAlways},
-		{Action: "enter", Label: "ex.open", Priority: 3},
-		{Action: "save", Label: "ex.save", Priority: 4},
-		{Action: "quit", Label: "ex.quit", Priority: 6},
-		{Action: "info", Label: "ex.info", Priority: 700},
-		{Action: "yes", Label: "ex.yes", Kind: HintAnswer},
-		{Action: "no", Label: "ex.no", Kind: HintAnswer},
-		{Action: "up", Label: "ex.move", Kind: HintNavigation},
-	}
+	spec := sampleSpec(width, 15)
+	spec.Footer = append(spec.Footer, Hint{Label: "ex.type", Kind: HintAlways}, Hint{Label: "ex.advanced", Priority: 2},
+		Hint{Label: "ex.yes", Priority: 3}, Hint{Label: "ex.no", Priority: 700})
 	return spec
 }
 
@@ -44,150 +38,35 @@ func overviewWays() []Action {
 	return ways
 }
 
-// keysFrame is a frame whose table holds the ways to the action overview on k and f4, as the standard table does.
-func keysFrame(t *testing.T, lang i18n.Lang) styledFrame {
-	t.Helper()
-	st := looks(t)["noneascii"]
-	k, err := NewKeymap(append(sampleActions(), overviewWays()...), st.Charset())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return styledFrame{NewFrame(k, newTranslator(t, lang, frameCatalogs(), k)), st}
-}
-
-// With FooterRows 1 the footer is one line at every width and holds the fixed hint of the action overview, never dropped and a
-// click target of its action; the rest leaves in the order of dropOrder: position, then the normal hints by
-// priority, and no move is shown. The workspace keeps the row the second line took.
-func TestFooterIsOneLineWithTheFixedKeysHint(t *testing.T) {
-	f := keysFrame(t, i18n.English)
-	order := []string{"3/12", "info", "quit", "save", "open"}
-	for width := 12; width <= 160; width++ {
-		spec := wrapFooterSpec(width)
-		spec.FooterRows = 1
-		out, targets := f.Render(spec)
-		rows := plainRows(out)
-		ws := f.Workspace(spec)
-		if len(rows) != spec.Height || spec.Height-ws.Y-ws.Height != 2 { // the rule and the line
-			t.Fatalf("%d columns: %d rows, workspace %+v", width, len(rows), ws)
-		}
-		row := rows[len(rows)-1]
-		if ansi.StringWidth(row) != width {
-			t.Fatalf("%d columns: footer of %d cells", width, ansi.StringWidth(row))
-		}
-		if strings.Contains(row, "up move") {
-			t.Errorf("%d columns: a move in the footer: %q", width, row)
-		}
-		if width >= 50 && (!strings.Contains(row, "? help") || !strings.Contains(row, "k actions")) {
-			t.Errorf("%d columns: help or keys hint missing: %q", width, row)
-		}
-		for _, id := range rows[:len(rows)-1] {
-			if strings.Contains(id, "k actions") {
-				t.Errorf("%d columns: keys hint above the footer", width)
+// The footer has no button and no click target. Without a position and a hint of text alone it goes with its rule, and
+// the workspace reaches the last row.
+func TestFooterGoesWithNothingToShow(t *testing.T) {
+	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
+	for _, height := range []int{6, 12, 24} {
+		for name, tt := range map[string]struct {
+			position string
+			text     bool
+			rows     int
+		}{"nothing": {}, "position": {position: "3/12", rows: 1}, "text": {text: true, rows: 1}, "both": {"3/12", true, 1}} {
+			spec := sampleSpec(80, height)
+			spec.Position = tt.position
+			if tt.text {
+				spec.Footer = append(spec.Footer, Hint{Label: "ex.type"})
 			}
-		}
-		if x := column(row, "k actions"); x >= 0 {
-			mm := NewMouseMap(targets, true, nil)
-			for _, dx := range []int{0, 2, 5} {
-				if got := mm.Handle(click(x+dx, spec.Height-1)); !got.Handled || got.Action != ActionActions {
-					t.Errorf("%d columns: click on the keys hint at +%d = %+v", width, dx, got)
-				}
-			}
-		}
-		gone := 0
-		for gone < len(order) && !strings.Contains(row, order[gone]) {
-			gone++
-		}
-		for _, still := range order[gone:] {
-			if !strings.Contains(row, still) {
-				t.Errorf("%d columns: %q is gone before %q: %q", width, still, order[gone], row)
-			}
-		}
-	}
-	// Answers are shortened, never dropped, and the keys hint stays beside them.
-	spec := wrapFooterSpec(60)
-	spec.FooterRows = 1
-	spec.Footer = []Hint{{Action: "yes", Label: "ex.yes", Kind: HintAnswer}, {Action: "no", Label: "ex.no", Kind: HintAnswer}, {Action: "enter", Label: "ex.open", Priority: 1}}
-	for width := 60; width >= 32; width-- {
-		spec.Width = width
-		row := plainRows(first(f.Render(spec)))[spec.Height-1]
-		for _, want := range []string{"y ", "n ", "k actions"} {
-			if !strings.Contains(row, want) {
-				t.Errorf("%d columns: %q missing: %q", width, want, row)
-			}
-		}
-	}
-}
-
-// The hint is not given twice where the application gives it itself, in the footer or the bar, and not at
-// all where the table has no such key; in German it reads "k Aktionen".
-func TestFixedKeysHintStandsOnce(t *testing.T) {
-	f := keysFrame(t, i18n.English)
-	spec := wrapFooterSpec(100)
-	count := func(f styledFrame, spec FrameSpec) int {
-		return strings.Count(" "+plainRows(first(f.Render(spec)))[spec.Height-1], " k ")
-	}
-	if got := count(f, spec); got != 1 {
-		t.Errorf("fixed hint stands %d times", got)
-	}
-	spec.Footer = append(spec.Footer, Hint{Action: ActionActions, Label: "ex.help", Priority: 1})
-	if got := count(f, spec); got != 1 {
-		t.Errorf("a hint of the application stands %d times", got)
-	}
-	spec = wrapFooterSpec(100)
-	spec.Bar = []BarAction{{Action: ActionActions, Label: "ex.help"}}
-	if got := count(f, spec); got != 0 {
-		t.Errorf("an action of the bar stands %d times in the footer", got)
-	}
-	plain, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	if got := count(plain, wrapFooterSpec(100)); got != 0 {
-		t.Errorf("a table without the action shows the hint %d times", got)
-	}
-	if row := plainRows(first(keysFrame(t, i18n.German).Render(wrapFooterSpec(100))))[13]; !strings.Contains(row, "k Aktionen") {
-		t.Errorf("German footer = %q", row)
-	}
-}
-
-// The fixed hint names the way to the action overview that acts in the input focus, in one footer line and in two:
-// k where nothing is typed, F4 in a text field, where k is text, and the keys the user bound in their place. A
-// click on it yields the action of the key it names.
-func TestFixedKeysHintNamesTheKeyOfTheFocus(t *testing.T) {
-	f := keysFrame(t, i18n.English)
-	moved := map[ActionID]string{ActionActions: "!", ActionActionsF4: "f6"}
-	for _, tt := range []struct {
-		bind   map[ActionID]string
-		input  InputFocus
-		want   string
-		action ActionID
-	}{
-		{nil, InputNavigation, "k actions", ActionActions},
-		{nil, InputText, "F4 actions", ActionActionsF4},
-		{moved, InputNavigation, "! actions", ActionActions},
-		{moved, InputText, "F6 actions", ActionActionsF4},
-		{map[ActionID]string{ActionActions: "f14"}, InputText, "F14 actions", ActionActions},
-	} {
-		if err := f.keys.Bind(tt.bind); err != nil {
-			t.Fatal(err)
-		}
-		for _, rows := range []int{1, 2} {
-			spec := wrapFooterSpec(40)
-			spec.Input, spec.FooterRows = tt.input, rows
 			out, targets := f.Render(spec)
 			ws := f.Workspace(spec)
-			foot := plainRows(out)[ws.Y+ws.Height:]
-			if rows == 2 && len(foot) != 2 {
-				t.Fatalf("%d footer lines at 40 columns, want 2", len(foot))
+			below := plainRows(out)[ws.Y+ws.Height:]
+			if len(below) > 0 && strings.Trim(below[0], "-") == "" {
+				below = below[1:]
 			}
-			text := strings.Join(foot, "\n")
-			if !strings.Contains(text, tt.want) || strings.Count(text, " actions") != 1 {
-				t.Errorf("%v, input %d, %d lines: want %q alone:\n%s", tt.bind, tt.input, rows, tt.want, text)
-				continue
+			if len(below) != tt.rows {
+				t.Errorf("%s, height %d: %d footer rows %q, want %d", name, height, len(below), below, tt.rows)
 			}
-			for y, row := range foot {
-				if x := column(row, tt.want); x >= 0 {
-					if got := NewMouseMap(targets, true, nil).Handle(click(x, ws.Y+ws.Height+y)); got.Action != tt.action {
-						t.Errorf("%v, input %d, %d lines: click on %q = %+v", tt.bind, tt.input, rows, tt.want, got)
-					}
-				}
+			if text := strings.Join(below, ""); strings.Contains(text, "type to filter") != tt.text || strings.HasSuffix(text, "3/12") != (tt.position != "") || strings.Contains(text, "save") {
+				t.Errorf("%s, height %d: footer = %q", name, height, text)
+			}
+			if slices.ContainsFunc(targets, func(tg Target) bool { return tg.Rect.Y >= ws.Y+ws.Height }) {
+				t.Errorf("%s, height %d: a target in the footer", name, height)
 			}
 		}
 	}
@@ -217,7 +96,7 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 				t.Errorf("%d columns: workspace row is not empty: %q", width, r)
 			}
 		}
-		if !strings.HasPrefix(rows[len(rows)-1], "[ ? help ]") {
+		if !strings.HasPrefix(rows[len(rows)-1], "type to filter") {
 			t.Errorf("%d columns: footer = %q", width, rows[len(rows)-1])
 		}
 		for _, tg := range targets {
@@ -226,23 +105,60 @@ func TestWorkspaceLeavesOneFooterRow(t *testing.T) {
 			}
 		}
 	}
-	// A terminal lower than the frame loses rows above the footer.
+	// A terminal lower than the frame loses rows above the bar and keeps the footer below it.
 	spec := wrapFooterSpec(50)
 	spec.FooterRows = 1
-	for height := 1; height <= 8; height++ {
+	for height := 2; height <= 8; height++ {
 		spec.Height = height
-		out, targets := f.Render(spec)
-		rows := plainRows(out)
-		if len(rows) != height {
-			t.Fatalf("height %d: %d rows", height, len(rows))
+		rows := plainRows(first(f.Render(spec)))
+		if len(rows) != height || !strings.HasPrefix(rows[height-1], "type to filter") {
+			t.Errorf("height %d: %d rows, the last is no footer: %q", height, len(rows), rows[len(rows)-1])
 		}
-		if !strings.HasPrefix(rows[height-1], "[ ? help ]") {
-			t.Errorf("height %d: the last row is no footer: %q", height, rows[height-1])
+	}
+}
+
+// The footer stands below the same rule as the header; in a low terminal the rule gives way first, then the
+// second line of the footer, and Workspace counts what Render draws.
+func TestFooterRuleGivesWayBeforeTheSecondLine(t *testing.T) {
+	for _, name := range []string{"dark", "noneascii"} {
+		f, _ := sampleFrame(t, looks(t)[name], i18n.English)
+		char := "─"
+		if name == "noneascii" {
+			char = "-"
 		}
-		for _, tg := range targets {
-			if tg.Rect.Y >= height || tg.Rect.Y < 0 {
-				t.Errorf("height %d: target outside the frame: %+v", height, tg)
+		for _, maxRows := range []int{1, 2} {
+			for height := 6; height <= 24; height++ {
+				spec := wrapFooterSpec(50)
+				spec.Height, spec.FooterRows = height, maxRows
+				ws := f.Workspace(spec)
+				rows := plainRows(first(f.Render(spec)))
+				below := rows[ws.Y+ws.Height:]
+				rule := len(below) > 0 && below[0] == strings.Repeat(char, spec.Width)
+				lines := len(below)
+				if rule {
+					lines--
+				}
+				wantLines := 1
+				if maxRows == 2 && ws.Y+2+FooterMinWorkspace <= height {
+					wantLines = 2
+				}
+				wantRule := ws.Y+wantLines+1+FooterMinWorkspace <= height
+				if len(rows) != height || rule != wantRule || lines != wantLines {
+					t.Errorf("%s, height %d, %d rows: %d footer lines, rule %v, workspace %d", name, height, maxRows, lines, rule, ws.Height)
+				}
 			}
 		}
+	}
+}
+
+// Neither the bar nor a key line names a key that only moves or scrolls; a window without another key has none.
+func TestKeyLinesShowNoMoves(t *testing.T) {
+	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
+	if out := first(f.Render(sampleSpec(120, 14))); strings.Contains(out, "move") {
+		t.Errorf("frame: %q", out)
+	}
+	moves := f.keys.Hints([]Hint{{Action: "up", Label: "ex.move", Kind: HintNavigation}}, InputNavigation, f.text)
+	if lines, targets := looks(t)["noneascii"].keyLines(moves, 40, true); lines != nil || targets != nil {
+		t.Errorf("moves alone give the line %q, %+v", lines, targets)
 	}
 }

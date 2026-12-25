@@ -3,6 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
   (Kit page)  Look   Input                                                                          
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ choose • menu • commands • info • quit                                              actions • help 
 The settings page of the kit with two fields of this program: the usage side and the symbol set. The
 program keeps the values only until it ends, so the start view has no effect here.                  
                                                                                                     
@@ -43,9 +44,8 @@ Each change applies at once, without saving.
                 ║   usage line  │ on                                                           ▾ │▐║
                 ║               ╰────────────────────────────────────────────────────────────────╯▐║
                 ║               ╭────────────────────────────────────────────────────────────────╮▐║
-                ║   usage side  │ right                                                        ▾ │▕║
+                ║   usage side  │ right                                                        ▾ │▐║
                 ║               ╰────────────────────────────────────────────────────────────────╯▕║
                 ║                                                                                 ▕║
+                ║                                                                                 ▕║
                 ╚══════════════════════════════════════════════════════════════════════════════════╝
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m menu ] [ enter choose ] [ : commands ] [ i info ] [ ? help ] [ q quit ] [ k actions ]           

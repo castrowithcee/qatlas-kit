@@ -410,7 +410,7 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 			return cmd
 		}
 	}
-	// A footer hint of a block names a key of the block, so its click goes there first, as the key would.
+	// A button of a block names a key of the block, so its click goes there first, as the key would.
 	if b := m.inBlock(m.zone); b != nil && key == "" && b.act(m, action) {
 		return nil
 	}

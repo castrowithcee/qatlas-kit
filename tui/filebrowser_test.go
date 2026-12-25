@@ -307,7 +307,7 @@ func fileFrame(t *testing.T, st Styles, lang i18n.Lang) (styledFrame, *FileBrows
 	return styledFrame{NewFrame(keys, text), st}, b
 }
 
-// fileScreen is the browser in the frame, with its actions in the bar and its hints in the footer.
+// fileScreen is the browser in the frame, with its actions and its hints in the bar.
 func fileScreen(f styledFrame, b *FileBrowser, width, height int) (FrameSpec, string, []Target) {
 	spec := sampleSpec(width, height)
 	spec.Bar, spec.Footer = b.BarActions(), b.Hints()
@@ -348,18 +348,14 @@ func TestFileBrowserBarActionsFollowTheSpec(t *testing.T) {
 	}
 }
 
-// In the frame the actions stand in the bar and leave the footer, in the order of the spec.
-func TestFileBrowserActionsStandInTheBarNotInTheFooter(t *testing.T) {
+// In the frame the actions stand once, first in the bar in the order of the spec.
+func TestFileBrowserActionsStandFirstInTheBar(t *testing.T) {
 	f, b := fileFrame(t, looks(t)["noneascii"], i18n.English)
 	b.Load([]string{"beds"})
 	spec, out, _ := fileScreen(f, b, 100, 14)
-	rows := plainRows(out)
-	ws := f.Workspace(spec)
-	if got := strings.TrimSpace(rows[ws.Y-1]); got != "[ d Remove ] [ n New ]" && got != "[ d delete ] [ n new ]" {
-		t.Errorf("bar = %q", got)
-	}
-	if foot := strings.Join(rows[ws.Y+ws.Height:], "\n"); strings.Contains(foot, "new") || strings.Contains(foot, "delete") {
-		t.Errorf("an action of the bar stands in the footer:\n%s", foot)
+	row := plainRows(out)[f.Workspace(spec).Y-1]
+	if !strings.HasPrefix(row, " new | delete | reload | ") || strings.Count(out, "delete") != 1 {
+		t.Errorf("bar = %q", row)
 	}
 	for _, h := range b.Hints() {
 		if h.Action == "" {

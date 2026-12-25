@@ -3,6 +3,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ repair • check again • search • back • menu • commands • info • quit                actions • help 
 Findings of invented checks. F repairs the marked finding after a question, R runs every check      
 again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. The   
 command doctor opens this tab from any area.                                                        
@@ -12,19 +13,18 @@ command doctor opens this tab from any area.
   now reports warning.                                                                              
   SEVERITY     SUBJECT          AREA     REPAIR                                                     
   ─────────────────────────────────────────────────                                                 
-  ⚠ warning    Free disk space  storage  available                                                 ▐
-> ⚠ warning    Control socket   service  needs root                                                ▐
-  ? unchecked  Backup target    storage                                                            ▐
-  i info       Program version  system                                                             ▐
-  ✓ ok         System clock     system                                                             ▕
+  ⚠ warning    Free disk space  storage  available                                                  
+> ⚠ warning    Control socket   service  needs root                                                 
+  ? unchecked  Backup target    storage                                                             
+  i info       Program version  system                                                              
+  ✓ ok         System clock     system                                                              
+  ✓ ok         Garden service   service                                                             
 ╭─ Control socket ───────────────────────────────────────────────────────────────────── ⚠ warning ─╮
 │ ID: socket                                                                                       │
 │ Area: service                                                                                    │
 │ Cause: The socket ctl.sock can be read by every user.                                            │
-│ Next step: Restrict the socket to its group.                             ╭──────────────────────╮│
-│ Repair: Restrict the control socket to its group.                        │ ● language: english  ││
-│   - chmod 660 /run/example-garden/ctl.sock                               │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Next step: Restrict the socket to its group.                                                     │
+│ Repair: Restrict the control socket to its group.                        ╭──────────────────────╮│
+│   - chmod 660 /run/example-garden/ctl.sock                               │ ● language: english  ││
+│ The repair needs root.                                                   │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m menu ] [ F repair ] [ R check again ] [ / search ] [ esc back ] [ : commands ] [ i info ]       
-[ ? help ] [ q quit ] [ k actions ]                                                                 

@@ -3,6 +3,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
    Text   Editor   Protokoll   Chat  (Doctor)  Dokumente                                            
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ reparieren • erneut prüfen • Suchen • Zurück • Menü • Befehle • Info • Beenden    Aktionen • Hilfe 
 Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
 erneut, / filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert      
 absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.                              
@@ -12,19 +13,18 @@ absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.
   ab (erfunden). Die Prüfung meldet jetzt Warnung.                                                  
   SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
   ────────────────────────────────────────────────────────────                                      
-  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                        ▐
-> ⚠ Warnung        Steuer-Socket         service  braucht root                                     ▐
-  ? nicht geprüft  Sicherungsziel        storage                                                   ▐
-  i Info           Programmversion       system                                                    ▐
-  ✓ ok             Systemuhr             system                                                    ▕
+  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
+> ⚠ Warnung        Steuer-Socket         service  braucht root                                      
+  ? nicht geprüft  Sicherungsziel        storage                                                    
+  i Info           Programmversion       system                                                     
+  ✓ ok             Systemuhr             system                                                     
+  ✓ ok             Gartendienst          service                                                    
 ╭─ Steuer-Socket ────────────────────────────────────────────────────────────────────── ⚠ Warnung ─╮
 │ ID: socket                                                                                       │
 │ Bereich: service                                                                                 │
 │ Ursache: Der Socket ctl.sock kann von jedem Benutzer gelesen werden.                             │
-│ Nächster Schritt: Den Socket auf seine Gruppe beschränken.               ╭──────────────────────╮│
-│ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.               │ ● Sprache: deutsch   ││
-│   - chmod 660 /run/example-garden/ctl.sock                               │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Nächster Schritt: Den Socket auf seine Gruppe beschränken.                                       │
+│ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.               ╭──────────────────────╮│
+│   - chmod 660 /run/example-garden/ctl.sock                               │ ● Sprache: deutsch   ││
+│ Die Reparatur braucht root-Rechte.                                       │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m Menü ] [ F reparieren ] [ R erneut prüfen ] [ / Suchen ] [ esc Zurück ] [ : Befehle ] [ i Info ]
-[ ? Hilfe ] [ q Beenden ] [ k Aktionen ]                                                            

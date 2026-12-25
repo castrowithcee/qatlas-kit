@@ -209,7 +209,8 @@ func overviewKeys() tui.ActionOverviewKeys {
 func (m *model) openActionOverview() {
 	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), CloseOutside: true}, m.pageKeys(), m.text)
 	m.open(o, err, func(act tui.ActionID) (tea.Cmd, bool) {
-		if act == actBack || act == tui.ActionActions {
+		// A chosen row of back is an action of the page; the back key only closes.
+		if (act == actBack || act == tui.ActionActions) && !o.Chosen() {
 			return nil, true
 		}
 		// Every row runs as its click does, so a block of the screen behind still takes its own actions first.

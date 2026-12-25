@@ -11,64 +11,45 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// footerRows is the number of lines the footer takes now: one, plus what the workspace loses against FooterRows 1.
-func footerRows(m *model) int {
-	spec := m.frameSpec()
-	one := spec
-	one.FooterRows = 1
-	return 1 + m.frame.Workspace(one).Height - m.frame.Workspace(spec).Height
-}
-
-// The footer takes up to two lines by default, at a narrow width only, and every hint of it stays a click
-// target; the command and the settings field keep it to one line.
-func TestFooterLinesByCommandAndSettings(t *testing.T) {
+// The demo has no footer text, so its pages have no footer; the command and the settings field still set how many
+// lines a footer may take, and every common action stays a button at a narrow width.
+func TestFooterSettingByCommandAndSettings(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 70, Height: 30})
 	m.refresh()
-	if m.prefs.FooterRows != 2 || footerRows(m) != 2 {
-		t.Fatalf("default: %d footer lines", footerRows(m))
-	}
-	rows := strings.Split(ansi.Strip(strings.TrimRight(m.view, "\n")), "\n")
-	if len(rows) != m.height || !strings.Contains(strings.Join(rows[len(rows)-2:], "\n"), "[ k actions ]") {
-		t.Errorf("the keys hint is not in the footer:\n%s", m.view)
-	}
 	for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions} {
 		if !clickable(m, a) {
 			t.Errorf("no click target runs %s", a)
 		}
 	}
-	m.Update(tea.WindowSizeMsg{Width: 300, Height: 30})
-	m.refresh()
-	if footerRows(m) != 1 {
-		t.Errorf("a wide screen takes %d footer lines", footerRows(m))
+	if m.prefs.FooterRows != 2 || m.frameSpec().FooterRows != 2 {
+		t.Fatalf("default: footer rows %d, frame %d", m.prefs.FooterRows, m.frameSpec().FooterRows)
 	}
-	m.Update(tea.WindowSizeMsg{Width: 70, Height: 30})
 	m.run(actFooter, "")
-	m.refresh()
-	if m.prefs.FooterRows != 1 || footerRows(m) != 1 {
-		t.Errorf("the command: footer rows %d, %d lines", m.prefs.FooterRows, footerRows(m))
+	if m.prefs.FooterRows != 1 || m.frameSpec().FooterRows != 1 {
+		t.Errorf("the command: footer rows %d, frame %d", m.prefs.FooterRows, m.frameSpec().FooterRows)
 	}
 	m.run(actFooter, "")
 	m.openArea("settings")
 	m.refresh()
 	takeSetting(t, m, "look", uiprefs.FieldFooter, "1")
 	m.refresh()
-	if m.prefs.FooterRows != 1 || footerRows(m) != 1 {
-		t.Errorf("the settings field: %d, %d lines", m.prefs.FooterRows, footerRows(m))
+	if m.prefs.FooterRows != 1 || m.frameSpec().FooterRows != 1 {
+		t.Errorf("the settings field: %d, frame %d", m.prefs.FooterRows, m.frameSpec().FooterRows)
 	}
 	if !strings.Contains(ansi.Strip(m.view), "footer") {
 		t.Errorf("no footer field in the settings:\n%s", m.view)
 	}
 }
 
-func TestFooterTwoLinesGolden(t *testing.T) {
+func TestNarrowScreenGolden(t *testing.T) {
 	for _, tt := range []struct{ name, language string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := testModel(t, uiprefs.IconsNone)
 			m.setLanguage(tt.language)
 			m.Update(tea.WindowSizeMsg{Width: 70, Height: 24})
 			m.refresh()
-			checkGolden(t, "footer.two."+tt.name+".golden", m)
+			checkGolden(t, "bar.narrow."+tt.name+".golden", m)
 		})
 	}
 }

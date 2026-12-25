@@ -77,7 +77,7 @@
 // writer replaced the file meanwhile, Save starts over, at most three attempts in all, so the last writer
 // wins. A Prefs value with keys is valid only if the schema has a key table and the key table accepts them.
 //
-// The footer key, "footer: 1" or "footer: 2", is the most lines the footer may take. Every application offers it,
+// The footer key, "footer: 1" or "footer: 2", is the most lines the text of the footer may take. Every application offers it,
 // so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 1 and leaves it
 // out for up to two lines, the default, and Validate and Save refuse a value outside 0 to 2.
 //

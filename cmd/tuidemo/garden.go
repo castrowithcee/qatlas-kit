@@ -56,12 +56,12 @@ func gardenEntries() []entry {
 }
 
 // gardenActions are the actions the sample list offers, each with the states of the marked entry in which it
-// acts; open says that some proposal is waiting. The key table, the footer and the action overview all read it.
+// acts; open says that some proposal is waiting. The key table, the action bar and the action overview all read it.
 var gardenActions = []tui.ActionID{tui.ActionApprove, tui.ActionReject, tui.ActionStart, tui.ActionStop,
 	tui.ActionRestart, tui.ActionCancel, tui.ActionTest, tui.ActionApproveAll, tui.ActionLogs, tui.ActionNew, tui.ActionEdit, tui.ActionRename,
 	tui.ActionDelete, tui.ActionCopy, tui.ActionClone, tui.ActionFilter, tui.ActionReload}
 
-// gardenCommon are the actions that most entries have, which give way first in a short footer.
+// gardenCommon are the actions that most entries have, which give way first in a short action bar.
 var gardenCommon = []tui.ActionID{tui.ActionLogs, tui.ActionNew, tui.ActionEdit, tui.ActionRename, tui.ActionDelete, tui.ActionCopy, tui.ActionClone, tui.ActionFilter, tui.ActionReload}
 
 func gardenCan(id tui.ActionID, st gstate, open bool) bool {
@@ -88,7 +88,7 @@ func gardenCan(id tui.ActionID, st gstate, open bool) bool {
 }
 
 // gardenPage names the page of the sample list for the state of the marked entry: the key table binds every
-// action to the pages where it acts, so keys, footer and action overview agree without a second list.
+// action to the pages where it acts, so keys, action bar and action overview agree without a second list.
 func gardenPage(st gstate, open bool) string {
 	p := pageOf("overview", "sample") + "/" + gardenNames[st]
 	if open {

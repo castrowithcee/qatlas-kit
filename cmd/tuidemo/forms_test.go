@@ -396,8 +396,11 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 				t.Fatalf("%q stands %d times:\n%s", word, n, screen())
 			}
 		}
-		if strings.Contains(view, "esc back") {
-			t.Fatalf("the footer repeats esc:\n%s", screen())
+		// A button of the action bar stands before the point that parts it from the next.
+		for _, word := range []string{"save •", "discard •", "back •"} {
+			if strings.Contains(view, word) {
+				t.Fatalf("the action bar repeats %q:\n%s", word, screen())
+			}
 		}
 	}
 	if strings.Contains(strings.ToLower(screen()), "f2 save") {

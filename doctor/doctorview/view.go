@@ -319,7 +319,7 @@ func (v *View) Update(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	return nil, handled
 }
 
-// Act runs an action of the view as its key does, for a click on a button of the action bar or the footer,
+// Act runs an action of the view as its key does, for a click on a button of the action bar,
 // or a command that stands for the key. While the question of a repair is open only its answers and back act.
 func (v *View) Act(id tui.ActionID) (tea.Cmd, bool) {
 	k := v.spec.Keys
@@ -339,7 +339,7 @@ func (v *View) Act(id tui.ActionID) (tea.Cmd, bool) {
 }
 
 // Click handles a click on a target the view drew, or on its question while that is open; a button of the
-// action bar or the footer comes as MouseResult.Action and acts as Act does. A click on no answer of the open
+// action bar comes as MouseResult.Action and acts as Act does. A click on no answer of the open
 // question does nothing.
 func (v *View) Click(r tui.MouseResult) (tea.Cmd, bool) {
 	if v.dialog != nil {
@@ -468,9 +468,8 @@ func (v *View) OpenQuestion(s *tui.WindowStack, cancelled func() tea.Cmd) {
 	}).Screen(ScreenID)
 }
 
-// Hints are the keys of the view for the footer: repair and check again where they act, then the keys of
-// the list; while the question is open its answers. Each carries its action, so the frame leaves out those
-// that stand in the bar.
+// Hints are the keys of the view for FrameSpec.Footer: repair and check again where they act, then the keys of
+// the list; while the question is open its answers. Each carries its action, so the frame shows none twice.
 func (v *View) Hints() []tui.Hint {
 	if v.dialog != nil {
 		return v.dialog.Hints()
@@ -503,7 +502,7 @@ func (v *View) BarActions() []tui.BarAction {
 
 // ModalOverlay draws the open question with styles over screen, the drawn screen of width by height cells,
 // as tui.Dialog.Overlay does. ok is false while no question is open and where room is too small; the
-// application then draws ModalView in the workspace and Hints in the footer.
+// application then draws ModalView in the workspace and Hints in the action bar.
 func (v *View) ModalOverlay(styles tui.Styles, screen string, width, height int, room tui.Rect) (view string, targets []tui.Target, ok bool) {
 	if v.dialog == nil {
 		return "", nil, false

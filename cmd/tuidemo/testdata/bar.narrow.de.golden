@@ -3,6 +3,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
   (Info)  Beispieldaten   Kennzahlen   Icons                          
                                                                       
 ──────────────────────────────────────────────────────────────────────
+ Menü • Befehle • Info • Beenden                     Aktionen • Hilfe 
 Terminal-Bausteine im Betrieb                                         
                                                                       
 Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten.   
@@ -15,10 +16,9 @@ beendet.
                                                                       
                                                                       
                                                                       
+                                                                      
+                                                                      
                                              ╭──────────────────────╮ 
                                              │ ● Sprache: deutsch   │ 
                                              │ ━━━━━━━━━━━━━━━━━━━━ │ 
                                              ╰──────────────────────╯ 
-──────────────────────────────────────────────────────────────────────
-[ m Menü ] [ : Befehle ] [ i Info ] [ ? Hilfe ] [ q Beenden ]         
-[ k Aktionen ]                                                        

@@ -546,7 +546,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabListTicks:  "Ticks",
 
 			textNoteListFilter: "{search} types a filter, {filter} moves to the filter bar: {left} and {right} change a value, " +
-				"{enter} opens its values. A click marks a row, a double click or {enter} opens it, and so does a click on open in the footer.",
+				"{enter} opens its values. A click marks a row, a double click or {enter} opens it, and so does a click on open in the bar at the top.",
 			textNoteListGroups: "{left} and {right} fold a group, so do {enter} and a click on its row. {search} types a filter. " +
 				"A filter opens the groups with hits. A click on an entry opens it at once.",
 			textNoteListTicks: "Typing filters. {toggle} ticks the marked row, a group or the row of all. A click on a box does the same. " +
@@ -914,7 +914,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabListTicks:  "Ankreuzen",
 
 			textNoteListFilter: "{search} tippt einen Filter, {filter} geht zur Filterleiste: {left} und {right} ändern einen Wert, " +
-				"{enter} öffnet seine Werte. Ein Klick markiert eine Zeile, ein Doppelklick oder {enter} öffnet sie, ebenso ein Klick auf Öffnen in der Fußzeile.",
+				"{enter} öffnet seine Werte. Ein Klick markiert eine Zeile, ein Doppelklick oder {enter} öffnet sie, ebenso ein Klick auf Öffnen in der Leiste oben.",
 			textNoteListGroups: "{left} und {right} falten eine Gruppe, ebenso {enter} und ein Klick auf ihre Zeile. {search} tippt einen Filter. " +
 				"Ein Filter öffnet die Gruppen mit Treffern. Ein Klick auf einen Eintrag öffnet ihn sofort.",
 			textNoteListTicks: "Tippen filtert. {toggle} kreuzt die markierte Zeile, eine Gruppe oder die Zeile für alle an. Ein Klick auf ein Kästchen tut dasselbe. " +

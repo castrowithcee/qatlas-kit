@@ -350,6 +350,9 @@ func (k *Keymap) named(id ActionID) bool {
 
 // known reports whether id is an action of the table this view sees.
 func (k *Keymap) known(id ActionID) bool {
+	if k == nil {
+		return false
+	}
 	i, ok := k.index[id]
 	return ok && k.visible(i)
 }
@@ -631,7 +634,7 @@ func (d *Dialog) SetMessage(msg *Message) {
 // down, which mark then instead of scrolling a line, stand before the answers. The extra and the scroll hints
 // give way by their priority where the line is short; an answer is shortened and never dropped. The extra
 // hints stand before the scroll hints, so they keep their place while the scroll hints come and go. A dialog
-// drawn over the screen shows them itself; where it does not fit, the application puts them into the footer,
+// drawn over the screen shows them itself; where it does not fit, the application puts them into FrameSpec.Footer,
 // whose targets then answer it.
 func (d *Dialog) Hints() []Hint {
 	var hints []Hint
@@ -1025,7 +1028,7 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 // dimmed, without its colours, and the dialog in its frame centred in room, the part of the screen it may
 // cover, such as the workspace of the frame, so the header and the tab line stay in view. The targets are the
 // dialog's alone, so the screen behind it takes no click. ok is false where room is too small for the dialog;
-// the application then draws View in the workspace and Hints in the footer. Where the details do not fit,
+// the application then draws View in the workspace and Hints in the action bar. Where the details do not fit,
 // the question, the consequence, the input, the buttons and the key line stay and the details scroll in the
 // rest beside a scroll bar, at least dialogMinDetails lines of them; ok is false only where even these do not
 // fit. The suggestions under the input stay as the input does, so the box grows and
@@ -1054,7 +1057,7 @@ func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room R
 }
 
 // View draws the dialog with styles as the content of a workspace of width by height cells, for a terminal
-// too small to draw it over the screen: the body without buttons and key line, which stand in the footer.
+// too small to draw it over the screen: the body without buttons and key line, which stand in the action bar.
 // Details that do not fit scroll between the question and what follows them, as in Overlay.
 func (d *Dialog) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)

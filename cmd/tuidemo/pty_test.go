@@ -111,7 +111,7 @@ func clickOnly(t *testing.T, term *ptytest.Terminal, text string) {
 	send(t, term, click(column+1, row))
 }
 
-// clickKey clicks the first cell of text, where a key line draws the key of a hint, and waits for want.
+// clickKey clicks the first cell of text, a key or a button of a hint, and waits for want.
 func clickKey(t *testing.T, term *ptytest.Terminal, text, want string) {
 	t.Helper()
 	column, row := find(t, term, text)
@@ -317,7 +317,7 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickKey(t, term, "? help", "About the workbench")
+	clickKey(t, term, "help", "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -328,7 +328,7 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	act(t, term, "c", "Handed to the terminal")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
-	clickKey(t, term, "i info", "Raised bed:")
+	clickKey(t, term, "info", "Raised bed:")
 	clickOnly(t, term, "invented journal")
 	gone(t, term, "Raised bed:")
 }
@@ -349,7 +349,7 @@ func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
 	act(t, term, ":", "go overview")
 	act(t, term, "\x1b", "[Frame]")
 	gone(t, term, "search or run a command")
-	clickKey(t, term, ": commands", "go overview")
+	clickKey(t, term, "commands", "go overview")
 	clickOnly(t, term, "esc back")
 	gone(t, term, "search or run a command")
 }
@@ -383,7 +383,7 @@ func TestSwitchesRunFromTheCommandLine(t *testing.T) {
 	expect(t, term, "Terminal-Bausteine im Betrieb") // the icons are on, so the tab line has a glyph
 }
 
-// hintsOf waits until the open tab shows the footer hint want and none of the others. A frame may arrive in parts, so
+// hintsOf waits until the action bar of the open tab shows the button want and none of the others. A frame may arrive in parts, so
 // the hints of the tab before can stand beside it for a moment.
 func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 	t.Helper()
@@ -395,20 +395,20 @@ func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 	}
 }
 
-func TestFooterShowsTheKeysOfTheOpenTabOnly(t *testing.T) {
+func TestActionBarShowsTheActionsOfTheOpenTabOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	dialogs := []string{"a ask question", "r rename", "o show notice", "+ count"}
+	dialogs := []string{"ask question •", "rename •", "show notice •", "count •"}
 	act(t, term, goArea("dialogs"), "A question over the screen")
-	hintsOf(t, term, "a ask question", dialogs...)
+	hintsOf(t, term, "ask question •", dialogs...)
 	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
-	hintsOf(t, term, "r rename", dialogs...)
+	hintsOf(t, term, "rename •", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
-	hintsOf(t, term, "o show notice", dialogs...)
+	hintsOf(t, term, "show notice •", dialogs...)
 	act(t, term, goArea("frame"), tabsBody)
-	hintsOf(t, term, "q quit", dialogs...)
+	hintsOf(t, term, "quit", dialogs...)
 	act(t, term, "\x1b[C", probeBody) // the focus stays on the sub-tab line
-	hintsOf(t, term, "+ count", dialogs...)
+	hintsOf(t, term, "count •", dialogs...)
 }
 
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
@@ -465,7 +465,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	expect(t, term, "Overview ▾")
 	expect(t, term, "About")
 	gone(t, term, "[Overview]")
-	hintsOf(t, term, "m menu")
+	hintsOf(t, term, "menu •")
 	act(t, term, "\r", "All areas") // enter on the field
 	act(t, term, "s", pageBody)     // the key of an area chooses it at once
 	gone(t, term, "All areas")
@@ -498,7 +498,7 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	hintsOf(t, term, "m menu")
+	hintsOf(t, term, "menu •")
 	act(t, term, "m", "All areas")
 	act(t, term, "\x1b[B\r", "PLANT    BED")
 	gone(t, term, "All areas")
@@ -508,7 +508,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 	for _, form := range pathForms {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
-			hintsOf(t, term, "m menu")
+			hintsOf(t, term, "menu •")
 			act(t, term, "\r", "PLACE") // enter opens the choice among the tabs of the area
 			gone(t, term, "All areas")
 			act(t, term, "\x1b[B\r", "Garden journal")
@@ -571,12 +571,12 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			gone(t, term, "PLACE")
 			expect(t, term, section)
 			// A click on the overlay's key line closes it, and so does one beside it, without running what stands
-			// behind: the theme key of the footer would switch the theme.
+			// behind: here the menu button of the action bar.
 			act(t, term, "m", "All areas")
 			clickOn(t, term, "esc back", lookBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
-			column, row := find(t, term, "m menu")
+			column, row := find(t, term, "menu •")
 			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
 			expect(t, term, section)

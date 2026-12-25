@@ -24,7 +24,7 @@ type block interface {
 	// click handles a click on a target of one of its zones; m.zone already is that zone.
 	click(m *model, res tui.MouseResult)
 	wheel(res tui.MouseResult)
-	// act runs an action of the key table that a footer hint or a key the block left over names.
+	// act runs an action of the key table that a button of the action bar or a key the block left over names.
 	act(m *model, action tui.ActionID) bool
 	paste(text string)
 	hints(zone tui.FocusZone) []tui.Hint

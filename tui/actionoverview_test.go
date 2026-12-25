@@ -580,6 +580,66 @@ func TestActionOverviewScrollsToTheSelectionAndStaysInItsFrame(t *testing.T) {
 	}
 }
 
+// The hints of a page add a row for each action none is listed for, in the table and in lists alike: the ones the
+// overview reads itself, with the label of the page. Moves, the overview itself and text add none.
+func TestActionOverviewListsTheHintsOfThePage(t *testing.T) {
+	hints := []Hint{{Action: "enter", Label: "k.water"}, {Action: ActionSearch}, {Action: ActionBack, Label: TextKeyBack}, {Action: "water", Label: "k.weed"},
+		{Action: ActionActions, Label: TextKeyActions}, {Action: ActionHelpF9, Label: TextKeyHelp}, {Action: "down", Kind: HintNavigation}, {Label: "k.weed"},
+		{Action: "nosuch", Label: "k.weed"}, {Action: "enter", Label: "k.weed"}}
+	for name, list := range map[string]func(*ActionOverviewSpec){
+		"table": func(*ActionOverviewSpec) {},
+		"lists": func(s *ActionOverviewSpec) {
+			s.Screen, s.Everywhere = []ActionOverviewRow{{Action: "water"}, {Action: "prune", Section: "k.weed"}}, []ActionID{ActionHelp}
+		},
+	} {
+		before := newActionOverview(t, i18n.English, "plants", list).rows()
+		o := newActionOverview(t, i18n.English, "plants", list, func(s *ActionOverviewSpec) { s.Hints = hints })
+		var added []string
+		for _, r := range o.rows() {
+			if !slices.ContainsFunc(before, func(b keyRow) bool { return b.action == r.action }) {
+				if r.group != TextHelpKeysScreen || r.sub != "" {
+					t.Errorf("%s: %q stands in %q, %q", name, r.action, r.group, r.sub)
+				}
+				added = append(added, r.keys+" "+r.name)
+			}
+		}
+		want := []string{"enter " + o.text.Lookup("k.water"), "/ " + o.text.Lookup(TextKeySearch), "esc " + o.text.Lookup(TextKeyBack)}
+		if !slices.Equal(added, want) || len(o.rows()) != len(before)+len(want) {
+			t.Errorf("%s: added %q, want %q", name, added, want)
+		}
+	}
+}
+
+// A chosen row of back is told from the back key, which closes the overview with the same action.
+func TestActionOverviewTellsARowFromItsKeys(t *testing.T) {
+	st := looks(t)["noneascii"]
+	open := func() *ActionOverview {
+		return newActionOverview(t, i18n.English, "plants", func(s *ActionOverviewSpec) { s.Screen = []ActionOverviewRow{{Action: ActionBack}, {Action: "water"}} })
+	}
+	o := open()
+	_, targets, _ := o.Overlay(st, sampleScreen(100, 30), 100, 30, Rect{Width: 100, Height: 30})
+	row := findTarget(t, targets, func(tg Target) bool { return tg.Item == keyRowRef+string(ActionBack) })
+	for name, tt := range map[string]struct {
+		do     func() (ActionID, bool)
+		act    ActionID
+		chosen bool
+	}{
+		"back key":  {func() (ActionID, bool) { return o.Update(keyOf("esc")) }, ActionBack, false},
+		"enter":     {func() (ActionID, bool) { return o.Update(keyOf("enter")) }, ActionBack, true},
+		"row":       {func() (ActionID, bool) { return o.Click(MouseResult{Handled: true, Item: row.Item}) }, ActionBack, true},
+		"key line":  {func() (ActionID, bool) { return o.Click(MouseResult{Handled: true, Action: ActionBack}) }, ActionBack, false},
+		"own key":   {func() (ActionID, bool) { return o.Update(f4Key) }, ActionActions, false},
+		"moved":     {func() (ActionID, bool) { return o.Act("up") }, "", false},
+		"other key": {func() (ActionID, bool) { return o.Update(press("w")) }, "water", true},
+	} {
+		o = open()
+		o.Act("enter") // a choice before must not count
+		if act, _ := tt.do(); act != tt.act || o.Chosen() != tt.chosen {
+			t.Errorf("%s: %q, chosen %v", name, act, o.Chosen())
+		}
+	}
+}
+
 func TestGoldenActionOverview(t *testing.T) {
 	for _, tt := range []struct {
 		name, look string

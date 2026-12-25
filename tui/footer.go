@@ -7,24 +7,25 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// HintKind says where a hint stands and how it gives way when a line runs short.
+// HintKind says where a hint stands and how it gives way when the action bar or a key line runs short.
 type HintKind uint8
 
 const (
-	// HintNormal stands at the left and is dropped by its priority.
+	// HintNormal is dropped by its priority.
 	HintNormal HintKind = iota
 	// HintAnswer is an answer of an open question: its label is shortened, the hint is never dropped.
 	HintAnswer
 	// HintAlways stays at every width, such as the help key.
 	HintAlways
-	// HintNavigation names keys that only move through the screen or scroll it. No key line shows such a hint,
-	// neither the footer nor that of a window; the keys act all the same, and the help names them.
+	// HintNavigation names keys that only move through the screen or scroll it. Neither the action bar nor a key line
+	// shows such a hint; the keys act all the same, and the help names them.
 	HintNavigation
 )
 
-// Hint is one group of a key line: the keys of Action, then the text Label. Priority orders the normal
-// hints when the line runs short: a lower priority stays longer, and of equal ones the later goes first.
-// A hint without an action is text alone; a hint whose action has no key that acts in the input focus of
+// Hint is one thing a screen names. The frame draws a hint with an Action as a button of the action bar with the text
+// Label, and one without as text in the footer; the key line of a window draws the keys of Action, then Label.
+// Priority orders the normal hints: a lower priority stands further left in the bar and stays longer where a line runs
+// short, and of equal ones the later goes first. A hint whose action has no key that acts in the input focus of
 // the screen is left out, so a line never names a key that does nothing. With WhileTyping the keys are those
 // the screen acts on in a text focus too, text keys included, so the hint names them there.
 type Hint struct {
@@ -36,17 +37,6 @@ type Hint struct {
 	// them before it reads text. Only a screen that does so sets it.
 	WhileTyping bool
 }
-
-// FooterLook says how the footer of the frame draws its hints.
-type FooterLook uint8
-
-const (
-	// FooterButtons draws every hint with a key and a label as a button, as KeyButton does. The position stays
-	// dimmed text.
-	FooterButtons FooterLook = iota
-	// FooterPlain draws the key and beside it the dimmed label, without a fill.
-	FooterPlain
-)
 
 // HintKey is one action of a drawn hint and the keys that trigger it now.
 type HintKey struct {
@@ -163,27 +153,10 @@ type footerItem struct {
 	right bool
 	// position is the plain position text at the right; it names no key.
 	position bool
-	// button draws the group as a button.
-	button bool
-	index  int
+	index    int
 }
 
-// cells is the width of the item in every colour profile: a button is as wide filled as in its plain form
-// "[ key label ]", so the rows of the footer do not depend on the styles.
-func (it footerItem) cells() int {
-	if it.button {
-		return lipgloss.Width(it.group.Text()) + 4
-	}
-	return lipgloss.Width(it.group.Text())
-}
-
-// gap is the number of blanks after the item: one cell without fill parts two buttons.
-func (it footerItem) gap() int {
-	if it.button {
-		return 1
-	}
-	return len(footerGap)
-}
+func (it footerItem) cells() int { return lipgloss.Width(it.group.Text()) }
 
 // footerGap stands between two groups of the footer.
 const footerGap = "  "
@@ -193,14 +166,13 @@ const minAnswerLabel = 1
 
 // footerItems are the groups of a key line in order and the position at the right end. Groups of kind
 // HintNavigation are left out.
-func footerItems(groups []HintGroup, position string, look FooterLook) []footerItem {
+func footerItems(groups []HintGroup, position string) []footerItem {
 	items := make([]footerItem, 0, len(groups)+1)
 	for i, g := range groups {
 		if g.Kind == HintNavigation {
 			continue
 		}
-		items = append(items, footerItem{group: g, index: i,
-			button: look != FooterPlain && len(g.Keys) > 0 && g.Label != ""})
+		items = append(items, footerItem{group: g, index: i})
 	}
 	if position = Escape(position); position != "" {
 		items = append(items, footerItem{group: HintGroup{Label: position}, right: true, position: true, index: len(groups)})
@@ -226,10 +198,13 @@ func (it footerItem) dropOrder() (class, rank int, droppable bool) {
 // counted.
 const FooterMinWorkspace = 8
 
-// footerRows is the number of lines the footer takes at width: one where max is 1 or the groups at the left fit,
-// else two. The position opens no line of its own, it gives way first. It depends on the plain texts alone, so it
-// needs no styles.
+// footerRows is the number of lines the footer takes at width: none without items, one where max is 1 or the groups at
+// the left fit, else two. The position opens no line of its own, it gives way first. It depends on the plain texts
+// alone, so it needs no styles.
 func footerRows(items []footerItem, width, max int) int {
+	if len(items) == 0 {
+		return 0
+	}
 	if max == 1 || width <= 0 || sideWidth(items, false, false) <= width {
 		return 1
 	}
@@ -321,7 +296,7 @@ func sideWidth(items []footerItem, right, trail bool) int {
 			continue
 		}
 		total += gap + it.cells()
-		gap = it.gap()
+		gap = len(footerGap)
 	}
 	if trail && other {
 		total += gap
@@ -332,7 +307,7 @@ func sideWidth(items []footerItem, right, trail bool) int {
 // keyLines is the key line of a window as the lines to append to it, below a blank one with gap, and the
 // targets counted from the first of them. Without a key to show there is no line at all.
 func (s Styles) keyLines(groups []HintGroup, width int, gap bool) ([]string, []Target) {
-	if len(footerItems(groups, "", FooterPlain)) == 0 {
+	if len(footerItems(groups, "")) == 0 {
 		return nil, nil
 	}
 	line, targets := s.footer(groups, "", width)
@@ -344,15 +319,14 @@ func (s Styles) keyLines(groups []HintGroup, width int, gap bool) ([]string, []T
 
 // footer draws a key line of plain hints as one line of width cells, as the dialogs and lists do.
 func (s Styles) footer(groups []HintGroup, position string, width int) (string, []Target) {
-	lines, targets := s.footerLines(footerItems(groups, position, FooterPlain), width, 1)
+	lines, targets := s.footerLines(footerItems(groups, position), width, 1)
 	return lines[0], targets
 }
 
-// footerLines draws items in exactly rows lines (1 or 2) of width cells: the buttons and plain hints at the
-// left, the position dimmed at the right end of the last line. Each key of a group is a target for
-// its action, the label one for the first action of the group; the targets of a button cover it whole, and all
-// count their Y from the first line. What does not fit leaves in the order of dropOrder, and a line too narrow
-// for the groups that stay is cut.
+// footerLines draws items in exactly rows lines (1 or 2) of width cells: the hints at the left, the position dimmed
+// at the right end of the last line. Each key of a group is a target for its action, the label one for the first
+// action of the group; all count their Y from the first line. What does not fit leaves in the order of dropOrder, and
+// a line too narrow for the groups that stay is cut.
 func (s Styles) footerLines(items []footerItem, width, rows int) ([]string, []Target) {
 	items = s.fitFooter(items, width, rows)
 	parts := [][]footerItem{items}
@@ -388,9 +362,6 @@ func (s Styles) footerRow(items []footerItem, width int) (string, []Target) {
 			b.WriteString(strings.Repeat(" ", gap))
 			x += gap
 			line, spans := s.hintGroup(it.group)
-			if it.button {
-				line, spans = s.hintButton(it.group)
-			}
 			b.WriteString(Pad(line, it.cells()))
 			for _, sp := range spans {
 				if r, ok := clipRect(Rect{X: x + sp.start, Width: sp.end - sp.start, Height: 1}, width); ok {
@@ -398,7 +369,7 @@ func (s Styles) footerRow(items []footerItem, width int) (string, []Target) {
 				}
 			}
 			x += it.cells()
-			gap = it.gap()
+			gap = len(footerGap)
 		}
 	}
 	place(false)
@@ -412,32 +383,6 @@ func (s Styles) footerRow(items []footerItem, width int) (string, []Target) {
 		place(true)
 	}
 	return Pad(Clip(b.String(), width), width), targets
-}
-
-// hintButton draws one group as a button and returns the cells of its actions, which cover it without a gap:
-// the first key begins with the button, every further one with the stroke before it, and the label belongs to
-// the first action.
-func (s Styles) hintButton(g HintGroup) (string, []actionSpan) {
-	line := s.KeyButton(g.keyText(), g.Label)
-	width := lipgloss.Width(line)
-	label := width - lipgloss.Width(g.Label) - 3 // a blank before the label and two cells behind it
-	spans := make([]actionSpan, 0, len(g.Keys)+1)
-	if len(g.Keys) == 1 {
-		return line, append(spans, actionSpan{0, width, g.Keys[0].Action})
-	}
-	x := label - lipgloss.Width(g.keyText())
-	start := 0
-	for i, k := range g.Keys {
-		x += lipgloss.Width(k.Keys)
-		end := x
-		if i == len(g.Keys)-1 {
-			end = label
-		}
-		spans = append(spans, actionSpan{start, end, k.Action})
-		start = end
-		x++
-	}
-	return line, append(spans, actionSpan{label, width, g.Keys[0].Action})
 }
 
 // actionSpan is the cells of a drawn hint that trigger one action.

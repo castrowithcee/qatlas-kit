@@ -3,6 +3,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
   (Kit-Seite)  Aussehen   Eingabe                                                                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+ Auswählen • Menü • Befehle • Info • Beenden                                       Aktionen • Hilfe 
 Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile
 und Zeichensatz. Das Programm behält die Werte nur bis zu seinem Ende, deshalb wirkt die            
 Startansicht hier nicht.                                                                            
@@ -41,11 +42,10 @@ Jede Änderung gilt sofort, ohne Speichern.
                   ║                              ╭───────────────────────────────────────────────╮▐║
                   ║   Rechtsklick                │ an                                          ▾ │▐║
                   ║                              ╰───────────────────────────────────────────────╯▐║
+                  ║                              ╭───────────────────────────────────────────────╮▐║
+                  ║   Auslastungszeile           │ an                                          ▾ │▐║
+                  ║                              ╰───────────────────────────────────────────────╯▐║
                   ║                              ╭───────────────────────────────────────────────╮▕║
-                  ║   Auslastungszeile           │ an                                          ▾ │▕║
+                  ║   Seite der Auslastungszeile │ rechts                                      ▾ │▕║
                   ║                              ╰───────────────────────────────────────────────╯▕║
-                  ║                                                                               ▕║
-                  ║                                                                               ▕║
                   ╚════════════════════════════════════════════════════════════════════════════════╝
-────────────────────────────────────────────────────────────────────────────────────────────────────
-[ m Menü ] [ enter Auswählen ] [ : Befehle ] [ i Info ] [ ? Hilfe ] [ q Beenden ] [ k Aktionen ]    

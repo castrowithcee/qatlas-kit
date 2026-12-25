@@ -1177,7 +1177,7 @@ func (f *Form) fieldRows(styles Styles, width int) int {
 // Hints in its frame under FormSpec.Title, centred in room, the part of the screen it may cover. The targets are
 // the form's alone, so the screen behind it takes no click. ok is false where room is too small for the
 // form, also where only the open list of values or the calendar no longer fits; the application then draws
-// View in the workspace and Hints in the footer.
+// View in the workspace and Hints in the action bar.
 func (f *Form) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	title := ""
 	if f.title != "" {

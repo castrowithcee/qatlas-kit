@@ -151,8 +151,8 @@ func (m *model) areas() []tui.Area {
 }
 
 // footerHints are the key hints of the screen: the open tab's own behind the common ones, help and quit
-// always. Where the footer does not hold them all, the menu, commands, info, help, quit and the fixed hint of
-// the action overview stay and the moves give way; the overview lists every action of the page.
+// always. The action bar shows those with an action; where it does not hold them all, the higher priorities
+// leave first and the overview lists every action of the page.
 // Left and right step only on a line of the navigation, on a path form only on a path of two sections, and tab acts
 // there only where there is a work area.
 func (m *model) footerHints() []tui.Hint {
@@ -235,7 +235,7 @@ func (m *model) refresh() {
 		b.focus(m.zone)
 	}
 	m.chooseIcons()
-	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the footer names the keys of the open page
+	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the action bar and overview read the keys of the open page
 	spec := m.frameSpec()
 	body := m.workspace(&spec)
 	view, targets := m.windows.Draw(m.styles, m.frame, spec)
