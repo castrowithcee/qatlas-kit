@@ -228,9 +228,9 @@ func TestStandardQuestionsAnswerOnlyToTheirKeys(t *testing.T) {
 		answers map[string]ActionID
 		ignored []string
 	}{
-		{"delete", deleteSpec(), map[string]ActionID{"y": "yes", "n": "no", "esc": "back"}, []string{"enter", "d", "f2", "q"}},
-		{"leave", leaveSpec(), map[string]ActionID{"f2": "save", "d": "discard", "esc": "back"}, []string{"y", "n", "enter"}},
-		{"confirm", confirmSpec(), map[string]ActionID{"y": "yes", "enter": "yes", "n": "no"}, []string{"d", "f2"}},
+		{"delete", deleteSpec(), map[string]ActionID{"y": "yes", "n": "no", "esc": "back"}, []string{"enter", "d", "ctrl+s", "q"}},
+		{"leave", leaveSpec(), map[string]ActionID{"ctrl+s": "save", "d": "discard", "esc": "back"}, []string{"y", "n", "enter"}},
+		{"confirm", confirmSpec(), map[string]ActionID{"y": "yes", "enter": "yes", "n": "no"}, []string{"d", "ctrl+s"}},
 	}
 	for _, c := range cases {
 		d := newSampleDialog(t, c.spec, i18n.English)
@@ -1280,7 +1280,7 @@ func TestDialogWithInputHidesExtraHintsOnTextKeys(t *testing.T) {
 	s.Extra = []Hint{{Action: "help", Label: TextKeyHelp}, {Action: "save", Label: TextKeySave}, {Action: "command", Label: TextKeyCommands}}
 	d := newSampleDialog(t, s, i18n.English)
 	plain := dialogFooter(t, d, 80)
-	if strings.Contains(plain, "help") || strings.Contains(plain, "commands") || !strings.Contains(plain, "F2") {
+	if strings.Contains(plain, "help") || strings.Contains(plain, "commands") || !strings.Contains(plain, "ctrl+s") {
 		t.Errorf("footer %q", plain)
 	}
 	d.Update(press("?"))

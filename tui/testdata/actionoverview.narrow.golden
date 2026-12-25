@@ -13,7 +13,7 @@ Garden  ok
   |             Shows the season report.  ||  
   |                                       ||  
   | Everywhere                            ||  
-  | > F2        save                      ||  
+  | > ctrl+s    save                      ||  
   | >           Saves your changes.       ||  
   |                                        |  
   | enter run  / search  esc/k close       |  

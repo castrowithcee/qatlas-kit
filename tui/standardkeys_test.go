@@ -40,7 +40,7 @@ func TestStandardActionsAreFreshCopies(t *testing.T) {
 	a := StandardActions()
 	a[0].DefaultKeys[0] = "f19"
 	a[1].ID = "changed"
-	if b := StandardActions(); b[0].DefaultKeys[0] != "f2" || b[1].ID != ActionHelp {
+	if b := StandardActions(); b[0].DefaultKeys[0] != "ctrl+s" || b[1].ID != ActionHelp {
 		t.Errorf("a caller changed the standard actions: %v", b[:2])
 	}
 }
@@ -84,7 +84,7 @@ func TestStandardActionKeepsItsOwnKeyAndMayMoveToAFreeOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := k.CheckBinding(ActionSave, "f2", nil); err != nil {
+	if _, err := k.CheckBinding(ActionSave, "ctrl+s", nil); err != nil {
 		t.Errorf("save on its own key: %v", err)
 	}
 	if _, err := k.CheckBinding(ActionSave, "f14", nil); err != nil {
@@ -95,7 +95,8 @@ func TestStandardActionKeepsItsOwnKeyAndMayMoveToAFreeOne(t *testing.T) {
 	}
 }
 
-func TestCtrlSIsOnlyASecondWayOfSave(t *testing.T) {
+// An application that added ctrl+s as a second way of save still builds its table.
+func TestCtrlSBelongsToSaveAndItsSecondWays(t *testing.T) {
 	second := Action{ID: "save.alt", Level: LevelCtrl, DefaultKeys: []string{"ctrl+s"}, Help: "x", SecondWayOf: ActionSave}
 	if _, err := NewKeymap(append(StandardActions(), second), CharsetUnicode); err != nil {
 		t.Errorf("ctrl+s as the second way of save: %v", err)
@@ -210,5 +211,89 @@ func TestExplainAndGroupAreOptionalAndChecked(t *testing.T) {
 		if _, err := NewKeymap([]Action{a}, CharsetUnicode); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func TestDesktopKeysActAndDeleteOnlyEditsWhereTextIsTyped(t *testing.T) {
+	k, err := NewKeymap(StandardActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctrlS := tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
+	f2, del := tea.KeyPressMsg{Code: tea.KeyF2}, tea.KeyPressMsg{Code: tea.KeyDelete}
+	for _, tt := range []struct {
+		key   tea.KeyPressMsg
+		focus InputFocus
+		want  ActionID
+	}{
+		{ctrlS, InputNavigation, ActionSave}, {ctrlS, InputText, ActionSave},
+		{f2, InputNavigation, ActionRename}, {f2, InputText, ActionRename}, {typed('r'), InputNavigation, ActionRename},
+		{del, InputNavigation, ActionDelete}, {typed('d'), InputNavigation, ActionDelete},
+		{del, InputText, ""}, {typed('d'), InputText, ""}, {typed('r'), InputText, ""},
+	} {
+		if id, _ := k.Match(tt.key, tt.focus); id != tt.want {
+			t.Errorf("%s in focus %d = %q, want %q", tt.key, tt.focus, id, tt.want)
+		}
+	}
+	if got := k.Label(ActionRename) + " " + k.Label(ActionDelete); got != "F2/r delete/d" {
+		t.Errorf("labels = %q", got)
+	}
+}
+
+// A save key stored by a user holds after the defaults moved, also the one that renames now.
+func TestAStoredSaveKeyStillResolves(t *testing.T) {
+	for _, key := range []string{"f2", "f7", "ctrl+x"} {
+		k, err := NewKeymap(StandardActions(), CharsetUnicode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := k.Bind(map[ActionID]string{ActionSave: key}); err != nil {
+			t.Fatalf("save on %s: %v", key, err)
+		}
+		if got := k.Keys(ActionSave); !slices.Equal(got, []string{key}) {
+			t.Errorf("save = %q, want %s", got, key)
+		}
+		want := []string{"f2", "r"}
+		if key == "f2" {
+			want = []string{"r"}
+		}
+		if got := k.Keys(ActionRename); !slices.Equal(got, want) {
+			t.Errorf("save on %s: rename = %q, want %q", key, got, want)
+		}
+		if _, err := k.CheckBinding(ActionSave, key, nil); err != nil {
+			t.Errorf("CheckBinding(save, %s): %v", key, err)
+		}
+	}
+}
+
+// delete in a text field of a form removes the character at the cursor, even where a button deletes.
+func TestDeleteInATextFieldOfAFormOnlyEdits(t *testing.T) {
+	k, err := NewKeymap(StandardActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := sampleFormSpec()
+	spec.Keys = sampleFormKeys
+	spec.Buttons = []FormButton{{Action: ActionDelete, Label: "f.name"}, {Action: ActionSave, Label: "b.save"}}
+	full, err := NewKeymap(append(StandardActions(), slices.DeleteFunc(sampleActions(), func(a Action) bool {
+		return slices.ContainsFunc(k.Actions(), func(s Action) bool { return s.ID == a.ID }) || a.Level != LevelMove
+	})...), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := NewForm(spec, full, newTranslator(t, i18n.English, formCatalogs(), full))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Focus("name")
+	f.Update(press("home"))
+	if act, _ := f.Update(tea.KeyPressMsg{Code: tea.KeyDelete}); act != "" {
+		t.Errorf("delete while typing gave %q", act)
+	}
+	if got := f.Values()["name"].Text; got != "asil" {
+		t.Errorf("name = %q, want asil", got)
+	}
+	if act, _ := f.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}); act != ActionSave {
+		t.Errorf("ctrl+s in the form gave %q", act)
 	}
 }

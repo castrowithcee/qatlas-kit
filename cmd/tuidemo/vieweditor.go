@@ -23,7 +23,7 @@ func newEditorBlock(m *model) (*editorBlock, error) {
 			NextMatch: tui.ActionEditorNextMatch, PrevMatch: tui.ActionEditorPrevMatch, MatchCase: tui.ActionEditorMatchCase,
 			Regexp: tui.ActionEditorRegexp, InSelection: tui.ActionEditorInSelection, Replace: tui.ActionEditorReplace,
 			ReplaceAll: tui.ActionEditorReplaceAll},
-		Indent: "  ", Numbers: true,
+		Indent: "  ", Numbers: true, Lists: true,
 		Highlight: func(text string) [][]tui.TextSpan { return highlight.Highlight("sample.yaml", text) },
 	}, m.tabKeys("views", "editor"), m.text)
 	if err != nil {
@@ -46,6 +46,9 @@ func (b *editorBlock) took(res tui.EditorResult) {
 	switch {
 	case res.Err != nil:
 		m.say(tui.MessageError, res.Err.Error())
+	case res.Paste:
+		pasted, _ := b.editor.Paste(res.Text)
+		b.took(pasted)
 	case res.Copy:
 		b.cmd = tea.SetClipboard(res.Text)
 		status(m.text.Lookup(tui.TextCopyHandedOver))

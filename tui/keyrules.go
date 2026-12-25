@@ -14,6 +14,19 @@ import (
 
 const spaceKey = "space"
 
+// copyKey copies what is selected. Without a selection it force quits, but never where text is typed.
+const copyKey = "ctrl+c"
+
+// selectAllKey selects all of the text, and in a field it stays a key of the field.
+const selectAllKey = "ctrl+a"
+
+// pasteKey asks the application for a text to paste.
+const pasteKey = "ctrl+v"
+
+// typingKeys are the keys of desktop editing that an action of the editor holds as its own, although the
+// terminal, a multiplexer or ActionForceQuit claim them elsewhere.
+var typingKeys = map[string]ActionID{selectAllKey: ActionEditorSelectAll, copyKey: ActionEditorCopy, "ctrl+z": ActionEditorUndo}
+
 // takenKeys are the keys terminals, multiplexers and text lines take for themselves in their default
 // setup, with the reason. No action holds one unless it is the second way of another.
 var takenKeys = func() map[string]string {
@@ -23,7 +36,7 @@ var takenKeys = func() map[string]string {
 			m[k] = reason
 		}
 	}
-	add("stops or resumes the output of the terminal", "ctrl+s", "ctrl+q")
+	add("stops or resumes the output of the terminal", "ctrl+q")
 	add("suspends the process", "ctrl+z")
 	add("is the tmux prefix", "ctrl+b")
 	add("is the GNU screen prefix", "ctrl+a")
@@ -58,6 +71,16 @@ var reservedKeys = func() map[string]ActionID {
 	}
 	return m
 }()
+
+// formerSaveKey was the default of ActionSave and is one of ActionRename now. A user may have bound it to save,
+// which then keeps it, and rename acts on its other key.
+const formerSaveKey = "f2"
+
+// textDeleteKey removes the character behind the cursor where text is typed.
+const textDeleteKey = "delete"
+
+// keepsFormerKey reports whether key may be bound to id although it is a standard key of another action.
+func keepsFormerKey(id ActionID, key string) bool { return id == ActionSave && key == formerSaveKey }
 
 // textAreaSend sends the text of a multi-line field, where enter adds a line break. Many terminals report it
 // as enter, so a field that sends with it always offers a second way.
@@ -221,7 +244,7 @@ func editorKeyOf(msg tea.KeyPressMsg) (editorKey, bool) {
 
 // fixedKeys keep their meaning on every screen, so no binding may take them.
 var fixedKeys = map[string]string{
-	"ctrl+c":    "ctrl+c quits",
+	"ctrl+c":    "ctrl+c copies and quits",
 	"esc":       "esc goes back",
 	"tab":       "tab and shift+tab move between fields",
 	"shift+tab": "tab and shift+tab move between fields",
@@ -231,10 +254,11 @@ var fixedKeys = map[string]string{
 // captureExits are the keys that keep their action while a key is captured as a new binding.
 var captureExits = map[string]bool{"ctrl+c": true, "esc": true}
 
-// freeCtrl are the control keys no text line, terminal, multiplexer or screen needs. ctrl+] and ctrl+\ are
+// freeCtrl are the control keys a binding may use. ctrl+s is the key of save: a program with its own screen
+// receives it, though a shell stops its output with it and some multiplexers take it. ctrl+] and ctrl+\ are
 // the bytes 0x1d and 0x1c, which tmux, GNU screen, zellij and the VS Code terminal pass on in their default
 // setup.
-var freeCtrl = map[string]bool{"ctrl+l": true, "ctrl+x": true, "ctrl+]": true, "ctrl+\\": true}
+var freeCtrl = map[string]bool{"ctrl+l": true, "ctrl+s": true, "ctrl+x": true, "ctrl+]": true, "ctrl+\\": true}
 
 // refusedCtrlPunct are the control keys with a punctuation mark that stay refused, with the reason. Each is
 // the same byte as another key, so a terminal cannot tell them apart.
@@ -378,10 +402,13 @@ func (k *Keymap) checkAlone(a Action, key string) (string, error) {
 	}
 	key = normalizeKey(key)
 	if key != "" && fixedKeys[key] == "" {
-		if owner, ok := reservedKeys[key]; ok && owner != a.ID {
+		if owner, ok := reservedKeys[key]; ok && owner != a.ID && !keepsFormerKey(a.ID, key) {
 			return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("is reserved for the standard action %s", owner), Owner: owner}
 		}
 		for _, b := range k.actions {
+			if keepsFormerKey(a.ID, key) && b.ID == ActionRename {
+				continue
+			}
 			if (b.Rebind == RebindNone || b.ID == a.ID && b.Rebind == RebindExtra) && samePlace(a, b) && slices.Contains(b.DefaultKeys, key) {
 				return "", &BindingError{Action: a.ID, Key: key, Reason: fmt.Sprintf("already the key of %s", b.ID), Owner: b.ID}
 			}
@@ -397,7 +424,7 @@ func (k *Keymap) owner(id ActionID, key string, others map[ActionID]string) Acti
 	for _, b := range k.actions {
 		var keys []string
 		switch {
-		case b.ID != id && !samePlace(a, b):
+		case b.ID != id && !samePlace(a, b), keepsFormerKey(id, key) && b.ID == ActionRename:
 			continue
 		case b.ID == id && b.Rebind == RebindExtra:
 			keys = b.DefaultKeys

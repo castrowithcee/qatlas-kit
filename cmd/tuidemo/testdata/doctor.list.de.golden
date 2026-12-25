@@ -4,9 +4,9 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  reparieren • erneut prüfen • Suchen • Zurück • Menü • Befehle • Info • Beenden    Aktionen • Hilfe 
-Befunde erfundener Prüfungen. F repariert den markierten Befund nach einer Rückfrage, R prüft alles 
-erneut, / filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert      
-absichtlich. Der Befehl doctor öffnet diesen Reiter aus jedem Bereich.                              
+Befunde erfundener Prüfungen. F repariert nach Rückfrage, Vorschaubilder sofort, R prüft erneut, /  
+filtert. Reparaturen setzen nur ein Flag im Speicher, die am Steuer-Socket scheitert absichtlich.   
+Der Befehl doctor öffnet den Reiter aus jedem Bereich.                                              
                                                                                                     
   ✗ Fehler 1 · ⚠ Warnung 2 · ? nicht geprüft 1 · i Info 1 · ✓ ok 1                                  
   SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         

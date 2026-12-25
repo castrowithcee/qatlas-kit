@@ -4,9 +4,9 @@ Kit workbench  Update v1.2.0 → v1.3.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Repair • Cancel • menu • commands • info • quit                                     actions • help 
-Findings of invented checks. F repairs the marked finding after a question, R runs every check      
-again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. The   
-command doctor opens this tab from any area.                                                        
+Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
+check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
+The command doctor opens this tab from any area.                                                    
                                                                                                     
   ✗ error 1 · ⚠ wa╔═ Repair ═════════════════════════════════════════════════════╗                  
   SEVERITY     SUB║ ⚠ Repair Garden service?                                     ║                  

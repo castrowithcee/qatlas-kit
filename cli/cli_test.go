@@ -179,3 +179,79 @@ func TestTerminalAnswers(t *testing.T) {
 		}
 	}
 }
+
+func TestConfirmationCombinations(t *testing.T) {
+	for _, o := range confirmations() {
+		for _, terminal := range []bool{false, true} {
+			for _, answer := range []string{"y\n", "n\n", ""} {
+				// With both flags offered a change needs both, with one offered that one is enough.
+				var needed []string
+				if o.RequiresConfirm || o.ConfirmAnswers && o.Question != "" {
+					needed = append(needed, "--confirm")
+				}
+				if o.Question != "" && !o.ConfirmAnswers {
+					needed = append(needed, "--yes")
+				}
+				given := map[string]bool{"--confirm": o.Confirm, "--yes": o.Yes}
+				if o.ConfirmAnswers && o.Yes {
+					continue
+				}
+				missing := ""
+				for _, flag := range needed {
+					if !given[flag] && missing == "" {
+						missing = flag
+					}
+				}
+				asks := missing != "" && o.Question != "" && terminal && !o.Agent
+
+				asked := false
+				err := confirmWith(o, func() bool { return terminal }, func() (terminalPair, error) {
+					asked = true
+					return terminalPair{in: strings.NewReader(answer), out: io.Discard, close: func() {}}, nil
+				})
+				ran := err == nil
+				if want := missing == "" || asks && answer == "y\n"; asked != asks || ran != want {
+					t.Fatalf("%+v, terminal %v, answer %q: asked %v, ran %v, err %v", o, terminal, answer, asked, ran, err)
+				}
+				if ran {
+					continue
+				}
+				failure, ok := err.(*Failure)
+				if !ok {
+					t.Fatalf("%+v: %v", o, err)
+				}
+				wantCode := output.CodeConfirmationRequired
+				if asks {
+					wantCode = output.CodeConfirmationDeclined
+				}
+				if failure.Code != wantCode || !asks && !strings.Contains(failure.NextStep, missing) {
+					t.Fatalf("%+v: code %s, next step %q", o, failure.Code, failure.NextStep)
+				}
+			}
+		}
+	}
+}
+
+func confirmations() []Confirmation {
+	var all []Confirmation
+	for bits := range 1 << 6 {
+		o := Confirmation{
+			Agent: bits&1 != 0, Yes: bits&2 != 0, Confirm: bits&4 != 0,
+			RequiresConfirm: bits&8 != 0, ConfirmAnswers: bits&16 != 0,
+		}
+		if bits&32 != 0 {
+			o.Question = "Replace data?"
+		}
+		all = append(all, o)
+	}
+	return all
+}
+
+func TestConfirmationWithoutOpenableTerminal(t *testing.T) {
+	err := confirmWith(Confirmation{RequiresConfirm: true, Question: "Replace data?"}, func() bool { return true },
+		func() (terminalPair, error) { return terminalPair{}, io.ErrClosedPipe })
+	failure, ok := err.(*Failure)
+	if !ok || failure.Code != output.CodeConfirmationRequired || !strings.Contains(failure.NextStep, "--confirm") {
+		t.Fatalf("err %v", err)
+	}
+}

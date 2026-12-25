@@ -113,7 +113,7 @@ func TestGoldenSaveForm(t *testing.T) {
 		{"save.wide.de.golden", "plain", i18n.German, 80, 30, nil},
 		{"save.dark.golden", "dark", i18n.English, 80, 30, nil},
 		{"save.narrow.golden", "plain", i18n.English, 34, 24, nil},
-		{"save.problem.golden", "plain", i18n.English, 80, 34, func(t *testing.T, f *SaveForm) { f.Update(press("f2")) }},
+		{"save.problem.golden", "plain", i18n.English, 80, 34, func(t *testing.T, f *SaveForm) { f.Update(press("ctrl+s")) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newSaveForm(t, SaveSpec{File: newFile(t), Command: "tail -n 50 {}", Tool: "viewer"}, tt.lang)

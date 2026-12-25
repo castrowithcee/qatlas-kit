@@ -13,7 +13,7 @@ import (
 
 func keyEnter() tea.KeyPressMsg { return tea.KeyPressMsg{Code: tea.KeyEnter} }
 func keyEsc() tea.KeyPressMsg   { return tea.KeyPressMsg{Code: tea.KeyEscape} }
-func keySave() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: tea.KeyF2} }
+func keySave() tea.KeyPressMsg  { return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl} }
 
 // nextValue takes the value after the one in force of the choice with the focus, the first one behind the last.
 func nextValue(l *LogView) {
@@ -110,7 +110,7 @@ func TestFilterModalOpensWithTheCurrentPeriod(t *testing.T) {
 		t.Fatal("the filter key does not open the modal")
 	}
 	out, _ := modalDraw(t, l, 80, 24)
-	for _, want := range []string{"Time period", "last n units", "45", "hours", "[ F2/enter apply ]", "[ esc discard ]"} {
+	for _, want := range []string{"Time period", "last n units", "45", "hours", "[ ctrl+s/enter apply ]", "[ esc discard ]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("%q missing in\n%s", want, out)
 		}
@@ -782,7 +782,7 @@ func TestFilterModalHints(t *testing.T) {
 		return strings.Join(parts, "|")
 	}
 	l.Update(typed('T'))
-	if got := plain(); !strings.Contains(got, "F2/enter apply") || !strings.Contains(got, "esc discard") || !strings.Contains(got, "space choose") {
+	if got := plain(); !strings.Contains(got, "ctrl+s/enter apply") || !strings.Contains(got, "esc discard") || !strings.Contains(got, "space choose") {
 		t.Errorf("hints: %s", got)
 	}
 	nextValue(l)

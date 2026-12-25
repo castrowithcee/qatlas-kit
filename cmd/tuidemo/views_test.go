@@ -56,7 +56,7 @@ func TestViewsLogFilterPeriodByKeyAndClick(t *testing.T) {
 	act(t, term, "\x1b[3~", "Count") // delete the default count
 	act(t, term, "\b", "Count")
 	act(t, term, "3", "3")
-	act(t, term, keyF2, "Period applied")
+	act(t, term, keyCtrlS, "Period applied")
 	expect(t, term, "period: last 3")
 	gone(t, term, "Time period")
 	// By click: the button of the status row, then the buttons of the dialog.

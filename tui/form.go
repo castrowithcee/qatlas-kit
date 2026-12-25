@@ -150,7 +150,9 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // field only, Path to a path field. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
 // reports FormKeys.Info as a click. A read-only field takes no More. Status is a short text at the right end
-// of the value of a text, masked, path or read-only field; the default shows none.
+// of the value of a text, masked, path or read-only field; the default shows none. KeepOpen belongs to a choice
+// field only: with FormSpec.Apply its list stays open when a value is taken, so values can be tried one after
+// the other. Without Apply it has no effect.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -164,6 +166,8 @@ type FormField struct {
 	Path    PathSpec
 	More    bool
 	Status  FormStatus
+
+	KeepOpen bool
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
@@ -563,6 +567,8 @@ func fieldErrors(f FormField, v FormValue) []error {
 		fail("a masked field is handed no value; Stored says it has one")
 	case !f.Kind.secret() && f.Stored:
 		fail("only a masked field is stored")
+	case f.Kind != FieldChoice && f.KeepOpen:
+		fail("only a choice field keeps its list open")
 	case f.Kind != FieldDate && !v.Time.IsZero():
 		fail("only a date field holds a time")
 	case f.Kind != FieldDate && f.Date.set():
@@ -1300,15 +1306,21 @@ func (f *Form) scrollBy(n int) bool {
 	return true
 }
 
-// choose gives the focused choice field its value j and closes the list.
+// choose gives the focused choice field its value j and closes the list, unless the field keeps it open. A refused
+// value closes it in any case, because the list covers the problem below the field.
 func (f *Form) choose(j int) {
 	f.open = false
 	field := &f.fields[f.focus]
+	id := field.ID
 	if field.choice != j {
 		field.choice = j
 		f.changed(f.focus)
 	}
-	f.confirm()
+	taken := f.confirm()
+	// Apply may have changed or rebuilt the form.
+	if i := f.index(id); taken && f.apply != nil && i >= 0 && i == f.focus && f.btn < 0 && f.fields[i].KeepOpen {
+		f.open, f.pick = true, min(j, len(f.fields[i].Choices)-1)
+	}
 }
 
 // jumpSection goes to the section by places on from the one shown, as enterSection does.

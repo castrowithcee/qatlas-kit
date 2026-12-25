@@ -252,7 +252,7 @@ func TestActionOverviewKeyOfAListedActionHandsItOver(t *testing.T) {
 		page, key string
 		want      ActionID
 	}{
-		{"plants", "w", "water"}, {"beds", "w", "weed"}, {"plants", "ctrl+w", "water"}, {"plants", "f2", ActionSave},
+		{"plants", "w", "water"}, {"beds", "w", "weed"}, {"plants", "ctrl+w", "water"}, {"plants", "ctrl+s", ActionSave},
 		{"plants", "f9", ActionHelp}, {"plants", "?", ActionHelp}, {"beds", "ctrl+r", "mulch"}, {"plants", "E", "export"},
 	} {
 		o := newActionOverview(t, i18n.English, tt.page)

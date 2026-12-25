@@ -16,8 +16,8 @@
 // selection (nil without the flag, the single empty name for an explicitly empty one). Fields.ProjectJSON
 // applies the same check to a JSON array of objects that an application has unwrapped from its own envelope:
 // it validates the names against the fields the command declares, keeps the selected members of each entry in
-// selection order as raw JSON, and returns the list unchanged without --fields. AddGate registers --yes for a
-// command that asks and --confirm for one that changes data; Gate.Run passes both to cli.ConfirmAction.
+// selection order as raw JSON, and returns the list unchanged without --fields. AddGate registers --yes,
+// --confirm or both for a command that asks or changes data; Gate.Run passes them to cli.ConfirmAction.
 //
 // An application chooses its exit code by returning an Exit, built with NewExit, from a command. With an Err
 // the diagnostic of Err is written and Code is returned; without one the run exits silently with Code.
@@ -43,8 +43,10 @@
 // --yes and --confirm exist only as this package registers them. A tree that breaks a convention does not
 // run, and the failure names every violation with its command path.
 //
-// A request that changes data needs --confirm in addition to the answer to its question, and in agent mode
-// a question needs --yes.
+// A request takes effect only after yes to its question at a terminal or with its flags. In agent mode and
+// without a terminal nothing is asked: a command that offers only --confirm needs --confirm, one that offers
+// --confirm and --yes needs both for a change with a question. Offer both for a command that removes something
+// for good. A change without a question always needs --confirm.
 //
 // Exit codes 3 through 125 are allowed; 0, 1 and 2 belong to the kit and 126 and above have shell
 // meanings. An Exit with another code, also one built as a literal, is refused with a runtime diagnostic
@@ -73,6 +75,7 @@
 //     routes and also for --help and --version. Default: no notice.
 //   - Options.Diagnosed: observes every failing run. Default: no callback.
 //   - AddFields: registers --fields on a command. Default: the command has no --fields.
-//   - AddGate with Gates.Question or Gates.Change: registers --yes or --confirm. Default: neither flag.
+//   - AddGate with Gates.Question or Gates.Change: registers --yes or --confirm; --confirm alone also answers the
+//     question. Default: neither flag.
 //   - NewExit: a command exit with its own code. Default: a failure exits with the code of its error.
 package cobracli

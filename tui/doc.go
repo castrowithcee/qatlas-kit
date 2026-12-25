@@ -29,10 +29,13 @@
 // KeyLabels, so labels and the key placeholders of every text follow a binding at once; Keys and
 // KeyNameLabel give a tool the keys in force and their labels.
 //
-// StandardActions returns the actions every tool shares, each with a level, one default key, a short name
+// StandardActions returns the actions every tool shares, each with a level, its default keys, a short name
 // (Action.Help) and a sentence (Action.Explain) in the catalog, English and German; an application adds them
-// to its table with one append. The overlay levels may repeat their keys, and ctrl+s stays free as the second
-// way of the save action. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
+// to its table with one append. ActionSave is on ctrl+s, ActionRename on f2 and then r, ActionDelete on delete
+// and then d. Where text is typed delete removes a character and never triggers ActionDelete. A user may move the
+// save key; one who bound it to f2, its earlier default, keeps it, and ActionRename then acts on r only.
+// The overlay levels may repeat their keys. A multiplexer may take ctrl+s for itself, so keep save reachable as
+// a button too. ActionHelpF9 is the second way of the help action on f9, which reaches the help from
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
@@ -243,6 +246,28 @@
 //
 //	m = tui.NewMouseMap(targets, enabled, &clicks) // clicks is a field of the application, a tui.Clicks
 //
+// A terminal keeps the shape of its pointer, so a Hover highlights what a click would hit: every target that names an
+// action, area, tab, section or element, such as a button, a row, a column title, a field, an answer or a scroll bar.
+// The free area of a zone, the ground of a panel or window and what is no target never change, and of a row the
+// cells of its own targets, such as a tick box, are highlighted on their own. A plain cell takes the selection
+// fill, one with that fill a stronger one and one with the accent fill a blend with the text colour. With 16
+// colours, without colour and where no fill would differ the cells are underlined, and reversed where they are
+// underlined already. ProfileNone has no attributes and shows nothing. Only reports of the pointer with no button
+// held tell where it is: the application sets Hover.MouseMode on its view, tea.MouseModeAllMotion, with which the
+// terminal sends a report for every cell the pointer crosses, over a remote connection too. To draw no more than
+// needed, the application keeps the finished screen, after Styles.Paint and Icons.Place, and highlights that:
+//
+//	if event, ok := msg.(tea.MouseMsg); ok {
+//		if bare, changed := hover.Move(m, event); bare {
+//			if changed {
+//				view = hover.Draw(styles, screen, m)
+//			}
+//			return model, nil // nothing else reads this motion
+//		}
+//	}
+//
+// After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
+//
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
@@ -333,12 +358,13 @@
 // block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
-// the MouseMap of the frame on screen and calls Clear on every key. Dragging with the left button held from the
+// the MouseMap of the frame on screen. On every key it first asks CopyKey, which hands back the text for ctrl+c and
+// keeps the selection, and else calls Clear. Dragging with the left button held from the
 // text of a part that supports it selects characters of that part, over several lines too, and the part highlights
 // them in the selection fill, reverse video without one; a terminal without colour shows no highlight. The release
 // returns the text, which the application hands to the clipboard and reports. A press starts a selection only
 // where that text is the topmost target, so a button, an overlay or a part drawn later keeps its click; the
-// selection stays within the rows shown and does not scroll, and it ends with the next click or key.
+// selection stays within the rows shown and does not scroll, and it ends with the next click or other key.
 //
 // A click and a drag stay apart. A press on selectable text is held back: after Mouse read a click, Holds says so,
 // and the application does not hand that press to Handle. At the release without motion, Replay returns the held
@@ -609,7 +635,9 @@
 // the problems back with SetProblems. Enter never saves: it goes to the next field, opens the values of a
 // choice, as the toggle key does, starts taking a key, or yields the enter key on a list field, whose editor
 // the application opens. A choice holds known values only, a multiple choice ticks them, and the values a form returns are stable IDs.
-// A choice changes only by a value taken from its list; left, right and the wheel never change it.
+// A choice changes only by a value taken from its list; left, right and the wheel never change it. Taking a value
+// closes the list. With FormField.KeepOpen in a form with FormSpec.Apply it stays open, so values can be tried one after
+// the other, until back, a click beside it or on the field, or a value Apply refuses, whose problem it would cover.
 // A value of a choice carries a TextID or a finished text of the application, which is drawn masked and never
 // looked up.
 //
@@ -924,6 +952,12 @@
 // so both take the same events. Tab indents, so Back, which the editor takes only to close its search, is the way
 // out by key.
 //
+// ctrl+a selects all, ctrl+c copies, ctrl+x cuts, ctrl+z undoes, ctrl+y redoes and ctrl+v asks for a text to
+// paste: EditorResult.Paste is set and Text holds what was copied last in the application (Keymap.Copied), which the
+// application hands to Editor.Paste, or another text of its own. What the terminal itself pastes arrives at Paste as
+// any pasted text. Copying and cutting keep the text with Keymap.KeepCopy; the application does the same for what it
+// copies otherwise. ctrl+c without a selection is left to the application.
+//
 // A new line takes the line break most lines of the loaded text have and the white space its line starts with;
 // pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
@@ -932,6 +966,12 @@
 // text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew after each 8 KiB, and without
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
+//
+// With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
+// without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
+// level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
+// below it. The numbers of the changed list then count anew, a new level from 1; a blank line before an item
+// numbered 1 separates two lists. Each such change is one undo step. Code blocks are not told apart.
 //
 // With EditorKeys.Find an Editor searches and replaces in two fields above the last row. Find opens them, with a
 // selection within one line as the search text, and returns to them from the text; Indent changes the field, enter
@@ -1001,6 +1041,18 @@
 // the mark: the application asks it before it acts on the marked entry. An entry on screen may be gone during a
 // reload, so the check for existence before an action stays with the application. Another folder empties the list,
 // and so does an answer that failed.
+//
+// With Tree the folders show as a tree below a row ".." of the browser itself: a folder folds open in place by
+// a click on its arrow, a double click, enter or right, and left closes it or goes to the folder above. A folder
+// is asked for when it first opens, with a FileLoad whose answer belongs to that folder alone; its loading,
+// empty or failed state stands in a row below it. The application has three duties. The row ".." reports
+// FileResult.Up, also at the root: the application decides what lies above and calls Load, since the browser never
+// moves there itself, and the back key is left to it too. A FileResult of a reload names further folders in More,
+// which the application answers like Load. An entry may lie in a folder below Dir: an action takes the folder from
+// FileAction.Dir, or from SelectedDir, never from Dir. Selection, order, hidden entries, marks and columns act on
+// every level. A typed filter searches the entries read so far, those of closed folders too, keeps the folders
+// above a match and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat
+// list, and a jump to one shows its folder.
 //
 // FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
@@ -1210,14 +1262,20 @@
 // everywhere, except that an action tied to pages (Action.Pages) may share it with an action whose pages are all
 // others, never with one that has a page in common or none; an empty or repeated page name is rejected. Only the
 // overlay levels LevelConfirm and LevelHelp may repeat a key of the main levels. It also rejects a key that terminals, multiplexers or text lines take for
-// themselves unless the action is the second way of another (Action.SecondWayOf), the key of a standard action
-// held by any other action of the main levels whether or not the standard action is in the table, and a
+// themselves unless the action is the second way of another (Action.SecondWayOf) or the standard action of that
+// key, the key of a standard action held by any other action of the main levels but a second way of it, whether
+// or not the standard action is in the table, and a
 // rebindable action whose default key breaks the rules of a binding. Bind applies the user's keys as a whole
 // or not at all, and CheckBinding and Resolve apply the same rules to a binding, refuse a key that belongs to
 // another standard action and name the reason of every refusal. The input focus decides what reaches the
 // table: where text is typed, every key that types a character is text, and that is the zero value, InputText;
 // while a key is captured as a new binding only ctrl+c and esc act; in an embedded terminal no key does. No
 // action of a key table may hold ctrl+enter, which the chat uses to send.
+//
+// ctrl+c copies what is selected and never quits where text is typed: under InputText the force quit action has no
+// ctrl+c, so Match, Is and the key lines leave it out there, and every field is left by esc before ctrl+c quits. A
+// program therefore reports InputText only while a field takes text, and lets esc lead out of it. A program whose
+// keys never leave InputText cannot quit by ctrl+c.
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
 // Form, the search of a LogView, the filter of a List, the search of a Help and the input of a CommandLine
@@ -1236,8 +1294,9 @@
 // U+200D stay, typed or pasted.
 //
 // An Editor reads the same keys beside the arrows up and down, the page keys and ctrl with home and end; shift
-// with a move selects, except for the moves on a letter. They are fixed, and it reads the actions of EditorKeys
-// before them. A word ends where letters, digits and underscores meet other characters. Paste changes nothing but
+// with a move selects, except for the moves on a letter. ctrl+a is the exception, the key of its SelectAll action.
+// They are fixed, and it reads the actions of EditorKeys before them. A word ends where letters, digits and
+// underscores meet other characters. Paste changes nothing but
 // the line breaks of a text. While it is read-only the editor takes no key, click or paste that changes the text,
 // and its input focus is InputNavigation but for the field of its search.
 //
@@ -1336,11 +1395,13 @@
 // drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
 // hit what the first one brought up; a click is never stronger than the key it stands
 // for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
-// destructive question never answers it.
+// destructive question never answers it. A Hover changes the look of cells and never their text, highlights only
+// what the MouseMap of the frame would hit, nothing outside the screen and nothing where that map is disabled.
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
-// while text is typed and while a key is captured, and the stack itself never acts on it. A click counts only on the
+// also while a key is captured, never where text is typed or where the window reports a selection with Selected,
+// and the stack itself never acts on it. A click counts only on the
 // window the last Draw put on top. The overview over a window lists and runs nothing but actions of that window and
 // the help. NewWindowStack refuses a stack without the force quit action, its function or the back action.
 //
@@ -1536,6 +1597,8 @@
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or
 //     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
+//   - FormField.KeepOpen: the list of a choice field stays open when a value is taken; it acts only with
+//     FormSpec.Apply. Default: false, taking a value closes it.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as
@@ -1592,6 +1655,8 @@
 //   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
 //     inserts. Default: EditorDefaultTabWidth, one tab.
 //   - EditorSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - EditorSpec.Lists: enter continues a Markdown list and indent and outdent move its items and number them
+//     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
@@ -1612,6 +1677,10 @@
 //     entry shows and there is no switch.
 //   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
 //     room for one.
+//   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
+//     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
+//     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and
+//     "file".
 //   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
@@ -1645,6 +1714,8 @@
 //     and drags no scroll bar. The scroll bar itself has no option.
 //   - Clicks.NoRightClick, MenuCtrl: the right button does nothing, and ctrl in place of alt opens the context menu with
 //     a click. Default: false, the right button opens the menu of an element that has one; false, alt does.
+//   - Hover.Off: no target is highlighted under the pointer and Hover.MouseMode asks for no motion without a button.
+//     Default: false, on for an application that uses a Hover.
 //   - InputFilter: drops split mouse reports from text input once installed with tea.WithFilter. Default: not
 //     installed, the pieces of a report can reach a text field. NewInputFilter takes a clock, nil is the system
 //     clock, and SetAfterFunc replaces the timer, both for tests.

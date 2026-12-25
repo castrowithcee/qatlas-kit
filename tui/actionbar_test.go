@@ -123,7 +123,7 @@ func TestNoActionOfThePageIsLost(t *testing.T) {
 							}
 						}
 						row := plainRows(out)[at]
-						if strings.ContainsAny(row, "?/[]") || strings.Contains(row, "F2") || strings.Contains(row, "F4") || strings.Contains(row, "esc") {
+						if strings.ContainsAny(row, "?/[]") || strings.Contains(row, "ctrl+") || strings.Contains(row, "F4") || strings.Contains(row, "esc") {
 							t.Errorf("nav %d, %d columns: a key in %q", nav, width, row)
 						}
 						m := NewMouseMap(targets, true, nil)

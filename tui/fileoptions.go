@@ -267,6 +267,10 @@ func (b *FileBrowser) chosen(open ItemID, handled bool) bool {
 	c := FileColumns{Size: on("size"), Modified: on("modified"), Rights: on("rights"), Owner: on("owner"), Group: on("group")}
 	if c != b.columns {
 		b.columns, b.list.part.hidden = c, c.hidden()
+		b.rowCells = nil
+		for _, br := range b.branches {
+			br.rowCells = nil
+		}
 		b.refresh()
 	}
 	return handled

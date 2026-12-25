@@ -15,7 +15,7 @@ Garden  ok
   |   O         Bericht             Zeigt den Saisonbericht.                #|  
   |                                                                         #|  
   | Überall                                                                 #|  
-  |   F2        Speichern           Speichert Ihre Änderungen.              #|  
+  |   ctrl+s    Speichern           Speichert Ihre Änderungen.              #|  
   |   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den     #|  
   |                                 Tasten dieses Bildschirms.              #|  
   |   :         Befehle             Öffnet eine Seite oder führt eine Aktion#|  
@@ -33,11 +33,11 @@ Garden  ok
   |                                 seinen Text.                            #|  
   |   C         Klonen              Legt eine Kopie des gewählten Eintrags  #|  
   |                                 an.                                     #|  
-  |   d         Löschen             Löscht den gewählten Eintrag nach einer #|  
+  |   delete/d  Löschen             Löscht den gewählten Eintrag nach einer #|  
   |                                 Rückfrage.                              #|  
   |   n         Neu                 Legt einen neuen Eintrag an.            ||  
   |   e         Bearbeiten          Bearbeitet den gewählten Eintrag.       ||  
-  |   r         Umbenennen          Gibt dem gewählten Eintrag einen neuen  ||  
+  |   F2/r      Umbenennen          Gibt dem gewählten Eintrag einen neuen  ||  
   |                                 Namen.                                  ||  
   |                                                                          |  
   | enter ausführen  / Suchen  esc/k Schließen                               |  
