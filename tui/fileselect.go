@@ -80,15 +80,16 @@ func (b *FileBrowser) SelectionCount() int { return b.selected.count }
 // ClearSelection unselects every entry in every folder; the marked entry stays marked.
 func (b *FileBrowser) ClearSelection() { b.selected = fileSelection{} }
 
-// dropGone unselects what the folder just read to its end no longer lists, and everything below that.
-func (b *FileBrowser) dropGone() {
-	listed := func(name string) bool { _, ok := b.byID[entryID(name)]; return ok }
+// dropGone unselects what the folder dir, just read to its end with the entries byID, no longer lists, and
+// everything below that.
+func (b *FileBrowser) dropGone(dir []string, byID map[ItemID]int) {
+	listed := func(name string) bool { _, ok := byID[entryID(name)]; return ok }
 	for _, f := range b.selected.folders {
-		if len(f.dir) < len(b.dir) || !slices.Equal(f.dir[:len(b.dir)], b.dir) {
+		if len(f.dir) < len(dir) || !slices.Equal(f.dir[:len(dir)], dir) {
 			continue
 		}
-		below := len(f.dir) > len(b.dir)
-		if below && listed(f.dir[len(b.dir)]) {
+		below := len(f.dir) > len(dir)
+		if below && listed(f.dir[len(dir)]) {
 			continue
 		}
 		for name := range f.names {
@@ -109,6 +110,10 @@ func (b *FileBrowser) place(id ItemID) (dir []string, name string, ok bool) {
 		last := len(m.Path) - 1
 		return m.Path[:last], m.Path[last], true
 	}
+	if b.spec.Tree != nil {
+		r, ok := b.rows[id]
+		return r.dir, r.entry.Name, ok
+	}
 	i, ok := b.byID[id]
 	if !ok {
 		return nil, "", false
@@ -126,15 +131,18 @@ func (b *FileBrowser) ranging() bool { return b.list.part.from != "" }
 // toggleMarked selects or unselects the marked entry.
 func (b *FileBrowser) toggleMarked() {
 	if id, ok := b.list.Selected(); ok {
-		dir, name, _ := b.place(id)
-		b.selected.set(dir, name, !b.selected.has(dir, name))
+		if dir, name, ok := b.place(id); ok {
+			b.selected.set(dir, name, !b.selected.has(dir, name))
+		}
 	}
 }
 
 // startRange makes the marked entry the start of a range.
 func (b *FileBrowser) startRange() {
 	if id, ok := b.list.Selected(); ok {
-		b.list.part.from, b.list.searching = id, false
+		if _, _, entry := b.place(id); entry {
+			b.list.part.from, b.list.searching = id, false
+		}
 	}
 }
 
@@ -148,10 +156,14 @@ func (b *FileBrowser) endRange() {
 		return
 	}
 	rows := l.rows[min(from, l.cursor) : max(from, l.cursor)+1]
-	on := slices.ContainsFunc(rows, func(r listRow) bool { return !b.isSelected(l.items[r.item].ID) })
+	on := slices.ContainsFunc(rows, func(r listRow) bool {
+		_, _, entry := b.place(l.items[r.item].ID)
+		return entry && !l.onlyAbove(r.item) && !b.isSelected(l.items[r.item].ID)
+	})
 	for _, r := range rows {
-		dir, name, _ := b.place(l.items[r.item].ID)
-		b.selected.set(dir, name, on)
+		if dir, name, ok := b.place(l.items[r.item].ID); ok && !l.onlyAbove(r.item) {
+			b.selected.set(dir, name, on)
+		}
 	}
 }
 
@@ -193,11 +205,15 @@ func (b *FileBrowser) boxClick(item string) bool {
 
 // sign is the mark of the entry id as it is drawn: exactly one cell.
 func (b *FileBrowser) sign(id ItemID) (string, TextStyle) {
-	i, ok := b.byID[id]
-	if !ok || b.entries[i].Mark.Sign == "" {
+	var m FileMark
+	if b.spec.Tree != nil && !b.hits {
+		m = b.rows[id].entry.Mark
+	} else if i, ok := b.byID[id]; ok {
+		m = b.entries[i].Mark
+	}
+	if m.Sign == "" {
 		return " ", StyleText
 	}
-	m := b.entries[i].Mark
 	// Escape also catches a byte that is no UTF-8, which CheckIcon reads as the replacement character.
 	if CheckIcon(m.Sign) != nil || Escape(m.Sign) != m.Sign || ansi.StringWidth(m.Sign) != 1 {
 		return "?", StyleWarn

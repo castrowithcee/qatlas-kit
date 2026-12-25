@@ -11,6 +11,7 @@ import (
 // syncSearch looks at the filter after a key or a click changed it: a filter of "*" and a text asks for
 // matches, any other leaves the list of matches. It asks once per change.
 func (b *FileBrowser) syncSearch() FileResult {
+	defer b.syncTreeFilter()
 	q := b.list.Query()
 	text, ok := strings.CutPrefix(q, "*")
 	text = strings.TrimSpace(text)
@@ -47,6 +48,7 @@ func (b *FileBrowser) dropSearch() {
 	b.leaveHits()
 	b.seen = ""
 	b.list.Reset()
+	b.syncTreeFilter()
 }
 
 // showMatches hands the list the matches the hidden switch lets through, in the order they were given, with the
@@ -72,6 +74,7 @@ func (b *FileBrowser) showMatches(none string) {
 		// The filter text is part of what the list matches, so the typed "*" does not hide a match.
 		items = append(items, ListItem{ID: id, Cells: cells, SearchText: query})
 	}
+	b.list.part.levels = nil
 	b.list.replaceItems(items, nil)
 	b.list.SetEmpty(none)
 }
