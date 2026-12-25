@@ -74,6 +74,7 @@ var helpMissing = []helppages.MissingPage{
 	{Screen: "pickers", Reason: ownText},
 	{Screen: "pickers/choose", Reason: ownText},
 	{Screen: "pickers/files", Reason: ownText},
+	{Screen: "pickers/tree", Reason: ownText},
 	{Screen: "pickers/suggest", Reason: ownText},
 	{Screen: "pickers/snippets", Reason: ownText},
 	{Screen: "views", Reason: ownText},

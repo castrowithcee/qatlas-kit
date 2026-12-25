@@ -15,7 +15,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// filesBlock is a FileBrowser with every option on over the sample folder in the temporary directory of the
+// filesBlock is a FileBrowser, as a list or a tree, with every option on over the sample folder in the temporary directory of the
 // program. The browser reads no file system: this block lists a folder when it asks, below root and nowhere
 // else, also where a link leads out of it.
 type filesBlock struct {
@@ -28,7 +28,22 @@ type filesBlock struct {
 	stopLoad context.CancelFunc
 }
 
+// pickBlocks are the tabs that list the sample folder: one folder at a time and as a tree, which starts one
+// folder down so that ".." has somewhere to lead.
 func pickBlocks(m *model) (map[tui.TabID]block, error) {
+	files, err := newFilesBlock(m, "files", nil, textNotePickFiles, nil)
+	if err != nil {
+		return nil, err
+	}
+	tree, err := newFilesBlock(m, "tree", &tui.FileTree{}, textNotePickTree, []string{"beds"})
+	if err != nil {
+		return nil, err
+	}
+	return map[tui.TabID]block{"files": files, "tree": tree}, nil
+}
+
+// newFilesBlock is the block of the tab, showing tree when that is not nil, with the folder dir listed.
+func newFilesBlock(m *model, tab tui.TabID, tree *tui.FileTree, note tui.TextID, dir []string) (*filesBlock, error) {
 	k := tui.FileBrowserKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Search: actSearch, Back: actBack,
 		Toggle: actToggle, Range: actFileRange, Unselect: actFileUnselect, Sort: actFileSort, Reverse: actFileReverse,
@@ -37,15 +52,15 @@ func pickBlocks(m *model) (map[tui.TabID]block, error) {
 		Actions: []tui.FormButton{{Action: actTake, Label: textFileTake, Primary: true},
 			{Action: actClear, Label: textFileClear}},
 		Select: true, Marks: true, Hidden: tui.FileHiddenOff, Sort: tui.FileSort{By: tui.FileSortName, DirsFirst: true},
-		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}}, m.tabKeys("pickers", "files"), m.text)
+		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}, Tree: tree}, m.tabKeys("pickers", tab), m.text)
 	if err != nil {
 		return nil, err
 	}
-	b := &filesBlock{browser: br, root: m.root, note: textNotePickFiles}
+	b := &filesBlock{browser: br, root: m.root, note: note}
 	if b.root != "" {
-		b.run(m, br.Load(nil))
+		b.run(m, br.Load(dir))
 	}
-	return map[tui.TabID]block{"files": b}, nil
+	return b, nil
 }
 
 // below joins the name parts of a folder below the root and refuses a result that leaves it.
@@ -132,15 +147,35 @@ func (b *filesBlock) opens(parts []string) (dir bool, err error) {
 	return err == nil && info.IsDir(), err
 }
 
+// fetch answers load. The parts that still come in stop when the archive is asked for again or another folder
+// is shown; a folder opened beside them in a tree leaves them running.
+func (b *filesBlock) fetch(m *model, load tui.FileLoad) {
+	if b.stopLoad != nil && (isArchive(load.Dir) || slices.Equal(load.Dir, b.browser.Dir())) {
+		b.stopLoad()
+		b.stopLoad = nil
+	}
+	b.list(m, load)
+}
+
 // run does what the browser asked: list a folder, search below it, take the marked file, or forget the chosen
 // one.
 func (b *filesBlock) run(m *model, res tui.FileResult) {
 	if res.Load != nil {
-		if b.stopLoad != nil {
-			b.stopLoad()
-			b.stopLoad = nil
+		b.fetch(m, *res.Load)
+	}
+	if res.More != nil {
+		for _, load := range res.More.Loads {
+			b.fetch(m, load)
 		}
-		b.list(m, *res.Load)
+	}
+	if res.Up {
+		// The browser never goes above the root by itself, and neither does this block.
+		if dir := b.browser.Dir(); len(dir) > 0 {
+			b.run(m, b.browser.Load(dir[:len(dir)-1]))
+		} else {
+			m.say(tui.MessageWarning, m.text.Lookup(textFileTop))
+		}
+		return
 	}
 	if res.Search != nil {
 		b.search(m, *res.Search)
