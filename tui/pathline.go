@@ -158,7 +158,11 @@ func (f *frameRun) drawPathChips(spec FrameSpec, chips []pathChip, x, width int)
 		b.WriteString(style.Render(text))
 		cells := lipgloss.Width(text)
 		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && c.sec.target {
-			targets = append(targets, Target{Rect: r, Zone: zone, Area: c.sec.area, Tab: c.sec.tab, Section: c.sec.section})
+			tip := ""
+			if !strings.Contains(c.word, c.sec.name) {
+				tip = c.sec.name
+			}
+			targets = append(targets, Target{Rect: r, Zone: zone, Area: c.sec.area, Tab: c.sec.tab, Section: c.sec.section, Tip: tip})
 		}
 		x += cells
 	}

@@ -615,7 +615,7 @@ func (d *DocTabs) View(styles Styles, width int, focused bool) (string, []Target
 		for _, t := range drawn {
 			if r := t.Rect; t.Middle != "" && r.X+r.Width <= width-1 {
 				targets = append(targets, Target{Rect: Rect{X: r.X + r.Width - docCloseCells, Width: docCloseCells, Height: 1},
-					Zone: ZoneDocTabs, Item: t.Middle, Middle: t.Middle})
+					Zone: ZoneDocTabs, Item: t.Middle, Middle: t.Middle, tipText: TextTooltipCloseTab})
 			}
 		}
 		return Pad(Clip(line, width), width), targets
@@ -741,6 +741,15 @@ func (d *DocTabs) parts(f *frameRun, i int, st docStage) []docPart {
 	return out
 }
 
+// place is where the document of t lies, in full: "origin: a/b/title".
+func (t DocTab) place() string {
+	at := strings.Join(append(slices.Clone(t.Path), t.Title), "/")
+	if t.Origin != "" {
+		at = t.Origin + ": " + at
+	}
+	return at
+}
+
 // cellWidth is the width of tab i as cell draws it.
 func (d *DocTabs) cellWidth(f *frameRun, i int, st docStage) int {
 	w := 2 + docCloseCells // the padding before the text and the blank before the close sign
@@ -776,7 +785,7 @@ func (d *DocTabs) cell(f *frameRun, i int, st docStage) rowSeg {
 	b.WriteString(style(StyleHint).Render(" " + s.Glyph(GlyphClose) + closer))
 	id := string(d.tabs[i].ID)
 	return rowSeg{out: b.String(), w: d.cellWidth(f, i, st),
-		tgt: &Target{Zone: ZoneDocTabs, Item: docTabRef + id, Middle: docCloseRef + id}}
+		tgt: &Target{Zone: ZoneDocTabs, Item: docTabRef + id, Middle: docCloseRef + id, Tip: d.tabs[i].place()}}
 }
 
 // middleCut shortens text to width cells by a cut in its middle, so names that differ only at their end, such as

@@ -93,6 +93,14 @@ type Target struct {
 	// MouseResult.Menu. MenuHold lets a long press do so too, for an element that a click only marks. The default is an
 	// element without menu, where the right button does nothing and alt changes nothing.
 	Menu, MenuHold bool
+	// Tip is the text a Tooltip shows for the target, such as a name the screen cuts short, plain text with one line
+	// per paragraph. Empty, it explains Action where the target is a button.
+	Tip string
+	// tipText is a text of the kit in place of the sentence of the action, tipFor the action of a button whose Item
+	// tells it apart, and noTip leaves out a target that explains itself.
+	tipText TextID
+	tipFor  ActionID
+	noTip   bool
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.

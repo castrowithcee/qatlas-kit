@@ -821,8 +821,12 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 			if a := b.fields[i].Action; a != "" {
 				action = a
 			}
+			tip := ""
+			if !strings.Contains(text, values[i]) {
+				tip = labels[i] + ": " + values[i]
+			}
 			targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: rows}, Zone: ZoneFilters,
-				Action: action, Item: fieldRef + string(b.fields[i].ID)})
+				Action: action, Item: fieldRef + string(b.fields[i].ID), Tip: tip})
 			x += w
 		}
 		if searchWidth > 0 {

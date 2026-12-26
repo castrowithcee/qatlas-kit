@@ -83,6 +83,10 @@ These points are the same in every application, so that a person who knows one f
 - **What can be clicked shows it under the pointer** (`tui.Hover`): every target that names an element, never the free
   area of a zone or the ground of a window, lighter in a dark theme and darker in a light one. A tool that uses it sets
   its mouse mode and draws again only when another target is reached, so motion costs nothing over a slow connection.
+- **A tooltip is an option** (`tui.Tooltip`): where the pointer rests for half a second, a small window beside the target
+  gives the sentence and the key of a button, what a sign without a label does, or in full what the screen cut short.
+  Use it to show keys, which buttons no longer do. It is never the only place of a text, because it needs a mouse, and
+  no place for warnings or long explanations. A tool that offers it lets a person switch it off (`Tooltip.Off`).
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It is not the menu `m`, which leads to other pages.

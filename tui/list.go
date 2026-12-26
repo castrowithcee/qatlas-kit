@@ -1144,7 +1144,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		r := l.rows[i]
 		ref, text, boxAt := "", "", 0
 		var d listDrawn
-		foldAt, plain := 0, false
+		foldAt, plain, tip := 0, false, ""
 		switch {
 		case r.all:
 			box := l.box(tickScope{all: true}, styles)
@@ -1210,6 +1210,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 				d.chars = valueChars(note, 0)
 			} else {
 				text += l.line(it, lay, styles)
+				tip = l.cutCells(it.Cells, lay, styles, rowWidth-d.x)
 				d.chars = l.rowChars(it.Cells, 0, 0, lay, styles)
 			}
 			plain = node.plain
@@ -1223,7 +1224,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		l.drawn.layout = append(l.drawn.layout, d.selRow(uint64(i)))
 		menu := l.spec.Menu && r.item >= 0 && !plain
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Zone: ZoneRows,
-			Action: l.spec.Keys.Enter, Item: ref, Menu: menu, MenuHold: menu && !l.spec.ClickOpens})
+			Action: l.spec.Keys.Enter, Item: ref, Menu: menu, MenuHold: menu && !l.spec.ClickOpens, Tip: tip})
 		if foldAt > 0 {
 			targets = append(targets, Target{Rect: Rect{X: foldAt, Y: len(lines), Width: 2, Height: 1}, Zone: ZoneRows,
 				Action: l.spec.Keys.Enter, Item: foldRef + ref, Menu: menu})
@@ -2097,6 +2098,24 @@ func (l *List) shown(cells []string, i int, lay tableLayout, styles Styles) stri
 	return styles.Truncate(l.cell(cells, i, lay.short[i]), lay.widths[i])
 }
 
+// cutCells are the values of a row that its columns in room cells do not show in full, one per line.
+func (l *List) cutCells(cells []string, lay tableLayout, styles Styles, room int) string {
+	var cut []string
+	x := 0
+	for i := range min(len(l.spec.Columns), len(cells)) {
+		w := lay.widths[i]
+		if w <= 0 {
+			continue
+		}
+		text := l.shown(cells, i, lay, styles)
+		if text != Escape(cells[i]) || x+lipgloss.Width(text) > room {
+			cut = append(cut, cells[i])
+		}
+		x += w + len(columnGap)
+	}
+	return strings.Join(cut, "\n")
+}
+
 // columns draws the cells of one row into the shown columns from column from on.
 func (l *List) columns(cells []string, from int, lay tableLayout, styles Styles) []string {
 	var parts []string
@@ -2176,7 +2195,7 @@ func (l *List) buttonRows(width int, styles Styles) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range l.spec.Buttons {
 		cells = append(cells, buttonCell{styles.Button(ButtonNormal, l.text.Lookup(b.Label), false),
-			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j)}})
+			Target{Zone: ZoneRows, Action: b.Action, Item: listButtonRef + strconv.Itoa(j), tipFor: b.Action}})
 	}
 	return flowButtons(cells, width)
 }

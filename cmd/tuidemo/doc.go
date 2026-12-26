@@ -12,7 +12,8 @@
 //	go run ./cmd/tuidemo
 //
 // Optional flags set the start values of the settings: -theme, -language (english, deutsch or system), -icons
-// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header or choice) and -mouse=false; the kit checks the
+// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header or choice) and -mouse=false; -tooltip sets how long
+// the pointer rests before a tooltip shows, 0 for none. The kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
 //

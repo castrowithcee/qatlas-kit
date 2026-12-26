@@ -103,6 +103,8 @@ type model struct {
 	// hover highlights the target under the pointer; base is the drawn screen without the highlight.
 	hover tui.Hover
 	base  string
+	// tip is the tooltip of the target under the pointer.
+	tip tui.Tooltip
 	// clicks tells a double click from two single ones, over every frame.
 	clicks *tui.Clicks
 	// The text the mouse selects in the text and log views.
@@ -223,14 +225,19 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	// A motion without a button changes nothing but the highlight, which needs no new drawing of the screen.
+	// A motion without a button changes nothing but the highlight and the tooltip, which need no new drawing of the
+	// screen.
+	tip, redraw := m.tip.Update(m.mouse, msg)
+	_, tick := msg.(tui.TooltipTick)
+	bare, changed := false, false
 	if event, ok := msg.(tea.MouseMsg); ok {
-		if bare, changed := m.hover.Move(m.mouse, event); bare {
-			if changed {
-				m.view = m.hover.Draw(m.styles, m.base, m.mouse)
-			}
-			return m, nil
+		bare, changed = m.hover.Move(m.mouse, event)
+	}
+	if bare || tick {
+		if changed || redraw {
+			m.drawPointer()
 		}
+		return m, tip
 	}
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
@@ -238,7 +245,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, m.copySelection(text))
 	}
-	cmd = tea.Batch(cmd, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
+	cmd = tea.Batch(cmd, tip, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
 	m.settle(was)
 	m.refresh()
 	return m, tea.Batch(cmd, m.imageCmd())

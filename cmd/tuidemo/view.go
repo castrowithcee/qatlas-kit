@@ -252,13 +252,19 @@ func (m *model) refresh() {
 	// A key field that waits for a key takes no click, see tui.Form.Input.
 	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
 	m.base = m.view
-	m.view = m.hover.Draw(m.styles, m.base, m.mouse)
+	m.drawPointer()
+}
+
+// drawPointer puts what follows the pointer over the drawn screen: the highlight and the tooltip.
+func (m *model) drawPointer() {
+	m.view = m.tip.Draw(m.styles, m.hover.Draw(m.styles, m.base, m.mouse), m.mouse,
+		tui.TooltipSpec{Keys: m.pageKeys(), Input: m.input(), Text: m.text, Width: m.width, Height: m.height})
 }
 
 func (m *model) View() tea.View {
 	v := tea.NewView(m.view)
 	v.AltScreen = true
-	v.Images = m.shown
+	v.Images = m.tip.Pictures(m.shown)
 	if m.prefs.MouseEnabled {
 		v.MouseMode = m.hover.MouseMode()
 	}

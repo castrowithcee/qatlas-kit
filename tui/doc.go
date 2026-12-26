@@ -276,6 +276,20 @@
 //
 // After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
 //
+// A Tooltip says what the target under the pointer is, once the pointer rested on it for Tooltip.Delay: for a button
+// the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
+// the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
+// field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. An
+// application gives its own targets a text with Target.Tip. It is optional: an application that wants tooltips keeps a
+// Tooltip beside its Hover, whose mouse mode it needs, and hands it every message first. Nothing may stand in a
+// tooltip alone, since it needs a mouse. What says everything already, such as a row in full, a line of the
+// command line or a row of a menu, has none.
+//
+//	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
+//	...
+//	view = tooltip.Draw(styles, hover.Draw(styles, screen, m), m, tui.TooltipSpec{Keys: keys, Input: input, Text: text, Width: w, Height: h})
+//	v.Images = tooltip.Pictures(images) // where the application shows pictures
+//
 // A part whose content does not fit draws a scroll bar one cell wide at its right edge: a dimmed track, "▕" or "|" in
 // an ASCII terminal, and on it the thumb, "▐" or "#", as large as the part in sight is of the whole and at an end of
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
