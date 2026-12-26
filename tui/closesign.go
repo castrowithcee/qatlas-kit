@@ -7,7 +7,7 @@ func (s Styles) windowPanel(p PanelSpec, back ActionID) ([]string, []Target) {
 		return s.PanelWith(p), nil
 	}
 	p.closeSign = true
-	return s.PanelWith(p), []Target{{Rect: Rect{X: p.Width - closeSignWidth - 2, Width: closeSignWidth, Height: 1}, Action: back}}
+	return s.PanelWith(p), []Target{{Rect: Rect{X: p.Width - closeSignWidth - 2, Width: closeSignWidth, Height: 1}, Action: back, tipText: TextTooltipClose}}
 }
 
 // closeSignWidth is the cells of the close sign with the blank on each side.

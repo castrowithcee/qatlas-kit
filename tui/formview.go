@@ -1130,7 +1130,7 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 		if width-sw-1 >= minFlatValue {
 			// The symbol is the entry to the calendar and stays at the right end of the value.
 			room = width - sw - 1
-			targets = []Target{{Rect: Rect{X: room + 1, Width: sw, Height: 1}, Zone: ZoneForm, Action: f.keys.Enter, Item: formCalendarRef + string(field.ID)}}
+			targets = []Target{{Rect: Rect{X: room + 1, Width: sw, Height: 1}, Zone: ZoneForm, Action: f.keys.Enter, Item: formCalendarRef + string(field.ID), tipText: TextTooltipCalendar}}
 		}
 		var value string
 		switch {
@@ -1211,7 +1211,7 @@ func (f *Form) buttonRows(width int, styles Styles) ([]string, []Target) {
 			kind = ButtonPrimary
 		}
 		cells = append(cells, buttonCell{styles.Button(kind, f.text.Lookup(b.Label), enter || f.focused && f.btn == j),
-			Target{Zone: ZoneForm, Action: b.Action, Item: formButtonRef + strconv.Itoa(j)}})
+			Target{Zone: ZoneForm, Action: b.Action, Item: formButtonRef + strconv.Itoa(j), tipFor: b.Action}})
 	}
 	return flowButtons(cells, width)
 }

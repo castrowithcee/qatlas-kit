@@ -181,7 +181,7 @@ func (s Styles) chipLines(chips []fileChip, width, rows int) ([]string, []Target
 			x += lipgloss.Width(sep)
 		}
 		if c.action != "" {
-			targets = append(targets, Target{Rect: Rect{X: x, Y: len(lines), Width: w, Height: 1}, Zone: ZoneRows, Action: c.action, Item: fileCtlRef})
+			targets = append(targets, Target{Rect: Rect{X: x, Y: len(lines), Width: w, Height: 1}, Zone: ZoneRows, Action: c.action, Item: fileCtlRef, tipFor: c.action})
 		}
 		line += c.text
 		x += w

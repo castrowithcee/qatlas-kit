@@ -45,6 +45,10 @@ const (
 	TextKeyUsage    TextID = "tui.key.usage"
 	TextKeyInbox    TextID = "tui.key.messages"
 
+	TextTooltipClose    TextID = "tui.tooltip.close"
+	TextTooltipCloseTab TextID = "tui.tooltip.closetab"
+	TextTooltipCalendar TextID = "tui.tooltip.calendar"
+
 	TextInboxTitle     TextID = "tui.messages.title"
 	TextInboxOne       TextID = "tui.messages.one"
 	TextInboxMany      TextID = "tui.messages.many"
@@ -514,6 +518,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyActions:       "actions",
 			TextKeyUsage:         "usage line",
 			TextKeyInbox:         "messages",
+			TextTooltipClose:     "Closes this window.",
+			TextTooltipCloseTab:  "Closes this tab.",
+			TextTooltipCalendar:  "Opens the calendar.",
 			TextInboxTitle:       "Messages",
 			TextInboxOne:         "1 message",
 			TextInboxMany:        "%d messages",
@@ -964,6 +971,9 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyActions:       "Aktionen",
 			TextKeyUsage:         "Auslastungszeile",
 			TextKeyInbox:         "Meldungen",
+			TextTooltipClose:     "Schließt dieses Fenster.",
+			TextTooltipCloseTab:  "Schließt diesen Tab.",
+			TextTooltipCalendar:  "Öffnet den Kalender.",
 			TextInboxTitle:       "Meldungen",
 			TextInboxOne:         "1 Meldung",
 			TextInboxMany:        "%d Meldungen",

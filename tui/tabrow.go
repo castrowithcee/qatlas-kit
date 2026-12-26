@@ -217,6 +217,9 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 		}
 		if !c.sep {
 			e.tgt = &Target{Zone: r.zone, Area: c.area, Tab: c.tab, Section: c.sect}
+			if e.text == c.short && c.short != "" && c.short != c.label {
+				e.tgt.Tip = c.label
+			}
 		}
 		elems = append(elems, e)
 	}

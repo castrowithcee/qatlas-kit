@@ -57,6 +57,7 @@ func sampleFiles() []sampleFile {
 		{"seeds/basil.txt", "Basil: sow in spring, warm and bright.\n"},
 		{"seeds/thyme.txt", "Thyme: sow in spring, dry soil.\n"},
 		{"seeds/tomato.txt", "Tomato: sow indoors, plant out in May.\n"},
+		{"seeds/tomatoes-and-all-other-seeds-for-the-east-bed-the-south-bed-and-the-pots-sorted-by-the-week-to-sow-them-in-2031.txt", "Basil, thyme, tomato.\n"},
 		{"beds/east.txt", "East bed: basil and sage.\n"},
 		{"beds/south.txt", "South bed: tomato and parsley.\n"},
 		{"beds/pots/pot-1.txt", "Pot 1: chive.\n"},

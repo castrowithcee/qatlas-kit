@@ -24,6 +24,7 @@ func TestHoverHighlightsEveryTargetAndNothingElse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.tip.Off = true // a tooltip draws beside the target
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	if m.View().MouseMode != tea.MouseModeAllMotion {
 		t.Fatal("the terminal reports no motion without a button")
@@ -96,6 +97,7 @@ func TestHoverHighlightsEveryTargetAndNothingElse(t *testing.T) {
 // A motion within one target must not even draw the screen again.
 func TestHoverMotionInsideATargetKeepsTheFrame(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.tip.Off = true
 	y := slices.IndexFunc(strings.Split(m.view, "\n"), func(line string) bool { return line != "" })
 	mouse, cmd := m.mouse, tea.Cmd(nil)
 	for x := range m.width {

@@ -45,8 +45,12 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	flags.BoolVar(&prefs.MouseEnabled, "mouse", prefs.MouseEnabled, "start with the mouse on")
 	flags.BoolVar(&prefs.UsageLine, "usage", prefs.UsageLine, "start with the usage line shown")
 	flags.BoolVar(&prefs.Pictures, "pictures", prefs.Pictures, "start with icons drawn as pictures where the terminal can")
+	delay := flags.Duration("tooltip", 500*time.Millisecond, "how long the pointer rests before a tooltip shows, 0 for none")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
+	}
+	if *delay < 0 {
+		return usageError{errors.New("the delay of -tooltip is negative")}
 	}
 	if flags.NArg() > 0 && flags.Arg(0) == "snippets" {
 		return runSnippetShell(prefs, flags.Args()[1:], os.Stdin, out, environ)
@@ -67,6 +71,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	if s, err := hostmetrics.New(hostmetrics.Options{}); err == nil {
 		m.sample = s.Sample
 	}
+	m.tip = tui.Tooltip{Off: *delay == 0, Delay: *delay}
 	filter := tui.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithFilter(filter.Filter), tea.WithOutput(out), tea.WithEnvironment(environ))
 	filter.Attach(program.Send)

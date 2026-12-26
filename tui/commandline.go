@@ -503,7 +503,7 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 		}
 		for i := start; i < end; i++ {
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: inner, Height: 1},
-				Zone: ZoneRows, Action: matches[i].Action, Area: matches[i].Area, Tab: matches[i].Tab})
+				Zone: ZoneRows, Action: matches[i].Action, Area: matches[i].Area, Tab: matches[i].Tab, noTip: true})
 			lines = append(lines, c.row(styles, matches[i], i == cursor, nameW, keyW, iconW, kindW, inner))
 		}
 		bar := scrollbar{part: c, at: start, shown: rows, total: len(matches)}

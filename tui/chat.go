@@ -821,7 +821,7 @@ func (c *Chat) replies(styles Styles, width int) ([]string, []Target) {
 	var cells []buttonCell
 	for j, b := range c.spec.Actions {
 		cells = append(cells, buttonCell{styles.Button(ButtonNormal, c.text.Lookup(b.Label), c.active && c.at == j),
-			Target{Zone: ZoneRows, Action: b.Action, Item: chatReplyRef + strconv.Itoa(j)}})
+			Target{Zone: ZoneRows, Action: b.Action, Item: chatReplyRef + strconv.Itoa(j), tipFor: b.Action}})
 	}
 	return flowButtons(cells, width)
 }
