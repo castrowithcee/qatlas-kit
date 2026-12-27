@@ -9,7 +9,6 @@ import (
 )
 
 const (
-	sidebarWidth      = 26
 	sidebarStripWidth = 5
 	// sidebarMinContent is what the strip leaves the content at least; a narrower screen has no strip.
 	sidebarMinContent = 20
@@ -211,6 +210,10 @@ func (f *frameRun) drawSidebar(spec FrameSpec, lines []string, targets []Target)
 		rows[i] += f.styles.Render(border, line)
 	}
 	targets = append(targets, free)
+	if spec.Sidebar != nil && !l.over && !l.strip {
+		targets = append(targets, Target{Rect: Rect{X: width, Y: l.rect.Y, Width: 1, Height: l.rect.Height},
+			Zone: ZoneSidebar, Item: sidebarEdge, edge: b})
+	}
 	for _, t := range OffsetTargets(own, 0, l.rect.Y) {
 		if r, ok := clipRect(t.Rect, width); ok {
 			t.Rect = r

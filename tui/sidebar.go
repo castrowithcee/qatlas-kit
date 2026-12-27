@@ -11,11 +11,20 @@ import (
 // it the strip stands, and the names open over the content.
 const SidebarMinWidth = 100
 
+// The width of the expanded sidebar with its names, without the line beside it, and the limits the drag of that line
+// keeps.
+const (
+	SidebarNarrowest    = 18
+	SidebarWidest       = 36
+	SidebarDefaultWidth = 26
+)
+
 // The items of the targets of the sidebar; Sidebar.Click reads them.
 const (
 	sidebarOutside = "\x00so" // beside a sidebar that lies over the content
 	sidebarFold    = "\x00sf" // the arrow before an area
 	sidebarList    = "\x00sl" // an icon of the strip that opens the pages of its area
+	sidebarEdge    = "\x00se" // the line beside the expanded sidebar, which the left button drags
 )
 
 // SidebarKeys are the actions of the key table a Sidebar reads. The application usually shares them with its lists.
@@ -35,6 +44,15 @@ type SidebarKeys struct {
 // SidebarSpec describes a Sidebar.
 type SidebarSpec struct {
 	Keys SidebarKeys
+	// Width and Collapsed are the choice the user made before, as Remember reported it. A Width of zero takes
+	// SidebarDefaultWidth, another one is held within SidebarNarrowest and SidebarWidest. Collapsed is the choice for
+	// a screen of SidebarMinWidth cells or more. Default: 0 and false.
+	Width     int
+	Collapsed bool
+	// Remember is called with both values after the user changed one of them: at the end of a drag of the line beside
+	// the sidebar, and when it is collapsed or expanded on a wide screen. What happens on a narrower screen changes
+	// neither. Default: nil, the choice holds as long as the Sidebar does.
+	Remember func(width int, collapsed bool)
 }
 
 // Sidebar is the state of the navigation form NavSidebar: whether the sidebar is collapsed, which areas are unfolded,
@@ -47,6 +65,8 @@ type Sidebar struct {
 	spec SidebarSpec
 	keys *Keymap
 
+	// wide is the width the user chose, zero for the default.
+	wide int
 	// collapsed is the choice for a wide screen; over says that the names lie over the content of a narrow one.
 	collapsed, over bool
 	// beside is the area whose pages stand in a list beside the strip.
@@ -102,11 +122,28 @@ func NewSidebar(spec SidebarSpec, keys *Keymap) (*Sidebar, error) {
 	})...); err != nil {
 		return nil, err
 	}
-	return &Sidebar{spec: spec, keys: keys}, nil
+	b := &Sidebar{spec: spec, keys: keys, collapsed: spec.Collapsed}
+	if spec.Width != 0 {
+		b.setWidth(spec.Width)
+	}
+	return b, nil
 }
 
 // width is the width of the sidebar with its names.
-func (b *Sidebar) width() int { return sidebarWidth }
+func (b *Sidebar) width() int {
+	if b.wide == 0 {
+		return SidebarDefaultWidth
+	}
+	return b.wide
+}
+
+func (b *Sidebar) setWidth(width int) { b.wide = max(min(width, SidebarWidest), SidebarNarrowest) }
+
+func (b *Sidebar) remember() {
+	if b.spec.Remember != nil {
+		b.spec.Remember(b.width(), b.collapsed)
+	}
+}
 
 // strips reports whether the strip stands on a screen of width cells.
 func (b *Sidebar) strips(width int) bool { return b.collapsed || width < SidebarMinWidth }
@@ -144,6 +181,7 @@ func (b *Sidebar) toggle(width int) {
 		return
 	}
 	b.collapsed = !b.collapsed
+	b.remember()
 }
 
 // openList opens the pages of area beside the strip.
@@ -251,6 +289,8 @@ func (b *Sidebar) Click(frame *Frame, spec FrameSpec, r MouseResult) (choice Pat
 		return PathChoice{}, true
 	case r.Zone != ZoneSidebar:
 		return PathChoice{}, false
+	case r.Item == sidebarEdge: // the MouseMap drags it; a click on it does not move the focus
+		return PathChoice{}, true
 	case r.Action != "" && r.Action == b.spec.Keys.Toggle:
 		b.toggle(spec.Width)
 		return PathChoice{}, true

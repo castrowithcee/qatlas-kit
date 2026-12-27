@@ -84,7 +84,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "right_click", "footer", "keys"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "right_click", "footer", "keys", "sidebar_width", "sidebar_collapsed"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -156,14 +156,23 @@ type Prefs struct {
 	// FooterRows is the most lines the text of the footer may take, 1 or 2; it feeds tui.FrameSpec.FooterRows. Zero counts
 	// as 2 and Save leaves the key out for 2. Every application offers the setting.
 	FooterRows int
+	// SidebarWidth and SidebarCollapsed are the choice of the user for the sidebar; they feed tui.SidebarSpec.Width
+	// and Collapsed and take what SidebarSpec.Remember reports. A width of zero counts as tui.SidebarDefaultWidth.
+	// Both are zero where Schema.Navigations does not offer NavigationSidebar.
+	SidebarWidth     int
+	SidebarCollapsed bool
 }
 
 // Default returns the preferences of a device that has none.
 func Default(schema Schema) Prefs {
-	return Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
+	p := Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
 		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
 		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures,
 		RightClick: schema.RightClick, FooterRows: 2}
+	if schema.sidebar() {
+		p.SidebarWidth = tui.SidebarDefaultWidth
+	}
+	return p
 }
 
 // IconChoice is the icons and pictures setting for tui.Icons.Choose, with outlined symbols; the application sets
@@ -199,10 +208,13 @@ type fileForm struct {
 	// Pictures is left out while the schema does not offer the setting.
 	Pictures *bool `yaml:"pictures,omitempty"`
 	// RightClick is left out while the schema does not offer the setting.
-	RightClick *bool             `yaml:"right_click,omitempty"`
-	Footer     int               `yaml:"footer,omitempty"`
-	Keys       map[string]string `yaml:"keys,omitempty"`
-	Extra      map[string]any    `yaml:",inline"`
+	RightClick *bool `yaml:"right_click,omitempty"`
+	Footer     int   `yaml:"footer,omitempty"`
+	// SidebarWidth and SidebarCollapsed are left out while they are the default or the schema offers no sidebar.
+	SidebarWidth     int               `yaml:"sidebar_width,omitempty"`
+	SidebarCollapsed bool              `yaml:"sidebar_collapsed,omitempty"`
+	Keys             map[string]string `yaml:"keys,omitempty"`
+	Extra            map[string]any    `yaml:",inline"`
 }
 
 // Warning is one warning of loading, as a text of tui.ModuleCatalog and the values its format verbs take. A
@@ -295,6 +307,9 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		RightClick   *string           `yaml:"right_click"`
 		Footer       *string           `yaml:"footer,omitempty"`
 		Keys         map[string]string `yaml:"keys"`
+
+		SidebarWidth     *string `yaml:"sidebar_width"`
+		SidebarCollapsed *string `yaml:"sidebar_collapsed"`
 	}
 	if err = yaml.Unmarshal(data, &raw); err != nil {
 		return prefs, nil, err
@@ -367,6 +382,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		choose("footer", raw.Footer, []string{"1", "2"}, &footer)
 		prefs.FooterRows = int(footer[0] - '0')
 	}
+	warnings = loadSidebar(raw.SidebarWidth, raw.SidebarCollapsed, schema, &prefs, warnings)
 	if raw.Editor != nil {
 		if checkEditor(*raw.Editor) != nil {
 			warnings = append(warnings, Warning{ID: tui.TextPrefsEditorInvalid, Args: []any{*raw.Editor}})
@@ -455,6 +471,7 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.FooterRows < 0 || prefs.FooterRows > 2 {
 		errs = append(errs, fmt.Errorf("footer %d is not one of [1 2]", prefs.FooterRows))
 	}
+	errs = append(errs, checkSidebar(prefs, schema))
 	if prefs.UsageLine && !schema.UsageLine {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
@@ -497,6 +514,7 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 			if p.FooterRows == 1 {
 				form.Footer = 1 // two lines are the default and stay out of the file
 			}
+			encodeSidebar(&form, p, schema)
 			if schema.UsageLine {
 				form.Usage = &p.UsageLine
 			}

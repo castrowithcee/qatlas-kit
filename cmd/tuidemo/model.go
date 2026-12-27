@@ -176,7 +176,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, clicks: &tui.Clicks{Now: now}, icons: set,
 		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
-	if m.sidebar, err = newSidebar(keys); err != nil {
+	if m.sidebar, err = m.newSidebar(keys); err != nil {
 		return nil, err
 	}
 	if err := m.rebuildText(); err != nil {

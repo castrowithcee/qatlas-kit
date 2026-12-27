@@ -48,7 +48,7 @@ type MouseMap struct {
 // small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
 // others. While a Sidebar lies over the content, its targets and that one are the only ones the map keeps. clicks is
 // the one the application keeps for the screen; with nil no click is a double click, so no row of a list opens by the
-// mouse, a second click meets whatever the first one brought up, and no scroll bar can be dragged.
+// mouse, a second click meets whatever the first one brought up, and neither a scroll bar nor a sidebar can be dragged.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
 	if slices.ContainsFunc(m.targets, func(t Target) bool { return t.cover }) {
@@ -59,6 +59,9 @@ func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 	if clicks != nil {
 		if _, ok := m.barOf(clicks.grip.part); !ok || !enabled {
 			clicks.hold(barGrip{})
+		}
+		if !enabled || !m.holdsEdge() {
+			clicks.letGo()
 		}
 		if _, ok := m.targetOf(clicks.field.line); !ok || !enabled {
 			clicks.field = fieldGrip{}
@@ -96,12 +99,14 @@ func (m *MouseMap) Hit(x, y int) MouseResult {
 // selects a word, or the whole text of a masked field. Handle does that itself; the part gets the click as before.
 //
 // Handle also scrolls the part whose scroll bar the left button presses or drags, for which it takes motion and release
-// too. The press reports the zone of the bar, motion and release report nothing.
+// too. The press reports the zone of the bar, motion and release report nothing. The line beside an expanded Sidebar is
+// dragged the same way; SidebarSpec.Remember is called at the end of the drag.
 func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 	if m == nil || !m.enabled {
 		return MouseResult{}
 	}
 	m.scroll(msg)
+	m.resize(msg)
 	event := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseClickMsg:
