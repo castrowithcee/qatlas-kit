@@ -68,7 +68,7 @@ var (
 	// ErrConflict reports an undo or a Checkpoint's restore with Files.Lock while another writer changed the
 	// document since this value wrote it and no Options.Revert takes this value's change back. A
 	// restore also reports it when another writer replaced the vault this value created, switched or gave a new
-	// passphrase since the Checkpoint. Nothing is written.
+	// passphrase since the Checkpoint, or wrote to it while it is unencrypted. Nothing is written.
 	ErrConflict = errors.New("another writer changed the document since, so nothing was taken back")
 )
 

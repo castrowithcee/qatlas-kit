@@ -27,9 +27,9 @@ import (
 // both happened it fails with ErrConflict and writes nothing, since putting the files back would take the
 // update back. It fails the same way when another writer replaced the vault before or after such a switch, by a
 // new key or by switching its mode, so the other vault stays with all it holds. An unencrypted vault has no key
-// to tell another one by, so there restore fails after any write of another writer. A
-// vault directory the checkpoint did not find is removed once only the lock file is left. restore then takes
-// effect once.
+// to tell another one by, so there restore fails when such a switch and any write of
+// another writer both happened. A vault directory the checkpoint did not find is removed once only the lock
+// file is left. restore then takes effect once.
 func (v *Vault) Checkpoint() (restore func() error, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
