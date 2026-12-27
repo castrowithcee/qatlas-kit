@@ -28,7 +28,7 @@ const (
 // Actions are the actions only this view needs, with their default keys, for an application to add to its
 // key table; Keys then names them. The key of ActionRepair is no key of tui.StandardActions.
 func Actions() []tui.Action {
-	return []tui.Action{{ID: ActionRepair, Level: tui.LevelLetter, DefaultKeys: []string{"F"}, Help: TextKeyRepair}}
+	return []tui.Action{{ID: ActionRepair, Level: tui.LevelLetter, DefaultKeys: []string{"F"}, Help: TextKeyRepair, IconName: "tool"}}
 }
 
 // Command is the entry of the command line that opens the view: the name "doctor" for ActionOpen,

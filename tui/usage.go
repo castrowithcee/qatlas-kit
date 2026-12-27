@@ -36,7 +36,7 @@ const ActionUsage ActionID = "usage"
 // key would be reserved in every tool: the application chooses level and key, runs the switch itself and
 // saves the choice. A tool that does not offer the line leaves the action out.
 func UsageAction(level KeyLevel, key string) Action {
-	return Action{ID: ActionUsage, Level: level, DefaultKeys: []string{key}, Help: TextKeyUsage, Explain: TextExplainUsage}
+	return Action{ID: ActionUsage, Level: level, DefaultKeys: []string{key}, Help: TextKeyUsage, Explain: TextExplainUsage, IconName: "gauge"}
 }
 
 // UsageMinWorkspace is the least number of rows the workspace keeps with the usage line: where the terminal

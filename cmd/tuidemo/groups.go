@@ -47,7 +47,7 @@ func groups() []group {
 				}
 				return nil
 			},
-			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}, {Action: actCountReset, Label: textKeyCountReset, Priority: 1}},
+			hints: map[tui.TabID][]tui.Hint{"mouse": {{Action: actCount, Label: textKeyCount, Priority: 1}, {Action: actCountReset, Label: textKeyCountReset, Priority: 1, GroupStart: true}},
 				"work":   {{Action: actWork, Label: textKeyWork, Priority: 1}, {Action: actWorkStop, Label: textKeyWorkStop, Priority: 1}},
 				"panels": panelHints()},
 		},

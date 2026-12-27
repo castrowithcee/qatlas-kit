@@ -52,7 +52,7 @@ func EditorActions() []Action {
 		a.DefaultKeys = append(a.DefaultKeys, second)
 		return a
 	}
-	return []Action{
+	actions := []Action{
 		both(ActionEditorUndo, "ctrl+z", "alt+z", TextEditorUndo, TextExplainEditorUndo),
 		{ID: ActionEditorUndoZ, Level: LevelCtrl, DefaultKeys: []string{"ctrl+z"}, Help: TextEditorUndo, Explain: TextExplainEditorUndo, SecondWayOf: ActionEditorUndo},
 		act(ActionEditorRedo, "ctrl+y", TextEditorRedo, TextExplainEditorRedo),
@@ -71,6 +71,15 @@ func EditorActions() []Action {
 		act(ActionEditorReplace, "alt+x", TextEditorReplace, TextExplainEditorReplace),
 		act(ActionEditorReplaceAll, "alt+y", TextEditorReplaceAll, TextExplainEditorReplaceAll),
 	}
+	// The second ways take the icons of their first, and an action no icon fits has none.
+	icons := map[ActionID]IconName{ActionEditorUndo: "skip-back", ActionEditorRedo: "skip-forward", ActionEditorCopy: "copy",
+		ActionEditorWrap: "list", ActionEditorNumbers: "layout-list", ActionEditorFind: "search",
+		ActionEditorNextMatch: "sort-descending", ActionEditorPrevMatch: "sort-ascending", ActionEditorRegexp: "code",
+		ActionEditorReplace: "replace", ActionEditorReplaceAll: "replace"}
+	for i := range actions {
+		actions[i].IconName = icons[actions[i].ID]
+	}
+	return actions
 }
 
 // EditorKeys are the actions of the key table an editor reads. EditorActions defines those that are specific to
