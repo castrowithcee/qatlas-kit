@@ -119,6 +119,7 @@ func snippetKeys() snippetpick.Keys {
 		List: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
 		Next: actZoneNext, Prev: actZonePrev, Confirm: actYes, Cancel: actNo,
+		New: actSnipNew, Edit: actSnipEdit, Save: tui.ActionSave, Toggle: actToggle,
 	}
 }
 
@@ -133,10 +134,16 @@ func (m *model) openSnippets() {
 		}
 		m.sources = sources
 	}
-	// Runs asks before a content of others is given, although the demo runs nothing.
+	// Runs asks before a content of others is given, although the demo runs nothing. The sources lie in no repository, so
+	// the demo itself says that the one of the team takes changes and the one with the weather does not.
+	keys := m.keys.Page(pageSnippets)
 	p, err := snippetpick.New(snippetpick.Spec{Keys: snippetKeys(), List: m.sources.list, Runs: true, System: snippets.SystemHere(),
-		Entries: sampleEntries()}, m.pageKeys(), m.text)
-	m.open(p, err, func(act tui.ActionID) (tea.Cmd, bool) {
+		Entries: sampleEntries(), Writable: func(source string) bool { return source == "team" }, Tool: "tuidemo"}, keys, m.text)
+	if err != nil {
+		m.fail(err)
+		return
+	}
+	m.windows.Open(p, func(act tui.ActionID) (tea.Cmd, bool) {
 		if act != actEnter {
 			m.cancelled()
 			return nil, true
@@ -145,7 +152,7 @@ func (m *model) openSnippets() {
 		m.snippet = res.Line
 		m.say(tui.MessageResult, m.text.Lookup(textSnippetDone, tui.Escape(res.Entry.Name)))
 		return nil, true
-	})
+	}).Keys(keys)
 }
 
 // runSnippetShell shows the other way of the picker: under the input line of a shell, with the words as the start
@@ -155,7 +162,7 @@ func runSnippetShell(prefs uiprefs.Prefs, words []string, in io.Reader, out io.W
 	if err != nil {
 		return err
 	}
-	keys = keys.Page(pageOf("pickers", "snippets"))
+	keys = keys.Page(pageSnippets)
 	text, err := tui.NewTranslator(uiprefs.Language(prefs.Language), catalog(), keys)
 	if err != nil {
 		return err

@@ -54,6 +54,8 @@ const (
 	actYes      tui.ActionID = "answer.yes"
 	actNo       tui.ActionID = "answer.no"
 	actToggle   tui.ActionID = "toggle"
+	actAdd      tui.ActionID = "add"
+	actChange   tui.ActionID = "change"
 )
 
 func exampleActions() []tui.Action {
@@ -71,6 +73,8 @@ func exampleActions() []tui.Action {
 		act(actRight, tui.LevelMove, tui.TextKeyRight, "right"),
 		act(actEnter, tui.LevelMove, tui.TextKeyEnter, "enter"),
 		act(actToggle, tui.LevelMove, tui.TextKeyToggle, "space"),
+		act(actAdd, tui.LevelMove, tui.TextKeyNew, "f6"),
+		act(actChange, tui.LevelMove, tui.TextKeyEdit, "f7"),
 		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
 		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
 	)
@@ -82,6 +86,13 @@ func exampleKeys() Keys {
 			Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: tui.ActionBack, Toggle: ""},
 		Next: "next", Prev: "prev", Confirm: actYes, Cancel: actNo,
 	}
+}
+
+// editKeys are exampleKeys with those of the form.
+func editKeys() Keys {
+	k := exampleKeys()
+	k.New, k.Edit, k.Save, k.Toggle = actAdd, actChange, tui.ActionSave, actToggle
+	return k
 }
 
 func formKeys() tui.FormKeys {
@@ -135,7 +146,10 @@ func looks(t *testing.T) map[string]tui.Styles {
 // press is the key press a terminal reports for a key name of the example table.
 func press(name string) tea.KeyPressMsg {
 	named := map[string]rune{"esc": tea.KeyEscape, "enter": tea.KeyEnter, "up": tea.KeyUp, "down": tea.KeyDown, "tab": tea.KeyTab, "left": tea.KeyLeft, "right": tea.KeyRight,
-		"pgdown": tea.KeyPgDown}
+		"pgdown": tea.KeyPgDown, "f6": tea.KeyF6, "f7": tea.KeyF7, "backspace": tea.KeyBackspace, "space": tea.KeySpace, "end": tea.KeyEnd, "home": tea.KeyHome, "shift+tab": tea.KeyTab}
+	if name == "shift+tab" {
+		return tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	}
 	if name == "ctrl+s" {
 		return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
 	}
@@ -241,7 +255,7 @@ func newPicker(t *testing.T, spec Spec, lang i18n.Lang) *Picker {
 
 func sampleSpec(t *testing.T) Spec {
 	t.Helper()
-	return Spec{List: mine(t, sample()...), Entries: sampleEntries, Save: tui.ActionSave}
+	return Spec{List: mine(t, sample()...), Entries: sampleEntries, Keys: editKeys()}
 }
 
 // shown are the names of the snippets in the list.

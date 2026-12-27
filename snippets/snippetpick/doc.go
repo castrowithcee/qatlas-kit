@@ -1,8 +1,8 @@
 // Package snippetpick lets a person choose a stored command, text or script from the sources of package snippetlist,
-// fills in its placeholders and hands the application the finished call. It builds on tui.List, tui.Dialog and tui.Form
-// and on the packages snippets and snippetlist, and it never runs a command: that is the application's part. It lives
-// beside snippets, not in tui, since it carries embedded help pages, which no application with a terminal user
-// interface should carry unasked.
+// fills in its placeholders and hands the application the finished call. In a form a person also writes new ones and
+// changes those there are. It builds on tui.List, tui.Dialog and tui.Form and on the packages snippets and snippetlist,
+// and it never runs a command: that is the application's part. It lives beside snippets, not in tui, since it carries
+// embedded help pages, which no application with a terminal user interface should carry unasked.
 //
 // # The picker
 //
@@ -53,8 +53,9 @@
 // A script gives the call of snippets.StoredScript.Call and the line of StoredScript.Line. {{script:path}} in a snippet
 // stands for the file of that script in its source. Both take the file on this computer. For another one Spec.Target
 // says where the script lies there, and bringing it there is the application's part. Without Spec.Target nothing that
-// needs a script is given for another system. An entry whose script the source does not hold has a warning in its row,
-// and choosing it explains that instead of giving a call. The same holds for a script with damaged metadata.
+// needs a script is given for another system. An entry whose script the source does not hold has a warning in its row.
+// Choosing it opens the form at the choice of another script where the picker may change it, else it explains that
+// instead of giving a call. A script with damaged metadata is explained too.
 //
 // # Asking before it is given
 //
@@ -74,7 +75,7 @@
 //
 // # What is missing or damaged
 //
-// Without an entry of its own the list says how the first one comes about: with the key of Spec.Save where one is set. A
+// Without an entry of its own the list says how the first one comes about: with the key of Keys.New where one is set. A
 // source that cannot be read, a damaged file in one and a damaged file of use take nothing else with them. The line
 // above the rows names the first of each kind and counts them. Where the list of the sources itself cannot be read, or
 // a newer version wrote it, the reason stands in place of the rows, in the words of the error.
@@ -118,34 +119,68 @@
 // command that calls it. The rows are drawn to the writer it is given, not to standard output, so a tool whose
 // output a shell captures hands it the terminal. The mouse is not read.
 //
-// # Saving a command
+// # The form
 //
-// NewSaveForm returns a SaveForm, a tui.Modal that saves a command as a snippet with a name, tags, a file name
-// pattern, whether to ask first, the shell (sh or PowerShell, sh by default, saved only for PowerShell) and the
-// key that uses it in the tool named by SaveSpec.Tool. Save writes through snippets.File.Apply, or through
-// ApplyFrom where SaveSpec.Seen holds the revision a person saw, so a change made meanwhile refuses the save,
-// which then reads the revision again and waits for another. Enter never saves. What is wrong shows under its
-// field with the next step, and nothing is written.
+// With the four keys Keys.New, Edit, Save and Toggle the picker opens a form itself: New for a new entry and Edit for the
+// marked one, by key and as buttons of its window. An application needs nothing else for it. After a save the list shows
+// the new content with the entry marked, and takes away the search and the filters only where they hide it. Spec.Saved
+// hears of each entry written, such as to record it with snippetsync.Folder.Commit. The shell has no form.
+//
+// NewSaveForm returns the same form as a tui.Modal of its own, for an application that saves the command a person just
+// typed. It answers with the save key once the entry is written and with the back key once the person leaves.
+//
+// The form has the name, the kind (command, text or script), the text of several lines, the tags with those there are
+// as suggestions, the systems, the shell of a command, the pattern, whether to ask first, and the key in Spec.Tool. A
+// script has its path below the folder of the scripts and its arguments beside its content. A snippet does not become a
+// script afterwards, nor a script a snippet. Each {{name}} in the text, or in the arguments of a script, has a comment, a
+// default and choices as soon as it is typed. They go with the name and come back with it while the form is open.
+//
+// A new entry goes to the own source. Where Spec.Writable names further ones, a choice of all of them stands in the form,
+// with the first own one chosen. Without Writable only own sources are written. Changing an entry of a source that
+// takes no change makes an own version: a new file in an own source with the comments and unknown keys of the original
+// and with replaces, so it takes the place of the original, which stays as it is. The form says so. An own version that
+// refers to scripts only the other source holds is refused until each reference names an own script. They are not
+// copied along, since an own script runs without the question that one of others needs. Nor can a script that is no text
+// become an own version, as nobody could see it.
+//
+// A change keeps everything the form does not show: comments and unknown keys of the file, replaces, the keys of other
+// tools, and help for names the text does not have. A field that cannot show a value as it is, such as a tag that stands
+// there twice, changes it only if the person changes that field. Saving without a change writes nothing. The content of
+// a script that is no text is not shown and never changes.
+//
+// If the file changed since the form was opened, nothing is written and all input stays. What the person did not touch
+// then shows the new content, and a field both changed says what the other one put there. Only a further save writes.
+// If the file is gone, a further save adds the entry anew.
+//
+// A new script never takes a path in use. A changed path renames the script with every reference to it in its source. A
+// change of path, content and metadata of a script takes several files. If one cannot be written, the form says that only
+// a part is saved, and a further save goes on from there.
+//
+// A reference to a script the source does not hold has a warning and a choice of those there are, which changes every
+// such reference in the text. A comment that a shell may read as code has a warning too, since a window can still use
+// the command. Neither keeps the entry from being saved. Where a field looks like a password or a token to
+// snippetlist.LooksSecret, saving asks first and names {{token}} as the way to have it asked for. The answer counts for
+// exactly this content. Leaving with changes asks once.
 //
 // # Texts and help
 //
 // Catalog holds the texts in English and German under the prefix "snippetpick." for the application to merge into
 // the catalog it hands tui.NewTranslator. HelpPages are the help of the picker and the form as Markdown pages, the
-// topic "snippets" for package helppages, with the screen IDs ScreenID and SaveScreenID. They name the keys of
-// tui.ActionBack and tui.ActionSave by placeholder.
+// topic "snippets" for package helppages, with the screen IDs ScreenID and SaveScreenID. Picker.Screen tells which of
+// them is that of what is open. They name the keys of tui.ActionBack and tui.ActionSave by placeholder.
 //
 // # Always enforced
 //
 // No value ever enters a script or a command: values are arguments, and the line shows each in single quotes, as
-// snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value
-// apart is never offered or saved. Entries, values and every text of a snippet pass through the escaping of tui.List,
+// snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value apart
+// is never offered or saved. Entries, values and every text of a snippet pass through the escaping of tui.List,
 // tui.Dialog and tui.Form before they are drawn, so control characters never reach the terminal. That holds for the
 // names of sources, IDs, tags, comments, defaults, choices and errors too, and a byte that is no text shows as its two
-// digits. A source of others
-// stands with the name it has on this device beside the one it gives itself. An entry that asks first is given only
-// after an answer to its question, and with Spec.Runs a content of others only after a person had all of exactly this
-// content on screen and agreed. In the shell no value stands after a comment that the shell may read as code. No value
-// is stored. Nothing is written without the save key, and a file with a newer
+// digits. A source of others stands with the name it has on this device beside the one it gives itself. An entry that
+// asks first is given only after an answer to its question, and with Spec.Runs a content of others only after a person
+// had all of exactly this content on screen and agreed. In the shell no value stands after a comment that the shell may
+// read as code. No value is stored. The form writes nothing without the save key and never with enter, never over a
+// change it did not show, and never into a source of others that Spec.Writable does not name. A file with a newer
 // format or a defect is never written. New refuses a missing list and an unknown system. New and NewSaveForm refuse a
 // missing key table or translator, a translator without the texts of Catalog, a key that names no action of the key
 // table or that two keys share, and what tui.NewList, tui.NewDialog and tui.NewForm refuse.
@@ -160,13 +195,14 @@
 //     false, the application lets a person see the line before it runs.
 //   - Spec.System: the system of the target. Default: empty, it is not known and nothing is left out for it.
 //   - Spec.Target: where a script lies and which system runs it. Default: nil, its file in the source on this computer.
-//   - Spec.Save: the action of the key that saves a command, named in the empty list. Default: none, the list says
-//     that a command can be saved without naming a key.
+//   - Keys.New, Edit, Save, Toggle: the keys of the form. Default: none, the picker has no form.
+//   - Spec.Writable, SaveSpec.Writable: which sources of others take changes. Default: nil, only own ones do.
+//   - Spec.Tool, SaveSpec.Tool: the tool the key field is for. Default: empty, the form has no key field.
+//   - Spec.Saved: hears of every entry the form wrote. Default: nil.
 //   - Spec.FieldLook, SaveSpec.FieldLook: draw the inputs flat, a surface with a line below. Default:
 //     tui.FieldsFramed.
-//   - SaveSpec.Seen: the revision a change is based on. Default: nil, the snippet is added to whatever the file holds.
+//   - SaveSpec.Entry: the entry to change. Default: nil, a new one.
 //   - Spec.Shell: the shell at the target. Default: empty, sh.
 //   - SaveSpec.Shell: the shell the form starts with. Default: empty, sh.
-//   - SaveSpec.Tool: the tool the key field is for. Default: empty, the form has no key field.
 //   - SaveSpec.Command: the command the form starts with. Default: empty.
 package snippetpick

@@ -1,0 +1,40 @@
+Snippet !                          #
+          +-----------------------+#
+  Name    | water                 |#
+          +-----------------------+#
+          +-----------------------+#
+  Kind    | command             v |#
+          +-----------------------+#
+          #=======================##
+> Command | # don't rush          |#
+          | echo {{bed}} >> note  |#
+          | s.txt_                |#
+          #=======================##
+          ! In the input line of a #
+          shell this is not used,  #
+          as it may read the       #
+          comment before a value as#
+          code. Take quotes,       #
+          brackets, $ and other    #
+          signs out of the comment,#
+          or put it after the last #
+          value.                   #
+Asks for bed                       #
+               +------------------+#
+  Comment or   | empty            |#
+  example      |                  |#
+               +------------------+#
+               +------------------+#
+  Default      | empty            |#
+               +------------------+#
+               +------------------+#
+  Choices (a,  | empty            ||
+  b)           |                  ||
+               +------------------+|
+Where it shows                     |
+         +------------------------+|
+  Tags   | empty                  ||
+         +------------------------+|
+                                   |
+                                    
+               [ Cancel ]  [ Save ] 

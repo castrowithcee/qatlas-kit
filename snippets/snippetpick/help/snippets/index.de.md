@@ -22,7 +22,11 @@ Enter geht ins nächste Feld und nimmt im letzten den Eintrag. Bis dahin kannst 
 
 Kein Wert wird je als Teil eines Befehls gelesen, und der Picker führt nichts aus: Das tut das Werkzeug. Ein Eintrag mit ungültigem Muster oder mit einem Platzhalter an einer Stelle, an der sein Wert nicht für sich bliebe, wird nicht angeboten.
 
-Ein Eintrag mit dem Hinweis „Skript fehlt“ verweist auf ein Skript, das seine Quelle nicht mehr hat. Er lässt sich erst verwenden, wenn das Skript wieder da ist oder das Snippet auf ein anderes verweist.
+Ein Eintrag mit dem Hinweis „Skript fehlt“ verweist auf ein Skript, das seine Quelle nicht mehr hat. Er lässt sich erst verwenden, wenn das Skript wieder da ist oder das Snippet auf ein anderes verweist. Darfst du das Snippet hier ändern, öffnet sich das Formular, sobald du es nimmst, und du wählst dort eines der vorhandenen Skripte.
+
+## Neue und geänderte Snippets
+
+Bietet das Werkzeug es an, öffnet „Neu“ das Formular für ein neues Snippet oder Skript und „Bearbeiten“ das für den markierten Eintrag. Beide sind in einem Fenster Schaltflächen und haben je eine Taste, die die Übersicht aller Aktionen nennt. Nach dem Speichern markiert die Liste den Eintrag. Aus einem Snippet von anderen, das du nicht ändern darfst, macht „Bearbeiten“ deine eigene Fassung.
 
 ## Vor der Verwendung
 

@@ -1,6 +1,7 @@
 package snippetpick
 
 import (
+	"cmp"
 	"errors"
 	"io"
 	"strings"
@@ -24,30 +25,23 @@ type ShellSpec struct {
 	Rows int
 }
 
-// Shell runs the picker under the input line of a shell, without taking the screen: it draws below the cursor, and
-// once it ends the rows are gone and what stood above them is as it was. Spec.Filter is the start filter, the
-// search words of the call. A command whose comments an interactive shell may read as code before a value is not
-// given, see snippets.CheckTyped. After the choice, the values and the question of the entry, the finished line stands there
-// to edit, with the cursor at Result.ListAt where it has a {}; a text longer than the terminal is wrapped, and
-// enter hands it over only once every row of it was on screen, and until then shows the next rows instead. In
-// the list and in the line of the choice the back key ends the picker without a result. Shell returns the line, as typed or edited, and chosen true, or
-// chosen false where the person cancelled. It never runs the line.
+// Shell runs the picker under the input line of a shell, without taking the screen: it draws below the cursor, and once
+// it ends the rows are gone and what stood above them is as it was. Spec.Filter is the start filter, the search words
+// of the call. A command whose comments an interactive shell may read as code before a value is not given, see
+// snippets.CheckTyped. The keys of the form do nothing here. After the choice, the values and the question of the
+// entry, the finished line stands there to edit, with the cursor at Result.ListAt where it has a {}; a text longer than
+// the terminal is wrapped, and enter hands it over only once every row of it was on screen, and until then shows the
+// next rows instead. In the list and in the line of the choice the back key ends the picker without a result. Shell
+// returns the line, as typed or edited, and chosen true, or chosen false where the person cancelled. It never runs the
+// line.
 //
 // in and out are the terminal: out is where the rows are drawn, which is not the standard output of a program
 // whose output a shell captures, and environ is what Bubble Tea reads the terminal from, such as os.Environ(). The
 // size is that of the terminal behind out, and the mouse is not read.
 func Shell(in io.Reader, out io.Writer, environ []string, spec ShellSpec, keys *tui.Keymap, text tui.Translator) (line string, chosen bool, err error) {
-	p, err := New(spec.Spec, keys, text)
+	m, err := newShellModel(spec, keys, text)
 	if err != nil {
 		return "", false, err
-	}
-	if spec.Rows < 0 {
-		return "", false, errors.New("the rows of the shell picker must not be negative")
-	}
-	p.inShell = true
-	m := &shellModel{picker: p, keys: keys, text: text, styles: spec.Styles, rows: spec.Rows}
-	if m.rows == 0 {
-		m.rows = ShellRows
 	}
 	filter := tui.NewInputFilter(nil)
 	program := tea.NewProgram(m, tea.WithInput(in), tea.WithOutput(out), tea.WithEnvironment(environ),
@@ -75,6 +69,21 @@ type shellModel struct {
 	done   bool
 	chosen bool
 	line   string
+}
+
+func newShellModel(spec ShellSpec, keys *tui.Keymap, text tui.Translator) (*shellModel, error) {
+	// The form needs more room than there is under an input line.
+	k := &spec.Keys
+	k.New, k.Edit, k.Save, k.Toggle = "", "", "", ""
+	p, err := New(spec.Spec, keys, text)
+	if err != nil {
+		return nil, err
+	}
+	if spec.Rows < 0 {
+		return nil, errors.New("the rows of the shell picker must not be negative")
+	}
+	p.inShell = true
+	return &shellModel{picker: p, keys: keys, text: text, styles: spec.Styles, rows: cmp.Or(spec.Rows, ShellRows)}, nil
 }
 
 func (m *shellModel) Init() tea.Cmd { return nil }
@@ -168,8 +177,8 @@ func (m *shellModel) fit() {
 // linePrefix stands before the first row of the line, and blanks of its width before the others.
 const linePrefix = "$ "
 
-// View draws the list, the values, the open question or the line, and under it one row of keys. Once done it is empty, so the
-// rows go and the screen above them stays.
+// View draws the list, the values, the open question or the line, and under it one row of keys. Once done it is empty,
+// so the rows go and the screen above them stays.
 func (m *shellModel) View() tea.View {
 	if m.done || m.width == 0 {
 		return tea.NewView("")
@@ -215,8 +224,8 @@ func (m *shellModel) lineRows() ([]string, *tea.Cursor) {
 	return out, tea.NewCursor(len(linePrefix)+col, row+1)
 }
 
-// keyLine is the keys of the list, the values, the question or the line in one row. Where they do not fit, the hints with
-// the highest priority number go first, and the hints that answer a question or stay always go last.
+// keyLine is the keys of the list, the values, the question or the line in one row. Where they do not fit, the hints
+// with the highest priority number go first, and the hints that answer a question or stay always go last.
 func (m *shellModel) keyLine() string {
 	hints := m.picker.Hints()
 	if m.edit != nil {

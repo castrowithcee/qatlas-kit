@@ -23,12 +23,10 @@ func newShell(t *testing.T, spec Spec, lang i18n.Lang, width, height int) *shell
 	if spec.Keys == (Keys{}) {
 		spec.Keys = exampleKeys()
 	}
-	p, err := New(spec, keys, text)
+	m, err := newShellModel(ShellSpec{Spec: spec, Styles: looks(t)["plain"]}, keys, text)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.inShell = true
-	m := &shellModel{picker: p, keys: keys, text: text, styles: looks(t)["plain"], rows: ShellRows}
 	m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	return m
 }
@@ -289,7 +287,7 @@ func TestGoldenShell(t *testing.T) {
 		{"shell.list.filtered.golden", i18n.English, 70, 14, func() Spec { s := sampleSpec(t); s.Filter = "files"; return s }, nil},
 		{"shell.list.narrow.golden", i18n.English, 28, 8, func() Spec { return sampleSpec(t) }, nil},
 		{"shell.list.low.golden", i18n.English, 60, 4, func() Spec { return sampleSpec(t) }, nil},
-		{"shell.empty.golden", i18n.English, 60, 8, func() Spec { return Spec{Save: tui.ActionSave} }, nil},
+		{"shell.empty.golden", i18n.English, 60, 8, func() Spec { return Spec{Keys: editKeys()} }, nil},
 		{"shell.values.golden", i18n.English, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("greet"); m.keysOf("enter") }},
 		{"shell.line.golden", i18n.English, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},
 		{"shell.line.de.golden", i18n.German, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},

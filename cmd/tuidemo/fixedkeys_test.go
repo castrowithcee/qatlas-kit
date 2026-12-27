@@ -176,7 +176,7 @@ func TestEveryPageOfTheTableIsATab(t *testing.T) {
 		for _, page := range a.Pages {
 			tab, _, _ := strings.Cut(strings.TrimPrefix(page, pageOf("overview", "sample")+"/"), "/")
 			state := page != pageOf("overview", "sample") && strings.HasPrefix(page, pageOf("overview", "sample")+"/") && slices.Contains(slices.Collect(maps.Values(gardenNames)), tab)
-			if !slices.Contains(pages, page) && !state && page != pageExplain && page != pageMessages {
+			if !slices.Contains(pages, page) && !state && page != pageExplain && page != pageMessages && page != pageSnippets {
 				t.Errorf("%s: no tab %q", a.ID, page)
 			}
 		}

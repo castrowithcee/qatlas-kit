@@ -55,7 +55,8 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 		t.Errorf("active %v, answers %v", stack.Active(), answers)
 	}
 
-	f := newSaveForm(t, SaveSpec{File: newFile(t), Command: "ls"}, i18n.English)
+	list := mine(t)
+	f := open(t, list, "", func(s *SaveSpec) { s.Command = "ls" })
 	answers = nil
 	stack.Open(f, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "listing"})

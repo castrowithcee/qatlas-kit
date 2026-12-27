@@ -38,7 +38,7 @@ func world(t *testing.T) (*snippetlist.List, string) {
 func worldSpec(t *testing.T) Spec {
 	t.Helper()
 	list, _ := world(t)
-	return Spec{List: list, Entries: sampleEntries, System: snippets.OSLinux, Save: tui.ActionSave}
+	return Spec{List: list, Entries: sampleEntries, System: snippets.OSLinux, Keys: editKeys()}
 }
 
 // row is the drawn row that holds text.
@@ -224,8 +224,8 @@ func TestKeepRulesOutOfTheCounts(t *testing.T) {
 		"snippets/b.yaml": "name: b\ntext: Get-Item\nshell: powershell\n",
 		"snippets/c.yaml": "name: c\ntext: ls\n",
 	}})
-	p := newPicker(t, Spec{List: list, Entries: sampleEntries, Save: tui.ActionSave}, i18n.English)
-	contains(t, plain(t, p, 100, 20), "Found by search only: 1.", "Press ctrl+s")
+	p := newPicker(t, Spec{List: list, Entries: sampleEntries, Keys: editKeys()}, i18n.English)
+	contains(t, plain(t, p, 100, 20), "Found by search only: 1.", "Press F6")
 }
 
 func TestScriptGivesItsCall(t *testing.T) {

@@ -19,6 +19,23 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
+// TestMain gives the run a temporary folder of its own, which takes the sample sources of every model with it. A cleanup for
+// each model would keep the thousands of models of some tests in memory.
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "tuidemo-test-")
+	if err != nil {
+		panic(err)
+	}
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} { // the last two for Windows
+		if err := os.Setenv(name, dir); err != nil {
+			panic(err)
+		}
+	}
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
+
 func testModel(t *testing.T, icons string) *model {
 	t.Helper()
 	prefs := uiprefs.Default(schema())
@@ -32,7 +49,6 @@ func testModel(t *testing.T, icons string) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { m.sources.remove() })
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	return m
 }

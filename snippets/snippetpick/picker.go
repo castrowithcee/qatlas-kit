@@ -24,8 +24,12 @@ type Keys struct {
 	// shift+tab, and both between the fields of the values. Neither may be a letter.
 	Next, Prev tui.ActionID
 	// Confirm and Cancel answer the question of a snippet that asks before it is used; actions of the level
-	// tui.LevelConfirm. Confirm is also the button that takes the values.
+	// tui.LevelConfirm. Confirm is also the button that takes the values. They answer the questions of the form too.
 	Confirm, Cancel tui.ActionID
+	// New and Edit open the form for a new entry and for the marked one, by key and as buttons of the window. Their
+	// keys act while the search is typed, so neither may be a letter. Save writes what stands in the form, and Toggle
+	// ticks a box there. All four or none: without them the picker has no form, and in Shell it never has one.
+	New, Edit, Save, Toggle tui.ActionID
 }
 
 // Spec is what the picker shows and the keys it reads.
@@ -47,8 +51,14 @@ type Spec struct {
 	Entries []string
 	// Filter is the text the filter starts with.
 	Filter string
-	// Save is the action of the key that saves a command as a snippet; the empty list names it. Optional.
-	Save tui.ActionID
+	// Writable says which sources of others the form may change, beside the own ones, which always take changes. Nil
+	// means none, and changing an entry of others then makes an own version of it. An application whose sources lie in
+	// repositories asks snippetsync.Folder.State whether its Access is snippetsync.Write.
+	Writable func(source string) bool
+	// Tool is the name of the tool, for the field with the key that uses an entry in it. Empty leaves the field out.
+	Tool string
+	// Saved hears of every entry the form wrote, such as to record a commit. Optional.
+	Saved func(snippetlist.Entry)
 	// Shell is the shell that runs at the target: snippets.ShellSh (also where empty) or
 	// snippets.ShellPowerShell. Commands written for another shell are not listed.
 	Shell string
@@ -85,6 +95,7 @@ const (
 	stageList stage = iota
 	stageValues
 	stageConfirm
+	stageForm
 	stageDone
 )
 
@@ -111,6 +122,7 @@ type Picker struct {
 	stage  stage
 	dialog *tui.Dialog
 	form   *tui.Form
+	save   *SaveForm
 	cur    offer
 	// values are what stands in the fields of cur. They stay while the picker is open, so choosing the same entry again
 	// shows them.
@@ -124,15 +136,19 @@ type Picker struct {
 	reloads          int
 	// inShell says that Shell decides when the line leaves and so when the entry counts as used.
 	inShell bool
-	// failure is why the last choice could not be used, shown above the list.
-	failure string
+	// failure is why the last choice could not be used, and said what became of the last save. Both stand above the
+	// list.
+	failure, said string
+	// all shows the entries of every source, tag and system with the next loading.
+	all bool
 }
 
 var _ tui.Modal = (*Picker)(nil)
 
 // New checks spec, loads the list and returns the picker at it. It rejects a missing list, key table or translator, a
 // translator without the texts of Catalog, an unknown shell or system, a confirm, cancel, next or prev key that is no
-// action of the key table or is another key of the picker, and what tui.NewList, tui.NewFilterBar, tui.NewForm and
+// action of the key table or is another key of the picker, a new or edit key that types a character, only some of the
+// keys of the form, and what tui.NewList, tui.NewFilterBar, tui.NewForm and
 // tui.NewDialog reject.
 func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	if keys == nil || text == nil {
@@ -169,18 +185,18 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 		}
 		used[o.id] = true
 	}
-	if spec.Save != "" {
-		if _, known := keys.KeyLabel(spec.Save); !known {
-			errs = append(errs, fmt.Errorf("the save key %q is no action of the key table", spec.Save))
-		}
-	}
+	errs = append(errs, k.checkForm(keys, text))
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
+	}
+	var buttons []tui.FormButton
+	if k.New != "" {
+		buttons = []tui.FormButton{{Action: k.New, Label: TextButtonNew}, {Action: k.Edit, Label: TextButtonEdit}}
 	}
 	list, err := tui.NewList(tui.ListSpec{
 		Columns: []tui.Column{{Title: TextColName}, {Title: TextColKind, Dimmed: true, Optional: true},
 			{Title: TextColCommand, Flex: true, Tone: tone}, {Title: TextColTags, Dimmed: true, Optional: true}},
-		Keys: l, Search: tui.SearchAsTyped, Outline: true, Empty: TextEmptyBare, Title: TextTitle, FieldLook: spec.FieldLook,
+		Keys: l, Search: tui.SearchAsTyped, Outline: true, Empty: TextEmptyBare, Title: TextTitle, Buttons: buttons, FieldLook: spec.FieldLook,
 	}, keys, text)
 	if err != nil {
 		return nil, err
@@ -226,8 +242,14 @@ func (p *Picker) choose(id tui.ItemID) {
 	if !ok {
 		return
 	}
-	p.failure = p.unusable(o)
+	p.failure, p.said = p.unusable(o), ""
 	if p.failure != "" {
+		if len(o.missing) > 0 && p.changes(o) {
+			p.failure = ""
+			if p.edit(o); p.save != nil {
+				p.save.form.Focus(missingField(o.missing[0]))
+			}
+		}
 		return
 	}
 	if p.cur.entry.Key() != o.entry.Key() {
@@ -331,7 +353,9 @@ func (p *Picker) back() {
 	}
 }
 
-func (p *Picker) toList() { p.stage, p.dialog, p.form, p.result = stageList, nil, nil, nil }
+func (p *Picker) toList() {
+	p.stage, p.dialog, p.form, p.save, p.result = stageList, nil, nil, nil, nil
+}
 
 // settle turns the state after an input into what a Modal returns: Enter once the picker is done, else nothing.
 func (p *Picker) settle(handled bool) (tui.ActionID, bool) {
@@ -345,6 +369,9 @@ func (p *Picker) settle(handled bool) (tui.ActionID, bool) {
 // cancelled, and handled false for a key the picker leaves to the application.
 func (p *Picker) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 	k := p.spec.Keys
+	if p.save != nil {
+		return p.onForm(p.save.Update(msg))
+	}
 	if p.form != nil {
 		byKey := p.keys.Is(msg, k.Confirm, p.form.Input())
 		act, handled := p.form.Update(msg)
@@ -362,6 +389,11 @@ func (p *Picker) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 	if open != "" {
 		p.choose(open)
 		return p.settle(true)
+	}
+	for _, id := range []tui.ActionID{k.New, k.Edit} {
+		if !handled && p.keys.Is(msg, id, p.list.Input()) {
+			return "", p.openForm(id)
+		}
 	}
 	if !handled && p.keys.Is(msg, k.List.Back, p.list.Input()) {
 		return k.List.Back, true
@@ -389,6 +421,9 @@ func (p *Picker) answer(id tui.ActionID, handled bool) (tui.ActionID, bool) {
 
 // Click handles a click on a target the picker drew. A click on a button of the key line acts as its key.
 func (p *Picker) Click(r tui.MouseResult) (tui.ActionID, bool) {
+	if p.save != nil {
+		return p.onForm(p.save.Click(r))
+	}
 	if p.form != nil {
 		act, handled := p.form.Click(r)
 		return p.onPage(act, handled, false)
@@ -398,6 +433,9 @@ func (p *Picker) Click(r tui.MouseResult) (tui.ActionID, bool) {
 		return p.answer(answer, answer != "")
 	}
 	open, handled := p.list.Click(r)
+	if !handled && p.openForm(r.Action) {
+		return "", true
+	}
 	if !handled && r.Item == "" && r.Action != "" {
 		open, handled = p.list.Act(r.Action)
 	}
@@ -412,58 +450,59 @@ func (p *Picker) Click(r tui.MouseResult) (tui.ActionID, bool) {
 	return "", handled
 }
 
-// Unfolded reports whether the list of values of a filter is open, which closes at a click beside it; see
+// Unfolded reports whether a list of values is open, of a filter or in the form, which closes at a click beside it; see
 // tui.FilterBar.Unfolded.
-func (p *Picker) Unfolded() bool { return p.stage == stageList && p.list.Unfolded() }
-
-// Wheel scrolls the list, the values or the details of the open question by the notches of the wheel.
-func (p *Picker) Wheel(steps int) {
-	if p.form != nil {
-		p.form.Wheel(steps)
-		return
+func (p *Picker) Unfolded() bool {
+	if p.save != nil {
+		return p.save.Unfolded()
 	}
-	if p.dialog != nil {
-		p.dialog.Wheel(steps)
-		return
-	}
-	p.list.Wheel(steps)
+	return p.stage == stageList && p.list.Unfolded()
 }
 
-// Paste inserts text into the filter or the value being typed.
+// open is the part that is open: the form, the values, the question or the list.
+func (p *Picker) open() part {
+	switch {
+	case p.save != nil:
+		return p.save
+	case p.form != nil:
+		return p.form
+	case p.dialog != nil:
+		return p.dialog
+	}
+	return p.list
+}
+
+// Wheel scrolls the list, the values, the form or the details of the open question by the notches of the wheel.
+func (p *Picker) Wheel(steps int) { p.open().Wheel(steps) }
+
+// Paste inserts text into the search or the field being typed.
 func (p *Picker) Paste(text string) bool {
+	taken := p.open().Paste(text)
 	if p.form != nil {
-		taken := p.form.Paste(text)
 		p.values = p.typed()
-		return taken
+	} else if p.stage == stageList {
+		p.narrow()
 	}
-	if p.dialog != nil {
-		return p.dialog.Paste(text)
-	}
-	taken := p.list.Paste(text)
-	p.narrow()
 	return taken
 }
 
-// Input is the input focus the picker reads keys in: text while a filter or a value is typed.
-func (p *Picker) Input() tui.InputFocus {
-	if p.form != nil {
-		return p.form.Input()
-	}
-	if p.dialog != nil {
-		return p.dialog.Input()
-	}
-	return p.list.Input()
-}
+// Input is the input focus the picker reads keys in: text while a search or a value is typed.
+func (p *Picker) Input() tui.InputFocus { return p.open().Input() }
 
-// Hints are the keys of the list, the values or the open question for the footer or the key line.
+// Hints are the keys of the list, the values, the form or the open question for the footer or the key line.
 func (p *Picker) Hints() []tui.Hint {
 	if p.form != nil {
 		return p.pageHints()
 	}
-	if p.dialog != nil {
-		return p.dialog.Hints()
+	return p.open().Hints()
+}
+
+// Screen is the screen ID of the help for what is open: SaveScreenID over the form, else ScreenID.
+func (p *Picker) Screen() string {
+	if p.save != nil {
+		return SaveScreenID
 	}
-	return p.list.Hints()
+	return ScreenID
 }
 
 func (p *Picker) prepare() {
@@ -471,29 +510,17 @@ func (p *Picker) prepare() {
 	p.list.SetNote(p.note())
 }
 
-// View draws the list, the values or the open question as the content of a workspace of width by height cells. It needs
-// no alternate screen and no colour: a narrow or low terminal keeps the rows, then drops the column of tags and the
-// head of the table.
+// View draws the list, the values, the form or the open question as the content of a workspace of width by height
+// cells. It needs no alternate screen and no colour: a narrow or low terminal keeps the rows, then drops the column of
+// tags and the head of the table.
 func (p *Picker) View(styles tui.Styles, width, height int) (string, []tui.Target) {
-	if p.form != nil {
-		return p.form.View(styles, width, height)
-	}
-	if p.dialog != nil {
-		return p.dialog.View(styles, width, height)
-	}
 	p.prepare()
-	return p.list.View(styles, width, height)
+	return p.open().View(styles, width, height)
 }
 
-// Overlay draws the list, the values or the open question as a framed window over screen, as tui.List.Overlay,
-// tui.Form.Overlay and tui.Dialog.Overlay do. ok is false where room is too small; the application then draws View.
+// Overlay draws what View draws as a framed window over screen, as tui.List.Overlay, tui.Form.Overlay and
+// tui.Dialog.Overlay do. ok is false where room is too small; the application then draws View.
 func (p *Picker) Overlay(styles tui.Styles, screen string, width, height int, room tui.Rect) (string, []tui.Target, bool) {
-	if p.form != nil {
-		return p.form.Overlay(styles, screen, width, height, room)
-	}
-	if p.dialog != nil {
-		return p.dialog.Overlay(styles, screen, width, height, room)
-	}
 	p.prepare()
-	return p.list.Overlay(styles, screen, width, height, room)
+	return p.open().Overlay(styles, screen, width, height, room)
 }

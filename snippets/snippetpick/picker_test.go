@@ -313,8 +313,8 @@ func TestEmptyCollectionNamesTheNextStep(t *testing.T) {
 		lang i18n.Lang
 		want string
 	}{
-		{"missing, with key", Spec{Save: tui.ActionSave}, i18n.English, "No snippets yet. Press ctrl+s on a command to save it as the first one."},
-		{"missing, with key in German", Spec{Save: tui.ActionSave}, i18n.German, "Noch keine Snippets. ctrl+s auf einem Befehl speichert ihn als erstes."},
+		{"missing, with key", Spec{Keys: editKeys()}, i18n.English, "No snippets yet. Press F6 to write the first one."},
+		{"missing, with key in German", Spec{Keys: editKeys()}, i18n.German, "Noch keine Snippets. F6 legt das erste an."},
 		{"empty, no key", Spec{}, i18n.English, "No snippets yet. Save a command as a snippet"},
 		{"none fits", Spec{List: mine(t, sample()[0]), Entries: []string{"b.txt"}}, i18n.English, "No snippet fits the selected entries."},
 	} {
@@ -336,7 +336,7 @@ func TestUnreadableAndNewerCollectionsShowTheirReason(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			list, dir := folderOf(t, sample(), nil)
 			put(t, filepath.Join(dir, "sources.yaml"), tt.content)
-			spec := Spec{List: list, Save: tui.ActionSave}
+			spec := Spec{List: list, Keys: editKeys()}
 			// Wide enough that a long temporary path, as on macOS, is not wrapped.
 			contains(t, plain(t, newPicker(t, spec, i18n.English), 400, 8), tt.want...)
 			contains(t, plain(t, newPicker(t, spec, i18n.German), 400, 8), tt.wantDE...)
@@ -388,7 +388,10 @@ func TestNewRefusesWhatCannotWork(t *testing.T) {
 		"no text":           {sampleSpec(t), keys, nil, "translator"},
 		"unknown confirm":   {Spec{List: mine(t), Keys: Keys{List: exampleKeys().List, Confirm: "nope", Cancel: actNo}}, keys, text, `confirm key "nope"`},
 		"cancel is a list":  {Spec{List: mine(t), Keys: Keys{List: exampleKeys().List, Confirm: actYes, Cancel: actUp}}, keys, text, "another key"},
-		"unknown save":      {Spec{List: mine(t), Keys: exampleKeys(), Save: "nope"}, keys, text, `save key "nope"`},
+		"half a form":       {Spec{List: mine(t), Keys: func() Keys { k := editKeys(); k.Toggle = ""; return k }()}, keys, text, "all of the new"},
+		"unknown save":      {Spec{List: mine(t), Keys: func() Keys { k := editKeys(); k.Save = "nope"; return k }()}, keys, text, `save "nope"`},
+		"new is a letter":   {Spec{List: mine(t), Keys: func() Keys { k := editKeys(); k.New = tui.ActionNew; return k }()}, keys, text, "types no character"},
+		"edit is new":       {Spec{List: mine(t), Keys: func() Keys { k := editKeys(); k.Edit = k.New; return k }()}, keys, text, "key of its own"},
 		"no list":           {Spec{Keys: exampleKeys()}, keys, text, "list of the sources"},
 		"unknown system":    {func() Spec { s := sampleSpec(t); s.System = "plan9"; return s }(), keys, text, "unknown system"},
 		"next is a list":    {Spec{List: mine(t), Keys: Keys{List: exampleKeys().List, Next: actDown, Prev: "prev", Confirm: actYes, Cancel: actNo}}, keys, text, "another key"},
@@ -440,6 +443,10 @@ func TestFieldLookReachesEveryInput(t *testing.T) {
 	spec.FieldLook = tui.FieldsFlat
 	if flat := plain(t, newPicker(t, spec, i18n.English), 80, 20); flat == framed || !strings.Contains(flat, "====") {
 		t.Errorf("the filter is not flat:\n%s", flat)
+	}
+	p := newPicker(t, spec, i18n.English)
+	if p.Update(press("f6")); !strings.Contains(plain(t, p, 80, 40), "====") || strings.Contains(plain(t, p, 80, 40), "+--") {
+		t.Errorf("the form is not flat:\n%s", plain(t, p, 80, 40))
 	}
 	spec.FieldLook = tui.FieldsFlat + 1
 	keys := keymap(t, tui.CharsetASCII)

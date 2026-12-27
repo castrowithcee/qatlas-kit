@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -171,7 +172,8 @@ func TestSnippetsWindowShowsSourcesAndAsksForForeignOnes(t *testing.T) {
 	}
 	sees("script missing: report.sh")
 	pressKey(m, "enter")
-	sees("does not hold the script")
+	sees("Edit snippet", "The text refers to the script report.sh", "choose the script it is now")
+	pressKey(m, "esc")
 	pressKey(m, "esc")
 	for _, r := range "forecast" {
 		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
@@ -189,4 +191,94 @@ func TestSnippetsWindowShowsSourcesAndAsksForForeignOnes(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Error("the folder stays")
 	}
+}
+
+// The form: a new snippet with a variable by key, saved into one of two sources by mouse, changed and used, a warning for
+// what looks like a password, and an own version of what others do not let anybody change.
+func TestSnippetsWindowWritesAndChanges(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: 110, Height: 50})
+	m.openArea("pickers")
+	m.openSnippets()
+	defer m.sources.remove()
+	m.refresh()
+	screen := func() string { return ansi.Strip(m.View().Content) }
+	sees := func(words ...string) {
+		t.Helper()
+		flat := strings.Join(strings.Fields(strings.ReplaceAll(screen(), "║", "")), " ")
+		for _, w := range words {
+			if !strings.Contains(flat, w) {
+				t.Fatalf("no %q in\n%s", w, screen())
+			}
+		}
+	}
+	type_ := func(s string) {
+		for _, r := range s {
+			m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+	}
+	click := func(word string) {
+		t.Helper()
+		m.refresh()
+		lines := strings.Split(screen(), "\n")
+		for y, l := range slices.Backward(lines) {
+			if i := strings.LastIndex(l, word); i >= 0 {
+				x := ansi.StringWidth(l[:i]) + 1
+				m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+				m.Update(tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft}) // a press on text may begin a selection
+				m.refresh()
+				return
+			}
+		}
+		t.Fatalf("no %q in\n%s", word, screen())
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyF6})
+	sees("New snippet", "Save in")
+	type_("note a bed")
+	click("mine")
+	click("Garden team (team)")
+	sees("Everyone who uses Garden team (team) gets it.")
+	for range 2 {
+		m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	}
+	type_("echo {{plot}}")
+	sees("Asks for plot", "Comment or example", "Choices (a, b)")
+	for range 2 {
+		m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	}
+	type_("north")
+	click("Save ")
+	sees("Saved: note a bed.")
+	if data, err := os.ReadFile(m.sources.dir + "/team/snippets/note-a-bed.yaml"); err != nil || !strings.Contains(string(data), "default: north") {
+		t.Fatalf("%q, %v", data, err)
+	}
+
+	click(" Edit ")
+	sees("Edit snippet")
+	click("echo {{plot}}")
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
+	secret := " --pass" + "word=" + "x1y2z3x1y2" // put together here, so that no file holds what looks like one
+	type_(secret)
+	m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	sees("Save this although it looks like a password or token?", "{{token}}")
+	click("Back to the form")
+	for range secret {
+		m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	}
+	type_(" now")
+	m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	pressKey(m, "enter")
+	pressKey(m, "enter")
+	sees("echo 'north' now", "Use note a bed from Garden team (team)?")
+	pressKey(m, "y")
+	if m.snippet != "echo 'north' now" {
+		t.Fatalf("line %q, top %q", m.snippet, topOf(m))
+	}
+
+	m.openSnippets()
+	type_("forecast")
+	m.Update(tea.KeyPressMsg{Code: tea.KeyF7})
+	sees("This makes your own version. It takes the place of the one from Weather (weather)")
+	pressKey(m, "esc")
+	sees("forecast")
 }

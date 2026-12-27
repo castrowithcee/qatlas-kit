@@ -234,6 +234,9 @@ func (p *Picker) setBar(sources []tui.ListGroup) error {
 	}
 	for i, f := range fields {
 		was := p.bar.value(f.ID)
+		if p.all {
+			was = anyValue
+		}
 		if slices.ContainsFunc(f.Options, func(o tui.Choice) bool { return o.ID == was }) {
 			fields[i].Selected = was
 		}
@@ -315,8 +318,8 @@ func (p *Picker) empty() string {
 		return p.text.Lookup(TextEmptyNoFit)
 	case p.view.Hidden > 0 && p.view.Rest == 0:
 		return p.text.Lookup(TextEmptyFilter)
-	case p.spec.Save != "":
-		return p.text.Lookup(TextEmptyKey, p.keys.Label(p.spec.Save))
+	case p.spec.Keys.New != "":
+		return p.text.Lookup(TextEmptyKey, p.keys.Label(p.spec.Keys.New))
 	}
 	return p.text.Lookup(TextEmptyBare)
 }
@@ -354,6 +357,9 @@ func (p *Picker) note() (text string, warn bool) {
 		add(TextNotOffered, p.skipped)
 	}
 	warn = len(parts) > 0
+	if p.said != "" {
+		parts = append(parts, p.said)
+	}
 	if p.view.Rest > 0 {
 		add(TextRest, p.view.Rest)
 	}

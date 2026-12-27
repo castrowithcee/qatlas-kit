@@ -24,7 +24,11 @@ Enter goes to the next field and takes the entry in the last one. Until then you
 
 No value is ever read as part of a command, and the picker runs nothing: the tool does. An entry with an invalid pattern, or a placeholder in a place where its value would not stay apart, is not offered.
 
-An entry marked "script missing" refers to a script its source no longer has. It cannot be used until the script is back or the snippet refers to another one.
+An entry marked "script missing" refers to a script its source no longer has. It cannot be used until the script is back or the snippet refers to another one. If you may change the snippet here, taking it opens the form, where you choose one of the scripts there are.
+
+## New and changed snippets
+
+If the tool offers it, New opens the form for a new snippet or script, and Edit opens it for the marked one. Both are buttons in a window and have a key each, which the overview of all actions names. After saving, the list marks the entry. For a snippet of others that you may not change, Edit makes your own version.
 
 ## Before it is used
 
