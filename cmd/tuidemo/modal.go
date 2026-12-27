@@ -7,6 +7,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/helptopics"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetmanage"
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
@@ -160,6 +161,9 @@ func (m *model) newHelp(screens ...string) *tui.Help {
 	}
 	if _, ok := m.live().(*doctorBlock); ok {
 		screens = append(screens, doctorview.ScreenID)
+	}
+	if _, ok := m.live().(*snippetsBlock); ok {
+		screens = append(screens, snippetmanage.ScreenID)
 	}
 	if p, open := m.windows.Top().(*snippetpick.Picker); open {
 		screens = append(screens, p.Screen())

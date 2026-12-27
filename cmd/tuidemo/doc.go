@@ -52,6 +52,17 @@
 // screen, lets the chosen line be changed, and prints it once enter is pressed on it a second time; esc ends without
 // a line.
 //
+// The Snippets tab of the Settings area (q) shows the sources of the same snippets as a page of package
+// snippets/snippetmanage: it connects the own collection, adds, switches, transfers, disconnects and removes sources,
+// takes a token or a deploy key and asks about the key of a server. Nothing goes over a network. Repositories in the
+// temporary folder stand behind the example addresses the tab shows, one of them offered by the demo as a source that
+// is off, and no other address is reached. One address wants a token or a deploy key, one has a server with an unknown
+// key, one is slow and can be cancelled and one cannot be reached. The consent to a key stays in memory, and the Git
+// the program starts reads nothing of the configuration of the person. Without Git the tab shows the sources, and an
+// action says that Git is missing. The tab is read when it comes into view and closed when it goes, which cancels what
+// runs. A question of the page shows its buttons in the page, and where it does not fit, its answers stand in the
+// action bar.
+//
 // The Panels tab of the Frame area shows three panels, each with the key that focuses it in its title and a
 // colour of its own, in both looks of tui.PanelLook side by side (one above the other in a narrow terminal):
 // the quiet frame on the left and the tinted frame on the right. D, E and G, or a click on a panel, move the
@@ -210,7 +221,7 @@
 // sub-tab line, and m opens the overview from anywhere nothing is typed, on the tab lines too. A
 // click on a section opens the same, a click on a place of an overlay chooses it as a click on that tab would, a
 // click on an area with tabs folds it, and esc closes the overlay. Each area has a letter of its own in the
-// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Settings have a, i and u: in the open
+// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Settings have a, i, q and u: in the open
 // overlay the key does what enter does on that row, folding an area and choosing a tab. Nothing behind an
 // overlay takes a key or a click. The choice field shows only the current area
 // in the header, after the product name, with its icon, and keeps the sub-tab line below the header; it has the

@@ -89,8 +89,8 @@ func (m *model) symbolsOf(v tui.FormValue) tui.SymbolSet {
 	return m.symbols
 }
 
-// settingsBlocks makes the page and the tabs Look and Input, forms of some of the same fields. Every value takes effect
-// at once. After a change of the language the forms that stand keep their focus and inputs.
+// settingsBlocks makes the page and the tabs Look and Input, forms of some of the same fields, and the tab Snippets. Every
+// value takes effect at once. After a change of the language the forms that stand keep their focus and inputs.
 func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	out := map[tui.TabID]block{}
 	for _, t := range []struct {
@@ -136,6 +136,10 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 		}
 		out[t.tab] = b
 	}
+	if old := m.snippetsTab(); old != nil && old.panel != nil {
+		old.panel.Close() // it holds the texts of the language before
+	}
+	out["snippets"] = &snippetsBlock{}
 	return out, nil
 }
 
