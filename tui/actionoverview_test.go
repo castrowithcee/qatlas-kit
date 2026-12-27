@@ -483,7 +483,7 @@ func TestActionOverviewEscapesEveryText(t *testing.T) {
 // At 80 cells every sentence of the standard actions reads whole, in both languages.
 func TestActionOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
 	own := actionOverviewKeys()
-	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9, ActionActionsF4}
+	skip := []ActionID{own.Search, own.Back, own.Overview, ActionHelpF9, ActionActionsF4, ActionActionsCtrlSpace}
 	catalog := ModuleCatalog()
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 		o := newActionOverview(t, lang, "plants")

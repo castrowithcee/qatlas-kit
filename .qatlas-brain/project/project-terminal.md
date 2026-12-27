@@ -22,6 +22,7 @@ These points are the same in every application, so that a person who knows one f
 | `f9` | help | The same from a text field, a dialog and a form |
 | `k` | actions | Action overview: a dialog over the screen with what can be done here |
 | `f4` | actions | The same from a text field |
+| `ctrl+space` | actions | The same from anywhere, named in the flat look only |
 | `:` | commands | Command line: goes to an area or page, or runs an action, by name |
 | `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
 | `esc` | back | One step back, or closes what is open |
@@ -102,6 +103,10 @@ These points are the same in every application, so that a person who knows one f
 
 Common actions sit on the same key in every application. The kit accepts any other key, but the suggestion holds until
 the person you build for has decided something else.
+
+`ctrl+space` opens the action overview in addition to `k` and `f4`. Terminals send it as NUL, also called `ctrl+@`, and
+tmux and GNU screen pass it on in their default setup. An input method, a desktop system or an editor terminal such as
+that of VS Code may take it first, so never offer it as the only way.
 
 | Key | Action | Meaning |
 | --- | --- | --- |

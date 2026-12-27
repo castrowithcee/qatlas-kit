@@ -195,7 +195,7 @@ func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 	}
 	var labels []string
 	for _, id := range ids {
-		if label, _ := k.labelUnder(id, InputNavigation); label != "" {
+		if label, _ := k.labelUnder(id, InputNavigation); label != "" && k.shows(id) {
 			labels = append(labels, label)
 		}
 	}

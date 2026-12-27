@@ -1,5 +1,7 @@
 package tui
 
+import "slices"
+
 // The IDs of the actions StandardActions defines.
 const (
 	ActionSave      ActionID = "save"
@@ -24,12 +26,16 @@ const (
 	ActionUpdate    ActionID = "update"
 	ActionActions   ActionID = "keys"
 	ActionActionsF4 ActionID = "keys.f4"
+	// ActionActionsCtrlSpace is the second way of ActionActions on ctrl+space.
+	ActionActionsCtrlSpace ActionID = "keys.ctrlspace"
 )
 
 // StandardActions returns the standard actions, each with its default keys, so that every tool feels the
 // same, each with a short name (Help) and a sentence (Explain). An application adds them to its table with append(StandardActions(), own...); it may leave some out,
 // but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp and
-// ActionActionsF4 that of ActionActions, so a table that leaves out the first way leaves them out too. Every call
+// ActionActionsF4 and ActionActionsCtrlSpace those of ActionActions, so a table that leaves out the first way leaves
+// them out too; NewKeymap itself drops ActionActionsCtrlSpace where the first way is missing or another action of the
+// table holds ctrl+space. Outside the flat look of Keymap.SetLook the key acts but is named nowhere. Every call
 // returns a new copy.
 func StandardActions() []Action {
 	return []Action{
@@ -42,6 +48,8 @@ func StandardActions() []Action {
 		// f4 reaches the action overview from a text field, where "k" types a character. Unlike f9 a user may move
 		// it, since some systems take f4 for themselves.
 		{ID: ActionActionsF4, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyActions, Explain: TextExplainActions, SecondWayOf: ActionActions, Rebind: RebindReplace},
+		// ctrl+space reaches it from a text field as well. Many terminals send it as NUL, which some call ctrl+@.
+		{ID: ActionActionsCtrlSpace, Level: LevelGlobal, DefaultKeys: []string{ctrlSpaceKey}, Help: TextKeyActions, Explain: TextExplainActions, SecondWayOf: ActionActions, Rebind: RebindReplace},
 		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace, IconName: "terminal"},
 		{ID: ActionLock, Level: LevelGlobal, DefaultKeys: []string{"ctrl+l"}, Help: TextKeyLock, Explain: TextExplainLock, Rebind: RebindReplace, IconName: "lock"},
 		{ID: ActionBack, Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack, Explain: TextExplainBack, IconName: "skip-back"},
@@ -60,4 +68,21 @@ func StandardActions() []Action {
 		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload, Explain: TextExplainReload, IconName: "exchange"},
 		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate, Explain: TextExplainUpdate, IconName: "download"},
 	}
+}
+
+// yieldCtrlSpace drops the standard second way on ctrl+space where the table has no place for it, so that a table
+// written without it stays valid: no first way, or another action that holds the key.
+func yieldCtrlSpace(actions []Action) []Action {
+	at := slices.IndexFunc(actions, func(a Action) bool { return a.ID == ActionActionsCtrlSpace && a.SecondWayOf == ActionActions })
+	if at < 0 {
+		return actions
+	}
+	first := slices.ContainsFunc(actions, func(a Action) bool { return a.ID == ActionActions })
+	held := slices.ContainsFunc(actions, func(a Action) bool {
+		return a.ID != ActionActionsCtrlSpace && slices.Contains(a.DefaultKeys, ctrlSpaceKey)
+	})
+	if first && !held {
+		return actions
+	}
+	return slices.Delete(slices.Clone(actions), at, at+1)
 }
