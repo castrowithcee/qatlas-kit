@@ -410,6 +410,7 @@ const (
 	TextSettingNavigationPathLine   TextID = "tui.setting.navigation.pathline"
 	TextSettingNavigationPathHeader TextID = "tui.setting.navigation.header"
 	TextSettingNavigationChoice     TextID = "tui.setting.navigation.choice"
+	TextSettingNavigationSidebar    TextID = "tui.setting.navigation.sidebar"
 	TextSettingIconsUnicode         TextID = "tui.setting.icons.unicode"
 	TextSettingIconsNerdFont        TextID = "tui.setting.icons.nerdfont"
 	TextSettingPicturesAuto         TextID = "tui.setting.pictures.auto"
@@ -932,6 +933,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationPathLine:   "path line",
 			TextSettingNavigationPathHeader: "path in the header",
 			TextSettingNavigationChoice:     "area choice in the header",
+			TextSettingNavigationSidebar:    "sidebar",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
 			TextSettingPicturesAuto:         "automatic",
@@ -1392,6 +1394,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationPathLine:   "Pfadzeile",
 			TextSettingNavigationPathHeader: "Pfad in der Kopfzeile",
 			TextSettingNavigationChoice:     "Bereichsauswahl in der Kopfzeile",
+			TextSettingNavigationSidebar:    "Seitenleiste",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
 			TextSettingPicturesAuto:         "automatisch",
