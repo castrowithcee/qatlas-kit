@@ -191,7 +191,7 @@ func TestScriptsFollowNoLinks(t *testing.T) {
 		t.Errorf("got %q and %q", tree(t, outside), tree(t, s))
 	}
 	s = newSource(t, map[string]string{"README.md": ""})
-	symlink(t, outside.Dir(), s.file(scriptFolder))
+	symlink(t, outside.Dir(), s.file(ScriptFolder))
 	if c, _, problems := load(t, s); len(c.Scripts) != 0 || !strings.Contains(problems, "links are not followed") {
 		t.Errorf("got %+v %s", c, problems)
 	}
@@ -239,7 +239,7 @@ func TestScriptsThatDifferInCase(t *testing.T) {
 	if err := os.WriteFile(s.file("scripts/db.sh"), []byte("2"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if entries, err := os.ReadDir(s.file(scriptFolder)); err != nil || len(entries) != 2 {
+	if entries, err := os.ReadDir(s.file(ScriptFolder)); err != nil || len(entries) != 2 {
 		t.Skip("this system does not tell them apart")
 	}
 	if c, _, problems := load(t, s); paths(c) != "Db.sh;" || !strings.Contains(problems, "scripts/db.sh: the name is the same as \"Db.sh\"") {
@@ -251,7 +251,7 @@ func TestLimitOfScripts(t *testing.T) {
 	// Every name counts, also one that is passed over.
 	s := newSource(t, map[string]string{"scripts/x/a.sh": "", "snippets/a.yaml": "name: a\ntext: ls\n"})
 	for i := range maxScripts - 2 {
-		if err := os.WriteFile(filepath.Join(s.file(scriptFolder), fmt.Sprintf(".%d", i)), nil, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(s.file(ScriptFolder), fmt.Sprintf(".%d", i)), nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

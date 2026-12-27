@@ -62,7 +62,7 @@ func (s *Source) WriteScript(at string, seen Revision, content []byte) (StoredSc
 			return nil
 		}
 		if isNew {
-			if err := s.roomForScripts(root, 1+missingFolders(root, scriptFolder, at)); err != nil {
+			if err := s.roomForScripts(root, 1+missingFolders(root, ScriptFolder, at)); err != nil {
 				return err
 			}
 			if err := s.writeHead(root); err != nil {
@@ -235,7 +235,7 @@ func (s *Source) renameSteps(root *os.Root, from string, seen Revision, to strin
 		}
 	}
 	if added > 0 {
-		if err := s.roomForScripts(root, added+missingFolders(root, scriptFolder, to)); err != nil {
+		if err := s.roomForScripts(root, added+missingFolders(root, ScriptFolder, to)); err != nil {
 			return nil, err
 		}
 	}

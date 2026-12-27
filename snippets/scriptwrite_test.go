@@ -83,7 +83,7 @@ func TestWriteScriptKeepsEveryByte(t *testing.T) {
 		t.Fatalf("got %+v %v", got, err)
 	}
 	files := tree(t, s)
-	if files["scripts/x/a.sh"] != text || files[sourceFile] != "version: 1\n" || len(files) != 4 {
+	if files["scripts/x/a.sh"] != text || files[SourceFile] != "version: 1\n" || len(files) != 4 {
 		t.Errorf("got %q", files)
 	}
 	if _, err := s.WriteScript("x/a.sh", "", nil); !errors.Is(err, ErrChanged) {
@@ -310,7 +310,7 @@ func TestRenameScriptReachesSnippetsThatAreLeftOut(t *testing.T) {
 func TestScriptsOfAnUnreadableVersionAreNeverWritten(t *testing.T) {
 	good := newSource(t, map[string]string{"scripts/a.sh": "x"})
 	rev := script(t, good, "a.sh").Revision
-	s := newSource(t, map[string]string{"scripts/a.sh": "x", sourceFile: "version: 2\n"})
+	s := newSource(t, map[string]string{"scripts/a.sh": "x", SourceFile: "version: 2\n"})
 	before := tree(t, s)
 	_, errWrite := s.WriteScript("a.sh", rev, nil)
 	_, errChange := s.ChangeScript("a.sh", rev, ScriptInfo{Name: "x"})

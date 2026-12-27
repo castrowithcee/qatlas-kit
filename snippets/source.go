@@ -22,12 +22,12 @@ import (
 const WorkFolder = ".qatlas-snippets"
 
 const (
-	// sourceFile names the format version and the name of a source. The name is part of the format, which several
+	// SourceFile names the format version and the name of a source. The name is part of the format, which several
 	// programs share.
-	sourceFile = "qatlas-snippets.yaml"
-	// snippetFolder holds the snippets of a source, scriptFolder its scripts.
-	snippetFolder = "snippets"
-	scriptFolder  = "scripts"
+	SourceFile = "qatlas-snippets.yaml"
+	// SnippetFolder holds the snippets of a source, ScriptFolder its scripts.
+	SnippetFolder = "snippets"
+	ScriptFolder  = "scripts"
 
 	ignoreFile = ".gitignore"
 
@@ -157,21 +157,21 @@ func (s *Source) Load() (Contents, error) {
 }
 
 // snippetPath is the path of the file of a snippet below the source.
-func snippetPath(id string) string { return path.Join(snippetFolder, id+fileEnding) }
+func snippetPath(id string) string { return path.Join(SnippetFolder, id+fileEnding) }
 
 // file is the path of the file that lies at below the source.
 func (s *Source) file(at string) string { return filepath.Join(s.dir, filepath.FromSlash(at)) }
 
 // loadHead reads the file that names the version and the name of the source. A source without it has version 1.
 func (s *Source) loadHead(root *os.Root, out *Contents) error {
-	data, err := readFile(root, sourceFile)
+	data, err := readFile(root, SourceFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("%s: %w", s.file(sourceFile), err)
+		return fmt.Errorf("%s: %w", s.file(SourceFile), err)
 	}
-	doc, err := document(s.file(sourceFile), data, Version)
+	doc, err := document(s.file(SourceFile), data, Version)
 	if err != nil {
 		return err
 	}
@@ -181,21 +181,21 @@ func (s *Source) loadHead(root *os.Root, out *Contents) error {
 	err = doc.Content[0].Decode(&head)
 	switch {
 	case err != nil:
-		err = formatError(s.file(sourceFile), err)
+		err = formatError(s.file(SourceFile), err)
 	case hasControl(head.Name):
-		err = checkError(s.file(sourceFile), doc.Content[0], "name", "name must not contain control characters")
+		err = checkError(s.file(SourceFile), doc.Content[0], "name", "name must not contain control characters")
 	default:
 		out.Name = head.Name
 		return nil
 	}
-	out.Problems = append(out.Problems, Problem{Path: sourceFile, Err: err})
+	out.Problems = append(out.Problems, Problem{Path: SourceFile, Err: err})
 	return nil
 }
 
 // listIDs returns the IDs of the files in the folder of the snippets, sorted. Files with another ending belong to other
 // programs and are passed over.
 func listIDs(root *os.Root, out *Contents) (ids []string, files listing) {
-	files = listFolder(root, snippetFolder, maxEntries, out, func(at string) string {
+	files = listFolder(root, SnippetFolder, maxEntries, out, func(at string) string {
 		ending := strings.ToLower(path.Ext(at))
 		switch {
 		case ending != fileEnding && ending != ".yml":
@@ -316,7 +316,7 @@ func patiently(op func() error) error {
 func readFile(root *os.Root, at string) ([]byte, error) {
 	name := filepath.FromSlash(at)
 	most := maxFileSize
-	if strings.HasPrefix(at, scriptFolder+"/") && !isMeta(at) {
+	if strings.HasPrefix(at, ScriptFolder+"/") && !isMeta(at) {
 		most = maxScriptSize
 	}
 	var data []byte

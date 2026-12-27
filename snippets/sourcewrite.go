@@ -161,8 +161,8 @@ func (s *Source) SetName(name string) error {
 		return errors.New("the name of a source must not be empty or contain control characters")
 	}
 	return s.locked(func(root *os.Root) error {
-		file := s.file(sourceFile)
-		data, rev, err := s.revision(root, sourceFile)
+		file := s.file(SourceFile)
+		data, rev, err := s.revision(root, SourceFile)
 		if err != nil {
 			return err
 		}
@@ -182,7 +182,7 @@ func (s *Source) SetName(name string) error {
 		if data, err = encodeSame(file, doc, Version); err != nil {
 			return err
 		}
-		_, err = s.replace(root, sourceFile, data, rev)
+		_, err = s.replace(root, SourceFile, data, rev)
 		return err
 	})
 }
@@ -328,7 +328,7 @@ func (f *stock) has(id string) bool { return f.taken[foldID(id+fileEnding)] }
 
 // create writes a new file and, in a source without one, the file that names the version.
 func (s *Source) create(root *os.Root, files *stock, id string, data []byte, read Snippet) (Stored, error) {
-	added := 1 + missingFolders(root, snippetFolder, id)
+	added := 1 + missingFolders(root, SnippetFolder, id)
 	if files.count+added > maxEntries {
 		return Stored{}, fmt.Errorf("the source %s holds %d files and folders, and %d is the most", s.dir, files.count, maxEntries)
 	}
@@ -360,11 +360,11 @@ func missingFolders(root *os.Root, folder, at string) (missing int) {
 
 // writeHead writes the file that names the version into a source without one.
 func (s *Source) writeHead(root *os.Root) error {
-	_, rev, err := s.revision(root, sourceFile)
+	_, rev, err := s.revision(root, SourceFile)
 	if err != nil || rev != configfile.RevisionAbsent {
 		return err
 	}
-	_, err = s.replace(root, sourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev)
+	_, err = s.replace(root, SourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev)
 	return err
 }
 

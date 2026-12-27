@@ -82,7 +82,7 @@ func TestAddMakesASource(t *testing.T) {
 		t.Errorf("got %+v %v", second, err)
 	}
 	got := tree(t, s)
-	if len(got) != 4 || got[sourceFile] != "version: 1\n" || !strings.Contains(got["snippets/groesse-aendern.yaml"], "text: |\n  a\n  \tb\n") ||
+	if len(got) != 4 || got[SourceFile] != "version: 1\n" || !strings.Contains(got["snippets/groesse-aendern.yaml"], "text: |\n  a\n  \tb\n") ||
 		!strings.Contains(got["snippets/groesse-aendern.yaml"], "comment: |-\n") {
 		t.Errorf("got %q", got)
 	}
@@ -201,10 +201,10 @@ func TestChangeOfNothingKeepsEveryByte(t *testing.T) {
 			t.Errorf("got %+v %v\n%s", got, err, content(t, s, "a"))
 		}
 	}
-	if err := errors.Join(s.SetName("x"), os.WriteFile(s.file(sourceFile), []byte("version:  1\n\nname:   x\n"), 0o600), s.SetName("x")); err != nil {
+	if err := errors.Join(s.SetName("x"), os.WriteFile(s.file(SourceFile), []byte("version:  1\n\nname:   x\n"), 0o600), s.SetName("x")); err != nil {
 		t.Fatal(err)
 	}
-	if got := tree(t, s)[sourceFile]; got != "version:  1\n\nname:   x\n" {
+	if got := tree(t, s)[SourceFile]; got != "version:  1\n\nname:   x\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -310,7 +310,7 @@ func TestRemoveDeletesOneFile(t *testing.T) {
 
 func TestUnreadableVersionIsNeverWritten(t *testing.T) {
 	for _, head := range []string{"version: 2\n", "version: x\n", "<<<<<<< HEAD\n", "- a\n"} {
-		s := newSource(t, map[string]string{sourceFile: head, "snippets/a.yaml": "name: a\ntext: ls\n"})
+		s := newSource(t, map[string]string{SourceFile: head, "snippets/a.yaml": "name: a\ntext: ls\n"})
 		good := newSource(t, map[string]string{"snippets/a.yaml": "name: a\ntext: ls\n"})
 		rev := stored(t, good, "a").Revision
 		old := newFile(t, "snippets:\n  - {name: a, command: ls}\n")
@@ -335,7 +335,7 @@ func TestUnreadableVersionIsNeverWritten(t *testing.T) {
 }
 
 func TestSetName(t *testing.T) {
-	s := newSource(t, map[string]string{sourceFile: "# mine\nother: 5 # keep\n"})
+	s := newSource(t, map[string]string{SourceFile: "# mine\nother: 5 # keep\n"})
 	for _, name := range []string{"My snippets", "0.30"} {
 		if err := s.SetName(name); err != nil {
 			t.Fatal(err)
@@ -344,11 +344,11 @@ func TestSetName(t *testing.T) {
 			t.Errorf("got %q", c.Name)
 		}
 	}
-	if got := tree(t, s)[sourceFile]; got != "# mine\nother: 5 # keep\nname: \"0.30\"\nversion: 1\n" {
+	if got := tree(t, s)[SourceFile]; got != "# mine\nother: 5 # keep\nname: \"0.30\"\nversion: 1\n" {
 		t.Errorf("got\n%s", got)
 	}
 	s = newSource(t, nil)
-	if err := s.SetName("New"); err != nil || tree(t, s)[sourceFile] != "version: 1\nname: New\n" {
+	if err := s.SetName("New"); err != nil || tree(t, s)[SourceFile] != "version: 1\nname: New\n" {
 		t.Errorf("got %v %q", err, tree(t, s))
 	}
 }
@@ -449,7 +449,7 @@ func TestSourceWritesThroughNoLink(t *testing.T) {
 	symlink(t, s.file("scripts"), s.file("snippets/folder"))
 	try("inside", s, "folder/a")
 	// Neither the file of the source nor the folder for the work leads elsewhere.
-	for at, target := range map[string]string{sourceFile: outside.file("a.yaml"), WorkFolder: outside.Dir(), WorkFolder + "/" + ignoreFile: outside.file("a.yaml"),
+	for at, target := range map[string]string{SourceFile: outside.file("a.yaml"), WorkFolder: outside.Dir(), WorkFolder + "/" + ignoreFile: outside.file("a.yaml"),
 		WorkFolder + "/" + ignoreFile + ".lock": outside.file("a.yaml")} {
 		s := newSource(t, map[string]string{"snippets/a.yaml": text})
 		if strings.HasPrefix(at, WorkFolder+"/") {

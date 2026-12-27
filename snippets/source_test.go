@@ -79,7 +79,7 @@ translations: {de: {name: anders}}
 `
 
 func TestSourceReadsEveryField(t *testing.T) {
-	s := newSource(t, map[string]string{sourceFile: "version: 1\nname: My snippets\nother: 5\n", "snippets/work/release.yaml": fullSnippet})
+	s := newSource(t, map[string]string{SourceFile: "version: 1\nname: My snippets\nother: 5\n", "snippets/work/release.yaml": fullSnippet})
 	c, _, problems := load(t, s)
 	if c.Name != "My snippets" || len(c.Snippets) != 1 || problems != "" {
 		t.Fatalf("got %+v", c)
@@ -112,7 +112,7 @@ func TestSourceReadsEveryField(t *testing.T) {
 }
 
 func TestSourceWithoutFiles(t *testing.T) {
-	for _, files := range []map[string]string{nil, {sourceFile: ""}, {sourceFile: "version: 1\n"}, {"README.md": "x"}} {
+	for _, files := range []map[string]string{nil, {SourceFile: ""}, {SourceFile: "version: 1\n"}, {"README.md": "x"}} {
 		if c, ids, problems := load(t, newSource(t, files)); c.Name != "" || ids != "" || problems != "" {
 			t.Errorf("%v: got %+v", files, c)
 		}
@@ -180,21 +180,21 @@ func TestDamagedFileLeavesTheOthers(t *testing.T) {
 
 func TestSourceHead(t *testing.T) {
 	files := map[string]string{"snippets/a.yaml": "name: a\ntext: ls\n"}
-	files[sourceFile] = "version: 2\nname: {de: x}\n"
+	files[SourceFile] = "version: 2\nname: {de: x}\n"
 	var newer *NewerError
 	if c, err := newSource(t, files).Load(); !errors.As(err, &newer) || newer.Found != 2 || !reflect.DeepEqual(c, Contents{}) {
 		t.Errorf("newer: got %+v %v", c, err)
 	}
 	// Without a version nobody knows how to read the rest.
 	for _, text := range []string{"version: x\n", "version: 1\n<<<<<<< HEAD\n", "- a\n", "version: 1\n" + strings.Repeat("#", maxFileSize)} {
-		files[sourceFile] = text
-		if c, err := newSource(t, files).Load(); err == nil || !reflect.DeepEqual(c, Contents{}) || !strings.Contains(err.Error(), sourceFile) {
+		files[SourceFile] = text
+		if c, err := newSource(t, files).Load(); err == nil || !reflect.DeepEqual(c, Contents{}) || !strings.Contains(err.Error(), SourceFile) {
 			t.Errorf("%.20q: got %+v %v", text, c, err)
 		}
 	}
 	for _, text := range []string{"version: 1\nname: \"a\\e\"\n", "name: [a]\n"} {
-		files[sourceFile] = text
-		if c, ids, problems := load(t, newSource(t, files)); ids != "a;" || c.Name != "" || !strings.HasPrefix(problems, sourceFile+": ") {
+		files[SourceFile] = text
+		if c, ids, problems := load(t, newSource(t, files)); ids != "a;" || c.Name != "" || !strings.HasPrefix(problems, SourceFile+": ") {
 			t.Errorf("%q: got %+v", text, c)
 		}
 	}
@@ -223,7 +223,7 @@ func TestSourceFollowsNoLinks(t *testing.T) {
 		t.Errorf("folder of the snippets: got %s\n%s", ids, problems)
 	}
 	s = newSource(t, map[string]string{"snippets/a.yaml": "name: a\ntext: ls\n"})
-	link(s, filepath.Join(outside, "x.yaml"), sourceFile)
+	link(s, filepath.Join(outside, "x.yaml"), SourceFile)
 	if _, err := s.Load(); err == nil {
 		t.Error("the link of the source file was read")
 	}
