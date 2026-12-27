@@ -26,7 +26,7 @@ func TestFormListAboveLeavesItsFieldWhole(t *testing.T) {
 		{"flat", func(s *FormSpec) { s.FieldLook = FieldsFlat }, 4, 60, 14, 4},
 		{"flat, long", func(s *FormSpec) { s.FieldLook = FieldsFlat }, 40, 60, 14, 7},
 		{"flat settings", settings, 4, 60, 11, 4},
-		{"flat settings, long", settings, 40, 60, 11, 4},
+		{"flat settings, long", settings, 40, 60, 11, 6},
 		{"narrow", nil, 4, 20, 10, 4},
 		{"narrow, long", nil, 40, 20, 10, 4},
 	} {

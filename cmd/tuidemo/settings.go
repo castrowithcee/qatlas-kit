@@ -14,6 +14,7 @@ import (
 const (
 	fieldUsageAl tui.FieldID = "usage.align"
 	fieldSymbols tui.FieldID = "symbols"
+	fieldLook    tui.FieldID = "look"
 )
 
 // The sections of the settings page.
@@ -27,21 +28,42 @@ const (
 	textSettingsPageBody  tui.TextID = "demo.settings.page"
 	textSettingsLeave     tui.TextID = "demo.settings.leave"
 	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
+	textSettingLook       tui.TextID = "demo.setting.look"
+	textLookFlat          tui.TextID = "demo.look.flat"
+	textLookFramed        tui.TextID = "demo.look.framed"
+
+	textSettingUsageAlignHint tui.TextID = "demo.setting.usagealign.hint"
+	textSettingSymbolsHint    tui.TextID = "demo.setting.symbols.hint"
+	textSettingLookHint       tui.TextID = "demo.setting.look.hint"
 )
 
 func settingsCatalog() i18n.Catalogs[tui.TextID] {
 	return i18n.Catalogs[tui.TextID]{
 		i18n.English: {
 			textTabSettings:       "Kit page",
-			textSettingsPageBody:  "The settings page of the kit with two fields of this program: the usage side and the symbol set. The program keeps the values only until it ends, so the start view has no effect here.",
+			textSettingsPageBody:  "The settings page of the kit with three fields of this program: the look, the symbol set and the usage side. The program keeps the values only until it ends, so the start view has no effect here.",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
+			textSettingLook:       "appearance",
+			textLookFlat:          "flat",
+			textLookFramed:        "framed",
+
+			textSettingUsageAlignHint: "The side of the top line the usage values stand at.",
+			textSettingSymbolsHint:    "The drawings the icons come from, where the terminal shows them as pictures or text symbols.",
+			textSettingLookHint:       "Flat draws fields, settings and searches without frames. Framed is the look before, to compare.",
 		},
 		i18n.German: {
 			textTabSettings:       "Kit-Seite",
-			textSettingsPageBody:  "Die Einstellungsseite des Kits mit zwei eigenen Feldern dieses Programms: Seite der Auslastungszeile und Zeichensatz. Das Programm behält die Werte nur bis zu seinem Ende, deshalb wirkt die Startansicht hier nicht.",
+			textSettingsPageBody:  "Die Einstellungsseite des Kits mit drei eigenen Feldern dieses Programms: Aussehen, Zeichensatz und Seite der Auslastungszeile. Das Programm behält die Werte nur bis zu seinem Ende, deshalb wirkt die Startansicht hier nicht.",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",
+			textSettingLook:       "Aussehen",
+			textLookFlat:          "flach",
+			textLookFramed:        "umrahmt",
+
+			textSettingUsageAlignHint: "Die Seite der oberen Zeile, an der die Auslastungswerte stehen.",
+			textSettingSymbolsHint:    "Die Zeichnungen der Icons, wo das Terminal sie als Bild oder Schriftzeichen zeigt.",
+			textSettingLookHint:       "Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt ist das bisherige Aussehen zum Vergleich.",
 		},
 	}
 }
@@ -57,14 +79,14 @@ func (m *model) settings() uiprefs.Settings {
 	return s
 }
 
-// settingFields are the fields of the kit with the values in force and the program's own: the usage side behind
-// the usage line and the symbol set behind the pictures.
+// settingFields are the fields of the kit with the values in force and the program's own: the look behind the
+// theme, the usage side behind the usage line and the symbol set behind the pictures.
 func (m *model) settingFields() ([]tui.FormField, error) {
 	fields, err := m.settings().Fields(m.prefs)
 	if err != nil {
 		return nil, err
 	}
-	side := tui.FormField{ID: fieldUsageAl, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingUsageAlign,
+	side := tui.FormField{ID: fieldUsageAl, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingUsageAlign, Hint: textSettingUsageAlignHint,
 		Value:   tui.FormValue{Choice: "right"},
 		Choices: []tui.Choice{{ID: "left", Label: textUsageLeft}, {ID: "right", Label: textUsageRight}}}
 	if m.usageAlign == tui.UsageLeft {
@@ -72,13 +94,21 @@ func (m *model) settingFields() ([]tui.FormField, error) {
 	}
 	at := slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldUsageLine })
 	fields = slices.Insert(fields, at+1, side)
-	symbols := tui.FormField{ID: fieldSymbols, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingSymbols,
+	symbols := tui.FormField{ID: fieldSymbols, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingSymbols, Hint: textSettingSymbolsHint,
 		Value: tui.FormValue{Choice: tui.ChoiceID(strconv.Itoa(int(m.symbols)))}}
 	for i, name := range symbolSetNames {
 		symbols.Choices = append(symbols.Choices, tui.Choice{ID: tui.ChoiceID(strconv.Itoa(i)), Label: name})
 	}
 	at = slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldPictures })
-	return slices.Insert(fields, at+1, symbols), nil
+	fields = slices.Insert(fields, at+1, symbols)
+	look := tui.FormField{ID: fieldLook, Section: sectionGeneral, Kind: tui.FieldChoice, Label: textSettingLook, Hint: textSettingLookHint,
+		Value:   tui.FormValue{Choice: "flat"},
+		Choices: []tui.Choice{{ID: "flat", Label: textLookFlat}, {ID: "framed", Label: textLookFramed}}}
+	if m.keys.Look() == tui.FieldsFramed {
+		look.Value.Choice = "framed"
+	}
+	at = slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == uiprefs.FieldTheme })
+	return slices.Insert(fields, at+1, look), nil
 }
 
 // symbolsOf is the symbol set a choice of the field names; an unknown value keeps the set in force.
@@ -99,7 +129,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 		ids  []tui.FieldID // all where empty
 	}{
 		{"page", textSettingsPageBody, nil},
-		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
+		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, fieldLook, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
 			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldStatusBar, uiprefs.FieldFooter}},
 		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
@@ -168,6 +198,12 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 	switch id {
 	case uiprefs.FieldTheme:
 		m.setTheme(next.Theme)
+	case fieldLook:
+		look := tui.FieldsFlat
+		if v.Choice == "framed" {
+			look = tui.FieldsFramed
+		}
+		m.setLook(look)
 	case uiprefs.FieldLanguage:
 		m.setLanguage(next.Language)
 	case uiprefs.FieldStart:
@@ -212,6 +248,19 @@ func (m *model) setKey(id tui.FieldID, next uiprefs.Prefs) []tui.FormProblem {
 		}
 	}
 	return nil
+}
+
+// setLook switches every part of the program between the flat and the framed look.
+func (m *model) setLook(look tui.FieldLook) {
+	if err := m.keys.SetLook(look); err != nil {
+		m.fail(err)
+		return
+	}
+	name := textLookFlat
+	if look == tui.FieldsFramed {
+		name = textLookFramed
+	}
+	m.changed(textSettingLook, m.text.Lookup(name))
 }
 
 func usageSide(v tui.FormValue) tui.UsageAlign {

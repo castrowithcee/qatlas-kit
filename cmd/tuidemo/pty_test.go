@@ -65,8 +65,25 @@ func startProgram(t *testing.T, args, tmp string) *ptytest.Terminal {
 }
 
 // onScreen reports whether text stands on the screen the output draws.
+// A text "focus:label" asks for the field of that label with the focus, see hasFocus.
 func onScreen(output, text string) bool {
-	return strings.Contains(strings.Join(screen(output, 100, 31), "\n"), text)
+	lines := screen(output, 100, 31)
+	if label, ok := strings.CutPrefix(text, "focus:"); ok {
+		return hasFocus(lines, label)
+	}
+	return strings.Contains(strings.Join(lines, "\n"), text)
+}
+
+// hasFocus reports whether the flat field of label has the focus: in a form the heavy line stands below its value,
+// in the settings the mark stands behind the label, before the value.
+func hasFocus(lines []string, label string) bool {
+	for i, line := range lines {
+		_, after, ok := strings.Cut(line, label)
+		if ok && (strings.Contains(after, "> ") || i+2 < len(lines) && strings.Contains(lines[i+2], "━")) {
+			return true
+		}
+	}
+	return false
 }
 
 func expect(t *testing.T, term *ptytest.Terminal, text string) {
@@ -163,7 +180,7 @@ func doubleClickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 const (
 	tabsBody  = "Tabs and sub-tabs"
 	probeBody = "Mouse probe"
-	lookBody  = "Theme, icons, pictures, symbol set, navigation, usage line and footer, as on"
+	lookBody  = "Theme, appearance, icons, pictures, symbol set, navigation, usage line, status and footer, as on"
 	pageBody  = "The settings page of the kit"
 	aboutBody = "Terminal building blocks at work"
 )
@@ -397,18 +414,18 @@ func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 
 func TestActionBarShowsTheActionsOfTheOpenTabOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	dialogs := []string{"ask question •", "rename •", "show notice •", "count •"}
+	dialogs := []string{"ask question  ", "rename  ", "show notice  ", "count  "}
 	act(t, term, goArea("dialogs"), "A question over the screen")
-	hintsOf(t, term, "ask question •", dialogs...)
+	hintsOf(t, term, "ask question  ", dialogs...)
 	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
-	hintsOf(t, term, "rename •", dialogs...)
+	hintsOf(t, term, "rename  ", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
-	hintsOf(t, term, "show notice •", dialogs...)
+	hintsOf(t, term, "show notice  ", dialogs...)
 	act(t, term, goArea("frame"), tabsBody)
 	hintsOf(t, term, "quit", dialogs...)
 	act(t, term, "\x1b[C", probeBody) // the focus stays on the sub-tab line
-	hintsOf(t, term, "count •", dialogs...)
+	hintsOf(t, term, "count  ", dialogs...)
 }
 
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
@@ -468,7 +485,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	expect(t, term, "Overview ▾")
 	expect(t, term, "About")
 	gone(t, term, "[Overview]")
-	hintsOf(t, term, "menu •")
+	hintsOf(t, term, "menu  ")
 	act(t, term, "\r", "All areas") // enter on the field
 	act(t, term, "s", pageBody)     // the key of an area chooses it at once
 	gone(t, term, "All areas")
@@ -488,12 +505,12 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
 	act(t, term, "\x1b[B\x1b[C", lookBody) // down to the sub-tab line, right to the Look tab
-	act(t, term, "\x1b[B", "> theme")      // into the form
-	act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B", "> navigation")
+	act(t, term, "\x1b[B", "focus:theme")  // into the form
+	act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B\x1b[B", "focus:navigation")
 	act(t, term, "\r\x1b[B\r", "navigation: pathline")
 	expect(t, term, "Settings ▾")
-	expect(t, term, "> navigation ║ path line") // the form keeps the focus and shows the value
-	act(t, term, "\r\x1b[B\r", "║ path in the header")
+	expect(t, term, "> path line") // the form keeps the focus and shows the value
+	act(t, term, "\r\x1b[B\r", "> path in the header")
 	act(t, term, "\r\x1b[A\r", "navigation: pathline")
 	act(t, term, "\r\x1b[A\r", "navigation: tabs")
 	expect(t, term, "[Settings]")
@@ -501,7 +518,7 @@ func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	hintsOf(t, term, "menu •")
+	hintsOf(t, term, "menu  ")
 	act(t, term, "m", "All areas")
 	act(t, term, "\x1b[B\r", "PLANT    BED")
 	gone(t, term, "All areas")
@@ -511,7 +528,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 	for _, form := range pathForms {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
-			hintsOf(t, term, "menu •")
+			hintsOf(t, term, "menu  ")
 			act(t, term, "\r", "PLACE") // enter opens the choice among the tabs of the area
 			gone(t, term, "All areas")
 			act(t, term, "\x1b[B\r", "Garden journal")
@@ -579,7 +596,7 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			clickOn(t, term, "esc back", lookBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
-			column, row := find(t, term, "menu •")
+			column, row := find(t, term, "menu  ")
 			send(t, term, click(column, row))
 			gone(t, term, "PLACE")
 			expect(t, term, section)

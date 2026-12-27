@@ -153,13 +153,12 @@ func TestFlatSettingsFormSetsLabelLeftAndValueRight(t *testing.T) {
 			if at < 0 {
 				t.Fatalf("%s %d: no label at the left\n%s", look, width, ansi.Strip(view))
 			}
-			// The value ends at the right edge and its line stands behind the line between the rows.
+			// The value ends at the right edge, and a blank row parts it from the next field.
 			if strings.Index(lines[at], "basil") < width/4 {
 				t.Errorf("%s %d: value not at the right in %q", look, width, lines[at])
 			}
-			thin := st.Glyph(GlyphRule)
-			if !strings.HasPrefix(lines[at+1], thin) || !ruleLine(st, lines[at+1], true) {
-				t.Errorf("%s %d: line between the rows is %q", look, width, lines[at+1])
+			if strings.TrimSpace(lines[at+1]) != "" || !strings.HasPrefix(lines[at+2], "kind") {
+				t.Errorf("%s %d: %q and %q follow", look, width, lines[at+1], lines[at+2])
 			}
 		}
 	}

@@ -110,6 +110,7 @@ type keyState struct {
 	index       map[ActionID]int
 	bound       [][]string
 	charset     CharsetMode
+	look        FieldLook // see SetLook
 }
 
 // Page returns a view of the same table for page: Match, Is, Hints and every component that takes a *Keymap

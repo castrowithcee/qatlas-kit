@@ -22,15 +22,15 @@ const keyCtrlS = "\x13"
 func TestFormFieldsFillByKeyAndSaveWithCtrlS(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
-	act(t, term, "\t\t", "> Name") // tab twice: the sub-tab line, then the form
+	act(t, term, "\t\t", "focus:Name") // tab twice: the sub-tab line, then the form
 	act(t, term, keyCtrlS, "The name is empty.")
 	act(t, term, "Fern bed", "Fern bed")
 	gone(t, term, "The name is empty.")
-	act(t, term, "\t", "> Note")
+	act(t, term, "\t", "focus:Note")
 	act(t, term, "Shade note", "Shade note")
-	act(t, term, "\t\t", "> Extras") // place, then the extras
-	act(t, term, " ", "[x] Mulch")   // the toggle key ticks
-	act(t, term, "\t", "> Shed code")
+	act(t, term, "\t\t", "focus:Extras") // place, then the extras
+	act(t, term, " ", "[x] Mulch")       // the toggle key ticks
+	act(t, term, "\t", "focus:Shed code")
 	act(t, term, "abc", "Shed code")
 	gone(t, term, "abc") // a masked field never shows what is typed
 	act(t, term, keyCtrlS, "Added bed Fern bed with 1 extras")
@@ -39,7 +39,7 @@ func TestFormFieldsFillByKeyAndSaveWithCtrlS(t *testing.T) {
 func TestFormNoteStatusFollowsTheText(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
-	act(t, term, "\t\t\t", "> Note") // the sub-tab line, the name, the note
+	act(t, term, "\t\t\t", "focus:Note") // the sub-tab line, the name, the note
 	act(t, term, "x", "ok")
 	act(t, term, "\x7f", "missing")
 }
@@ -47,10 +47,10 @@ func TestFormNoteStatusFollowsTheText(t *testing.T) {
 func TestFormWarnsAboutAMissingNoteUntilItIsTyped(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
-	act(t, term, "\t\t", "> Name")
+	act(t, term, "\t\t", "focus:Name")
 	act(t, term, "\t", "Without a note the bed is hard to tell") // standing under the focused note field
 	act(t, term, "\t", "Without a note the bed is hard to tell") // and still there without its focus
-	act(t, term, "\x1b[Z", "> Note")
+	act(t, term, "\x1b[Z", "focus:Note")
 	act(t, term, "Shade", "Shade")
 	gone(t, term, "Without a note the bed is hard to tell")
 }
@@ -59,7 +59,7 @@ func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
 	clickOn(t, term, "Dates", "Planting day")
-	act(t, term, "\t", "> Planting day") // the click on the tab took the sub-tab line
+	act(t, term, "\t", "focus:Planting day") // the click on the tab took the sub-tab line
 	act(t, term, keyCtrlS, "The planting day is empty.")
 	act(t, term, "\r", "May 2031")
 	act(t, term, "\x1b[C\r", "2031-05-07")
@@ -69,7 +69,7 @@ func TestFormDatesPickInCalendarByKeyAndByClick(t *testing.T) {
 	act(t, term, click(column, row), "May 2031") // the calendar symbol, one cell wide, opens it
 	act(t, term, "\x1b", "2031-05-07")
 	gone(t, term, "May 2031")
-	act(t, term, "\t", "> Harvest")
+	act(t, term, "\t", "focus:Harvest")
 	act(t, term, "2031-05-08 09:30", "2031-05-08 09:30")
 	act(t, term, keyCtrlS, "Planting on 2031-05-07 saved")
 }
@@ -81,7 +81,7 @@ func TestFormButtonsClick(t *testing.T) {
 	act(t, term, "Fern", "Fern") // the refused save put the focus on the name
 	clickOn(t, term, "Reset", "Form cleared")
 	gone(t, term, "Fern")
-	clickOn(t, term, "Name", "> Name")
+	clickOn(t, term, "Name", "focus:Name")
 	act(t, term, "Rose", "Rose")
 	clickOn(t, term, "Save", "Added bed Rose")
 }
@@ -89,7 +89,7 @@ func TestFormButtonsClick(t *testing.T) {
 func TestFormInfoSignOpensTheExplanation(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
-	act(t, term, "\t\t", "> Name")
+	act(t, term, "\t\t", "focus:Name")
 	column, row := find(t, term, "(i)")
 	act(t, term, click(column, row), "Garden journal")
 }
@@ -397,7 +397,7 @@ func TestLongFormSavesAndDiscardsFromItsBar(t *testing.T) {
 			}
 		}
 		// A button of the action bar stands before the point that parts it from the next.
-		for _, word := range []string{"save •", "discard •", "back •"} {
+		for _, word := range []string{"save  ", "discard  ", "back  "} {
 			if strings.Contains(view, word) {
 				t.Fatalf("the action bar repeats %q:\n%s", word, screen())
 			}

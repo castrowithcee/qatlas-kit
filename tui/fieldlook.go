@@ -14,6 +14,7 @@ const (
 	FieldsFramed FieldLook = iota
 	// FieldsFlat draws every field on a faint surface with a line below it, without frame and without the
 	// marker ">". The line is heavy and in the accent colour while the field has the focus.
+	// A form with FormSpec.Apply gives only the focused field a line, within its own row, and a mark before it.
 	FieldsFlat
 )
 
@@ -23,6 +24,29 @@ func (l FieldLook) check() error {
 	}
 	return nil
 }
+
+// SetLook chooses the look for every part that takes this key table or a page view of it, those the parts open
+// themselves included: with FieldsFlat they draw their input fields flat, whatever the FieldLook of their own spec,
+// and the action bar of a Frame leaves out the points between its buttons. FieldsFramed, the zero value, leaves
+// each part to the FieldLook of its spec. It counts from the next View on, so the look can be switched while the
+// application runs. A form with FormSpec.Compact stays without lines. It refuses an unknown look.
+func (k *Keymap) SetLook(look FieldLook) error {
+	if err := look.check(); err != nil {
+		return err
+	}
+	k.look = look
+	return nil
+}
+
+// Look is the look SetLook chose.
+func (k *Keymap) Look() FieldLook { return k.look }
+
+// lookOf is the look of a part whose spec asks for own: flat where either own or SetLook says so. Every part asks
+// here, or flat for what depends on the look without a field, so the framed look can be removed in one place.
+func (k *Keymap) lookOf(own FieldLook) FieldLook { return max(own, k.look) }
+
+// flat reports whether SetLook chose the flat look.
+func (k *Keymap) flat() bool { return k.lookOf(FieldsFramed) == FieldsFlat }
 
 // rows is the number of screen rows a field of one line takes beside the frames of a form.
 func (l FieldLook) rows() int {

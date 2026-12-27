@@ -66,7 +66,7 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 				t.Errorf("%s/%s: k in a text field opened kind %q", where.area, where.tab, topOf(m))
 			}
 		}
-		if bar := barText(m); !strings.HasSuffix(bar, "actions • help ") || strings.Contains(bar, "k actions") ||
+		if bar := barText(m); !strings.HasSuffix(bar, "actions  help ") || strings.Contains(bar, "k actions") ||
 			strings.Contains(bar, "F4") || clickable(m, other) {
 			t.Errorf("%s/%s: the bar does not hold the button of %s alone: %q", where.area, where.tab, way, bar)
 		}
@@ -153,7 +153,7 @@ func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height {
 			t.Errorf("%s: %d rows below the workspace", area, m.height-ws.Y-ws.Height)
 		}
-		if bar := barText(m); !strings.HasSuffix(bar, "actions • help ") {
+		if bar := barText(m); !strings.HasSuffix(bar, "actions  help ") {
 			t.Errorf("%s: bar %q", area, bar)
 		}
 		for _, a := range []tui.ActionID{actHelp, actCommands, actInfo, actQuit, tui.ActionActions, actMenu} {

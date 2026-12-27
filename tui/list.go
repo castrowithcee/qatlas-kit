@@ -1090,7 +1090,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	// With too little height the head gives way until one line is left for the rows or their sentence: first
 	// the rule, then the column titles, then the note, then the filter bar, last the search line.
 	showRule, showTitle, showNote, showSearch := table, table, len(note) > 0, search
-	showUnder := search && l.spec.FieldLook == FieldsFlat
+	showUnder := search && l.keys.lookOf(l.spec.FieldLook) == FieldsFlat
 	showBar := l.bar != nil
 	over := len(note) + 2*b2i(table) + b2i(search) + b2i(showUnder) + l.barHeight() - (height - 1)
 	if over > 0 && showRule {
@@ -1116,13 +1116,11 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if l.spec.Keys.Search != "" {
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + b2i(showUnder)}, Zone: ZoneRows, Action: l.spec.Keys.Search})
 		}
-		if t, ok := l.queryTarget(0, len(lines), width, l.spec.FieldLook); ok {
+		if t, ok := l.queryTarget(0, len(lines), width, l.keys.lookOf(l.spec.FieldLook), styles); ok {
 			targets = append(targets, t)
 		}
-		lines = append(lines, l.searchField(width, l.spec.FieldLook, styles))
-		if showUnder {
-			lines = append(lines, styles.fieldRule(width, l.searchFocused()))
-		}
+		field := l.searchField(width, l.keys.lookOf(l.spec.FieldLook), styles, l.searchFocused())
+		lines = append(lines, field[:1+b2i(showUnder)]...)
 	}
 	if l.barHidden = l.bar != nil && !showBar; l.barHidden {
 		l.bar.Blur()
@@ -1324,13 +1322,12 @@ func (l *List) searchLine() bool {
 	return !l.spec.SearchInBar && (l.spec.Search == SearchAsTyped || l.searching || len(l.query.runes) > 0)
 }
 
-// searchField draws the filter in width cells: after the search key while it is typed or kept, with a
-// cursor while it is typed, and the placeholder while it is empty.
-func (l *List) searchField(width int, look FieldLook, styles Styles) string {
-	field, full := styles.Field, width
+// searchField draws the filter in width cells. Flat, it is the search bar and the line below it, focused as given.
+// Else it is one row: after the search key while it is typed or kept, with a cursor while it is typed, and the
+// placeholder while it is empty.
+func (l *List) searchField(width int, look FieldLook, styles Styles, focused bool) []string {
 	if look == FieldsFlat {
-		width = max(full-2, 0)
-		field = func(text string) string { return styles.fieldSurface(" "+text, full) }
+		return styles.searchBar(l.text, &l.query, width, focused)
 	}
 	typing := l.searching || l.spec.Search == SearchAsTyped
 	lead := ""
@@ -1342,10 +1339,10 @@ func (l *List) searchField(width int, look FieldLook, styles Styles) string {
 		if l.spec.Search == SearchByKey {
 			hint = l.text.Lookup(TextSearchKey, l.keys.Label(l.spec.Keys.Search))
 		}
-		return field(Pad(styles.placeholder(styles.Truncate(Escape(hint), width)), width))
+		return []string{styles.Field(Pad(styles.placeholder(styles.Truncate(Escape(hint), width)), width))}
 	}
 	room := max(width-lipgloss.Width(lead), 0)
-	return field(Pad(Clip(lead+l.query.view(room, styles, typing, ""), width), width))
+	return []string{styles.Field(Pad(Clip(lead+l.query.view(room, styles, typing, ""), width), width))}
 }
 
 // searchFocused reports whether what is typed goes into the search field.
@@ -1358,23 +1355,27 @@ func (l *List) searchRows() int {
 	if l.spec.Search == SearchNone || l.spec.SearchInBar {
 		return 1
 	}
-	return l.spec.FieldLook.rows()
+	return l.keys.lookOf(l.spec.FieldLook).rows()
 }
 
 // queryTarget marks the filter text in the search field drawn from column x of row y in width cells, where it
 // draws text.
-func (l *List) queryTarget(x, y, width int, look FieldLook) (Target, bool) {
+func (l *List) queryTarget(x, y, width int, look FieldLook, styles Styles) (Target, bool) {
 	if len(l.query.runes) == 0 && !l.searching {
 		return Target{}, false
+	}
+	if look == FieldsFlat {
+		t := styles.searchTarget(&l.query, x, y, width)
+		return t, t.Rect.Width > 0
 	}
 	lead := 0
 	if l.spec.Search == SearchByKey {
 		lead = lipgloss.Width(Escape(l.keys.Label(l.spec.Keys.Search))) + 1
 	}
-	if width -= 2 * look.pad(); width <= lead {
+	if width <= lead {
 		return Target{}, false
 	}
-	return lineTarget(&l.query, x+look.pad()+lead, y, width-lead), true
+	return lineTarget(&l.query, x+lead, y, width-lead), true
 }
 
 // note is a dimmed sentence wrapped into width cells.

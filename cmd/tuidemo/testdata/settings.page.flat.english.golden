@@ -1,0 +1,51 @@
+Kit workbench  Update v1.2.0 → v1.3.0                                                               
+   Overview   Frame  [Settings]  Dialogs   Help   Lists   Forms   Pickers   Views                   
+  (Kit page)  Look   Input   Snippets                                                               
+                                                                                                    
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ choose  menu  commands  info  quit                                                   actions  help 
+The settings page of the kit with three fields of this program: the look, the symbol set and the    
+usage side. The program keeps the values only until it ends, so the start view has no effect here.  
+                                                                                                    
+Each change applies at once, without saving.                                                        
+                                                                                                    
+> General          │ theme                                         > terminal                    ▾ ▐
+  Keys             │ Interface colors. The value terminal uses those of your terminal.             ▐
+                   │                                                                               ▐
+                   │ appearance                                      flat                        ▾ ▐
+                   │ Flat draws fields, settings and searches without frames. Framed is the look   ▐
+                   │ before, to compare.                                                           ▐
+                   │                                                                               ▐
+                   │ language                                        English                     ▾ ▐
+                   │ The language of the interface. System follows this device.                    ▐
+                   │                                                                               ▐
+                   │ start view                                      Overview                    ▾ ▐
+                   │ The view the program opens on. It applies from the next start.                ▐
+                   │                                                                               ▐
+                   │ navigation                                      tabs                        ▾ ▐
+                   │ How the areas and their tabs are shown.                                       ▐
+                   │                                                                               ▐
+                   │ icons                                           none                        ▾ ▐
+                   │ Nerd Font needs a patched font. A terminal without UTF-8 shows no icons.      ▐
+                   │                                                                               ▐
+                   │ pictures                                        automatic                   ▾ ▐
+                   │ Automatic shows the icons as pictures where the terminal draws them. Off      ▐
+                   │ always keeps characters.                                                      ▐
+                   │                                                                               ▐
+                   │ symbol set                                      outline                     ▾ ▐
+                   │ The drawings the icons come from, where the terminal shows them as pictures or▐
+                   │ text symbols.                                                                 ▐
+                   │                                                                               ▐
+                   │ mouse                                           on                          ▾ ▐
+                   │ Clicks and the wheel in the program. Off leaves the mouse to the terminal. The▐
+                   │ keys always work.                                                             ▐
+                   │                                                                               ▐
+                   │ right click                                     on                          ▾ ▐
+                   │ Opens the menu of what lies under the pointer. Off ignores it, for a terminal ▐
+                   │ that takes the right click itself.                                            ▕
+                   │                                                                               ▕
+                   │ usage line                                      on                          ▾ ▕
+                   │ The load of this machine.                                                     ▕
+                   │                                                                               ▕
+                   │ usage side                                      right                       ▾ ▕
+                   │ The side of the top line the usage values stand at.                           ▕

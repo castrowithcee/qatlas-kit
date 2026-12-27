@@ -237,7 +237,7 @@
 // buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
 // The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour and
 // between two buttons a point (GlyphBarSeparator) in the accent colour, moved towards the text colour as far as reading
-// it needs. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
+// it needs, except in the flat look of Keymap.SetLook, which leaves the points out. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
 // colours, the row is reversed; ProfileNone shows the text alone. A hint without a label takes the name of its action
 // (Action.Help), and one of an action the table does not know shows its placeholder. Each button is a click target with
 // its action over its whole width and no focus zone.
@@ -797,7 +797,8 @@
 // is drawn without the buttons where they do not fit beside it, and Hints names save.
 // While the focus of the screen lies elsewhere,
 // SetFocused(false) draws the form without any sign of its focus: no marker, accent, frame, cursor or hint at
-// the focused field, no mark at its section and no focused button, so only one focus shows. It only draws: the
+// the focused field, no mark at its section (a flat form keeps the mark without its fill) and no focused button, so
+// only one focus shows. It only draws: the
 // focused field or button, open lists and what is typed stay, and keys, clicks and paste act as before, as the
 // application hands them on. A click that Click reports as handled or with an action is the cue for the
 // application to give the form the focus, which the form never takes itself. With FormSpec.ClickFocuses a
@@ -862,15 +863,31 @@
 // surface with a line below, without frame and without the marker ">", the labels keeping two fields apart. The
 // line of the focused field is heavy ("━", in ASCII "=") and in the accent colour, so the focus shows without
 // colour, and a line below tells a field from a button. A flat form keeps its lines at any width and height.
-// Each label stands above its field, which takes the width of the form. With Apply it stands at the left of the
-// value instead, with a line between the rows. Hint, problems and warnings stand below. Every other part that
+// Each label stands above its field, which takes the width of the form. Hint, problems and warnings stand below.
+// Where the sections stand at the left, they have no number and no frame: a vertical line parts them from the fields,
+// and the section shown stands behind the selection mark, filled while the form has the focus. The title of the section
+// is not repeated above its fields, its Lead is.
+// With Apply a flat form draws settings: the label at the left, the value at the right in one column over all
+// sections, and below both the hint over the whole width, wrapped and at every field, also a read-only one and also
+// without the focus. A blank row parts two fields. Only the focused value has a line, underlined in its own row, and
+// the selection mark before it (▌, without colour or in ASCII ">") shows the focus without colour, so no row moves with
+// the focus. A note with the text of the hint stands once. Settings take at most 100 columns with the sections at the
+// left and at most 80 without, from the left edge; the rest stays blank and takes no click. Every other part that
 // draws an input takes the same FieldLook in its spec: FilterBarSpec (fields, modal and search line of the list
 // of values), ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec and LogViewSpec (search; LogView also its
 // filter), FileBrowserSpec (search), DocTabsKeys (search of the choice), EditorSpec (search and replace, their
 // labels at the left), DialogSpec and ChatSpec. A line takes one row and its click target covers it; where the
 // height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
 // and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
-// CommandLine draws no field and has no such option.
+// CommandLine draws no field and has no such option; only Keymap.SetLook changes it.
+// In the flat look every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the
+// choice of DocTabs), the list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and, after
+// Keymap.SetLook, CommandLine. It shows the icon "search" of the icon set, without a gap where no icon shows, then
+// the text or the hint "Search…", no key, and the line below; focused it shows the cursor. Equal width and state
+// draw equal rows. The match count stands beside the bar, and the replace field of an Editor is drawn like it.
+// Keymap.SetLook(FieldsFlat) chooses the flat look once for every part that takes that key table, whatever the
+// FieldLook of its spec, and parts the buttons of the action bar by blanks alone; it can be switched while the
+// application runs.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -1797,7 +1814,7 @@
 //   - FormSection.TitleText: a finished text as the title of a section. Default: empty, FormSection.Title counts.
 //   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
 //     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
-//     FieldsFramed, each part as without the option.
+//     FieldsFramed, each part as without the option. Keymap.SetLook(FieldsFlat) chooses flat for all of them at once.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.

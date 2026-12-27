@@ -25,6 +25,42 @@ type Applied struct {
 	After *Finding
 }
 
+// planState says how a finding compares with the plan a person saw.
+type planState int
+
+const (
+	planSame planState = iota
+	planGone
+	planChanged
+)
+
+// recheck runs the check of f again. With planSame it returns the finding as it is now, whose repair is the one
+// the plan showed, with planChanged the finding that now stands in its place.
+func (r *Registry) recheck(ctx context.Context, f Finding) (Finding, planState, error) {
+	now, err := r.Run(ctx, f.Check)
+	if err != nil {
+		return Finding{}, planChanged, err
+	}
+	other, state := Finding{}, planGone
+	for _, n := range now.Findings {
+		if n.ID == f.ID && n.Repair != nil && samePlan(*n.Repair, *f.Repair) {
+			return n, planSame, nil
+		}
+		// A check that failed or did not run reports only its own ID, which says nothing about f.
+		whole := len(now.Findings) == 1 && n.ID == f.Check
+		if (n.ID == f.ID || whole) && n.Severity != SeverityOK {
+			other, state = n, planChanged
+		}
+	}
+	return other, state, nil
+}
+
+// samePlan compares everything a person saw or that decides whether the repair may run.
+func samePlan(a, b Repair) bool {
+	return a.Summary == b.Summary && slices.Equal(a.Display, b.Display) &&
+		a.NeedsRoot == b.NeedsRoot && a.Harmless == b.Harmless
+}
+
 // apply runs the repair of f and checks again. It is unexported on purpose: the only caller is the command,
 // which leaves out repairs that lack root or consent.
 func (r *Registry) apply(ctx context.Context, f Finding) (a Applied, err error) {

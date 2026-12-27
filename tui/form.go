@@ -159,8 +159,8 @@ type DateField struct {
 func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZero() || d.Now != nil }
 
 // FormField is one field of a form. Section names the section it stands in; Hint is the dimmed line under
-// the focused field, which is cut short with "…" or left out where the height does not hold the field with it,
-// and the note in the row of a read-only field. Stored says that a masked field has a
+// the focused field, in a flat form with FormSpec.Apply under every field, which is cut short with "…" or left out
+// where the height does not hold the field with it, and elsewhere the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. Rows is the most rows a text area shows, 0 for 8. Suggest belongs to a tag
 // field and answers the entries that fit the typed text; the form never offers one it holds already. More says that the info key of the application explains more than Hint
@@ -198,7 +198,7 @@ type FormField struct {
 	Offers    []string
 }
 
-// FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
+// FormSection is a section of a form. Lead is the line above its fields where the sections stand as a list.
 // An advanced section stays closed and dimmed while none of its fields holds a value or a problem, the focus
 // is not in it and the person has not opened it.
 //
@@ -293,7 +293,8 @@ type FormSpec struct {
 	// default is the save bar.
 	ButtonsBelow bool
 	// FieldLook draws the fields framed, the zero value, or flat. A flat form sets each label above its field;
-	// with Apply it sets it at the left and the value at the right, with a line between the rows.
+	// with Apply it sets it at the left and the value at the right, the hint below every field and a blank row between
+	// two of them, in at most 100 columns.
 	FieldLook FieldLook
 	// Apply makes a form whose values take effect at once, such as a page of personal settings. The form calls it
 	// once for each confirmed change, within the call that confirmed it: a value taken from a list or a calendar, a
@@ -321,12 +322,12 @@ type FormSpec struct {
 	Compact bool
 }
 
-// look is FieldLook, which Compact overrides.
-func (s FormSpec) look() FieldLook {
-	if s.Compact {
+// look is the look the form is drawn with: that of its spec or of Keymap.SetLook, which Compact overrides.
+func (f *Form) look() FieldLook {
+	if f.compact {
 		return FieldsFramed
 	}
-	return s.FieldLook
+	return f.table.lookOf(f.own)
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -433,7 +434,7 @@ type Form struct {
 	outside, clickFocuses bool
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
-	look                  FieldLook
+	own                   FieldLook // FormSpec.FieldLook, see look
 	// lastEnter is FormSpec.Finish, above FormSpec.Above, scrolls FormSpec.Scrolls and compact FormSpec.Compact.
 	lastEnter        ActionID
 	above            func(Styles, int, int) []string
@@ -456,6 +457,8 @@ type Form struct {
 	load   *PathLoad
 	// areaRoom bounds the rows of the focused text area where it does not fit the height, 0 for no bound.
 	areaRoom int
+	// wide is the width View was asked for, of which settings take a part.
+	wide int
 	// docs hold the value each field shows, for the selection with the mouse.
 	docs []selDoc
 }
@@ -482,7 +485,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: orderButtons(spec.Buttons, k), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.look(), apply: spec.Apply,
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, own: spec.FieldLook, apply: spec.Apply,
 		lastEnter: spec.Finish, above: spec.Above, scrolls: spec.Scrolls, compact: spec.Compact, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()

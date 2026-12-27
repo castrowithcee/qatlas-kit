@@ -28,6 +28,12 @@ type CommandOptions struct {
 	// Applied receives every repair that was executed, after its check ran again. It is not called for a
 	// repair that was not executed. Its error, and a panic, become a warning on stderr.
 	Applied func(ctx context.Context, a Applied) error
+	// Terminal reports whether a person sees the run and can answer it. Nil means that standard input, output
+	// and error must all be terminals. It is not asked with --confirm, --agent or a format other than table.
+	Terminal func() bool
+	// Ask puts the question about the repair plan and reports the answer; false declines, an error ends the
+	// run. Nil asks at the terminal of the process.
+	Ask func(question string) (bool, error)
 }
 
 // atTerminal and confirm are test seams.
@@ -100,27 +106,27 @@ func (d *command) run(c *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	ask := !confirmed && !d.program.Agent() && d.program.Format() == output.FormatTable && atTerminal()
+	ask := !confirmed && !d.program.Agent() && d.program.Format() == output.FormatTable && d.terminal()
 	write := func() error { return output.Encode(c.OutOrStdout(), d.program.Format(), report.Result()) }
 	if ask {
 		if err := write(); err != nil {
 			return err
 		}
 	}
-	ran := false
+	stale := false
 	if confirmed || ask {
-		if ran, err = d.repair(ctx, c, report, confirmed); err != nil {
+		if stale, err = d.repair(ctx, c, report, confirmed); err != nil {
 			return err
 		}
 	}
-	if ran {
+	if stale {
 		if full, err = d.reg.Run(ctx); err != nil {
 			return err
 		}
 		report = restrict(full, args)
 	}
-	// At a terminal the report already stands there and only a repair changes it.
-	if !ask || ran {
+	// At a terminal the report already stands there and is written again only when it is out of date.
+	if !ask || stale {
 		if err := write(); err != nil {
 			return err
 		}
@@ -164,8 +170,29 @@ func unknownFinding(r Report, id string) error {
 	}
 }
 
+func (d *command) terminal() bool {
+	if d.opts.Terminal != nil {
+		return d.opts.Terminal()
+	}
+	return atTerminal()
+}
+
+// ask puts question to the person and reports whether the answer was yes.
+func (d *command) ask(question string) (bool, error) {
+	if d.opts.Ask != nil {
+		return d.opts.Ask(question)
+	}
+	err := confirm(d.gate, cobracli.Request{Question: question, Changes: true})
+	var failure *cli.Failure
+	if errors.As(err, &failure) && failure.Code == output.CodeConfirmationDeclined {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // repair shows the plan, asks once about the repairs that are not harmless unless confirmed is set, and runs
-// what may run, in report order. It reports whether any repair ran.
+// what may run, in report order. Unless confirmed is set it checks each finding again right before its repair
+// and leaves out what no longer matches the plan. It reports whether report is out of date afterwards.
 func (d *command) repair(ctx context.Context, c *cobra.Command, report Report, confirmed bool) (bool, error) {
 	stderr := c.ErrOrStderr()
 	root := d.reg.opts.IsRoot != nil && d.reg.opts.IsRoot()
@@ -196,35 +223,46 @@ func (d *command) repair(ctx context.Context, c *cobra.Command, report Report, c
 
 	approved := confirmed
 	if !confirmed && len(asked) > 0 {
-		err := confirm(d.gate, cobracli.Request{
-			Question: fmt.Sprintf("Run the %d repair(s) of the repair plan above? They change this host as the plan lists.", len(asked)),
-			Changes:  true,
-		})
-		var failure *cli.Failure
-		switch {
-		case err == nil:
-			approved = true
-		case errors.As(err, &failure) && failure.Code == output.CodeConfirmationDeclined:
-			fmt.Fprintln(stderr, "declined, the repair plan was not run")
-		default:
+		var err error
+		approved, err = d.ask(fmt.Sprintf("Run the %d repair(s) of the repair plan above? They change this host as the plan lists.", len(asked)))
+		if err != nil {
 			return false, err
+		}
+		if !approved {
+			fmt.Fprintln(stderr, "declined, the repair plan was not run")
 		}
 	}
 
-	ran := false
+	stale := false
 	for _, f := range report.Findings {
 		if f.Repair == nil || f.Repair.NeedsRoot && !root || !approved && !f.Repair.Harmless {
 			continue
+		}
+		stale = true
+		if !confirmed {
+			now, state, err := d.reg.recheck(ctx, f)
+			if err != nil {
+				return false, err
+			}
+			switch state {
+			case planGone:
+				fmt.Fprintf(stderr, "%s: repair not run, the check no longer reports the finding\n", visible(f.ID))
+				continue
+			case planChanged:
+				fmt.Fprintf(stderr, "%s: repair not run, the check no longer gives the plan shown above. See the current state with: %s\n",
+					visible(f.ID), visible(c.CommandPath()+" "+now.ID))
+				continue
+			}
+			f = now
 		}
 		a, err := d.reg.apply(ctx, f)
 		if err != nil {
 			return false, err
 		}
-		ran = true
 		fmt.Fprintf(stderr, "%s: %s\n", visible(a.ID), visible(a.outcome()))
 		d.record(ctx, stderr, a)
 	}
-	return ran, nil
+	return stale, nil
 }
 
 // record hands a to the application's hook; a failure of the hook is only a warning.

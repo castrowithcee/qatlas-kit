@@ -16,18 +16,18 @@ func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
 	act(t, term, "\x1b[B\x1b[C", lookBody) // the sub-tab line, then the Look tab
-	act(t, term, "\x1b[B", "> theme")      // the form
+	act(t, term, "\x1b[B", "focus:theme")  // the form
 	act(t, term, "\r\x1b[B\r", "theme: demo-dark")
 	act(t, term, "\x1b[B\r", "theme: demo-light") // the list stays open
 	act(t, term, "\x1b[A\r", "theme: demo-dark")
-	act(t, term, "\x1b", "> theme")
+	act(t, term, "\x1b", "focus:theme")
 	gone(t, term, "tomorrow night")
 	act(t, term, "\x1b[19~theme\r", "theme: demo-light") // the command shows in the form
 	expect(t, term, "demo-light ")
 	act(t, term, "\x1b[19~icons\r", "icons: unicode")
-	act(t, term, "\t", "> icons")
+	act(t, term, "\t\t", "focus:icons") // the appearance field comes first
 	act(t, term, "\r\x1b[B\r", "icons: nerdfont")
-	clickOn(t, term, "│ demo-light", "demo-dark") // a click on the field opens its values
+	clickOn(t, term, "demo-light  ", "demo-dark") // a click on the field opens its values
 	clickOn(t, term, "demo-dark", "theme: demo-dark")
 }
 
@@ -35,10 +35,10 @@ func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("settings"), pageBody)
 	clickOn(t, term, "Input", "Language, mouse and right click, as on")
-	act(t, term, "\t", "> language")
+	act(t, term, "\t", "focus:language")
 	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
-	expect(t, term, "> Sprache") // the focus stays on the field
-	act(t, term, "\t", "> Maus")
+	expect(t, term, "focus:Sprache") // the focus stays on the field
+	act(t, term, "\t", "focus:Maus")
 	act(t, term, "\x1b[19~language\r", "language: english")
 }
 
@@ -208,8 +208,14 @@ func TestSettingsPageGolden(t *testing.T) {
 	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
 		m, _ := pageModel(t, uiprefs.FieldTheme)
 		m.setLanguage(language)
-		m.toast = tui.Toast{}
-		m.refresh()
-		checkGolden(t, "settings.page."+language+".golden", m)
+		for _, look := range []struct {
+			look tui.FieldLook
+			name string
+		}{{tui.FieldsFlat, "flat."}, {tui.FieldsFramed, ""}} {
+			m.setLook(look.look)
+			m.toast = tui.Toast{}
+			m.refresh()
+			checkGolden(t, "settings.page."+look.name+language+".golden", m)
+		}
 	}
 }

@@ -846,7 +846,7 @@ func (c *Chat) input(styles Styles, width, height int) ([]string, []Target) {
 	} else {
 		below = 1
 	}
-	flat := c.spec.FieldLook == FieldsFlat
+	flat := c.keys.lookOf(c.spec.FieldLook) == FieldsFlat
 	textW, under := room, 0
 	if flat {
 		textW, under = max(room-2, 0), 1

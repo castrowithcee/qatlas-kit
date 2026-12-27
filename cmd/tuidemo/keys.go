@@ -137,7 +137,7 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 
 // savedPages are the tabs with a form that is saved; the filter of the log view is one too.
 var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
-	pageOf("forms", "long"), pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "log"), pageOf("settings", "snippets")}
+	pageOf("forms", "long"), pageOf("forms", "entries"), pageOf("views", "log"), pageOf("settings", "snippets")}
 
 // formPages are the tabs with a form, whose keys a form needs.
 var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))
@@ -237,7 +237,7 @@ func keyTable() []tui.Action {
 		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
 		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
 	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
-		pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
+		pageOf("forms", "entries"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
 	table = append(table, own([]string{pageOf("forms", "long")}, act(actInWindow, tui.LevelGlobal, textKeyInWindow, "f6"))...)
 	table = append(table, own([]string{pageOf("forms", "codes")},
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),
