@@ -437,6 +437,10 @@ func (p *Panel) act(id tui.ActionID) (tui.ActionID, bool) {
 	k := p.spec.Keys.Form
 	switch id {
 	case k.Up, k.Prev:
+		p.build()
+		if id == k.Up && p.at == 0 && p.area.Offset() == 0 {
+			return "", false // above the first control the application goes on, as above a form
+		}
 		p.move(-1)
 	case k.Down, k.Next:
 		p.move(1)

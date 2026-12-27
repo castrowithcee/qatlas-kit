@@ -16,6 +16,8 @@
 // device, a row without its value and with Remove. Up, down, tab and the mouse move over the buttons, enter, the
 // toggle key or a click run one.
 //
+// Up at the first control is left to the application, as above the first field of a form.
+//
 // A question is framed with its buttons, in the window and on a page. Where it does not fit, its answers stand in the
 // hints.
 //

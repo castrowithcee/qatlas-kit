@@ -471,3 +471,17 @@ func TestQuestionsBesideEachOther(t *testing.T) {
 	run(p, p.TakeCmd())
 	called(t, f, "impact team", "impact mine", "remove team ")
 }
+
+func TestUpAtTheTopIsLeftToTheApplication(t *testing.T) {
+	p := started(t, &fake{overview: sample()})
+	if _, handled := p.Update(press("up")); handled {
+		t.Error("up at the first control is taken")
+	}
+	p.Update(press("down"))
+	if _, handled := p.Update(press("up")); !handled {
+		t.Error("up at the second control is not taken")
+	}
+	if _, handled := p.Update(press("shift+tab")); !handled {
+		t.Error("shift+tab at the first control is not taken")
+	}
+}
