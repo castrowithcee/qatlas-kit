@@ -595,15 +595,18 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 	under := flat && spare >= fields
 	find, replace := e.text.Lookup(TextKeySearch), e.text.Lookup(TextEditorReplace)
 	label := max(lipgloss.Width(Escape(find)), lipgloss.Width(Escape(replace)))
-	drawn := 0
+	drawn, barW := 0, width
 	row := func(name string, line *textLine, field editorField, item, info string, bad bool) {
 		drawn++
 		style := StyleHint
 		if e.field() == field && !e.blurred {
 			style = StyleActive
 		}
-		head := styles.Render(style, Pad(Escape(name), label)) + " "
+		// Framed, the label stands at the left of its field; flat, the hint of the bar names the field.
 		room := width - label - 1
+		if flat {
+			room = width
+		}
 		if info != "" {
 			if bad {
 				info = styles.Glyph(GlyphWarning) + " " + info
@@ -613,20 +616,25 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
-		pad := e.keys.lookOf(e.spec.FieldLook).pad()
-		at := lineTarget(line, label+1+pad, len(lines), max(room-2*pad, 1))
 		var text string
 		var rule []string
+		var at Target
 		if flat {
-			// As on a settings page, the label stands at the left and a faint line runs on under it.
-			fieldW := max(room, 3)
-			input := styles.flatInput(line.view(max(fieldW-2, 1), styles, style == StyleActive, ""), fieldW, style == StyleActive, under)
-			text = head + input[0]
-			if under {
-				rule = []string{styles.Render(StyleBorder, strings.Repeat(styles.Glyph(GlyphRule), label)) + " " + input[1]}
+			// The replace field is as wide as the search bar above it and starts its text in the same column.
+			var bar []string
+			if field == editorInFind {
+				barW = max(room, 0)
+				bar = styles.searchBar(e.text, line, barW, style == StyleActive)
+			} else {
+				_, col := styles.searchLead(barW)
+				bar = styles.searchLine(line, barW, style == StyleActive, strings.Repeat(" ", col-1), e.text.Lookup(TextEditorReplaceBar))
 			}
+			text, rule = bar[0], bar[1:1+b2i(under)]
+			at = styles.searchTarget(line, 0, len(lines), barW)
 		} else {
+			head := styles.Render(style, Pad(Escape(name), label)) + " "
 			text = head + styles.Field(line.view(max(room, 1), styles, style == StyleActive, ""))
+			at = lineTarget(line, label+1, len(lines), max(room, 1))
 		}
 		switch {
 		case info == "":

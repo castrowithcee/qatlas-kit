@@ -536,39 +536,40 @@ func (o *ActionOverview) Hints() []Hint {
 
 func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle) }
 
-// filterLine is the filter in width cells: the placeholder with the search key while it is empty, else the key
-// and the text with its cursor while it is typed. Flat, under adds the line below it.
+// filterLine is the filter in width cells. Flat, it is the search bar, under adds the line below it. Else it is
+// the placeholder with the search key while it is empty, else the key and the text with its cursor while it is typed.
 func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []string {
-	flat, inner := o.keys.lookOf(o.spec.FieldLook) == FieldsFlat, width
-	if flat {
-		inner = max(width-2, 0)
+	if o.keys.lookOf(o.spec.FieldLook) == FieldsFlat {
+		return styles.searchBar(o.text, &o.query, width, o.searching)[:1+b2i(under)]
 	}
 	lead := Escape(o.keys.Label(o.spec.Keys.Search))
 	var text string
 	if len(o.query.runes) == 0 && !o.searching {
 		hint := Escape(o.text.Lookup(TextSearchKey, lead))
-		text = Pad(styles.placeholder(styles.Truncate(hint, inner)), inner)
+		text = Pad(styles.placeholder(styles.Truncate(hint, width)), width)
 	} else {
-		room := max(inner-lipgloss.Width(lead)-1, 0)
-		text = Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), inner), inner)
-	}
-	if flat {
-		return styles.flatInput(text, width, o.searching, under)
+		room := max(width-lipgloss.Width(lead)-1, 0)
+		text = Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), width), width)
 	}
 	return []string{styles.Field(text)}
 }
 
 // filterTargets are the target filter of the filter line in width cells and, where it draws text, that of the text.
-func (o *ActionOverview) filterTargets(filter Target, width int) []Target {
+func (o *ActionOverview) filterTargets(styles Styles, filter Target, width int) []Target {
 	if len(o.query.runes) == 0 && !o.searching {
 		return []Target{filter}
 	}
-	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
-	pad := o.keys.lookOf(o.spec.FieldLook).pad()
-	if width <= lead+2*pad {
+	if o.keys.lookOf(o.spec.FieldLook) == FieldsFlat {
+		if t := styles.searchTarget(&o.query, filter.Rect.X, filter.Rect.Y, width); t.Rect.Width > 0 {
+			return []Target{filter, t}
+		}
 		return []Target{filter}
 	}
-	return []Target{filter, lineTarget(&o.query, filter.Rect.X+pad+lead, filter.Rect.Y, width-lead-2*pad)}
+	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
+	if width <= lead {
+		return []Target{filter}
+	}
+	return []Target{filter, lineTarget(&o.query, filter.Rect.X+lead, filter.Rect.Y, width-lead)}
 }
 
 // keyColumns are the widths of the columns, from every row so they do not change with the filter. A
@@ -745,7 +746,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	lines = append(lines, "")
 	above := len(lines)
 	body, bt := o.body(styles, inner+1, bodyH)
-	ts := append(o.filterTargets(filter, inner), OffsetTargets(bt, 0, len(lines))...)
+	ts := append(o.filterTargets(styles, filter, inner), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < above+bodyH {
 		lines = append(lines, "")
@@ -774,7 +775,7 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	if height > len(lines) {
 		// The line needs room for itself beside the gap and a row of the list.
 		field := o.filterLine(styles, width, o.keys.lookOf(o.spec.FieldLook) == FieldsFlat && height >= 6)
-		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
+		targets = append(targets, o.filterTargets(styles, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
 		lines = append(append(lines, field...), "")
 	}
 	if room := height - len(lines); room > 0 {

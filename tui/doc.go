@@ -808,7 +808,12 @@
 // labels at the left), DialogSpec and ChatSpec. A line takes one row and its click target covers it; where the
 // height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
 // and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
-// CommandLine draws no field and has no such option.
+// CommandLine draws no field and has no such option; only Keymap.SetLook changes it.
+// In the flat look every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the
+// choice of DocTabs), the list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and, after
+// Keymap.SetLook, CommandLine. It shows the icon "search" of the icon set, without a gap where no icon shows, then
+// the text or the hint "Search…", no key, and the line below; focused it shows the cursor. Equal width and state
+// draw equal rows. The match count stands beside the bar, and the replace field of an Editor is drawn like it.
 // Keymap.SetLook(FieldsFlat) chooses the flat look once for every part that takes that key table, whatever the
 // FieldLook of its spec, and parts the buttons of the action bar by blanks alone; it can be switched while the
 // application runs.

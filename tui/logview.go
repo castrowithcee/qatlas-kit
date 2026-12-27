@@ -1137,26 +1137,16 @@ func (l *LogView) status(styles Styles, width, at, shown int, under bool) ([]str
 	}
 	var items []statusItem
 	var pos string
-	fieldW := 0
 	if l.searching {
-		items, pos, fieldW = searchStatus(styles, width, l.keys.Label(l.spec.Keys.Search), l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, l.keys.lookOf(l.spec.FieldLook))
+		if l.keys.lookOf(l.spec.FieldLook) == FieldsFlat {
+			return flatSearchStatus(styles, width, l.text, l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, under)
+		}
+		items, pos = searchStatus(styles, width, l.keys.Label(l.spec.Keys.Search), l.spec.Keys.Search, &l.query, l.matchInfo(), long, short)
 	} else {
 		items, pos = fitButtons(styles, width, l.logButtons(styles), long, short)
 	}
 	line, targets := statusLine(styles, width, items, pos)
-	if !under {
-		return []string{line}, targets
-	}
-	return searchRule(styles, width, line, targets, l.keys.Label(l.spec.Keys.Search), fieldW)
-}
-
-// searchRule adds the line below the flat field of searchStatus, fieldW cells wide behind the key, as a second row.
-func searchRule(styles Styles, width int, line string, targets []Target, keyLabel string, fieldW int) ([]string, []Target) {
-	at := lipgloss.Width(Escape(keyLabel)) + 1
-	for i := range targets {
-		targets[i].Rect.Height = 2
-	}
-	return []string{line, strings.Repeat(" ", at) + styles.fieldRule(min(fieldW, max(width-at, 0)), true)}, targets
+	return []string{line}, targets
 }
 
 // statusItem is one drawn piece of a status row and the action a click on it runs.
@@ -1187,14 +1177,13 @@ func statusFits(items []statusItem, pos string, width int) bool {
 	return w <= width
 }
 
-// searchStatus is the row while a search text is typed: the field with the match info where it fits, and
-// the position in its longest form that fits. fieldW is the width of a flat field, which stands behind the key.
-func searchStatus(styles Styles, width int, keyLabel string, action ActionID, query *textLine, info, long, short string, look FieldLook) (items []statusItem, pos string, fieldW int) {
+// searchStatus is the row while a search text is typed: the field behind the key with the match info where it
+// fits, and the position in its longest form that fits.
+func searchStatus(styles Styles, width int, keyLabel string, action ActionID, query *textLine, info, long, short string) (items []statusItem, pos string) {
 	const gap = len(buttonGap)
 	keyText := Escape(keyLabel) + " "
-	pad := 2 * look.pad()
 	for _, p := range []string{long, short, ""} {
-		room := width - lipgloss.Width(keyText) - 1 - pad
+		room := width - lipgloss.Width(keyText) - 1
 		if p != "" {
 			room -= lipgloss.Width(p) + gap
 		}
@@ -1208,18 +1197,56 @@ func searchStatus(styles Styles, width int, keyLabel string, action ActionID, qu
 		}
 		qw := min(max(lipgloss.Width(Escape(query.String()))+1, 8), logSearchFieldMax, max(room, 1))
 		field := keyText + strings.TrimRight(query.view(qw, styles, true, ""), " ")
-		switch {
-		case look == FieldsFlat:
-			field = keyText + styles.flatInput(query.view(qw, styles, true, ""), qw+pad, true, false)[0]
-		case styles.profile.Colorless() && styles.profile != ProfileMono && room > qw:
+		if styles.profile.Colorless() && styles.profile != ProfileMono && room > qw {
 			field += " "
 		}
 		if info != "" {
 			field += " " + styles.Render(StyleHint, Escape(info))
 		}
-		return []statusItem{{text: field, action: action, line: query, lineX: lipgloss.Width(keyText) + look.pad(), lineWidth: qw}}, p, qw + pad
+		return []statusItem{{text: field, action: action, line: query, lineX: lipgloss.Width(keyText), lineWidth: qw}}, p
 	}
-	return nil, "", 0
+	return nil, ""
+}
+
+// flatSearchStatus is the status of the flat look while a search text is typed: the search bar in the room that the
+// match info and the position, both beside it, leave. The position takes a shorter form and then the match info goes
+// before the bar gets narrower than searchFieldMin. under adds the line below the bar as a second row.
+func flatSearchStatus(styles Styles, width int, text Translator, action ActionID, query *textLine, info, long, short string, under bool) ([]string, []Target) {
+	const gap = len(buttonGap)
+	infoW := 0
+	if info != "" {
+		infoW = lipgloss.Width(Escape(info)) + 1
+	}
+	room, pos := width, ""
+	for _, p := range []string{long, short, ""} {
+		room, pos = width, p
+		if p != "" {
+			room -= lipgloss.Width(p) + gap
+		}
+		if room-infoW >= searchFieldMin {
+			break
+		}
+	}
+	if room-infoW >= searchFieldMin {
+		room -= infoW
+	} else {
+		info = ""
+	}
+	room = max(room, 0)
+	bar := styles.searchBar(text, query, room, true)
+	field := bar[0]
+	if info != "" {
+		field += " " + styles.Render(StyleHint, Escape(info))
+	}
+	t := styles.searchTarget(query, 0, 0, room)
+	line, targets := statusLine(styles, width, []statusItem{{text: field, action: action, line: query, lineX: t.Rect.X, lineWidth: t.Rect.Width}}, pos)
+	if !under {
+		return []string{line}, targets
+	}
+	for i := range targets {
+		targets[i].Rect.Height = 2
+	}
+	return []string{line, bar[1]}, targets
 }
 
 // fitButtons draws btns and the position in the least reduced form that fits width: the buttons go by rank, the
