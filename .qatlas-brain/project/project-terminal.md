@@ -48,13 +48,16 @@ These points are the same in every application, so that a person who knows one f
   `Keymap.TakeCopy` returns after a key to the clipboard (`tea.SetClipboard`).
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
-- **The settings page** is the only place to change theme, language, mouse, right click and icons: they have no key of
-  their own and no place in the header. It is a main area or a page beside the settings of your domain, as you choose.
-  Package `uiprefs` brings its fields and texts and keeps the values. Offer the setting for the right click, since some
-  terminals take that button themselves.
-- **A page applies at once or saves, never both.** Personal settings of the device apply at once (`FormSpec.Apply`).
-  Everything that changes a system or shared data applies only once it is saved. Such a form shows unsaved changes at
-  the field and in a save bar that stands only while there are any.
+- **The settings** are the only place to change theme, language, mouse, right click and icons: they have no key of
+  their own and no place in the header. Your tool chooses their form: a window over the current page (`tui.Settings` with
+  `WindowStack.OpenSettings`), for settings a person opens briefly, or a page of their own, for very many of them. A tool
+  that changes nothing keeps a page. An entry that opens the window sets `Area.Window`: it stands at the end of the tab
+  line and at the bottom of the sidebar. Package `uiprefs` brings the fields, texts and sections and keeps the values.
+  Offer the setting for the right click, since some terminals take that button themselves.
+- **A section applies at once or saves, never both.** Personal settings of the device apply at once. Everything that
+  changes a system or shared data applies only once it is saved, in a section of its own of the same settings. Such a
+  section shows unsaved changes at the field and in a save bar, and leaving asks first. A form elsewhere follows the same
+  rule (`FormSpec.Apply`).
 
 ### Acting on a page, moving between pages
 
@@ -173,7 +176,7 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
 - **Input fields** are framed. A tool with much on a page can choose the flat look for the whole tool with one call,
   `Keymap.SetLook(tui.FieldsFlat)`: fields without frames on a surface with a line below, one search bar, forms and
-  settings without boxes, and on a settings page the label at the left and the value at the right.
+  settings without boxes, and in the settings the label at the left and the value at the right.
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.
@@ -224,9 +227,10 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
    every area and page, a `do` command for the actions that help by name.
-5. Which settings belong to the device, to the application and to a single object, and where does each live?
-   *Default:* one page with the fields of `uiprefs.Settings`. Settings that change a system or shared data stand on
-   pages of their own.
+5. Which settings belong to the device, to the application and to a single object, and where does each live? Do they
+   open in a window or as a page?
+   *Default:* one window with the sections of `uiprefs.Settings`, a page where the tool changes nothing. Settings that
+   change a system or shared data stand in sections of their own that are saved.
 6. What does the help cover?
    *Default:* the structure under "Help".
 
@@ -240,7 +244,7 @@ Before the first code, the project records the keys as one table per page.
   takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
   keys: the check reports a deviation until the project confirms it with a short reason. It never mentions the suggested
   keys.
-- Theme, language, mouse, right click and icons change on the settings page only.
+- Theme, language, mouse, right click and icons change in the settings only.
 - `k` names only actions of the current page and those that work everywhere, and every command is a `go` or a `do`.
 - Every screen has its help page.
 - Pages and texts follow "Calm pages and clear texts", or you know why they do not.

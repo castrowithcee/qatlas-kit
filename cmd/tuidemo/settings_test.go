@@ -12,74 +12,47 @@ import (
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-func TestSettingsFormSwitchesThemeByKeyAndByClick(t *testing.T) {
-	term := startDemo(t, "-icons none")
-	act(t, term, goArea("settings"), pageBody)
-	act(t, term, "\x1b[B\x1b[C", lookBody) // the sub-tab line, then the Look tab
-	act(t, term, "\x1b[B", "focus:theme")  // the form
-	act(t, term, "\r\x1b[B\r", "theme: demo-dark")
-	act(t, term, "\x1b[B\r", "theme: demo-light") // the list stays open
-	act(t, term, "\x1b[A\r", "theme: demo-dark")
-	act(t, term, "\x1b", "focus:theme")
-	gone(t, term, "tomorrow night")
-	act(t, term, "\x1b[19~theme\r", "theme: demo-light") // the command shows in the form
-	expect(t, term, "demo-light ")
-	act(t, term, "\x1b[19~icons\r", "icons: unicode")
-	act(t, term, "\t\t", "focus:icons") // the appearance field comes first
-	act(t, term, "\r\x1b[B\r", "icons: nerdfont")
-	clickOn(t, term, "demo-light  ", "demo-dark") // a click on the field opens its values
-	clickOn(t, term, "demo-dark", "theme: demo-dark")
-}
-
-func TestSettingsFormKeepsItsFocusOverALanguageSwitch(t *testing.T) {
-	term := startDemo(t, "-icons none")
-	act(t, term, goArea("settings"), pageBody)
-	clickOn(t, term, "Input", "Language, mouse and right click, as on")
-	act(t, term, "\t", "focus:language")
-	act(t, term, "\r\x1b[B\r", "Sprache: deutsch")
-	expect(t, term, "focus:Sprache") // the focus stays on the field
-	act(t, term, "\t", "focus:Maus")
-	act(t, term, "\x1b[19~language\r", "language: english")
-}
-
-func TestSettingsFormSwitchesMouseOffAndOnByKeyboard(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
-	m.openArea("settings")
-	m.tabs["settings"] = "input"
-	m.zone = tui.ZoneForm
-	key := func(code rune) { m.Update(tea.KeyPressMsg{Code: code}) }
-	key(tea.KeyDown) // the mouse field
-	key(tea.KeyEnter)
-	key(tea.KeyDown)
-	key(tea.KeyEnter)
-	if m.prefs.MouseEnabled {
-		t.Fatal("the mouse stays on after the form switched it off")
-	}
-	if clickWhere(m, func(r tui.MouseResult) bool { return r.Handled }) {
-		t.Fatal("a click acts while the mouse is off")
-	}
-	key(tea.KeyEnter)
-	key(tea.KeyUp)
-	key(tea.KeyEnter)
-	if !m.prefs.MouseEnabled || m.blocks[blockKey{"settings", "input"}].(*formBlock).form.Values()[uiprefs.FieldMouse].Choice != "on" {
-		t.Fatal("the form did not switch the mouse on again")
+// onSettingsPage is the settings as a page on section, the first where empty, with the focus in them.
+func onSettingsPage(section tui.SectionID) func(*model) {
+	return func(m *model) {
+		m.settingsPage = true
+		m.openArea(settingsArea)
+		if section != "" {
+			m.settingsView.Show(section)
+		}
+		m.zone = tui.ZoneForm
 	}
 }
 
-// pageModel is the model on the settings page with the focus on its field id, and the form now shown.
-func pageModel(t *testing.T, id tui.FieldID) (*model, func() *tui.Form) {
+// focusSetting brings the focus to the field id, in the window or on the page.
+func focusSetting(t *testing.T, m *model, id tui.FieldID) {
+	t.Helper()
+	sections, err := m.settingSections()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range sections {
+		if slices.ContainsFunc(s.Fields, func(f tui.FormField) bool { return f.ID == id }) {
+			m.goSettings(s.ID)
+			m.refresh()
+			for i := 0; i < 60 && m.settingsView.Focused() != id; i++ {
+				pressKeys(m, tea.KeyDown)
+			}
+		}
+	}
+	if m.settingsView.Focused() != id {
+		t.Fatalf("no field %s: %s\n%s", id, m.settingsView.Focused(), m.view)
+	}
+}
+
+// pageModel is the model on the page of the settings with the focus on the field id.
+func pageModel(t *testing.T, id tui.FieldID) *model {
 	t.Helper()
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 51})
-	m.openArea("settings")
-	m.tabs["settings"] = "page"
-	m.zone = tui.ZoneForm
-	form := func() *tui.Form { return m.blocks[blockKey{"settings", "page"}].(*formBlock).form }
-	if !form().Focus(id) {
-		t.Fatalf("no field %s", id)
-	}
-	m.refresh()
-	return m, form
+	m.settingsPage = true
+	focusSetting(t, m, id)
+	return m
 }
 
 func pressKeys(m *model, keys ...rune) {
@@ -92,45 +65,46 @@ func pressKeys(m *model, keys ...rune) {
 	}
 }
 
-// takeSetting takes a value from the list of a field of a settings tab, as enter there does.
-func takeSetting(t *testing.T, m *model, tab tui.TabID, id tui.FieldID, value tui.ChoiceID) {
+// takeSetting takes a value from the list of a field of the settings.
+func takeSetting(t *testing.T, m *model, id tui.FieldID, value tui.ChoiceID) {
 	t.Helper()
-	form := m.blocks[blockKey{"settings", tab}].(*formBlock).form
+	focusSetting(t, m, id)
 	fields, err := m.settingFields()
-	at := slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == id })
-	if err != nil || at < 0 || !form.Focus(id) {
-		t.Fatalf("no field %s on %s: %v", id, tab, err)
+	if err != nil {
+		t.Fatal(err)
 	}
+	at := slices.IndexFunc(fields, func(f tui.FormField) bool { return f.ID == id })
 	place := func(id tui.ChoiceID) int {
 		return slices.IndexFunc(fields[at].Choices, func(c tui.Choice) bool { return c.ID == id })
 	}
-	steps, move := place(value)-place(form.Values()[id].Choice), actDown
+	steps, move := place(value)-place(m.settingsView.Values()[id].Choice), rune(tea.KeyDown)
 	if steps < 0 {
-		steps, move = -steps, actUp
+		steps, move = -steps, tea.KeyUp
 	}
-	form.Act(actEnter)
+	pressKeys(m, tea.KeyEnter)
 	for range steps {
-		form.Act(move)
+		pressKeys(m, move)
 	}
-	form.Act(actEnter)
-	if got := form.Values()[id].Choice; got != value {
+	pressKeys(m, tea.KeyEnter)
+	if m.settingsView.Unfolded() {
+		pressKeys(m, tea.KeyEscape)
+	}
+	if got := m.settingsView.Values()[id].Choice; got != value {
 		t.Fatalf("%s holds %s, want %s", id, got, value)
 	}
 }
 
 func TestSettingsPageAppliesAtOnce(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldFooter)
+	m := pageModel(t, uiprefs.FieldFooter)
 	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEscape)
-	if m.prefs.FooterRows != 2 || form().Open() {
+	if m.prefs.FooterRows != 2 || m.settingsView.Unfolded() {
 		t.Fatal("esc in the list of values took one")
 	}
 	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
-	view := ansi.Strip(m.view)
-	if m.prefs.FooterRows != 1 || !strings.Contains(view, "footer: one line") || !strings.Contains(view, "Each change applies at once") {
+	if view := ansi.Strip(m.view); m.prefs.FooterRows != 1 || !strings.Contains(view, "footer: one line") {
 		t.Fatalf("footer rows %d:\n%s", m.prefs.FooterRows, view)
 	}
-	form().Focus(uiprefs.FieldStart)
-	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+	takeSetting(t, m, uiprefs.FieldStart, "frame")
 	if m.prefs.Start != "frame" {
 		t.Fatalf("start view %q", m.prefs.Start)
 	}
@@ -140,36 +114,34 @@ func TestSettingsPageAppliesAtOnce(t *testing.T) {
 	}
 }
 
-func TestSettingsPageKeepsItsPlaceOverALanguageSwitch(t *testing.T) {
-	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
-	pressKeys(m, tea.KeyEnter, tea.KeyF9) // refused
-	was := form()
-	form().Focus(uiprefs.FieldLanguage)
-	pressKeys(m, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
-	if m.prefs.Language != uiprefs.LanguageGerman || form() != was || form().Focused() != uiprefs.FieldLanguage {
-		t.Fatalf("language %s, focus %s", m.prefs.Language, form().Focused())
-	}
-	if view := ansi.Strip(m.view); !strings.Contains(view, "Sprache") || !strings.Contains(view, "Jede Änderung gilt sofort") {
-		t.Fatalf("no German page:\n%s", view)
-	}
-	if got := form().Values()[uiprefs.KeyField(tui.ActionSave)].Text; got != "f9" || len(m.prefs.Keys) != 0 {
-		t.Fatalf("the refused key is %q, bound %v", got, m.prefs.Keys)
+func TestSettingsKeepTheirPlaceOverALanguageSwitch(t *testing.T) {
+	for _, page := range []bool{false, true} {
+		m := testModel(t, uiprefs.IconsNone)
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 51})
+		m.settingsPage = page
+		takeSetting(t, m, uiprefs.FieldLanguage, "deutsch")
+		if m.prefs.Language != uiprefs.LanguageGerman || m.settingsView.Focused() != uiprefs.FieldLanguage || m.windows.Active() == page {
+			t.Fatalf("page %v: language %s, focus %s", page, m.prefs.Language, m.settingsView.Focused())
+		}
+		if view := ansi.Strip(m.view); !strings.Contains(view, "Sprache") {
+			t.Fatalf("page %v: no German settings:\n%s", page, view)
+		}
 	}
 }
 
-func TestSettingsPageFollowsASwitchButKeepsARefusedInput(t *testing.T) {
-	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
+func TestSettingsFollowASwitchButKeepARefusedInput(t *testing.T) {
+	m := pageModel(t, uiprefs.KeyField(tui.ActionSave))
 	pressKeys(m, tea.KeyEnter, tea.KeyF9)
 	m.run(actTheme, "")
 	m.refresh()
-	values := form().Values()
+	values := m.settingsView.Values()
 	if values[uiprefs.FieldTheme].Choice != "demo-dark" || values[uiprefs.KeyField(tui.ActionSave)].Text != "f9" {
 		t.Fatalf("the page shows %+v after the switch", values)
 	}
 }
 
-func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
-	m, form := pageModel(t, uiprefs.KeyField(tui.ActionSave))
+func TestSettingsRefuseATakenKeyAndBindAFreeOne(t *testing.T) {
+	m := pageModel(t, uiprefs.KeyField(tui.ActionSave))
 	pressKeys(m, tea.KeyEnter, tea.KeyF9)
 	view := ansi.Strip(m.view)
 	if len(m.prefs.Keys) != 0 || m.keys.Label(tui.ActionSave) != "ctrl+s" || !strings.Contains(view, "f9 belongs to “help”") || !strings.Contains(view, "still in force: ctrl+s") {
@@ -177,20 +149,160 @@ func TestSettingsPageRefusesATakenKeyAndBindsAFreeOne(t *testing.T) {
 	}
 	pressKeys(m, tea.KeyEnter, tea.KeyF6+10) // f16 is free
 	view = ansi.Strip(m.view)
-	if m.prefs.Keys[tui.ActionSave] != "f16" || m.keys.Label(tui.ActionSave) != "F16" || form().Focused() != uiprefs.KeyField(tui.ActionSave) ||
+	if m.prefs.Keys[tui.ActionSave] != "f16" || m.keys.Label(tui.ActionSave) != "F16" || m.settingsView.Focused() != uiprefs.KeyField(tui.ActionSave) ||
 		strings.Contains(view, "belongs to") || strings.Contains(view, "in force") {
 		t.Fatalf("keys %v, label %s:\n%s", m.prefs.Keys, m.keys.Label(tui.ActionSave), view)
 	}
 }
 
+func TestSettingsSwitchBetweenWindowAndPage(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
+	m.openArea("frame")
+	m.tabs["frame"] = "mouse"
+	m.refresh()
+	takeSetting(t, m, fieldForm, "page")
+	if !m.settingsPage || m.windows.Active() || m.area != settingsArea || m.settingsView.Section() != uiprefs.SectionLook {
+		t.Fatalf("page: area %s, section %s, window %v\n%s", m.area, m.settingsView.Section(), m.windows.Active(), m.view)
+	}
+	takeSetting(t, m, fieldForm, "window")
+	if m.settingsPage || !m.windows.Active() || m.area != "frame" || m.tab() != "mouse" {
+		t.Fatalf("window: area %s/%s, window %v", m.area, m.tab(), m.windows.Active())
+	}
+}
+
+func TestClosingTheSettingsWindowLeavesThePage(t *testing.T) {
+	for _, width := range []int{45, 80, 100, 200} {
+		for _, height := range []int{minHeight, 40} {
+			m := testModel(t, uiprefs.IconsNone)
+			m.Update(tea.WindowSizeMsg{Width: width, Height: height})
+			m.openArea("frame")
+			m.tabs["frame"], m.zone = "mouse", tui.ZoneRows
+			m.refresh()
+			was, zone := m.view, m.zone
+			m.run(actGoKeys, "")
+			m.refresh()
+			if !m.windows.Active() || m.settingsView.Section() != uiprefs.SectionKeys || m.area != "frame" {
+				t.Fatalf("%dx%d: not open on the keys:\n%s", width, height, m.view)
+			}
+			pressKeys(m, tea.KeyEscape)
+			m.toast = tui.Toast{}
+			m.refresh()
+			if m.windows.Active() || m.view != was || m.zone != zone {
+				t.Errorf("%dx%d: the page is not as before:\n%s", width, height, m.view)
+			}
+		}
+	}
+}
+
+func TestDirectTargetsLeadToTheirSection(t *testing.T) {
+	for _, page := range []bool{false, true} {
+		m := testModel(t, uiprefs.IconsNone)
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+		m.settingsPage = page
+		m.refresh()
+		for _, g := range goSettings {
+			i := slices.IndexFunc(commands(m.groups, m.text), func(c tui.Command) bool { return c.Name == g.command })
+			if i < 0 {
+				t.Fatalf("no command %q", g.command)
+			}
+			m.command(commands(m.groups, m.text)[i])
+			m.refresh()
+			if m.settingsView.Section() != g.section || m.windows.Active() == page {
+				t.Errorf("page %v: %s leads to %s, window %v", page, g.command, m.settingsView.Section(), m.windows.Active())
+			}
+		}
+		if !page {
+			pressKeys(m, tea.KeyEscape)
+		}
+		// The overview finds them by their names.
+		m.run(tui.ActionActions, "")
+		for _, r := range "keys" {
+			pressKeys(m, r)
+		}
+		if view := ansi.Strip(m.view); !strings.Contains(view, "Settings › Keys") {
+			t.Fatalf("page %v: the overview does not name the target:\n%s", page, view)
+		}
+		pressKeys(m, tea.KeyEnter)
+		m.refresh()
+		if m.settingsView.Section() != uiprefs.SectionKeys || m.windows.Active() == page {
+			t.Errorf("page %v: the overview leads to %s:\n%s", page, m.settingsView.Section(), m.view)
+		}
+	}
+}
+
+// The entry stands in reach at every width, apart from the areas, and both forms show the same sections; the narrow
+// screen reaches every one of them.
+func TestSettingsInEveryWidthAndForm(t *testing.T) {
+	for _, profile := range []tui.ColorProfile{tui.ProfileNone, tui.ProfileTrueColor} {
+		for _, width := range []int{45, 80, 100, 200} {
+			for _, page := range []bool{false, true} {
+				m := testModel(t, uiprefs.IconsNone)
+				m.profile = profile
+				m.restyle()
+				m.Update(tea.WindowSizeMsg{Width: width, Height: 30})
+				m.settingsPage = page
+				m.refresh()
+				if !page && !clickWhere(m, func(r tui.MouseResult) bool { return r.Area == settingsArea }) {
+					t.Fatalf("%d: no entry in the tab line:\n%s", width, m.view)
+				}
+				if page {
+					m.openArea(settingsArea)
+					m.zone = tui.ZoneForm
+					m.refresh()
+				}
+				seen := map[tui.SectionID]bool{m.settingsView.Section(): true}
+				for range goSettings {
+					pressKeys(m, tea.KeyPgDown)
+					seen[m.settingsView.Section()] = true
+				}
+				if len(seen) != len(goSettings) {
+					t.Errorf("%d, page %v: reached %v:\n%s", width, page, seen, m.view)
+				}
+			}
+		}
+	}
+}
+
+func TestSharedSettingsWaitForSaveAndAskBeforeLeaving(t *testing.T) {
+	for _, page := range []bool{false, true} {
+		m := testModel(t, uiprefs.IconsNone)
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
+		m.settingsPage = page
+		change := func() {
+			m.goSettings(sectionShared)
+			m.refresh()
+			pressKeys(m, tea.KeyDown, tea.KeyEnter, tea.KeyDown, tea.KeyEnter)
+		}
+		change()
+		if !m.settingsView.Changed() {
+			t.Fatalf("page %v: nothing waits:\n%s", page, m.view)
+		}
+		m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+		if m.settingsView.Changed() {
+			t.Fatalf("page %v: ctrl+s saved nothing:\n%s", page, m.view)
+		}
+		change()
+		if page {
+			m.openArea("overview")
+		} else {
+			pressKeys(m, tea.KeyEscape)
+		}
+		m.refresh()
+		if !m.settingsView.Changed() || topOf(m) == "" {
+			t.Fatalf("page %v: leaving does not ask:\n%s", page, m.view)
+		}
+	}
+}
+
 func TestSettingsPageByClick(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldTheme)
+	m := pageModel(t, uiprefs.FieldTheme)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 60}) // every field on screen
 	m.refresh()
 	open := func(id tui.FieldID) func(tui.MouseResult) bool {
 		return func(r tui.MouseResult) bool { return r.Zone == tui.ZoneForm && strings.HasSuffix(r.Item, string(id)) }
 	}
-	if !clickWhere(m, open(uiprefs.FieldFooter)) || !form().Open() {
+	if !clickWhere(m, open(uiprefs.FieldFooter)) || !m.settingsView.Unfolded() {
 		t.Fatal("a click does not open the values")
 	}
 	m.refresh()
@@ -206,7 +318,7 @@ func TestSettingsPageByClick(t *testing.T) {
 
 func TestSettingsPageGolden(t *testing.T) {
 	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
-		m, _ := pageModel(t, uiprefs.FieldTheme)
+		m := pageModel(t, uiprefs.FieldTheme)
 		m.setLanguage(language)
 		for _, look := range []struct {
 			look tui.FieldLook

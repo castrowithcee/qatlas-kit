@@ -124,20 +124,12 @@ func TestUsageLineSwitchesByCommandAndSettingsForm(t *testing.T) {
 		t.Fatal("the command did not switch the line off")
 	}
 
-	m.openArea("settings")
-	m.tabs["settings"] = "look"
-	m.zone = tui.ZoneForm
-	b := m.blocks[blockKey{"settings", "look"}].(*formBlock)
-	b.form.Focus(uiprefs.FieldUsageLine)
-	m.refresh()
-	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter) // on comes before off
+	m.settingsPage = true
+	takeSetting(t, m, uiprefs.FieldUsageLine, "on")
 	if !m.prefs.UsageLine || !m.usageOn {
-		t.Fatalf("the form did not switch the line on: %v", b.form.Values()[uiprefs.FieldUsageLine])
+		t.Fatal("the form did not switch the line on")
 	}
-
-	b.form.Focus(fieldUsageAl)
-	m.refresh()
-	pressKeys(m, tea.KeyEnter, tea.KeyUp, tea.KeyEnter)
+	takeSetting(t, m, fieldUsageAl, "left")
 	if m.usageAlign != tui.UsageLeft {
 		t.Fatalf("the form did not move the line to the left: %v", m.usageAlign)
 	}

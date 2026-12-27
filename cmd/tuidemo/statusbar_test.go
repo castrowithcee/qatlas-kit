@@ -12,7 +12,7 @@ import (
 )
 
 func TestSettingsSwitchTheStatusBarAndBack(t *testing.T) {
-	m, form := pageModel(t, uiprefs.FieldStatusBar)
+	m := pageModel(t, uiprefs.FieldStatusBar)
 	for _, c := range []struct {
 		choice tui.ChoiceID
 		want   bool
@@ -21,7 +21,7 @@ func TestSettingsSwitchTheStatusBarAndBack(t *testing.T) {
 			t.Fatal(problems)
 		}
 		m.refresh()
-		if m.prefs.StatusBar != c.want || m.frameSpec().StatusBar != c.want || form() == nil {
+		if m.prefs.StatusBar != c.want || m.frameSpec().StatusBar != c.want || m.settingsView.Values()[uiprefs.FieldStatusBar].Choice != c.choice {
 			t.Fatalf("choice %s: status bar %v", c.choice, m.prefs.StatusBar)
 		}
 	}

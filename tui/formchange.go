@@ -36,7 +36,7 @@ func (f *formField) unsaved() bool {
 func (f *Form) changes() []int {
 	var out []int
 	for i := range f.fields {
-		if f.fields[i].unsaved() {
+		if f.fields[i].unsaved() && f.saves(i) {
 			out = append(out, i)
 		}
 	}
@@ -44,7 +44,7 @@ func (f *Form) changes() []int {
 }
 
 // marks reports whether the form marks its changed fields, for which every field keeps a column free.
-func (f *Form) marks() bool { return !f.creates && f.apply == nil && f.focus >= 0 }
+func (f *Form) marks() bool { return !f.creates && f.anySaves() && (f.focus >= 0 || f.shown != nil) }
 
 // changeMark is the sign of an unsaved change. It is not in the accent colour, which says where the focus is.
 func (f *Form) changeMark(styles Styles) string {
@@ -68,6 +68,7 @@ func (f *Form) MarkSaved() {
 	for i := range f.fields {
 		field := &f.fields[i]
 		switch {
+		case !f.saves(i):
 		case field.Kind.secret():
 			// The application may have wiped the secret itself once it had read it.
 			if !f.asked {
@@ -105,7 +106,7 @@ func (f *Form) below() bool { return f.buttonsBelow || f.window }
 
 // barStands reports whether the save bar is drawn.
 func (f *Form) barStands() bool {
-	return !f.below() && f.apply == nil && f.focus >= 0 && (f.creates || f.Changed())
+	return !f.below() && (f.focus >= 0 || f.shown != nil) && (f.creates || f.Changed())
 }
 
 // barButtons are the buttons of the save bar, with the labels spec gives its own save and back button.
@@ -221,11 +222,11 @@ func (f *Form) buttonHints() []Hint {
 // refused, empty for nothing.
 func (f *Form) beforeText(i int) string {
 	field := &f.fields[i]
-	if !f.marks() && (f.apply == nil || field.pending) || field.Kind.secret() || !field.unsaved() {
+	if f.saves(i) && !f.marks() || !f.saves(i) && field.pending || field.Kind.secret() || !field.unsaved() {
 		return ""
 	}
 	label := TextFormBefore
-	if f.apply != nil {
+	if !f.saves(i) {
 		label = TextFormInForce
 	}
 	text, none := field.initial.Text, TextFormEmpty
@@ -327,7 +328,7 @@ func (f *Form) barButtonRows(width int, styles Styles) ([]string, []Target) {
 // in a window, with FormSpec.ButtonsBelow or Apply and where no field takes input. An application keeps these rows free
 // of what it draws over the form, such as a toast.
 func (f *Form) SaveBarRows(width int) int {
-	if f.below() || f.apply != nil || f.focus < 0 || width < 1 {
+	if f.below() || !f.anySaves() || f.focus < 0 && f.shown == nil || width < 1 {
 		return 0
 	}
 	rows, _ := f.barButtonRows(width, Styles{})

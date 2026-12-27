@@ -36,7 +36,7 @@ func (f *Form) mostWidth(width int) int {
 
 // listsSections reports whether width holds the sections as a list at the left of the fields.
 func (f *Form) listsSections(width int) bool {
-	return len(f.sections) >= 2 && !f.compact && width >= formListMinWidth && f.focus >= 0
+	return len(f.sections) >= 2 && !f.compact && f.shown == nil && width >= formListMinWidth && f.focus >= 0
 }
 
 // settingsWidth is the width of the value column of settings, the same in every section. It comes from the choices
@@ -70,7 +70,7 @@ func (s Styles) settingRow(row string, width int, focused, last bool) string {
 
 // drawBeside draws a flat form with its sections as a list at the left, a line, and the fields of the section shown.
 func (f *Form) drawBeside(problems []string, width, height int, styles Styles) (formDrawing, layoutResult) {
-	list, targets, listWidth := f.flatSections(styles)
+	list, targets, listWidth := f.flatSections(styles, f.shownSection(), f.focused, f.closed)
 	x0 := listWidth + 3
 	inner := width - x0 - 1
 	current := f.shownSection()
@@ -111,9 +111,9 @@ func (f *Form) drawBeside(problems []string, width, height int, styles Styles) (
 	return d, layoutDrawn
 }
 
-// flatSections draws the sections one per row, the one shown behind the selection mark, filled while the form has the
-// focus, and a closed one dimmed. It returns them with a target per section and their width.
-func (f *Form) flatSections(styles Styles) ([]string, []Target, int) {
+// flatSections draws the sections one per row, the shown one behind the selection mark, filled where focused, and those
+// dim names dimmed. It returns them with a target per section and their width.
+func (f *Form) flatSections(styles Styles, shown SectionID, focused bool, dim func(SectionID) bool) ([]string, []Target, int) {
 	texts := make([]string, len(f.sections))
 	inner := 0
 	for i, s := range f.sections {
@@ -126,21 +126,21 @@ func (f *Form) flatSections(styles Styles) ([]string, []Target, int) {
 	targets := make([]Target, len(texts))
 	for i, s := range f.sections {
 		text := Pad(texts[i], width-3-mark)
-		current, changed := s.ID == f.shownSection(), f.marked(s.ID)
+		current, changed := s.ID == shown, f.marked(s.ID)
 		switch {
-		case current && f.focused:
+		case current && focused:
 			if changed {
 				text += " " + styles.Glyph(GlyphStatus)
 			}
 			lines[i] = styles.Row(text, width, true)
 		case current:
 			lines[i] = styles.Render(StyleTitle, styles.SelectionMark()+" "+text)
-		case f.closed(s.ID):
+		case dim(s.ID):
 			lines[i] = "  " + styles.Render(StyleHint, text)
 		default:
 			lines[i] = "  " + text
 		}
-		if changed && !(current && f.focused) {
+		if changed && !(current && focused) {
 			lines[i] += " " + f.changeMark(styles)
 		}
 		lines[i] = Pad(lines[i], width)

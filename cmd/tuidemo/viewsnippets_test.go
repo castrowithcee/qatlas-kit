@@ -25,7 +25,7 @@ func openSnippetsTab(t *testing.T) snippetsTab {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
-	p := startScreen(onTab("settings", "snippets", "", "form"))(t, tuitest.Env{Language: i18n.English, Width: 100, Height: 50,
+	p := startScreen(onSettingsPage(sectionSources))(t, tuitest.Env{Language: i18n.English, Width: 100, Height: 50,
 		Environ: []string{"TERM=xterm-256color", "LANG=C.UTF-8", "NO_COLOR=yes"}})
 	s := snippetsTab{t, p}
 	s.folder().wait = time.Millisecond
@@ -37,7 +37,16 @@ func (s snippetsTab) folder() *demoFolder { return s.p.Model().(*model).snippets
 
 func (s snippetsTab) screen() string { return ansi.Strip(s.p.View()) }
 
-func (s snippetsTab) flat() string { return strings.Join(strings.Fields(s.screen()), " ") }
+// flat is the content beside the list of the sections as one line, so a sentence reads whole where it wraps.
+func (s snippetsTab) flat() string {
+	lines := strings.Split(s.screen(), "\n")
+	for i, l := range lines {
+		if _, content, ok := strings.Cut(l, "│"); ok {
+			lines[i] = content
+		}
+	}
+	return strings.Join(strings.Fields(strings.Join(lines, "\n")), " ")
+}
 
 func (s snippetsTab) sees(words ...string) {
 	s.t.Helper()
@@ -48,17 +57,22 @@ func (s snippetsTab) sees(words ...string) {
 	}
 }
 
-// walk moves the focus by key down to the first control whose line shows the focus mark before label.
+// walk moves the focus by key up and down to the first control whose line shows the focus mark before label. Above
+// the first control stand the sections, from where it starts again in the content.
 func (s snippetsTab) walk(label string) {
 	s.t.Helper()
-	for range 30 {
-		s.p.Press("up")
-	}
-	for range 30 {
-		if strings.Contains(s.screen(), "> "+label) {
-			return
+	m := s.p.Model().(*model)
+	for _, key := range []string{"down", "up"} {
+		for range 30 {
+			if strings.Contains(s.screen(), "> "+label) {
+				return
+			}
+			s.p.Press(key)
+			if !m.sourcesPart.focused {
+				m.settingsView.Show(sectionSources)
+				s.p.Press("down")
+			}
 		}
-		s.p.Press("down")
 	}
 	s.t.Fatalf("no control %q in\n%s", label, s.screen())
 }
@@ -113,7 +127,7 @@ func TestSnippetsSettingsByKeyboard(t *testing.T) {
 
 	m := s.p.Model().(*model)
 	// A change of the language makes a new panel, which goes on with the same servers.
-	if b := (&snippetsBlock{}); m.newPanel(b) != nil || b.folder != s.folder() {
+	if b := (&snippetsPart{m: m}); m.newPanel(b) != nil || b.folder != s.folder() {
 		t.Error("a new panel begins with other servers")
 	}
 	m.openSnippets()

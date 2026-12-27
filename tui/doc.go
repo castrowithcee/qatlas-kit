@@ -146,6 +146,13 @@
 // stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
+// An Area with Window is no page: it is an entry that opens a window, such as the settings. The tab line draws it at
+// its right end, in shorter forms where the line is short, so it stays in reach where tabs are hidden, and the sidebar
+// and its strip pin it at the bottom, below a rule. StepArea passes it by, and PathNav lists it without pages. It is
+// never the active area: the application opens the window for a click or a choice of it and leaves ActiveArea. Its
+// direct targets, such as one section of the settings, are commands of the CommandLine and rows of
+// ActionOverviewSpec.Targets, which call Settings.Show before they open the window or the page.
+//
 // NavSidebar puts the navigation into a sidebar at the left, for a terminal that has width to spare and no height. The
 // header keeps the full width. Below it stand the sidebar, down to the footer, and at its right the line of open
 // documents, the action bar and the workspace; there is no tab line, sub-tab line or section line. Frame.Workspace gives
@@ -921,6 +928,36 @@
 // action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
 // is dropped and an answer to an earlier request stays stale.
 //
+// Settings are the settings of an application in sections with one search over all of them, always in the flat look. The
+// application chooses the form: WindowStack.OpenSettings opens them in a window over the page, for settings a person opens
+// briefly, and View draws the same as a page, for very many of them. A section (SettingsSection) holds fields or a
+// SettingsPart, a part of its own such as the management of a list. With Apply its values take effect at once as with
+// FormSpec.Apply; without it they wait for a save, with the save bar in view whatever section is on screen. So what is
+// personal and what changes a system stand in one window and never in one section.
+//
+//	settings, err := tui.NewSettings(tui.SettingsSpec{Sections: sections, Keys: keys}, keymap, text)
+//	settings.Show("look")                          // optional: open at this section
+//	windows.OpenSettings(settings, func(act tui.ActionID) tea.Cmd {
+//		if act == keys.Form.Save {                  // check and save settings.Values()
+//			settings.MarkSaved()                    // or settings.SetProblems(problems)
+//		}
+//		return nil
+//	})
+//
+// The sections stand as a list at the left of their content, or in a row above it where the width is short or the height
+// does not hold the list. The search stands above both, and SettingsKeys.Search puts the focus into it. It finds each
+// word in any case in the name, the hint and the values to choose from of a field and in the title of its section, a part
+// by its title and Lead, and shows the matches under the titles of their sections, where they are changed as usual.
+// Sections without a match are dimmed, and a click on a section or the title of a match shows that section. Tab leads
+// through search, sections, fields and save bar; up above the first field and page up and page down lead to the sections.
+//
+// The window is at most 100 columns wide and keeps its height from section to section; a room too small for it is
+// filled by the settings under their title. The screen behind keeps its colours, only fainter, so a theme tried out shows
+// there at once. Back closes the uppermost thing first: a list of values, then the search, then the window. The close sign
+// and a click beside the window close it also during a search. Where Settings.Changed says that a change waits for a
+// save, each of them and the discard button of the save bar ask one question, whose Discard drops the changes and closes;
+// a page asks the same with WindowStack.LeaveSettings.
+//
 // FormField.Status (FormStatus: Text and Style, one of StyleText, StyleHint, StyleOK, StyleWarn, StyleFail) shows
 // a short status of the application at the right end of the first line of the value of a text, masked, path or
 // read-only field, one cell apart, with or without the focus and framed or not. Text is finished text, drawn
@@ -1633,6 +1670,10 @@
 // window the last Draw put on top. The overview over a window lists and runs nothing but actions of that window and
 // the help. NewWindowStack refuses a stack without the force quit action, its function or the back action.
 //
+// Settings. NewSettings refuses a section that holds neither fields nor a part or both, a part with Apply, and settings
+// that can hold an unsaved change without the actions of the save and of the question. A window of settings never closes
+// over an unsaved change without that question, except by Window.Close.
+//
 // Boundary. The package holds neither application content nor package state and reads no file system. It
 // protects against foreign text driving the terminal, against secrets showing on screen and against a key
 // or click doing more than the action the application named. It does not check the application's data: what
@@ -1774,6 +1815,19 @@
 //   - Input and Paste on a Modal of the application: the input focus and the paste of its window. Default: without
 //     them InputNavigation, and a paste is dropped.
 //
+// Settings:
+//
+//   - Area.Window: the entry opens a window and stands apart from the areas. Default: false, a page.
+//   - WindowStack.OpenSettings, Settings.View: the settings as a window or as a page. Default: neither.
+//   - SettingsSpec.Title: the title of the window. Default: TextSettingsTitle.
+//   - SettingsSection.Apply: takes each change of the section at once. Default: nil, its values wait for a save.
+//   - SettingsSection.Part: a part of its own in place of fields. Default: nil. Its methods Input, Paste, Act, Unfolded,
+//     Selected, SetFocused and Changed are used where it has them.
+//   - SettingsSection.TitleText and Lead: a finished title in place of Title and the sentence above the fields. Default:
+//     empty.
+//   - Settings.Show: the section the settings open at. Default: the one chosen last, at first the first one, with the
+//     focus on the sections.
+//
 // Dialog:
 //
 //   - DialogSpec.Irreversible, Notice: draws the consequence in the warn colour, makes the dialog a calm
@@ -1892,6 +1946,8 @@
 //     Action.Pages and Action.Group.
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
 //     list is set the overview shows only the rows of the lists and those of Hints.
+//   - ActionOverviewSpec.Targets: places the overview leads to without a key, behind "Everywhere", each with an
+//     action of the application and a name. Default: nil, none.
 //   - ActionOverviewSpec.Hints: the actions of the action bar, each with a row where it has none. Default: nil, no
 //     further row; a WindowStack fills in those of the page it drew.
 //

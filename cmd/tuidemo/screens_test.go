@@ -80,7 +80,7 @@ var digits = regexp.MustCompile(`[0-9]`)
 func stateOf(m *model) string {
 	prefix, _, _ := strings.Cut(m.text.Lookup(textMouseLast, 0, 0, ""), " ")
 	base := m.base
-	if _, ok := m.live().(*snippetsBlock); ok {
+	if m.sourcesShown() {
 		base = digits.ReplaceAllString(ansi.Strip(base), "0")
 	}
 	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(base, "<time>"), "\n"), func(line string) bool {
@@ -117,6 +117,10 @@ func onTab(area tui.AreaID, tab tui.TabID, section tui.NavSectionID, zone tui.Fo
 func demoScreens() []tuitest.Screen {
 	var screens []tuitest.Screen
 	for _, g := range groups() {
+		if g.area.ID == settingsArea {
+			screens = append(screens, tuitest.Screen{ID: "settings/page", Open: startScreen(onSettingsPage(""))})
+			continue
+		}
 		for _, tab := range g.area.Tabs {
 			id := string(g.area.ID) + "/" + string(tab.ID)
 			if len(tab.Sections) == 0 {
@@ -138,8 +142,9 @@ func demoScreens() []tuitest.Screen {
 	state("find", "views", "editor", tui.ZoneRows, "alt+s", "e")
 	state("selected", "pickers", "files", tui.ZoneRows, "space", "end", "g")
 	state("ticked", "lists", "ticks", tui.ZoneRows, "space")
-	state("connect", "settings", "snippets", tui.ZoneForm, "enter")
-	state("page", "settings", "snippets", tui.ZoneForm)
+	screens = append(screens,
+		tuitest.Screen{ID: "settings/page/sources", Open: startScreen(onSettingsPage(sectionSources))},
+		tuitest.Screen{ID: "settings/page/sources/connect", Open: startScreen(onSettingsPage(sectionSources), "enter")})
 	// The sidebar, with the focus on it and on the button of the content. Over the content it takes every key,
 	// which its own tests cover.
 	for id, zone := range map[string]tui.FocusZone{"sidebar/focused": "", "sidebar/content": tui.ZoneRows} {
@@ -151,6 +156,7 @@ func demoScreens() []tuitest.Screen {
 	window := func(id string, area tui.AreaID, tab tui.TabID, zone tui.FocusZone, pressed ...string) {
 		screens = append(screens, tuitest.Screen{ID: "window/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
 	}
+	screens = append(screens, tuitest.Screen{ID: "window/settings", Open: startScreen(func(m *model) { m.goSettings(sectionShared) })})
 	window("question", "dialogs", "question", "", "a")
 	window("input", "dialogs", "input", "", "r")
 	window("notice", "dialogs", "notice", "", "o")

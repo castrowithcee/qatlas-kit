@@ -114,7 +114,7 @@ func TestAnimationsTickOnlyWhileTheyAreOpen(t *testing.T) {
 	if m.view == before || m.animStep != 2 {
 		t.Error("the ticks move nothing")
 	}
-	m.openArea("settings")
+	m.openArea("frame")
 	if _, cmd := m.Update(nil); cmd != nil || m.animating {
 		t.Error("the closed tab asks for a tick")
 	}

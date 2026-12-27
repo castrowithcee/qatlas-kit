@@ -117,7 +117,9 @@ func (f *Form) leadRows(styles Styles, width int) []string {
 	if f.lead != "" {
 		text = f.text.Lookup(f.lead)
 	}
-	if f.apply != nil && f.focus >= 0 {
+	if f.shown != nil {
+		text = f.shownLead()
+	} else if f.apply != nil && f.focus >= 0 {
 		text = strings.TrimSpace(text + " " + f.text.Lookup(TextFormAtOnce))
 	}
 	if text == "" || width < 1 {
@@ -879,7 +881,7 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 			}
 			valueW -= 2 // the padding of the surface
 		}
-		if (only == "" || section == only) && !f.closed(section) &&
+		if (only == "" || section == only) && !f.closed(section) && !f.hides(i) &&
 			(boxed && f.look() == FieldsFramed && valueW-4 < minBoxInner || valueW < minFlatValue) {
 			return nil, false
 		}
@@ -896,10 +898,10 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 	}
 	for i := range f.fields {
 		field := &f.fields[i]
-		if only != "" && field.Section != only {
+		if only != "" && field.Section != only || f.hides(i) {
 			continue
 		}
-		if headings && field.Section != "" && field.Section != last {
+		if headings && f.shown.titles() && field.Section != "" && field.Section != last {
 			flush()
 			last = field.Section
 			s, _ := f.section(field.Section)
@@ -962,7 +964,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 			heads[j] = styles.Render(StyleActive, heads[j])
 		}
 		switch {
-		case j == 0 && f.marks() && field.unsaved():
+		case j == 0 && f.marks() && f.saves(i) && field.unsaved():
 			heads[j] = f.changeMark(styles) + heads[j]
 		case f.marks():
 			heads[j] = " " + heads[j]

@@ -120,18 +120,15 @@ func TestThemeStepsBackAndWrapsAtBothEnds(t *testing.T) {
 }
 
 func TestThemesAreTriedWithoutReopeningTheList(t *testing.T) {
-	for _, tab := range []tui.TabID{"page", "look"} {
+	for _, page := range []bool{false, true} {
 		m := testModel(t, uiprefs.IconsUnicode)
-		m.openArea("settings")
-		m.tabs["settings"] = tab
-		m.refresh()
-		m.zone = tui.ZoneForm
-		m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+		m.settingsPage = page
+		focusSetting(t, m, uiprefs.FieldTheme)
+		pressKeys(m, tea.KeyEnter)
 		for _, want := range m.themes.Names()[1:] {
-			m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
-			m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-			if form := m.live().(*formBlock).form; m.prefs.Theme != want || !form.Open() {
-				t.Fatalf("%s: theme %q, list open %v, want %q in an open list", tab, m.prefs.Theme, form.Open(), want)
+			pressKeys(m, tea.KeyDown, tea.KeyEnter)
+			if m.prefs.Theme != want || !m.settingsView.Unfolded() {
+				t.Fatalf("page %v: theme %q, list open %v, want %q in an open list", page, m.prefs.Theme, m.settingsView.Unfolded(), want)
 			}
 		}
 	}
@@ -139,11 +136,9 @@ func TestThemesAreTriedWithoutReopeningTheList(t *testing.T) {
 
 func TestThemeStepsBackByCommandAndNotByLeftInTheForm(t *testing.T) {
 	m := testModel(t, uiprefs.IconsUnicode)
-	m.openArea("settings")
-	m.tabs["settings"] = "look"
-	m.refresh()
+	m.settingsPage = true
+	focusSetting(t, m, uiprefs.FieldTheme)
 	names, was := m.themes.Names(), m.prefs.Theme
-	m.zone = tui.ZoneForm
 	m.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
@@ -428,7 +423,9 @@ func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 // A command is a go where it leads to a tab or only opens a window, else a do, and every tab and sub-tab has its go.
 func TestCommandsAreGoWhereTheyOnlyOpenAndDoElsewhere(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, tui.ActionInbox, doctorview.ActionOpen}
+	m.settingsPage = true
+	opens := []tui.ActionID{actHelp, actInfo, actNotice, actPick, actSuggest, actSnippets, tui.ActionInbox, doctorview.ActionOpen,
+		actGoLook, actGoGeneral, actGoKeys, actGoSources, actGoShared}
 	reached := map[blockKey]bool{}
 	for _, c := range commands(m.groups, m.text) {
 		want := tui.CommandDo
@@ -452,7 +449,7 @@ func TestCommandsAreGoWhereTheyOnlyOpenAndDoElsewhere(t *testing.T) {
 			t.Errorf("no command opens %s", g.area.ID)
 		}
 		for _, tab := range g.area.Tabs {
-			if !reached[blockKey{g.area.ID, tab.ID}] {
+			if g.area.ID != settingsArea && !reached[blockKey{g.area.ID, tab.ID}] {
 				t.Errorf("no command opens %s/%s", g.area.ID, tab.ID)
 			}
 		}
@@ -548,6 +545,7 @@ func TestOnlyTabsWithButtonsOrABlockHaveAWorkZone(t *testing.T) {
 
 func TestEveryButtonIsReachableByKeyAndFocusedAndTriggersLikeItsClick(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.settingsPage = true
 	for _, g := range m.groups {
 		for _, tab := range g.area.Tabs {
 			m.openArea(g.area.ID)
@@ -619,7 +617,7 @@ func TestEnterTriggersTheFocusedButtonAndLeadsIntoTheWorkArea(t *testing.T) {
 
 func TestSideKeysSwitchTabsOnlyOnTheTabLines(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	for _, area := range []tui.AreaID{"dialogs", "settings"} { // buttons, and the form of a block
+	for _, area := range []tui.AreaID{"dialogs", "lists"} { // buttons, and the form of a block
 		m.zone = tui.ZoneTabs
 		m.openArea(area)
 		press(m, tea.KeyTab)
@@ -650,7 +648,7 @@ func TestFooterNamesDownUpEnterWhereTheyAct(t *testing.T) {
 		t.Error("its only button: want up and enter, no down")
 	}
 	m.zone = tui.ZoneTabs
-	m.openArea("settings")
+	m.openArea("forms")
 	if !has(actDown) || has(actUp) || !has(actEnter) {
 		t.Error("tab line of a tab with a block: want down and enter, no up")
 	}
@@ -671,6 +669,7 @@ var keepsUp = map[blockKey]bool{{"views", "text"}: true, {"views", "editor"}: tr
 
 func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.settingsPage = true
 	for _, g := range m.groups {
 		for _, tab := range g.area.Tabs {
 			m.openArea(g.area.ID)
@@ -691,6 +690,9 @@ func TestEveryBlockIsReachedByKeyAndLeftByUpOrEsc(t *testing.T) {
 				}
 			}
 			down, above := []rune{tea.KeyDown, tea.KeyDown}, tui.ZoneSubtabs
+			if len(g.area.Tabs) == 1 {
+				down, above = down[:1], tui.ZoneTabs
+			}
 			if len(m.tabSections()) > 0 {
 				down, above = append(down, tea.KeyDown), tui.ZoneSections
 			}
@@ -773,7 +775,7 @@ func TestPathFormFooterNamesTheKeysWhereTheyAct(t *testing.T) {
 func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.setNavigation(uiprefs.NavigationHeaderChoice)
-	m.openArea("settings")
+	m.openArea("frame")
 	m.refresh()
 	if got := m.zones(); got[0] != tui.ZoneTabs || got[1] != tui.ZoneSubtabs || m.zone != tui.ZoneTabs {
 		t.Fatalf("zones %v, focus %s", got, m.zone)
@@ -783,7 +785,7 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 		t.Errorf("down leads to %s", m.zone)
 	}
 	press(m, tea.KeyRight)
-	if m.tab() != "look" || m.area != "settings" {
+	if m.tab() != "mouse" || m.area != "frame" {
 		t.Errorf("right on the sub-tabs: %s/%s", m.area, m.tab())
 	}
 	press(m, tea.KeyUp)

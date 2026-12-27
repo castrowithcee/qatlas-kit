@@ -57,7 +57,7 @@ func (f *Form) report(typed bool) bool {
 	for i := range f.fields {
 		field := &f.fields[i]
 		typing := f.fieldFocused(i) && (field.Kind.typed() || field.Kind == FieldMaskedBlock)
-		if !field.pending || typing && !typed && !field.confirmed {
+		if !field.pending || f.saves(i) || typing && !typed && !field.confirmed {
 			continue
 		}
 		field.pending, field.confirmed = false, false

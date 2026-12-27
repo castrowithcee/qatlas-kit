@@ -97,6 +97,9 @@ func (p *PathNav) OpenOverview(spec FrameSpec) bool {
 	var current listMark
 	for i, a := range spec.Areas {
 		key := string(a.ID)
+		if a.Window {
+			a.Tabs = nil // the entry is the place itself
+		}
 		g := ListGroup{Key: key, Title: lookup(p.text, a.Title), Keep: len(a.Tabs) == 0}
 		if keys != nil && a.Key != "" {
 			g.Cells = []string{"", a.Key}

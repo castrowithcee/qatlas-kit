@@ -36,6 +36,11 @@ type Area struct {
 	// does; empty gives none. See CheckAreas and PathNav.CheckAreas for what is refused.
 	Key  string
 	Tabs []Tab
+	// Window says that the entry opens a window, such as WindowStack.OpenSettings, instead of showing a page. It stands
+	// at the right end of the tab line and at the bottom of the sidebar, apart from the areas, and has no pages below it.
+	// The application opens the window for a click or a choice of it and leaves FrameSpec.ActiveArea as it is.
+	// StepArea passes it by. Default: false.
+	Window bool
 }
 
 // Tab is one sub-tab of an area.
@@ -791,7 +796,12 @@ func (f *frameRun) focusMark(focused bool) string {
 // a window around the active tab stands with counters for the hidden ones.
 func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
 	row := tabRow{active: -1, focused: spec.Focus == ZoneTabs, zone: ZoneTabs}
-	for i, a := range spec.Areas {
+	var windows []Area
+	for _, a := range spec.Areas {
+		if a.Window {
+			windows = append(windows, a)
+			continue
+		}
 		c := tabCell{label: Escape(lookup(f.text, a.Title)), area: a.ID}
 		if a.Short != "" {
 			c.short = Escape(lookup(f.text, a.Short))
@@ -800,14 +810,64 @@ func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
 			c.icon = icon + " " + Escape(lookup(f.text, a.Title))
 		}
 		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
-			row.active = i
+			row.active = len(row.cells)
 		}
 		row.cells = append(row.cells, c)
 	}
 	if spec.ModeTab != "" {
 		row.cells = append(row.cells, tabCell{label: Escape(lookup(f.text, spec.ModeTab)), mode: true})
 	}
-	return f.drawTabRow(row, width)
+	if len(windows) == 0 {
+		return f.drawTabRow(row, width)
+	}
+	end, endTargets := f.tabEnd(windows, width)
+	room := max(width-lipgloss.Width(end), 0)
+	line, targets := "", []Target(nil)
+	if len(row.cells) > 0 {
+		line, targets = f.drawTabRow(row, room)
+	}
+	targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.X >= room })
+	for i := range targets {
+		targets[i].Rect.Width = min(targets[i].Rect.Width, room-targets[i].Rect.X)
+	}
+	return Pad(Clip(line, room), room) + end, append(targets, OffsetTargets(endTargets, room, 0)...)
+}
+
+// tabEnd draws the entries that open a window for the right end of the tab line of width cells. An entry takes its
+// title with the icon, else shorter forms, so that it takes a third of the line at most and stays in reach.
+func (f *frameRun) tabEnd(areas []Area, width int) (string, []Target) {
+	var b strings.Builder
+	var targets []Target
+	x, room := 0, width/(3*len(areas))
+	for _, a := range areas {
+		title := Escape(lookup(f.text, a.Title))
+		icon := f.styles.iconOr(a.IconName, a.Icon)
+		forms := []string{title}
+		if icon != "" {
+			forms = []string{icon + " " + title, title}
+		}
+		if a.Short != "" {
+			forms = append(forms, Escape(lookup(f.text, a.Short)))
+		}
+		if icon != "" {
+			forms = append(forms, icon)
+		}
+		label := forms[len(forms)-1]
+		for _, form := range forms {
+			if lipgloss.Width(form)+2 <= room {
+				label = form
+				break
+			}
+		}
+		t := Target{Rect: Rect{X: x, Width: lipgloss.Width(label) + 2, Height: 1}, Zone: ZoneTabs, Area: a.ID}
+		if !strings.HasSuffix(label, title) {
+			t.Tip = title
+		}
+		targets = append(targets, t)
+		b.WriteString(f.styles.Render(StyleHint, " "+label+" "))
+		x += t.Rect.Width
+	}
+	return b.String(), targets
 }
 
 // activeTab is the style of the active tab: the accent fill, bold without colour, where the brackets mark it.

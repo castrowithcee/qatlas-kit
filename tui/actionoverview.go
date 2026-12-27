@@ -50,6 +50,10 @@ type ActionOverviewSpec struct {
 	// Action.Group has no effect with them.
 	Screen     []ActionOverviewRow
 	Everywhere []ActionID
+	// Targets are places the overview leads to without a key, such as a section of the settings, behind "Everywhere" in
+	// their order. Each needs Action, an ID of the application that the key table need not hold, and Name; Section is not
+	// read. The overview hands Action over as that of any row. Default: nil.
+	Targets []ActionOverviewRow
 	// Hints are the actions the page shows in its action bar: those of FrameSpec.Bar and FrameSpec.Footer. One that has
 	// no row yet, such as enter, search and back, which the overview reads itself, gets one in "This screen" with the
 	// label of the hint, so every button of the bar has its key here, also one the bar has no room for. Moves get none.
@@ -131,6 +135,11 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 	}
 	if err := checkOverviewLists(spec, keys); err != nil {
 		return nil, err
+	}
+	for _, r := range spec.Targets {
+		if r.Action == "" || r.Name == "" {
+			return nil, fmt.Errorf("action overview: target %q needs Action and Name", r.Action)
+		}
 	}
 	return &ActionOverview{spec: spec, keys: keys, text: text, page: 5}, nil
 }
@@ -225,7 +234,16 @@ func (o *ActionOverview) rows() []keyRow {
 	if len(o.spec.Screen)+len(o.spec.Everywhere) > 0 {
 		rows = o.listedRows
 	}
-	return o.withHints(rows())
+	out := o.withHints(rows())
+	for _, t := range o.spec.Targets {
+		r := keyRow{action: t.Action, ids: []ActionID{t.Action}, group: TextHelpKeysAll, name: Escape(o.text.Lookup(t.Name))}
+		if t.Explain != "" {
+			r.text = Escape(o.text.Lookup(t.Explain))
+		}
+		r.search = strings.ToLower(r.name + " " + r.text)
+		out = append(out, r)
+	}
+	return out
 }
 
 // withHints adds the missing rows of the hints behind the rows of "This screen" without a subsection.
@@ -577,6 +595,9 @@ type keyColumns struct {
 func actionOverviewColumns(rows []keyRow, width int) keyColumns {
 	var c keyColumns
 	for _, r := range rows {
+		if r.keys == "" {
+			continue // a target has no sentence beside it, so its name takes that room too
+		}
 		c.key = max(c.key, min(lipgloss.Width(r.keys), actionOverviewKeyW))
 		c.name = max(c.name, min(lipgloss.Width(r.name), actionOverviewNameW))
 	}
@@ -617,7 +638,11 @@ func (o *ActionOverview) build(styles Styles, width int, rows []keyRow, cols key
 		from := len(lines)
 		lines, from = o.headings(styles, width, lines, i == 0, r, &group, &sub)
 		key := styles.Render(StyleFooterKey, Pad(styles.Truncate(Escape(r.keys), cols.key), cols.key))
-		name := styles.Truncate(r.name, cols.name)
+		room := cols.name
+		if r.keys == "" && r.text == "" {
+			room = max(width-cols.key-4, 1)
+		}
+		name := styles.Truncate(r.name, room)
 		sentence := wrapWords(r.text, cols.sentence)
 		if r.text == "" {
 			sentence = nil

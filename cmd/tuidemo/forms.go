@@ -41,8 +41,6 @@ type formBlock struct {
 	note  tui.TextID
 	// before runs at every drawing, for a form the workbench keeps in step with its own state.
 	before func(m *model, b *formBlock)
-	// inForce are the values a settings form was last given, see syncSettings.
-	inForce map[tui.FieldID]tui.FormValue
 	// leave makes esc on changed values ask first, see openLeave.
 	leave bool
 	// creates says that a save adds an entry, after which the form is empty for the next one.

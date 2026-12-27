@@ -48,7 +48,6 @@ const (
 	textTabTabs    tui.TextID = "demo.tab.tabs"
 	textTabMouse   tui.TextID = "demo.tab.mouse"
 	textTabWork    tui.TextID = "demo.tab.work"
-	textTabLook    tui.TextID = "demo.tab.look"
 	textTabInput   tui.TextID = "demo.tab.input"
 
 	textAboutHeading tui.TextID = "demo.about.heading"
@@ -107,9 +106,6 @@ const (
 	textMouseWheel   tui.TextID = "demo.mouse.wheel"
 	textMouseCount   tui.TextID = "demo.mouse.count"
 	textMouseButton  tui.TextID = "demo.mouse.button"
-
-	textSettingsLookBody  tui.TextID = "demo.settings.lookbody"
-	textSettingsInputBody tui.TextID = "demo.settings.inputbody"
 
 	textStatusWork tui.TextID = "demo.status.work"
 
@@ -414,7 +410,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabMouse:   "Mouse",
 			textTabWork:    "Work",
 			textTabHeat:    "Heatmap",
-			textTabLook:    "Look",
 			textTabInput:   "Input",
 
 			textAboutHeading: "Terminal building blocks at work",
@@ -491,9 +486,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseWheel:   "Wheel notches: %d",
 			textMouseCount:   "Count",
 			textMouseButton:  "Count",
-
-			textSettingsLookBody:  "Theme, appearance, icons, pictures, symbol set, navigation, usage line, status and footer, as on the Kit page. {enter}, {toggle} or a click opens the values.",
-			textSettingsInputBody: "Language, mouse and right click, as on the Kit page. {enter}, {toggle} or a click opens the values.",
 
 			textStatusWork: "working",
 
@@ -801,7 +793,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textTabMouse:   "Maus",
 			textTabWork:    "Arbeit",
 			textTabHeat:    "Heatmap",
-			textTabLook:    "Aussehen",
 			textTabInput:   "Eingabe",
 
 			textAboutHeading: "Terminal-Bausteine im Betrieb",
@@ -878,9 +869,6 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textMouseWheel:   "Radschritte: %d",
 			textMouseCount:   "Zähler",
 			textMouseButton:  "Zählen",
-
-			textSettingsLookBody:  "Theme, Aussehen, Icons, Bilder, Zeichensatz, Navigation, Auslastungszeile, Statusangaben und Fußzeile, wie auf der Kit-Seite. {enter}, {toggle} oder ein Klick öffnet die Werte.",
-			textSettingsInputBody: "Sprache, Maus und Rechtsklick, wie auf der Kit-Seite. {enter}, {toggle} oder ein Klick öffnet die Werte.",
 
 			textStatusWork: "arbeitet",
 

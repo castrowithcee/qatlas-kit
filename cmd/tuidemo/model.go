@@ -77,6 +77,17 @@ type model struct {
 	// panel is the focused panel of the panels tab.
 	panel int
 
+	// settingsView is the settings of the kit; they stand in a window, or with settingsPage as the page of their area.
+	settingsView    *tui.Settings
+	settingsWindow  *tui.Window
+	settingsOpen    bool
+	settingsPage    bool
+	settingsInForce map[tui.FieldID]tui.FormValue
+	// behind is the area the page of the settings was switched from, switchTo the form asked for.
+	behind      tui.AreaID
+	switchTo    *bool
+	sourcesPart *snippetsPart
+
 	// windows holds what stands over the screen; it alone gives it input and draws it.
 	windows *tui.WindowStack
 	journal string
@@ -214,7 +225,13 @@ func (m *model) rebuildText() error {
 	if m.windows, err = m.newWindows(); err != nil {
 		return err
 	}
-	return m.rebuildBlocks()
+	if err := m.rebuildBlocks(); err != nil {
+		return err
+	}
+	if m.settingsOpen {
+		m.openSettings() // the stack of the windows is new
+	}
+	return nil
 }
 
 // restyle resolves the theme in force; a theme the set does not know falls back to the terminal theme.
@@ -252,6 +269,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	was := string(m.area) + "/" + string(m.tab())
 	cmd := m.handle(msg)
+	if page := m.switchTo; page != nil {
+		m.switchTo = nil
+		m.switchSettings(*page)
+	}
 	// What a text field copied or cut goes to the clipboard of the system, as a selection of the screen does.
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, m.copySelection(text))
@@ -423,6 +444,8 @@ func (m *model) click(msg tea.MouseMsg) tea.Cmd {
 	case m.choiceForm() && res.Zone == tui.ZoneTabs && res.Area != "":
 		m.zone = tui.ZoneTabs
 		m.openPath(m.pathnav.OpenAreas(m.frameSpec()))
+	case m.windowEntry(res.Area):
+		m.openSettings()
 	case res.Area != "":
 		m.openArea(res.Area)
 		if res.Tab != "" {
@@ -566,6 +589,12 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.openSuggest()
 	case actSnippets:
 		m.openSnippets()
+	case actGoLook, actGoGeneral, actGoKeys, actGoSources, actGoShared:
+		for _, g := range goSettings {
+			if g.action == action {
+				m.goSettings(g.section)
+			}
+		}
 	default:
 		if b := m.live(); b != nil {
 			b.act(m, action)

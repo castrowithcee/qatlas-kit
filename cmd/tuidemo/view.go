@@ -115,7 +115,24 @@ func (m *model) onNavLine() bool {
 		m.zone == tui.ZonePath
 }
 
+// openArea goes to the area id. The entry of the settings in a window opens that and leaves the area; leaving the
+// page of the settings asks first where values wait for a save.
 func (m *model) openArea(id tui.AreaID) {
+	if m.windowEntry(id) {
+		m.openSettings()
+		return
+	}
+	if _, page := m.live().(*settingsBlock); page && id != settingsArea {
+		m.windows.LeaveSettings(m.settingsView, func() tea.Cmd {
+			m.showArea(id)
+			return nil
+		})
+		return
+	}
+	m.showArea(id)
+}
+
+func (m *model) showArea(id tui.AreaID) {
 	m.area = id
 	if !slices.Contains(m.zones(), m.zone) {
 		m.zone = m.top()
@@ -144,17 +161,14 @@ func (m *model) step(by int) {
 		m.tabs[m.area] = tui.StepTab(m.group().area, m.tab(), by)
 		return
 	}
-	areas := make([]tui.Area, len(m.groups))
-	for i, g := range m.groups {
-		areas[i] = g.area
-	}
-	m.openArea(tui.StepArea(areas, m.area, by))
+	m.openArea(tui.StepArea(m.areas(), m.area, by))
 }
 
 func (m *model) areas() []tui.Area {
 	areas := make([]tui.Area, len(m.groups))
 	for i, g := range m.groups {
 		areas[i] = g.area
+		areas[i].Window = m.windowEntry(g.area.ID)
 	}
 	return areas
 }
@@ -250,6 +264,9 @@ func (m *model) refresh() {
 		b.focus(m.zone)
 	}
 	m.chooseIcons()
+	if _, page := m.live().(*settingsBlock); page || m.settingsOpen {
+		m.syncSettings()
+	}
 	m.frame = tui.NewFrame(m.pageKeys(), m.text) // the action bar and overview read the keys of the open page
 	spec := m.frameSpec()
 	body := m.workspace(&spec)
@@ -264,7 +281,7 @@ func (m *model) refresh() {
 	m.shown = append(m.shown, logos...)
 	m.clicks.NoRightClick = !m.prefs.RightClick
 	// A key field that waits for a key takes no click, see tui.Form.Input.
-	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture, m.clicks)
+	m.mouse = tui.NewMouseMap(targets, m.prefs.MouseEnabled && m.input() != tui.InputKeyCapture && (!m.settingsOpen || m.settingsView.Input() != tui.InputKeyCapture), m.clicks)
 	m.base = m.view
 	m.drawPointer()
 }

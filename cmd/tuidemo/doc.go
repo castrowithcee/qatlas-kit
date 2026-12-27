@@ -1,18 +1,19 @@
 // Command tuidemo shows the terminal building blocks of the kit at work, with invented sample data. It is not a
 // template for an application: its layout, areas and contents exist only to compare variants, while its fixed
-// keys, header, footer and settings page follow AGENTS.md in the root of the module, which to read before
+// keys, header, footer and settings follow AGENTS.md in the root of the module, which to read before
 // building on the kit.
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
 // version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
-// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, appearance, language,
-// icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
+// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and settings for theme, appearance, language,
+// icons, pictures, mouse and the form of the navigation, in a window or as a page. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
 //
 // The demo starts in the flat look (tui.FieldsFlat, chosen with Keymap.SetLook): fields without frames, one search bar
-// and settings without boxes. The appearance field of the settings switches every page and window to the framed look and back.
+// and settings without boxes. The appearance field of the settings switches every other page and window to the framed look and
+// back; the settings themselves stay flat.
 //
 // Optional flags set the start values of the settings: -flat=false for the framed look, -theme, -language (english, deutsch or system), -icons
 // (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header, choice or sidebar) and -mouse=false; -tooltip sets how long
@@ -41,7 +42,7 @@
 // keys that only move or scroll are not shown. What does not fit leaves the bar, and at its right end the action
 // overview and the help always stay. The overview lists the actions of the open tab and those that work
 // everywhere, each with its key and sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
-// and the footer have no key: they are fields of the Settings area, and each also runs from the command line as
+// and the footer have no key: they are fields of the settings, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.
 //
 // The Snippets tab of the Pickers area opens the picker of package snippets/snippetpick over the screen, with
@@ -55,8 +56,19 @@
 // screen, lets the chosen line be changed, and prints it once enter is pressed on it a second time; esc ends without
 // a line.
 //
-// The Snippets tab of the Settings area (q) shows the sources of the same snippets as a page of package
-// snippets/snippetmanage: it connects the own collection, adds, switches, transfers, disconnects and removes sources,
+// The settings are the entry Settings at the right end of the tab line, at the bottom of the sidebar, and, as the key
+// s of the overview, in the other forms. It opens them in a window over the page, which esc, the close sign or a click
+// beside it leaves as it was. Their field "settings form" turns the window into a page of the area and back, at the same
+// section; both show the sections Appearance, General, Keys, Snippet sources and Shared garden data. Appearance, General
+// and Keys hold the fields of uiprefs.Settings with the appearance, the form, the usage side and the symbol set of the
+// program: each value takes effect at once, in memory only, and a taken key is refused at its field while the one before
+// stays in force. Shared garden data holds invented values of a system: they wait for ctrl+s or the save button, and
+// leaving with a change asks first. / searches all sections. The commands settings appearance, settings general,
+// settings keys, settings sources and settings shared, and the rows of the same names in the action overview, open the
+// settings at that section.
+//
+// The section Snippet sources shows the sources of the same snippets as package
+// snippets/snippetmanage draws them: it connects the own collection, adds, switches, transfers, disconnects and removes sources,
 // takes a token or a deploy key and asks about the key of a server. Nothing goes over a network. Repositories in the
 // temporary folder stand behind the example addresses the tab shows, one of them offered by the demo as a source that
 // is off, and no other address is reached. One address wants a token or a deploy key, one has a server with an unknown
@@ -92,7 +104,7 @@
 // shows. A narrow tab line leaves its icons out first.
 //
 // The symbols come in the three sets of the kit to compare, outline, boxes and solid; the key Y on the Icons tab, the
-// command symbols, the symbol set field of the Settings area and the button above the list step through them for the
+// command symbols, the symbol set field of the settings and the button above the list step through them for the
 // whole program.
 //
 // The Icons tab names the form in force, the method of the terminal and the size of a cell. Its section Kit icons (n)
@@ -138,19 +150,13 @@
 // The Frame tab has a mouse probe whose button counts clicks (+), with the count on a card, and a Work tab: s or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
-// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
-// fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the appearance, the usage side and the symbol set as fields of the
-// program between the common ones and the keys of save, help, commands and info in a section of their own. Each value
-// takes effect at once, in memory only, so nothing saves there, and a key that is taken is refused at its field while the
-// one before stays in force. The long form of the Forms area shows the other kind, a page that is saved: a changed field
-// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, appearance, icons, pictures, symbol set, navigation, usage line, status and footer) and Input (language,
-// mouse and right click) show some of the same fields: enter, space or a click opens the list of
-// values. The form shows the value a command sets elsewhere; a change of the language keeps the field in focus and what
-// was refused. The Dialogs tab opens a question with a destroying answer (a), an input
+// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The long form of the Forms area shows a page that is saved: a
+// changed field is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops
+// changed values. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
 // of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command
-// line (:), which opens tabs and sub-tabs (go) and runs actions such as the settings (do) by name. The command line stands over the
+// line (:), which opens tabs and sub-tabs (go) and runs actions such as theme (do) by name. The command line stands over the
 // dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
 // it fills the workspace and its keys stand in the action bar. Esc closes whatever stands over the screen, and
 // nothing behind it takes a key or a click meanwhile. Everything over the screen opens on one tui.WindowStack: F9
@@ -217,7 +223,7 @@
 // nothing. The next click or any key ends the mark.
 //
 // The form of the navigation switches at run time: the command navigation and the field in the
-// Settings area step through the tab lines, the path line (one line below the header, "Area ▾ › Tab ▾"), the path
+// settings step through the tab lines, the path line (one line below the header, "Area ▾ › Tab ▾"), the path
 // in the header, the choice field in the header and the sidebar, and -navigation sets the start form. On both path forms the
 // path takes the place of the tab lines in the focus: left and right move the focus between its area and its tab
 // section, enter opens the overview of all areas for the area section and the choice among the tabs of the area
@@ -225,7 +231,7 @@
 // sub-tab line, and m opens the overview from anywhere nothing is typed, on the tab lines too. A
 // click on a section opens the same, a click on a place of an overlay chooses it as a click on that tab would, a
 // click on an area with tabs folds it, and esc closes the overlay. Each area has a letter of its own in the
-// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Settings have a, i, q and u: in the open
+// overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Dialogs have u, i and a: in the open
 // overlay the key does what enter does on that row, folding an area and choosing a tab. Nothing behind an
 // overlay takes a key or a click. The choice field shows only the current area
 // in the header, after the product name, with its icon, and keeps the sub-tab line below the header; it has the
@@ -242,29 +248,29 @@
 // disk, GPU and network rate), measured by package hostmetrics and shaped by tui/hostusage. The program owns the
 // tick: every two seconds a command measures once, off the screen's thread, and the result starts the next tick;
 // the chain ends when the line is off and the Metrics tab is not open. The command usage and the
-// usage line field in the Settings tab (Look) show or hide it, the field next to it puts the values at the left
+// usage line field of the settings show or hide it, the field next to it puts the values at the left
 // or the right end, and -usage=false starts without it. A click on a value opens the Metrics tab. The choice is
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
 //
-// The status field in the Settings tab (Look) puts the states, the messages, the usage values and the note on a newer
+// The status field of the settings puts the states, the messages, the usage values and the note on a newer
 // release at the top or at the bottom; the top is the default and the choice is kept in memory only. At the bottom they
 // stand in the status bar of package tui, which takes the place of the footer and holds the position and text too; the
 // header then keeps the name, the running version and the current place, the usage line under the header is gone, and the
 // fields for the usage side and the footer lines have no effect.
 //
 // The footer holds only the position in a list and text without an action, and there is none without either. The
-// command footer and the footer field in the Settings tab (Look) keep it to one line; the choice is kept in memory
+// command footer and the footer field of the settings keep it to one line; the choice is kept in memory
 // only.
 //
 // The version and the releases in the header are invented, and nothing is fetched or installed: U, the command update
 // or a click on the note about the newer release makes it the running version, and U again finds the next one.
 //
 // Every function can be clicked while the mouse is on: tabs, the busy mark and the note on a newer release in the header, the buttons of
-// the action bar (help, commands, info, quit and the action overview among them), the fields of the Settings tab, the
+// the action bar (help, commands, info, quit and the action overview among them), the fields of the settings, the
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
 // and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click
-// on its field switches the mouse off, and only the keyboard (the field of the Settings area or the command
+// on its field switches the mouse off, and only the keyboard (the field of the settings or the command
 // mouse) switches it on again, since a switched-off mouse takes no click. One tui.Clicks for the whole program
 // tells a double click from two single ones, on the clock the program was started with.
 //
