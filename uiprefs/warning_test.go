@@ -38,6 +38,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 			want: `%s: navigation: this application does not offer the setting, using its own form`},
 		{name: "usage", schema: testSchema(t), data: "usage: true\n", id: tui.TextPrefsUsageNotOffered,
 			want: `%s: usage: this application does not offer the setting, using its own choice`},
+		{name: "status bar", schema: testSchema(t), data: "status_bar: true\n", id: tui.TextPrefsStatusBarNotOffered},
 		{name: "releasecheck", schema: testSchema(t), data: "release_check: true\n", id: tui.TextPrefsReleaseNotOffered,
 			want:   `%s: release_check: this application does not offer the setting, ignoring the value`,
 			german: `%s: release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert`},
@@ -89,7 +90,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 		})
 	}
 	for _, id := range []tui.TextID{tui.TextPrefsSchemaInvalid, tui.TextPrefsUnreadable, tui.TextPrefsUnparsable,
-		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsUsageNotOffered, tui.TextPrefsReleaseNotOffered, tui.TextPrefsPicturesNotOffered, tui.TextPrefsRightClickNotOffered, tui.TextPrefsSidebarNotOffered, tui.TextPrefsSidebarWidthInvalid, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
+		tui.TextPrefsNotOneOf, tui.TextPrefsNavigationNotOffered, tui.TextPrefsUsageNotOffered, tui.TextPrefsStatusBarNotOffered, tui.TextPrefsReleaseNotOffered, tui.TextPrefsPicturesNotOffered, tui.TextPrefsRightClickNotOffered, tui.TextPrefsSidebarNotOffered, tui.TextPrefsSidebarWidthInvalid, tui.TextPrefsEditorInvalid, tui.TextPrefsKeysNone,
 		tui.TextPrefsKeyInvalid, tui.TextPrefsKeyInvalidNoExtra} {
 		if !seen[id] {
 			t.Errorf("no case yields %q", id)

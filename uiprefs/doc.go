@@ -63,11 +63,12 @@
 // Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults and a
 // warning. A value that is not valid yields the default for that part and a warning that names it: a theme or area
 // outside the schema, an icons value other than IconsUnicode, IconsNerdFont or IconsNone, a language outside the
-// languages the package knows, a mouse, usage, release_check, pictures or right_click value that is no boolean, a footer value
-// other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control character. The defaults
-// are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the mouse enabled, a footer
-// of up to two lines, where the schema offers the usage line, the line shown and, where it offers the release check, the
-// pictures or the right click, those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
+// languages the package knows, a mouse, usage, status_bar, release_check, pictures or right_click value that is no
+// boolean, a footer value other than 1 or 2 and an editor command line that is not valid UTF-8 or holds a control
+// character. The defaults are tui.ThemeTerminal, the default area of the schema, IconsUnicode, LanguageEnglish, the
+// mouse enabled, a footer of up to two lines, the status bar off, so the header holds the states, where the schema
+// offers the usage line, the line shown and, where it offers the release check, the pictures or the right click,
+// those on. A binding in the keys section that breaks a rule of the key table or collides keeps the
 // default of its action with a warning, so the loaded keys never collide.
 //
 // Every warning of Load is a text of tui.ModuleCatalog under the "tui.prefs." IDs, in English and German. Load
@@ -83,6 +84,10 @@
 // the replaced bytes, through a symlink to its target and private to the user for a new file. When another
 // writer replaced the file meanwhile, Save starts over, at most three attempts in all, so the last writer
 // wins. A Prefs value with keys is valid only if the schema has a key table and the key table accepts them.
+//
+// The status_bar key, "status_bar: true" for the bottom and "status_bar: false" for the top, is the place of the states,
+// messages, usage values and the note on a newer release: Prefs.StatusBar feeds tui.FrameSpec.StatusBar. The bar takes
+// the place of the footer, so Prefs.FooterRows and tui.FrameSpec.UsageAlign have no effect with it.
 //
 // The footer key, "footer: 1" or "footer: 2", is the most lines the text of the footer may take. Every application offers it,
 // so no schema option turns it off: Prefs.FooterRows feeds tui.FrameSpec.FooterRows, Save writes it for 1 and leaves it
@@ -108,6 +113,12 @@
 //     setting does not exist: Prefs.UsageLine stays false, Validate and Save refuse true, and Load ignores
 //     a "usage" key in the file with a warning. Offered, the default is true and Save writes "usage: true"
 //     or "usage: false".
+//   - Schema.StatusBar: whether the application offers the choice between the header and the status bar. Default:
+//     false, the setting does not exist: Prefs.StatusBar stays false, Validate and Save refuse true, and Load ignores
+//     a "status_bar" key in the file with a warning. Offered, the default is false, the top, also for a file without the
+//     key, and Save writes "status_bar: true" or "status_bar: false". Settings then words the hints of the usage line
+//     and the footer without a place that the bar would make wrong; an application with tui.UsageAction or
+//     tui.TextCommandUsage takes tui.TextExplainUsageValues for the sentence of that action and command.
 //   - Schema.ReleaseCheck: whether the application offers the setting that turns its check for a newer release
 //     on or off, for an application that updates itself. Default: false, the setting does not exist:
 //     Prefs.ReleaseCheck stays false, Validate and Save refuse true, and Load ignores a "release_check" key in
