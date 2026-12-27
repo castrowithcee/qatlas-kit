@@ -146,10 +146,13 @@ func FuzzCommand(f *testing.F) {
 	for _, s := range []string{
 		"", "ls {}", "cp {{a}} {{b}}", `echo "{}"`, `echo '{{a}}'`, `\{}`, `\\{}`, `{{.Names}}`, "{{", "{{}}", "{{a}", "}}{{a}}",
 		"echo `{}`", `x \`, "a\\'{}'", `echo $(ls {})`, "{{a}}{{a}}{}{}", "'", "\"{",
+		"cat <<EOF\nEOF\n{{a}}", "$'", "$((", "${", "@'\n'@", "<#", "--%", "#", "\\\n",
 	} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, command string) {
+		_, _, _ = PlaceholdersFor(ShellPowerShell, command)
+		_ = TextPlaceholders(command)
 		names, list, err := Placeholders(command)
 		const listVal = "L;$(x)'\"`\n-"
 		v := Values{Named: map[string]string{}, List: []string{listVal, "-z"}}

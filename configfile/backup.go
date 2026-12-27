@@ -146,7 +146,7 @@ func (s *Store[T]) ensureBackupDir() error {
 	dir := s.backupDir()
 	info, err := os.Lstat(dir)
 	if errors.Is(err, os.ErrNotExist) {
-		if err := mkdirPrivate(dir); err != nil {
+		if err := MkdirPrivate(dir); err != nil {
 			return fmt.Errorf("create configuration backup directory: %w", err)
 		}
 		return nil

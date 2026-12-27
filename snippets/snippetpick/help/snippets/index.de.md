@@ -12,7 +12,7 @@ Nach der Wahl fragt der Picker nach dem Wert jedes Namens in doppelten geschweif
 
 Das Ergebnis ist der Befehl als Skript mit seinen Argumenten. Kein Wert wird je als Teil des Befehls gelesen, und der Picker führt nichts aus: Das tut das Werkzeug.
 
-Ein Snippet mit ungültigem Muster oder mit einem Platzhalter in Anführungszeichen wird nicht angeboten, und die Liste zählt sie über den Zeilen. Eine Sammlung, die sich nicht lesen lässt oder die eine neuere Version geschrieben hat, zeigt statt der Zeilen den Grund.
+Ein Snippet mit ungültigem Muster oder mit einem Platzhalter in Anführungszeichen, in einem Kommentar oder an einer anderen Stelle, an der sein Wert nicht für sich bliebe, wird nicht angeboten, und die Liste zählt sie über den Zeilen. Eine Sammlung, die sich nicht lesen lässt oder die eine neuere Version geschrieben hat, zeigt statt der Zeilen den Grund.
 
 ## In der Shell
 

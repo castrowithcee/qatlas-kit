@@ -239,7 +239,7 @@ func (s *Store[T]) LoadVersioned() (T, Revision, error) {
 }
 
 func (s *Store[T]) lockTarget(target string) (func(), error) {
-	if err := mkdirPrivate(filepath.Dir(target)); err != nil {
+	if err := MkdirPrivate(filepath.Dir(target)); err != nil {
 		return nil, err
 	}
 	path := target + ".lock"

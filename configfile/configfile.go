@@ -121,7 +121,7 @@ func replaceWithTemp(target string, data []byte, tempPrefix string, private bool
 		}
 	}
 	dir := filepath.Dir(target)
-	if err := mkdirPrivate(dir); err != nil {
+	if err := MkdirPrivate(dir); err != nil {
 		return err
 	}
 	if tempPrefix == "" {
@@ -209,7 +209,9 @@ func isTempName(name, tempPrefix string) bool {
 	return err == nil && strconv.FormatUint(n, 10) == random
 }
 
-func mkdirPrivate(dir string) error {
+// MkdirPrivate creates dir and its missing parents with access for the current user alone. A folder that exists stays
+// as it is.
+func MkdirPrivate(dir string) error {
 	var missing []string
 	for path := dir; ; path = filepath.Dir(path) {
 		_, err := os.Lstat(path)

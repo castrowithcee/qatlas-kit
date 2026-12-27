@@ -90,6 +90,7 @@ func TestRefusedSaveKeepsTheFormAndWritesNothing(t *testing.T) {
 		{"no name", map[tui.FieldID]tui.FormValue{FieldName: text("")}, "The name is empty."},
 		{"no command", map[tui.FieldID]tui.FormValue{FieldName: text("x"), FieldCommand: text(" ")}, "The command is empty."},
 		{"quoted placeholder", map[tui.FieldID]tui.FormValue{FieldName: text("x"), FieldCommand: text(`echo "{{a}}"`)}, "A placeholder stands in quotes"},
+		{"placeholder in a comment", map[tui.FieldID]tui.FormValue{FieldName: text("x"), FieldCommand: text("ls # {{a}}")}, "A placeholder stands where its value would not stay apart"},
 		{"invalid pattern", map[tui.FieldID]tui.FormValue{FieldName: text("x"), FieldFiles: text("[a")}, "The pattern is invalid."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -3,6 +3,7 @@ package snippets
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +16,9 @@ const ListMark = "{}"
 var (
 	// ErrQuoted means that a placeholder stands in quotes, where the shell would not keep the values apart.
 	ErrQuoted = errors.New("placeholder stands in quotes")
+	// ErrPosition means that a placeholder stands in a comment, a here-document, an expansion or another place of a
+	// command where its value might not stay apart.
+	ErrPosition = errors.New("placeholder stands where its value would not stay apart")
 	// ErrMissing means that a value for a named placeholder was not given.
 	ErrMissing = errors.New("no value for placeholder")
 	// ErrNUL means that a value holds a NUL byte, which no argument can carry.
@@ -51,25 +55,15 @@ func named(s string) (string, int) {
 	return s[2:n], n + 2
 }
 
-// quoteAt returns the kind of quote that starts s ('\”, '"' or '`') and its size in bytes, or 0. PowerShell has
-// no backtick quote and also takes the typographic quotes as quotes.
-func quoteAt(s string, ps bool) (kind byte, size int) {
-	switch s[0] {
-	case '\'', '"':
-		return s[0], 1
-	case '`':
-		if !ps {
-			return '`', 1
-		}
-	}
-	if ps && s[0] >= 0x80 {
-		r, n := utf8.DecodeRuneInString(s)
-		switch r {
-		case '\u2018', '\u2019', '\u201a', '\u201b':
-			return '\'', n
-		case '\u201c', '\u201d', '\u201e':
-			return '"', n
-		}
+// quoteAt returns the kind of quote that starts s for PowerShell, which also takes the typographic quotes as quotes,
+// and its size in bytes, or 0.
+func quoteAt(s string) (kind byte, size int) {
+	r, n := utf8.DecodeRuneInString(s)
+	switch r {
+	case '\'', '\u2018', '\u2019', '\u201a', '\u201b':
+		return '\'', n
+	case '"', '\u201c', '\u201d', '\u201e':
+		return '"', n
 	}
 	return 0, 0
 }
@@ -78,71 +72,22 @@ func quoteAt(s string, ps bool) (kind byte, size int) {
 // stays. In PowerShell the backtick does that, and a backslash only before { outside quotes: it is dropped, so
 // \{} is the text {}.
 func parse(command string, ps bool) ([]part, error) {
-	var parts []part
-	var text strings.Builder
-	flush := func(p part) {
-		if text.Len() > 0 {
-			parts = append(parts, part{'t', text.String()})
-			text.Reset()
-		}
-		if p.kind != 0 {
-			parts = append(parts, p)
-		}
-	}
-	esc := byte('\\')
+	r := reader{src: command}
 	if ps {
-		esc = '`'
+		r.ps(false)
+	} else {
+		r.sh(false)
 	}
-	var quote byte
-	for i := 0; i < len(command); i++ {
-		c := command[i]
-		kind, size := quoteAt(command[i:], ps)
-		switch {
-		case c == esc && quote != '\'' && i+1 < len(command):
-			text.WriteByte(c)
-			i++
-			text.WriteByte(command[i])
-			continue
-		case ps && c == '\\' && quote == 0 && strings.HasPrefix(command[i+1:], "{"):
-			i++
-			text.WriteByte('{')
-			continue
-		case kind != 0 && (quote == 0 || kind == quote):
-			if quote == 0 {
-				quote = kind
-			} else {
-				quote = 0
-			}
-			text.WriteString(command[i : i+size])
-			i += size - 1
-			continue
-		case c == '{':
-			rest := command[i:]
-			if name, n := named(rest); n > 0 {
-				if quote != 0 {
-					return nil, fmt.Errorf("%w: {{%s}}", ErrQuoted, name)
-				}
-				flush(part{'n', name})
-				i += n - 1
-				continue
-			}
-			if strings.HasPrefix(rest, ListMark) {
-				if quote != 0 {
-					return nil, fmt.Errorf("%w: %s", ErrQuoted, ListMark)
-				}
-				flush(part{'l', ""})
-				i += len(ListMark) - 1
-				continue
-			}
-		}
-		text.WriteByte(c)
+	r.flush()
+	if r.err != nil {
+		return nil, r.err
 	}
-	flush(part{})
-	return parts, nil
+	return r.parts, nil
 }
 
 // Placeholders names the values a command asks for: each {{name}} once, in order of first use, and whether
-// it holds {}. A placeholder in quotes is an ErrQuoted.
+// it holds {}. A placeholder in quotes is an ErrQuoted, one in another place that does not keep its value apart an
+// ErrPosition.
 func Placeholders(command string) (names []string, list bool, err error) {
 	return placeholders(command, false)
 }
@@ -152,6 +97,12 @@ func placeholders(command string, ps bool) (names []string, list bool, err error
 	if err != nil {
 		return nil, false, err
 	}
+	names, list = asked(parts)
+	return names, list, nil
+}
+
+// asked returns each name in parts once, in order of first use, and whether they hold the list.
+func asked(parts []part) (names []string, list bool) {
 	for _, p := range parts {
 		switch p.kind {
 		case 'l':
@@ -162,7 +113,7 @@ func placeholders(command string, ps bool) (names []string, list bool, err error
 			}
 		}
 	}
-	return names, list, nil
+	return names, list
 }
 
 func (v Values) check(names []string) error {
@@ -183,6 +134,10 @@ func (v Values) check(names []string) error {
 	return nil
 }
 
+// movesArgs finds what may change the arguments of the script before {} is reached: a function, which has its own,
+// or set and shift.
+var movesArgs = regexp.MustCompile(`\(\s*\)|\b(?:function|set|shift)\b`)
+
 // Script turns a command into a script for `sh -c script sh args...`. The script holds no value: each {{name}}
 // reads an argument and {} expands to the list, so nothing a value holds is ever read as a command. The
 // arguments are the named values in the order Placeholders gives, then the list, if the command has {}.
@@ -191,24 +146,33 @@ func Script(command string, v Values) (script string, args []string, err error) 
 	if err != nil {
 		return "", nil, err
 	}
-	names, list, _ := placeholders(command, false)
+	names, list := asked(parts)
 	if err := v.check(names); err != nil {
 		return "", nil, err
 	}
 	var b strings.Builder
 	for i, n := range names {
-		fmt.Fprintf(&b, "snippet_v%d=$%d; ", i, i+1)
+		fmt.Fprintf(&b, "snippet_v%d=${%d}; ", i, i+1)
 		args = append(args, v.Named[n])
 	}
 	if len(names) > 0 {
 		fmt.Fprintf(&b, "shift %d; ", len(names))
+	}
+	all := `"$@"`
+	if list && movesArgs.MatchString(command) {
+		entries := make([]string, len(v.List))
+		for i := range v.List {
+			fmt.Fprintf(&b, "snippet_l%d=${%d}; ", i, i+1)
+			entries[i] = fmt.Sprintf(`"$snippet_l%d"`, i)
+		}
+		all = strings.Join(entries, " ")
 	}
 	for _, p := range parts {
 		switch p.kind {
 		case 't':
 			b.WriteString(p.text)
 		case 'l':
-			b.WriteString(`"$@"`)
+			b.WriteString(all)
 		case 'n':
 			b.WriteString(`"$snippet_v` + strconv.Itoa(slices.Index(names, p.text)) + `"`)
 		}
@@ -221,9 +185,9 @@ func Script(command string, v Values) (script string, args []string, err error) 
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// Line returns the command as one line to read or edit, with each value in single quotes for the shell and
-// the list as quoted entries split by spaces. listAt is the byte position where the first {} stands in the
-// line, or -1 if there is none.
+// Line returns the command to read or edit, with each value in single quotes for the shell and the list as quoted
+// entries split by spaces. It has as many lines as the command and the values. listAt is the byte position where the
+// first {} stands in it, or -1 if there is none.
 func Line(command string, v Values) (line string, listAt int, err error) {
 	return lineIn(command, v, false)
 }
@@ -237,7 +201,7 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 	if ps {
 		quote = psQuote
 	}
-	names, _, _ := placeholders(command, ps)
+	names, _ := asked(parts)
 	if err := v.check(names); err != nil {
 		return "", -1, err
 	}

@@ -20,6 +20,7 @@ func TestTechnicalNamesAreApplicationOwned(t *testing.T) {
 		{Name: "imports", Files: module, Check: archtest.ForbidImportPaths(forbidden), Hint: hint},
 	}, []archtest.Exception{
 		{Rule: "literals", File: "tui/suggestedkeys_test.go", Item: "qat" + "las", Reason: "the path of the guide in this repository"},
+		{Rule: "literals", File: "snippets/source.go", Item: "qat" + "las", Reason: "the file that marks a source of snippets is part of a format several programs share"},
 	})
 }
 
