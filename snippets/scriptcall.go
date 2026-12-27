@@ -36,7 +36,8 @@ type Call struct {
 	Env []string
 }
 
-func systemHere() string {
+// SystemHere returns the system of this computer, OSLinux, OSMacOS or OSWindows.
+func SystemHere() string {
 	switch runtime.GOOS {
 	case "windows":
 		return OSWindows
@@ -58,7 +59,7 @@ func (sc StoredScript) Interpreter(system string) ([]string, error) {
 func (sc StoredScript) interpreter(system, file string) (program []string, ps bool, err error) {
 	switch system {
 	case "":
-		system = systemHere()
+		system = SystemHere()
 	case OSLinux, OSMacOS, OSWindows:
 	default:
 		return nil, false, fmt.Errorf("unknown system %q", system)
@@ -224,7 +225,7 @@ type scriptCall struct {
 func (sc StoredScript) call(at Target, v Values) (out scriptCall, err error) {
 	out.file = at.Path
 	if out.file == "" {
-		if at.OS != "" && at.OS != systemHere() {
+		if at.OS != "" && at.OS != SystemHere() {
 			return out, errors.New("the path of the script on the other computer is required")
 		}
 		out.file = sc.File

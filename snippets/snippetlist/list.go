@@ -80,7 +80,7 @@ type Collection struct {
 	Sources []Source
 	// Err says why the file of use and confirmations counts as empty, or is nil.
 	Err error
-	// entries are without the replaced ones.
+	// entries are in the order of the list and without the replaced ones.
 	entries []Entry
 }
 
@@ -100,13 +100,14 @@ func (l *List) Load() (*Collection, error) {
 		source := l.source(e)
 		out.Sources = append(out.Sources, source)
 		for _, entry := range entriesOf(source) {
-			record := state.Entries[entry.key()]
+			record := state.Entries[entry.Key()]
 			entry.LastUsed = record.Used
 			entry.Unconfirmed = !entry.Own && (!entry.sure || record.Confirmed != entry.print)
 			out.entries = append(out.entries, entry)
 		}
 	}
 	out.entries = withoutReplaced(out.entries)
+	out.sort()
 	return out, nil
 }
 
@@ -180,8 +181,8 @@ func (e *Entry) kind() string {
 	return "snippet"
 }
 
-// key names the entry in the file of use. The name of a source holds no /.
-func (e *Entry) key() string { return e.Source + "/" + e.kind() + "/" + e.ID }
+// Key names the entry among those of all sources, also in the file of use. The name of a source holds no /.
+func (e *Entry) Key() string { return e.Source + "/" + e.kind() + "/" + e.ID }
 
 func (e *Entry) replaces() string {
 	if e.Script != nil {
@@ -190,7 +191,8 @@ func (e *Entry) replaces() string {
 	return e.Snippet.Replaces
 }
 
-func (e *Entry) asks() bool {
+// Asks reports whether e says that a person is to be asked every time before it runs.
+func (e *Entry) Asks() bool {
 	if e.Script != nil {
 		return e.Script.Confirm
 	}
@@ -212,7 +214,7 @@ func withoutReplaced(entries []Entry) []Entry {
 
 // Used remembers that e ran now.
 func (l *List) Used(e Entry) error {
-	return l.change(e.key(), func(r *record, now time.Time) { r.Used = now })
+	return l.change(e.Key(), func(r *record, now time.Time) { r.Used = now })
 }
 
 // Confirm remembers that a person agreed to run e with the content it was loaded with. An entry of an own source needs
@@ -224,7 +226,7 @@ func (l *List) Confirm(e Entry) error {
 	case !e.sure:
 		return fmt.Errorf("%w: %q", ErrUnconfirmable, e.Source+"/"+e.ID)
 	}
-	return l.change(e.key(), func(r *record, _ time.Time) { r.Confirmed = e.print })
+	return l.change(e.Key(), func(r *record, _ time.Time) { r.Confirmed = e.print })
 }
 
 // Check reads the source of e again and reports whether to ask before it runs: the entry says so, or it is of others
@@ -243,15 +245,65 @@ func (l *List) Check(e Entry) (ask bool, err error) {
 	if source.Err != nil {
 		return true, source.Err
 	}
-	for _, now := range entriesOf(source) {
-		if now.key() != e.key() {
-			continue
-		}
-		if now.print != e.print {
-			break
-		}
-		state, _ := l.read()
-		return now.asks() || !now.Own && (!now.sure || state.Entries[now.key()].Confirmed != now.print), nil
+	now, err := same(source, e)
+	if err != nil {
+		return true, err
 	}
-	return true, fmt.Errorf("%w: %q", snippets.ErrChanged, e.Source+"/"+e.ID)
+	state, _ := l.read()
+	return now.Asks() || !now.Own && (!now.sure || state.Entries[now.Key()].Confirmed != now.print), nil
+}
+
+// same returns e as source holds it now, or a snippets.ErrChanged if it is not what was loaded.
+func same(source Source, e Entry) (Entry, error) {
+	for _, now := range entriesOf(source) {
+		if now.Key() == e.Key() && now.print == e.print {
+			return now, nil
+		}
+	}
+	return Entry{}, fmt.Errorf("%w: %q", snippets.ErrChanged, e.Source+"/"+e.ID)
+}
+
+// ScriptText is the content of a script.
+type ScriptText struct {
+	Path    string
+	Content []byte
+}
+
+// Scripts reads what e runs beside its own text: the script itself, or each script the snippet refers to, for a person
+// who is to see all of it before Confirm. A content that is not the one e was loaded with is a snippets.ErrChanged, and
+// a script that is missing or cannot be read another error.
+func (l *List) Scripts(e Entry) ([]ScriptText, error) {
+	source := l.source(snippetsync.Entry{Name: e.Source, Own: e.Own})
+	if source.Err != nil {
+		return nil, source.Err
+	}
+	now, err := same(source, e)
+	if err != nil {
+		return nil, err
+	}
+	paths := []string{now.ID}
+	if now.Snippet != nil {
+		need, err := now.Snippet.Needs()
+		if err != nil {
+			return nil, err
+		}
+		paths = need.Scripts
+	}
+	files, err := l.folder.Source(e.Source)
+	if err != nil {
+		return nil, err
+	}
+	var out []ScriptText
+	for _, at := range paths {
+		i := slices.IndexFunc(source.Contents.Scripts, func(s snippets.StoredScript) bool { return s.Path == at })
+		if i < 0 {
+			return nil, fmt.Errorf("%w: %q", snippets.ErrNoScript, at)
+		}
+		content, err := files.ReadScript(at, source.Contents.Scripts[i].Revision)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ScriptText{Path: at, Content: content})
+	}
+	return out, nil
 }

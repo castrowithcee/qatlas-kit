@@ -22,16 +22,21 @@ type Query struct {
 type View struct {
 	// Own are the entries of the own sources, Others those of the other sources.
 	Own, Others []Entry
-	// Rest counts the never used entries of others, which Others leaves out without a search.
+	// Rest counts the never used entries of others, which Others leaves out without a search and without a filter for a
+	// source or a tag.
 	Rest int
 	// Hidden counts the entries that the filters leave out.
 	Hidden int
 }
 
+// Entries returns all entries in the order of the list, the own ones first. A View has some of them in the same order.
+func (c *Collection) Entries() []Entry { return slices.Clone(c.entries) }
+
 // View returns the entries of q in their order.
 func (c *Collection) View(q Query) View {
 	var out View
 	search := strings.ToLower(strings.TrimSpace(q.Search))
+	calm := search == "" && q.Source == "" && q.Tag == ""
 	for _, e := range c.entries {
 		switch {
 		case q.Keep != nil && !q.Keep(e), search != "" && !e.has(search):
@@ -39,25 +44,37 @@ func (c *Collection) View(q Query) View {
 			out.Hidden++
 		case e.Own:
 			out.Own = append(out.Own, e)
-		case search == "" && e.LastUsed.IsZero():
+		case calm && e.LastUsed.IsZero():
 			out.Rest++
 		default:
 			out.Others = append(out.Others, e)
 		}
 	}
+	return out
+}
+
+// sort puts the entries in the order of the list.
+func (c *Collection) sort() {
 	order := map[string]int{}
 	for i, s := range c.Sources {
 		order[s.Name] = i
 	}
 	byUse := func(a, b Entry) int { return b.LastUsed.Compare(a.LastUsed) }
 	byName := func(a, b Entry) int {
-		return cmp.Or(strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), strings.Compare(a.key(), b.key()))
+		return cmp.Or(strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), strings.Compare(a.Key(), b.Key()))
 	}
-	slices.SortFunc(out.Own, func(a, b Entry) int { return cmp.Or(byUse(a, b), byName(a, b)) })
-	slices.SortFunc(out.Others, func(a, b Entry) int {
+	slices.SortFunc(c.entries, func(a, b Entry) int {
+		switch {
+		case a.Own != b.Own:
+			if a.Own {
+				return -1
+			}
+			return 1
+		case a.Own:
+			return cmp.Or(byUse(a, b), byName(a, b))
+		}
 		return cmp.Or(byUse(a, b), cmp.Compare(order[a.Source], order[b.Source]), byName(a, b))
 	})
-	return out
 }
 
 // has reports whether the lower case text search is in the name, the text or a tag of e.
