@@ -67,6 +67,8 @@ const (
 	TextProblemQuotedNext   tui.TextID = "snippetpick.problem.quotednext"
 	TextProblemPosition     tui.TextID = "snippetpick.problem.position"
 	TextProblemPositionNext tui.TextID = "snippetpick.problem.positionnext"
+	TextProblemScript       tui.TextID = "snippetpick.problem.script"
+	TextProblemScriptNext   tui.TextID = "snippetpick.problem.scriptnext"
 	TextProblemPattern      tui.TextID = "snippetpick.problem.pattern"
 	TextProblemPatternNext  tui.TextID = "snippetpick.problem.patternnext"
 	TextProblemChanged      tui.TextID = "snippetpick.problem.changed"
@@ -139,6 +141,8 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextProblemQuotedNext:   "Move the placeholder out of the quotes, since the shell would not keep its values apart there.",
 			TextProblemPosition:     "A placeholder stands where its value would not stay apart: %s",
 			TextProblemPositionNext: "Move the placeholder to where it is an argument of its own, not in a comment, a here-document or an expansion.",
+			TextProblemScript:       "The command refers to a script, which this collection cannot hold: %s",
+			TextProblemScriptNext:   "Write the path of the script instead of the reference.",
 			TextProblemPattern:      "The pattern is invalid.",
 			TextProblemPatternNext:  "Use a file name pattern such as *.log or report-?.txt.",
 			TextProblemChanged:      "The snippets changed since they were read. Nothing was written.",
@@ -206,6 +210,8 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextProblemQuotedNext:   "Setze den Platzhalter außerhalb der Anführungszeichen, denn die Shell hielte seine Werte dort nicht auseinander.",
 			TextProblemPosition:     "Ein Platzhalter steht dort, wo sein Wert nicht für sich bliebe: %s",
 			TextProblemPositionNext: "Setze den Platzhalter dorthin, wo er ein eigenes Argument ist, nicht in einen Kommentar, ein Here-Dokument oder eine Expansion.",
+			TextProblemScript:       "Der Befehl verweist auf ein Skript, das diese Sammlung nicht enthalten kann: %s",
+			TextProblemScriptNext:   "Schreibe den Pfad des Skripts statt des Verweises.",
 			TextProblemPattern:      "Das Muster ist ungültig.",
 			TextProblemPatternNext:  "Nimm ein Dateinamenmuster wie *.log oder bericht-?.txt.",
 			TextProblemChanged:      "Die Snippets haben sich seit dem Lesen geändert. Es wurde nichts geschrieben.",

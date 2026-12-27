@@ -55,6 +55,7 @@ func TestRandomPowerShellKeepsValuesApart(t *testing.T) {
 		"echo ", "a", "'", `"`, "`", "#", " #", " ", "\n", `\`, "`\n", "$", "$(", ")", "(", "${x", "}", "{", "{{v}}", " {{v}} ", "{{v}}", " {}",
 		"@'\n", "\n'@", "@\"\n", "\n\"@ ", "@", ";", "|", "<#", "#>", " <# it's #> ", " --% ", " --% a 'b\n", " # don't\n", "it's", "'b c'",
 		`"b $(echo c)"`, "$x", "=", ",", "\u2019", "\u201c", "$x = @'\nit's\n'@\n", "[", "]", "-", "1", "&", ".", "$x = ", "@(", "@{", "%", "`{",
+		"{{script:it's}}", " {{script:$(PWNED)}} ", "{{script:\u2019\"`}}", `\{{script:a'}}`,
 	}
 	rng := rand.New(rand.NewPCG(1, 2))
 	var lines []string
@@ -64,10 +65,15 @@ func TestRandomPowerShellKeepsValuesApart(t *testing.T) {
 			b.WriteString(pieces[rng.IntN(len(pieces))])
 		}
 		value := psHostile[rng.IntN(len(psHostile))]
-		if names, _, err := PlaceholdersFor(ShellPowerShell, b.String()); err != nil || len(names) == 0 {
+		need, err := Snippet{Command: b.String(), Shell: ShellPowerShell}.Needs()
+		if err != nil || len(need.Names)+len(need.Scripts) == 0 {
 			continue
 		}
-		line, _, err := LineFor(ShellPowerShell, b.String(), Values{List: []string{value, "x"}, Named: map[string]string{"v": value}})
+		v := Values{List: []string{value, "x"}, Named: map[string]string{"v": value}, Scripts: map[string]string{}}
+		for _, at := range need.Scripts {
+			v.Scripts[at] = value
+		}
+		line, _, err := LineFor(ShellPowerShell, b.String(), v)
 		if err != nil {
 			t.Fatal(err)
 		}

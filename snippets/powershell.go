@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -69,15 +68,16 @@ func LineFor(shell, command string, v Values) (line string, listAt int, err erro
 // start it with and the environment entry to add to its environment. The script holds no value: it reads
 // each value from the entry, as base64 of its UTF-8 bytes, so neither the command line nor the PowerShell
 // parser ever sees one. Each {{name}} becomes a variable and {} splats the list as separate arguments, so
-// nothing a value holds is ever read as a command. The values are the named ones in the order Placeholders
-// gives, then the list. A value with a NUL byte is refused with ErrNUL.
+// nothing a value holds is ever read as a command. The values are the named ones and the files of scripts in
+// order of first use, then the list. A value with a NUL byte is refused with ErrNUL.
 func PowerShell(command string, v Values) (args, env []string, err error) {
 	parts, err := parse(command, true)
 	if err != nil {
 		return nil, nil, err
 	}
-	names, _ := asked(parts)
-	if err := v.check(names); err != nil {
+	named, _ := asked(parts)
+	values, err := v.arguments(named)
+	if err != nil {
 		return nil, nil, err
 	}
 	var b strings.Builder
@@ -87,11 +87,11 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 		"[Environment]::SetEnvironmentVariable('" + PowerShellEnv + "', $null); ")
 	var items []string
 	add := func(s string) { items = append(items, "."+base64.StdEncoding.EncodeToString([]byte(s))) }
-	for i, n := range names {
+	for i, value := range values {
 		fmt.Fprintf(&b, "$snippet_v%d=$snippet_a[%d]; ", i, i)
-		add(v.Named[n])
+		add(value)
 	}
-	fmt.Fprintf(&b, "$snippet_list=@($snippet_a | Select-Object -Skip %d); ", len(names))
+	fmt.Fprintf(&b, "$snippet_list=@($snippet_a | Select-Object -Skip %d); ", len(values))
 	for _, e := range v.List {
 		add(e)
 	}
@@ -101,8 +101,8 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 			b.WriteString(p.text)
 		case 'l':
 			b.WriteString("@snippet_list")
-		case 'n':
-			b.WriteString("${snippet_v" + strconv.Itoa(slices.Index(names, p.text)) + "}")
+		case 'n', 's':
+			b.WriteString("${snippet_v" + strconv.Itoa(indexOf(named, p)) + "}")
 		}
 	}
 	u := utf16.Encode([]rune(b.String()))

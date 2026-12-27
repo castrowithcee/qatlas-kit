@@ -2,21 +2,22 @@
 // placeholders into a call that keeps every value apart from the command. It never runs a command: that is the
 // application's part, as it decides about host, rights and output.
 //
-// A Source is a folder with one YAML file for each snippet. It suits a Git repository that several devices share. A
-// File is the older form, one YAML file with a list of commands of one line. The application names every path, the
-// package has no default.
+// A Source is a folder with one YAML file for each snippet, and with scripts beside them. It suits a Git repository
+// that several devices share. A File is the older form, one YAML file with a list of commands of one line. The
+// application names every path, the package has no default.
 //
 // # A source
 //
 //	<source>/
 //	  qatlas-snippets.yaml     version: 1, name: <name to show>
 //	  snippets/**/<id>.yaml    one snippet for each file, in folders if you like
+//	  scripts/**/<path>        one script for each file, with metadata beside it in <path>.yaml if you like
 //	  .qatlas-snippets/        lock and work of this device, ignored by Git
 //
-// This is the contract of the format, for a person or a program that writes such files. Every file holds one YAML
-// document in UTF-8, a mapping of keys to values without aliases, of at most 64 KiB. The file qatlas-snippets.yaml has
-// the format version, a whole number from 1, and an optional name on one line. Without the file or the key the version
-// is 1. A snippet looks like this, and only name and text are required:
+// This is the contract of the format, for a person or a program that writes such files. Every file but a script holds
+// one YAML document in UTF-8, a mapping of keys to values without aliases, of at most 64 KiB. The file
+// qatlas-snippets.yaml has the format version, a whole number from 1, and an optional name on one line. Without the
+// file or the key the version is 1. A snippet looks like this, and only name and text are required:
 //
 //	name: Release install
 //	kind: command
@@ -71,10 +72,10 @@
 //
 // # Reading and changing a source
 //
-// Load returns the snippets, each with its ID and the revision of its file, and a Problem for each file it cannot use.
-// A damaged file takes no other with it. Files with another ending than .yaml or .yml, and names that begin with a dot,
-// are passed over. A snippet file that ends with .yml or .YAML is a Problem. A source holds at most 5000 files and
-// folders below snippets, what is above is not read.
+// Load returns the snippets, each with its ID and the revision of its file, the scripts, which are described below,
+// and a Problem for each file it cannot use. A damaged file takes no other with it. Files with another ending than
+// .yaml or .yml, and names that begin with a dot, are passed over. A snippet file that ends with .yml or .YAML is a
+// Problem. A source holds at most 5000 files and folders below snippets, what is above is not read.
 //
 // Add, Change, Remove, Move and SetName write one file at a time and all at once, so a reader never sees a part.
 // Change, Remove and Move take the revision a person saw and return ErrChanged, with nothing written, if the file has
@@ -86,8 +87,79 @@
 // keeps its ID where it is free, and deletes the original last, so an interruption leaves both. A second Move finishes
 // it where the copy has the same ID.
 //
+// Move does not take the scripts along that a snippet refers to, so in the other source it may miss them.
+//
 // The folder .qatlas-snippets holds the lock of the whole source and the file a change is about to put in place. It has
 // a .gitignore of its own that covers everything in it. Old contents are not kept: that is the part of the repository.
+//
+// # Scripts
+//
+// Every file below scripts is a script, whatever its ending. Its path below that folder, with / and the ending, names
+// it, such as backup/db.sh. The rules for an ID hold for this path too, and it holds no }} and does not end with }, as
+// no reference could name it then. A file that breaks a rule is a Problem. Names that begin with a dot are passed
+// over. Of two paths that differ only in capital letters the first counts. A source holds at most 2000 files and
+// folders below scripts, and a script has at most 1 MiB. It may hold any bytes, and they are kept as they are.
+//
+// The metadata of backup/db.sh lie in backup/db.sh.yaml. They are optional and may hold the keys name, tags, os,
+// variables, replaces, files, confirm and keys with the meaning they have for a snippet, and args:
+//
+//	name: Save the database
+//	args: "{{database}} --keep={{days}}"
+//	variables:
+//	  days:
+//	    default: 7
+//	confirm: true
+//
+// Without a name the file name is the name. The kind of a script is command and may be written as that. text and shell
+// are refused, as the file is the text and names its interpreter. Any other key is kept and has no meaning. A file
+// that ends with .yaml or .yml is never a script itself: one that belongs to no script, or ends with .yml or in
+// capital letters, is a Problem. Damaged metadata are a Problem too. The script stays in the list under its file name
+// with the reason in Err, but gives no call, as nobody knows whether it was to ask first.
+//
+// args are the arguments of the script on one line, which no shell reads. Spaces separate them. Single or double
+// quotes keep what stands between them together and are dropped, so two quotes with nothing between them are an empty
+// argument, and one kind is text inside the other. A backslash is a backslash. {{name}} may stand anywhere, also in
+// quotes and inside of an argument, and the argument stays one whatever the value holds. {} stands for one argument
+// for each entry. It must be an argument of its own, and in quotes it is text. There is no way to write the text
+// {{name}} itself.
+//
+// The revision of a script stands for the file and its metadata together, so it changes with either. ReadScript
+// returns the bytes, ChangeScript writes the metadata, WriteScript the bytes, and RemoveScript deletes both files. All
+// of them take the revision a person saw, as for a snippet. A script that is a program for its owner stays one.
+//
+// RenameScript gives a script another path in the same source, with its metadata, and changes every reference to it in
+// the snippets there. It writes the new files first, then the snippets, and deletes the old files last. So after an
+// interruption every reference still names a script, both may be there, and the same call again finishes it. A snippet
+// that is damaged or too large and may refer to the script stops it before anything is written. A path that is in use,
+// also in other capital letters, is refused, so to change only the letters takes two steps over another name. A file
+// that was renamed without this package is a missing script for the snippets that refer to it.
+//
+// # The interpreter of a script
+//
+// On Linux and macOS a first line with #! names the program, also behind a byte order mark and with the line breaks of
+// Windows. It must be an absolute path. What follows it is one argument on Linux, and macOS splits it at blanks, as
+// the systems do themselves. A first line that is longer than 511 bytes, holds control characters or names no such
+// program gives no interpreter, and the ending does not stand in for it. Without #!, and always on Windows, the ending
+// decides: sh for .sh, bash for .bash, and for .ps1 powershell.exe on Windows and pwsh elsewhere. Any other script has
+// no interpreter. It is in the list, and Interpreter says why it gives no call.
+//
+// A PowerShell script must end with .ps1, as PowerShell runs no other file, and of its first line only the program
+// counts, not its arguments. On Windows a path with [ ] * ? or ` is refused, as Windows PowerShell 5.1 may take it for
+// a pattern and run another file. The execution policy there stays in force.
+//
+// # The call of a script
+//
+// StoredScript.Call returns a program with its arguments, to be started without a shell, and StoredScript.Line a line
+// for a terminal with sh or PowerShell. A Target gives the path and the system where the script lies on another
+// computer. The path is an argument of its own. One that is not absolute gets ./ in front, so a leading - or + makes
+// no option of it, and nobody looks it up in the search path.
+//
+// PowerShell gets the call of its own script as described below for a command, so neither the path nor a value is read
+// as code or as a parameter. Only a word such as -Name that stands in args itself, with letters, digits and _, names a
+// parameter. The exit code is that of the script. In Call the script cannot ask a person, as PowerShell runs without a
+// terminal. Program may be replaced by another PowerShell, such as pwsh on Windows. Known limit: in a line for Windows
+// PowerShell 5.1 that starts another program, an argument that is empty or holds double quotes may arrive changed.
+// What is said below about the arguments of an MSYS sh on Windows holds for a script too.
 //
 // # Taking a File over
 //
@@ -136,11 +208,11 @@
 //
 // # Placeholders
 //
-// {} stands for a list of entries, such as the selected files. {{name}} stands for a value the application
-// asks for. A name has letters, digits, - and _. Anything else stays part of the command, so {{.Names}} is
-// text. A backslash keeps the next byte as it is: \{} is the text {}. A placeholder in single or double
-// quotes or in backticks is refused with ErrQuoted, as the shell would not keep its values apart there.
-// Placeholders names what a command asks for, so an application can ask for it first.
+// {} stands for a list of entries, such as the selected files. {{name}} stands for a value the application asks for. A
+// name has letters, digits, - and _. {{script:path}} stands for the file of a script and is described below. Anything
+// else stays part of the command, so {{.Names}} is text. A backslash keeps the next byte as it is: \{} is the text {}.
+// A placeholder in single or double quotes or in backticks is refused with ErrQuoted, as the shell would not keep its
+// values apart there. Placeholders names what a command asks for, so an application can ask for it first.
 //
 // A command may have several lines. Placeholders follows quotes, comments, here-documents and here-strings over
 // them, so the apostrophe in a comment such as # don't opens no quote for the next line. A placeholder in a comment,
@@ -160,12 +232,30 @@
 // A text is read by no shell, so Text puts each value into it as it is, and {{name}} may stand anywhere, also in
 // quotes. {} is no placeholder there. \{{name}} is the text {{name}}, and \\{{name}} a backslash before the value.
 //
+// # References to scripts
+//
+// {{script:backup/db.sh}} in the text of a snippet stands for the file of that script in the same source. The path
+// ends at the first }} of the line. In a command it stands where a {{name}} may stand, is refused where that is
+// refused, and becomes one quoted argument. A path that is not absolute gets ./ there, as in the call of a script. In
+// a text it is the path as it is. \{{script:path}} is no reference, as for {{name}}. Known limit: Windows PowerShell
+// 5.1 may take [ ] in a path after & for a pattern.
+//
+// It is no value to ask for. Snippet.Needs names the scripts beside the values. Contents.ScriptFiles gives the files
+// for Values.Scripts, in the source or where the application says they lie on another computer. A script that the
+// source does not hold gives no file, so the snippet gives no call. Contents.MissingScripts names it, and WithScript
+// points a snippet to another one. The capital letters of a path count on every system. Where no file is given, each
+// function that makes a call returns ErrNoScript, and so do Placeholders and PlaceholdersFor for every command with a
+// reference: a reference never becomes part of a call as text.
+//
+// A File holds no scripts. A snippet in it that has such a text stays readable but gives no call, unless the
+// application gives a file in Values.Scripts. After Import it refers to the scripts of the source.
+//
 // # Calls
 //
 // Script returns a script for `sh -c script sh args...` and the arguments. The script holds no value: each
 // {{name}} becomes a quoted reference to an argument and {} becomes "$@", or a reference to each entry where a
-// function, set or shift in the command may change "$@". The arguments are the named values in the order
-// Placeholders gives, then the list. Line returns the command to show or edit, with each value in single
+// function, set or shift in the command may change "$@". The arguments are the named values and the files of scripts in
+// order of first use, then the list. Line returns the command to show or edit, with each value in single
 // quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of the command
 // and of its values, and is meant for sh: a shell that reads # in a line typed by a person as text, as zsh
 // does, may take it otherwise. In both forms the shell never reads a value or an entry as a command, and a
@@ -197,6 +287,9 @@
 // What lies in a Source is not trusted. No link in it is followed, neither to read nor to write nor to delete, also
 // not one that stays inside. Only the folder itself may be a link, as the application names it. The size of a file, the
 // number of files and folders and their depth are limited, also for what is written. A source moves nothing into itself.
+//
+// The path of a script and its first line are foreign text. Neither is read as a command, and the path never as an
+// option. A script without a known interpreter, with damaged metadata or that is missing gives no call.
 //
 // Placeholders in quotes and in other places that would not keep a value apart are refused in a command, and values
 // never enter a script.

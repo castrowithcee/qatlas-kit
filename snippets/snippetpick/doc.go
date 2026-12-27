@@ -28,7 +28,8 @@
 // is matched with path.Match against the part of each entry after its last slash or backslash. Without a
 // pattern {} stands for every entry, also for none. A snippet with an invalid pattern or with a placeholder that
 // package snippets refuses, in quotes or in another place that would not keep its value apart, is not offered, and
-// the list counts such snippets above the rows.
+// neither is one that refers to a script, which only a snippets.Source holds. The list counts such snippets above the
+// rows.
 //
 // A missing or empty collection is an empty list that says how the first snippet comes about: with the key of
 // Spec.Save where one is set. A collection that cannot be read, or that a newer version wrote, is passed as

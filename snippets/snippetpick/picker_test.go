@@ -78,12 +78,13 @@ func TestSnippetsThatCannotBeUsedAreCountedNotOffered(t *testing.T) {
 	spec := sampleSpec()
 	spec.Snippets = append(spec.Snippets,
 		snippets.Snippet{Name: "badpattern", Command: "ls {}", Files: "[a"},
-		snippets.Snippet{Name: "quoted", Command: `echo "{{x}}"`})
+		snippets.Snippet{Name: "quoted", Command: `echo "{{x}}"`},
+		snippets.Snippet{Name: "script", Command: "sh {{script:a.sh}}"})
 	p := newPicker(t, spec, i18n.English)
-	if got := shown(p); len(got) != 4 || slices.Contains(got, "badpattern") || slices.Contains(got, "quoted") {
+	if got := shown(p); len(got) != 4 || slices.Contains(got, "badpattern") || slices.Contains(got, "quoted") || slices.Contains(got, "script") {
 		t.Errorf("shown %v", got)
 	}
-	contains(t, plain(t, p, 100, 12), "2 not offered")
+	contains(t, plain(t, p, 100, 12), "3 not offered")
 }
 
 func choose(t *testing.T, p *Picker, name string) {

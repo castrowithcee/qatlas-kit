@@ -21,18 +21,22 @@ const (
 	// sourceFile names the format version and the name of a source. The name is part of the format, which several
 	// programs share.
 	sourceFile = "qatlas-snippets.yaml"
-	// snippetFolder holds the snippets of a source.
+	// snippetFolder holds the snippets of a source, scriptFolder its scripts.
 	snippetFolder = "snippets"
+	scriptFolder  = "scripts"
 	// workFolder holds what a change needs for a moment: the lock and the new content of a file. It belongs to the
 	// device, so its .gitignore keeps it out of a repository.
 	workFolder = ".qatlas-snippets"
 
 	ignoreFile = ".gitignore"
 
-	// maxFileSize is the largest file of a source in bytes.
-	maxFileSize = 64 << 10
-	// maxEntries is how many files and folders a source may hold in its folder of snippets.
+	// maxFileSize is the largest file of a source in bytes, and maxScriptSize the largest script.
+	maxFileSize   = 64 << 10
+	maxScriptSize = 1 << 20
+	// maxEntries is how many files and folders a source may hold in its folder of snippets, and maxScripts in its folder
+	// of scripts, the metadata included.
 	maxEntries = 5000
+	maxScripts = 2000
 )
 
 // Source is a collection as a folder with one file for each snippet. What lies in it is not trusted: another person
@@ -80,7 +84,7 @@ type Problem struct {
 	// Path lies below the folder of the source, with /. It may hold any character, so it must be escaped where it is
 	// shown.
 	Path string
-	// ID and Revision are set for a file that was read, so that Remove can delete it.
+	// ID and Revision are set for the file of a snippet that was read, so that Remove can delete it.
 	ID       string
 	Revision Revision
 	// Err says why. It is a *FormatError where the content of the file is the reason.
@@ -93,6 +97,8 @@ type Contents struct {
 	Name string
 	// Snippets are sorted by ID.
 	Snippets []Stored
+	// Scripts are sorted by Path.
+	Scripts  []StoredScript
 	Problems []Problem
 }
 
@@ -143,6 +149,9 @@ func (s *Source) Load() (Contents, error) {
 		used[foldID(id)] = id
 		out.Snippets = append(out.Snippets, Stored{ID: id, Revision: rev, Snippet: snippet})
 	}
+	if err := s.loadScripts(root, &out); err != nil {
+		return Contents{}, err
+	}
 	return out, nil
 }
 
@@ -182,59 +191,86 @@ func (s *Source) loadHead(root *os.Root, out *Contents) error {
 	return nil
 }
 
-// listIDs returns the IDs of the files in the folder of the snippets, sorted. Names that begin with a dot and files
-// with another ending belong to other programs and are passed over. all are the paths of everything that lies there.
-func listIDs(root *os.Root, out *Contents) (ids, all []string) {
-	left := maxEntries
+// listIDs returns the IDs of the files in the folder of the snippets, sorted. Files with another ending belong to other
+// programs and are passed over.
+func listIDs(root *os.Root, out *Contents) (ids []string, files listing) {
+	files = listFolder(root, snippetFolder, maxEntries, out, func(at string) string {
+		ending := strings.ToLower(path.Ext(at))
+		switch {
+		case ending != fileEnding && ending != ".yml":
+			return ""
+		case !strings.HasSuffix(at, fileEnding):
+			return "the name of a snippet must end with " + fileEnding
+		}
+		id := strings.TrimSuffix(at, fileEnding)
+		why := idProblem(id)
+		if why == "" {
+			ids = append(ids, id)
+		}
+		return why
+	})
+	slices.Sort(ids)
+	return ids, files
+}
+
+// listing is what lies in a folder of a source.
+type listing struct {
+	// all are the paths of everything there, below the folder.
+	all []string
+	// unread is why a part of it is not in all, or nil.
+	unread error
+}
+
+// listFolder looks at everything below folder, up to most files and folders. Names that begin with a dot belong to
+// other programs and are passed over. take gets the path of each file below folder and returns why it cannot be used,
+// or an empty text.
+func listFolder(root *os.Root, folder string, most int, out *Contents, take func(at string) string) (files listing) {
+	left := most
 	var walk func(dir string)
 	walk = func(dir string) {
-		at := path.Join(snippetFolder, dir)
+		at := path.Join(folder, dir)
 		names, err := readNames(root, at, left+1)
 		if errors.Is(err, fs.ErrNotExist) {
 			return
 		}
 		if err != nil {
 			out.Problems = append(out.Problems, Problem{Path: at, Err: err})
+			files.unread = fmt.Errorf("%s: %w", at, err)
 			return
 		}
 		if len(names) > left {
-			out.problem(at, "the source holds more than %d files and folders, the rest is not read", maxEntries)
+			files.unread = fmt.Errorf("the source holds more than %d files and folders, the rest is not read", most)
+			out.Problems = append(out.Problems, Problem{Path: at, Err: files.unread})
 			names = names[:left]
 		}
 		left -= len(names)
 		for _, name := range names {
-			all = append(all, path.Join(dir, name))
+			below := path.Join(dir, name)
+			files.all = append(files.all, below)
 			if strings.HasPrefix(name, ".") {
 				continue
 			}
-			id := path.Join(dir, name)
-			at := path.Join(snippetFolder, id)
+			at := path.Join(folder, below)
 			info, err := root.Lstat(filepath.FromSlash(at))
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
-			ending := strings.ToLower(path.Ext(name))
 			why := ""
 			switch {
 			case err != nil:
 				why = err.Error()
+				files.unread = fmt.Errorf("%s: %w", at, err)
 			case info.Mode().Type() == fs.ModeSymlink:
 				why = "it is a link, and links are not followed"
 			case info.IsDir():
-				if why = idProblem(id); why == "" && strings.Count(id, "/")+1 > maxDepth {
+				if why = idProblem(below); why == "" && strings.Count(below, "/")+1 > maxDepth {
 					why = fmt.Sprintf("it lies more than %d folders deep", maxDepth)
 				}
 				if why == "" {
-					walk(id)
+					walk(below)
 				}
-			case ending != fileEnding && ending != ".yml":
-			case !strings.HasSuffix(name, fileEnding):
-				why = "the name of a snippet must end with " + fileEnding
 			default:
-				id = strings.TrimSuffix(id, fileEnding)
-				if why = idProblem(id); why == "" {
-					ids = append(ids, id)
-				}
+				why = take(below)
 			}
 			if why != "" {
 				out.problem(at, "%s", why)
@@ -242,8 +278,7 @@ func listIDs(root *os.Root, out *Contents) (ids, all []string) {
 		}
 	}
 	walk("")
-	slices.Sort(ids)
-	return ids, all
+	return files
 }
 
 // readNames returns up to limit names in the folder at, sorted. It refuses a link.
@@ -279,6 +314,10 @@ func patiently(op func() error) error {
 // readFile reads the regular file at below root. It refuses a link and a file above the limit.
 func readFile(root *os.Root, at string) ([]byte, error) {
 	name := filepath.FromSlash(at)
+	most := maxFileSize
+	if strings.HasPrefix(at, scriptFolder+"/") && !isMeta(at) {
+		most = maxScriptSize
+	}
 	var data []byte
 	err := patiently(func() error {
 		// Opening a pipe or a device may block or have an effect, so look first. root keeps a link that comes
@@ -295,14 +334,14 @@ func readFile(root *os.Root, at string) ([]byte, error) {
 			return err
 		}
 		defer func() { _ = f.Close() }()
-		data, err = io.ReadAll(io.LimitReader(f, maxFileSize+1))
+		data, err = io.ReadAll(io.LimitReader(f, int64(most)+1))
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > maxFileSize {
-		return nil, fmt.Errorf("it is larger than %d KiB", maxFileSize>>10)
+	if len(data) > most {
+		return nil, fmt.Errorf("it is larger than %d KiB", most>>10)
 	}
 	return data, nil
 }

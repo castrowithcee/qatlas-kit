@@ -76,17 +76,11 @@ func (s *Source) Change(id string, seen Revision, sn Snippet) (Stored, error) {
 				sn.Shell = ShellSh
 			}
 		}
-		old, errOld := entryNode(read)
-		next, errNext := entryNode(sn)
-		if err := errors.Join(errOld, errNext); err != nil {
-			return err
-		}
-		if equal(old, next) {
+		if same(read, sn) {
 			out = Stored{ID: id, Revision: seen, Snippet: read}
 			return nil
 		}
-		merge(doc.Content[0], old, next, inSource)
-		if data, read, err = encodeSnippet(file, doc, sn); err != nil {
+		if data, read, err = changed(file, doc, read, sn); err != nil {
 			return err
 		}
 		rev, err := s.replace(root, snippetPath(id), data, seen)
@@ -97,6 +91,17 @@ func (s *Source) Change(id string, seen Revision, sn Snippet) (Stored, error) {
 		return Stored{}, err
 	}
 	return out, nil
+}
+
+// changed returns the content of a file whose document holds read, with sn in its place.
+func changed(file string, doc *yaml.Node, read, sn Snippet) ([]byte, Snippet, error) {
+	old, errOld := entryNode(read)
+	next, errNext := entryNode(sn)
+	if err := errors.Join(errOld, errNext); err != nil {
+		return nil, Snippet{}, err
+	}
+	merge(doc.Content[0], old, next, inSource)
+	return encodeSnippet(file, doc, sn)
 }
 
 // Remove deletes the file of the snippet id, unless it has another revision than seen, which is an ErrChanged. It also
@@ -188,6 +193,11 @@ func entryNode(sn Snippet) (*yaml.Node, error) {
 	if key, reason := sn.checkInSource(); reason != "" {
 		return nil, fmt.Errorf("%s: %s", key, reason)
 	}
+	return fieldsNode(sn).Node, nil
+}
+
+// fieldsNode is entryNode without the check.
+func fieldsNode(sn Snippet) mappingNode {
 	n := mapping()
 	n.putText("name", sn.Name)
 	n.putText("kind", sn.Kind)
@@ -218,7 +228,7 @@ func entryNode(sn Snippet) (*yaml.Node, error) {
 		n.put("keys", keys.Node)
 	}
 	n.putText("replaces", sn.Replaces)
-	return n.Node, nil
+	return n
 }
 
 type mappingNode struct{ *yaml.Node }
@@ -307,8 +317,8 @@ type stock struct {
 
 func takeStock(root *os.Root) *stock {
 	ids, all := listIDs(root, &Contents{})
-	files := &stock{ids: ids, taken: map[string]bool{}, count: len(all)}
-	for _, at := range all {
+	files := &stock{ids: ids, taken: map[string]bool{}, count: len(all.all)}
+	for _, at := range all.all {
 		files.taken[foldID(at)] = true
 	}
 	return files
@@ -318,12 +328,7 @@ func (f *stock) has(id string) bool { return f.taken[foldID(id+fileEnding)] }
 
 // create writes a new file and, in a source without one, the file that names the version.
 func (s *Source) create(root *os.Root, files *stock, id string, data []byte, read Snippet) (Stored, error) {
-	added := 1
-	for folder := path.Dir(id); folder != "."; folder = path.Dir(folder) {
-		if _, err := root.Lstat(filepath.FromSlash(path.Join(snippetFolder, folder))); errors.Is(err, fs.ErrNotExist) {
-			added++
-		}
-	}
+	added := 1 + missingFolders(root, snippetFolder, id)
 	if files.count+added > maxEntries {
 		return Stored{}, fmt.Errorf("the source %s holds %d files and folders, and %d is the most", s.dir, files.count, maxEntries)
 	}
@@ -331,12 +336,8 @@ func (s *Source) create(root *os.Root, files *stock, id string, data []byte, rea
 	if _, _, err := s.revision(root, snippetPath(id)); err != nil {
 		return Stored{}, err
 	}
-	if _, rev, err := s.revision(root, sourceFile); err != nil {
+	if err := s.writeHead(root); err != nil {
 		return Stored{}, err
-	} else if rev == configfile.RevisionAbsent {
-		if _, err := s.replace(root, sourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev); err != nil {
-			return Stored{}, err
-		}
 	}
 	rev, err := s.replace(root, snippetPath(id), data, configfile.RevisionAbsent)
 	if err != nil {
@@ -347,13 +348,45 @@ func (s *Source) create(root *os.Root, files *stock, id string, data []byte, rea
 	return Stored{ID: id, Revision: rev, Snippet: read}, nil
 }
 
+// missingFolders counts the folders on the way from folder to at that are not there yet.
+func missingFolders(root *os.Root, folder, at string) (missing int) {
+	for dir := path.Dir(at); dir != "."; dir = path.Dir(dir) {
+		if _, err := root.Lstat(filepath.FromSlash(path.Join(folder, dir))); errors.Is(err, fs.ErrNotExist) {
+			missing++
+		}
+	}
+	return missing
+}
+
+// writeHead writes the file that names the version into a source without one.
+func (s *Source) writeHead(root *os.Root) error {
+	_, rev, err := s.revision(root, sourceFile)
+	if err != nil || rev != configfile.RevisionAbsent {
+		return err
+	}
+	_, err = s.replace(root, sourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev)
+	return err
+}
+
 // remove deletes the file of the snippet id if it has the revision seen.
 func (s *Source) remove(root *os.Root, id string, seen Revision) error {
+	if why := idProblem(id); why != "" {
+		return fmt.Errorf("%w: %q: %s", ErrNotFound, id, why)
+	}
+	return s.removeFile(root, snippetPath(id), seen)
+}
+
+// removeFile deletes the file at if it has the revision seen.
+func (s *Source) removeFile(root *os.Root, at string, seen Revision) error {
 	return patiently(func() error {
-		if _, err := s.current(root, id, seen); err != nil {
+		_, rev, err := s.revision(root, at)
+		if err != nil {
 			return err
 		}
-		return root.Remove(filepath.FromSlash(snippetPath(id)))
+		if rev != seen || rev == configfile.RevisionAbsent {
+			return &configfile.ConflictError{Path: s.file(at)}
+		}
+		return root.Remove(filepath.FromSlash(at))
 	})
 }
 
@@ -416,6 +449,11 @@ func (s *Source) revision(root *os.Root, at string) ([]byte, Revision, error) {
 
 // replace gives the file at the content data at once, if it still has the revision seen, and returns the new revision.
 func (s *Source) replace(root *os.Root, at string, data []byte, seen Revision) (Revision, error) {
+	return s.replaceLike(root, at, "", data, seen)
+}
+
+// replaceLike is replace, and the new file is a program for its owner if the file like is one.
+func (s *Source) replaceLike(root *os.Root, at, like string, data []byte, seen Revision) (Revision, error) {
 	unchanged := func() error {
 		_, rev, err := s.revision(root, at)
 		if err == nil && rev != seen {
@@ -435,6 +473,12 @@ func (s *Source) replace(root *os.Root, at string, data []byte, seen Revision) (
 	}
 	if err := configfile.WriteNewPrivateFile(s.file(next), data); err != nil {
 		return "", err
+	}
+	// Windows has no such permission and reports none.
+	if info, err := root.Lstat(filepath.FromSlash(like)); err == nil && info.Mode().IsRegular() && info.Mode()&0o100 != 0 {
+		if err := root.Chmod(filepath.FromSlash(next), 0o700); err != nil {
+			return "", err
+		}
 	}
 	if err := patiently(func() error {
 		// Another program may write without the lock, so look again at the last moment.
