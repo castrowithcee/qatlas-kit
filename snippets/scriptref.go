@@ -106,8 +106,8 @@ func needs(parts []part) Needs {
 // WithScript returns s with every reference to the script from pointing to the script to instead, also in a place where
 // a reference is refused.
 func (s Snippet) WithScript(from, to string) (Snippet, error) {
-	if why := scriptProblem(to); why != "" {
-		return Snippet{}, fmt.Errorf("script %q: %s", to, why)
+	if err := CheckScriptPath(to); err != nil {
+		return Snippet{}, err
 	}
 	parts, _ := s.partsOf()
 	var b strings.Builder

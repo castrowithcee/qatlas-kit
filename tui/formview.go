@@ -88,6 +88,12 @@ func (f *Form) View(styles Styles, width, height int) (string, []Target) {
 
 // viewLead is View under the lead; ok is false where the form asks for a larger terminal.
 func (f *Form) viewLead(styles Styles, width, height int) (string, []Target, bool) {
+	if f.above != nil {
+		if view, targets, ok := f.viewAbove(styles, width, height); ok {
+			return view, targets, true
+		}
+		return f.viewFields(styles, width, height)
+	}
 	lead := f.leadRows(styles, width)
 	if len(lead) > 0 && height > len(lead)+1 {
 		// The lead gives way only where the fields do not fit below it.
@@ -221,7 +227,7 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 // layoutOnce is pickLayout with the hint as hintGives allows.
 func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) {
 	try := func(lay formLayout) (formDrawing, layoutResult) { return f.draw(lay, width, height, styles) }
-	if len(f.sections) >= 2 && width >= formListMinWidth && f.focus >= 0 {
+	if len(f.sections) >= 2 && !f.compact && width >= formListMinWidth && f.focus >= 0 {
 		if d, res := try(formLayout{list: true, boxed: true}); res == layoutDrawn {
 			f.single = true
 			return d, true
@@ -233,7 +239,7 @@ func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) 
 		}
 	}
 	f.single = false
-	d, res := try(formLayout{boxed: true, headings: true})
+	d, res := try(formLayout{boxed: !f.compact, headings: true})
 	if res == layoutDrawn {
 		return d, true
 	}
@@ -394,6 +400,17 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 		if !ok {
 			return formDrawing{}, layoutNarrow
 		}
+		if f.compact && f.focus >= 0 {
+			rows := 0
+			for _, b := range blocks {
+				rows += len(b.lines)
+			}
+			if rows > height {
+				f.brief = true
+				blocks, _ = f.blocks(max(width-1, 1), lay.boxed, lay.headings, only, styles)
+				f.brief = false
+			}
+		}
 		body, ok := f.fit(blocks, height, width-1, styles)
 		if !ok {
 			return formDrawing{}, layoutShort
@@ -408,7 +425,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	inner := width - listWidth - 1 - 4
 	current := f.shownSection()
 	section, _ := f.section(current)
-	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(f.text.Lookup(section.Title)), inner))}
+	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(section.name(f.text)), inner))}
 	if section.Lead != "" {
 		head = append(head, styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(section.Lead)), inner)))
 	}
@@ -745,7 +762,12 @@ func (f *Form) redact(text string) string {
 	return text
 }
 
-func (f *Form) label(i int) string { return Escape(f.text.Lookup(f.fields[i].Label)) }
+func (f *Form) label(i int) string {
+	if text := f.fields[i].LabelText; text != "" {
+		return Escape(text)
+	}
+	return Escape(f.text.Lookup(f.fields[i].Label))
+}
 
 // labelWidth is the width of the longest label of the fields of a section.
 func (f *Form) labelWidth(section SectionID) int {
@@ -762,7 +784,7 @@ func (f *Form) labelWidth(section SectionID) int {
 // no field has a problem, of one with a warning.
 func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 	closed := f.closed(s.ID)
-	text := Escape(f.text.Lookup(s.Title))
+	text := Escape(s.name(f.text))
 	if closed {
 		text += " " + Escape(f.text.Lookup(TextFormSectionClosed))
 	}
@@ -1011,6 +1033,26 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 			b.lines = append(b.lines, indent+r)
 		}
 	}
+	extras := !f.brief || i == f.focus
+	if len(field.Offers) > 0 && extras {
+		rows, targets := f.offerRows(i, max(width-len(indent), 1), styles)
+		b.targets = append(b.targets, OffsetTargets(targets, len(indent), len(b.lines))...)
+		for _, r := range rows {
+			b.lines = append(b.lines, indent+r)
+		}
+	}
+	if field.Note != "" && extras {
+		lines := Wrap(Escape(field.Note), max(width-len(indent), 1))
+		if i == f.focus {
+			b.hint, b.hintAt, b.width, b.indent = lines, len(b.lines), width, indent
+		} else if len(lines) > noteRowsMost {
+			lines = lines[:noteRowsMost]
+			lines[noteRowsMost-1] = styles.Truncate(lines[noteRowsMost-1]+styles.Glyph(GlyphEllipsis), max(width-len(indent), 1))
+		}
+		for _, l := range lines {
+			b.lines = append(b.lines, indent+styles.Render(StyleHint, l))
+		}
+	}
 	sign := strings.TrimSpace(styles.Glyph(GlyphInfo))
 	showSign := focused && field.More && f.keys.Info != "" && !f.explained
 	if focused && (field.Hint != "" || showSign) && field.Kind != FieldReadOnly {
@@ -1023,7 +1065,10 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 			text = strings.TrimSpace(text + styles.Glyph(GlyphInfo))
 		}
 		lines := Wrap(text, max(width-len(indent), 1))
-		b.hint, b.hintAt, b.width, b.indent = lines, len(b.lines), width, indent
+		if len(b.hint) == 0 {
+			b.hintAt = len(b.lines)
+		}
+		b.hint, b.width, b.indent = append(b.hint, lines...), width, indent
 		for j, l := range lines {
 			b.lines = append(b.lines, indent+styles.Render(StyleHint, l))
 			if showSign && j == len(lines)-1 {
@@ -1212,7 +1257,7 @@ func boolInt(b bool) int {
 
 // enterAnswers reports whether enter now gives the button of the action id without it having the focus.
 func (f *Form) enterAnswers(id ActionID) bool {
-	return f.enter == id && !f.onButton() && !f.open && !f.cal && !f.capture && f.focus >= 0 &&
+	return (f.enter == id || f.lastEnter == id && f.markedOffer() == nil && f.onLast()) && id != "" && !f.onButton() && !f.open && !f.cal && !f.capture && f.focus >= 0 &&
 		f.fields[f.focus].Kind != FieldDate
 }
 
@@ -1238,7 +1283,7 @@ func (f *Form) unanswered(hints []Hint) []Hint {
 		return hints
 	}
 	return slices.DeleteFunc(slices.Clone(hints), func(h Hint) bool {
-		if h.Action == f.keys.Enter && (f.onButton() || f.enterAnswers(f.enter)) {
+		if h.Action == f.keys.Enter && (f.onButton() || f.enterAnswers(f.enter) || f.enterAnswers(f.lastEnter)) {
 			return true
 		}
 		return slices.ContainsFunc(f.buttons, func(b FormButton) bool { return b.Action == h.Action })
@@ -1297,7 +1342,13 @@ func (f *Form) drawModal(styles Styles, title string, hints []Hint, keys *Keymap
 	}
 	formH := f.fieldRows(styles, inner+1) + extra
 	if formH+2+2 > room.Height {
-		return "", nil, false
+		if !f.scrolls {
+			return "", nil, false
+		}
+		formH = room.Height - 2 - 2
+		if _, _, fits := f.viewLead(styles, inner+1, formH); !fits || formH < 1 {
+			return "", nil, false
+		}
 	}
 	// The last column of the form, for its scroll bar, is the padding of the frame.
 	body, ts := f.View(styles, inner+1, formH)

@@ -1,12 +1,12 @@
 Type to search                                                        
-  NAME    COMMAND                                        TAGS         
-  ------------------------------------------------------------------  
-> tail    tail -n 50 {}                                  logs, files  
-  greet   echo hello {{who}} and {{who}}, see {{where}}  demo         
-  remove  rm -- {}                                       cleanup      
-  copy    cp {} {{target}}                               files        
+   Tag: all v                                                         
+  NAME    KIND     CONTENT                                TAGS        
+  ------------------------------------------------------------------- 
+> copy    command  cp {} {{target}}                       files       
+  greet   command  echo hello {{who}} and {{who}}, see ~  demo        
+  remove  command  rm -- {}                               cleanup     
+  tail    command  tail -n 50 {}                          logs, files 
                                                                       
                                                                       
                                                                       
-                                                                      
-enter open  esc back  up up  down down
+enter open  esc back  tab filter  up up  down down

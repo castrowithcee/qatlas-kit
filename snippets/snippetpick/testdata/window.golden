@@ -1,20 +1,20 @@
   background                                                                    
   background                                                                    
-  background                                                                    
-  background                                                                    
-  ba#= Snippets ======================================================= x =#    
-  ba| Type to search                                                       |    
-  ba|   NAME    COMMAND                                        TAGS        |    
-  ba|   ------------------------------------------------------------------ |    
-  ba| > tail    tail -n 50 {}                                  logs, files |    
-  ba|   greet   echo hello {{who}} and {{who}}, see {{where}}  demo        |    
-  ba|   remove  rm -- {}                                       cleanup     |    
-  ba|   copy    cp {} {{target}}                               files       |    
-  ba|                                                                      |    
-  ba| enter open  esc back                                                 |    
-  ba#======================================================================#    
-  background                                                                    
-  background                                                                    
-  background                                                                    
+  #= Snippets =========================================================== x =#  
+  | Type to search                                                           |  
+  |    Tag: all v                                                            |  
+  |   NAME    KIND     CONTENT                                   TAGS        |  
+  |   ---------------------------------------------------------------------- |  
+  | > copy    command  cp {} {{target}}                          files       |  
+  |   greet   command  echo hello {{who}} and {{who}}, see {{w~  demo        |  
+  |   remove  command  rm -- {}                                  cleanup     |  
+  |   tail    command  tail -n 50 {}                             logs, files |  
+  |                                                                          |  
+  |                                                                          |  
+  |                                                                          |  
+  | [ New ]  [ Edit ]                                                        |  
+  |                                                                          |  
+  | enter open  esc back  tab filter                                         |  
+  #==========================================================================#  
   background                                                                    
   background                                                                    

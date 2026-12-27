@@ -169,6 +169,13 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // of the value of a text, masked, path or read-only field; the default shows none. KeepOpen belongs to a choice
 // field only: with FormSpec.Apply its list stays open when a value is taken, so values can be tried one after
 // the other. Without Apply it has no effect.
+//
+// LabelText and Note are finished texts of the application, such as those of foreign data, drawn masked. LabelText
+// stands in place of Label. Note is a dimmed line under the field that stays without the focus too, where a field shows
+// at most two rows of it. Offers belongs to a text field or a text area and are values that stand under it, each a
+// button that puts it into the field, which takes any other text as well. The one in the field is ticked. Down leads
+// from the text to the offers and further to the next field, left and right mark one, enter, tab or a click takes it, up
+// leads back, and a typed character goes to the text from there too.
 type FormField struct {
 	ID      FieldID
 	Section SectionID
@@ -185,17 +192,33 @@ type FormField struct {
 	More    bool
 	Status  FormStatus
 
-	KeepOpen bool
+	KeepOpen  bool
+	LabelText string
+	Note      string
+	Offers    []string
 }
 
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
 // An advanced section stays closed and dimmed while none of its fields holds a value or a problem, the focus
 // is not in it and the person has not opened it.
+//
+// TitleText is a finished text of the application, such as one that holds a name from foreign data, drawn masked. It
+// stands in place of Title.
 type FormSection struct {
 	ID       SectionID
 	Title    TextID
 	Lead     TextID
 	Advanced bool
+
+	TitleText string
+}
+
+// name is the title of s before masking.
+func (s FormSection) name(text Translator) string {
+	if s.TitleText != "" {
+		return s.TitleText
+	}
+	return text.Lookup(s.Title)
 }
 
 // FormProblem is a problem of a refused save, with its cause and the next step; Field names the field it
@@ -222,7 +245,8 @@ type FormWarning struct {
 // may leave Save empty; set, it confirms the text typed into the focused field there. Info is optional:
 // it is the action of the application that explains the focused field, which the form never reads as a key.
 // Set, it must be an action of the key table that no other form key and no button has, and it lets the
-// sign of a field with More report it as a click. Left empty, the form draws no sign.
+// sign of a field with More report it as a click. Left empty, the form draws no sign. Toggle may stay empty where no
+// field is a choice or a multiple choice.
 type FormKeys struct {
 	Up, Down, Next, Prev, PageUp, PageDown, Left, Right, First, Last, Enter, Toggle, Save, Back ActionID
 	Info                                                                                        ActionID
@@ -279,6 +303,30 @@ type FormSpec struct {
 	// has no save bar and names no save, and its lead says that changes apply at once. The default, nil, leaves the
 	// values to a save.
 	Apply func(field FieldID, value FormValue) []FormProblem
+	// Finish is the action enter gives in the last field that takes input, for a short form that is answered and not
+	// saved, such as the values of a call. Its button is drawn as the answer to enter while the focus is there. Enter
+	// in a text area then goes on too, and line breaks come by paste. Empty, the default, ends enter at the last field.
+	Finish ActionID
+	// Above gives rows that stand over the fields and do not scroll with them, such as a preview of the result, styled
+	// and escaped, at most most of them in width cells. Each drawing asks for them anew, with a smaller most where the
+	// focused field does not fit below, and leaves them out where not even one row does. They stand in place of the
+	// lead. The default is none.
+	Above func(styles Styles, width, most int) []string
+	// Scrolls lets the fields scroll in the window of Overlay where the room does not hold all of them. The default
+	// reports ok false there.
+	Scrolls bool
+	// Compact draws one row for a value of one line, without frame, line and empty rows whatever FieldLook says, for a
+	// low height such as below the input line of a shell. The field with the focus stands on a surface behind the marker
+	// ">". Where the height does not hold every field, only that one keeps its note and its offers. The default is false.
+	Compact bool
+}
+
+// look is FieldLook, which Compact overrides.
+func (s FormSpec) look() FieldLook {
+	if s.Compact {
+		return FieldsFramed
+	}
+	return s.FieldLook
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -319,6 +367,8 @@ type formField struct {
 	pending, confirmed bool
 	// tags are the chips of a tag field; line holds what is still typed.
 	tags []string
+	// offer is the marked value of Offers counted from 1, 0 for none, and offerTop the first row of them shown.
+	offer, offerTop int
 	// top is the first row a text area shows and areaW the width its rows were wrapped to.
 	top, areaW int
 }
@@ -384,6 +434,12 @@ type Form struct {
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
 	look                  FieldLook
+	// lastEnter is FormSpec.Finish, above FormSpec.Above, scrolls FormSpec.Scrolls and compact FormSpec.Compact.
+	lastEnter        ActionID
+	above            func(Styles, int, int) []string
+	scrolls, compact bool
+	// brief leaves the notes and offers of the fields without the focus out while a layout is drawn.
+	brief bool
 	// apply is FormSpec.Apply, and reporting says that it runs.
 	apply     func(FieldID, FormValue) []FormProblem
 	reporting bool
@@ -426,7 +482,8 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: orderButtons(spec.Buttons, k), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.FieldLook, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.look(), apply: spec.Apply,
+		lastEnter: spec.Finish, above: spec.Above, scrolls: spec.Scrolls, compact: spec.Compact, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
 	f.wireTags()
@@ -463,9 +520,13 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 	if err := spec.FieldLook.check(); err != nil {
 		errs = append(errs, err)
 	}
+	if spec.Finish != "" && !keys.known(spec.Finish) {
+		errs = append(errs, fmt.Errorf("finish %q is no action of the key table", spec.Finish))
+	}
+	toggles := slices.ContainsFunc(spec.Fields, func(f FormField) bool { return f.Kind == FieldChoice || f.Kind == FieldMultiple })
 	used := map[ActionID]string{}
 	for _, n := range named {
-		if n.name == "save" && n.id == "" && spec.Apply != nil {
+		if n.id == "" && (n.name == "save" && spec.Apply != nil || n.name == "toggle" && !toggles) {
 			continue
 		}
 		if !keys.known(n.id) {
@@ -489,8 +550,11 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("section %q is listed twice", s.ID))
 		}
 		order[s.ID] = i
-		if s.Title == "" {
+		switch {
+		case s.Title == "" && s.TitleText == "":
 			errs = append(errs, fmt.Errorf("section %q has no title", s.ID))
+		case s.Title != "" && s.TitleText != "":
+			errs = append(errs, fmt.Errorf("section %q has both a title and a title text", s.ID))
 		}
 	}
 	moving := map[ActionID]bool{k.Up: true, k.Down: true, k.Next: true, k.Prev: true, k.PageUp: true, k.PageDown: true,
@@ -536,8 +600,11 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("field %q: either every field stands in a declared section or none does", f.ID))
 		}
 		filled[f.Section] = true
-		if f.Label == "" {
+		switch {
+		case f.Label == "" && f.LabelText == "":
 			errs = append(errs, fmt.Errorf("field %q has no label", f.ID))
+		case f.Label != "" && f.LabelText != "":
+			errs = append(errs, fmt.Errorf("field %q has both a label and a label text", f.ID))
 		}
 		if f.More && f.Kind == FieldReadOnly {
 			errs = append(errs, fmt.Errorf("field %q: a read-only field never has the focus, so it takes no More", f.ID))
@@ -565,6 +632,7 @@ func newFields(spec FormSpec) []formField {
 	for _, field := range fields {
 		field.Choices = slices.Clone(field.Choices)
 		field.Path.Priority = slices.Clone(field.Path.Priority)
+		field.Offers = slices.Clone(field.Offers)
 		ff := formField{FormField: field}
 		ff.set(field.Value)
 		ff.initial = ff.value()
@@ -630,6 +698,9 @@ func fieldErrors(f FormField, v FormValue) []error {
 	for _, e := range pathErrors(f) {
 		fail("%s", e)
 	}
+	for _, e := range offerErrors(f) {
+		fail("%s", e)
+	}
 	if f.Kind == FieldDate {
 		d := f.Date
 		if !d.Min.IsZero() && !d.Max.IsZero() && d.norm(d.Min).After(d.norm(d.Max)) {
@@ -673,7 +744,7 @@ func (f *formField) set(v FormValue) {
 	f.line.secret = f.Kind.secret()
 	f.line.multiline, f.line.list = f.Kind == FieldTextArea, f.Kind == FieldTags
 	f.line.reset(v.Text)
-	f.tags, f.top = slices.Clone(v.Tags), 0
+	f.tags, f.top, f.offer = slices.Clone(v.Tags), 0, 0
 	if f.Kind == FieldDate {
 		f.date, f.issue = time.Time{}, dateOK
 		if !v.Time.IsZero() {
@@ -840,6 +911,9 @@ func (f *Form) setFocus(i int) {
 	// A field left with a selection would have the next typed character replace it unseen.
 	if moved && f.focus >= 0 && f.focus < len(f.fields) && i != f.focus {
 		f.fields[f.focus].line.marked = false
+	}
+	if f.focus >= 0 && f.focus < len(f.fields) {
+		f.fields[f.focus].offer = 0
 	}
 	f.focus, f.btn, f.away = i, -1, false
 	if l := f.suggesting(); moved && l != nil {
@@ -1093,7 +1167,7 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 		handled, changed := field.line.edit(msg, field.Kind == FieldMasked, f.table)
 		if handled {
 			f.unpeek()
-			f.away = false
+			f.away, field.offer = false, 0
 		}
 		if changed {
 			f.changed(f.focus)
@@ -1169,6 +1243,7 @@ func (f *Form) Paste(text string) bool {
 	if f.btn >= 0 || f.open || f.capture || !field.Kind.typed() || !field.line.insert(text) {
 		return false
 	}
+	field.offer = 0
 	f.changed(f.focus)
 	f.splitTags()
 	return true
@@ -1250,7 +1325,15 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	case k.Back:
 		return k.Back, false
 	case k.Enter:
-		switch field.Kind {
+		if marked := f.markedOffer(); marked != nil {
+			f.takeOffer(marked.offer - 1)
+			return "", true
+		}
+		kind := field.Kind
+		if f.lastEnter != "" && kind == FieldTextArea {
+			kind = FieldText
+		}
+		switch kind {
 		case FieldChoice:
 			f.open, f.pick, f.listTop = true, field.choice, 0
 		case FieldKey:
@@ -1274,7 +1357,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			if !f.confirm() {
 				return "", true
 			}
-			f.step(1)
+			if !f.step(1) && f.lastEnter != "" {
+				return f.lastEnter, true
+			}
 		}
 	case k.Toggle:
 		if field.Kind == FieldChoice {
@@ -1286,7 +1371,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		field.ticked[field.cursor] = !field.ticked[field.cursor]
 		f.changed(f.focus)
 	case k.Up:
-		if f.peek == "" && f.areaMove(-1) {
+		if f.peek == "" && (f.enterOffers(false) || f.areaMove(-1)) {
 			return "", true
 		}
 		if f.peek == "" && f.pathMove(-1) {
@@ -1297,7 +1382,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	case k.Prev:
 		f.wrap(-1)
 	case k.Down:
-		if f.peek == "" && f.areaMove(1) {
+		if f.peek == "" && (f.markedOffer() == nil && f.areaMove(1) || f.enterOffers(true)) {
 			return "", true
 		}
 		if f.peek == "" && f.pathMove(1) {
@@ -1306,13 +1391,19 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			f.move(1)
 		}
 	case k.Next:
-		if !f.complete() {
+		if marked := f.markedOffer(); marked != nil && !marked.offerHeld() {
+			f.takeOffer(marked.offer - 1)
+		} else if !f.complete() {
 			f.wrap(1)
 		}
 	case k.Left, k.Right:
 		by := 1
 		if id == k.Left {
 			by = -1
+		}
+		if field.offer > 0 {
+			field.offer = max(min(field.offer+by, len(field.Offers)), 1)
+			return "", true
 		}
 		switch field.Kind {
 		case FieldChoice:
@@ -1328,6 +1419,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		if !field.Kind.typed() {
 			return "", false
 		}
+		field.offer = 0
 		op := editStart
 		if id == k.Last {
 			op = editEnd
@@ -1492,6 +1584,8 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		return "", f.clickPath(r.Item)
 	case strings.HasPrefix(r.Item, formChipRef):
 		return "", f.clickChip(r.Item)
+	case strings.HasPrefix(r.Item, formOfferRef):
+		return "", f.clickOffer(r.Item)
 	case strings.HasPrefix(r.Item, formTickRef):
 		id, value, _ := strings.Cut(strings.TrimPrefix(r.Item, formTickRef), "\x00")
 		i := f.index(FieldID(id))
@@ -1565,6 +1659,8 @@ func (f *Form) clickFocus(item string) bool {
 		return field(formCalendarRef)
 	case strings.HasPrefix(item, formChipRef):
 		return field(formChipRef)
+	case strings.HasPrefix(item, formOfferRef):
+		return field(formOfferRef)
 	case strings.HasPrefix(item, formButtonRef):
 		j, err := strconv.Atoi(strings.TrimPrefix(item, formButtonRef))
 		if err != nil || j < 0 || j >= len(f.buttons)+len(f.bar) {
@@ -1716,7 +1812,7 @@ func (f *Form) Hints() []Hint {
 	if f.focus < 0 {
 		return f.hintsReadOnly(nav)
 	}
-	if f.canComplete() {
+	if marked := f.markedOffer(); f.canComplete() || marked != nil && !marked.offerHeld() {
 		nav[0].Label = TextKeyComplete
 	}
 	var hints []Hint
@@ -1750,6 +1846,12 @@ func (f *Form) hintsReadOnly(nav []Hint) []Hint {
 func (f *Form) fieldHints() []Hint {
 	k := f.keys
 	var hints []Hint
+	if f.markedOffer() != nil {
+		return []Hint{{Action: k.Enter, Label: TextKeyChoose}, {Action: k.Left, Label: TextKeyLeft, Kind: HintNavigation},
+			{Action: k.Right, Label: TextKeyRight, Kind: HintNavigation}}
+	} else if f.offering() != nil {
+		hints = append(hints, Hint{Action: k.Down, Label: TextFormOffers})
+	}
 	switch f.fields[f.focus].Kind {
 	case FieldChoice:
 		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyChoose})
@@ -1760,7 +1862,9 @@ func (f *Form) fieldHints() []Hint {
 	case FieldDate:
 		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyCalendar})
 	case FieldMaskedBlock, FieldTextArea:
-		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyNewLine})
+		if f.fields[f.focus].Kind == FieldMaskedBlock || f.lastEnter == "" {
+			hints = append(hints, Hint{Action: k.Enter, Label: TextKeyNewLine})
+		}
 	case FieldPath, FieldTags:
 		if f.fields[f.focus].Kind == FieldTags && len(f.fields[f.focus].line.runes) > 0 {
 			hints = append(hints, Hint{Action: k.Enter, Label: TextKeyAddEntry})

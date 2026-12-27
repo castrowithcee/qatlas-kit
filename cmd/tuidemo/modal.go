@@ -161,7 +161,9 @@ func (m *model) newHelp(screens ...string) *tui.Help {
 	if _, ok := m.live().(*doctorBlock); ok {
 		screens = append(screens, doctorview.ScreenID)
 	}
-	if m.area == "pickers" && m.tab() == "snippets" {
+	if p, open := m.windows.Top().(*snippetpick.Picker); open {
+		screens = append(screens, p.Screen())
+	} else if m.area == "pickers" && m.tab() == "snippets" {
 		screens = append(screens, snippetpick.ScreenID)
 	}
 	h.OpenScreen(append(screens, string(m.area)+"/"+string(m.tab()), string(m.area))...)

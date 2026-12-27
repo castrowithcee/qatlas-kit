@@ -12,6 +12,8 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/ptytest"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetlist"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -25,8 +27,17 @@ const (
 // TestShellHelperProcess is the program the terminal tests start: it writes two rows, runs Shell under them and
 // reports what it returned. It does nothing in a normal run.
 func TestShellHelperProcess(t *testing.T) {
-	if os.Getenv(helperEnv) == "" {
+	dir := os.Getenv(helperEnv)
+	if dir == "" {
 		return
+	}
+	folder, err := snippetsync.New(dir)
+	if err != nil {
+		os.Exit(2)
+	}
+	list, err := snippetlist.New(folder)
+	if err != nil {
+		os.Exit(2)
 	}
 	environ := os.Environ()
 	set, err := tui.NewThemeSet(nil)
@@ -40,7 +51,7 @@ func TestShellHelperProcess(t *testing.T) {
 		os.Exit(2)
 	}
 	os.Stdout.WriteString("above one\r\nabove two\r\n")
-	spec := ShellSpec{Spec: Spec{Keys: exampleKeys(), Snippets: sample(), Entries: sampleEntries, Filter: os.Getenv(helperEnv + "_FILTER")}, Styles: styles}
+	spec := ShellSpec{Spec: Spec{Keys: exampleKeys(), List: list, Entries: sampleEntries, Filter: os.Getenv(helperEnv + "_FILTER")}, Styles: styles}
 	line, chosen, err := Shell(os.Stdin, os.Stdout, environ, spec, keys, text)
 	switch {
 	case err != nil:
@@ -64,8 +75,9 @@ func startShell(t *testing.T, filter string) *ptytest.Terminal {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, dir := folderOf(t, sample(), nil)
 	term, err := ptytest.Start(ptytest.Command{Path: self, Args: []string{"-test.run=^TestShellHelperProcess$"},
-		Env:  []string{helperEnv + "=1", helperEnv + "_FILTER=" + filter, "TERM=xterm-256color", "NO_COLOR=1", "LANG=C.UTF-8"},
+		Env:  []string{helperEnv + "=" + dir, helperEnv + "_FILTER=" + filter, "TERM=xterm-256color", "NO_COLOR=1", "LANG=C.UTF-8"},
 		Size: ptytest.Size{Columns: ptyColumns, Rows: ptyRows}})
 	if errors.Is(err, errors.ErrUnsupported) {
 		t.Skipf("no pseudo-terminal: %v", err)
@@ -134,7 +146,7 @@ func TestShellPtyShowsTheLineBeforeItIsReturnedAndTakesChanges(t *testing.T) {
 	term := startShell(t, "copy")
 	expect(t, term, "enter open")
 	typeInto(t, term, "\r") // one hit does not go on by itself, the choice does
-	expect(t, term, "Value for target")
+	expect(t, term, "{{target}}")
 	typeInto(t, term, "dest\r")
 	expect(t, term, "$ cp 'a.log' 'b.txt' 'dir/c.tmp' 'dest'")
 	if onScreen(term.Output(), "RESULT") {

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -67,6 +68,8 @@ const (
 	actPick     tui.ActionID = "pick"
 	actSuggest  tui.ActionID = "suggest"
 	actSnippets tui.ActionID = "snippets"
+	actSnipNew  tui.ActionID = "snippets.new"
+	actSnipEdit tui.ActionID = "snippets.edit"
 	actTake     tui.ActionID = "take"
 	actClear    tui.ActionID = "clear"
 	// actRemoveAll empties the messages.
@@ -98,6 +101,9 @@ func pageOf(area tui.AreaID, tab tui.TabID) string { return string(area) + "/" +
 
 // pageExplain is the page of the explanation, where the copy key acts.
 const pageExplain = "explanation"
+
+// pageSnippets is the page of the window of the snippets, where the keys of its form act.
+const pageSnippets = "snippets"
 
 // page is the page of the open tab.
 func (m *model) page() string {
@@ -153,7 +159,7 @@ func keyTable() []tui.Action {
 		case tui.ActionFilter:
 			a.Pages = append(sample[a.ID], pageOf("lists", "filter"))
 		case tui.ActionSave:
-			a.Pages = append(slices.Clone(savedPages), pageOf("views", "editor"))
+			a.Pages = append(slices.Clone(savedPages), pageOf("views", "editor"), pageSnippets)
 		case tui.ActionReload:
 			a.Pages = append(sample[a.ID], pageOf("views", "doctor"))
 		default:
@@ -185,7 +191,7 @@ func keyTable() []tui.Action {
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
 	)
-	table = append(table, own(append(slices.Clone(formPages), pageOf("lists", "ticks"), pageOf("pickers", "files"), pageOf("pickers", "tree")), act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"))...)
+	table = append(table, own(append(slices.Clone(formPages), pageOf("lists", "ticks"), pageOf("pickers", "files"), pageOf("pickers", "tree"), pageSnippets), act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"))...)
 	// The keys of the document tabs type no text, so they act in a document and in the choice as well.
 	table = append(table, own([]string{pageOf("views", "docs")},
 		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
@@ -211,6 +217,10 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageOf("pickers", "choose")}, act(actPick, tui.LevelLetter, textKeyPick, "p"))...)
 	table = append(table, own([]string{pageOf("pickers", "suggest")}, act(actSuggest, tui.LevelLetter, textKeySuggest, "s"))...)
 	table = append(table, own([]string{pageOf("pickers", "snippets")}, act(actSnippets, tui.LevelLetter, textKeySnippets, "t"))...)
+	// The list searches as typed, so the keys of its form type no character.
+	table = append(table, own([]string{pageSnippets},
+		act(actSnipNew, tui.LevelGlobal, snippetpick.TextButtonNew, "f6"),
+		act(actSnipEdit, tui.LevelGlobal, snippetpick.TextButtonEdit, "f7"))...)
 	table = append(table, own([]string{pageOf("pickers", "files"), pageOf("pickers", "tree")},
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),

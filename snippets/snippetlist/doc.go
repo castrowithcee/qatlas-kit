@@ -19,7 +19,8 @@
 //
 // A View has two sections. Own holds the entries of the own sources, the ones used last first and then the others by
 // name. Others holds those of the other sources in the same way, where entries that were never used come by the order
-// of their sources and then by name. Without a search Others holds only the used ones, and Rest counts the others.
+// of their sources and then by name. Without a search Others holds only the used ones, and Rest counts the others. A
+// filter for a source or a tag asks for entries as a search does, so with one Others holds them all.
 //
 // A search finds its text, without regard to capital letters, in the name, the text or one of the tags of an entry. In
 // place of the text a script has its path and its args, as the content of the file is not searched.
@@ -37,9 +38,12 @@
 // whose references cannot be read, is never confirmed. Confirm records the content of the entry as it was loaded, which
 // is what the person saw, and not what lies in the file by then.
 //
+// List.Source gives a source by its name for an application that changes one, such as a form. Load again after a change.
+//
 // Call Check right before a run. It reads the source again and returns snippets.ErrChanged if the entry is not what was
 // loaded, so load again and show it anew. It asks for a confirm: true of the entry every time, and for an unconfirmed
-// content of others.
+// content of others. Scripts gives the content of every script an entry runs, as it was loaded, for the person who is to
+// see it.
 //
 // # What is remembered
 //

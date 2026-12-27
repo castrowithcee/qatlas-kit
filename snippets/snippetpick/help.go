@@ -8,7 +8,7 @@ import (
 //go:embed help
 var helpFiles embed.FS
 
-// HelpPages are the Markdown help pages of the picker and of the form that saves a snippet, in English and
+// HelpPages are the Markdown help pages of the picker and of the form for snippets and scripts, in English and
 // German, as the topic "snippets" of a page tree for package helppages: the root holds the folder "snippets"
 // and nothing else. The page of the picker carries the screen ID ScreenID and that of the form SaveScreenID.
 // They name the keys of tui.ActionBack and tui.ActionSave by placeholder. An application hands them to

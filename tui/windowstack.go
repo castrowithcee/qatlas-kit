@@ -56,6 +56,7 @@ type Window struct {
 	part    Modal
 	answer  func(ActionID) (tea.Cmd, bool)
 	screens []string
+	keys    *Keymap
 	menu    func(MouseResult) tea.Cmd
 	// over is the window a help or an overview of the stack speaks of; it goes with that window.
 	over *Window
@@ -161,6 +162,14 @@ func (s *WindowStack) Open(part Modal, answer func(act ActionID) (cmd tea.Cmd, d
 // returns the window.
 func (w *Window) Screen(ids ...string) *Window {
 	w.screens = slices.Clone(ids)
+	return w
+}
+
+// Keys names the view of the key table that part acts in, such as that of a page of its own, for a Modal of the
+// application or of another package. Then the overview over the window lists the actions of that page too. Without it such
+// a part has the keys of NewWindowStack, and a part of this package always has its own. It returns the window.
+func (w *Window) Keys(keys *Keymap) *Window {
+	w.keys = keys
 	return w
 }
 

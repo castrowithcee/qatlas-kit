@@ -29,12 +29,12 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 			Product: "example", Workspace: "page", Input: tui.InputNavigation})
 	}
 
-	p := newPicker(t, sampleSpec(), i18n.English)
+	p := newPicker(t, sampleSpec(t), i18n.English)
 	var answers []tui.ActionID
 	stack.Open(p, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "copy"})
 	send(press("enter"))
-	if stack.Top() == nil || p.stage != stagePrompt {
+	if stack.Top() == nil || p.stage != stageValues {
 		t.Fatalf("stage %d", p.stage)
 	}
 	send(tea.PasteMsg{Content: "out"})
@@ -47,7 +47,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 	}
 
 	// Escape cancels with the back action.
-	p = newPicker(t, sampleSpec(), i18n.English)
+	p = newPicker(t, sampleSpec(t), i18n.English)
 	answers = nil
 	stack.Open(p, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(press("esc"))
@@ -55,7 +55,8 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 		t.Errorf("active %v, answers %v", stack.Active(), answers)
 	}
 
-	f := newSaveForm(t, SaveSpec{File: newFile(t), Command: "ls"}, i18n.English)
+	list := mine(t)
+	f := open(t, list, "", func(s *SaveSpec) { s.Command = "ls" })
 	answers = nil
 	stack.Open(f, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "listing"})

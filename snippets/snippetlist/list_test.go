@@ -129,6 +129,17 @@ func TestViewOrderSearchAndFilters(t *testing.T) {
 	if names(v.Others) != "team/backup" || v.Hidden != 9 {
 		t.Errorf("source: %s %d", names(v.Others), v.Hidden)
 	}
+	// A filter for a source or a tag shows what was never used too, the one for the system does not.
+	v = c.View(Query{Source: "team"})
+	if names(v.Others) != "team/backup team/db.sh team/note" || v.Rest != 0 {
+		t.Errorf("source alone: %s %d", names(v.Others), v.Rest)
+	}
+	if names(c.View(Query{Search: "e"}).Others) != "team/backup web/status team/note web/confirmed web/deploy" {
+		t.Errorf("order: %s", names(c.View(Query{Search: "e"}).Others))
+	}
+	if all := c.Entries(); len(all) != 10 || all[0].Key() != "mine/snippet/zeta" || all[3].Key() != "team/snippet/backup" {
+		t.Errorf("entries: %s", names(all))
+	}
 	v = c.View(Query{Keep: func(e Entry) bool { return e.Own }})
 	if v.Rest != 0 || v.Hidden != 0 {
 		t.Errorf("keep: %+v", v)
@@ -297,5 +308,28 @@ func TestTwoProcesses(t *testing.T) {
 	state, err := open(t, dir).read()
 	if err != nil || len(state.Entries) != 2*each {
 		t.Fatal(len(state.Entries), err)
+	}
+}
+
+func TestScriptsGivesWhatWasLoaded(t *testing.T) {
+	l, dir := three(t)
+	c := load(t, l)
+	for _, key := range []string{"team/backup", "team/db.sh"} {
+		got, err := l.Scripts(find(t, c, key))
+		if err != nil || len(got) != 1 || got[0].Path != "db.sh" || string(got[0].Content) != "#!/bin/sh\necho one\n" {
+			t.Errorf("%s: %v %v", key, got, err)
+		}
+	}
+	if got, err := l.Scripts(find(t, c, "web/status")); err != nil || len(got) != 0 {
+		t.Error(got, err)
+	}
+	if _, err := l.Scripts(find(t, c, "web/missing")); !errors.Is(err, snippets.ErrNoScript) {
+		t.Error("missing", err)
+	}
+	write(t, filepath.Join(dir, "team", "scripts", "db.sh"), "#!/bin/sh\necho two\n")
+	for _, key := range []string{"team/backup", "team/db.sh"} {
+		if got, err := l.Scripts(find(t, c, key)); !errors.Is(err, snippets.ErrChanged) || got != nil {
+			t.Errorf("%s changed: %v %v", key, got, err)
+		}
 	}
 }

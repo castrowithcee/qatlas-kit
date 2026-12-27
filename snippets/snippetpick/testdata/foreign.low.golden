@@ -1,0 +1,11 @@
+  ! Use deploy from Garden team (team)?                     
+                                                            
+  Others wrote it, and you have not agreed to this content  
+  yet. You are asked again once it changes.                 
+  $ '/srv/example/deploy.sh' 'v1'                          #
+                                                           #
+  The snippet as it is stored:                             #
+  1  {{script:deploy.sh}} {{version}}                      #
+                                                           #
+  The script deploy.sh:                                    |
+  Not read yet: 2 lines. y shows the next ones.             

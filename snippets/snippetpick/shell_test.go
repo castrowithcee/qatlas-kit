@@ -17,14 +17,16 @@ func newShell(t *testing.T, spec Spec, lang i18n.Lang, width, height int) *shell
 	t.Helper()
 	keys := keymap(t, tui.CharsetASCII)
 	text := translator(t, lang, keys)
+	if spec.List == nil {
+		spec.List = mine(t)
+	}
 	if spec.Keys == (Keys{}) {
 		spec.Keys = exampleKeys()
 	}
-	p, err := New(spec, keys, text)
+	m, err := newShellModel(ShellSpec{Spec: spec, Styles: looks(t)["plain"]}, keys, text)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &shellModel{picker: p, keys: keys, text: text, styles: looks(t)["plain"], rows: ShellRows}
 	m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	return m
 }
@@ -45,7 +47,7 @@ func (m *shellModel) typed(s string) {
 func (m *shellModel) content() string { return ansi.Strip(m.View().Content) }
 
 func TestShellStartFilterNarrowsAndOneHitDoesNotContinue(t *testing.T) {
-	spec := sampleSpec()
+	spec := sampleSpec(t)
 	spec.Filter = "greet"
 	m := newShell(t, spec, i18n.English, 70, 12)
 	if got := shown(m.picker); len(got) != 1 || got[0] != "greet" {
@@ -61,10 +63,10 @@ func TestShellStartFilterNarrowsAndOneHitDoesNotContinue(t *testing.T) {
 }
 
 func TestShellChoosesAsksAndHandsOverTheEditedLine(t *testing.T) {
-	m := newShell(t, sampleSpec(), i18n.English, 70, 12)
+	m := newShell(t, sampleSpec(t), i18n.English, 70, 12)
 	m.typed("copy")
 	m.keysOf("enter")
-	contains(t, m.content(), "Value for target")
+	contains(t, m.content(), "'{{target}}'")
 	m.typed("dest")
 	m.keysOf("enter")
 	if m.edit == nil || m.done {
@@ -94,7 +96,7 @@ func TestShellChoosesAsksAndHandsOverTheEditedLine(t *testing.T) {
 }
 
 func TestShellWithoutPlaceholderOffersTheLineAtItsEnd(t *testing.T) {
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "list", Command: "ls -l"}}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "list", Command: "ls -l"})}
 	m := newShell(t, spec, i18n.English, 60, 10)
 	m.keysOf("enter")
 	if m.edit == nil {
@@ -117,7 +119,7 @@ func TestShellCancelReturnsNothingAtEveryStage(t *testing.T) {
 		"typed": func(m *shellModel) { m.typed("tail"); m.keysOf("enter"); m.typed("zz"); m.keysOf("esc") },
 	} {
 		t.Run(name, func(t *testing.T) {
-			m := newShell(t, sampleSpec(), i18n.English, 70, 12)
+			m := newShell(t, sampleSpec(t), i18n.English, 70, 12)
 			do(m)
 			if !m.done || m.chosen || m.line != "" || m.content() != "" {
 				t.Fatalf("done %v chosen %v line %q", m.done, m.chosen, m.line)
@@ -128,7 +130,7 @@ func TestShellCancelReturnsNothingAtEveryStage(t *testing.T) {
 
 // With a filter typed, back clears it first; only without one it cancels.
 func TestShellBackClearsTheFilterBeforeItCancels(t *testing.T) {
-	spec := sampleSpec()
+	spec := sampleSpec(t)
 	spec.Filter = "tail"
 	m := newShell(t, spec, i18n.English, 70, 12)
 	m.keysOf("esc")
@@ -144,7 +146,7 @@ func TestShellBackClearsTheFilterBeforeItCancels(t *testing.T) {
 // A line wider than the room is wrapped, and enter hands it over only once every row was on screen.
 func TestShellLongLineIsSeenWholeBeforeItIsHandedOver(t *testing.T) {
 	long := "echo " + strings.Repeat("0123456789 ", 12) // 126 cells
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "long", Command: long}}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "long", Command: long})}
 	m := newShell(t, spec, i18n.English, 30, 5) // 3 rows in total below the title: room of 1
 	m.keysOf("enter")
 	if m.edit == nil {
@@ -175,7 +177,7 @@ func TestShellLongLineIsSeenWholeBeforeItIsHandedOver(t *testing.T) {
 // A change of the text makes every row unseen again.
 func TestShellEditOfALongLineAsksForAnotherLook(t *testing.T) {
 	long := "echo " + strings.Repeat("abcdefghi ", 12)
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "long", Command: long}}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "long", Command: long})}
 	m := newShell(t, spec, i18n.English, 30, 5)
 	m.keysOf("enter")
 	for i := 0; i < 20; i++ {
@@ -196,7 +198,7 @@ func TestShellEditOfALongLineAsksForAnotherLook(t *testing.T) {
 
 func TestShellResizeKeepsWhatWasNotSeenUnseen(t *testing.T) {
 	long := "echo " + strings.Repeat("abcdefghi ", 12)
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "long", Command: long}}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "long", Command: long})}
 	m := newShell(t, spec, i18n.English, 100, 12)
 	m.keysOf("enter")
 	if !m.edit.complete() {
@@ -210,7 +212,7 @@ func TestShellResizeKeepsWhatWasNotSeenUnseen(t *testing.T) {
 
 // What a snippet or an entry holds never reaches the terminal as a control character.
 func TestShellDrawsHostileTextEscaped(t *testing.T) {
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "show", Command: "cat {}"}}, Entries: []string{"a\x1b[2Jb\u202e.txt"}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "show", Command: "cat {}"}), Entries: []string{"a\x1b[2Jb\u202e.txt"}}
 	m := newShell(t, spec, i18n.English, 70, 10)
 	m.keysOf("enter")
 	out := m.View().Content
@@ -227,7 +229,7 @@ func TestShellDrawsHostileTextEscaped(t *testing.T) {
 }
 
 func TestShellPasteIsCleanedAndTypedTextEdits(t *testing.T) {
-	spec := Spec{Snippets: []snippets.Snippet{{Name: "list", Command: "ls"}}}
+	spec := Spec{List: mine(t, snippets.Snippet{Name: "list", Command: "ls"})}
 	m := newShell(t, spec, i18n.English, 60, 10)
 	m.keysOf("enter")
 	m.Update(tea.PasteMsg{Content: " -a\n\x1b[2J -l\r\n"})
@@ -245,7 +247,7 @@ func TestShellFitsEverySize(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 		for width := 1; width <= 90; width += 7 {
 			for height := 1; height <= 16; height += 3 {
-				m := newShell(t, sampleSpec(), lang, width, height)
+				m := newShell(t, sampleSpec(t), lang, width, height)
 				check := func(stage string) {
 					lines := strings.Split(m.View().Content, "\n")
 					if len(lines) > max(height-1, 2) {
@@ -280,20 +282,20 @@ func TestGoldenShell(t *testing.T) {
 		spec          func() Spec
 		do            func(m *shellModel)
 	}{
-		{"shell.list.golden", i18n.English, 70, 14, sampleSpec, nil},
-		{"shell.list.de.golden", i18n.German, 70, 14, sampleSpec, nil},
-		{"shell.list.filtered.golden", i18n.English, 70, 14, func() Spec { s := sampleSpec(); s.Filter = "files"; return s }, nil},
-		{"shell.list.narrow.golden", i18n.English, 28, 8, sampleSpec, nil},
-		{"shell.list.low.golden", i18n.English, 60, 4, sampleSpec, nil},
-		{"shell.empty.golden", i18n.English, 60, 8, func() Spec { return Spec{Save: tui.ActionSave} }, nil},
-		{"shell.prompt.golden", i18n.English, 60, 12, sampleSpec, func(m *shellModel) { m.typed("greet"); m.keysOf("enter") }},
-		{"shell.line.golden", i18n.English, 60, 12, sampleSpec, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},
-		{"shell.line.de.golden", i18n.German, 60, 12, sampleSpec, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},
+		{"shell.list.golden", i18n.English, 70, 14, func() Spec { return sampleSpec(t) }, nil},
+		{"shell.list.de.golden", i18n.German, 70, 14, func() Spec { return sampleSpec(t) }, nil},
+		{"shell.list.filtered.golden", i18n.English, 70, 14, func() Spec { s := sampleSpec(t); s.Filter = "files"; return s }, nil},
+		{"shell.list.narrow.golden", i18n.English, 28, 8, func() Spec { return sampleSpec(t) }, nil},
+		{"shell.list.low.golden", i18n.English, 60, 4, func() Spec { return sampleSpec(t) }, nil},
+		{"shell.empty.golden", i18n.English, 60, 8, func() Spec { return Spec{Keys: editKeys()} }, nil},
+		{"shell.values.golden", i18n.English, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("greet"); m.keysOf("enter") }},
+		{"shell.line.golden", i18n.English, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},
+		{"shell.line.de.golden", i18n.German, 60, 12, func() Spec { return sampleSpec(t) }, func(m *shellModel) { m.typed("copy"); m.keysOf("enter"); m.typed("dest"); m.keysOf("enter") }},
 		{"shell.line.long.golden", i18n.English, 30, 7, func() Spec {
-			return Spec{Snippets: []snippets.Snippet{{Name: "long", Command: long}}}
+			return Spec{List: mine(t, snippets.Snippet{Name: "long", Command: long})}
 		}, func(m *shellModel) { m.keysOf("enter") }},
 		{"shell.line.unread.golden", i18n.English, 30, 7, func() Spec {
-			return Spec{Snippets: []snippets.Snippet{{Name: "long", Command: long}}}
+			return Spec{List: mine(t, snippets.Snippet{Name: "long", Command: long})}
 		}, func(m *shellModel) { m.keysOf("enter enter") }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

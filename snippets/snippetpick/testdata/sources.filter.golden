@@ -1,0 +1,16 @@
+Type to search                                                                            
+>  Source: Garden team (team) v      Tag: all v      System: Linux v                      
+  Hidden by filters: 4.                                                                   
+      NAME              KIND     CONTENT                                   TAGS           
+      ----------------------------------------------------------------------------------- 
+  v Garden team (team)                                                                    
+      deploy            command  {{script:deploy.sh}} {{version}}          demo           
+      deploy.sh         script   deploy.sh                                                
+      handover          text     What is done, {{who}}? +1                                
+      tidy              command  ! script missing: no/such.sh  {{script:~                 
+      water the beds    script   water.sh {{bed}} --slow                                  
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          

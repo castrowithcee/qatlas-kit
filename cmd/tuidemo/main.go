@@ -67,6 +67,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	if err != nil {
 		return err
 	}
+	defer func() { m.sources.remove() }()
 	// A platform without a source leaves the line without values, which the frame does not draw.
 	if s, err := hostmetrics.New(hostmetrics.Options{}); err == nil {
 		m.sample = s.Sample

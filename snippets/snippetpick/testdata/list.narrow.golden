@@ -1,8 +1,8 @@
 Type to search              
-  NAME    COMMAND           
+   Tag: all v               
+  NAME    CONTENT           
   ------------------------- 
-> tail    tail -n 50 {}     
+> copy    cp {} {{target}}  
   greet   echo hello {{who~ 
   remove  rm -- {}          
-  copy    cp {} {{target}}  
-                            
+  tail    tail -n 50 {}     

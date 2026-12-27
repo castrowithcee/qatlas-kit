@@ -1,9 +1,41 @@
 ---
-title: Befehl als Snippet speichern
-keywords: [Snippets, Speichern, Name, Tags, Muster, Taste]
+title: Snippet anlegen oder ändern
+keywords: [Snippets, Skripte, Neu, Ändern, Speichern, Name, Tags, Variablen, Auswahl, Muster, Taste, eigene Fassung, Passwort]
 ---
-# Befehl als Snippet speichern
+# Snippet anlegen oder ändern
 
-Fülle Name und Befehl aus. Tags helfen, das Snippet später zu finden, durch Kommas getrennt. Das Muster ist ein Dateinamenmuster wie `*.log`: Das Snippet wird nur angeboten, wo ein Eintrag dazu passt. Mit Erst fragen zeigt der Picker die fertige Zeile, bevor er das Snippet übergibt. Shell ist die Shell, für die der Befehl geschrieben ist, sh oder PowerShell: Das Snippet wird nur angeboten, wo diese Shell läuft. Die Taste ist die, die das Snippet in diesem Werkzeug verwendet.
+Gib einen Namen ein, wähle die Art und schreibe den Text, der mehrere Zeilen haben darf. Ein Befehl läuft in einer Shell, ein Text wird nur übergeben, und ein Skript ist eine Datei mit Inhalt und Argumenten. Tags helfen, den Eintrag später zu finden. Vorhandene werden vorgeschlagen, und Enter oder ein Komma fügt eines hinzu.
 
-{save} schreibt das Snippet. Enter speichert nie. Ein vorhandener Name, ein leeres Feld oder ein ungültiges Muster bleibt mit seinem Grund im Formular, und es wird nichts geschrieben. Haben sich die Snippets seit dem Lesen geändert, wird ebenfalls nichts geschrieben: Speichere erneut, um das Snippet zum aktuellen Stand hinzuzufügen. {back} schließt das Formular ohne Speichern.
+{save} oder ein Klick auf „Speichern“ schreibt den Eintrag. Enter speichert nie. Was nicht stimmt, steht an seinem Feld, und bis es stimmt, wird nichts geschrieben. {back} führt zur Liste zurück und fragt vorher, wenn du etwas geändert hast.
+
+## Variablen
+
+Schreibe einen Namen wie `wer` in doppelten geschweiften Klammern, und das Formular zeigt sofort einen Teil dafür. Der Kommentar oder das Beispiel steht bei der Verwendung unter dem Feld, die Vorgabe steht schon darin, und die Auswahl wird neben jedem anderen Wert angeboten. Nimmst du den Namen aus dem Text, verschwindet der Teil. Schreibst du ihn wieder, sind deine Eingaben wieder da, solange das Formular offen ist. Bei einem Skript stehen die Namen in den Argumenten, nicht im Inhalt.
+
+`{}` steht für die Einträge, die das Werkzeug übergibt, etwa gewählte Dateien.
+
+Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen. Das Formular warnt, wenn ein solcher Kommentar vor einem Wert steht. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
+
+## Wo der Eintrag erscheint
+
+Ist kein System angekreuzt, wird der Eintrag für jedes System angeboten. Shell ist die Shell, für die ein Befehl geschrieben ist: Er wird nur angeboten, wo sie läuft. Unter „Mehr“ stehen ein Muster für Dateinamen wie `*.log`, mit dem das Snippet nur angeboten wird, wo ein Eintrag dazu passt, die Rückfrage vor jeder Verwendung und in manchen Werkzeugen eine Taste.
+
+## Speicherort und eigene Fassung
+
+Darfst du in mehrere Quellen schreiben, wählst du bei „Ablegen in“ eine davon. Deine eigene ist vorausgewählt. Was du in einer gemeinsamen Quelle speicherst, bekommen alle, die sie verwenden.
+
+Änderst du einen Eintrag von anderen, den du nicht schreiben darfst, entsteht beim Speichern deine eigene Fassung. Sie ersetzt in deiner Liste das Original, und das Original bleibt, wie es ist. Führt sie Skripte der anderen Quelle aus, nennt das Formular sie: Wähle eigene Skripte, oder ändere zuerst jene Skripte, wodurch von jedem deine eigene Fassung entsteht.
+
+## Skripte
+
+Datei ist der Ort unterhalb des Ordners der Skripte, etwa `backup/notes.sh`. Ein vergebener Name wird abgelehnt, und die Datei dort bleibt. Änderst du den Dateinamen eines vorhandenen Skripts, wird jedes Snippet derselben Quelle angepasst, das es verwendet. Der Inhalt eines Skripts, das kein Text ist, wird nicht gezeigt und bleibt, wie er ist.
+
+Verweist ein Snippet auf ein Skript, das es nicht mehr gibt, warnt das Formular und lässt dich eines der vorhandenen wählen.
+
+## Damit nichts verloren geht
+
+Was wie ein Passwort oder ein Token aussieht, wird erst nach einer Rückfrage gespeichert, denn es stünde lesbar in der Datei. Schreibe an seine Stelle den Namen `token` in doppelten geschweiften Klammern, und es wird jedes Mal abgefragt.
+
+Hat sich die Datei geändert, seit du sie geöffnet hast, wird nichts geschrieben, und deine Eingaben bleiben. Das Formular zeigt dann, was neu ist und was ihr beide geändert habt. Sieh es dir an und speichere erneut. Ließ sich nur ein Teil eines Skripts speichern, sagt das Formular es, und erneutes Speichern schließt es ab.
+
+Was das Formular nicht zeigt, etwa Kommentare in der Datei, bleibt, wie es ist.

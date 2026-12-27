@@ -1,12 +1,12 @@
 Zum Suchen tippen                                                     
-  NAME    BEFEHL                                         TAGS         
-  ------------------------------------------------------------------  
-> tail    tail -n 50 {}                                  logs, files  
-  greet   echo hello {{who}} and {{who}}, see {{where}}  demo         
-  remove  rm -- {}                                       cleanup      
-  copy    cp {} {{target}}                               files        
+   Tag: alle v                                                        
+  NAME    ART     INHALT                                  TAGS        
+  ------------------------------------------------------------------- 
+> copy    Befehl  cp {} {{target}}                        files       
+  greet   Befehl  echo hello {{who}} and {{who}}, see {~  demo        
+  remove  Befehl  rm -- {}                                cleanup     
+  tail    Befehl  tail -n 50 {}                           logs, files 
                                                                       
                                                                       
                                                                       
-                                                                      
-enter Öffnen  esc Zurück  up Hoch  down Runter
+enter Öffnen  esc Zurück  tab Filter  up Hoch  down Runter

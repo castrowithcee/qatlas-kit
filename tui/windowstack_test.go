@@ -1227,6 +1227,34 @@ func TestAWindowOfTheApplication(t *testing.T) {
 	a.wantLog(t, string(actPage))
 }
 
+type pageModal struct{ plainModal }
+
+func (p *pageModal) Hints() []Hint { return []Hint{{Action: "own", Label: "w.water"}} }
+
+// The overview over a window of the application lists what acts on the page Window.Keys names.
+func TestAWindowOfTheApplicationWithItsOwnPage(t *testing.T) {
+	for _, own := range []bool{false, true} {
+		a := newWindowApp(t, 100, 30)
+		table := append(windowActions(), Action{ID: "own", Level: LevelLetter, DefaultKeys: []string{"z"}, Help: "w.water", Pages: []string{"plants"}})
+		keys, err := NewKeymap(table, CharsetUnicode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.keys, a.text = keys, newTranslator(t, i18n.English, windowCatalogs(), keys)
+		if a.stack, err = NewWindowStack(a.stackSpec(), keys, a.text); err != nil {
+			t.Fatal(err)
+		}
+		win := a.stack.Open(&pageModal{}, func(ActionID) (tea.Cmd, bool) { return nil, false })
+		if own {
+			win.Keys(keys.Page("plants"))
+		}
+		a.press("f4")
+		if rows := rowActions(a.overview()); slices.Contains(rows, "own") != own {
+			t.Errorf("own keys %v: rows %v", own, rows)
+		}
+	}
+}
+
 func TestWithoutAWindowEverythingIsThePages(t *testing.T) {
 	a := newWindowApp(t, 100, 30)
 	a.press("g", "f9", "f4", "ctrl+c")

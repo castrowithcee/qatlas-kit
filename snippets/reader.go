@@ -20,6 +20,10 @@ type reader struct {
 	// inside names the place that allows no placeholder here, and lost what makes every later one unsafe.
 	inside, lost string
 	err          error
+	// comment is the first comment a shell that reads none may take for quotes or an expansion, and typed the error
+	// that a placeholder stands after it.
+	comment string
+	typed   error
 }
 
 func (r *reader) rest() string { return r.src[r.at:] }
@@ -93,6 +97,9 @@ func (r *reader) placeholder() bool {
 		case r.lost != "":
 			r.err = fmt.Errorf("%w: %s stands after %s", ErrPosition, mark, r.lost)
 		}
+	}
+	if r.comment != "" && r.typed == nil {
+		r.typed = fmt.Errorf("%w: %s stands after %q", ErrComment, mark, r.comment)
 	}
 	r.flush()
 	if at, n := scriptAt(mark); n > 0 {

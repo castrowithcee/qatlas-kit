@@ -354,6 +354,9 @@
 // dimmed, and the windows over it; a window without room stands in the workspace with its actions in the action bar,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
 //
+// Window.Keys names the page of the key table for a Modal that is no part of this package, so that the overview over it
+// lists its actions.
+//
 // Window.OnMenu gives the elements of a window their context menu, whose choice Window.Act runs as the key in that
 // window. A right click while a window is open concerns that window alone.
 //
@@ -493,6 +496,17 @@
 // question of a Dialog does, otherwise dimmed; empty text removes it. Without a note nothing is drawn for it.
 // Drawing costs only the visible rows and the groups; SetItems and each change of the filter run once over all
 // entries.
+//
+// Two setters serve an application whose entries take more than one filter text. SetMatch replaces what the typed filter
+// finds: the list still takes the text and shows it, and the function says which entries show. The columns, the frame of
+// the modal and the order stay, a group none of whose entries shows has no row, and where nothing shows without a typed
+// filter the sentence of the empty list stands there. SetBar draws a FilterBar inside of the list, between the search
+// line and the note, in View and Overlay, and routes keys, clicks, wheel and paste to it: Next and Prev of the bar lead
+// to it, Next, Prev, Back, Up and Down leave it, a character typed on a closed field goes into the filter of a list that
+// filters as typed, and a value taken from the open list of values leads back to the rows. The open list of values and
+// the filter modal of a narrow bar lie over the rows. After each input the application reads FilterBar.Value and calls
+// SetMatch. Unfolded reports the open list of values, for which Click gets every click. A bar without room, which goes
+// after the note and before the search line, takes no keys and has no hint.
 //
 // The search field of a List, also the one in a filter bar, is a tinted field over its whole width that shows
 // its placeholder while empty, drawn italic and in the accent colour so it stands out from typed text; where
@@ -796,7 +810,8 @@
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
-// Stored comes from the spec; every other kept field takes the value of the spec. With FormSpec.Apply that is the value in
+// Stored comes from the spec; every other kept field takes the value of the spec, and where it holds that value already
+// its cursor, selection and undo history stay too, so a form may add fields while a person types. With FormSpec.Apply that is the value in
 // force, and an input not in force yet stays where the spec allows it. A field of another kind is
 // new and keeps nothing. Changed still compares with the values of the first opening or of MarkSaved. The
 // problems of kept fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
@@ -813,6 +828,22 @@
 // narrow; the extra line counts for the fit and the size hint. NewForm refuses a status on another kind, with
 // another style or with a control character, and SetStatus changes it under the same rules while value, focus,
 // problems and an open list stay. A click on the status acts as one on the field.
+//
+// A short form that is answered and not saved, such as the values of a call, takes four options of FormSpec. Finish is
+// the action enter gives in the last field, where its button is drawn as the answer to enter. Above gives rows that
+// stand over the fields without scrolling, such as a preview that each drawing makes anew. It gets the most rows it may
+// return, half of the height at first and fewer where the focused field does not fit below. Scrolls lets the fields
+// scroll in the window of Overlay where the room does not hold them, in place of ok false. Compact draws one row for a
+// value, for a few rows below an input line, and where they do not hold every field, only the focused one keeps its
+// note and its offers. FormKeys.Toggle may be empty in a form without a choice.
+//
+// FormField.LabelText and FormField.Note are finished texts for a field of foreign data, drawn escaped: the label, and a
+// dimmed line under the field that stands without the focus too, there with at most two rows. FormField.Offers are
+// values under a text field or a text area, each with a tick that says whether it is the one in the field, which takes
+// any other text as well. A click takes one. Down leads from the text to the offers, left and right mark one, enter
+// takes it and stays in the field, tab takes it where it differs from the text, up leads back and down on to the next
+// field. A character typed or pasted there goes to the text. More than three rows of offers scroll. A click, a key and
+// undo treat a taken value as one change.
 //
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;
@@ -897,6 +928,10 @@
 // A question whose opening key also answers it, such as y that approves and y for yes, names the opening action in
 // DialogSpec.OpenedBy: a double tap or a held key then answers nothing, and the same key answers once it was quiet
 // for 0.8 seconds.
+//
+// A question about a text nobody may skip, such as a script of others, names in DialogSpec.ReadFirst the answer that needs
+// it: that one counts once every row of the details was on screen, and before that it shows the next rows. A line below
+// the details says how many are left. DialogLine.Verbatim keeps every space of such a text.
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
 // rest beside a scroll bar; Overlay gives way to View only where not even three detail lines fit.
@@ -1435,7 +1470,8 @@
 // SetRevealed, and hiding again needs no permission. A TextSelection takes a masked section, hidden or
 // revealed, and a masked field of a Form as the mask of fixed length, so neither its content nor its length
 // leaves the view. A Dialog acts only on its answers, the scroll keys and the suggestion keys; every other key
-// goes back to the application, so a stray key neither saves nor destroys.
+// goes back to the application, so a stray key neither saves nor destroys. The answer of DialogSpec.ReadFirst never comes
+// from its key, its button or enter before every row of the details was drawn in the present width.
 //
 // Reading a secret as bytes. Dialog.Value and Form.Values give text, also for a masked input, and a string
 // cannot be overwritten. An application reads a secret with Dialog.ValueBytes or Form.SecretBytes, which give
@@ -1609,6 +1645,8 @@
 //   - WindowStackSpec.Overview and OverviewCloseOutside: the keys of the overview over a window, whose Overview key
 //     opens it, and whether a click outside closes it. Default: empty, no overview over a window; false.
 //   - Window.OnMenu: opens the context menu of an element of the window. Default: none, no element of a window has one.
+//   - Window.Keys: the view of the key table of a Modal of the application or of another package. Default: the key table
+//     of NewWindowStack.
 //   - WindowStack.OpenContextMenu, ContextMenuSpec: a context menu over the page or the top window. Default: not used,
 //     no menu.
 //   - Window.Screen: the screen IDs of the window for NewHelp. Default: none, the help gets those of the windows
@@ -1624,6 +1662,9 @@
 //     answers nothing and no answer is drawn as destroying; Default needs DialogKeys.Enter.
 //   - DialogSpec.Input and DialogInput.Masked, Value, Suggest: an input line, whether it is masked, its start
 //     value and its suggestions. Default: nil, no input; not masked, empty, no suggestions.
+//   - DialogSpec.ReadFirst: an answer that counts only once every row of the details was on screen. Default: empty,
+//     every answer counts at once.
+//   - DialogLine.Verbatim: breaks a line at the width alone and keeps its spaces. Default: false, between words.
 //   - DialogSpec.Extra, DialogLine.Prefix and Style: hints of the application behind the answers, a prefix
 //     before a detail and its style. Default: none, none, StyleText.
 //   - DialogLine.URL and DialogKeys.Link: an address under the text of a detail, and the action that hands it
@@ -1675,12 +1716,18 @@
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
+//   - FormSection.TitleText: a finished text as the title of a section. Default: empty, FormSection.Title counts.
 //   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
 //     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
 //     FieldsFramed, each part as without the option.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
+//   - FormSpec.Finish, Above, Scrolls, Compact: the action of enter in the last field, rows over the fields, fields that
+//     scroll in the window, and one row for each value. Default: empty, nil, false, false: enter ends at the last field,
+//     no rows, no window where the room is too small, and the look of FieldLook.
+//   - FormField.LabelText, Note, Offers: a finished text as the label, a line that always stands under the field, and
+//     values it offers. Default: empty, Label counts; none; none.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

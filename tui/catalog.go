@@ -106,6 +106,7 @@ const (
 	TextSearchKey      TextID = "tui.search.key"
 	TextSearchPrompt   TextID = "tui.search.prompt"
 	TextFilterAll      TextID = "tui.filter.all"
+	TextDialogUnread   TextID = "tui.dialog.unread"
 	TextFilterButton   TextID = "tui.filter.button"
 	TextFilterTitle    TextID = "tui.filter.title"
 	TextFilterApply    TextID = "tui.filter.apply"
@@ -151,6 +152,7 @@ const (
 	TextHeatMore TextID = "tui.heat.more"
 
 	TextFormEmpty         TextID = "tui.form.empty"
+	TextFormOffers        TextID = "tui.form.offers"
 	TextFormMaskedEntered TextID = "tui.form.maskedentered"
 	TextFormMaskedKept    TextID = "tui.form.maskedkept"
 	TextFormKeyPress      TextID = "tui.form.keypress"
@@ -598,6 +600,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSearchKey:       "%s search…",
 			TextSearchPrompt:    "Type to search",
 			TextFilterAll:       "all",
+			TextDialogUnread:    "Not read yet: %d lines. %s shows the next ones.",
 			TextFilterButton:    "Filter (%d)",
 			TextFilterTitle:     "Filter",
 			TextFilterApply:     "apply",
@@ -626,6 +629,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCommandUnknown: "Unknown command %q. Clear the line to list them all.",
 
 			TextFormEmpty:         "empty",
+			TextFormOffers:        "values",
 			TextFormMaskedEntered: "(entered, hidden)",
 			TextFormMaskedKept:    "(stored, unchanged)",
 
@@ -1052,6 +1056,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSearchKey:       "%s suchen…",
 			TextSearchPrompt:    "Zum Suchen tippen",
 			TextFilterAll:       "alle",
+			TextDialogUnread:    "Noch nicht gelesen: %d Zeilen. %s zeigt die nächsten.",
 			TextFilterButton:    "Filter (%d)",
 			TextFilterTitle:     "Filter",
 			TextFilterApply:     "übernehmen",
@@ -1080,6 +1085,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCommandUnknown: "Unbekannter Befehl %q. Zeile leeren, um alle zu listen.",
 
 			TextFormEmpty:         "leer",
+			TextFormOffers:        "Werte",
 			TextFormMaskedEntered: "(eingegeben, verborgen)",
 			TextFormMaskedKept:    "(gespeichert, unverändert)",
 

@@ -272,8 +272,8 @@ func (s *Source) ReadScript(at string, seen Revision) ([]byte, error) {
 
 // peek lets work read the source, and refuses at where it cannot name a script. A missing source is an ErrChanged.
 func (s *Source) peek(at string, work func(root *os.Root) error) error {
-	if why := scriptProblem(at); why != "" {
-		return fmt.Errorf("script %q: %s", at, why)
+	if err := CheckScriptPath(at); err != nil {
+		return err
 	}
 	root, err := os.OpenRoot(s.dir)
 	if errors.Is(err, fs.ErrNotExist) {

@@ -31,19 +31,9 @@ func (s *Source) Add(sn Snippet) (Stored, error) {
 	if err != nil {
 		return Stored{}, err
 	}
-	var out Stored
-	err = s.locked(func(root *os.Root) error {
-		files := takeStock(root)
-		id := newID(sn.Name, files.has)
-		doc := &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{node}}
-		data, read, err := encodeSnippet(s.file(snippetPath(id)), doc, sn)
-		if err != nil {
-			return err
-		}
-		out, err = s.create(root, files, id, data, read)
-		return err
+	return s.add(sn, func(file string) ([]byte, Snippet, error) {
+		return encodeSnippet(file, &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{node}}, sn)
 	})
-	return out, err
 }
 
 // Change puts sn in place of the snippet id. The ID stays, also with a new name, and so do comments, order and unknown
@@ -67,15 +57,7 @@ func (s *Source) Change(id string, seen Revision, sn Snippet) (Stored, error) {
 		if err != nil {
 			return err
 		}
-		if sn.KindOf() == KindCommand && read.KindOf() == KindCommand {
-			// A default that is written out in the file stays there.
-			if sn.Kind == "" {
-				sn.Kind = read.Kind
-			}
-			if sn.Shell == "" && read.Shell == ShellSh {
-				sn.Shell = ShellSh
-			}
-		}
+		sn = sn.writtenAs(read)
 		if same(read, sn) {
 			out = Stored{ID: id, Revision: seen, Snippet: read}
 			return nil

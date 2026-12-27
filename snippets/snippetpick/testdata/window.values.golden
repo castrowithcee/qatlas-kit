@@ -1,19 +1,19 @@
   background                                                                    
   background                                                                    
   background                                                                    
-  background                                                                    
-  background                                                                    
-  background                                                                    
   backgr#= Values ================================================= x =#        
-  backgr| Value for who (1 of 2)                                       |        
-  backgr| $ echo hello {{who}} and {{who}}, see {{where}}              |        
+  backgr| greet                                                        |        
+  backgr| $ echo hello '{{who}}' and '{{who}}', see '{{where}}'        |        
   backgr|                                                              |        
-  backgr| _                                                            |        
+  backgr|         #==================================================# |        
+  backgr| > who   | _                                                | |        
+  backgr|         #==================================================# |        
+  backgr|         +--------------------------------------------------+ |        
+  backgr|   where | empty                                            | |        
+  backgr|         +--------------------------------------------------+ |        
   backgr|                                                              |        
-  backgr|                                           [ Back ]  > Next < |        
+  backgr|                                            [ Back ]  [ Use ] |        
   backgr#==============================================================#        
-  background                                                                    
-  background                                                                    
   background                                                                    
   background                                                                    
   background                                                                    

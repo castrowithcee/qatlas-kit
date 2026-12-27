@@ -6,7 +6,8 @@ import "slices"
 // and ButtonsBelow, and Apply of the form with spec, which it checks as NewForm does; for an error the form stays as it
 // was. The key table and the translator stay those of NewForm. A field is kept when spec has a field with its ID and kind. A kept masked field keeps
 // the text typed into it with its cursor, which Rebuild never hands back and never takes from spec; its
-// Stored comes from spec. Every other kept field takes the value of spec, but where spec has Apply that is the value in
+// Stored comes from spec. Every other kept field takes the value of spec, and where it holds that value already its
+// cursor, selection, undo history and place in the rows stay too. Where spec has Apply the value of spec is the one in
 // force, and an input not in force yet stays if the field of spec allows it. Changed still compares with the
 // values of the first opening or of the last MarkSaved, new fields with their value in spec. The problems of
 // kept fields stay, those of removed ones go. The focus stays on the field with its ID if that takes input, else it goes to the next
@@ -35,6 +36,8 @@ func (f *Form) Rebuild(spec FormSpec) error {
 			n.pending = o.pending
 		} else if spec.Apply != nil {
 			n.keepInput(o)
+		} else if o.issue == dateOK && n.value().equal(o.value()) {
+			n.keepEditing(o)
 		}
 	}
 	oldID, oldAt, oldButton := FieldID(""), max(f.focus, 0), ActionID("")
@@ -47,9 +50,9 @@ func (f *Form) Rebuild(spec FormSpec) error {
 
 	f.keys, f.sections, f.buttons = spec.Keys, slices.Clone(spec.Sections), orderButtons(spec.Buttons, spec.Keys)
 	f.title, f.lead, f.outside, f.clickFocuses = spec.Title, spec.Lead, spec.CloseOutside, spec.ClickFocuses
-	f.look = spec.FieldLook
+	f.look, f.compact = spec.look(), spec.Compact
 	f.creates, f.buttonsBelow, f.bar = spec.Creates, spec.ButtonsBelow, barButtons(spec)
-	f.apply = spec.Apply
+	f.apply, f.lastEnter, f.above, f.scrolls = spec.Apply, spec.Finish, spec.Above, spec.Scrolls
 	for i := range f.fields {
 		if f.fields[i].Kind.secret() && !kept[f.fields[i].ID] {
 			f.fields[i].line.clear()
@@ -94,6 +97,13 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		}
 	}
 	return nil
+}
+
+// keepEditing takes from o, the same field before Rebuild with the same value, how the person was editing it.
+func (f *formField) keepEditing(o *formField) {
+	f.line.textLine, f.tags = o.line.textLine, o.tags
+	f.top, f.areaW = o.top, o.areaW
+	f.cursor = min(o.cursor, max(len(f.Choices)-1, 0))
 }
 
 // SetTranslator replaces the translator, for a change of the language while the form is open. Focus, values, inputs,

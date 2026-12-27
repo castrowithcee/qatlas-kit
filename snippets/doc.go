@@ -128,9 +128,14 @@
 // returns the bytes, ChangeScript writes the metadata, WriteScript the bytes, and RemoveScript deletes both files. All
 // of them take the revision a person saw, as for a snippet. A script that is a program for its owner stays one.
 //
+// AddScript writes a new script with its metadata, the metadata first, and never over anything that is there. AddVersion
+// and AddScriptVersion make an own version of a snippet or a script of another source: a new file that keeps the comments
+// and unknown keys of the original, which stays as it is. They take the revision of the original a person saw.
+//
 // RenameScript gives a script another path in the same source, with its metadata, and changes every reference to it in
 // the snippets there. It writes the new files first, then the snippets, and deletes the old files last. So after an
-// interruption every reference still names a script, both may be there, and the same call again finishes it. A snippet
+// interruption every reference still names a script, both may be there, and the same call again finishes it, which the
+// error says with ErrUnfinished. A snippet
 // that is damaged or too large and may refer to the script stops it before anything is written. A path that is in use,
 // also in other capital letters, is refused, so to change only the letters takes two steps over another name. A file
 // that was renamed without this package is a missing script for the snippets that refer to it.
@@ -233,6 +238,9 @@
 // A text is read by no shell, so Text puts each value into it as it is, and {{name}} may stand anywhere, also in
 // quotes. {} is no placeholder there. \{{name}} is the text {{name}}, and \\{{name}} a backslash before the value.
 //
+// While a person still writes a command, a placeholder may stand in a wrong place for a moment. Snippet.Names and
+// ScriptInfo.Names name the values it asks for then too.
+//
 // # References to scripts
 //
 // {{script:backup/db.sh}} in the text of a snippet stands for the file of that script in the same source. The path
@@ -258,10 +266,15 @@
 // function, set or shift in the command may change "$@". The arguments are the named values and the files of scripts in
 // order of first use, then the list. Line returns the command to show or edit, with each value in single
 // quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of the command
-// and of its values, and is meant for sh: a shell that reads # in a line typed by a person as text, as zsh
-// does, may take it otherwise. In both forms the shell never reads a value or an entry as a command, and a
+// and of its values, and is meant for sh. In both forms the shell never reads a value or an entry as a command, and a
 // value with a NUL byte is refused with ErrNUL. On Windows the arguments travel as one command line, which an
 // MSYS sh splits by its own rules, so a value with quotes or a line break may arrive changed there.
+//
+// Where a line goes to the input line of a shell, call CheckTyped before. An interactive zsh takes a comment there for
+// words. The apostrophe in # don't then opens a quote, the next one, which begins a value in a later line, ends it, and
+// the value is read as code. So CheckTyped refuses a placeholder after a comment with a quote, a backslash, $, a bracket
+// or brace, < or a ! before a character with ErrComment. A comment after the last placeholder and one of plain words
+// pass. Known limit: such a shell still takes a comment that passes for the call of a command #, which it does not have.
 //
 // PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
 // PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The
@@ -293,7 +306,7 @@
 // option. A script without a known interpreter, with damaged metadata or that is missing gives no call.
 //
 // Placeholders in quotes and in other places that would not keep a value apart are refused in a command, and values
-// never enter a script.
+// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value.
 //
 // # Options
 //

@@ -2,8 +2,10 @@ package snippetpick
 
 import (
 	"flag"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +13,8 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/snippets"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetlist"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -50,6 +54,8 @@ const (
 	actYes      tui.ActionID = "answer.yes"
 	actNo       tui.ActionID = "answer.no"
 	actToggle   tui.ActionID = "toggle"
+	actAdd      tui.ActionID = "add"
+	actChange   tui.ActionID = "change"
 )
 
 func exampleActions() []tui.Action {
@@ -67,6 +73,8 @@ func exampleActions() []tui.Action {
 		act(actRight, tui.LevelMove, tui.TextKeyRight, "right"),
 		act(actEnter, tui.LevelMove, tui.TextKeyEnter, "enter"),
 		act(actToggle, tui.LevelMove, tui.TextKeyToggle, "space"),
+		act(actAdd, tui.LevelMove, tui.TextKeyNew, "f6"),
+		act(actChange, tui.LevelMove, tui.TextKeyEdit, "f7"),
 		act(actYes, tui.LevelConfirm, tui.TextKeyYes, "y"),
 		act(actNo, tui.LevelConfirm, tui.TextKeyNo, "n"),
 	)
@@ -76,8 +84,15 @@ func exampleKeys() Keys {
 	return Keys{
 		List: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst,
 			Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: tui.ActionBack, Toggle: ""},
-		Confirm: actYes, Cancel: actNo,
+		Next: "next", Prev: "prev", Confirm: actYes, Cancel: actNo,
 	}
+}
+
+// editKeys are exampleKeys with those of the form.
+func editKeys() Keys {
+	k := exampleKeys()
+	k.New, k.Edit, k.Save, k.Toggle = actAdd, actChange, tui.ActionSave, actToggle
+	return k
 }
 
 func formKeys() tui.FormKeys {
@@ -130,7 +145,11 @@ func looks(t *testing.T) map[string]tui.Styles {
 
 // press is the key press a terminal reports for a key name of the example table.
 func press(name string) tea.KeyPressMsg {
-	named := map[string]rune{"esc": tea.KeyEscape, "enter": tea.KeyEnter, "up": tea.KeyUp, "down": tea.KeyDown, "tab": tea.KeyTab}
+	named := map[string]rune{"esc": tea.KeyEscape, "enter": tea.KeyEnter, "up": tea.KeyUp, "down": tea.KeyDown, "tab": tea.KeyTab, "left": tea.KeyLeft, "right": tea.KeyRight,
+		"pgdown": tea.KeyPgDown, "f6": tea.KeyF6, "f7": tea.KeyF7, "backspace": tea.KeyBackspace, "space": tea.KeySpace, "end": tea.KeyEnd, "home": tea.KeyHome, "shift+tab": tea.KeyTab}
+	if name == "shift+tab" {
+		return tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	}
 	if name == "ctrl+s" {
 		return tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}
 	}
@@ -157,11 +176,73 @@ func sample() []snippets.Snippet {
 	}
 }
 
+// folderOf is a folder with an own source called mine that holds items, and with the sources in others, each a file
+// tree by path. dir is the folder.
+func folderOf(t *testing.T, items []snippets.Snippet, others map[string]map[string]string) (list *snippetlist.List, dir string) {
+	t.Helper()
+	dir = t.TempDir()
+	folder, err := snippetsync.New(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := folder.Add(snippetsync.Entry{Name: "mine", Own: true}); err != nil {
+		t.Fatal(err)
+	}
+	mine, err := folder.Source("mine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sn := range items {
+		if _, err := mine.Add(sn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(others)) {
+		if err := folder.Add(snippetsync.Entry{Name: name}); err != nil {
+			t.Fatal(err)
+		}
+		for at, content := range others[name] {
+			put(t, filepath.Join(dir, name, filepath.FromSlash(at)), content)
+		}
+	}
+	list, err = snippetlist.New(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list, dir
+}
+
+// put writes a file and the folders above it.
+func put(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFile(path, content); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// breakWith makes p show err as the reason that the list cannot be read.
+func breakWith(p *Picker, err error) {
+	p.err, p.loaded, p.offers = err, &snippetlist.Collection{}, nil
+	p.show(p.asks())
+}
+
+func mine(t *testing.T, items ...snippets.Snippet) *snippetlist.List {
+	t.Helper()
+	list, _ := folderOf(t, items, nil)
+	return list
+}
+
 var sampleEntries = []string{"a.log", "b.txt", "dir/c.tmp"}
 
 func newPicker(t *testing.T, spec Spec, lang i18n.Lang) *Picker {
 	t.Helper()
 	keys := keymap(t, tui.CharsetASCII)
+	if spec.List == nil {
+		spec.List = mine(t)
+	}
 	if spec.Keys == (Keys{}) {
 		spec.Keys = exampleKeys()
 	}
@@ -172,15 +253,16 @@ func newPicker(t *testing.T, spec Spec, lang i18n.Lang) *Picker {
 	return p
 }
 
-func sampleSpec() Spec {
-	return Spec{Snippets: sample(), Entries: sampleEntries, Save: tui.ActionSave}
+func sampleSpec(t *testing.T) Spec {
+	t.Helper()
+	return Spec{List: mine(t, sample()...), Entries: sampleEntries, Keys: editKeys()}
 }
 
 // shown are the names of the snippets in the list.
 func shown(p *Picker) []string {
 	var out []string
 	for _, id := range p.list.Shown() {
-		out = append(out, string(id))
+		out = append(out, p.offers[id].entry.Name)
 	}
 	return out
 }
