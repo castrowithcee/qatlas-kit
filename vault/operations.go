@@ -96,7 +96,7 @@ func (v *Vault) encryptNewKey(passphrase []byte, document []byte) (id *identity,
 	if err != nil {
 		return nil, nil, err
 	}
-	v.noteSwitch()
+	defer v.noteSwitch()()
 	if err := v.write(v.recipientPath(), []byte(id.recipient.String()+"\n")); err != nil {
 		return nil, nil, err
 	}
@@ -135,7 +135,7 @@ func (v *Vault) CreateUnencrypted(document []byte) error {
 	if err := v.createDir(); err != nil {
 		return err
 	}
-	v.noteSwitch()
+	defer v.noteSwitch()()
 	return v.write(v.plainPath(), document)
 }
 
