@@ -264,6 +264,23 @@
 // never split between the lines. Where the text does not fit the lines there are, the position goes first, then the
 // normal hints by priority and, of equal priority, the later one.
 //
+// FrameSpec.StatusBar puts a status bar into that place instead, one row over the full width, also below a sidebar. At
+// the left stand the values of FrameSpec.Usage, always with their short labels, then the position and the hints without
+// an action; at the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0".
+// The header keeps the name, the running version and the current place where the form of the navigation puts it there,
+// and there is no usage line. Marks and note take clicks as in the header and a value runs UsageAction; the tooltip of a
+// value names it in full, such as "CPU 12%", also without an action. The hints with an action are no part of the bar:
+// they stand in the action bar and the action overview, as with a footer. The bar stands with nothing to show too, so a
+// first message moves nothing.
+//
+// Where the width runs short, first the usage values go by Rank until one is left and the marks take their shorter
+// forms, the normal ones first. Then that value goes, the hints, the position, the word "Update" and the marks that need
+// not stand, MarkNormal before MarkBeforeNormal. The marks of rank MarkAlways and the note stay; a line too narrow for
+// them is cut at its end. Where the workspace would keep fewer than UsageMinWorkspace rows, there is neither bar nor
+// footer, and marks and note stand in the header as without the option, except that the name and then the version and
+// the path leave before one of them would be cut; only a terminal of a single row has the action bar in its place. An
+// application gives every state that needs a reaction the rank MarkAlways and a short form.
+//
 // Every button of the kit stands on the same fill, so what has a fill takes a click and plain text does not;
 // Styles.Button draws one with its label. Only the focused button and the one that answers enter take the
 // accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
@@ -325,9 +342,9 @@
 // the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
 // the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
 // field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. An
-// application gives its own targets a text with Target.Tip. It is optional: an application that wants tooltips keeps a
-// Tooltip beside its Hover, whose mouse mode it needs, and hands it every message first. Nothing may stand in a
-// tooltip alone, since it needs a mouse. What says everything already, such as a row in full, a line of the
+// application gives its own targets a text with Target.Tip; one with nothing else shows it and takes no click. It is
+// optional: an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it needs, and hands
+// it every message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says everything already, such as a row in full, a line of the
 // command line or a row of a menu, has none.
 //
 //	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
@@ -1663,6 +1680,8 @@
 //   - FrameSpec.Position: the position text of the footer. Default: empty, none.
 //   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; any other value counts as 2. uiprefs offers
 //     it as the "footer" setting. Default: 0, up to two lines.
+//   - FrameSpec.StatusBar: a status bar in place of the footer, with the usage values, the position, the states and the
+//     note on a newer release. Default: false, the footer, and the others in and below the header.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.

@@ -39,8 +39,8 @@ func UsageAction(level KeyLevel, key string) Action {
 	return Action{ID: ActionUsage, Level: level, DefaultKeys: []string{key}, Help: TextKeyUsage, Explain: TextExplainUsage}
 }
 
-// UsageMinWorkspace is the least number of rows the workspace keeps with the usage line: where the terminal
-// is so low that the line would leave fewer, the whole line falls away and the workspace takes its row.
+// UsageMinWorkspace is the least number of rows the workspace keeps with the usage line or the status bar: where the
+// terminal is so low that it would leave fewer, it falls away as a whole and the workspace takes its row.
 // The rows of a message under the workspace are not counted.
 const UsageMinWorkspace = 5
 
@@ -112,25 +112,30 @@ func (f *frameRun) usageText(v UsageValue, short bool) string {
 	return label + pad + f.styles.Render(style, text+mark)
 }
 
-// usage is the usage line with its targets; false where the spec has none, the workspace would keep fewer
-// than UsageMinWorkspace rows with it, or no value fits the width.
-func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
-	footer := f.footerRows(spec)
-	if len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
-		return "", nil, false
+// usageDropOrder are the indexes of values in the order they give way.
+func usageDropOrder(values []UsageValue) []int {
+	drop := make([]int, len(values))
+	for i := range drop {
+		drop[i] = i
 	}
-	keep := make([]int, len(spec.Usage))
-	for i := range keep {
-		keep[i] = i
-	}
-	// drop is the order values go in.
-	drop := slices.Clone(keep)
 	slices.SortFunc(drop, func(a, b int) int {
-		if ra, rb := spec.Usage[a].Rank, spec.Usage[b].Rank; ra != rb {
+		if ra, rb := values[a].Rank, values[b].Rank; ra != rb {
 			return ra - rb
 		}
 		return b - a
 	})
+	return drop
+}
+
+// usage is the usage line with its targets; false where the spec has none or a status bar, the workspace would keep fewer
+// than UsageMinWorkspace rows with it, or no value fits the width.
+func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
+	footer := f.footerRows(spec)
+	if spec.StatusBar || len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
+		return "", nil, false
+	}
+	drop := usageDropOrder(spec.Usage)
+	keep := slices.Sorted(slices.Values(drop))
 	var cells []usageCell
 	build := func(short bool) int {
 		cells = cells[:0]

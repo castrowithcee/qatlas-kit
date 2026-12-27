@@ -256,6 +256,13 @@ type FrameSpec struct {
 	// other hints give way. The workspace gives up the second line only while
 	// it is used and while it keeps FooterMinWorkspace rows. Default: up to two lines.
 	FooterRows int
+	// StatusBar puts a status bar into the last row in place of the footer: at the left Usage, always with the short
+	// labels, Position and the hints of text alone, at the right end Status and the note on a newer release. The header
+	// keeps the name, the running version and the current place where Nav puts it there. The bar stands with nothing to
+	// show too, so the workspace keeps its height. Where the workspace would keep fewer than UsageMinWorkspace rows
+	// there is no bar, and Status and the note stand in the header. UsageAlign and FooterRows have no effect with it.
+	// Default: false, the footer.
+	StatusBar bool
 }
 
 // Frame draws the frame every screen of one TUI stands in: header, tab line, sub-tabs, rule, action bar, workspace
@@ -289,7 +296,7 @@ func (f *Frame) Workspace(spec FrameSpec) Rect {
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
-// drawn note on a newer release, marks, tabs and buttons of the action bar. A footer is always the last line or the
+// drawn note on a newer release, marks, tabs, buttons of the action bar and usage values. A footer is always the last line or the
 // last two, below a rule where there is room for one; the workspace is cut or padded to its rows, and a terminal lower
 // than the frame loses the rows between the header and the action bar from the bottom up. FrameSpec.Toast is drawn last, its target with it.
 func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
@@ -324,8 +331,11 @@ func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
 	return footerItems(f.keys.Hints(text, spec.Input, f.text), spec.Position)
 }
 
-// footerRows are the rows of the footer of spec, none where it has nothing to show.
+// footerRows are the rows of the footer or status bar of spec, none where it has nothing to show.
 func (f *frameRun) footerRows(spec FrameSpec) int {
+	if spec.StatusBar {
+		return btoi(f.statusBarStands(spec))
+	}
 	most := spec.FooterRows
 	if spec.Height-f.baseRows(spec)-2 < FooterMinWorkspace {
 		most = 1
@@ -431,8 +441,15 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		beside(line, nil)
 	}
 	var foot []string
+	var footTargets []Target
 	if footLines := f.footerRows(spec); footLines > 0 {
-		foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click
+		if spec.StatusBar {
+			var line string
+			line, footTargets = f.statusBar(spec, width)
+			foot = []string{Pad(line, width)}
+		} else {
+			foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click
+		}
 		if footerRows > footLines {
 			foot = append([]string{f.sidebarRule(spec, width, "┴")}, foot...)
 		}
@@ -454,6 +471,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= keep })
 	}
 	lines = append(lines, foot...)
+	targets = append(targets, OffsetTargets(footTargets, 0, spec.Height-1)...)
 	if hasSidebar(spec) {
 		lines, targets = f.drawSidebar(spec, lines, targets)
 	}
@@ -482,9 +500,10 @@ const noCut = 1 << 30
 // the section and its mark.
 const pathFloor = 6
 
-// header is the header line: the product name, the version and the path at the left, the status marks at the
-// right end. It stays one line and fills its room in the order MarkRank names.
-func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
+// fitHeader is the header line: the product name, the version and the path at the left, the status marks at the
+// right end. It stays one line and fills its room in the order MarkRank names. whole is false where a mark that always
+// stands or the note on a newer release is cut or left out.
+func (f *frameRun) fitHeader(spec FrameSpec, width int) (line string, targets []Target, whole bool) {
 	note := f.versionNote(spec.Version, true)
 	marks := spec.Status
 	forms := make([][]string, len(marks))
@@ -581,16 +600,18 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		note = f.versionNote(spec.Version, false)
 		fits = lipgloss.Width(left(product)) <= width
 	}
+	newer := spec.Version.Running != "" && spec.Version.Newer != ""
+	whole = (fits || len(always) == 0 && !newer) && (!newer || note.styled != "")
 	if !fits && len(always) == 0 && path == nil {
 		if note.styled == "" {
-			return f.styles.Render(StyleActive, f.styles.Truncate(product, width)), nil
+			return f.styles.Render(StyleActive, f.styles.Truncate(product, width)), nil, whole
 		}
-		return f.styles.Truncate(left(product), width), noteTargets(product, note, width-1)
+		return f.styles.Truncate(left(product), width), noteTargets(product, note, width-1), whole
 	}
 	if !fits {
 		// The cut ends in the ellipsis, so a mark counts as drawn only where it ends before the last cell.
 		start := lipgloss.Width(f.headerLead(f.headerHead(product, note), pathText())) + len(headerGap)
-		return f.styles.Truncate(left(product), width), append(leadTargets(product, width-1), f.markTargets(marks, forms, pick, start, width-1)...)
+		return f.styles.Truncate(left(product), width), append(leadTargets(product, width-1), f.markTargets(marks, forms, pick, start, width-1)...), whole
 	}
 	used := lipgloss.Width(left(product))
 	for _, i := range beforeNormal {
@@ -628,11 +649,11 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	lead := f.headerLead(f.headerHead(product, note), pathText())
 	marksText := f.headerMarks(marks, forms, pick)
 	start := width - lipgloss.Width(marksText)
-	line := lead
+	line = lead
 	if marksText != "" {
 		line += strings.Repeat(" ", start-lipgloss.Width(lead)) + marksText
 	}
-	return line, append(leadTargets(product, width), f.markTargets(marks, forms, pick, start, width)...)
+	return line, append(leadTargets(product, width), f.markTargets(marks, forms, pick, start, width)...), whole
 }
 
 func productName(icon, name string) string {
