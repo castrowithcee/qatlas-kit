@@ -180,6 +180,24 @@ func TestTerminalAnswers(t *testing.T) {
 	}
 }
 
+func TestQuestionEscapesControls(t *testing.T) {
+	for question, want := range map[string]string{
+		"Delete a\x1b[2K\rb\b\u202ec\u009b?": `Delete a\x1b[2K\rb\b\u202ec\u009b?`,
+		"Größe von 📦 löschen?\nJa?":          "Größe von 📦 löschen?\nJa?",
+	} {
+		var prompt bytes.Buffer
+		err := confirmWith(Confirmation{Question: question}, func() bool { return true }, func() (terminalPair, error) {
+			return terminalPair{in: strings.NewReader("y\n"), out: &prompt, close: func() {}}, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := prompt.String(); got != want+" [y/N] " {
+			t.Errorf("prompt %q, want %q", got, want+" [y/N] ")
+		}
+	}
+}
+
 func TestConfirmationCombinations(t *testing.T) {
 	for _, o := range confirmations() {
 		for _, terminal := range []bool{false, true} {

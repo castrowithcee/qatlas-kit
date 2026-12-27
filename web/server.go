@@ -11,11 +11,11 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/castrowithcee/qatlas-kit/internal/loopback"
 	"github.com/castrowithcee/qatlas-kit/redact"
 )
 
@@ -162,7 +162,7 @@ func Listen(opts Options) (*Server, error) {
 		l, err = net.Listen("tcp", opts.Network.Addr)
 		s.listeners = []net.Listener{l}
 	} else {
-		s.listeners, err = listenLoopback(opts.Port)
+		s.listeners, err = loopback.Listen(opts.Port)
 		if err == nil {
 			s.url = "http://" + s.listeners[0].Addr().String()
 		}
@@ -259,38 +259,6 @@ func (s *Server) handle(rt Route) (err error) {
 	}()
 	s.mux.Handle(rt.Pattern, s.gate(rt))
 	return nil
-}
-
-// listenLoopback binds 127.0.0.1 and ::1 to the same port, so localhost reaches this server whichever
-// family the browser resolves it to.
-func listenLoopback(port int) ([]net.Listener, error) {
-	v4addr := func(p int) string { return net.JoinHostPort("127.0.0.1", strconv.Itoa(p)) }
-	probe, err := net.Listen("tcp6", "[::1]:0")
-	if err != nil {
-		// Without IPv6 loopback no other process can take [::1] either.
-		l, err := net.Listen("tcp4", v4addr(port))
-		if err != nil {
-			return nil, err
-		}
-		return []net.Listener{l}, nil
-	}
-	probe.Close()
-	for range 8 {
-		v4, err := net.Listen("tcp4", v4addr(port))
-		if err != nil {
-			return nil, err
-		}
-		p := v4.Addr().(*net.TCPAddr).Port
-		v6, err := net.Listen("tcp6", net.JoinHostPort("::1", strconv.Itoa(p)))
-		if err == nil {
-			return []net.Listener{v4, v6}, nil
-		}
-		v4.Close()
-		if port != 0 {
-			return nil, err
-		}
-	}
-	return nil, errors.New("no port free on both loopback addresses")
 }
 
 // URL is the address a browser opens: http://127.0.0.1:<port> on loopback, the first origin on the network.

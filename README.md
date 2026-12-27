@@ -19,8 +19,10 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`archtest`](archtest): checks import boundaries, forbidden names, key literals and text catalogs of a module's source against exceptions that can only shrink.
 - [`auditlog`](auditlog): appends entries to daily files linked by a signed hash chain and verifies, reads and aggregates them.
 - [`background`](background): starts a detached background process and waits for its report.
+- [`browser`](browser): opens a checked web address in the browser of the user without a shell and tells when no browser would be seen, such as over SSH.
 - [`cli`](cli): maps errors to exit codes and diagnostics and checks the confirmation of commands.
 - [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
+- [`cmd/previewdemo`](cmd/previewdemo): shows a local file and its folder in the browser to try the preview, in the normal or the safe view, started with `go run ./cmd/previewdemo <file>`.
 - [`cmd/releasebuild`](cmd/releasebuild): runs `release/releasebuild` for the module in the current directory.
 - [`cmd/tuidemo`](cmd/tuidemo): shows the terminal building blocks at work with invented data, started with `go run ./cmd/tuidemo`. It is not a template, see [AGENTS.md](AGENTS.md).
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
@@ -46,6 +48,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
+- [`preview`](preview): shows the files of one folder in the browser of the user over loopback, with a one-time address per file, a safe view without scripts and Internet or a normal one, fixed host, key and hidden-file checks and the line for an SSH port forward.
 - [`projectpath`](projectpath): expands, resolves and compares paths, finds Git working tree roots, suggests completions for a typed path and searches below a start path for a name part.
 - [`ptytest`](ptytest): runs a program at a pseudo-terminal or pseudo console in tests, types input and waits for its output.
 - [`ratelimit`](ratelimit): spaces the requests of one credential, holds them when the remote side asks to wait, and counts units per key in a sliding or daily window.

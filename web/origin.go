@@ -2,25 +2,20 @@ package web
 
 import (
 	"errors"
-	"net"
 	"net/http"
 	"net/netip"
 	"strings"
-)
 
-var loopbackHosts = map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true}
+	"github.com/castrowithcee/qatlas-kit/internal/loopback"
+)
 
 // hostAllowed checks the Host header against fixed names, so a page reached through DNS rebinding never
 // gets an answer: the loopback names with any port, or on the network the hosts of the allowed origins.
 func (s *Server) hostAllowed(host string) bool {
-	host = strings.ToLower(host)
 	if s.network {
-		return s.hosts[host]
+		return s.hosts[strings.ToLower(host)]
 	}
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		return loopbackHosts[h]
-	}
-	return host == "localhost" || host == "127.0.0.1" || host == "[::1]"
+	return loopback.Host(host)
 }
 
 // checkOrigin refuses an unsafe request from another origin. Requests without Sec-Fetch-Site and Origin

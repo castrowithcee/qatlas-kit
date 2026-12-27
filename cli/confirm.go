@@ -20,7 +20,8 @@ type Confirmation struct {
 	RequiresConfirm bool
 	// ConfirmAnswers makes Confirm answer Question too, for a command that offers no --yes.
 	ConfirmAnswers bool
-	Question       string
+	// Question may hold foreign text: every control or unprintable character but a line break is shown escaped.
+	Question string
 }
 
 // ConfirmAction invokes action only after ConfirmRequest accepts the request.
@@ -77,7 +78,7 @@ func confirmWith(options Confirmation, interactive func() bool, open func() (ter
 		return refused
 	}
 	defer tty.close()
-	if _, err := io.WriteString(tty.out, options.Question+" [y/N] "); err != nil {
+	if _, err := io.WriteString(tty.out, escapeLines(options.Question)+" [y/N] "); err != nil {
 		return declined()
 	}
 	line, err := bufio.NewReader(io.LimitReader(tty.in, 64)).ReadString('\n')
