@@ -3,25 +3,67 @@ package snippets
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Version is the newest format version this package reads and writes.
 const Version = 1
 
-// Snippet is one stored command. Its Command is data here and is never interpreted by this package.
+// The values of Snippet.Kind. An empty Kind means KindCommand.
+const (
+	KindCommand = "command"
+	KindText    = "text"
+)
+
+// The values of Snippet.OS.
+const (
+	OSLinux   = "linux"
+	OSMacOS   = "macos"
+	OSWindows = "windows"
+)
+
+// Snippet is one stored command or text. Its Command is data here and is never interpreted by this package. A File
+// holds commands of one line; Kind, OS, Variables, Replaces and further lines need a Source.
 type Snippet struct {
-	Name    string   `yaml:"name"`
+	Name string `yaml:"name"`
+	// Kind says what Command is: "command" (the default) or "text", which no shell reads.
+	Kind string `yaml:"-"`
+	// Command is the command or the text. A file of a Source holds it under the key text.
 	Command string   `yaml:"command"`
 	Tags    []string `yaml:"tags,omitempty"`
+	// OS lists the systems the snippet is for. Empty means all of them.
+	OS []string `yaml:"-"`
 	// Files is a file name pattern the snippet applies to. The caller decides how it is matched.
 	Files string `yaml:"files,omitempty"`
 	// Confirm asks the user before the snippet runs.
 	Confirm bool `yaml:"confirm,omitempty"`
-	// Shell is the shell the command is written for: "sh" (the default) or "powershell".
+	// Shell is the shell the command is written for: "sh" (the default) or "powershell". A text has none.
 	Shell string `yaml:"shell,omitempty"`
+	// Variables describe the values of the named placeholders, by name. A placeholder needs no entry.
+	Variables map[string]Variable `yaml:"-"`
 	// Keys maps a tool name to the key that runs the snippet in it.
 	Keys map[string]string `yaml:"keys,omitempty"`
+	// Replaces names the snippet of another source this one stands in for, as <source>/<id>.
+	Replaces string `yaml:"-"`
+}
+
+// Variable helps a person to give the value of a placeholder. None of it limits the value.
+type Variable struct {
+	Comment string   `yaml:"comment,omitempty"`
+	Default string   `yaml:"default,omitempty"`
+	Choices []string `yaml:"choices,omitempty"`
+}
+
+// KindOf returns what s is: KindCommand where Kind is empty.
+func (s Snippet) KindOf() string {
+	if s.Kind == "" {
+		return KindCommand
+	}
+	return s.Kind
 }
 
 var (
@@ -37,20 +79,63 @@ func hasControl(s string) bool {
 			return true
 		}
 	}
-	return false
+	return !utf8.ValidString(s)
 }
 
-// check returns the key a problem belongs to and its reason, or an empty reason.
+var withoutBreaks = strings.NewReplacer("\n", "", "\t", "")
+
+// hasOtherControl is hasControl for a text of several lines, which may hold line breaks and tabs.
+func hasOtherControl(s string) bool { return hasControl(withoutBreaks.Replace(s)) }
+
+// check returns the key a problem of a snippet in a File belongs to and its reason, or an empty reason.
 func (s Snippet) check() (key, reason string) {
+	switch {
+	case hasControl(s.Command):
+		return "command", "command must not contain control characters"
+	case s.KindOf() != KindCommand || len(s.OS) > 0 || len(s.Variables) > 0 || s.Replaces != "":
+		return "name", "kind text, os, variables and replaces need a source with one file for each snippet"
+	}
+	return s.checkFields("command")
+}
+
+// checkInSource is check for a snippet in a Source.
+func (s Snippet) checkInSource() (key, reason string) {
+	switch {
+	case s.Kind != "" && s.Kind != KindCommand && s.Kind != KindText:
+		return "kind", `kind must be "command" or "text"`
+	case hasOtherControl(s.Command):
+		return "text", "text must not contain control characters other than line breaks and tabs"
+	case s.Kind == KindText && s.Shell != "":
+		return "shell", "a text has no shell"
+	case hasControl(s.Replaces):
+		return "replaces", "replaces must not contain control characters"
+	}
+	for _, system := range s.OS {
+		if system != OSLinux && system != OSMacOS && system != OSWindows {
+			return "os", `os must list "linux", "macos" or "windows"`
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(s.Variables)) {
+		if _, n := named("{{" + name + "}}"); n != len(name)+4 {
+			return "variables", fmt.Sprintf("variable %q must have only letters, digits, - and _", name)
+		}
+		v := s.Variables[name]
+		if slices.ContainsFunc(append([]string{v.Comment, v.Default}, v.Choices...), hasOtherControl) {
+			return "variables", fmt.Sprintf("variable %q must not contain control characters other than line breaks and tabs", name)
+		}
+	}
+	return s.checkFields("text")
+}
+
+// checkFields checks what a File and a Source have in common. body is the key that holds Command.
+func (s Snippet) checkFields(body string) (key, reason string) {
 	switch {
 	case s.Name == "":
 		return "name", "name must not be empty"
 	case hasControl(s.Name):
 		return "name", "name must not contain control characters"
 	case s.Command == "":
-		return "command", "command must not be empty"
-	case hasControl(s.Command):
-		return "command", "command must not contain control characters"
+		return body, body + " must not be empty"
 	case s.Shell != "" && s.Shell != ShellSh && s.Shell != ShellPowerShell:
 		return "shell", `shell must be "sh" or "powershell"`
 	case hasControl(s.Files):

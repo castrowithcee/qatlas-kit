@@ -41,13 +41,13 @@ func (e *NewerError) Error() string {
 
 var lineOf = regexp.MustCompile(`line (\d+): `)
 
-func (f *File) formatError(err error) error {
+func formatError(path string, err error) error {
 	var typed *yaml.TypeError
 	text := strings.TrimPrefix(err.Error(), "yaml: ")
 	if errors.As(err, &typed) {
 		text = typed.Errors[0]
 	}
-	out := &FormatError{Path: f.Path(), Reason: text}
+	out := &FormatError{Path: path, Reason: text}
 	if at := lineOf.FindStringSubmatchIndex(text); at != nil {
 		out.Line, _ = strconv.Atoi(text[at[2]:at[3]])
 		out.Reason = text[at[1]:]
@@ -55,8 +55,8 @@ func (f *File) formatError(err error) error {
 	return out
 }
 
-func (f *File) errorAt(node *yaml.Node, format string, args ...any) error {
-	return &FormatError{Path: f.Path(), Line: node.Line, Reason: fmt.Sprintf(format, args...)}
+func errorAt(path string, node *yaml.Node, format string, args ...any) error {
+	return &FormatError{Path: path, Line: node.Line, Reason: fmt.Sprintf(format, args...)}
 }
 
 func keyIndex(m *yaml.Node, key string) int {
@@ -89,13 +89,24 @@ func findAlias(n *yaml.Node) *yaml.Node {
 	return nil
 }
 
-// parse reads data. It returns the snippets and the document, whose top node is always a mapping. Empty data
-// is an empty collection.
-func (f *File) parse(data []byte) ([]Snippet, *yaml.Node, error) {
+// checkError returns the problem of a snippet at the line of its key, else at its name or at the start of m.
+func checkError(path string, m *yaml.Node, key, reason string) error {
+	at := m
+	for _, k := range []string{"name", key} {
+		if n := child(m, k); n != nil {
+			at = n
+		}
+	}
+	return errorAt(path, at, "%s", reason)
+}
+
+// document reads the one YAML document of data, whose top node is always a mapping. Empty data is an empty mapping.
+// known is the newest format version to read, or 0 for a file that holds none.
+func document(path string, data []byte, known int) (*yaml.Node, error) {
 	doc := &yaml.Node{}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	if err := dec.Decode(doc); err != nil && !errors.Is(err, io.EOF) {
-		return nil, nil, f.formatError(err)
+		return nil, formatError(path, err)
 	}
 	if len(doc.Content) == 0 || isNull(doc.Content[0]) {
 		// Comments alone stay: they hang on the document or on its empty value.
@@ -106,58 +117,63 @@ func (f *File) parse(data []byte) ([]Snippet, *yaml.Node, error) {
 			root.HeadComment = string(bytes.TrimSpace(data))
 		}
 		doc.Kind, doc.Content = yaml.DocumentNode, []*yaml.Node{root}
-		return nil, doc, nil
+		return doc, nil
 	}
 	switch err := dec.Decode(&yaml.Node{}); {
 	case err == nil:
-		return nil, nil, &FormatError{Path: f.Path(), Reason: "holds more than one YAML document"}
+		return nil, &FormatError{Path: path, Reason: "holds more than one YAML document"}
 	case !errors.Is(err, io.EOF):
-		return nil, nil, f.formatError(err)
+		return nil, formatError(path, err)
 	}
 	root := doc.Content[0]
 	if root.Kind != yaml.MappingNode {
-		return nil, nil, f.errorAt(root, "must hold keys with values")
+		return nil, errorAt(path, root, "must hold keys with values")
 	}
-	if node := child(root, "version"); node != nil {
+	if node := child(root, "version"); node != nil && known > 0 {
 		n, err := strconv.Atoi(node.Value)
 		if err != nil || n < 1 {
-			return nil, nil, f.errorAt(node, "version must be a whole number from 1")
+			return nil, errorAt(path, node, "version must be a whole number from 1")
 		}
-		if n > Version {
-			return nil, nil, &NewerError{Path: f.Path(), Found: n, Known: Version}
+		if n > known {
+			return nil, &NewerError{Path: path, Found: n, Known: known}
 		}
 	}
 	if a := findAlias(root); a != nil {
-		return nil, nil, f.errorAt(a, "aliases are not supported")
+		return nil, errorAt(path, a, "aliases are not supported")
 	}
+	return doc, nil
+}
+
+// parse reads data. It returns the snippets and the document, whose top node is always a mapping. Empty data
+// is an empty collection.
+func (f *File) parse(data []byte) ([]Snippet, *yaml.Node, error) {
+	doc, err := document(f.Path(), data, Version)
+	if err != nil {
+		return nil, nil, err
+	}
+	root := doc.Content[0]
 	var out []Snippet
 	list := child(root, "snippets")
 	if list == nil || isNull(list) {
 		return out, doc, nil
 	}
 	if list.Kind != yaml.SequenceNode {
-		return nil, nil, f.errorAt(list, "snippets must be a list")
+		return nil, nil, errorAt(f.Path(), list, "snippets must be a list")
 	}
 	seen := map[string]bool{}
 	for _, entry := range list.Content {
 		if entry.Kind != yaml.MappingNode {
-			return nil, nil, f.errorAt(entry, "a snippet must hold keys with values")
+			return nil, nil, errorAt(f.Path(), entry, "a snippet must hold keys with values")
 		}
 		var s Snippet
 		if err := entry.Decode(&s); err != nil {
-			return nil, nil, f.formatError(err)
+			return nil, nil, formatError(f.Path(), err)
 		}
 		if key, reason := s.check(); reason != "" {
-			at := entry
-			if n := child(entry, key); n != nil {
-				at = n
-			} else if n := child(entry, "name"); n != nil && key != "name" {
-				at = n
-			}
-			return nil, nil, f.errorAt(at, "%s", reason)
+			return nil, nil, checkError(f.Path(), entry, key, reason)
 		}
 		if seen[s.Name] {
-			return nil, nil, f.errorAt(child(entry, "name"), "name %q is used twice", s.Name)
+			return nil, nil, errorAt(f.Path(), child(entry, "name"), "name %q is used twice", s.Name)
 		}
 		seen[s.Name] = true
 		out = append(out, s)
