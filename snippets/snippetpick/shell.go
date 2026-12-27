@@ -43,6 +43,7 @@ func Shell(in io.Reader, out io.Writer, environ []string, spec ShellSpec, keys *
 	if spec.Rows < 0 {
 		return "", false, errors.New("the rows of the shell picker must not be negative")
 	}
+	p.inShell = true
 	m := &shellModel{picker: p, keys: keys, text: text, styles: spec.Styles, rows: spec.Rows}
 	if m.rows == 0 {
 		m.rows = ShellRows
@@ -140,6 +141,11 @@ func (m *shellModel) key(msg tea.KeyPressMsg) tea.Cmd {
 			m.edit.more()
 			return nil
 		}
+		if !m.picker.recheck() {
+			m.edit = nil
+			return nil
+		}
+		m.picker.remember()
 		return m.finish(m.edit.String(), true)
 	}
 	m.edit.update(msg)

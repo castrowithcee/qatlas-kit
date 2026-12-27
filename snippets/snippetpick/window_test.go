@@ -29,7 +29,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 			Product: "example", Workspace: "page", Input: tui.InputNavigation})
 	}
 
-	p := newPicker(t, sampleSpec(), i18n.English)
+	p := newPicker(t, sampleSpec(t), i18n.English)
 	var answers []tui.ActionID
 	stack.Open(p, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "copy"})
@@ -47,7 +47,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 	}
 
 	// Escape cancels with the back action.
-	p = newPicker(t, sampleSpec(), i18n.English)
+	p = newPicker(t, sampleSpec(t), i18n.English)
 	answers = nil
 	stack.Open(p, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(press("esc"))

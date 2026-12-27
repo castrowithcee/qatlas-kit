@@ -1,7 +1,7 @@
   ! remove verwenden?                                       
                                                             
-  Dieses Snippet fragt zuerst. Nach deiner Antwort geht es  
-  an das Werkzeug, das es ausführt.                         
+  Dieses Snippet fragt zuerst. Nach deiner Antwort bekommt  
+  es das Werkzeug.                                          
   $ rm -- 'dir/c.tmp'                                       
                                                             
                                                             

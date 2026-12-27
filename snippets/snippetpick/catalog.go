@@ -10,11 +10,35 @@ const (
 	TextTitle      tui.TextID = "snippetpick.title"
 	TextColName    tui.TextID = "snippetpick.col.name"
 	TextColCommand tui.TextID = "snippetpick.col.command"
+	TextColKind    tui.TextID = "snippetpick.col.kind"
 	TextColTags    tui.TextID = "snippetpick.col.tags"
+
+	TextKindCommand tui.TextID = "snippetpick.kind.command"
+	TextKindText    tui.TextID = "snippetpick.kind.text"
+	TextKindScript  tui.TextID = "snippetpick.kind.script"
+	TextRowMissing  tui.TextID = "snippetpick.row.missing"
+	TextRowDamaged  tui.TextID = "snippetpick.row.damaged"
+
+	TextFilterSource  tui.TextID = "snippetpick.filter.source"
+	TextFilterTag     tui.TextID = "snippetpick.filter.tag"
+	TextFilterSystem  tui.TextID = "snippetpick.filter.system"
+	TextSystemLinux   tui.TextID = "snippetpick.system.linux"
+	TextSystemMacOS   tui.TextID = "snippetpick.system.macos"
+	TextSystemWindows tui.TextID = "snippetpick.system.windows"
+	TextRest          tui.TextID = "snippetpick.rest"
+	TextHidden        tui.TextID = "snippetpick.hidden"
+
+	TextSourcesUnread tui.TextID = "snippetpick.err.sources"
+	TextFilesDamaged  tui.TextID = "snippetpick.err.files"
+	TextUseUnread     tui.TextID = "snippetpick.err.use"
+	TextMissing       tui.TextID = "snippetpick.missing"
+	TextDamaged       tui.TextID = "snippetpick.damaged"
+	TextGone          tui.TextID = "snippetpick.gone"
 
 	TextEmptyKey    tui.TextID = "snippetpick.empty.key"
 	TextEmptyBare   tui.TextID = "snippetpick.empty.bare"
 	TextEmptyNoFit  tui.TextID = "snippetpick.empty.nofit"
+	TextEmptyFilter tui.TextID = "snippetpick.empty.filter"
 	TextErrFormat   tui.TextID = "snippetpick.err.format"
 	TextErrNewer    tui.TextID = "snippetpick.err.newer"
 	TextErrRead     tui.TextID = "snippetpick.err.read"
@@ -28,6 +52,11 @@ const (
 	TextConfirmTitle       tui.TextID = "snippetpick.confirm.title"
 	TextConfirmQuestion    tui.TextID = "snippetpick.confirm.question"
 	TextConfirmConsequence tui.TextID = "snippetpick.confirm.consequence"
+	TextConfirmFrom        tui.TextID = "snippetpick.confirm.from"
+	TextConfirmForeign     tui.TextID = "snippetpick.confirm.foreign"
+	TextConfirmChanged     tui.TextID = "snippetpick.confirm.changed"
+	TextConfirmStored      tui.TextID = "snippetpick.confirm.stored"
+	TextConfirmScript      tui.TextID = "snippetpick.confirm.script"
 	TextConfirmYes         tui.TextID = "snippetpick.confirm.yes"
 	TextConfirmNo          tui.TextID = "snippetpick.confirm.no"
 
@@ -84,12 +113,36 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 		i18n.English: {
 			TextTitle:      "Snippets",
 			TextColName:    "Name",
-			TextColCommand: "Command",
+			TextColCommand: "Content",
+			TextColKind:    "Kind",
 			TextColTags:    "Tags",
+
+			TextKindCommand: "command",
+			TextKindText:    "text",
+			TextKindScript:  "script",
+			TextRowMissing:  "script missing: %s",
+			TextRowDamaged:  "damaged",
+
+			TextFilterSource:  "Source",
+			TextFilterTag:     "Tag",
+			TextFilterSystem:  "System",
+			TextSystemLinux:   "Linux",
+			TextSystemMacOS:   "macOS",
+			TextSystemWindows: "Windows",
+			TextRest:          "Found by search only: %d.",
+			TextHidden:        "Hidden by filters: %d.",
+
+			TextSourcesUnread: "Sources that cannot be read: %d, such as %s.",
+			TextFilesDamaged:  "Files left out: %d, such as %s.",
+			TextUseUnread:     "What was used and agreed to before is not known: %s.",
+			TextMissing:       "Not used: %s does not hold the script %s. Put it back, or let the snippet refer to another one.",
+			TextDamaged:       "Not used: the metadata of the script are damaged: %s.",
+			TextGone:          "it changed meanwhile and is no longer there",
 
 			TextEmptyKey:    "No snippets yet. Press %s on a command to save it as the first one.",
 			TextEmptyBare:   "No snippets yet. Save a command as a snippet to create the first one.",
 			TextEmptyNoFit:  "No snippet fits the selected entries.",
+			TextEmptyFilter: "Nothing passes the filters.",
 			TextErrFormat:   "The snippets cannot be read: %s",
 			TextErrNewer:    "The snippets were written by a newer version: %s",
 			TextErrRead:     "The snippets could not be loaded: %s",
@@ -102,7 +155,12 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 
 			TextConfirmTitle:       "Confirm",
 			TextConfirmQuestion:    "Use %s?",
-			TextConfirmConsequence: "This snippet asks first. After your answer it goes to the tool, which runs it.",
+			TextConfirmConsequence: "This snippet asks first. After your answer the tool gets it.",
+			TextConfirmFrom:        "Use %s from %s?",
+			TextConfirmForeign:     "Others wrote it, and you have not agreed to this content yet. You are asked again once it changes.",
+			TextConfirmChanged:     "It changed after you chose it. This is how it is now.",
+			TextConfirmStored:      "The snippet as it is stored:",
+			TextConfirmScript:      "The script %s:",
 			TextConfirmYes:         "Use",
 			TextConfirmNo:          "Cancel",
 
@@ -153,12 +211,36 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 		i18n.German: {
 			TextTitle:      "Snippets",
 			TextColName:    "Name",
-			TextColCommand: "Befehl",
+			TextColCommand: "Inhalt",
+			TextColKind:    "Art",
 			TextColTags:    "Tags",
+
+			TextKindCommand: "Befehl",
+			TextKindText:    "Text",
+			TextKindScript:  "Skript",
+			TextRowMissing:  "Skript fehlt: %s",
+			TextRowDamaged:  "beschädigt",
+
+			TextFilterSource:  "Quelle",
+			TextFilterTag:     "Tag",
+			TextFilterSystem:  "System",
+			TextSystemLinux:   "Linux",
+			TextSystemMacOS:   "macOS",
+			TextSystemWindows: "Windows",
+			TextRest:          "Nur über die Suche: %d.",
+			TextHidden:        "Durch Filter ausgeblendet: %d.",
+
+			TextSourcesUnread: "Nicht lesbare Quellen: %d, etwa %s.",
+			TextFilesDamaged:  "Ausgelassene Dateien: %d, etwa %s.",
+			TextUseUnread:     "Frühere Benutzung und Zustimmung sind nicht bekannt: %s.",
+			TextMissing:       "Nicht verwendet: In %s fehlt das Skript %s. Lege es wieder an oder lass das Snippet auf ein anderes verweisen.",
+			TextDamaged:       "Nicht verwendet: Die Angaben zum Skript sind beschädigt: %s.",
+			TextGone:          "Es hat sich inzwischen geändert und ist nicht mehr da",
 
 			TextEmptyKey:    "Noch keine Snippets. %s auf einem Befehl speichert ihn als erstes.",
 			TextEmptyBare:   "Noch keine Snippets. Speichere einen Befehl als Snippet, um das erste anzulegen.",
 			TextEmptyNoFit:  "Kein Snippet passt zu den gewählten Einträgen.",
+			TextEmptyFilter: "Nichts passt zu den Filtern.",
 			TextErrFormat:   "Die Snippets lassen sich nicht lesen: %s",
 			TextErrNewer:    "Die Snippets stammen von einer neueren Version: %s",
 			TextErrRead:     "Die Snippets ließen sich nicht laden: %s",
@@ -171,7 +253,12 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 
 			TextConfirmTitle:       "Bestätigen",
 			TextConfirmQuestion:    "%s verwenden?",
-			TextConfirmConsequence: "Dieses Snippet fragt zuerst. Nach deiner Antwort geht es an das Werkzeug, das es ausführt.",
+			TextConfirmConsequence: "Dieses Snippet fragt zuerst. Nach deiner Antwort bekommt es das Werkzeug.",
+			TextConfirmFrom:        "%s aus %s verwenden?",
+			TextConfirmForeign:     "Andere haben es geschrieben, und du hast diesem Inhalt noch nicht zugestimmt. Nach einer Änderung wirst du erneut gefragt.",
+			TextConfirmChanged:     "Es hat sich nach deiner Wahl geändert. So sieht es jetzt aus.",
+			TextConfirmStored:      "Das Snippet, wie es gespeichert ist:",
+			TextConfirmScript:      "Das Skript %s:",
 			TextConfirmYes:         "Verwenden",
 			TextConfirmNo:          "Abbrechen",
 

@@ -1,0 +1,18 @@
+e_                                
+[ Filter (0) ]                    
+  Hidden by filters: 1.           
+      NAME              CONTENT   
+      --------------------------- 
+  v mine                          
+>     greet             echo hel~ 
+      sweep             cd /tmp/~ 
+  v Garden team (team)            
+      deploy            {{script~ 
+      deploy.sh         deploy.sh 
+      handover          What is ~ 
+      water the beds    water.sh~ 
+  v web                           
+      up                uptime    
+                                  
+                                  
+                                  

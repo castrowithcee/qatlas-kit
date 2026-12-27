@@ -1,10 +1,12 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
@@ -79,5 +81,47 @@ func TestSnippetsShellCancelPrintsNoLine(t *testing.T) {
 	}
 	if onScreen(term.Output(), "Line:") || onScreen(term.Output(), "show-tail") {
 		t.Fatal("the list or a line stays")
+	}
+}
+
+// The sources: a filter narrows the list, a missing script is explained, and a content of others is shown before it is
+// given. The folder of the sources goes with the program.
+func TestSnippetsWindowShowsSourcesAndAsksForForeignOnes(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("pickers")
+	m.openSnippets()
+	m.refresh()
+	screen := func() string { return ansi.Strip(m.View().Content) }
+	sees := func(words ...string) {
+		t.Helper()
+		for _, w := range words {
+			if !strings.Contains(screen(), w) {
+				t.Fatalf("no %q in\n%s", w, screen())
+			}
+		}
+	}
+	sees("Source: all", "Tag: all", "System:", "Garden team (team)", "water a bed", "Found by search only: 4.")
+	for _, r := range "old" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	sees("script missing: report.sh")
+	pressKey(m, "enter")
+	sees("does not hold the script")
+	pressKey(m, "esc")
+	for _, r := range "forecast" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	pressKey(m, "enter")
+	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	pressKey(m, "enter")
+	sees("Use forecast from Weather (weather)?", "echo sunny in {{place}}")
+	pressKey(m, "y")
+	if m.snippet != "echo sunny in 'x'" || topOf(m) != "" {
+		t.Fatalf("line %q, top %q", m.snippet, topOf(m))
+	}
+	dir := m.sources.dir
+	m.sources.remove()
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Error("the folder stays")
 	}
 }

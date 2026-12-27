@@ -1,0 +1,20 @@
+e_                                                                                        
+   Source: all v      Tag: all v      System: Linux v                                     
+  Hidden by filters: 1.                                                                   
+      NAME              KIND     CONTENT                                   TAGS           
+      ----------------------------------------------------------------------------------- 
+  v mine                                                                                  
+>     greet             command  echo hello {{who}}                        demo           
+      sweep             command  cd /tmp/example +2                        cleanup, files 
+  v Garden team (team)                                                                    
+      deploy            command  {{script:deploy.sh}} {{version}}          demo           
+      deploy.sh         script   deploy.sh                                                
+      handover          text     What is done, {{who}}? +1                                
+      water the beds    script   water.sh {{bed}} --slow                                  
+  v web                                                                                   
+      up                command  uptime                                                   
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          

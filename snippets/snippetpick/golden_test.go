@@ -15,6 +15,7 @@ import (
 func TestGoldenPicker(t *testing.T) {
 	broken := &snippets.FormatError{Path: "snippets.yaml", Line: 4, Reason: "name must not be empty"}
 	newer := &snippets.NewerError{Path: "snippets.yaml", Found: 2, Known: 1}
+	bare := func() Spec { return Spec{} }
 	for _, tt := range []struct {
 		name, look    string
 		lang          i18n.Lang
@@ -22,25 +23,21 @@ func TestGoldenPicker(t *testing.T) {
 		spec          func() Spec
 		do            func(p *Picker)
 	}{
-		{"list.wide.golden", "plain", i18n.English, 80, 10, sampleSpec, nil},
-		{"list.wide.de.golden", "plain", i18n.German, 80, 10, sampleSpec, nil},
-		{"list.wide.dark.golden", "dark", i18n.English, 80, 10, sampleSpec, nil},
-		{"list.narrow.golden", "plain", i18n.English, 28, 8, sampleSpec, nil},
-		{"list.low.golden", "plain", i18n.English, 60, 3, sampleSpec, nil},
-		{"list.filtered.golden", "plain", i18n.English, 60, 8, sampleSpec, func(p *Picker) { typeText(p, "files") }},
-		{"list.nomatch.golden", "plain", i18n.English, 60, 8, sampleSpec, func(p *Picker) { typeText(p, "zzz") }},
-		{"list.nomatch.de.golden", "plain", i18n.German, 60, 8, sampleSpec, func(p *Picker) { typeText(p, "zzz") }},
+		{"list.wide.golden", "plain", i18n.English, 80, 10, func() Spec { return sampleSpec(t) }, nil},
+		{"list.wide.de.golden", "plain", i18n.German, 80, 10, func() Spec { return sampleSpec(t) }, nil},
+		{"list.wide.dark.golden", "dark", i18n.English, 80, 10, func() Spec { return sampleSpec(t) }, nil},
+		{"list.narrow.golden", "plain", i18n.English, 28, 8, func() Spec { return sampleSpec(t) }, nil},
+		{"list.low.golden", "plain", i18n.English, 60, 3, func() Spec { return sampleSpec(t) }, nil},
+		{"list.filtered.golden", "plain", i18n.English, 60, 8, func() Spec { return sampleSpec(t) }, func(p *Picker) { typeText(p, "files") }},
+		{"list.nomatch.golden", "plain", i18n.English, 60, 8, func() Spec { return sampleSpec(t) }, func(p *Picker) { typeText(p, "zzz") }},
+		{"list.nomatch.de.golden", "plain", i18n.German, 60, 8, func() Spec { return sampleSpec(t) }, func(p *Picker) { typeText(p, "zzz") }},
 		{"list.notoffered.golden", "plain", i18n.English, 70, 10, func() Spec {
-			s := sampleSpec()
-			s.Snippets = append(s.Snippets, snippets.Snippet{Name: "bad", Command: "ls {}", Files: "[a"})
-			return s
+			return Spec{List: mine(t, append(sample(), snippets.Snippet{Name: "bad", Command: "ls {}", Files: "[a"})...), Entries: sampleEntries}
 		}, nil},
 		{"list.failed.golden", "plain", i18n.English, 70, 10, func() Spec {
-			s := sampleSpec()
-			s.Snippets = []snippets.Snippet{{Name: "nul", Command: "echo {{x}}"}}
-			return s
+			return Spec{List: mine(t, snippets.Snippet{Name: "nul", Command: "echo {{x}}"})}
 		}, func(p *Picker) {
-			p.choose("nul")
+			choose(t, p, "")
 			p.fail(errors.New("value contains a NUL byte"))
 		}},
 		{"empty.golden", "plain", i18n.English, 70, 6, func() Spec { return Spec{Save: tui.ActionSave} }, nil},
@@ -48,18 +45,18 @@ func TestGoldenPicker(t *testing.T) {
 		{"empty.narrow.golden", "plain", i18n.English, 30, 6, func() Spec { return Spec{Save: tui.ActionSave} }, nil},
 		{"empty.dark.golden", "dark", i18n.English, 70, 6, func() Spec { return Spec{} }, nil},
 		{"nofit.golden", "plain", i18n.English, 70, 6, func() Spec {
-			return Spec{Snippets: sample()[:1], Entries: []string{"b.txt"}}
+			return Spec{List: mine(t, sample()[0]), Entries: []string{"b.txt"}}
 		}, nil},
-		{"broken.golden", "plain", i18n.English, 70, 6, func() Spec { return Spec{Err: broken} }, nil},
-		{"broken.de.golden", "plain", i18n.German, 70, 6, func() Spec { return Spec{Err: broken} }, nil},
-		{"newer.golden", "plain", i18n.English, 70, 6, func() Spec { return Spec{Err: newer} }, nil},
-		{"newer.narrow.golden", "plain", i18n.English, 32, 8, func() Spec { return Spec{Err: newer} }, nil},
-		{"prompt.golden", "plain", i18n.English, 60, 14, sampleSpec, func(p *Picker) { choose(t, p, "greet") }},
-		{"prompt.de.golden", "plain", i18n.German, 60, 14, sampleSpec, func(p *Picker) { choose(t, p, "greet") }},
-		{"prompt.narrow.golden", "plain", i18n.English, 30, 12, sampleSpec, func(p *Picker) { choose(t, p, "greet") }},
-		{"confirm.golden", "plain", i18n.English, 60, 14, sampleSpec, func(p *Picker) { choose(t, p, "remove") }},
-		{"confirm.de.golden", "plain", i18n.German, 60, 14, sampleSpec, func(p *Picker) { choose(t, p, "remove") }},
-		{"confirm.dark.golden", "dark", i18n.English, 60, 14, sampleSpec, func(p *Picker) { choose(t, p, "remove") }},
+		{"broken.golden", "plain", i18n.English, 70, 6, bare, func(p *Picker) { breakWith(p, broken) }},
+		{"broken.de.golden", "plain", i18n.German, 70, 6, bare, func(p *Picker) { breakWith(p, broken) }},
+		{"newer.golden", "plain", i18n.English, 70, 6, bare, func(p *Picker) { breakWith(p, newer) }},
+		{"newer.narrow.golden", "plain", i18n.English, 32, 8, bare, func(p *Picker) { breakWith(p, newer) }},
+		{"prompt.golden", "plain", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"prompt.de.golden", "plain", i18n.German, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"prompt.narrow.golden", "plain", i18n.English, 30, 12, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"confirm.golden", "plain", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
+		{"confirm.de.golden", "plain", i18n.German, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
+		{"confirm.dark.golden", "dark", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			p := newPicker(t, tt.spec(), tt.lang)
@@ -84,7 +81,7 @@ func TestGoldenPickerWindow(t *testing.T) {
 		{"window.prompt.golden", i18n.English, func(p *Picker) { choose(t, p, "greet") }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			p := newPicker(t, sampleSpec(), tt.lang)
+			p := newPicker(t, sampleSpec(t), tt.lang)
 			if tt.do != nil {
 				tt.do(p)
 			}

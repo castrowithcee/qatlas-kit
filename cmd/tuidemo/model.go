@@ -87,6 +87,8 @@ type model struct {
 	bed, path string
 	// snippet is the line the last chosen snippet gave.
 	snippet string
+	// sources are the sample sources of the snippets, written when the picker opens first.
+	sources *snippetSources
 	// edited is the text the editor saved last, nil before it was first opened.
 	edited *string
 

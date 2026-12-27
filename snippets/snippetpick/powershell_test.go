@@ -21,22 +21,22 @@ func mixed() []snippets.Snippet {
 // Only the snippets of the shell at the target are listed; without a shell that is sh.
 func TestListsOnlyTheShellOfTheTarget(t *testing.T) {
 	for shell, want := range map[string][]string{
-		"": {"shlist"}, snippets.ShellSh: {"shlist"}, snippets.ShellPowerShell: {"pslist", "psecho"},
+		"": {"shlist"}, snippets.ShellSh: {"shlist"}, snippets.ShellPowerShell: {"psecho", "pslist"},
 	} {
-		p := newPicker(t, Spec{Snippets: mixed(), Shell: shell}, i18n.English)
+		p := newPicker(t, Spec{List: mine(t, mixed()...), Shell: shell}, i18n.English)
 		if got := shown(p); !slices.Equal(got, want) {
 			t.Errorf("shell %q lists %q, want %q", shell, got, want)
 		}
 	}
 	keys := keymap(t, tui.CharsetASCII)
-	if _, err := New(Spec{Keys: exampleKeys(), Shell: "fish"}, keys, translator(t, i18n.English, keys)); err == nil {
+	if _, err := New(Spec{List: mine(t), Keys: exampleKeys(), Shell: "fish"}, keys, translator(t, i18n.English, keys)); err == nil {
 		t.Error("an unknown shell is accepted")
 	}
 }
 
 // A PowerShell snippet hands over the call of snippets.PowerShell and a line with quoted values.
 func TestPowerShellResultKeepsValuesApart(t *testing.T) {
-	p := newPicker(t, Spec{Snippets: mixed(), Shell: snippets.ShellPowerShell}, i18n.English)
+	p := newPicker(t, Spec{List: mine(t, mixed()...), Shell: snippets.ShellPowerShell}, i18n.English)
 	choose(t, p, "psecho")
 	typeText(p, "$(Write-Output PWNED); it's")
 	if act, _ := p.Update(press("enter")); act != actEnter || !p.Done() {

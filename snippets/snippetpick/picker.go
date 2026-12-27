@@ -4,13 +4,12 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"path"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/snippets"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetlist"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -21,6 +20,9 @@ type Keys struct {
 	// clears the filter, and without one it cancels. Enter and Back are also the answers of the question for
 	// a value.
 	List tui.ListKeys
+	// Next leads from the search to the filters above the rows and from one to the next, Prev back, such as tab and
+	// shift+tab. Neither may be a letter.
+	Next, Prev tui.ActionID
 	// Confirm and Cancel answer the question of a snippet that asks before it is used; actions of the level
 	// tui.LevelConfirm.
 	Confirm, Cancel tui.ActionID
@@ -29,10 +31,18 @@ type Keys struct {
 // Spec is what the picker shows and the keys it reads.
 type Spec struct {
 	Keys Keys
-	// Snippets and Err are what snippets.File.Load returned. A *snippets.FormatError or *snippets.NewerError
-	// as Err is shown as the reason the collection cannot be used; Snippets is then ignored.
-	Snippets []snippets.Snippet
-	Err      error
+	// List is the list of the sources, which the picker loads. Required.
+	List *snippetlist.List
+	// Runs says that the application runs the result at once, without a person who sees it in a command line first. The
+	// picker then asks snippetlist.List.Check right before it is done, and shows a content of others in full before
+	// a person agrees to it.
+	Runs bool
+	// System is the system of the target, one of the OS values of package snippets. The list leaves out what is for other
+	// systems until the person says otherwise. Empty means that it is not known, and nothing is left out.
+	System string
+	// Target says where the script of a source lies and on which system it runs. Without it a script runs from its file
+	// in the source, on this computer. An empty path means that file too, an empty system the one of System.
+	Target func(source string, script snippets.StoredScript) snippets.Target
 	// Entries are what the tool hands over for {}, such as the selected file names.
 	Entries []string
 	// Filter is the text the filter starts with.
@@ -40,24 +50,29 @@ type Spec struct {
 	// Save is the action of the key that saves a command as a snippet; the empty list names it. Optional.
 	Save tui.ActionID
 	// Shell is the shell that runs at the target: snippets.ShellSh (also where empty) or
-	// snippets.ShellPowerShell. Snippets written for another shell are not listed.
+	// snippets.ShellPowerShell. Commands written for another shell are not listed.
 	Shell string
 	// FieldLook draws the filter and the input of a value framed, the zero value, or flat, see tui.FieldLook.
 	FieldLook tui.FieldLook
 }
 
-// Result is what the picker hands back: the snippet and its values in both forms of the call.
+// Result is what the picker hands back: the entry and its values as a call and as a line. The call depends on the entry:
+//
+//   - a command for sh: Script and Args, for `sh -c script sh args...`
+//   - a command for PowerShell: Args and Env, for powershell.exe or pwsh
+//   - a script: Program, Args and Env, to be started without a shell
+//   - a text: none, only Line
 type Result struct {
-	Snippet snippets.Snippet
-	Values  snippets.Values
-	// Script and Args are snippets.Script of the command: the script for `sh -c script sh args...` and its
-	// arguments. For a PowerShell snippet Script is empty, Args and Env are snippets.PowerShell: the arguments of
-	// powershell.exe or pwsh and the environment entry to add to its environment.
-	Script string
-	Args   []string
-	Env    []string
-	// Line is snippets.Line of the command, to show or edit, and ListAt the byte position of the first {} in
-	// it, or -1.
+	Entry  snippetlist.Entry
+	Values snippets.Values
+	// Script and Args are those of snippets.Script. Args and Env are those of snippets.PowerShell, where Env is to be
+	// added to the environment. Program, Args and Env are those of snippets.StoredScript.Call.
+	Script  string
+	Program string
+	Args    []string
+	Env     []string
+	// Line is the command or the call of the script for a terminal, to show or edit, or the finished text. ListAt is the
+	// byte position of the first {} of a command in it, or -1.
 	Line   string
 	ListAt int
 }
@@ -71,25 +86,25 @@ const (
 	stageDone
 )
 
-// offer is a snippet that applies to the entries, with the names it asks for and the entries {} stands for.
-type offer struct {
-	snippet snippets.Snippet
-	names   []string
-	list    []string
-}
-
-// Picker lists the snippets, filters them as the person types, asks for the values of the placeholders and,
-// where the snippet says so, whether to use it. It satisfies tui.Modal, so it opens on a tui.WindowStack, and
-// draws without the alternate screen, so a program may put it under the input line. It never runs a command:
-// Result is data for the application.
+// Picker lists the snippets and scripts of all sources, narrows them as the person types and filters, asks for the
+// values of the placeholders and, where the list or the entry says so, whether to use it. It satisfies tui.Modal, so it
+// opens on a tui.WindowStack, and draws without the alternate screen, so a program may put it under the input line. It
+// never runs a command: Result is data for the application.
 type Picker struct {
-	spec   Spec
-	keys   *tui.Keymap
-	text   tui.Translator
-	list   *tui.List
+	spec Spec
+	keys *tui.Keymap
+	text tui.Translator
+	list *tui.List
+	bar  *filterBar
+
+	// loaded is what the list of the application gave, or empty with err as the reason, and view what is shown of it.
+	loaded *snippetlist.Collection
+	err    error
+	view   snippetlist.View
+	asked  asked
 	offers map[tui.ItemID]offer
-	// skipped counts the snippets with an invalid pattern or placeholder, which are not offered.
-	skipped int
+	// skipped counts the entries with an invalid pattern or placeholder and unfit those whose pattern matches nothing.
+	skipped, unfit int
 
 	stage  stage
 	dialog *tui.Dialog
@@ -97,40 +112,34 @@ type Picker struct {
 	step   int
 	values map[string]string
 	result *Result
+	// changed says that the entry changed since it was chosen, reloads how often, and foreign that the open question
+	// shows a content of others.
+	changed, foreign bool
+	reloads          int
+	// inShell says that Shell decides when the line leaves and so when the entry counts as used.
+	inShell bool
 	// failure is why the last choice could not be used, shown above the list.
 	failure string
 }
 
 var _ tui.Modal = (*Picker)(nil)
 
-// applies returns the entries {} stands for and whether the snippet is offered. Files is a file name
-// pattern matched against the last element of each entry with path.Match; where it is set, the snippet is
-// offered only if an entry matches, and {} stands for the matching ones. An invalid pattern is an error.
-func applies(s snippets.Snippet, entries []string) (list []string, ok bool, err error) {
-	if s.Files == "" {
-		return entries, true, nil
-	}
-	if _, err := path.Match(s.Files, ""); err != nil {
-		return nil, false, err
-	}
-	for _, e := range entries {
-		name := e[strings.LastIndexAny(e, `/\`)+1:]
-		if hit, _ := path.Match(s.Files, name); hit {
-			list = append(list, e)
-		}
-	}
-	return list, len(list) > 0, nil
-}
-
-// New checks spec and returns the picker at its list. It rejects a missing key table or translator, a
-// translator without the texts of Catalog, a confirm or cancel key that is no action of the key table or is
-// another key of the picker, and what tui.NewList and tui.NewDialog reject.
+// New checks spec, loads the list and returns the picker at it. It rejects a missing list, key table or translator, a
+// translator without the texts of Catalog, an unknown shell or system, a confirm, cancel, next or prev key that is no
+// action of the key table or is another key of the picker, and what tui.NewList, tui.NewFilterBar and tui.NewDialog
+// reject.
 func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	if keys == nil || text == nil {
 		return nil, errors.New("the snippet picker needs a key table and a translator")
 	}
+	if spec.List == nil {
+		return nil, errors.New("the snippet picker needs the list of the sources")
+	}
 	if _, _, err := snippets.PlaceholdersFor(spec.Shell, ""); err != nil {
 		return nil, err
+	}
+	if _, known := systems[spec.System]; !known && spec.System != "" {
+		return nil, fmt.Errorf("unknown system %q", spec.System)
 	}
 	for id := range Catalog()[i18n.English] {
 		if _, ok := text.Find(id); !ok {
@@ -146,7 +155,7 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	for _, o := range []struct {
 		name string
 		id   tui.ActionID
-	}{{"confirm", k.Confirm}, {"cancel", k.Cancel}} {
+	}{{"confirm", k.Confirm}, {"cancel", k.Cancel}, {"next", k.Next}, {"prev", k.Prev}} {
 		if _, known := keys.KeyLabel(o.id); !known {
 			errs = append(errs, fmt.Errorf("the %s key %q is no action of the key table", o.name, o.id))
 		} else if used[o.id] {
@@ -163,79 +172,27 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 		return nil, err
 	}
 	list, err := tui.NewList(tui.ListSpec{
-		Columns: []tui.Column{{Title: TextColName}, {Title: TextColCommand, Flex: true}, {Title: TextColTags, Dimmed: true, Optional: true}},
-		Keys:    l, Search: tui.SearchAsTyped, Empty: TextEmptyBare, Title: TextTitle, FieldLook: spec.FieldLook,
+		Columns: []tui.Column{{Title: TextColName}, {Title: TextColKind, Dimmed: true, Optional: true},
+			{Title: TextColCommand, Flex: true, Tone: tone}, {Title: TextColTags, Dimmed: true, Optional: true}},
+		Keys: l, Search: tui.SearchAsTyped, Outline: true, Empty: TextEmptyBare, Title: TextTitle, FieldLook: spec.FieldLook,
 	}, keys, text)
 	if err != nil {
 		return nil, err
 	}
-	p := &Picker{spec: spec, keys: keys, text: text, list: list, offers: map[tui.ItemID]offer{}}
+	p := &Picker{spec: spec, keys: keys, text: text, list: list}
 	// The dialogs are built when they are asked for; building them once here refuses keys they cannot work with.
 	if _, err := p.promptDialog("example", 0, 1, "example", ""); err != nil {
 		return nil, err
 	}
-	if _, err := p.confirmDialog("example", "example"); err != nil {
+	if _, err := p.confirmDialog(offer{}, "example", nil); err != nil {
 		return nil, err
 	}
 	if err := p.load(); err != nil {
 		return nil, err
 	}
 	list.SetFilter(spec.Filter)
+	p.narrow()
 	return p, nil
-}
-
-// load sets the entries of the list from the snippets that apply.
-func (p *Picker) load() error {
-	var items []tui.ListItem
-	if p.spec.Err == nil {
-		for _, s := range p.spec.Snippets {
-			if s.ShellOf() != cmp.Or(p.spec.Shell, snippets.ShellSh) {
-				continue
-			}
-			list, ok, err := applies(s, p.spec.Entries)
-			names, _, perr := snippets.PlaceholdersFor(s.Shell, s.Command)
-			if err != nil || perr != nil {
-				p.skipped++
-				continue
-			}
-			if !ok {
-				continue
-			}
-			id := tui.ItemID(s.Name)
-			p.offers[id] = offer{snippet: s, names: names, list: list}
-			items = append(items, tui.ListItem{ID: id, Cells: []string{s.Name, s.Command, strings.Join(s.Tags, ", ")}})
-		}
-	}
-	return p.list.SetItems(items)
-}
-
-// empty is the sentence of the list without entries: the reason the collection cannot be used, or the next step.
-func (p *Picker) empty() string {
-	var format *snippets.FormatError
-	var newer *snippets.NewerError
-	switch {
-	case errors.As(p.spec.Err, &format):
-		return p.text.Lookup(TextErrFormat, p.spec.Err.Error())
-	case errors.As(p.spec.Err, &newer):
-		return p.text.Lookup(TextErrNewer, p.spec.Err.Error())
-	case p.spec.Err != nil:
-		return p.text.Lookup(TextErrRead, p.spec.Err.Error())
-	case len(p.spec.Snippets) > p.skipped && len(p.offers) == 0:
-		return p.text.Lookup(TextEmptyNoFit)
-	case p.spec.Save != "":
-		return p.text.Lookup(TextEmptyKey, p.keys.Label(p.spec.Save))
-	}
-	return p.text.Lookup(TextEmptyBare)
-}
-
-func (p *Picker) note() (string, bool) {
-	switch {
-	case p.failure != "":
-		return p.failure, true
-	case p.skipped > 0 && p.spec.Err == nil:
-		return p.text.Lookup(TextNotOffered, p.skipped), true
-	}
-	return "", false
 }
 
 // Result is the chosen snippet in both forms of the call once the picker is done, else false.
@@ -254,21 +211,10 @@ func (p *Picker) promptDialog(name string, step, total int, command, value strin
 	return tui.NewDialog(tui.DialogSpec{
 		Title:    TextPromptTitle,
 		Question: p.text.Lookup(TextPromptAsk, name, step+1, total),
-		Details:  []tui.DialogLine{{Prefix: "$ ", Text: command, Style: tui.StyleHint}},
+		Details:  lines("$ ", command, false),
 		Input:    &tui.DialogInput{Value: value},
 		Answers:  []tui.Answer{{Action: k.Enter, Label: TextPromptOK}, {Action: k.Back, Label: TextPromptBack}},
 		Default:  k.Enter, Keys: tui.DialogKeys{Enter: k.Enter}, FieldLook: p.spec.FieldLook,
-	}, p.keys, p.text)
-}
-
-func (p *Picker) confirmDialog(name, line string) (*tui.Dialog, error) {
-	k := p.spec.Keys
-	return tui.NewDialog(tui.DialogSpec{
-		Title:       TextConfirmTitle,
-		Question:    p.text.Lookup(TextConfirmQuestion, name),
-		Consequence: p.text.Lookup(TextConfirmConsequence),
-		Details:     []tui.DialogLine{{Prefix: "$ ", Text: line, Style: tui.StyleHint}},
-		Answers:     []tui.Answer{{Action: k.Confirm, Label: TextConfirmYes}, {Action: k.Cancel, Label: TextConfirmNo}},
 	}, p.keys, p.text)
 }
 
@@ -284,58 +230,115 @@ func (p *Picker) choose(id tui.ItemID) {
 	if !ok {
 		return
 	}
-	p.failure = ""
-	p.cur, p.step, p.values = o, 0, map[string]string{}
+	p.failure = p.unusable(o)
+	if p.failure != "" {
+		return
+	}
+	p.cur, p.step, p.values, p.changed, p.reloads = o, 0, map[string]string{}, false, 0
 	p.next()
 }
 
 // next opens the question after the last answer: the next value, the confirmation or the end.
 func (p *Picker) next() {
 	var err error
-	switch {
-	case p.step < len(p.cur.names):
+	if p.step < len(p.cur.names) {
 		name := p.cur.names[p.step]
-		p.dialog, err = p.promptDialog(name, p.step, len(p.cur.names), p.cur.snippet.Command, p.values[name])
+		p.dialog, err = p.promptDialog(name, p.step, len(p.cur.names), p.cur.body(), p.values[name])
 		p.stage = stagePrompt
-	case p.cur.snippet.Confirm:
-		var line string
-		if line, _, err = snippets.LineFor(p.cur.snippet.Shell, p.cur.snippet.Command, p.snippetValues()); err == nil {
-			p.dialog, err = p.confirmDialog(p.cur.snippet.Name, line)
-			p.stage = stageConfirm
-		}
-	default:
-		err = p.finish()
+	} else {
+		err = p.decide()
 	}
 	if err != nil {
 		p.fail(err)
 	}
 }
 
-func (p *Picker) snippetValues() snippets.Values {
-	return snippets.Values{List: p.cur.list, Named: p.values}
+// body is what the questions show as the origin of the values.
+func (o offer) body() string {
+	if sc := o.entry.Script; sc != nil {
+		return sc.Path + " " + sc.Args
+	}
+	return o.entry.Snippet.Command
+}
+
+func (p *Picker) target(sc snippets.StoredScript) snippets.Target {
+	var at snippets.Target
+	if p.spec.Target != nil {
+		at = p.spec.Target(p.cur.entry.Source, sc)
+	}
+	at.OS = cmp.Or(at.OS, p.spec.System)
+	return at
+}
+
+// place is the file of a script where the entry runs, or empty where nobody says it.
+func (p *Picker) place(sc snippets.StoredScript) string {
+	at := p.target(sc)
+	if at.Path == "" && (at.OS == "" || at.OS == snippets.SystemHere()) {
+		return sc.File
+	}
+	return at.Path
+}
+
+func (p *Picker) snippetValues() (v snippets.Values, err error) {
+	v = snippets.Values{List: p.cur.list, Named: p.values}
+	if sn := p.cur.entry.Snippet; sn != nil {
+		v.Scripts, err = p.cur.from.Contents.ScriptFiles(sn.Snippet, p.place)
+	}
+	return v, err
+}
+
+// line is Result.Line and Result.ListAt.
+func (p *Picker) line() (line string, at int, err error) {
+	v, err := p.snippetValues()
+	if err != nil {
+		return "", -1, err
+	}
+	e := p.cur.entry
+	switch {
+	case e.Script != nil:
+		line, err = e.Script.Line(p.spec.Shell, p.target(*e.Script), v)
+		return line, -1, err
+	case e.Snippet.KindOf() == snippets.KindText:
+		line, err = snippets.Text(e.Snippet.Command, v)
+		return line, -1, err
+	}
+	return snippets.LineFor(e.Snippet.Shell, e.Snippet.Command, v)
 }
 
 func (p *Picker) finish() error {
-	v, sn := p.snippetValues(), p.cur.snippet
-	var script string
-	var args, env []string
-	var err error
-	if sn.ShellOf() == snippets.ShellPowerShell {
-		args, env, err = snippets.PowerShell(sn.Command, v)
-	} else {
-		script, args, err = snippets.Script(sn.Command, v)
+	v, err := p.snippetValues()
+	if err != nil {
+		return err
+	}
+	e := p.cur.entry
+	res := &Result{Entry: e, Values: v}
+	switch {
+	case e.Script != nil:
+		var call snippets.Call
+		call, err = e.Script.Call(p.target(*e.Script), v)
+		res.Program, res.Args, res.Env = call.Program, call.Args, call.Env
+	case e.Snippet.KindOf() == snippets.KindText:
+	case e.Snippet.ShellOf() == snippets.ShellPowerShell:
+		res.Args, res.Env, err = snippets.PowerShell(e.Snippet.Command, v)
+	default:
+		res.Script, res.Args, err = snippets.Script(e.Snippet.Command, v)
 	}
 	if err != nil {
 		return err
 	}
-	line, at, err := snippets.LineFor(sn.Shell, sn.Command, v)
-	if err != nil {
+	if res.Line, res.ListAt, err = p.line(); err != nil {
 		return err
 	}
-	p.result = &Result{Snippet: sn, Values: v, Script: script, Args: args, Env: env, Line: line, ListAt: at}
-	p.stage, p.dialog = stageDone, nil
+	p.result, p.stage, p.dialog = res, stageDone, nil
+	if !p.inShell {
+		p.remember()
+	}
 	return nil
 }
+
+// remember counts the entry as used. Where that cannot be written only its place in the list is lost, so the result
+// stays.
+func (p *Picker) remember() { _ = p.spec.List.Used(p.cur.entry) }
 
 // back goes one question back, or to the list from the first.
 func (p *Picker) back() {
@@ -351,7 +354,7 @@ func (p *Picker) back() {
 	p.next()
 }
 
-func (p *Picker) toList() { p.stage, p.dialog = stageList, nil }
+func (p *Picker) toList() { p.stage, p.dialog, p.result = stageList, nil, nil }
 
 // settle turns the state after an input into what a Modal returns: Enter once the picker is done, else nothing.
 func (p *Picker) settle(handled bool) (tui.ActionID, bool) {
@@ -373,6 +376,7 @@ func (p *Picker) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 		return p.answer(answer, handled)
 	}
 	open, handled := p.list.Update(msg)
+	p.narrow()
 	if open != "" {
 		p.choose(open)
 		return p.settle(true)
@@ -394,7 +398,7 @@ func (p *Picker) answer(id tui.ActionID, handled bool) (tui.ActionID, bool) {
 		p.step++
 		p.next()
 	case p.stage == stageConfirm && id == k.Confirm:
-		if err := p.finish(); err != nil {
+		if err := p.agree(); err != nil {
 			p.fail(err)
 		}
 	case id == k.List.Back:
@@ -412,6 +416,10 @@ func (p *Picker) Click(r tui.MouseResult) (tui.ActionID, bool) {
 		return p.answer(answer, answer != "")
 	}
 	open, handled := p.list.Click(r)
+	if !handled && r.Item == "" && r.Action != "" {
+		open, handled = p.list.Act(r.Action)
+	}
+	p.narrow()
 	if open != "" {
 		p.choose(open)
 		return p.settle(true)
@@ -421,6 +429,10 @@ func (p *Picker) Click(r tui.MouseResult) (tui.ActionID, bool) {
 	}
 	return "", handled
 }
+
+// Unfolded reports whether the list of values of a filter is open, which closes at a click beside it; see
+// tui.FilterBar.Unfolded.
+func (p *Picker) Unfolded() bool { return p.dialog == nil && p.list.Unfolded() }
 
 // Wheel scrolls the list or the details of the open question by the notches of the wheel.
 func (p *Picker) Wheel(steps int) {
@@ -436,7 +448,9 @@ func (p *Picker) Paste(text string) bool {
 	if p.dialog != nil {
 		return p.dialog.Paste(text)
 	}
-	return p.list.Paste(text)
+	taken := p.list.Paste(text)
+	p.narrow()
+	return taken
 }
 
 // Input is the input focus the picker reads keys in: text while a filter or a value is typed.

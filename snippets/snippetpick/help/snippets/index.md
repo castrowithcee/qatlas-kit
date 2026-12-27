@@ -1,23 +1,33 @@
 ---
 title: Choose a snippet
 order: 20
-keywords: [snippets, stored commands, filter, placeholders, pattern]
+keywords: [snippets, scripts, stored commands, sources, filter, placeholders, pattern]
 screens: [snippets]
 ---
 # Choose a snippet
 
-The list shows each stored command with its name, the command and its tags. Type to filter: the list keeps the snippets whose name, command or tags contain what you typed, whatever the case. The arrow keys or the mouse mark one, enter or a double click takes it, and {back} clears the filter and, without one, closes the list.
+The list shows your stored commands, texts and scripts first and then those of each other source. Behind the name stand the kind, the first line, the number of further lines such as `+2`, and the tags. What you used last is on top. Of the other sources only what you used before is listed, and a line above the rows says how many more the search finds.
 
-A snippet that stands for a list of entries, written `{}`, is offered with the entries the tool handed over. If it has a pattern, only the entries whose name matches the pattern count, and without a match the snippet is not offered.
+Type to search in name, text and tags. The arrow keys or the mouse mark an entry, enter or a double click takes it, and {back} clears the search and, without one, closes the list.
 
-After you chose, the picker asks for the value of each name in double braces in the command, once for each name. {back} goes one step back. A snippet that asks first shows the finished line and waits for your answer.
+## Filters
 
-The result is the command as a script with its arguments. No value is ever read as part of the command, and the picker runs nothing: the tool does.
+Below the search stand the filters for source, tag and system, as far as they change anything. Click one and choose a value, or press the key for the filters shown at the bottom, change the value with left and right or open the values with enter. "all" takes a filter back. The system is that of the target, and "all" also shows what is for other systems.
 
-A snippet whose pattern is invalid or whose placeholder stands in quotes, in a comment or in another place where its value would not stay apart is not offered, and the list counts them above the rows. A collection that cannot be read, or that a newer version wrote, shows the reason instead of the rows.
+## Values and results
+
+A command with `{}` gets the entries the tool handed over. If it has a pattern, only the entries whose name matches count, and without a match it is not offered. For each name in double braces the picker asks for a value. {back} goes one step back.
+
+No value is ever read as part of a command, and the picker runs nothing: the tool does. An entry with an invalid pattern, or a placeholder in a place where its value would not stay apart, is not offered.
+
+An entry marked "script missing" refers to a script its source no longer has. It cannot be used until the script is back or the snippet refers to another one.
+
+## Before it is used
+
+Some entries ask every time and show the finished line. If the tool runs the result at once, something written by others is shown in full before its first use and again after each change, with every script it runs. You can agree once you have seen all of it. Before that, the key for yes shows the next part.
 
 ## In the shell
 
-Where a tool offers the picker under the input line of the shell, it takes a few rows below the cursor and not the screen. What stood above stays as it was, and the rows are gone once you are done. The words you gave the tool are the start of the filter. A single hit is not taken by itself: it is marked, and enter takes it.
+Where a tool offers the picker under the input line of the shell, it takes a few rows there and leaves the screen above as it was. The words you gave the tool start the search. A single hit is only marked, and enter takes it.
 
-After the choice and the questions, the finished line stands there to edit, with the cursor where the entries go. Change it as in any text field. A line longer than the terminal wraps, and enter shows the rows still out of sight before it takes the line, so nothing is handed over that you have not seen whole. Enter hands the line to the tool, {back} ends without any line.
+The finished line then stands there to edit. If it is longer than the room, enter first shows the rows still out of sight. Enter hands the line to the tool, {back} ends without any line.

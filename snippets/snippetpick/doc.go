@@ -1,45 +1,74 @@
-// Package snippetpick lets a person choose a stored command from a snippets collection, fills in its
-// placeholders and hands the application the finished call. It builds on tui.List, tui.Dialog and tui.Form and
-// on package snippets, and it never runs a command: that is the application's part. It lives beside snippets, not
-// in tui, since it carries embedded help pages, which no application with a terminal user interface should carry
-// unasked.
+// Package snippetpick lets a person choose a stored command, text or script from the sources of package snippetlist,
+// fills in its placeholders and hands the application the finished call. It builds on tui.List, tui.Dialog and tui.Form
+// and on the packages snippets and snippetlist, and it never runs a command: that is the application's part. It lives
+// beside snippets, not in tui, since it carries embedded help pages, which no application with a terminal user
+// interface should carry unasked.
 //
 // # The picker
 //
-// New returns a Picker for the collection snippets.File.Load returned. The list shows each snippet with its
-// name, command and tags. Every typed character filters, over name, command and tags alike and whatever the
-// case, also where a narrow terminal leaves the tags out. The arrow keys and the mouse mark a row, enter or a
-// double click takes it, and the back key clears the filter and, without one, cancels. Spec.Filter
-// sets the text the filter starts with.
+// New returns a Picker for the snippetlist.List in Spec.List, which it loads. What shows and in which order, what a
+// search finds and what was used last are the rules of that package. The rows stand in one section for each source, the
+// own ones first, with name, kind, content and tags. The content is the first line of a text with the number of further
+// ones, such as +2, and the path of a script with its arguments. Every typed character searches, the arrow keys and the
+// mouse mark a row, enter or a double click takes it, and the back key clears the search and, without one, cancels.
+// Spec.Filter sets the text the search starts with. A line above the rows counts what only the search finds and what
+// the filters hide.
 //
-// Spec.Shell names the shell that runs at the target, snippets.ShellSh or snippets.ShellPowerShell. The list
-// shows only the snippets written for it, and a snippet of the other shell is neither listed nor counted. Without
-// a shell it is sh, so a collection without the key behaves as before.
+// Between the search and the rows stand the filters that change something: the source where several have entries, the
+// tag where not every entry has the same ones, and the system where an entry is for other systems than Spec.System. That one
+// starts with Spec.System, the others with all. A click opens the values of a filter. By key, Keys.Next leads from the
+// search to the filters, left and right change a value, enter opens the values, and back returns to the rows. No key
+// of the filters types a character, and a character typed there goes to the search.
 //
-// Where the command has {{name}} placeholders, the picker asks for each name once, in the order of first use,
-// and the back key goes one question back. A snippet with Confirm set then shows the finished line and waits for
-// an answer; enter answers nothing there. The result is a Result: the snippet, the values, the script and
-// arguments of snippets.Script and the line of snippets.Line with the position of the first {}. For a
-// PowerShell snippet the Result holds the arguments and the environment entry of snippets.PowerShell instead of
-// Script, and the line of snippets.LineFor.
+// Spec.Shell names the shell that runs at the target, snippets.ShellSh or snippets.ShellPowerShell. A command for the
+// other shell is neither listed nor counted. Without a shell it is sh. Spec.Entries are the names the application hands
+// over for {}, such as the selected files. An entry with a files pattern is offered only if one of them matches it, and
+// {} then stands for the matching ones; the pattern is matched with path.Match against the part of each name after its
+// last slash or backslash. Without a pattern {} stands for all of them, also for none. An entry with an invalid pattern,
+// or with a placeholder that package snippets refuses, in quotes or in another place that would not keep its value
+// apart, is not offered, and the line above the rows counts it.
 //
-// Spec.Entries are the names the application hands over for {}, such as the selected files. A snippet with a
-// Files pattern is offered only if an entry matches it, and {} then stands for the matching entries; the pattern
-// is matched with path.Match against the part of each entry after its last slash or backslash. Without a
-// pattern {} stands for every entry, also for none. A snippet with an invalid pattern or with a placeholder that
-// package snippets refuses, in quotes or in another place that would not keep its value apart, is not offered, and
-// neither is one that refers to a script, which only a snippets.Source holds. The list counts such snippets above the
-// rows.
+// Where the entry has {{name}} placeholders, the picker asks for each name once, in the order of first use, and the
+// back key goes one question back. The result is a Result: the entry, the values, the call and the line, with the
+// position of the first {} in it.
 //
-// A missing or empty collection is an empty list that says how the first snippet comes about: with the key of
-// Spec.Save where one is set. A collection that cannot be read, or that a newer version wrote, is passed as
-// Spec.Err and shown as the reason, in the words of the error with its file and line.
+// # Scripts
+//
+// A script gives the call of snippets.StoredScript.Call and the line of StoredScript.Line. {{script:path}} in a snippet
+// stands for the file of that script in its source. Both take the file on this computer. For another one Spec.Target
+// says where the script lies there, and bringing it there is the application's part. Without Spec.Target nothing that
+// needs a script is given for another system. An entry whose script the source does not hold has a warning in its row,
+// and choosing it explains that instead of giving a call. The same holds for a script with damaged metadata.
+//
+// # Asking before it is given
+//
+// Spec.Runs says that the application runs the result at once. snippetlist.List.Check then decides, right before the
+// picker is done, whether to ask. For an entry of others whose content nobody agreed to yet, the question names the
+// source and holds the finished line, the text as it is stored and every script it runs, with numbered lines and every
+// space kept. The answer that gives the entry counts only once all of that was on screen, and until then shows the next
+// part. It is remembered with List.Confirm, so the same content is not asked about again. What changed since it was
+// loaded, before or during the question, is loaded and shown anew, also for an own entry. What cannot be read is not
+// given. Where the agreement cannot be remembered, the entry is given and the next run asks again.
+//
+// Without Spec.Runs the application puts the line where a person sees it before it runs, and nothing of others is asked
+// about. An entry with confirm set shows its finished line and asks every time, in both cases. Enter answers neither
+// question.
+//
+// The picker remembers with List.Used that an entry was given. Where that cannot be written the result stays.
+//
+// # What is missing or damaged
+//
+// Without an entry of its own the list says how the first one comes about: with the key of Spec.Save where one is set. A
+// source that cannot be read, a damaged file in one and a damaged file of use take nothing else with them. The line
+// above the rows names the first of each kind and counts them. Where the list of the sources itself cannot be read, or
+// a newer version wrote it, the reason stands in place of the rows, in the words of the error.
 //
 // A Picker is a tui.Modal, so it opens on a tui.WindowStack, which answers with Keys.List.Enter once Done and
 // Keys.List.Back where it is cancelled. Overlay draws it framed over the screen. View draws it as the content of a
 // workspace of any width and height without the alternate screen and without colour: a narrow terminal drops the
-// column of tags, a low one the head of the table, and a long command is cut and never the name. The keys of the
-// list and of the question are Hints, for a footer, which View does not draw; Shell draws them in one row.
+// columns of the tags and the kind and puts the filters behind one button, a low one drops the head of the table, the line
+// above the rows and then the filters, and a long content is cut and never the name. The keys of the list and of the
+// question are Hints, for a footer, which View does not draw; Shell draws them in one row.
 //
 // # In the shell
 //
@@ -47,7 +76,7 @@
 // does not take the screen: Bubble Tea draws at most ShellSpec.Rows rows below the cursor, fewer in a low
 // terminal, and once the program ends they are gone, so what stood above them stays as it was. A narrow terminal
 // and one without colour draw the same list as View does, since Shell hands it the width and the height it has.
-// Spec.Filter is the start filter, the search words of the call. A single hit is only marked, and enter takes
+// Spec.Filter is the start of the search, the words of the call. A single hit is only marked, and enter takes
 // it, then the questions of the snippet follow as in a window. The last row holds the keys of Picker.Hints,
 // which View leaves to the application, and drops the hints with the highest priority number first where they
 // do not fit.
@@ -58,7 +87,9 @@
 // ends without one, as it does in the list, and so does ctrl+c. The line wraps at the width of the terminal. It
 // is handed over only once every row of it was on screen since the text last changed: where enter finds a row
 // unseen it scrolls to it and says so, instead of returning, so a line wider than the room is read to its end
-// first. Every character is drawn escaped, as in the list, while the line returned is the text as it stands.
+// first. Every character is drawn escaped, as in the list, while the line returned is the text as it stands. With
+// Spec.Runs the entry is checked once more when the line leaves, and one that changed is shown and asked about again in
+// place of the line. Only a line that leaves counts as a use.
 //
 // Shell returns the line and whether it was chosen. It never runs the line and does not know the name of a
 // command that calls it. The rows are drawn to the writer it is given, not to standard output, so a tool whose
@@ -84,20 +115,26 @@
 //
 // No value ever enters a script or a command: values are arguments, and the line shows each in single quotes, as
 // snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value
-// apart is never offered or saved. Entries, values and every text of a snippet pass through the escaping of
-// tui.List, tui.Dialog and tui.Form before they are drawn, so
-// control characters never reach the terminal. A snippet that asks first is given only after an answer to its
-// question. Nothing is written without the save key, and a file with a newer format or a defect is never written.
-// New and NewSaveForm refuse a missing key table or translator, a translator without the texts of Catalog, a key that
-// names no action of the key table or that two keys share, and what tui.NewList, tui.NewDialog and tui.NewForm
-// refuse.
+// apart is never offered or saved. Entries, values and every text of a snippet pass through the escaping of tui.List,
+// tui.Dialog and tui.Form before they are drawn, so control characters never reach the terminal. That holds for the
+// names of sources, IDs, tags and errors too, and a byte that is no text shows as its two digits. A source of others
+// stands with the name it has on this device beside the one it gives itself. An entry that asks first is given only
+// after an answer to its question, and with Spec.Runs a content of others only after a person had all of exactly this
+// content on screen and agreed. No value is stored. Nothing is written without the save key, and a file with a newer
+// format or a defect is never written. New refuses a missing list and an unknown system. New and NewSaveForm refuse a
+// missing key table or translator, a translator without the texts of Catalog, a key that names no action of the key
+// table or that two keys share, and what tui.NewList, tui.NewDialog and tui.NewForm refuse.
 //
 // # Options
 //
 //   - ShellSpec.Rows: the most rows the list takes under the input line, its key line included. Default: ShellRows, 12.
 //   - ShellSpec.Styles: the look of the rows. Default: the zero Styles, without colour.
 //   - Spec.Entries: the entries {} stands for and the patterns are matched against. Default: none.
-//   - Spec.Filter: the text the filter starts with. Default: empty.
+//   - Spec.Filter: the text the search starts with. Default: empty.
+//   - Spec.Runs: the application runs the result at once, so a content of others is checked and shown first. Default:
+//     false, the application lets a person see the line before it runs.
+//   - Spec.System: the system of the target. Default: empty, it is not known and nothing is left out for it.
+//   - Spec.Target: where a script lies and which system runs it. Default: nil, its file in the source on this computer.
 //   - Spec.Save: the action of the key that saves a command, named in the empty list. Default: none, the list says
 //     that a command can be saved without naming a key.
 //   - Spec.FieldLook, SaveSpec.FieldLook: draw the inputs flat, a surface with a line below. Default:

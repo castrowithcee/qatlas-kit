@@ -32,6 +32,7 @@ func testModel(t *testing.T, icons string) *model {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { m.sources.remove() })
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	return m
 }

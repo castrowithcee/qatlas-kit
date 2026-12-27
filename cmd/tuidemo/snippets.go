@@ -3,24 +3,101 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/castrowithcee/qatlas-kit/snippets"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetlist"
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
-// sampleSnippets are invented stored commands. The picker runs none of them.
-func sampleSnippets() []snippets.Snippet {
-	return []snippets.Snippet{
-		{Name: "show-tail", Command: "tail -n 20 {}", Tags: []string{"logs", "files"}, Files: "*.log"},
-		{Name: "count-lines", Command: "wc -l {}", Tags: []string{"files"}},
-		{Name: "greet", Command: "echo hello {{who}} from {{place}}", Tags: []string{"demo"}},
-		{Name: "water-note", Command: "echo watered {{bed}} >> notes.txt", Tags: []string{"garden"}},
-		{Name: "tidy-temp", Command: "rm -- {}", Tags: []string{"cleanup"}, Confirm: true, Files: "*.tmp"},
+// sampleSources are the files of the invented sources by path: an own one and two of others. They hold commands, one
+// of several lines, a text, a script and what refers to it, a snippet whose script is gone and one for other systems.
+// The picker runs none of them.
+func sampleSources() map[string]string {
+	elsewhere := snippets.OSWindows
+	if snippets.SystemHere() == elsewhere {
+		elsewhere = snippets.OSLinux
+	}
+	return map[string]string{
+		"mine/snippets/show-tail.yaml":   "name: show-tail\ntext: tail -n 20 {}\ntags: [logs, files]\nfiles: \"*.log\"\n",
+		"mine/snippets/count-lines.yaml": "name: count-lines\ntext: wc -l {}\ntags: [files]\n",
+		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\n",
+		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  tail -n 3 notes.txt\ntags: [garden]\n",
+		"mine/snippets/tidy-temp.yaml":   "name: tidy-temp\ntext: rm -- {}\ntags: [cleanup]\nfiles: \"*.tmp\"\nconfirm: true\n",
+
+		"team/" + snippets.SourceFile:     "version: 1\nname: Garden team\n",
+		"team/snippets/water-now.yaml":    "name: water-now\ntext: \"{{script:beds/water.sh}} {{bed}} 5\"\ntags: [garden]\n",
+		"team/snippets/handover.yaml":     "name: handover\nkind: text\ntext: |\n  Hello {{who}}, these beds are watered.\n  What is still open stands in notes.txt.\ntags: [garden]\n",
+		"team/snippets/old-report.yaml":   "name: old-report\ntext: \"{{script:report.sh}} --all\"\n",
+		"team/snippets/copy-notes.yaml":   "name: copy-notes\ntext: clip notes.txt\nos: [" + elsewhere + "]\n",
+		"team/scripts/beds/water.sh":      "#!/bin/sh\n# Writes down what to water. $1 is the bed, $2 the minutes.\necho \"water $1 for $2 minutes\"\n",
+		"team/scripts/beds/water.sh.yaml": "name: water a bed\nargs: \"{{bed}} {{minutes}}\"\ntags: [garden]\n",
+
+		"weather/" + snippets.SourceFile: "version: 1\nname: Weather\n",
+		"weather/snippets/forecast.yaml": "name: forecast\ntext: echo sunny in {{place}}\ntags: [demo]\n",
+	}
+}
+
+// snippetSources is the temporary folder with the sample sources and their list.
+type snippetSources struct {
+	dir  string
+	list *snippetlist.List
+}
+
+// newSnippetSources writes the sample sources. One entry of others counts as used, so it shows without a search.
+func newSnippetSources() (s *snippetSources, err error) {
+	s = &snippetSources{}
+	if s.dir, err = os.MkdirTemp("", "tuidemo-snippets-"); err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			s.remove()
+		}
+	}()
+	folder, err := snippetsync.New(s.dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range []string{"mine", "team", "weather"} {
+		if err := folder.Add(snippetsync.Entry{Name: name, Own: name == "mine"}); err != nil {
+			return nil, err
+		}
+	}
+	for at, content := range sampleSources() {
+		path := filepath.Join(s.dir, filepath.FromSlash(at))
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			return nil, err
+		}
+	}
+	if s.list, err = snippetlist.New(folder); err != nil {
+		return nil, err
+	}
+	loaded, err := s.list.Load()
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range loaded.Entries() {
+		if e.Script != nil {
+			return s, s.list.Used(e)
+		}
+	}
+	return s, nil
+}
+
+func (s *snippetSources) remove() {
+	if s != nil {
+		_ = os.RemoveAll(s.dir) // the folder is the program's own
 	}
 }
 
@@ -32,14 +109,24 @@ func snippetKeys() snippetpick.Keys {
 	return snippetpick.Keys{
 		List: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack},
-		Confirm: actYes, Cancel: actNo,
+		Next: actZoneNext, Prev: actZonePrev, Confirm: actYes, Cancel: actNo,
 	}
 }
 
 // openSnippets opens the picker as a window over the screen, as a terminal user interface offers it. The line it
 // returns is shown and run by nothing.
 func (m *model) openSnippets() {
-	p, err := snippetpick.New(snippetpick.Spec{Keys: snippetKeys(), Snippets: sampleSnippets(), Entries: sampleEntries()}, m.pageKeys(), m.text)
+	if m.sources == nil {
+		sources, err := newSnippetSources()
+		if err != nil {
+			m.fail(err)
+			return
+		}
+		m.sources = sources
+	}
+	// Runs asks before a content of others is given, although the demo runs nothing.
+	p, err := snippetpick.New(snippetpick.Spec{Keys: snippetKeys(), List: m.sources.list, Runs: true, System: snippets.SystemHere(),
+		Entries: sampleEntries()}, m.pageKeys(), m.text)
 	m.open(p, err, func(act tui.ActionID) (tea.Cmd, bool) {
 		if act != actEnter {
 			m.cancelled()
@@ -47,7 +134,7 @@ func (m *model) openSnippets() {
 		}
 		res, _ := p.Result()
 		m.snippet = res.Line
-		m.say(tui.MessageResult, m.text.Lookup(textSnippetDone, tui.Escape(res.Snippet.Name)))
+		m.say(tui.MessageResult, m.text.Lookup(textSnippetDone, tui.Escape(res.Entry.Name)))
 		return nil, true
 	})
 }
@@ -69,8 +156,14 @@ func runSnippetShell(prefs uiprefs.Prefs, words []string, in io.Reader, out io.W
 		return err
 	}
 	styles, _ := themes.Resolve(prefs.Theme, tui.DetectColorProfile(out, environ), tui.DetectCharsetMode(environ), nil)
+	sources, err := newSnippetSources()
+	if err != nil {
+		return err
+	}
+	defer sources.remove()
 	line, chosen, err := snippetpick.Shell(in, out, environ, snippetpick.ShellSpec{
-		Spec:   snippetpick.Spec{Keys: snippetKeys(), Snippets: sampleSnippets(), Entries: sampleEntries(), Filter: strings.Join(words, " ")},
+		Spec: snippetpick.Spec{Keys: snippetKeys(), List: sources.list, System: snippets.SystemHere(), Entries: sampleEntries(),
+			Filter: strings.Join(words, " ")},
 		Styles: styles,
 	}, keys, text)
 	if err != nil {

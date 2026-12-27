@@ -1,0 +1,20 @@
+e_                                                                                        
+   Quelle: alle v      Tag: alle v      System: Linux v                                   
+  Durch Filter ausgeblendet: 1.                                                           
+      NAME              ART     INHALT                                     TAGS           
+      ----------------------------------------------------------------------------------- 
+  v mine                                                                                  
+>     greet             Befehl  echo hello {{who}}                         demo           
+      sweep             Befehl  cd /tmp/example +2                         cleanup, files 
+  v Garden team (team)                                                                    
+      deploy            Befehl  {{script:deploy.sh}} {{version}}           demo           
+      deploy.sh         Skript  deploy.sh                                                 
+      handover          Text    What is done, {{who}}? +1                                 
+      water the beds    Skript  water.sh {{bed}} --slow                                   
+  v web                                                                                   
+      up                Befehl  uptime                                                    
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          
+                                                                                          
