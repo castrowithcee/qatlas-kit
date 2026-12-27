@@ -144,7 +144,11 @@ func (f *SaveForm) check(s snippets.Snippet) []tui.FormProblem {
 	if s.Command == "" {
 		out = append(out, f.problem(FieldCommand, TextProblemCommandEmpty, TextProblemCommandNext))
 	} else if _, _, err := snippets.PlaceholdersFor(s.Shell, s.Command); err != nil {
-		out = append(out, f.problem(FieldCommand, TextProblemQuoted, TextProblemQuotedNext, err.Error()))
+		cause, next := TextProblemQuoted, TextProblemQuotedNext
+		if errors.Is(err, snippets.ErrPosition) {
+			cause, next = TextProblemPosition, TextProblemPositionNext
+		}
+		out = append(out, f.problem(FieldCommand, cause, next, err.Error()))
 	}
 	if _, err := path.Match(s.Files, ""); err != nil {
 		out = append(out, f.problem(FieldFiles, TextProblemPattern, TextProblemPatternNext))

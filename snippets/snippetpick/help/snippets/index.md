@@ -14,7 +14,7 @@ After you chose, the picker asks for the value of each name in double braces in 
 
 The result is the command as a script with its arguments. No value is ever read as part of the command, and the picker runs nothing: the tool does.
 
-A snippet whose pattern is invalid or whose placeholder stands in quotes is not offered, and the list counts them above the rows. A collection that cannot be read, or that a newer version wrote, shows the reason instead of the rows.
+A snippet whose pattern is invalid or whose placeholder stands in quotes, in a comment or in another place where its value would not stay apart is not offered, and the list counts them above the rows. A collection that cannot be read, or that a newer version wrote, shows the reason instead of the rows.
 
 ## In the shell
 

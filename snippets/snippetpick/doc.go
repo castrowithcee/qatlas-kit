@@ -26,8 +26,9 @@
 // Spec.Entries are the names the application hands over for {}, such as the selected files. A snippet with a
 // Files pattern is offered only if an entry matches it, and {} then stands for the matching entries; the pattern
 // is matched with path.Match against the part of each entry after its last slash or backslash. Without a
-// pattern {} stands for every entry, also for none. A snippet with an invalid pattern or a placeholder in quotes
-// is not offered, and the list counts such snippets above the rows.
+// pattern {} stands for every entry, also for none. A snippet with an invalid pattern or with a placeholder that
+// package snippets refuses, in quotes or in another place that would not keep its value apart, is not offered, and
+// the list counts such snippets above the rows.
 //
 // A missing or empty collection is an empty list that says how the first snippet comes about: with the key of
 // Spec.Save where one is set. A collection that cannot be read, or that a newer version wrote, is passed as
@@ -81,8 +82,9 @@
 // # Always enforced
 //
 // No value ever enters a script or a command: values are arguments, and the line shows each in single quotes, as
-// snippets.Script and snippets.Line do. A placeholder in quotes is never offered or saved. Entries, values and
-// every text of a snippet pass through the escaping of tui.List, tui.Dialog and tui.Form before they are drawn, so
+// snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value
+// apart is never offered or saved. Entries, values and every text of a snippet pass through the escaping of
+// tui.List, tui.Dialog and tui.Form before they are drawn, so
 // control characters never reach the terminal. A snippet that asks first is given only after an answer to its
 // question. Nothing is written without the save key, and a file with a newer format or a defect is never written.
 // New and NewSaveForm refuse a missing key table or translator, a translator without the texts of Catalog, a key that
