@@ -50,6 +50,7 @@ func (v *Vault) EncryptBytes(passphrase []byte) error {
 	if err := v.encryptNew(passphrase, out); err != nil {
 		return err
 	}
+	defer v.noteSwitch()()
 	if err := v.removeAll(v.plainPath()); err != nil {
 		v.forget()
 		return err
@@ -118,7 +119,7 @@ func (v *Vault) DecryptBytes(passphrase []byte) error {
 		return err
 	}
 	defer clear(out)
-	v.noteSwitch()
+	defer v.noteSwitch()()
 	if err := v.write(v.plainPath(), out); err != nil {
 		return err
 	}
@@ -187,7 +188,7 @@ func (v *Vault) rewrapPassphrase(newPassphrase []byte, unwrap func() (*identity,
 	if err != nil {
 		return err
 	}
-	v.noteSwitch()
+	defer v.noteSwitch()()
 	if err := v.write(v.keyPath(), keyData); err != nil {
 		return err
 	}
