@@ -128,9 +128,14 @@
 // returns the bytes, ChangeScript writes the metadata, WriteScript the bytes, and RemoveScript deletes both files. All
 // of them take the revision a person saw, as for a snippet. A script that is a program for its owner stays one.
 //
+// AddScript writes a new script with its metadata, the metadata first, and never over anything that is there. AddVersion
+// and AddScriptVersion make an own version of a snippet or a script of another source: a new file that keeps the comments
+// and unknown keys of the original, which stays as it is. They take the revision of the original a person saw.
+//
 // RenameScript gives a script another path in the same source, with its metadata, and changes every reference to it in
 // the snippets there. It writes the new files first, then the snippets, and deletes the old files last. So after an
-// interruption every reference still names a script, both may be there, and the same call again finishes it. A snippet
+// interruption every reference still names a script, both may be there, and the same call again finishes it, which the
+// error says with ErrUnfinished. A snippet
 // that is damaged or too large and may refer to the script stops it before anything is written. A path that is in use,
 // also in other capital letters, is refused, so to change only the letters takes two steps over another name. A file
 // that was renamed without this package is a missing script for the snippets that refer to it.
@@ -232,6 +237,9 @@
 //
 // A text is read by no shell, so Text puts each value into it as it is, and {{name}} may stand anywhere, also in
 // quotes. {} is no placeholder there. \{{name}} is the text {{name}}, and \\{{name}} a backslash before the value.
+//
+// While a person still writes a command, a placeholder may stand in a wrong place for a moment. Snippet.Names and
+// ScriptInfo.Names name the values it asks for then too.
 //
 // # References to scripts
 //

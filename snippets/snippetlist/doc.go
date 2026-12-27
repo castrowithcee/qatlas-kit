@@ -38,6 +38,8 @@
 // whose references cannot be read, is never confirmed. Confirm records the content of the entry as it was loaded, which
 // is what the person saw, and not what lies in the file by then.
 //
+// List.Source gives a source by its name for an application that changes one, such as a form. Load again after a change.
+//
 // Call Check right before a run. It reads the source again and returns snippets.ErrChanged if the entry is not what was
 // loaded, so load again and show it anew. It asks for a confirm: true of the entry every time, and for an unconfirmed
 // content of others. Scripts gives the content of every script an entry runs, as it was loaded, for the person who is to

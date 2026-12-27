@@ -111,6 +111,9 @@ func (l *List) Load() (*Collection, error) {
 	return out, nil
 }
 
+// Source returns the source called name for reading and changing its files. Load says which sources there are.
+func (l *List) Source(name string) (*snippets.Source, error) { return l.folder.Source(name) }
+
 func (l *List) source(e snippetsync.Entry) Source {
 	out := Source{Name: e.Name, Title: e.Name, Own: e.Own}
 	source, err := l.folder.Source(e.Name)

@@ -13,8 +13,12 @@ import (
 	"github.com/castrowithcee/qatlas-kit/configfile"
 )
 
-// ErrScriptExists means that another script, folder or file already has the path.
-var ErrScriptExists = errors.New("the path of the script is in use")
+var (
+	// ErrScriptExists means that another script, folder or file already has the path.
+	ErrScriptExists = errors.New("the path of the script is in use")
+	// ErrUnfinished means that a part of what several files make up is written. The same call again finishes it.
+	ErrUnfinished = errors.New("only a part is written")
+)
 
 // ChangeScript gives the script at the metadata info. The script itself stays as it is, and so do comments, order and
 // unknown keys of its metadata, whose file is made where it is missing. Nothing is written if the script or its
@@ -182,10 +186,10 @@ func (s *Source) RemoveScript(at string, seen Revision) error {
 // the error names it.
 //
 // The new files are written first and the old ones deleted last, so an interruption leaves a script behind every
-// reference. The same call again finishes it.
+// reference. That is an ErrUnfinished, and the same call again finishes it.
 func (s *Source) RenameScript(from string, seen Revision, to string) (StoredScript, error) {
-	if why := scriptProblem(to); why != "" {
-		return StoredScript{}, fmt.Errorf("script %q: %s", to, why)
+	if err := CheckScriptPath(to); err != nil {
+		return StoredScript{}, err
 	}
 	plan := func(root *os.Root) error { _, err := s.renameSteps(root, from, seen, to); return err }
 	if err := s.peek(from, plan); err != nil {
@@ -197,9 +201,11 @@ func (s *Source) RenameScript(from string, seen Revision, to string) (StoredScri
 		if err != nil {
 			return err
 		}
-		for _, step := range steps {
-			if err := step(); err != nil {
-				return fmt.Errorf("script %q is not fully renamed to %q, the same call again finishes it: %w", from, to, err)
+		for i, step := range steps {
+			if err := step(); err != nil && i > 0 {
+				return fmt.Errorf("script %q is not fully renamed to %q, the same call again finishes it: %w: %w", from, to, ErrUnfinished, err)
+			} else if err != nil {
+				return err
 			}
 		}
 		files, err := s.readScript(root, to)
