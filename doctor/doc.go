@@ -26,16 +26,19 @@
 // those findings; an ID that no finding has is a usage problem that names the available ones, before any
 // effect.
 //
-// At a terminal the command then shows the plan of the repairs on stderr (for each finding its ID, the
-// sentence, the exact steps and whether root is needed), the harmless ones apart, asks one question about the
-// others, runs the repairs in report order, each followed by its check again with Registry.Run, reports the
-// result of each on stderr, hands each executed repair to CommandOptions.Applied and, if any repair ran,
-// writes the report of the state after the repairs to stdout. A no leaves everything it was asked about as it
-// was. Without anything to repair it asks nothing. With --confirm it repairs without a question, harmless or
-// not, and writes one report to stdout, the state after the repairs. A terminal means that standard input,
-// output and error are terminals, the format is table and --agent is not set; otherwise, without --confirm,
-// the command only reports and changes nothing. Stdout carries only reports; the plan, notes and warnings go
-// to stderr.
+// At a terminal the command then shows the plan of the repairs on stderr (for each finding its ID, the sentence,
+// the exact steps and whether root is needed), the harmless ones apart, asks one question about the others and
+// runs the repairs in report order. Right before each repair it runs the check again: a finding that is gone
+// needs no repair, and a repair whose sentence, steps, need for root or harmlessness differ from the plan is not
+// run; a line on stderr says so and, for a changed plan, names the command that shows the current state. After each
+// repair the check runs once more with Registry.Run, the result goes to stderr and the executed repair to
+// CommandOptions.Applied. If a repair ran or was left out this way, the report of the state at the end goes to
+// stdout. A no leaves everything it was asked about as it was. Without anything to repair it asks nothing. With
+// --confirm it repairs without a question, harmless or not and without that check before each, and writes one
+// report to stdout, the state after the repairs. A terminal means that standard input, output and error are
+// terminals (or CommandOptions.Terminal says so), the format is table and --agent is not set; otherwise, without
+// --confirm, the command only reports and changes nothing. Stdout carries only reports; the plan, notes and
+// warnings go to stderr.
 //
 // A repair that needs root is never run without root. It is listed with the way to run it through sudo, and
 // only the others are asked about.
@@ -51,8 +54,10 @@
 //
 // A repair that is not marked Repair.Harmless runs only after yes to the question at a terminal, or with
 // --confirm. A harmless one runs without a question only at a terminal as defined above, so a script or agent
-// that merely checks never changes anything. The question is asked through cobracli.Gate. The package exports
-// no function that runs a repair, and a hook receives an Applied without any function.
+// that merely checks never changes anything. The question is asked through cobracli.Gate unless
+// CommandOptions.Ask replaces it. Without --confirm only a repair that its check still reports as
+// the plan showed it runs. The package exports no function that runs a repair, and a hook receives an Applied
+// without any function.
 //
 // A repair that needs root is not run without root (Options.IsRoot). An error and a panic of a repair are
 // reported as its result, never a crash, and the check runs again anyway. A failure or panic of
@@ -91,4 +96,11 @@
 //
 // CommandOptions.Applied is called with each executed repair after its check ran again. The default, nil,
 // records nothing.
+//
+// CommandOptions.Terminal reports whether a person sees the run and can answer, for an application with its own
+// terminal handling and for its tests. True lets harmless repairs run without a question. The default, nil,
+// requires standard input, output and error to be terminals.
+//
+// CommandOptions.Ask puts the question about the repair plan and returns the answer. The default, nil, asks at
+// the terminal of the process through cobracli.Gate.
 package doctor

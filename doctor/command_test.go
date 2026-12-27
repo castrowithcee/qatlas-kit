@@ -154,6 +154,103 @@ func TestAtTerminalNoAndAbortChangeNothing(t *testing.T) {
 	}
 }
 
+// planEnv attaches doctor to one check, "disk", whose finding current returns, and answers through the options
+// of the application, without the test seams. during runs while the question is open.
+func planEnv(t *testing.T, answer bool, during func(), current func() []Finding) (*env, *int) {
+	t.Helper()
+	e, questions := &env{}, 0
+	reg := New(Options{})
+	must(t, reg, Check{ID: "disk", Title: "disk", Run: func(context.Context) ([]Finding, error) { return current(), nil }})
+	e.prog = e.build(t, reg, CommandOptions{
+		Terminal: func() bool { return true },
+		Ask:      func(string) (bool, error) { questions++; during(); return answer, nil },
+		Applied:  func(_ context.Context, a Applied) error { e.hooks = append(e.hooks, a); return nil },
+	})
+	return e, &questions
+}
+
+func TestFindingIsCheckedAgainAfterTheAnswer(t *testing.T) {
+	const changed = "disk.data: repair not run, the check no longer gives the plan shown above. See the current state with: tool doctor "
+	for name, tc := range map[string]struct {
+		answer bool
+		during func(f *Finding) []Finding // the findings after the answer
+		runs   int
+		code   int
+		want   string
+	}{
+		"unchanged":  {true, func(f *Finding) []Finding { return []Finding{*f} }, 1, 0, "disk.data: repair ran and the check no longer reports it\n"},
+		"cause only": {true, func(f *Finding) []Finding { f.Cause = "worse"; return []Finding{*f} }, 1, 0, "disk.data: repair ran"},
+		"declined":   {false, func(f *Finding) []Finding { return []Finding{*f} }, 0, DefaultErrorExit, "declined, the repair plan was not run\n"},
+		"gone":       {true, func(*Finding) []Finding { return nil }, 0, 0, "disk.data: repair not run, the check no longer reports the finding\n"},
+		"gone beside another": {true, func(*Finding) []Finding {
+			return []Finding{{ID: "disk.home", Severity: SeverityWarning}, {ID: "disk", Severity: SeverityWarning}}
+		}, 0, 0, "the check no longer reports the finding\n"},
+		"steps":        {true, func(f *Finding) []Finding { f.Repair.Display = []string{"rm b"}; return []Finding{*f} }, 0, DefaultErrorExit, changed + "disk.data\n"},
+		"summary":      {true, func(f *Finding) []Finding { f.Repair.Summary = "other"; return []Finding{*f} }, 0, DefaultErrorExit, changed + "disk.data\n"},
+		"needs root":   {true, func(f *Finding) []Finding { f.Repair.NeedsRoot = true; return []Finding{*f} }, 0, DefaultErrorExit, changed + "disk.data\n"},
+		"no repair":    {true, func(f *Finding) []Finding { f.Repair = nil; return []Finding{*f} }, 0, DefaultErrorExit, changed + "disk.data\n"},
+		"check failed": {true, func(*Finding) []Finding { return []Finding{{ID: "foreign", Severity: SeverityOK}} }, 0, DefaultErrorExit, changed + "disk\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			runs := 0
+			f := Finding{ID: "disk.data", Severity: SeverityError}
+			findings := []Finding{}
+			f.Repair = &Repair{Summary: "free space", Display: []string{"rm a"}, Run: func(context.Context) error {
+				runs++
+				findings = nil
+				return nil
+			}}
+			findings = append(findings, f)
+			e, questions := planEnv(t, tc.answer, func() {
+				later := f
+				rep := *f.Repair
+				later.Repair = &rep
+				findings = tc.during(&later)
+			}, func() []Finding { return findings })
+			code, out, errw := e.run()
+			if code != tc.code || runs != tc.runs || len(e.hooks) != tc.runs || *questions != 1 || !strings.Contains(errw, tc.want) {
+				t.Errorf("exit %d, runs %d, hooks %d, questions %d: %s", code, runs, len(e.hooks), *questions, errw)
+			}
+			// Only after a no does the first report still stand.
+			if want := map[bool]int{true: 2, false: 1}[tc.answer]; strings.Count(out, "SEVERITY") != want {
+				t.Errorf("want %d report(s):\n%s", want, out)
+			}
+		})
+	}
+}
+
+func TestRepairThatIsNoLongerHarmlessDoesNotRunUnasked(t *testing.T) {
+	calls, runs := 0, 0
+	e, questions := planEnv(t, false, func() {}, func() []Finding {
+		calls++
+		return []Finding{{Severity: SeverityWarning, Repair: &Repair{
+			Summary: "fix", Harmless: calls == 1, Run: func(context.Context) error { runs++; return nil },
+		}}}
+	})
+	if _, _, errw := e.run(); runs != 0 || *questions != 0 || !strings.Contains(errw, "disk: repair not run") {
+		t.Errorf("runs %d, questions %d: %s", runs, *questions, errw)
+	}
+}
+
+func TestOptionsForTheQuestionKeepTheOtherConditions(t *testing.T) {
+	asked := 0
+	opts := CommandOptions{
+		Terminal: func() bool { return true },
+		Ask:      func(string) (bool, error) { asked++; return false, errors.New("terminal gone") },
+	}
+	for _, args := range [][]string{{"--agent"}, {"--output", "json"}} {
+		e := newEnv(t, true, opts, nil)
+		e.safe["disk"] = true
+		if code, _, errw := e.run(args...); code != DefaultErrorExit || errw != "" || e.total() != 0 || asked != 0 {
+			t.Errorf("%v: exit %d, runs %v, asked %d: %s", args, code, e.runs, asked, errw)
+		}
+	}
+	e := newEnv(t, true, opts, nil)
+	if code, _, _ := e.run(); code != cli.ExitRuntime || e.total() != 0 || asked != 1 {
+		t.Errorf("failed question: exit %d, runs %v, asked %d", code, e.runs, asked)
+	}
+}
+
 func TestHarmlessRunsAtATerminalWhateverTheAnswer(t *testing.T) {
 	asked := terminal(t, declinedAnswer())
 	e := newEnv(t, true, CommandOptions{}, nil)
