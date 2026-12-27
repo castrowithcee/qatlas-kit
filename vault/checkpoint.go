@@ -25,8 +25,11 @@ import (
 // leaves the document as it is. After a Create, CreateUnencrypted, Encrypt, Decrypt, ChangePassphrase or
 // ResetPassphrase of this value it puts every recorded file back, and once such a switch and an exempt update
 // both happened it fails with ErrConflict and writes nothing, since putting the files back would take the
-// update back. A vault directory the checkpoint did not find is removed once only the lock file is left.
-// restore then takes effect once.
+// update back. It fails the same way when another writer replaced the vault before or after such a switch, by a
+// new key or by switching its mode, so the other vault stays with all it holds. An unencrypted vault has no key
+// to tell another one by, so there restore fails when such a switch and any write of
+// another writer both happened. A vault directory the checkpoint did not find is removed once only the lock
+// file is left. restore then takes effect once.
 func (v *Vault) Checkpoint() (restore func() error, err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -182,9 +185,14 @@ func (v *Vault) restoreJournal(j *journal, c *checkpoint) (failed []error, refus
 	var reverted, data []byte
 	var path string
 	switch {
-	case j.switched && j.exempt:
+	case j.switched && (j.exempt || j.foreign):
 		return nil, ErrConflict
 	case j.switched:
+		if other, err := v.isForeign(j.left); err != nil {
+			return nil, err
+		} else if other {
+			return nil, ErrConflict
+		}
 		paths = c.files
 	case len(j.writes) > 0:
 		path = j.writes[0].found.path
@@ -208,6 +216,10 @@ func (v *Vault) restoreJournal(j *journal, c *checkpoint) (failed []error, refus
 
 	j.paused = true // so the writes below are not recorded as this value's own
 	defer func() { j.paused = false }()
+	if j.switched {
+		defer v.noteSwitch()()
+		defer v.markLeft(j) // so a restore that failed halfway may be repeated
+	}
 	docFailed := false
 	for _, p := range paths {
 		saved, ok := c.saved[p]
@@ -223,9 +235,6 @@ func (v *Vault) restoreJournal(j *journal, c *checkpoint) (failed []error, refus
 		if err != nil {
 			failed, docFailed = append(failed, err), true
 		}
-	}
-	if j.switched {
-		v.noteSwitch()
 	}
 	if data != nil {
 		err := v.putDocument(savedFile{path: path, data: data, exists: true}, false)
