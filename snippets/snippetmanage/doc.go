@@ -16,6 +16,12 @@
 // device, a row without its value and with Remove. Up, down, tab and the mouse move over the buttons, enter, the
 // toggle key or a click run one.
 //
+// A question is framed with its buttons, in the window and on a page. Where it does not fit, its answers stand in the
+// hints.
+//
+// HelpPages are the help of the panel as a Markdown page, the topic "sources" for package helppages, with the screen ID
+// ScreenID. An application hands them to tui.HelpSpec.Pages beside its own pages.
+//
 // # Commands
 //
 // Every call of the manager is a tea.Cmd with a context that the panel cancels. Start and Open return one, the

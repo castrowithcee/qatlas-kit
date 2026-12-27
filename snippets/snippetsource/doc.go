@@ -2,9 +2,9 @@
 // snippetsync, without any user interface: how the own collection and the other sources stand, which actions each one
 // allows, and what went wrong with which next step. A program that draws its own windows uses this package alone.
 //
-// New takes the folder. Overview returns everything to draw as plain data. The actions are methods of Manager. They
-// may take as long as the network does and end when their context is cancelled, so call them, and Overview, outside of
-// the code that draws or reads input.
+// New takes the folder, a *snippetsync.Folder or a program's own Folder around one. Overview returns everything to
+// draw as plain data. The actions are methods of Manager. They may take as long as the network does and end when
+// their context is cancelled, so call them, and Overview, outside of the code that draws or reads input.
 //
 // # Sources
 //

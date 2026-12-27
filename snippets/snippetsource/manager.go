@@ -25,8 +25,10 @@ type Options struct {
 	Provided []Provided
 }
 
-// folder is what a Manager needs of a *snippetsync.Folder. Tests put failures in its place.
-type folder interface {
+// Folder is what a Manager needs of the folder of the sources. *snippetsync.Folder satisfies it. A program with its own
+// way to get at remotes, such as a simulation, wraps one. The methods behave as those of *snippetsync.Folder, and they
+// report failures with its errors.
+type Folder interface {
 	Load() ([]snippetsync.Entry, error)
 	Source(name string) (*snippets.Source, error)
 	Add(snippetsync.Entry) error
@@ -49,7 +51,7 @@ type folder interface {
 
 // Manager holds the sources of one folder for one program. It may be used from several goroutines.
 type Manager struct {
-	folder folder
+	folder Folder
 	opts   Options
 
 	mu   sync.Mutex
@@ -57,8 +59,8 @@ type Manager struct {
 }
 
 // New returns the Manager of folder. It reads and creates nothing.
-func New(f *snippetsync.Folder, opts Options) (*Manager, error) {
-	if f == nil {
+func New(f Folder, opts Options) (*Manager, error) {
+	if real, ok := f.(*snippetsync.Folder); f == nil || ok && real == nil {
 		return nil, errors.New("the folder of the sources is required")
 	}
 	if err := snippetsync.CheckName(opts.Own); err != nil {

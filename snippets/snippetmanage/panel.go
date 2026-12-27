@@ -592,6 +592,10 @@ func (p *Panel) View(styles tui.Styles, width, height int) (string, []tui.Target
 	case p.form != nil:
 		return p.form.form.View(styles, width, height)
 	case p.ask != nil:
+		// A page shows the question framed with its buttons, as long as it fits.
+		if view, targets, ok := p.ask.dialog.Overlay(styles, "", width, height, tui.Rect{Width: width, Height: height}); ok {
+			return view, targets
+		}
 		return p.ask.dialog.View(styles, width, height)
 	}
 	lines, targets := p.render(styles, p.area.ContentWidth(width))

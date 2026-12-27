@@ -46,7 +46,7 @@ func newRemote(t *testing.T) string {
 
 // fake puts failures in the place of what would need a server.
 type fake struct {
-	folder
+	Folder
 	connect, sync func(ctx context.Context, name string) error
 	setToken      func(token []byte) error
 	accept        func(key snippetsync.HostKey) error
@@ -56,28 +56,28 @@ func (f *fake) AcceptHostKey(ctx context.Context, name string, key snippetsync.H
 	if f.accept != nil {
 		return f.accept(key)
 	}
-	return f.folder.AcceptHostKey(ctx, name, key)
+	return f.Folder.AcceptHostKey(ctx, name, key)
 }
 
 func (f *fake) Connect(ctx context.Context, name, address string) error {
 	if f.connect != nil {
 		return f.connect(ctx, name)
 	}
-	return f.folder.Connect(ctx, name, address)
+	return f.Folder.Connect(ctx, name, address)
 }
 
 func (f *fake) Sync(ctx context.Context, name string) error {
 	if f.sync != nil {
 		return f.sync(ctx, name)
 	}
-	return f.folder.Sync(ctx, name)
+	return f.Folder.Sync(ctx, name)
 }
 
 func (f *fake) SetToken(ctx context.Context, host, user string, token []byte) error {
 	if f.setToken != nil {
 		return f.setToken(token)
 	}
-	return f.folder.SetToken(ctx, host, user, token)
+	return f.Folder.SetToken(ctx, host, user, token)
 }
 
 const web = "https://example.com/team/snippets.git"
@@ -93,7 +93,7 @@ func newManager(t *testing.T, provided ...Provided) (*Manager, *fake) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fk := &fake{folder: f}
+	fk := &fake{Folder: f}
 	m.folder = fk
 	return m, fk
 }
@@ -374,7 +374,7 @@ func TestCancel(t *testing.T) {
 
 	// The own collection got its address already when the person ends the call.
 	ctx, cancel := context.WithCancel(t.Context())
-	real := fk.folder
+	real := fk.Folder
 	fk.connect = func(ctx context.Context, name string) error {
 		if err := real.Connect(context.WithoutCancel(ctx), name, remote); err != nil {
 			return err
