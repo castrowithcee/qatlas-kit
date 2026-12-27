@@ -379,6 +379,8 @@ const (
 	TextPrefsReleaseNotOffered    TextID = "tui.prefs.releasecheck.notoffered"
 	TextPrefsPicturesNotOffered   TextID = "tui.prefs.pictures.notoffered"
 	TextPrefsRightClickNotOffered TextID = "tui.prefs.rightclick.notoffered"
+	TextPrefsSidebarNotOffered    TextID = "tui.prefs.sidebar.notoffered"
+	TextPrefsSidebarWidthInvalid  TextID = "tui.prefs.sidebar.width.invalid"
 	TextPrefsEditorInvalid        TextID = "tui.prefs.editor.invalid"
 	TextPrefsKeysNone             TextID = "tui.prefs.keys.none"
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
@@ -905,6 +907,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsReleaseNotOffered:    "release_check: this application does not offer the setting, ignoring the value",
 			TextPrefsPicturesNotOffered:   "pictures: this application does not offer the setting, ignoring the value",
 			TextPrefsRightClickNotOffered: "right_click: this application does not offer the setting, ignoring the value",
+			TextPrefsSidebarNotOffered:    "%s: this application does not offer the sidebar, ignoring the value",
+			TextPrefsSidebarWidthInvalid:  "sidebar_width %q is not a number from %d to %d, using %d",
 			TextPrefsEditorInvalid:        "editor %q holds a control character or invalid UTF-8, using none",
 			TextPrefsKeysNone:             "keys: this application has no keys to rebind, using the defaults",
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
@@ -1368,6 +1372,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsReleaseNotOffered:    "release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextPrefsPicturesNotOffered:   "pictures: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextPrefsRightClickNotOffered: "right_click: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
+			TextPrefsSidebarNotOffered:    "%s: Diese Anwendung bietet die Seitenleiste nicht an, der Wert wird ignoriert",
+			TextPrefsSidebarWidthInvalid:  "sidebar_width %q ist keine Zahl von %d bis %d, verwendet wird %d",
 			TextPrefsEditorInvalid:        "Der Editor %q enthält ein Steuerzeichen oder ungültiges UTF-8, verwendet wird keiner",
 			TextPrefsKeysNone:             "keys: Diese Anwendung hat keine Tasten zum Umbelegen, verwendet werden die Standardtasten",
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",

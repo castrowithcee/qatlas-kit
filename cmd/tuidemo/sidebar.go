@@ -33,10 +33,14 @@ func sidebarTwins(table []tui.Action) []tui.Action {
 	return append(table, toggle...)
 }
 
-func newSidebar(keys *tui.Keymap) (*tui.Sidebar, error) {
-	return tui.NewSidebar(tui.SidebarSpec{Keys: tui.SidebarKeys{Up: actUp, Down: actDown, PageUp: actPageUp,
-		PageDown: actPageDown, First: actFirst, Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter,
-		Back: actBack, Toggle: tui.ActionSidebar}}, keys.Page(sidebarPage(pageOf("overview", "about"))))
+// newSidebar starts with the sidebar values of the preferences and keeps them there. The demo writes no file, so they
+// hold until the program ends; an application saves them in Remember.
+func (m *model) newSidebar(keys *tui.Keymap) (*tui.Sidebar, error) {
+	remember := func(width int, collapsed bool) { m.prefs.SidebarWidth, m.prefs.SidebarCollapsed = width, collapsed }
+	return tui.NewSidebar(tui.SidebarSpec{Width: m.prefs.SidebarWidth, Collapsed: m.prefs.SidebarCollapsed,
+		Remember: remember, Keys: tui.SidebarKeys{Up: actUp, Down: actDown, PageUp: actPageUp,
+			PageDown: actPageDown, First: actFirst, Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter,
+			Back: actBack, Toggle: tui.ActionSidebar}}, keys.Page(sidebarPage(pageOf("overview", "about"))))
 }
 
 // sidebarOpen reports whether the sidebar lies over the content, which then takes no input.

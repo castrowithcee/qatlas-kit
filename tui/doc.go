@@ -158,6 +158,14 @@
 // stands in brackets without colour. The button at the lower end, « or », and the action SidebarKeys.Toggle collapse
 // and expand it; ActionSidebar of SuggestedActions has the key b.
 //
+// The expanded sidebar is SidebarDefaultWidth cells wide, and the left button drags the line beside it between
+// SidebarNarrowest and SidebarWidest. The line is highlighted under the pointer, where no fill shows with its colours
+// swapped, and the MouseMap drags it, so the application hands MouseMap.Handle motion and release too. Only a sidebar
+// that stands beside the content on a screen of at least SidebarMinWidth has such a line, not the strip and not the
+// names over the content. SidebarSpec.Width and Collapsed restore what the user chose, and SidebarSpec.Remember reports
+// both after a change: at the end of a drag, also one a narrower screen cuts short, and on collapsing or expanding a
+// wide screen. A narrower screen changes neither value.
+//
 // On a screen narrower than SidebarMinWidth the strip stands first, whatever was chosen for a wide one. Expanding it
 // there lays the names over the content, and that choice stays as it is. The names and the list beside the strip close
 // by a choice, the back key, a click beside them and their button or icon. While Sidebar.Open reports one of them, a
@@ -1662,6 +1670,9 @@
 //   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice
 //     or NavSidebar. Default: NavTabs, the tab line with sub-tabs.
 //   - FrameSpec.Sidebar: the state of the sidebar of NavSidebar, which CheckFrame asks for. Default: nil, no sidebar.
+//   - SidebarSpec.Width and Collapsed: the choice to start with. Default: 0 and false, SidebarDefaultWidth and
+//     expanded.
+//   - SidebarSpec.Remember: the function that hears of a change of width or collapsed state. Default: nil.
 //   - SidebarKeys.PageUp, PageDown, First and Last: the keys that move the mark by a page and to the ends.
 //     Default: none.
 //   - FrameSpec.DocTabs: the line of open documents in place of the tab line, or one line more above the rule in

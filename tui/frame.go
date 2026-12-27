@@ -109,6 +109,8 @@ type Target struct {
 	editor *Editor
 	// bar is the scroll bar the target is, with a part where it is one.
 	bar scrollbar
+	// edge is the sidebar whose width the target drags.
+	edge *Sidebar
 	// line is the text field whose text the target marks, for the mouse; such a target is hit by no click.
 	line *textLine
 	// row says that line holds several lines and this target the runes from up to to.
