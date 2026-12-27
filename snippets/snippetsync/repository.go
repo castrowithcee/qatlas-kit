@@ -331,10 +331,15 @@ func (r *repo) snapshot(ctx context.Context, from head) (tree string, kept map[s
 	kept = map[string]bool{}
 	var gone, set []file
 	var absent []string
+	lost := map[string]file{} // not in the index, although it should be
 	for _, f := range files {
 		foreign := r.limited && !inScope(f.path)
 		onPurpose := foreign || from.index[f.path].absent || !have[f.path] && out[f.path] != ""
 		if !onPurpose || !r.limited && inWorkFolder(f.path) {
+			if _, ok := from.index[f.path]; !ok && !inWorkFolder(f.path) && isRegular(f) {
+				lost[f.path] = f // Windows knows from the index alone that a file is a program
+				set = append(set, f)
+			}
 			continue
 		}
 		kept[f.path] = true
@@ -365,6 +370,8 @@ func (r *repo) snapshot(ctx context.Context, from head) (tree string, kept map[s
 			there = append(there, c.path)
 		} else if ok {
 			missing = append(missing, in.file)
+		} else if f, ok := lost[c.path]; ok {
+			missing = append(missing, f)
 		}
 	}
 	if err := r.setIndex(ctx, env, missing, nil, nil, nil); err != nil {
