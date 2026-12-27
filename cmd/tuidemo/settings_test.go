@@ -320,14 +320,8 @@ func TestSettingsPageGolden(t *testing.T) {
 	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
 		m := pageModel(t, uiprefs.FieldTheme)
 		m.setLanguage(language)
-		for _, look := range []struct {
-			look tui.FieldLook
-			name string
-		}{{tui.FieldsFlat, "flat."}, {tui.FieldsFramed, ""}} {
-			m.setLook(look.look)
-			m.toast = tui.Toast{}
-			m.refresh()
-			checkGolden(t, "settings.page."+look.name+language+".golden", m)
-		}
+		m.toast = tui.Toast{}
+		m.refresh()
+		checkGolden(t, "settings.page."+language+".golden", m)
 	}
 }

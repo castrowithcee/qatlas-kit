@@ -437,21 +437,12 @@ func TestCatalogHoldsEveryTextInBothLanguages(t *testing.T) {
 	}
 }
 
-func TestFieldLookReachesEveryInput(t *testing.T) {
-	spec := sampleSpec(t)
-	framed := plain(t, newPicker(t, spec, i18n.English), 80, 20)
-	spec.FieldLook = tui.FieldsFlat
-	if flat := plain(t, newPicker(t, spec, i18n.English), 80, 20); flat == framed || !strings.Contains(flat, "====") {
-		t.Errorf("the filter is not flat:\n%s", flat)
+func TestEveryInputStandsOnALine(t *testing.T) {
+	p := newPicker(t, sampleSpec(t), i18n.English)
+	if list := plain(t, p, 80, 20); !strings.Contains(list, "====") {
+		t.Errorf("the filter has no line:\n%s", list)
 	}
-	p := newPicker(t, spec, i18n.English)
 	if p.Update(press("f6")); !strings.Contains(plain(t, p, 80, 40), "====") || strings.Contains(plain(t, p, 80, 40), "+--") {
-		t.Errorf("the form is not flat:\n%s", plain(t, p, 80, 40))
-	}
-	spec.FieldLook = tui.FieldsFlat + 1
-	keys := keymap(t, tui.CharsetASCII)
-	spec.Keys = exampleKeys()
-	if _, err := New(spec, keys, translator(t, i18n.English, keys)); err == nil {
-		t.Error("the picker takes an unknown look")
+		t.Errorf("the form is boxed:\n%s", plain(t, p, 80, 40))
 	}
 }

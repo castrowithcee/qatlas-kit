@@ -2,7 +2,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
    Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- Auswählen • Suchen • Menü • Befehle • Info • Zurück • Beenden                     Aktionen • Hilfe 
+ Auswählen  Suchen  Menü  Befehle  Info  Zurück  Beenden                            Aktionen  Hilfe 
  Suchen…                                                                                            
 ─────────────────────────────────────────────────────────────────────────────────────────────────── 
 > Aussehen                  │ Jede Änderung gilt sofort, ohne Speichern.                            
@@ -10,10 +10,6 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
   Tasten                    │  Theme                        > terminal                           ▾  
   Snippet-Quellen           │  Farben der Oberfläche. Der Wert terminal übernimmt die Ihres         
   Gemeinsame Gartendaten    │  Terminals.                                                           
-                            │                                                                       
-                            │  Aussehen                       umrahmt                            ▾  
-                            │  Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt 
-                            │  ist das bisherige Aussehen zum Vergleich.                            
                             │                                                                       
                             │  Form der Einstellungen         Seite                              ▾  
                             │  Einstellungen im Fenster über der Seite oder als eigene Seite.       
@@ -46,6 +42,10 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │  Fußzeile                       bis zu zwei Zeilen                 ▾  
                             │  Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem    
                             │  Status unten.                                                        
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
                             │                                                                       
                             │                                                                       
                             │                                                                       

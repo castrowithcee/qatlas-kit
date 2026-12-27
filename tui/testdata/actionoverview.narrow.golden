@@ -1,20 +1,20 @@
 Garden  ok                                    
   1 Plants  2 Beds                            
   #= Actions ========================== x =#  
-  | / search…                              |  
+  |  _Search…                              |  
+  | ====================================== |  
   |                                        |  
   | Data                                  ||  
-  |   E         export                    #|  
-  |             Writes the garden to a    #|  
-  |             file.                     ||  
+  |   export                             E#|  
+  |   Writes the garden to a file.        #|  
   |                                       ||  
   | Reports                               ||  
-  |   O         report                    ||  
-  |             Shows the season report.  ||  
+  |   report                             O||  
+  |   Shows the season report.            ||  
   |                                       ||  
   | Everywhere                            ||  
-  | > ctrl+s    save                      ||  
-  | >           Saves your changes.       ||  
+  | > save                          ctrl+s||  
+  | > Saves your changes.                 ||  
   |                                        |  
-  | enter run  / search  esc/k close       |  
+  | enter run  esc/F4 close                |  
   #========================================#  

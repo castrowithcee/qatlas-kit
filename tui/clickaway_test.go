@@ -139,12 +139,12 @@ func TestAClickBesideTheValuesOfAFilterOnlyClosesThem(t *testing.T) {
 	_, targets := b.ValueList(looks(t)["dark"], 60, 12)
 	m := NewMouseMap(targets, true, nil)
 	// The search line and the frame belong to the list.
-	for _, y := range []int{0, 1} {
+	for _, y := range []int{0, 1, 2} {
 		if _, handled := b.Click(m.Handle(click(3, y))); !handled || !b.Unfolded() {
 			t.Errorf("a click on row %d of the panel closed it", y)
 		}
 	}
-	if b.Click(m.Handle(click(3, 3))); b.Unfolded() || b.Value(first) == fields[0].Selected {
+	if b.Click(m.Handle(click(3, 4))); b.Unfolded() || b.Value(first) == fields[0].Selected {
 		t.Error("a click on a value did not take it")
 	}
 }

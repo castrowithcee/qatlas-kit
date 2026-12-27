@@ -259,7 +259,7 @@ func (s Styles) Button(kind ButtonKind, label string, focused bool) string {
 	if danger {
 		fill = s.palette.Fail
 	}
-	quiet, text, _, hasQuiet := s.buttonColors()
+	quiet, text, hasQuiet := s.buttonColors()
 	switch {
 	case accent && !s.profile.Colorless() && fill != "":
 		body = lipgloss.NewStyle().Bold(true).Background(lipgloss.Color(string(fill)))

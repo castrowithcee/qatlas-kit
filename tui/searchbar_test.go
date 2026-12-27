@@ -11,7 +11,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-// searchSite is one search of the kit: draw shows it in the flat look in a view of width cells with query typed,
+// searchSite is one search of the kit: draw shows it in a view of width cells with query typed,
 // the search focused or not. states are the focus states it can be in.
 type searchSite struct {
 	draw   func(t *testing.T, st Styles, width int, query string, focused bool) (string, []Target)
@@ -26,7 +26,7 @@ var (
 // searchSites names every search. A new one is added here.
 var searchSites = map[string]searchSite{
 	"List": {states: bothStates, draw: func(t *testing.T, st Styles, width int, query string, focused bool) (string, []Target) {
-		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.FieldLook, s.Search = FieldsFlat, SearchAsTyped })
+		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.Search = SearchAsTyped })
 		l.query = newTextLine(query)
 		l.SetFocused(focused)
 		return l.View(st, width, 12)
@@ -35,9 +35,9 @@ var searchSites = map[string]searchSite{
 		keys := sampleKeymap(t, st.Charset())
 		text := newTranslator(t, i18n.English, listCatalogs(), keys)
 		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) {
-			s.FieldLook, s.Search, s.SearchInBar = FieldsFlat, SearchAsTyped, true
+			s.Search, s.SearchInBar = SearchAsTyped, true
 		})
-		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields()[:1], Keys: sampleFilterKeys, List: l, FieldLook: FieldsFlat}, keys, text)
+		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields()[:1], Keys: sampleFilterKeys, List: l}, keys, text)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -47,7 +47,7 @@ var searchSites = map[string]searchSite{
 	}},
 	"FilterBar values": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
 		keys := sampleKeymap(t, st.Charset())
-		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields(), Keys: sampleFilterKeys, FieldLook: FieldsFlat}, keys,
+		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields(), Keys: sampleFilterKeys}, keys,
 			newTranslator(t, i18n.English, listCatalogs(), keys))
 		if err != nil {
 			t.Fatal(err)
@@ -59,25 +59,23 @@ var searchSites = map[string]searchSite{
 		return b.ValueList(st, width, 20)
 	}},
 	"FileBrowser": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
-		b := optionLoaded(t, func(s *FileBrowserSpec) { s.FieldLook = FieldsFlat })
+		b := optionLoaded(t, nil)
 		b.list.searching, b.list.query = true, newTextLine(query)
 		return b.View(st, width, 14)
 	}},
 	"DocTabs": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
 		d := newDocTabs(t, i18n.English, []DocTab{{ID: "a", Title: "one"}, {ID: "b", Title: "two"}}, "a")
-		d.km.look = FieldsFlat
 		d.OpenChoice()
 		d.list.query = newTextLine(query)
 		return d.ChoiceView(st, width, 20)
 	}},
 	"ActionOverview": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
-		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = FieldsFlat })
+		o := newActionOverview(t, i18n.English, "")
 		o.query = newTextLine(query)
 		return o.View(st, width, 20)
 	}},
 	"Help": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
 		spec := searchSpec(i18n.English)
-		spec.FieldLook = FieldsFlat
 		keys := f9Keymap(t)
 		h, err := NewHelp(spec, keys, newTranslator(t, i18n.English, helpCatalogs(), keys))
 		if err != nil {
@@ -87,27 +85,24 @@ var searchSites = map[string]searchSite{
 		return h.View(st, width, 20)
 	}},
 	"TextView": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
-		v := newText(t, TextViewSpec{FieldLook: FieldsFlat}, i18n.English)
+		v := newText(t, TextViewSpec{}, i18n.English)
 		v.searching, v.query = true, newTextLine(query)
 		return v.View(st, width, 8)
 	}},
 	"LogView": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
-		l := newLog(t, LogViewSpec{FieldLook: FieldsFlat}, i18n.English)
+		l := newLog(t, LogViewSpec{}, i18n.English)
 		l.searching, l.query = true, newTextLine(query)
 		return l.View(st, width, 8)
 	}},
 	"Editor": {states: bothStates, draw: func(t *testing.T, st Styles, width int, query string, focused bool) (string, []Target) {
-		e := newEditor(t, EditorSpec{FieldLook: FieldsFlat}, "one\ntwo")
+		e := newEditor(t, EditorSpec{}, "one\ntwo")
 		e.SetReadOnly(true)
 		e.openSearch()
 		e.search.find, e.blurred = newTextLine(query), !focused
 		return e.View(st, width, 10)
 	}},
 	"CommandLine": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
-		c, keys := sampleCommandLine(t, i18n.English, sampleCommands())
-		if err := keys.SetLook(FieldsFlat); err != nil {
-			t.Fatal(err)
-		}
+		c, _ := sampleCommandLine(t, i18n.English, sampleCommands())
 		c.line = newTextLine(query)
 		return c.View(st, width, 14)
 	}},

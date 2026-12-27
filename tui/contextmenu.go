@@ -45,12 +45,12 @@ type menuRow struct {
 	hint Hint
 	key  string
 	name string
-	// parted is set where a line stands before the row in the flat look, never before the first one.
+	// parted is set where a line stands before the row, never before the first one.
 	parted bool
 }
 
-// ContextMenu is the open context menu of one element: a small window at the pointer with the key and the name of
-// each action, in the flat look of Keymap.SetLook the icon and the name with the key at the right, over the screen as a Modal. It holds the mark and the scroll position.
+// ContextMenu is the open context menu of one element: a small window at the pointer with the icon and the
+// name of each action and its key at the right, over the screen as a Modal. It holds the mark and the scroll position.
 type ContextMenu struct {
 	spec   ContextMenuSpec
 	keys   *Keymap
@@ -186,7 +186,7 @@ func (c *ContextMenu) Wheel(steps int) { c.cursor = WheelStep(c.cursor, len(c.ro
 func (c *ContextMenu) lines() []int {
 	lines := make([]int, 0, len(c.rows))
 	for i, r := range c.rows {
-		if r.parted && c.keys.flat() {
+		if r.parted {
 			lines = append(lines, -1)
 		}
 		lines = append(lines, i)
@@ -244,14 +244,10 @@ func (c *ContextMenu) inner(styles Styles) int {
 	for _, r := range c.rows {
 		key, name = max(key, lipgloss.Width(r.key)), max(name, lipgloss.Width(r.name))
 	}
-	gap := 1
-	if c.keys.flat() {
-		gap = 2
-		if _, column := c.icons(styles); column > 0 {
-			name += column + 1
-		}
+	if _, column := c.icons(styles); column > 0 {
+		name += column + 1
 	}
-	return max(key+gap+name+2, contextMenuMinInner)
+	return max(key+2+name+2, contextMenuMinInner)
 }
 
 // body is the rows in width by room cells, the marked one among them, with the last column for the scroll bar.
@@ -263,10 +259,6 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 	c.shown = view
 	at := max(slices.Index(all, c.cursor), 0)
 	c.offset = max(min(c.offset, at, len(all)-view), at-view+1, 0)
-	flat, keyWidth := c.keys.flat(), 0
-	for _, r := range c.rows {
-		keyWidth = max(keyWidth, lipgloss.Width(r.key))
-	}
 	icons, column := c.icons(styles)
 	var lines []string
 	var targets []Target
@@ -277,16 +269,13 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 		}
 		r := c.rows[i]
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Item: menuRowRef + string(r.hint.Action)})
-		text := styles.Render(StyleFooterKey, Pad(r.key, keyWidth)) + " " + r.name
-		if flat {
-			name := r.name
-			if column > 0 {
-				name = Pad(icons[i], column) + " " + name
-			}
-			// The key ends where the text of the row does; a narrow menu cuts the name, never the key.
-			left := max(width-2-lipgloss.Width(r.key), 0)
-			text = Pad(styles.Truncate(name, max(left-1, 0)), left) + styles.Render(StyleHint, r.key)
+		name := r.name
+		if column > 0 {
+			name = Pad(icons[i], column) + " " + name
 		}
+		// The key ends where the text of the row does; a narrow menu cuts the name, never the key.
+		left := max(width-2-lipgloss.Width(r.key), 0)
+		text := Pad(styles.Truncate(name, max(left-1, 0)), left) + styles.Render(StyleHint, r.key)
 		lines = append(lines, styles.Row(text, width, i == c.cursor))
 	}
 	return styles.scrollBar(lines, targets, scrollbar{part: c, at: c.offset, shown: view, total: len(all)}, barAt, 0, view, "")

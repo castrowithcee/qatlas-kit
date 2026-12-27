@@ -9,7 +9,7 @@ import (
 // searchIcon is the icon of the set that leads the search bar.
 const searchIcon IconName = "search"
 
-// The flat look draws every search with searchBar, so each shows the same line in the same width and state: the
+// Every search is drawn with searchBar, so each shows the same line in the same width and state: the
 // magnifier of the icon set, the typed text or one hint, and the line below. The icon goes without a gap where the
 // styles show none or the width has no room for it.
 

@@ -1,5 +1,7 @@
-e_                                                                                        
-   Source: all v      Tag: all v      System: Linux v                                     
+ e_                                                                                       
+==========================================================================================
+ Source: all v    Tag: all v    System: Linux v                                           
+---------------  ------------  -----------------                                          
   Hidden by filters: 1.                                                                   
       NAME              KIND     CONTENT                                   TAGS           
       ----------------------------------------------------------------------------------- 
@@ -13,8 +15,6 @@ e_
       water the beds    script   water.sh {{bed}} --slow                                  
   v web                                                                                   
       up                command  uptime                                                   
-                                                                                          
-                                                                                          
                                                                                           
                                                                                           
                                                                                           

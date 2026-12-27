@@ -56,14 +56,14 @@ func TestListLeadsToItsBarAndBack(t *testing.T) {
 	l, b := barredList(t, nil)
 	st := looks(t)["noneascii"]
 	draw := func() string { out, _ := l.View(st, 70, 14); return ansi.Strip(out) }
-	if out := draw(); !strings.Contains(strings.Split(out, "\n")[1], "[") && !strings.Contains(strings.Split(out, "\n")[1], ":") {
+	if out := draw(); !strings.Contains(strings.Split(out, "\n")[2], ":") {
 		t.Fatalf("the bar does not stand below the search:\n%s", out)
 	}
 	keysTo(l, "tab", "tab", "right")
 	if !b.Focused() || b.Value("state") != "on" {
 		t.Fatalf("focused %v, state %q", b.Focused(), b.Value("state"))
 	}
-	if out := draw(); strings.Contains(strings.Join(strings.Split(out, "\n")[2:], "\n"), "\n> ") {
+	if out := draw(); strings.Contains(strings.Join(strings.Split(out, "\n")[4:], "\n"), "\n> ") {
 		t.Errorf("a row is marked beside the field:\n%s", out)
 	}
 	// Past the last field the focus is back at the rows, as after back.
@@ -98,31 +98,28 @@ func TestListLeadsToItsBarAndBack(t *testing.T) {
 }
 
 func TestListWithBarInEverySize(t *testing.T) {
-	for _, flat := range []FieldLook{FieldsFramed, FieldsFlat} {
-		for width := 1; width < 90; width += 8 {
-			for height := 1; height < 20; height += 2 {
-				for _, open := range []bool{false, true} {
-					l, b := barredList(t, func(s *ListSpec) { s.FieldLook = flat })
-					b.look = flat
-					st := looks(t)["noneascii"]
-					l.View(st, width, height)
-					if open {
-						keysTo(l, "tab", "enter")
+	for width := 1; width < 90; width += 8 {
+		for height := 1; height < 20; height += 2 {
+			for _, open := range []bool{false, true} {
+				l, _ := barredList(t, nil)
+				st := looks(t)["noneascii"]
+				l.View(st, width, height)
+				if open {
+					keysTo(l, "tab", "enter")
+				}
+				out, targets := l.View(st, width, height)
+				lines := strings.Split(out, "\n")
+				if len(lines) != height {
+					t.Fatalf("%dx%d open %v: %d lines", width, height, open, len(lines))
+				}
+				for _, line := range lines {
+					if w := ansi.StringWidth(line); w != width {
+						t.Fatalf("%dx%d open %v: %d cells in %q", width, height, open, w, line)
 					}
-					out, targets := l.View(st, width, height)
-					lines := strings.Split(out, "\n")
-					if len(lines) != height {
-						t.Fatalf("%dx%d open %v: %d lines", width, height, open, len(lines))
-					}
-					for _, line := range lines {
-						if w := ansi.StringWidth(line); w != width {
-							t.Fatalf("%dx%d open %v: %d cells in %q", width, height, open, w, line)
-						}
-					}
-					for _, tg := range targets {
-						if tg.Rect.Y+tg.Rect.Height > height {
-							t.Fatalf("%dx%d open %v: target %+v", width, height, open, tg.Rect)
-						}
+				}
+				for _, tg := range targets {
+					if tg.Rect.Y+tg.Rect.Height > height {
+						t.Fatalf("%dx%d open %v: target %+v", width, height, open, tg.Rect)
 					}
 				}
 			}

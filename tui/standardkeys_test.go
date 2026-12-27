@@ -299,8 +299,8 @@ func TestDeleteInATextFieldOfAFormOnlyEdits(t *testing.T) {
 	}
 }
 
-// A table without a place for ctrl+space stays valid, and outside the flat look the way on it is not named.
-func TestCtrlSpaceYieldsAndStaysUnnamedWhenFramed(t *testing.T) {
+// A table without a place for ctrl+space stays valid.
+func TestCtrlSpaceYields(t *testing.T) {
 	own := Action{ID: "complete", Level: LevelLetter, DefaultKeys: []string{ctrlSpaceKey}, Help: "k.water", SecondWayOf: ActionSearch}
 	without := slices.DeleteFunc(StandardActions(), func(a Action) bool { return a.ID == ActionActions || a.ID == ActionActionsF4 })
 	for name, table := range map[string][]Action{"held": append(StandardActions(), own), "no first way": without} {
@@ -319,9 +319,6 @@ func TestCtrlSpaceYieldsAndStaysUnnamedWhenFramed(t *testing.T) {
 	nul := tea.KeyPressMsg{Code: '@', Mod: tea.ModCtrl}
 	if !k.Is(nul, ActionActionsCtrlSpace, InputText) {
 		t.Error("ctrl+@ does not act")
-	}
-	if k.shows(ActionActionsCtrlSpace) {
-		t.Error("named although framed")
 	}
 	if err := k.Bind(map[ActionID]string{ActionActionsCtrlSpace: "f6"}); err != nil {
 		t.Error(err)

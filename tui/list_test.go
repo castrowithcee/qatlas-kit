@@ -308,7 +308,7 @@ func TestSearchAsTyped(t *testing.T) {
 		t.Errorf("enter opens %q", open)
 	}
 	view, _ := l.View(Styles{}, 40, 6)
-	if first := strings.Split(view, "\n")[0]; !strings.HasPrefix(first, "thy_") {
+	if first := strings.Split(view, "\n")[0]; !strings.HasPrefix(first, " thy_") {
 		t.Errorf("the search line comes first: %q", first)
 	}
 }
@@ -535,8 +535,8 @@ func TestColumnsGiveWayInTheirOrder(t *testing.T) {
 	}
 	before := header(50)
 	l.SetFilter("thyme")
-	view, _ := l.View(Styles{}, 51, 3)
-	if got := strings.TrimRight(strings.Split(view, "\n")[1], " "); got != before {
+	view, _ := l.View(Styles{}, 51, 4)
+	if got := strings.TrimRight(strings.Split(view, "\n")[2], " "); got != before {
 		t.Errorf("the widths change while filtering: %q, was %q", got, before)
 	}
 }
@@ -796,14 +796,14 @@ func TestEveryControlHasATarget(t *testing.T) {
 			byRow[tg.Rect.Y] = tg
 		}
 	}
-	if tg, ok := byRow[0]; !ok || tg.Action != "search" || !strings.HasPrefix(rows[0], "/ e") {
+	if tg, ok := byRow[0]; !ok || tg.Action != "search" || !strings.HasPrefix(rows[0], " e") {
 		t.Errorf("the search line has no search target: %+v, %q", tg, rows[0])
 	}
-	for y, line := range rows[3:] {
+	for y, line := range rows[4:] {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		tg, ok := byRow[y+3]
+		tg, ok := byRow[y+4]
 		if !ok || tg.Action != "enter" || tg.Item == "" {
 			t.Errorf("row %q has no target", line)
 		}
@@ -823,7 +823,8 @@ func TestEveryControlHasATarget(t *testing.T) {
 
 	bl, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.SearchInBar = true })
 	bar := sampleBar(t, keys, i18n.English, bl)
-	line, barTargets := bar.View(st, 80)
+	view, barTargets := bar.View(st, 80)
+	line, _, _ := strings.Cut(view, "\n")
 	fields := 0
 	for _, tg := range barTargets {
 		cells := ansi.Cut(ansi.Strip(line), tg.Rect.X, tg.Rect.X+tg.Rect.Width)
@@ -834,7 +835,7 @@ func TestEveryControlHasATarget(t *testing.T) {
 				t.Errorf("field target %+v covers %q", tg, cells)
 			}
 		case tg.Action == "search":
-			if !strings.Contains(cells, "/ search") {
+			if !strings.Contains(cells, "Search…") {
 				t.Errorf("search target covers %q", cells)
 			}
 		case tg.Action != "" || tg.Item != "":
@@ -1498,8 +1499,8 @@ func TestListModalIsCentredWithTitleAndSearchFirst(t *testing.T) {
 	if !strings.Contains(rows[top+1], "Search") && !strings.Contains(strings.ToLower(rows[top+1]), "search") {
 		t.Errorf("the search field is not the first row: %q", rows[top+1])
 	}
-	if !strings.Contains(rows[top+2], "NAME") {
-		t.Errorf("the titles do not follow the search row: %q", rows[top+2])
+	if !strings.Contains(rows[top+3], "NAME") {
+		t.Errorf("the titles do not follow the search and its line: %q", rows[top+3])
 	}
 	if !strings.HasPrefix(rows[0], "Garden") || strings.Contains(view[:strings.Index(view, "\n")], "\x1b[31m") {
 		t.Errorf("the screen is not kept dimmed and without colours")
@@ -1688,12 +1689,12 @@ func TestListModalNeedsRoomOrFallsBack(t *testing.T) {
 	st := looks(t)["dark"]
 	l := newModalList(t, st, 5, nil)
 	screen := sampleScreen(100, 30)
-	// Search, titles, their rule, one row, a gap, the button row, a gap, the key line and the frame: 10 rows.
-	if _, _, ok := l.Overlay(st, screen, 100, 30, Rect{Width: 100, Height: 9}); ok {
-		t.Error("9 rows are enough")
+	// Search, its line, titles, their rule, one row, a gap, the button row, a gap, the key line and the frame: 11 rows.
+	if _, _, ok := l.Overlay(st, screen, 100, 30, Rect{Width: 100, Height: 10}); ok {
+		t.Error("10 rows are enough")
 	}
-	if _, _, ok := l.Overlay(st, screen, 100, 30, Rect{Width: 100, Height: 10}); !ok {
-		t.Error("10 rows are not enough")
+	if _, _, ok := l.Overlay(st, screen, 100, 30, Rect{Width: 100, Height: 11}); !ok {
+		t.Error("11 rows are not enough")
 	}
 	if _, _, ok := l.Overlay(st, screen, 100, 30, Rect{Width: 43, Height: 30}); ok {
 		t.Error("a room 43 wide is enough")
@@ -2322,7 +2323,7 @@ func TestFilterEditsInTheMiddleAndKeepsTheSelection(t *testing.T) {
 func TestRowKeysMoveTheRowsNotTheCursor(t *testing.T) {
 	l := typedList(t)
 	typeList(l, "p")
-	l.View(Styles{}, 40, 8)
+	l.View(Styles{}, 40, 9)
 	l.Update(keyOf("left"))
 	if l.query.cursor != 0 {
 		t.Fatalf("left leaves the cursor at %d", l.query.cursor)
@@ -2388,11 +2389,11 @@ func TestLongFilterScrollsAndKeepsTheCursorInView(t *testing.T) {
 		view, _ := l.View(st, width, 4)
 		return strings.Split(view, "\n")[0]
 	}
-	if got := first(Styles{}, 12); got != text[len(text)-11:]+"_" {
+	if got := first(Styles{}, 12); got != " "+text[len(text)-9:]+"_ " {
 		t.Errorf("end of the text: %q", got)
 	}
 	filterStart(l)
-	if got := first(Styles{}, 12); got != text[:12] {
+	if got := first(Styles{}, 12); got != " "+text[:10]+" " {
 		t.Errorf("start of the text: %q", got)
 	}
 	for range 13 {
@@ -2521,7 +2522,7 @@ func TestListClicksHitTheirRowBelowTheRule(t *testing.T) {
 	l := searchedGroupList(t, st)
 	view, targets := l.View(st, 100, 12)
 	lines := strings.Split(ansi.Strip(view), "\n")
-	if !strings.HasPrefix(lines[0], "Type") || !strings.Contains(lines[1], "NAME") || strings.Trim(lines[2], "- ") != "" {
+	if !strings.Contains(lines[0], "Search…") || strings.Trim(lines[1], "=") != "" || !strings.Contains(lines[2], "NAME") || strings.Trim(lines[3], "- ") != "" {
 		t.Fatalf("unexpected head of the list:\n%s", view)
 	}
 	for _, tc := range []struct{ word, item string }{
@@ -2529,20 +2530,20 @@ func TestListClicksHitTheirRowBelowTheRule(t *testing.T) {
 		{"Big trees", groupRef + "trees"}, {"oak", "oak"},
 	} {
 		y := slices.IndexFunc(lines, func(s string) bool { return strings.Contains(s, tc.word) })
-		if y < 3 {
+		if y < 4 {
 			t.Fatalf("%q is not drawn below the rule:\n%s", tc.word, view)
 		}
 		if res := NewMouseMap(targets, true, nil).Handle(click(40, y)); res.Item != tc.item {
 			t.Errorf("click on the row of %q = %q, want %q", tc.word, res.Item, tc.item)
 		}
 	}
-	for y := 1; y <= 2; y++ {
+	for y := 2; y <= 3; y++ {
 		if res := NewMouseMap(targets, true, nil).Handle(click(40, y)); res.Item != "" {
 			t.Errorf("click on line %d hit %q", y, res.Item)
 		}
 	}
-	// A page is the rows that fit below the three lines.
-	l.View(st, 100, 8)
+	// A page is the rows that fit below the four lines.
+	l.View(st, 100, 9)
 	if l.page != 5 {
 		t.Errorf("page = %d, want 5", l.page)
 	}
@@ -2842,7 +2843,7 @@ func refOf(l *List) string {
 }
 
 // In a short list the marked row is always drawn with its target, and the head gives way in the order rule,
-// titles, note, search line, down to one line for the rows.
+// titles, note, the line below the search, the search, down to one line for the rows.
 func TestShortListKeepsTheSelection(t *testing.T) {
 	const note = "Mind the frost."
 	typing := func(l *List) { l.Update(press("/")) }
@@ -2876,7 +2877,7 @@ func TestShortListKeepsTheSelection(t *testing.T) {
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			l := tt.list()
-			for h := 1; h <= 4; h++ {
+			for h := 1; h <= 5; h++ {
 				for c := 0; c < len(l.rows); c++ {
 					l.cursor = c
 					view, targets := l.View(Styles{}, 60, h)
@@ -2896,14 +2897,16 @@ func TestShortListKeepsTheSelection(t *testing.T) {
 						t.Errorf("height %d, row %d: the marked row is not drawn:\n%s", h, c, view)
 					}
 				}
-				// Every head part is one line, so the room beyond the first row goes to search, note, titles, rule in turn.
+				// Every head part is one line, so the room beyond the first row goes to search, its line, note, titles, rule in turn.
 				l.cursor = 0
 				view, _ := l.View(Styles{}, 60, h)
-				present := []bool{tt.search, tt.note, true, true}
+				present := []bool{tt.search, tt.search, tt.note, true, true}
 				tall, _ := l.View(Styles{}, 60, 30)
-				marks := []string{"-", note, "NAME", "------"}
+				rule := strings.Repeat("-", 40) // the rule of the titles, not the line below the search across all cells
+				marks := []string{"", "", note, "NAME", "  " + rule}
 				if tt.search {
-					marks[0] = strings.TrimSpace(strings.SplitN(tall, "\n", 2)[0])
+					rows := strings.SplitN(tall, "\n", 3)
+					marks[0], marks[1] = rows[0], rows[1]
 				}
 				left := h - 1
 				for i, mark := range marks {
@@ -2987,8 +2990,8 @@ func TestListModalWidthFollowsTheEntries(t *testing.T) {
 		t.Errorf("frame at 150x42 = %+v, want 146 wide, centred", frame)
 	}
 	rows := strings.Split(text, "\n")
-	if !strings.Contains(rows[frame.Y+2], "STATE") {
-		t.Errorf("the head misses the second column: %q", rows[frame.Y+2])
+	if !strings.Contains(rows[frame.Y+3], "STATE") {
+		t.Errorf("the head misses the second column: %q", rows[frame.Y+3])
 	}
 	// The free text gets all the room right of the first column: 142 - 2 - 8 - 79 - 2 = 51 cells.
 	if want := items[0].Cells[0] + "  " + strings.Repeat("d", 50) + "…"; !strings.Contains(text, want) {

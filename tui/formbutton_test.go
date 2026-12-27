@@ -137,7 +137,7 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 	if !strings.Contains(view, "> reload <  [ cancel ]") {
 		t.Errorf("the focused button is not marked:\n%s", view)
 	}
-	if strings.Contains(view, "> notes") || strings.Contains(view, ">  notes") {
+	if strings.Contains(view, "===") {
 		t.Errorf("a field is marked while a button has the focus:\n%s", view)
 	}
 }
@@ -301,10 +301,10 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 					t.Fatalf("%dx%d: target %+v outside", w, h, tg)
 				}
 			}
-			// With a field focused, its marker is in view whenever the form draws at all.
+			// With a field focused, it is in view whenever the form draws at all.
 			g := newSampleForm(t, i18n.English, withButtons)
 			gv, _ := g.View(st, w, h)
-			if !needSize.MatchString(gv) && !strings.Contains(gv, "Resize") && !strings.Contains(gv, "> name") {
+			if !needSize.MatchString(gv) && !strings.Contains(gv, "Resize") && !focusShows(st, gv, "name") {
 				t.Errorf("%dx%d: the focused field is not in view:\n%s", w, h, gv)
 			}
 		}

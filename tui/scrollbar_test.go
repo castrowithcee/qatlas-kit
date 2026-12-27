@@ -272,7 +272,7 @@ func TestListTextStaysWhereTheBarComesAndGoes(t *testing.T) {
 	}
 	sameText(t, "one entry more", draw(l, 12, true), fits)
 	l.SetFilter("plant00")
-	sameText(t, "filtered", draw(l, 13, false)[1:], fits[:2])
+	sameText(t, "filtered", draw(l, 14, false)[2:], fits[:2])
 	l.SetFilter("")
 
 	l.SetGrouped(true)

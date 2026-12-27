@@ -584,29 +584,19 @@ func (e *Editor) searchInfo(styles Styles) (info string, bad bool) {
 	return e.text.Lookup(TextLogMatches, count), false
 }
 
-// searchRows draws the fields of the search in at most most rows, the one with the focus first of all. Flat, it
-// draws the line below each field as well where spare, the rows left beside the fields, holds them all.
+// searchRows draws the fields of the search in at most most rows, the one with the focus first of all. It draws
+// the line below each field as well where spare, the rows left beside the fields, holds them all.
 func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []string, targets []Target) {
 	fields := min(most, 2)
 	if e.readOnly {
 		fields = 1
 	}
-	flat := e.keys.lookOf(e.spec.FieldLook) == FieldsFlat
-	under := flat && spare >= fields
-	find, replace := e.text.Lookup(TextKeySearch), e.text.Lookup(TextEditorReplace)
-	label := max(lipgloss.Width(Escape(find)), lipgloss.Width(Escape(replace)))
+	under := spare >= fields
 	drawn, barW := 0, width
-	row := func(name string, line *textLine, field editorField, item, info string, bad bool) {
+	row := func(line *textLine, field editorField, item, info string, bad bool) {
 		drawn++
-		style := StyleHint
-		if e.field() == field && !e.blurred {
-			style = StyleActive
-		}
-		// Framed, the label stands at the left of its field; flat, the hint of the bar names the field.
-		room := width - label - 1
-		if flat {
-			room = width
-		}
+		focused := e.field() == field && !e.blurred
+		room := width
 		if info != "" {
 			if bad {
 				info = styles.Glyph(GlyphWarning) + " " + info
@@ -616,26 +606,16 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
-		var text string
-		var rule []string
-		var at Target
-		if flat {
-			// The replace field is as wide as the search bar above it and starts its text in the same column.
-			var bar []string
-			if field == editorInFind {
-				barW = max(room, 0)
-				bar = styles.searchBar(e.text, line, barW, style == StyleActive)
-			} else {
-				_, col := styles.searchLead(barW)
-				bar = styles.searchLine(line, barW, style == StyleActive, strings.Repeat(" ", col-1), e.text.Lookup(TextEditorReplaceBar))
-			}
-			text, rule = bar[0], bar[1:1+b2i(under)]
-			at = styles.searchTarget(line, 0, len(lines), barW)
+		// The replace field is as wide as the search bar above it and starts its text in the same column.
+		var bar []string
+		if field == editorInFind {
+			barW = max(room, 0)
+			bar = styles.searchBar(e.text, line, barW, focused)
 		} else {
-			head := styles.Render(style, Pad(Escape(name), label)) + " "
-			text = head + styles.Field(line.view(max(room, 1), styles, style == StyleActive, ""))
-			at = lineTarget(line, label+1, len(lines), max(room, 1))
+			_, col := styles.searchLead(barW)
+			bar = styles.searchLine(line, barW, focused, strings.Repeat(" ", col-1), e.text.Lookup(TextEditorReplaceBar))
 		}
+		text, rule := bar[0], bar[1:1+b2i(under)]
 		switch {
 		case info == "":
 		case bad:
@@ -643,15 +623,16 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		default:
 			text += " " + styles.Render(StyleHint, info)
 		}
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item}, at)
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item},
+			styles.searchTarget(line, 0, len(lines), barW))
 		lines = append(append(lines, text), rule...)
 	}
 	if most >= 2 || e.field() != editorInReplace {
 		info, bad := e.searchInfo(styles)
-		row(find, &e.search.find, editorInFind, editorFindItem, info, bad)
+		row(&e.search.find, editorInFind, editorFindItem, info, bad)
 	}
 	if !e.readOnly && drawn < most {
-		row(replace, &e.search.replace, editorInReplace, editorReplaceItem, "", false)
+		row(&e.search.replace, editorInReplace, editorReplaceItem, "", false)
 	}
 	return lines, targets
 }

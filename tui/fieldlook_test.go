@@ -12,10 +12,9 @@ import (
 )
 
 // allKindsForm is a form with every field kind, one changed value, a problem and a warning.
-func allKindsForm(t *testing.T, look FieldLook, edit func(*FormSpec)) *Form {
+func allKindsForm(t *testing.T, edit func(*FormSpec)) *Form {
 	t.Helper()
 	f := newSampleForm(t, i18n.English, func(s *FormSpec) {
-		s.FieldLook = look
 		s.Sections = s.Sections[:1]
 		s.Fields = []FormField{
 			{ID: "name", Kind: FieldText, Label: "f.name", Value: FormValue{Text: "basil"}},
@@ -44,7 +43,7 @@ func allKindsForm(t *testing.T, look FieldLook, edit func(*FormSpec)) *Form {
 	return f
 }
 
-// ruleLine reports whether line holds the line of a flat field, heavy for a focused one.
+// ruleLine reports whether line holds the line of a field, heavy for a focused one.
 func ruleLine(st Styles, line string, focused bool) bool {
 	c := "─"
 	switch {
@@ -58,12 +57,12 @@ func ruleLine(st Styles, line string, focused bool) bool {
 	return strings.Contains(ansi.Strip(line), strings.Repeat(c, minFlatValue))
 }
 
-// Every field kind of a flat form stands on a line, the focused one on another character, without frame or
+// Every field kind of a form stands on a line, the focused one on another character, without frame or
 // marker, at every colour depth, wide and narrow, with problem and warning.
 func TestFlatFormDrawsEveryFieldKindOnALine(t *testing.T) {
 	for look, st := range looks(t) {
 		for _, width := range []int{80, 32} {
-			f := allKindsForm(t, FieldsFlat, nil)
+			f := allKindsForm(t, nil)
 			f.SetProblems([]FormProblem{{Field: "name", Cause: "taken"}})
 			f.SetWarnings([]FormWarning{{Field: "name", Text: "careful"}})
 			for n := range f.fields {
@@ -116,7 +115,7 @@ func TestFlatFormDrawsEveryFieldKindOnALine(t *testing.T) {
 
 func TestFlatFormTicksAndValueListFollowTheDrawing(t *testing.T) {
 	st := looks(t)["mono"]
-	f := allKindsForm(t, FieldsFlat, nil)
+	f := allKindsForm(t, nil)
 	view, targets := f.View(st, 60, 60)
 	lines := strings.Split(ansi.Strip(view), "\n")
 	for _, tg := range targets {
@@ -142,7 +141,7 @@ func TestFlatFormTicksAndValueListFollowTheDrawing(t *testing.T) {
 func TestFlatSettingsFormSetsLabelLeftAndValueRight(t *testing.T) {
 	for look, st := range looks(t) {
 		for _, width := range []int{80, 34} {
-			f := allKindsForm(t, FieldsFlat, func(s *FormSpec) {
+			f := allKindsForm(t, func(s *FormSpec) {
 				s.Fields = s.Fields[:2]
 				s.Keys.Save = ""
 				s.Apply = func(FieldID, FormValue) []FormProblem { return nil }
@@ -164,10 +163,10 @@ func TestFlatSettingsFormSetsLabelLeftAndValueRight(t *testing.T) {
 	}
 }
 
-// Between the lines of two flat fields of a form stands a label, without Apply above the surface.
+// Between the lines of two fields of a form stands a label, without Apply above the surface.
 func TestFlatFormSetsTheLabelAboveTheField(t *testing.T) {
 	st := looks(t)["noneascii"]
-	f := allKindsForm(t, FieldsFlat, nil)
+	f := allKindsForm(t, nil)
 	view, targets := f.View(st, 40, 60)
 	lines := strings.Split(ansi.Strip(view), "\n")
 	for _, tg := range targets {
@@ -182,6 +181,16 @@ func TestFlatFormSetsTheLabelAboveTheField(t *testing.T) {
 			return strings.HasPrefix(l, strings.Repeat("-", 39)) || strings.HasPrefix(l, strings.Repeat("=", 39))
 		}) {
 			t.Errorf("%s: the target starts at %q", tg.Item, lines[tg.Rect.Y])
+		}
+	}
+}
+
+// A compact form has neither lines nor surfaces under the labels: the marker shows the focus.
+func TestACompactFormStaysWithoutLines(t *testing.T) {
+	for look, st := range looks(t) {
+		view, _ := allKindsForm(t, func(s *FormSpec) { s.Compact = true }).View(st, 60, 40)
+		if anyRule(st, view) || !strings.Contains(ansi.Strip(view), "> name") {
+			t.Errorf("%s:\n%s", look, ansi.Strip(view))
 		}
 	}
 }
@@ -202,6 +211,26 @@ func checkFlat(t *testing.T, look string, st Styles, view string, width, height 
 		t.Errorf("%s: no line, focused %v\n%s", look, focused, ansi.Strip(view))
 	}
 	return lines
+}
+
+// focusShows reports whether view draws the field with label as the focused one: label, value and a heavy line below
+// them, before the line of any other field.
+func focusShows(st Styles, view, label string) bool {
+	lines := strings.Split(ansi.Strip(view), "\n")
+	for i, l := range lines {
+		if !strings.Contains(l, label) {
+			continue
+		}
+		for _, below := range lines[i+1:] {
+			if ruleLine(st, below, true) {
+				return true
+			}
+			if ruleLine(st, below, false) {
+				break
+			}
+		}
+	}
+	return false
 }
 
 // anyRule reports whether a line of view holds the line of a field.

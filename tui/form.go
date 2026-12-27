@@ -159,7 +159,7 @@ type DateField struct {
 func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZero() || d.Now != nil }
 
 // FormField is one field of a form. Section names the section it stands in; Hint is the dimmed line under
-// the focused field, in a flat form with FormSpec.Apply under every field, which is cut short with "…" or left out
+// the focused field, in a form with FormSpec.Apply under every field, which is cut short with "…" or left out
 // where the height does not hold the field with it, and elsewhere the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
 // field only, Path to a path field. Rows is the most rows a text area shows, 0 for 8. Suggest belongs to a tag
@@ -292,17 +292,14 @@ type FormSpec struct {
 	// ButtonsBelow keeps the Buttons below the fields in View too, changed or not, in place of the save bar. The
 	// default is the save bar.
 	ButtonsBelow bool
-	// FieldLook draws the fields framed, the zero value, or flat. A flat form sets each label above its field;
-	// with Apply it sets it at the left and the value at the right, the hint below every field and a blank row between
-	// two of them, in at most 100 columns.
-	FieldLook FieldLook
 	// Apply makes a form whose values take effect at once, such as a page of personal settings. The form calls it
 	// once for each confirmed change, within the call that confirmed it: a value taken from a list or a calendar, a
 	// box ticked, a key taken, and a text at enter or once its field is left. The application checks, saves and puts
 	// the value in force, or returns why not: then the input stays with the problems under its field, and the value
 	// before it stays in force. A secret comes without its text; SecretBytes gives it. Such a form marks no change,
-	// has no save bar and names no save, and its lead says that changes apply at once. The default, nil, leaves the
-	// values to a save.
+	// has no save bar and names no save, and its lead says that changes apply at once. It sets each label at the left
+	// and the value at the right, the hint below every field and a blank row between two of them, in at most 100
+	// columns. The default, nil, leaves the values to a save, and each label stands above its field.
 	Apply func(field FieldID, value FormValue) []FormProblem
 	// Finish is the action enter gives in the last field that takes input, for a short form that is answered and not
 	// saved, such as the values of a call. Its button is drawn as the answer to enter while the focus is there. Enter
@@ -316,18 +313,10 @@ type FormSpec struct {
 	// Scrolls lets the fields scroll in the window of Overlay where the room does not hold all of them. The default
 	// reports ok false there.
 	Scrolls bool
-	// Compact draws one row for a value of one line, without frame, line and empty rows whatever FieldLook says, for a
+	// Compact draws one row for a value of one line, without line and empty rows, for a
 	// low height such as below the input line of a shell. The field with the focus stands on a surface behind the marker
 	// ">". Where the height does not hold every field, only that one keeps its note and its offers. The default is false.
 	Compact bool
-}
-
-// look is the look the form is drawn with: that of its spec or of Keymap.SetLook, which Compact overrides.
-func (f *Form) look() FieldLook {
-	if f.compact {
-		return FieldsFramed
-	}
-	return f.table.lookOf(f.own)
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -434,7 +423,6 @@ type Form struct {
 	outside, clickFocuses bool
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
-	own                   FieldLook // FormSpec.FieldLook, see look
 	// lastEnter is FormSpec.Finish, above FormSpec.Above, scrolls FormSpec.Scrolls and compact FormSpec.Compact.
 	lastEnter        ActionID
 	above            func(Styles, int, int) []string
@@ -489,7 +477,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: orderButtons(spec.Buttons, k), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, own: spec.FieldLook, apply: spec.Apply,
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, apply: spec.Apply,
 		lastEnter: spec.Finish, above: spec.Above, scrolls: spec.Scrolls, compact: spec.Compact, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
@@ -523,9 +511,6 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			name string
 			id   ActionID
 		}{"info", k.Info})
-	}
-	if err := spec.FieldLook.check(); err != nil {
-		errs = append(errs, err)
 	}
 	if spec.Finish != "" && !keys.known(spec.Finish) {
 		errs = append(errs, fmt.Errorf("finish %q is no action of the key table", spec.Finish))
@@ -943,8 +928,8 @@ func (f *Form) onButton() bool { return f.btn >= 0 && slices.Contains(f.shownBut
 // fieldFocused reports whether field i has the focus, which no field has while a button does.
 func (f *Form) fieldFocused(i int) bool { return i == f.focus && !f.onButton() }
 
-// SetFocused says whether the form has the focus. Without it View draws no sign of the focus: no marker,
-// accent, frame, cursor or hint at the focused field, no mark at its section and no focus on a button, so
+// SetFocused says whether the form has the focus. Without it View draws no sign of the focus: no heavy line, no marker,
+// accent, cursor or hint at the focused field, no fill at its section and no focus on a button, so
 // only one focus shows on screen. The focused field or button stays, as do an open list of values, the calendar and what is typed,
 // and the form takes keys, clicks and paste as before, unless FormSpec.ClickFocuses is set, where a click
 // then only gives the form the focus. A click or key the form reports as handled, or with an action, is

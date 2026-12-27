@@ -1,5 +1,7 @@
-e_                                                                                        
-   Quelle: alle v      Tag: alle v      System: Linux v                                   
+ e_                                                                                       
+==========================================================================================
+ Quelle: alle v    Tag: alle v    System: Linux v                                         
+----------------  -------------  -----------------                                        
   Durch Filter ausgeblendet: 1.                                                           
       NAME              ART     INHALT                                     TAGS           
       ----------------------------------------------------------------------------------- 
@@ -13,8 +15,6 @@ e_
       water the beds    Skript  water.sh {{bed}} --slow                                   
   v web                                                                                   
       up                Befehl  uptime                                                    
-                                                                                          
-                                                                                          
                                                                                           
                                                                                           
                                                                                           

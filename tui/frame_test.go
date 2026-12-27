@@ -119,7 +119,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 		t.Errorf("sub-tab line: %q", rows[2])
 	case !strings.HasPrefix(rows[3], "----"):
 		t.Errorf("rule: %q", rows[3])
-	case !strings.HasPrefix(rows[4], " open | save "):
+	case !strings.HasPrefix(rows[4], " open  save "):
 		t.Errorf("action bar: %q", rows[4])
 	case !strings.HasPrefix(rows[5], "first line") || !strings.HasPrefix(rows[6], "second line"):
 		t.Errorf("workspace: %q %q", rows[5], rows[6])
@@ -360,7 +360,7 @@ func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	spec := sampleSpec(100, 8)
 	spec.Input = InputText
 	spec.Footer = append(spec.Footer, Hint{Action: "back", Label: "ex.back", Priority: 2})
-	if row := barRow(f, spec); strings.TrimSpace(row) != "back | open | save" {
+	if row := barRow(f, spec); strings.TrimSpace(row) != "back  open  save" {
 		t.Errorf("a text line offers %q", row)
 	}
 	spec.Input = InputNativeTerminal

@@ -1,7 +1,7 @@
 [1mexample[m  [2mv1.4.0[m                                                            [1m●[m store open  [2msession off[m
 [2m──────────────────────────┬─────────────────────────────────────────────────────────────────────────[m
     ◆  Overview           [2m│[m  [1;7m[[m[1;7m■ [m[1;7mbed-01-plan.txt[m[1;7m ●[m[1;7m ×][m [2m [m[2m■ [mnotes.txt[2m × [m [2m [m[2m■ [mbed-03-plan.txt[2m × [m [2m ▾ [m      
-    ▦  Items              [2m│[m[7m open [m[7m•[m[7m save [m[7m•[m[7m quit [m[7m•[m[7m info [m[7m                                        [m[7m help [m
+    ▦  Items              [2m│[m[7m open [m[7m save [m[7m quit [m[7m info [m[7m                                           [m[7m help [m
 [1m  ▾ 🏠 Settings           [m[2m│[mfirst line                                                               
 [2m         General          [m[2m│[msecond line                                                              
 [1m         Advanced         [m[2m│[m                                                                         

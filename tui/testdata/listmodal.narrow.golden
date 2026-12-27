@@ -2,7 +2,8 @@ Garden  ok
   1 Plants  2 Beds                                  
   basil  resting                                    
   #= Pick plants ============================ x =#  
-  | Type to search                               |  
+  |  _Search…                                    |  
+  | ============================================ |  
   |       NAME     STATE     SIZE  NOTE          |  
   |       -------------------------------------- |  
   |   [ ] basil    blooming    12  on the sill ~#|  
@@ -13,9 +14,8 @@ Garden  ok
   |   [ ] plant05  resting      1  extra        #|  
   |   [ ] plant06  resting      1  extra        #|  
   |   [ ] plant07  resting      1  extra        #|  
-  |   [ ] plant08  resting      1  extra        #|  
-  |   [ ] plant09  resting      1  extra        #|  
-  |   [ ] plant10  resting      1  extra        ||  
+  |   [ ] plant08  resting      1  extra        ||  
+  |   [ ] plant09  resting      1  extra        ||  
   |                                              |  
   | [ take ]  [ reload ]  [ drop ]               |  
   #==============================================#  

@@ -68,7 +68,7 @@ func (s *Settings) compose(styles Styles, width, height int) ([]string, []Target
 		current = ""
 	}
 	inList := s.focused && s.zone == settingsList
-	list, listTargets, listWidth := s.form.flatSections(styles, current, inList, s.unmatched)
+	list, listTargets, listWidth := s.form.sectionList(styles, current, inList, s.unmatched)
 	for i := range listTargets {
 		listTargets[i].Item = settingsSectionRef + strings.TrimPrefix(listTargets[i].Item, formSectionRef)
 	}

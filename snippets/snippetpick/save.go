@@ -33,8 +33,6 @@ type SaveSpec struct {
 	Shell string
 	// Tool is the name of the tool the key field is for. Empty leaves the field out.
 	Tool string
-	// FieldLook draws the fields framed, the zero value, or flat, see tui.FieldLook.
-	FieldLook tui.FieldLook
 }
 
 // SaveForm is the form that writes a new snippet or script into a source, or changes one. It satisfies tui.Modal, asks

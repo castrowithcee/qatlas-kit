@@ -112,7 +112,7 @@ func TestReadOnlyFormScrollsEveryRow(t *testing.T) {
 						seen[r] = true
 					}
 					last = rows
-					if strings.Contains(view, "> name") {
+					if strings.Contains(view, "===") {
 						t.Fatalf("a mark of the focus without a focus:\n%s", view)
 					}
 					tt.move(f)
@@ -359,7 +359,7 @@ func TestFormInputBringsTheFocusedFieldBack(t *testing.T) {
 			t.Fatalf("down shows %v, focus %s:\n%s", rows, f.Focused(), view)
 		}
 		input(f)
-		if _, view := visibleRows(st, f, h); !strings.Contains(view, "> name") {
+		if _, view := visibleRows(st, f, h); !focusShows(st, view, "name") {
 			t.Errorf("%s leaves the focused field out of view:\n%s", name, view)
 		}
 	}
@@ -471,12 +471,12 @@ func TestFormShowsSectionsWithoutInput(t *testing.T) {
 				clickSection(f, id)
 				got, _ := shows(st, f, w)
 				view, _ := f.View(st, w, 16)
-				if got != id || f.Focused() != "a" || !strings.Contains(ansi.Strip(view), "> "+string(id[0]-'a'+'1')) {
+				if got != id || f.Focused() != "a" || !strings.HasPrefix(strings.Split(ansi.Strip(view), "\n")[id[0]-'a'], "> ") {
 					t.Errorf("click on %s shows %q, focus %s:\n%s", id, got, f.Focused(), ansi.Strip(view))
 				}
 			}
 			clickSection(f, "a")
-			if view, _ := f.View(st, w, 16); !strings.Contains(ansi.Strip(view), "> name") {
+			if view, _ := f.View(st, w, 16); !focusShows(st, view, "name") {
 				t.Errorf("click on a does not return:\n%s", ansi.Strip(view))
 			}
 		})
@@ -526,7 +526,7 @@ func TestFormInputLeavesASectionWithoutInput(t *testing.T) {
 	}
 }
 
-// At a narrow width with a long label elsewhere, only the section of the focus stands under its heading.
+// In a compact form at a narrow width with a long label elsewhere, only the section of the focus stands under its heading.
 func TestFormShowsASectionWithoutInputUnderItsHeading(t *testing.T) {
 	st := looks(t)["noneascii"]
 	const w = 20
@@ -537,6 +537,7 @@ func TestFormShowsASectionWithoutInputUnderItsHeading(t *testing.T) {
 		"click": func(f *Form) { clickSection(f, "b") },
 	} {
 		f := passiveForm(t, "b")
+		f.compact = true
 		f.fields[2].Label = "f.token" // too long to stand beside its value
 		view, _ := f.View(st, w, 16)
 		if strings.Count(ansi.Strip(view), "General") != 1 {

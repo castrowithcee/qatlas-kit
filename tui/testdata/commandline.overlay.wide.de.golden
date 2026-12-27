@@ -1,7 +1,8 @@
 Garden  ok                                                                                          
   1 Plants  2 Beds                                                                                  
   basil  resting  #= Befehle ================================================ x =#                  
-  basil  resting  | : Befehl suchen oder ausführen…                              |                  
+  basil  resting  |  _Suchen…                                                    |                  
+  basil  resting  | ============================================================ |                  
   basil  resting  |                                                              |                  
   basil  resting  | > go overview    Übersicht öffnen                          1 |                  
   basil  resting  |   go items       Einträge öffnen                           2 |                  
@@ -14,7 +15,6 @@ Garden  ok
   basil  resting  |                                                              |                  
   basil  resting  | enter Öffnen oder bestätigen  esc Zurück                     |                  
   basil  resting  #==============================================================#                  
-  basil  resting                                                                                    
   basil  resting                                                                                    
   basil  resting                                                                                    
   basil  resting                                                                                    

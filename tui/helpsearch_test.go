@@ -487,7 +487,7 @@ func TestGoldenHelpSearch(t *testing.T) {
 func TestHelpSearchTitleNamesTheSection(t *testing.T) {
 	h := newSearchHelp(t, i18n.English)
 	searchFor(t, h, "water")
-	plain := helpPlain(t, h, 100, 14)
+	plain := helpPlain(t, h, 100, 16)
 	for _, want := range []string{"Getting started > Getting started > Beds", "Watering > [Water]ing", "Watering > Rain barrel"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("no %q in:\n%s", want, plain)

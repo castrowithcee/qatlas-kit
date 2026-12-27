@@ -305,10 +305,10 @@ func TestTextFieldEditsAndScrollsWithoutCutting(t *testing.T) {
 	if long != "sweet sil![31mred leaf" {
 		t.Errorf("a paste drops control characters and turns a line break into a space: %q", long)
 	}
-	view, _ := f.View(Styles{}, 26, 12)
+	view, _ := f.View(Styles{}, 20, 12)
 	row := ""
 	for _, line := range strings.Split(view, "\n") {
-		if strings.Contains(line, "> name") {
+		if strings.Contains(line, "_") {
 			row = line
 		}
 	}
@@ -567,14 +567,14 @@ func TestFormLayoutsGiveWayAndKeepTheFocus(t *testing.T) {
 		w, h      int
 		want, not []string
 	}{
-		{120, 30, []string{"1 General", "> 2 Care", "How the plant is kept.", "╭"}, []string{"Extra (closed)\n"}},
-		{80, 30, []string{"General", "Care", "Extra (closed)", "╭"}, []string{"1 General"}},
-		{80, 10, []string{"> feeder token", "╭", "▐"}, []string{"General"}},
-		{80, 4, []string{"> feeder token", "╭", "▐"}, []string{"General"}},
-		{80, 2, []string{"Resize terminal"}, []string{"> ", "╭"}},
-		{80, 1, []string{"Resize terminal"}, []string{"> ", "╭"}},
-		{18, 3, []string{"Resize terminal"}, []string{"> "}},
-		{18, 10, []string{"Resize terminal"}, []string{"> "}},
+		{120, 30, []string{"  General", "▌ Care", "How the plant is kept.", "━━"}, []string{"Extra (closed)\n", "╭"}},
+		{80, 30, []string{"General", "Care", "Extra (closed)", "━━"}, []string{"▌", "╭"}},
+		{80, 10, []string{"feeder token", "━━", "▐"}, []string{"General"}},
+		{80, 4, []string{"feeder token", "━━", "▐"}, []string{"General"}},
+		{80, 2, []string{"Resize terminal"}, []string{"feeder", "━"}},
+		{80, 1, []string{"Resize terminal"}, []string{"feeder", "━"}},
+		{8, 3, []string{"Resize"}, []string{"feeder"}},
+		{8, 10, []string{"Resize"}, []string{"feeder"}},
 	}
 	for _, c := range cases {
 		f := newSampleForm(t, i18n.English, nil)
@@ -654,7 +654,7 @@ func visibleFields(lines []string) []int {
 	return out
 }
 
-func TestTallFormKeepsItsFramesAndScrollsWithTheFocus(t *testing.T) {
+func TestTallFormKeepsItsLinesAndScrollsWithTheFocus(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for _, size := range []struct{ w, h int }{{80, 12}, {60, 7}, {99, 9}} {
 		for focus := range 15 {
@@ -666,11 +666,8 @@ func TestTallFormKeepsItsFramesAndScrollsWithTheFocus(t *testing.T) {
 			if len(lines) != size.h {
 				t.Fatalf("%s: %d lines", name, len(lines))
 			}
-			if !strings.Contains(view, "+--") && !strings.Contains(view, "#==") {
-				t.Errorf("%s: the frames are gone:\n%s", name, view)
-			}
 			seen := visibleFields(lines)
-			if len(seen) == 0 || !slices.Contains(seen, focus) || !strings.Contains(view, "> "+fieldLabel(focus)) {
+			if len(seen) == 0 || !slices.Contains(seen, focus) || !focusShows(st, view, fieldLabel(focus)) {
 				t.Fatalf("%s: the focus is out of view (%v):\n%s", name, seen, view)
 			}
 			if b := barIn(t, targets); (b.at == 0) != (seen[0] == 0) || (b.at == b.last()) != (seen[len(seen)-1] == 14) {
@@ -698,15 +695,14 @@ func TestTallFormKeepsItsFramesAndScrollsWithTheFocus(t *testing.T) {
 }
 
 // The panel of the list view scrolls with the focus and keeps its frames and the list of sections.
-func TestListViewScrollsInsideItsPanel(t *testing.T) {
+func TestListViewScrollsBesideItsSections(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for focus := range 15 {
 		f := newTallForm(t, fieldLabel)
 		f.Focus(FieldID(fmt.Sprintf("f%02d", focus)))
 		view, targets := f.View(st, 120, 12)
 		lines := strings.Split(view, "\n")
-		if len(lines) != 12 || !strings.Contains(view, "> 1 Section A") && !strings.Contains(view, "> 2 Section B") && !strings.Contains(view, "> 3 Section C") ||
-			!strings.Contains(view, "> "+fieldLabel(focus)) || !strings.Contains(view, "#==") {
+		if len(lines) != 12 || !strings.Contains(view, "> Section "+string(rune('A'+focus/5))) || !focusShows(st, view, fieldLabel(focus)) {
 			t.Fatalf("focus %d:\n%s", focus, view)
 		}
 		seen := visibleFields(lines)
@@ -721,124 +717,93 @@ func TestListViewScrollsInsideItsPanel(t *testing.T) {
 	}
 }
 
-// The height never takes the frames: a wide terminal too low for a framed field asks for more room, and a
-// narrow one still shows flat fields.
-func TestLowHeightKeepsFramesOrAsksForRoom(t *testing.T) {
+// The height never takes the label or the line: a terminal too low for the field asks for more room.
+func TestLowHeightShowsTheFieldOrAsksForRoom(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f := newTallForm(t, fieldLabel)
 	f.Focus("f07")
 	wide, targets := f.View(st, 80, 2)
-	if !strings.Contains(wide, "Resize") || strings.Contains(wide, "> Field") || len(targets) > 0 {
+	if !strings.Contains(wide, "Resize") || strings.Contains(wide, "Field") || len(targets) > 0 {
 		t.Errorf("a wide, low terminal:\n%s", wide)
 	}
 	narrow, _ := f.View(st, 21, 3+f.SaveBarRows(21))
-	if strings.Contains(narrow, "Resize") || !strings.Contains(narrow, "> Field 07") || strings.Contains(narrow, "+--") {
+	if strings.Contains(narrow, "Resize") || !focusShows(st, narrow, "Field 07") {
 		t.Errorf("a narrow, low terminal:\n%s", narrow)
 	}
 }
 
-// Where the width does not hold the frames, the fields stand flat and only the focused one has a surface.
+// In a narrow terminal too each field is its label, its value and its line, so two never run together.
 func TestNarrowFormNeverRunsFieldsTogether(t *testing.T) {
 	st := looks(t)["dark"]
-	surface := strings.TrimSuffix(strings.TrimPrefix(openingOf(lipgloss.NewStyle().Background(lipgloss.Color(string(st.palette.Surface)))), "\x1b["), "m")
-	if surface == "" {
-		t.Fatal("the look has no surface colour")
-	}
 	f := newTallForm(t, fieldLabel)
 	f.Focus("f07")
 	view, _ := f.View(st, 20, 40)
-	plain := ansi.Strip(view)
-	if strings.Contains(plain, "╭") || !strings.Contains(plain, "> Field 07") || !strings.Contains(plain, "Field 14") {
-		t.Fatalf("the narrow form:\n%s", plain)
+	lines := strings.Split(ansi.Strip(view), "\n")
+	if strings.Contains(view, "╭") || !focusShows(st, view, "Field 07") {
+		t.Fatalf("the narrow form:\n%s", ansi.Strip(view))
 	}
-	on := 0
-	for _, l := range strings.Split(view, "\n") {
-		if strings.Contains(l, surface) {
-			on++
-			if !strings.Contains(ansi.Strip(l), "> Field 07") {
-				t.Errorf("a field other than the focused one stands on the surface: %q", ansi.Strip(l))
-			}
+	for i, l := range lines[:len(lines)-3] {
+		if strings.Contains(l, "Field ") && (!strings.Contains(lines[i+1], "value ") || !ruleLine(st, lines[i+2], strings.Contains(l, "07"))) {
+			t.Errorf("no value on a line follows %q:\n%s", l, ansi.Strip(view))
 		}
-	}
-	if on != 1 {
-		t.Errorf("%d lines stand on the surface", on)
 	}
 }
 
-func TestEachSectionHasItsOwnLabelColumn(t *testing.T) {
+// A compact form sets the labels beside the values, in a column per section.
+func TestEachSectionOfACompactFormHasItsOwnLabelColumn(t *testing.T) {
 	f := newTallForm(t, func(i int) string {
 		if i >= 5 && i < 10 {
 			return fmt.Sprintf("a much longer label %02d", i)
 		}
 		return fmt.Sprintf("Fld %02d", i)
 	})
+	f.compact = true
 	view, _ := f.View(looks(t)["noneascii"], 80, 60)
 	column := func(label string) int {
 		for _, l := range strings.Split(view, "\n") {
 			if strings.Contains(l, label) {
-				return strings.Index(l, "|")
+				return strings.Index(l, "value")
 			}
 		}
 		t.Fatalf("no line with %q:\n%s", label, view)
 		return -1
 	}
 	short, long, again := column("Fld 00"), column("a much longer label 05"), column("Fld 12")
-	if short >= long || short != again {
+	if short < 0 || short >= long || short != again {
 		t.Errorf("columns %d, %d, %d:\n%s", short, long, again, view)
 	}
 }
 
-func TestLongLabelWrapsInItsColumn(t *testing.T) {
-	long := "a rather long label of words"
-	f := newTallForm(t, func(i int) string {
-		if i == 1 {
-			return long
-		}
-		return fmt.Sprintf("Fld %02d", i)
-	})
-	f.Focus("f01")
-	for _, boxed := range []bool{true, false} {
-		width := 40
-		if !boxed {
-			width = 26
-		}
-		view, targets := f.View(looks(t)["noneascii"], width, 40)
+// A long label wraps above its value, and beside it in a compact form, and is never cut.
+func TestLongLabelWraps(t *testing.T) {
+	const long = "a rather long label of words"
+	for _, compact := range []bool{false, true} {
+		f := newTallForm(t, func(i int) string {
+			if i == 1 {
+				return long
+			}
+			return fmt.Sprintf("Fld %02d", i)
+		})
+		f.compact = compact
+		f.Focus("f01")
+		view, targets := f.View(looks(t)["noneascii"], 26, 60)
 		lines := strings.Split(view, "\n")
-		first := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, " > a ") })
-		if first < 0 {
-			t.Fatalf("no wrapped label:\n%s", view)
-		}
-		valueAt := func(label string) int {
-			for _, l := range lines {
-				if strings.Contains(l, label) {
-					return strings.Index(l, "value")
-				}
-			}
-			return -1
-		}
-		if boxed {
-			valueAt = func(label string) int {
-				for _, l := range lines {
-					if strings.Contains(l, label) {
-						return strings.Index(l, "|")
-					}
-				}
-				return -1
-			}
-		}
-		if got, want := valueAt("> a"), valueAt("Fld 00"); got != want {
-			t.Errorf("boxed=%v: the value of the long label starts at %d, the others at %d:\n%s", boxed, got, want, view)
-		}
-		text := strings.Join(strings.Fields(strings.Join(lines[first:first+4], " ")), " ")
-		for _, word := range strings.Fields(long) {
-			if !strings.Contains(text, word) {
-				t.Errorf("boxed=%v: the label lost %q:\n%s", boxed, word, view)
-			}
-		}
 		field := slices.IndexFunc(targets, func(tg Target) bool { return tg.Item == formFieldRef+"f01" })
-		last := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "words") })
-		if r := targets[field].Rect; last < r.Y+1 || last >= r.Y+r.Height {
-			t.Errorf("boxed=%v: the target %+v does not cover the last label line %d", boxed, r, last)
+		r := targets[field].Rect
+		label, value := "", -1
+		for i, l := range lines[r.Y : r.Y+r.Height] {
+			if at := strings.Index(l, "value"); at >= 0 {
+				value = i
+				l = l[:at]
+			}
+			label += l + " "
+		}
+		label = strings.Join(strings.Fields(strings.NewReplacer(">", "", "=", "", "#", "", "|", "").Replace(label)), " ")
+		if label != long {
+			t.Errorf("compact %v: the label reads %q:\n%s", compact, label, view)
+		}
+		if compact != (value == 0) {
+			t.Errorf("compact %v: the value stands in line %d of the field:\n%s", compact, value, view)
 		}
 	}
 }
@@ -869,11 +834,8 @@ func TestFormSweepKeepsTheFocusInView(t *testing.T) {
 							t.Fatalf("form %d %dx%d focus %d: line of %d cells", fi, w, h, focus, lipgloss.Width(l))
 						}
 					}
-					if !strings.Contains(view, "> "+f.label(focus)) && !strings.Contains(view, "Resize") {
+					if !focusShows(st, view, f.label(focus)) && !strings.Contains(view, "Resize") {
 						t.Fatalf("form %d %dx%d focus %d is out of view:\n%s", fi, w, h, focus, view)
-					}
-					if fi == 0 && w >= 40 && !strings.Contains(view, "Resize") && !strings.ContainsAny(view, "│|┃║") {
-						t.Fatalf("form %d %dx%d focus %d lost its frames to the height:\n%s", fi, w, h, focus, view)
 					}
 					for _, tg := range targets {
 						if tg.Rect.Y+tg.Rect.Height > h {
@@ -894,7 +856,7 @@ func TestFormReadsWithoutColour(t *testing.T) {
 		view, _ := f.View(st, 80, 30)
 		noColorSequence(t, look, view)
 		plain := ansi.Strip(view)
-		if !strings.Contains(plain, "> watering") || !strings.Contains(plain, ">[x] Wednesday") && !strings.Contains(plain, ">[ ] Monday") {
+		if !focusShows(st, view, "watering") || !strings.Contains(plain, ">[x] Wednesday") && !strings.Contains(plain, ">[ ] Monday") {
 			t.Errorf("%s: focus or cursor does not read without colour:\n%s", look, plain)
 		}
 	}
@@ -910,7 +872,7 @@ func TestGermanFormFits(t *testing.T) {
 				t.Fatalf("%dx%d: line of %d cells", size.w, size.h, lipgloss.Width(l))
 			}
 		}
-		if !strings.Contains(plain, "> Name") || strings.Contains(plain, "(closed)") || !strings.Contains(plain, "(zu)") {
+		if !focusShows(looks(t)["dark"], view, "Name") || strings.Contains(plain, "(closed)") || !strings.Contains(plain, "(zu)") {
 			t.Errorf("%dx%d German form:\n%s", size.w, size.h, plain)
 		}
 	}
@@ -1060,7 +1022,7 @@ func checkFormTargetsCover(t *testing.T, name string, f *Form, view string, targ
 	at := func(line, text string) int { return ansi.StringWidth(line[:strings.Index(line, text)]) }
 	for y, line := range lines {
 		for i := range f.fields {
-			if label := f.label(i); f.fields[i].Kind != FieldReadOnly && strings.Contains(line, "  "+label+" ") ||
+			if label := f.label(i); f.fields[i].Kind != FieldReadOnly && strings.HasPrefix(strings.TrimLeft(line, " *"), label+" ") ||
 				strings.Contains(line, "> "+label) {
 				if !covered(at(line, label), y, formFieldRef) {
 					t.Errorf("%s: field %q on line %d has no target", name, label, y)

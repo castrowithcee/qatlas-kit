@@ -394,7 +394,7 @@ func (f *SaveForm) formSpec(val func(tui.FieldID) tui.FormValue) tui.FormSpec {
 	if f.from == nil {
 		title = TextSaveTitle
 	}
-	return tui.FormSpec{Title: title, Fields: f.fields, Sections: sections, Keys: k, Creates: creates, FieldLook: f.spec.FieldLook,
+	return tui.FormSpec{Title: title, Fields: f.fields, Sections: sections, Keys: k, Creates: creates,
 		ButtonsBelow: true, Scrolls: true,
 		Buttons: []tui.FormButton{{Action: k.Back, Label: TextFormCancel}, {Action: k.Save, Label: TextFormSave, Primary: true}}}
 }

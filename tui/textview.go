@@ -103,8 +103,6 @@ type TextViewSpec struct {
 	MaxLines, MaxLineRunes int
 	// Wrap and Numbers are the start state of the two switches.
 	Wrap, Numbers bool
-	// FieldLook draws the search field framed, the zero value, or flat, with a line below it.
-	FieldLook FieldLook
 }
 
 type textRun struct {
@@ -196,9 +194,6 @@ func NewTextView(spec TextViewSpec, keys *Keymap, text Translator) (*TextView, e
 		{"back", k.Back, true}, {"next match", k.NextMatch, true}, {"previous match", k.PrevMatch, true},
 		{"wrap", k.Wrap, true}, {"numbers", k.Numbers, true}, {"reveal", k.Reveal, false},
 	})...)
-	if err := spec.FieldLook.check(); err != nil {
-		errs = append(errs, fmt.Errorf("text view: %w", err))
-	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
@@ -730,8 +725,8 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 	if height >= 2 {
 		v.body = height - 1
 	}
-	// The line below a flat search field takes a row of the text, while one is left beside it.
-	under := v.searching && v.keys.lookOf(v.spec.FieldLook) == FieldsFlat && height >= 3
+	// The line below the search field takes a row of the text, while one is left beside it.
+	under := v.searching && height >= 3
 	if under {
 		v.body--
 	}
@@ -993,7 +988,7 @@ func (v *TextView) buttons(styles Styles) []logButton {
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.
 // Where the width runs short buttons go by rank, and the position gives way last, to
 // a shorter form; the short form of the notice is a mark, so a cut text never reads as whole. While the search
-// text is typed, under adds the line below a flat field as a second row.
+// text is typed, under adds the line below the field as a second row.
 func (v *TextView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {
 	var long, short string
 	if n := len(v.lines); n > 0 && shown > 0 {
@@ -1003,16 +998,10 @@ func (v *TextView) status(styles Styles, width, at, shown int, under bool) ([]st
 	if nl, ns := v.textNotice(); nl != "" {
 		long, short = strings.TrimSpace(long+" "+nl), strings.TrimSpace(short+" "+ns)
 	}
-	var items []statusItem
-	var pos string
 	if v.searching {
-		if v.keys.lookOf(v.spec.FieldLook) == FieldsFlat {
-			return flatSearchStatus(styles, width, v.text, v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, under)
-		}
-		items, pos = searchStatus(styles, width, v.keys.Label(v.spec.Keys.Search), v.spec.Keys.Search, &v.query, v.matchInfo(), long, short)
-	} else {
-		items, pos = fitButtons(styles, width, v.buttons(styles), long, short)
+		return searchStatus(styles, width, v.text, v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, under)
 	}
+	items, pos := fitButtons(styles, width, v.buttons(styles), long, short)
 	line, targets := statusLine(styles, width, items, pos)
 	return []string{line}, targets
 }

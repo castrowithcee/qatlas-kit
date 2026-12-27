@@ -106,8 +106,6 @@ type LogViewSpec struct {
 	Units []LogFilterUnit
 	// Now is the clock of the view, for a period relative to now and for the end of a range; nil takes time.Now.
 	Now func() time.Time
-	// FieldLook draws the search line and the fields of the choice of the period framed, the zero value, or flat.
-	FieldLook FieldLook
 }
 
 type logLine struct {
@@ -188,9 +186,6 @@ func NewLogView(spec LogViewSpec, keys *Keymap, text Translator) (*LogView, erro
 		{"previous match", k.PrevMatch, true}, {"wrap", k.Wrap, true}, {"timestamps", k.Timestamps, true},
 		{"filter", k.Filter, false},
 	})...)
-	if err := spec.FieldLook.check(); err != nil {
-		errs = append(errs, fmt.Errorf("log view: %w", err))
-	}
 	units := slices.Clone(spec.Units)
 	if len(units) == 0 {
 		units = allLogUnits()
@@ -797,8 +792,8 @@ func (l *LogView) View(styles Styles, width, height int) (string, []Target) {
 	if height >= 2 {
 		l.body = height - 1
 	}
-	// The line below a flat search field takes a row of the text, while one is left beside it.
-	under := l.searching && l.keys.lookOf(l.spec.FieldLook) == FieldsFlat && height >= 3
+	// The line below the search field takes a row of the text, while one is left beside it.
+	under := l.searching && height >= 3
 	if under {
 		l.body--
 	}
@@ -1100,23 +1095,17 @@ func logQueryTail(q, mark string) string {
 // status is the last row: buttons from the left and the position at the right. Where the width runs short,
 // buttons go by rank, the period button before the follow and search buttons, and the
 // position gives way last: to a shorter form, and only below that is it cut. While the search text is typed
-// the row holds that field and the position. Flat, under adds the line below the field as a second row.
+// the row holds that field and the position; under adds the line below the field as a second row.
 func (l *LogView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {
 	var long, short string
 	if n := len(l.buf); n > 0 && shown > 0 {
 		long = l.text.Lookup(TextScrollPosition, at+1, at+shown, n)
 		short = l.text.Lookup(TextLogPositionShort, at+1, at+shown, n)
 	}
-	var items []statusItem
-	var pos string
 	if l.searching {
-		if l.keys.lookOf(l.spec.FieldLook) == FieldsFlat {
-			return flatSearchStatus(styles, width, l.text, l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, under)
-		}
-		items, pos = searchStatus(styles, width, l.keys.Label(l.spec.Keys.Search), l.spec.Keys.Search, &l.query, l.matchInfo(), long, short)
-	} else {
-		items, pos = fitButtons(styles, width, l.logButtons(styles), long, short)
+		return searchStatus(styles, width, l.text, l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, under)
 	}
+	items, pos := fitButtons(styles, width, l.logButtons(styles), long, short)
 	line, targets := statusLine(styles, width, items, pos)
 	return []string{line}, targets
 }
@@ -1149,41 +1138,10 @@ func statusFits(items []statusItem, pos string, width int) bool {
 	return w <= width
 }
 
-// searchStatus is the row while a search text is typed: the field behind the key with the match info where it
-// fits, and the position in its longest form that fits.
-func searchStatus(styles Styles, width int, keyLabel string, action ActionID, query *textLine, info, long, short string) (items []statusItem, pos string) {
-	const gap = len(buttonGap)
-	keyText := Escape(keyLabel) + " "
-	for _, p := range []string{long, short, ""} {
-		room := width - lipgloss.Width(keyText) - 1
-		if p != "" {
-			room -= lipgloss.Width(p) + gap
-		}
-		if room < 3 && p != "" {
-			continue
-		}
-		if room-lipgloss.Width(info)-1 >= 3 {
-			room -= lipgloss.Width(info) + 1
-		} else {
-			info = ""
-		}
-		qw := min(max(lipgloss.Width(Escape(query.String()))+1, 8), logSearchFieldMax, max(room, 1))
-		field := keyText + strings.TrimRight(query.view(qw, styles, true, ""), " ")
-		if styles.profile.Colorless() && styles.profile != ProfileMono && room > qw {
-			field += " "
-		}
-		if info != "" {
-			field += " " + styles.Render(StyleHint, Escape(info))
-		}
-		return []statusItem{{text: field, action: action, line: query, lineX: lipgloss.Width(keyText), lineWidth: qw}}, p
-	}
-	return nil, ""
-}
-
-// flatSearchStatus is the status of the flat look while a search text is typed: the search bar in the room that the
+// searchStatus is the status while a search text is typed: the search bar in the room that the
 // match info and the position, both beside it, leave. The position takes a shorter form and then the match info goes
 // before the bar gets narrower than searchFieldMin. under adds the line below the bar as a second row.
-func flatSearchStatus(styles Styles, width int, text Translator, action ActionID, query *textLine, info, long, short string, under bool) ([]string, []Target) {
+func searchStatus(styles Styles, width int, text Translator, action ActionID, query *textLine, info, long, short string, under bool) ([]string, []Target) {
 	const gap = len(buttonGap)
 	infoW := 0
 	if info != "" {

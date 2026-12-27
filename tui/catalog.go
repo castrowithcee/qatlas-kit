@@ -107,8 +107,6 @@ const (
 	TextListNoMatch    TextID = "tui.list.nomatch"
 	TextListNoGroup    TextID = "tui.list.nogroup"
 	TextListAll        TextID = "tui.list.all"
-	TextSearchKey      TextID = "tui.search.key"
-	TextSearchPrompt   TextID = "tui.search.prompt"
 	TextSearchBar      TextID = "tui.search.bar"
 	TextFilterAll      TextID = "tui.filter.all"
 	TextDialogUnread   TextID = "tui.dialog.unread"
@@ -122,7 +120,6 @@ const (
 	TextSectionsExpandAll   TextID = "tui.sections.expandall"
 
 	TextCommandTitle   TextID = "tui.command.title"
-	TextCommandPrompt  TextID = "tui.command.prompt"
 	TextCommandNoMatch TextID = "tui.command.nomatch"
 	TextCommandUnknown TextID = "tui.command.unknown"
 
@@ -632,8 +629,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPathNavOverview:  "All areas",
 			TextPathNavEmpty:     "Nothing to choose here.",
 			TextListAll:          "all",
-			TextSearchKey:        "%s search…",
-			TextSearchPrompt:     "Type to search",
 			TextSearchBar:        "Search…",
 			TextEditorReplaceBar: "Replace with…",
 			TextFilterAll:        "all",
@@ -661,7 +656,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSectionsExpandAll:   "Expand all",
 
 			TextCommandTitle:   "Commands",
-			TextCommandPrompt:  "search or run a command…",
 			TextCommandNoMatch: "no command matches",
 			TextCommandUnknown: "Unknown command %q. Clear the line to list them all.",
 
@@ -1116,8 +1110,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPathNavOverview:  "Alle Bereiche",
 			TextPathNavEmpty:     "Hier gibt es nichts zu wählen.",
 			TextListAll:          "alle",
-			TextSearchKey:        "%s suchen…",
-			TextSearchPrompt:     "Zum Suchen tippen",
 			TextSearchBar:        "Suchen…",
 			TextEditorReplaceBar: "Ersetzen durch…",
 			TextFilterAll:        "alle",
@@ -1145,7 +1137,6 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSectionsExpandAll:   "Alle ausklappen",
 
 			TextCommandTitle:   "Befehle",
-			TextCommandPrompt:  "Befehl suchen oder ausführen…",
 			TextCommandNoMatch: "Kein Befehl passt",
 			TextCommandUnknown: "Unbekannter Befehl %q. Zeile leeren, um alle zu listen.",
 

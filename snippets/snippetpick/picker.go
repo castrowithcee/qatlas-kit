@@ -62,8 +62,6 @@ type Spec struct {
 	// Shell is the shell that runs at the target: snippets.ShellSh (also where empty) or
 	// snippets.ShellPowerShell. Commands written for another shell are not listed.
 	Shell string
-	// FieldLook draws the filter and the input of a value framed, the zero value, or flat, see tui.FieldLook.
-	FieldLook tui.FieldLook
 }
 
 // Result is what the picker hands back: the entry and its values as a call and as a line. The call depends on the
@@ -196,7 +194,7 @@ func New(spec Spec, keys *tui.Keymap, text tui.Translator) (*Picker, error) {
 	list, err := tui.NewList(tui.ListSpec{
 		Columns: []tui.Column{{Title: TextColName}, {Title: TextColKind, Dimmed: true, Optional: true},
 			{Title: TextColCommand, Flex: true, Tone: tone}, {Title: TextColTags, Dimmed: true, Optional: true}},
-		Keys: l, Search: tui.SearchAsTyped, Outline: true, Empty: TextEmptyBare, Title: TextTitle, Buttons: buttons, FieldLook: spec.FieldLook,
+		Keys: l, Search: tui.SearchAsTyped, Outline: true, Empty: TextEmptyBare, Title: TextTitle, Buttons: buttons,
 	}, keys, text)
 	if err != nil {
 		return nil, err

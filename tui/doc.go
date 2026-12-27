@@ -42,8 +42,7 @@
 // overview from a text field where k types a character, and ActionActionsCtrlSpace a further one on ctrl+space,
 // which some terminals send as ctrl+@ and some systems keep for themselves. A user may move all three to another
 // key, unlike f9. NewKeymap drops the way on ctrl+space where the table has no ActionActions or another action
-// holds the key; outside the flat look of Keymap.SetLook it acts but no help, overview or action bar names it. A
-// table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
+// holds the key. A table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
 // Dialog does not handle f9, f4 or ctrl+space; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
@@ -243,13 +242,11 @@
 // that acts in the input focus, and the page does not name them itself: a click yields the action of the first such way,
 // in a text field ActionActionsF4 and ActionHelpF9. An action of Bar and Footer stands once.
 //
-// A button shows its label, never its key: the key stands in the action overview beside name and sentence. In the flat
-// look of Keymap.SetLook the icon of the action (Action.IconName) stands before the label where Styles.WithIcons shows
-// one. An application names it once on the action, and the context menu draws the same; the actions of the kit, such as
+// A button shows its label, never its key: the key stands in the action overview beside name and sentence. The icon
+// of the action (Action.IconName) stands before the label where Styles.WithIcons shows one. An application names it once on the action, and the context menu draws the same; the actions of the kit, such as
 // those of StandardActions, bring icons of the set of tui/icons. All buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
-// The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour and
-// between two buttons a point (GlyphBarSeparator) in the accent colour, moved towards the text colour as far as reading
-// it needs, except in the flat look of Keymap.SetLook, which leaves the points out. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
+// The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour, and
+// the blanks around the labels alone part two buttons. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
 // colours, the row is reversed; ProfileNone shows the text alone. A hint without a label takes the name of its action
 // (Action.Help), and one of an action the table does not know shows its placeholder. Each button is a click target with
 // its action over its whole width and no focus zone.
@@ -395,11 +392,10 @@
 //			Acts: func(act tui.ActionID) bool { id, ok := list.MenuEntry(r); return ok && acts(act, id) }}, page, run)
 //	}
 //
-// In the flat look of Keymap.SetLook a row holds the icon of the action and its name at the left and the key dimmed at
+// A row holds the icon of the action and its name at the left and the key dimmed at
 // the right. The names stand in one column, also that of an action without an icon; where no row has one to show,
 // there is no such column. A Hint with GroupStart sets a line before its row, which takes no click and no mark, counts
-// in the height and scrolls with the rows; a group start of an action the menu leaves out passes to the next one. In
-// the framed look neither icons nor lines show.
+// in the height and scrolls with the rows; a group start of an action the menu leaves out passes to the next one.
 //
 // The menu is a shortcut and no place of its own: every action in it also stands in the action overview of the page,
 // and run is the function the key of the action calls, so a question comes as with the key. Acts is asked before that:
@@ -506,7 +502,7 @@
 // header, the rule, tick boxes, fold glyphs, the indent and the counts never come with it, a group row gives
 // its title and its cells, and a press on a tick box starts nothing. A Form offers each shown value as a part
 // of its own, one field per selection: the text of a one-line field that is not being typed into, the label of a choice,
-// a key, a date, the value of a list and of a read-only field; never the label of the field, its frame, marker,
+// a key, a date, the value of a list and of a read-only field; never the label of the field, its marker,
 // hint, problems or buttons, and not the choices of a multiple choice. Dialog, Help and Explanation give the
 // question, the consequence and the details, the text of the topic, or the text, the term and the address, one
 // line break between paragraphs and none where a paragraph wraps; the prompt sign of a detail, the tabs of
@@ -548,7 +544,7 @@
 // A List shows the entries an application hands it, each with a stable ItemID, its cells and a group key, as a
 // table under bold upper-case column titles with a rule below them, "─" or "-" in an ASCII terminal. The
 // selection follows the ID, never the position, when the entries, the filter or the grouping change; it is
-// always on screen, and where the height is short the rule, the titles, the note and the search line give way
+// always on screen, and where the height is short the rule, the titles, the note, the line below the search and the search give way
 // in this order; the scroll position stays while the selection is on the page. The filter reads the
 // cells and the search text of an entry, ignores case, and only decides what shows: it removes nothing and
 // keeps the order. A list whose letters are actions starts the filter with its search key; a pure choice list
@@ -590,10 +586,8 @@
 // SetMatch. Unfolded reports the open list of values, for which Click gets every click. A bar without room, which goes
 // after the note and before the search line, takes no keys and has no hint.
 //
-// The search field of a List, also the one in a filter bar, is a tinted field over its whole width that shows
-// its placeholder while empty, drawn italic and in the accent colour so it stands out from typed text; where
-// there is no colour but attributes the field is underlined, and without both it is known by its placeholder
-// alone, never by brackets.
+// The search of a List, also the one in a filter bar, is the search bar every search shares, see below at Form. It
+// shows its hint while empty, drawn italic and in the accent colour so it stands out from typed text.
 //
 // A List with Ticks picks any number of entries: a tick box before the first column, "[ ]", "[x]" and for a
 // group with some of its entries ticked "[-]", so the three states differ without colour, and Ticked and
@@ -708,16 +702,12 @@
 // the back key, which closes with the same action. Up, down, page up and down, first and last move the selection and stop at the
 // ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
-// has closed the overview, and a second way hands over the action of its row. Framed, the search key starts a filter
-// over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
-// filter, and back ends it before a second back closes the overview, as do the keys of Keys.Overview and its
-// second ways, while the filter is typed those that type no character, and the key line names the one that
-// acts.
+// has closed the overview, and a second way hands over the action of its row.
 //
-// In the flat look, by Keymap.SetLook or ActionOverviewSpec.FieldLook, the search has the focus from the start and
-// Input is InputText: every character, also that of Keys.Overview, of Keys.Search or of a listed action, is
-// text, and only keys that act in a text field act. Enter runs the marked row, and back closes at once, also with
-// text in the search. Typing finds, without regard to case, first the names whose word initials or start match,
+// The search has the focus from the start and ActionOverview.Input is InputText: every character, also that of
+// Keys.Overview, of Keys.Search or of a listed action, is text, and only keys that act in a text field act. Enter
+// runs the marked row, and back closes at once, also with text in the search, as do those keys of Keys.Overview and
+// its second ways that type no character; the key line names one of them. Typing finds, without regard to case, first the names whose word initials or start match,
 // then the other names, then the sentences, then the keys; equal matches keep their order, the groups lose their
 // headings and the mark goes to the first match. A row holds the icon, the name, the sentence and, at the right
 // end, the keys; where the sentence has too little room it stands under the name.
@@ -728,8 +718,7 @@
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the action bar. Keys are drawn in the accent
-// colour and every text goes through Escape. ActionOverview.Input is the input focus of the screen: InputText
-// while a filter is typed, in the flat look always.
+// colour and every text goes through Escape.
 //
 // Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
 // ASCII letter or digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the
@@ -761,7 +750,7 @@
 // them, for which the application hands Click every click while FilterBar.Unfolded is true; the search field of a list may
 // stand at its right end. On a narrow terminal the values are cut first; where the fields still do not fit, a
 // single button with the number of fields off their first value takes their place, always, with the search field
-// beside it or, with little room, only the search key. The button is one stop of the focus. Enter or a click
+// beside it as far as there is room. The button is one stop of the focus. Enter or a click
 // opens a modal with all fields one under the other: up and down choose a field, left and right change its
 // value, enter takes all changes at once and back drops them all, and a click on a key of its key line acts as
 // the key; pressing an action field there takes them first, then reports the action. The modal takes every key
@@ -824,8 +813,8 @@
 // where not even the buttons fit does the form ask for a larger terminal. With a field focused, a form in a window
 // is drawn without the buttons where they do not fit beside it, and Hints names save.
 // While the focus of the screen lies elsewhere,
-// SetFocused(false) draws the form without any sign of its focus: no marker, accent, frame, cursor or hint at
-// the focused field, no mark at its section (a flat form keeps the mark without its fill) and no focused button, so
+// SetFocused(false) draws the form without any sign of its focus: no heavy line, accent, marker, cursor or hint at
+// the focused field, no fill at its section, which keeps its mark, and no focused button, so
 // only one focus shows. It only draws: the
 // focused field or button, open lists and what is typed stay, and keys, clicks and paste act as before, as the
 // application hands them on. A click that Click reports as handled or with an action is the cue for the
@@ -862,15 +851,13 @@
 // count as a change and does not block the save key. A warning without a known field stands above the form.
 // A section with a warning stays open and, where none of its fields has a problem, carries the warning glyph.
 // A secret typed into a masked field is left out of every text.
-// An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
-// fields lose their frames only where the width does not hold them, and then only the focused field stands on
-// a surface. Where the height is short, the form scrolls with the focus: whole fields stand around it, beside a
+// An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a list beside the fields of the focused one. Where the height is short, the form scrolls with the focus: whole fields stand around it, beside a
 // scroll bar. A read-only field takes no focus, so up, down and the wheel first scroll to those out of sight
 // between the focused field and the next one that takes input, or the end of the form, and move the focus only
 // after that; the scroll bar leads to them without moving it. The focused field may then be out of view until the
-// focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. Each section has its
-// own label column, in which a longer label wraps. Where the width holds the section of the focused field but not
-// another open one, only the focused section stands, under its heading, and another one follows when the
+// focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. A longer label
+// wraps. In a compact form, where each section has its own column of labels beside the values, only the focused
+// section stands, under its heading, where the width does not hold another open one, and another one follows when the
 // focus moves there. Where only one section shows, an open section without a field that takes input is shown
 // while the focus stays: up, down and the wheel pass it on the way to the next field that takes input, the
 // keys between sections stop at it, and a click on it in the list shows it; the list marks the section shown.
@@ -887,35 +874,26 @@
 // bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.
-// FormSpec.FieldLook draws the fields framed, the zero value, or flat (FieldsFlat): each value on a faint
-// surface with a line below, without frame and without the marker ">", the labels keeping two fields apart. The
+// Each value stands on a faint surface with a line below, without frame, the labels keeping two fields apart. The
 // line of the focused field is heavy ("━", in ASCII "=") and in the accent colour, so the focus shows without
-// colour, and a line below tells a field from a button. A flat form keeps its lines at any width and height.
+// colour, and a line below tells a field from a button. The lines stay at any width and height.
 // Each label stands above its field, which takes the width of the form. Hint, problems and warnings stand below.
-// Where the sections stand at the left, they have no number and no frame: a vertical line parts them from the fields,
+// Where the sections stand at the left, a vertical line parts them from the fields,
 // and the section shown stands behind the selection mark, filled while the form has the focus. The title of the section
 // is not repeated above its fields, its Lead is.
-// With Apply a flat form draws settings: the label at the left, the value at the right in one column over all
+// With Apply a form draws settings: the label at the left, the value at the right in one column over all
 // sections, and below both the hint over the whole width, wrapped and at every field, also a read-only one and also
 // without the focus. A blank row parts two fields. Only the focused value has a line, underlined in its own row, and
 // the selection mark before it (▌, without colour or in ASCII ">") shows the focus without colour, so no row moves with
 // the focus. A note with the text of the hint stands once. Settings take at most 100 columns with the sections at the
-// left and at most 80 without, from the left edge; the rest stays blank and takes no click. Every other part that
-// draws an input takes the same FieldLook in its spec: FilterBarSpec (fields, modal and search line of the list
-// of values), ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec and LogViewSpec (search; LogView also its
-// filter), FileBrowserSpec (search), DocTabsKeys (search of the choice), EditorSpec (search and replace, their
-// labels at the left), DialogSpec and ChatSpec. A line takes one row and its click target covers it; where the
-// height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
-// and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
-// CommandLine draws no field and has no such option; only Keymap.SetLook changes it.
-// In the flat look every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the
-// choice of DocTabs), the list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and, after
-// Keymap.SetLook, CommandLine. It shows the icon "search" of the icon set, without a gap where no icon shows, then
+// left and at most 80 without, from the left edge; the rest stays blank and takes no click. Every other part
+// draws its inputs the same way. A line takes one row and its click target covers it; where the
+// height is short the line goes first, never the input. A FilterBar takes two rows, which FilterBar.Height tells.
+// Every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the
+// choice of DocTabs), the list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and
+// CommandLine. It shows the icon "search" of the icon set, without a gap where no icon shows, then
 // the text or the hint "Search…", no key, and the line below; focused it shows the cursor. Equal width and state
 // draw equal rows. The match count stands beside the bar, and the replace field of an Editor is drawn like it.
-// Keymap.SetLook(FieldsFlat) chooses the flat look once for every part that takes that key table, whatever the
-// FieldLook of its spec, and parts the buttons of the action bar by blanks alone; it can be switched while the
-// application runs.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -928,7 +906,7 @@
 // action. An open list of values, the calendar and the wait for a key close. A pending request of a path field
 // is dropped and an answer to an earlier request stays stale.
 //
-// Settings are the settings of an application in sections with one search over all of them, always in the flat look. The
+// Settings are the settings of an application in sections with one search over all of them. The
 // application chooses the form: WindowStack.OpenSettings opens them in a window over the page, for settings a person opens
 // briefly, and View draws the same as a page, for very many of them. A section (SettingsSection) holds fields or a
 // SettingsPart, a part of its own such as the management of a list. With Apply its values take effect at once as with
@@ -960,7 +938,7 @@
 //
 // FormField.Status (FormStatus: Text and Style, one of StyleText, StyleHint, StyleOK, StyleWarn, StyleFail) shows
 // a short status of the application at the right end of the first line of the value of a text, masked, path or
-// read-only field, one cell apart, with or without the focus and framed or not. Text is finished text, drawn
+// read-only field, one cell apart, with or without the focus. Text is finished text, drawn
 // escaped, and the empty one draws nothing. The value gets the width that is left and is never cut, and a
 // masked field still shows no content. Where less than the narrowest value is left beside the status, it stands
 // in a line of its own under the value, right-aligned, and is cut with "…" only where even the column is too
@@ -973,7 +951,8 @@
 // stand over the fields without scrolling, such as a preview that each drawing makes anew. It gets the most rows it may
 // return, half of the height at first and fewer where the focused field does not fit below. Scrolls lets the fields
 // scroll in the window of Overlay where the room does not hold them, in place of ok false. Compact draws one row for a
-// value, for a few rows below an input line, and where they do not hold every field, only the focused one keeps its
+// value beside its label, without line and with the marker ">" before the focused field, for a few rows below an input
+// line, and where they do not hold every field, only the focused one keeps its
 // note and its offers. FormKeys.Toggle may be empty in a form without a choice.
 //
 // FormField.LabelText and FormField.Note are finished texts for a field of foreign data, drawn escaped: the label, and a
@@ -1089,7 +1068,7 @@
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
 // keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionActions and its second
-// ways in the binding in force, "k/F4" in the default table, "k/F4/ctrl+space" in the flat look, that points to the action overview, and a click on
+// ways in the binding in force, "k/F4/ctrl+space" in the default table, that points to the action overview, and a click on
 // it yields ActionActions. A table without ActionActions, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
@@ -1644,7 +1623,7 @@
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
 // status marks keep their word, the selected row its mark, the answer to enter a ">", the active tab its
-// brackets, a button its reversed block or, in ProfileNone, its brackets, in the action bar the stroke between two, and a focused frame its double line without colour, a
+// brackets, a button its reversed block or, in ProfileNone, its brackets, in the action bar the blanks around it, a focused field its heavy line, and a focused frame its double line without colour, a
 // message status names its state by a glyph and a word, an Editor draws its cursor as "|" and the ends of the
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every
 // glyph has an ASCII form for a terminal
@@ -1703,9 +1682,9 @@
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
 //     key terminals take for themselves. Default: empty, such a key is refused.
-//   - Action.IconName: the icon of the action in the action bar and the context menu of the flat look; a second way
+//   - Action.IconName: the icon of the action in the action bar and the context menu; a second way
 //     without one takes that of its first. Default: empty, the name alone.
-//   - Hint.GroupStart: a line before the action in a context menu of the flat look. Default: false, none.
+//   - Hint.GroupStart: a line before the action in a context menu. Default: false, none.
 //   - Action.Pages: ties the action to the pages it acts on, so it may share a key with an action that has
 //     pages and no page in common. A page name is not empty and is listed once. Default: none; the action is
 //     visible on every page and shares a key with none.
@@ -1891,15 +1870,12 @@
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
 //   - FormSection.TitleText: a finished text as the title of a section. Default: empty, FormSection.Title counts.
-//   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
-//     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
-//     FieldsFramed, each part as without the option. Keymap.SetLook(FieldsFlat) chooses flat for all of them at once.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
 //   - FormSpec.Finish, Above, Scrolls, Compact: the action of enter in the last field, rows over the fields, fields that
 //     scroll in the window, and one row for each value. Default: empty, nil, false, false: enter ends at the last field,
-//     no rows, no window where the room is too small, and the look of FieldLook.
+//     no rows, no window where the room is too small, and each value on a surface with a line below.
 //   - FormField.LabelText, Note, Offers: a finished text as the label, a line that always stands under the field, and
 //     values it offers. Default: empty, Label counts; none; none.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:

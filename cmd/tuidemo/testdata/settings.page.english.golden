@@ -2,7 +2,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
    Overview   Frame  [Settings]  Dialogs   Help   Lists   Forms   Pickers   Views                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- choose • search • menu • commands • info • back • quit                              actions • help 
+ choose  search  menu  commands  info  back  quit                                     actions  help 
  Search…                                                                                            
 ─────────────────────────────────────────────────────────────────────────────────────────────────── 
 > Appearance            │ Each change applies at once, without saving.                              
@@ -10,10 +10,6 @@ Kit workbench  Update v1.2.0 → v1.3.0
   Keys                  │  theme                                   > terminal                    ▾  
   Snippet sources       │  Interface colors. The value terminal uses those of your terminal.        
   Shared garden data    │                                                                           
-                        │  appearance                                framed                      ▾  
-                        │  Flat draws fields, settings and searches without frames. Framed is the   
-                        │  look before, to compare.                                                 
-                        │                                                                           
                         │  settings form                             page                        ▾  
                         │  Settings in a window over the page or as a page of their own.            
                         │                                                                           
@@ -44,6 +40,10 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │  footer                                    up to two lines             ▾  
                         │  How many lines the text at the bottom may take. No effect with the       
                         │  status at the bottom.                                                    
+                        │                                                                           
+                        │                                                                           
+                        │                                                                           
+                        │                                                                           
                         │                                                                           
                         │                                                                           
                         │                                                                           

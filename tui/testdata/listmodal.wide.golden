@@ -2,7 +2,8 @@ Garden  ok
   1 Plants  2 Beds                                                                                  
   basil  resting                                                                                    
   basil  resting#= Pick plants ================================================ x =#                
-  basil  resting| Type to search                                                   |                
+  basil  resting|  _Search…                                                        |                
+  basil  resting| ================================================================ |                
   basil  resting|       NAME     STATE     SIZE  NOTE                              |                
   basil  resting|       ---------------------------------------------------------- |                
   basil  resting|   [ ] basil    blooming    12  on the sill by the kitchen window |                
@@ -20,5 +21,4 @@ Garden  ok
   basil  resting|                                                                  |                
   basil  resting| [ take ]  [ reload ]  [ drop ]                                   |                
   basil  resting#==================================================================#                
-  basil  resting                                                                                    
   basil  resting                                                                                    

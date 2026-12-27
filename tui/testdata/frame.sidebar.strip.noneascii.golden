@@ -1,6 +1,6 @@
 example  v1.4.0   info            * open  off
 -----+---------------------------------------
-  O  | open | save | quit | info        help 
+  O  | open  save  quit  info           help 
   I  |first line                             
 >[S] |second line                            
   T  |                                       

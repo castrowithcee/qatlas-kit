@@ -1,10 +1,10 @@
-  1 # service settings                  
-  2 name: demo                          
-* 3 port: 18080                         
-* 4 backup port: 18081                  
-  5 notes: "a rather long note about t~ 
-  6                                     
-                                        
-search  (port): (\d+)         2 replaced
-replace $1: 1$2_                        
+  1 # service settings                 #
+  2 name: demo                         #
+* 3 port: 18080                        #
+* 4 backup port: 18081                 #
+  5 notes: "a rather long note about t~|
+ (port): (\d+)                2 replaced
+-----------------------------           
+ $1: 1$2_                               
+=============================           
 [ next match ]  [ +13 > ]          * 1:1

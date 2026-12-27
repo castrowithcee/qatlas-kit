@@ -178,24 +178,24 @@ func TestFilterBarNarrows(t *testing.T) {
 	l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.SearchInBar = true })
 	b := sampleBar(t, keys, i18n.English, l)
 	plain := func(width int) string {
-		line, _ := b.View(st, width)
-		if w := ansi.StringWidth(line); w != width {
-			t.Errorf("width %d: the line is %d cells", width, w)
+		view, _ := b.View(st, width)
+		line, rule, _ := strings.Cut(view, "\n")
+		if w, r := ansi.StringWidth(line), ansi.StringWidth(rule); w != width || r != width {
+			t.Errorf("width %d: the rows are %d and %d cells", width, w, r)
 		}
 		return strings.TrimRight(ansi.Strip(line), " ")
 	}
-	if got := plain(80); !strings.HasPrefix(got, "   Group: Kind v      State: All v") || !strings.HasSuffix(got, "/ search~") &&
-		!strings.HasSuffix(got, "/ search…") {
+	if got := plain(80); !strings.HasPrefix(got, " Group: Kind v    State: All v") || !strings.HasSuffix(got, " Search…") {
 		t.Errorf("wide bar: %q", got)
 	}
-	if got := plain(40); strings.Contains(got, "search") || !strings.Contains(got, "State: All v") || b.compact {
+	if got := plain(40); strings.Contains(got, "Search") || !strings.Contains(got, "State: All v") || b.compact {
 		t.Errorf("an idle search gives way: %q", got)
 	}
-	if got := plain(30); b.compact || !strings.Contains(got, "State: ~ v") {
+	if got := plain(26); b.compact || !strings.Contains(got, "State: ~ v") {
 		t.Errorf("cut values: %q", got)
 	}
-	if got := plain(28); got != "[ Filter (0) ]             /" || !b.compact {
-		t.Errorf("the button and the search key: %q", got)
+	if got := plain(25); got != "[ Filter (0) ]   Search…" || !b.compact {
+		t.Errorf("the button and the search: %q", got)
 	}
 	if got := plain(16); got != "[ Filter (0) ]" {
 		t.Errorf("only the button: %q", got)
@@ -204,13 +204,13 @@ func TestFilterBarNarrows(t *testing.T) {
 		t.Errorf("a button cut to the width: %q", got)
 	}
 	b.Focus(false)
-	if got := plain(18); got != "> Filter (0) <   /" {
+	if got := plain(18); got != "> Filter (0) <" {
 		t.Errorf("the focused button: %q", got)
 	}
 	b.Blur()
 	keysTo(l, "/")
 	typeList(l, "mi")
-	if got := plain(24); got != "[ Filter (0) ]  / mi_" {
+	if got := plain(24); got != "[ Filter (0) ]   mi_" {
 		t.Errorf("a typed search beside the button: %q", got)
 	}
 	de := sampleBar(t, keys, i18n.German, nil)
@@ -978,8 +978,8 @@ func TestFilterBarChoiceOnlyDrawsUnchanged(t *testing.T) {
 	b := sampleBar(t, sampleKeymap(t, st.Charset()), i18n.English, nil)
 	b.Focus(false)
 	line, targets := b.View(st, 40)
-	want := ">  Group: Kind v      State: All v  "
-	if got := ansi.Strip(line); got != Pad(want, 40) {
+	want := " Group: Kind v    State: All v  "
+	if got, _, _ := strings.Cut(ansi.Strip(line), "\n"); got != Pad(want, 40) {
 		t.Errorf("drawn %q, want %q", got, Pad(want, 40))
 	}
 	for _, tg := range targets[1:] {
@@ -1150,7 +1150,7 @@ func TestFilterBarValueListNoMatch(t *testing.T) {
 // Short values leave room for the whole search prompt, in both languages, and a narrow room cuts it.
 func TestFilterBarValueListShowsTheWholePrompt(t *testing.T) {
 	st := looks(t)["noneascii"]
-	for lang, prompt := range map[i18n.Lang]string{i18n.English: "Type to search", i18n.German: "Zum Suchen tippen"} {
+	for lang, prompt := range map[i18n.Lang]string{i18n.English: "Search…", i18n.German: "Suchen…"} {
 		b := sampleBar(t, sampleKeymap(t, CharsetASCII), lang, nil)
 		b.Focus(false)
 		keysTo2(b, "enter")
@@ -1158,7 +1158,7 @@ func TestFilterBarValueListShowsTheWholePrompt(t *testing.T) {
 		if plain := ansi.Strip(view); !strings.Contains(plain, prompt) {
 			t.Errorf("%s: the prompt is cut:\n%s", lang, plain)
 		}
-		width, height := 14, 5
+		width, height := 12, 5
 		view, _ = b.ValueList(st, width, height)
 		plain := ansi.Strip(view)
 		if strings.Contains(plain, prompt) || !strings.Contains(plain, prompt[:3]) {
