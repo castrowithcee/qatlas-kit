@@ -223,7 +223,7 @@ func TestInterruptedRenameIsFinished(t *testing.T) {
 			}
 		}
 		// The file a step was about to put in place.
-		if err := os.WriteFile(s.file(workFolder+"/"+newContent), []byte("half"), 0o600); err != nil {
+		if err := os.WriteFile(s.file(WorkFolder+"/"+newContent), []byte("half"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if got, err := s.RenameScript(from, seen, to); err != nil || got.Path != to || got.Revision != seen {

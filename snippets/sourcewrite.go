@@ -16,7 +16,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/configfile"
 )
 
-// newContent is the file in workFolder that a change writes before it takes the place of the old one. Only one change
+// newContent is the file in WorkFolder that a change writes before it takes the place of the old one. Only one change
 // at a time holds the lock, so what an interrupted one left behind is replaced by the next.
 const newContent = "new"
 
@@ -467,7 +467,7 @@ func (s *Source) replaceLike(root *os.Root, at, like string, data []byte, seen R
 	if err := configfile.MkdirPrivate(filepath.Dir(s.file(at))); err != nil {
 		return "", err
 	}
-	next := path.Join(workFolder, newContent)
+	next := path.Join(WorkFolder, newContent)
 	if err := root.Remove(filepath.FromSlash(next)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return "", err
 	}
@@ -502,7 +502,7 @@ func (s *Source) writable() (*os.Root, error) {
 	}
 	err = s.loadHead(root, &Contents{})
 	if err == nil {
-		_, _, err = s.revision(root, path.Join(workFolder, ignoreFile))
+		_, _, err = s.revision(root, path.Join(WorkFolder, ignoreFile))
 	}
 	if err != nil {
 		_ = root.Close()
@@ -510,6 +510,12 @@ func (s *Source) writable() (*os.Root, error) {
 	}
 	return root, nil
 }
+
+// Locked runs work while no other program changes the source, for a change that several files make up, such as the
+// commit of a repository. It creates the folder of the source where it is missing, and refuses a source this package
+// does not write, as it is of a newer version. root is that folder. Load does not wait for the lock, and every other
+// method of Source does: work must be short and must not call one that changes the source.
+func (s *Source) Locked(work func(root *os.Root) error) error { return s.locked(work) }
 
 // locked runs work while no other program changes the source, and creates the source where it is missing. The lock is
 // one file for the whole source, and it is not reentrant.

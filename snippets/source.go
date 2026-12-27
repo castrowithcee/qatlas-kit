@@ -17,6 +17,10 @@ import (
 	"github.com/castrowithcee/qatlas-kit/fileretry"
 )
 
+// WorkFolder is the folder of a source that holds what a change needs for a moment: the lock and the new content of a
+// file. It belongs to the device, so its .gitignore keeps it out of a repository.
+const WorkFolder = ".qatlas-snippets"
+
 const (
 	// sourceFile names the format version and the name of a source. The name is part of the format, which several
 	// programs share.
@@ -24,9 +28,6 @@ const (
 	// snippetFolder holds the snippets of a source, scriptFolder its scripts.
 	snippetFolder = "snippets"
 	scriptFolder  = "scripts"
-	// workFolder holds what a change needs for a moment: the lock and the new content of a file. It belongs to the
-	// device, so its .gitignore keeps it out of a repository.
-	workFolder = ".qatlas-snippets"
 
 	ignoreFile = ".gitignore"
 
@@ -58,7 +59,7 @@ func NewSource(dir string) (*Source, error) {
 		return nil, err
 	}
 	same := func(b []byte) ([]byte, error) { return b, nil }
-	disk, err := configfile.NewStore(filepath.Join(dir, workFolder, ignoreFile),
+	disk, err := configfile.NewStore(filepath.Join(dir, WorkFolder, ignoreFile),
 		configfile.Codec[[]byte]{Encode: same, Decode: same, Validate: func([]byte) error { return nil }}, configfile.WithPrivateReplace())
 	if err != nil {
 		return nil, err

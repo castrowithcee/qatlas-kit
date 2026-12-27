@@ -91,6 +91,7 @@
 //
 // The folder .qatlas-snippets holds the lock of the whole source and the file a change is about to put in place. It has
 // a .gitignore of its own that covers everything in it. Old contents are not kept: that is the part of the repository.
+// Locked runs work of the application under that lock, such as the commit of a repository.
 //
 // # Scripts
 //

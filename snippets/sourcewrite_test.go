@@ -29,7 +29,7 @@ func tree(t *testing.T, s *Source) map[string]string {
 		at, _ := filepath.Rel(s.Dir(), name)
 		at = filepath.ToSlash(at)
 		switch {
-		case at == workFolder && entry.IsDir():
+		case at == WorkFolder && entry.IsDir():
 			return fs.SkipDir
 		case entry.Type().IsRegular():
 			data, err := os.ReadFile(name)
@@ -87,7 +87,7 @@ func TestAddMakesASource(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 	// What a change needs for itself lies in one folder that git passes over.
-	entries, err := os.ReadDir(s.file(workFolder))
+	entries, err := os.ReadDir(s.file(WorkFolder))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAddMakesASource(t *testing.T) {
 			t.Errorf("left %s", e.Name())
 		}
 	}
-	if data, err := os.ReadFile(s.file(workFolder + "/" + ignoreFile)); err != nil || string(data) != "*\n" {
+	if data, err := os.ReadFile(s.file(WorkFolder + "/" + ignoreFile)); err != nil || string(data) != "*\n" {
 		t.Errorf("got %q %v", data, err)
 	}
 }
@@ -276,7 +276,7 @@ func TestChangedFileIsNotWritten(t *testing.T) {
 	a.Revision = ""
 	try("no revision")
 	for _, s := range []*Source{s, other} {
-		if _, err := os.Lstat(s.file(workFolder)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(s.file(WorkFolder)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("a refused change left the folder for the work: %v", err)
 		}
 	}
@@ -328,7 +328,7 @@ func TestUnreadableVersionIsNeverWritten(t *testing.T) {
 		if after := tree(t, s); !reflect.DeepEqual(after, before) || !reflect.DeepEqual(tree(t, good), beforeGood) {
 			t.Errorf("%q: got %q", head, after)
 		}
-		if _, err := os.Lstat(s.file(workFolder)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(s.file(WorkFolder)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%q: made the folder for the work", head)
 		}
 	}
@@ -449,11 +449,11 @@ func TestSourceWritesThroughNoLink(t *testing.T) {
 	symlink(t, s.file("scripts"), s.file("snippets/folder"))
 	try("inside", s, "folder/a")
 	// Neither the file of the source nor the folder for the work leads elsewhere.
-	for at, target := range map[string]string{sourceFile: outside.file("a.yaml"), workFolder: outside.Dir(), workFolder + "/" + ignoreFile: outside.file("a.yaml"),
-		workFolder + "/" + ignoreFile + ".lock": outside.file("a.yaml")} {
+	for at, target := range map[string]string{sourceFile: outside.file("a.yaml"), WorkFolder: outside.Dir(), WorkFolder + "/" + ignoreFile: outside.file("a.yaml"),
+		WorkFolder + "/" + ignoreFile + ".lock": outside.file("a.yaml")} {
 		s := newSource(t, map[string]string{"snippets/a.yaml": text})
-		if strings.HasPrefix(at, workFolder+"/") {
-			if err := os.Mkdir(s.file(workFolder), 0o700); err != nil {
+		if strings.HasPrefix(at, WorkFolder+"/") {
+			if err := os.Mkdir(s.file(WorkFolder), 0o700); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -464,8 +464,8 @@ func TestSourceWritesThroughNoLink(t *testing.T) {
 		try(at, s, "a")
 	}
 	// What an interrupted change left is replaced and never followed.
-	s = newSource(t, map[string]string{workFolder + "/" + ignoreFile: "*\n", "snippets/a.yaml": text})
-	symlink(t, outside.file("a.yaml"), s.file(workFolder+"/"+newContent))
+	s = newSource(t, map[string]string{WorkFolder + "/" + ignoreFile: "*\n", "snippets/a.yaml": text})
+	symlink(t, outside.file("a.yaml"), s.file(WorkFolder+"/"+newContent))
 	if _, err := s.Change("a", rev, Snippet{Name: "b", Command: "ls"}); err != nil || !reflect.DeepEqual(tree(t, outside), before) {
 		t.Errorf("got %v", err)
 	}
@@ -520,7 +520,7 @@ func TestSourceNeverGrowsAboveItsLimit(t *testing.T) {
 	if _, err := s.create(root, files, "b/c", []byte("name: a\ntext: ls\n"), Snippet{}); err == nil || len(tree(t, s)) != 2 {
 		t.Errorf("got %v %q", err, tree(t, s))
 	}
-	if err := os.Mkdir(s.file(workFolder), 0o700); err != nil {
+	if err := os.Mkdir(s.file(WorkFolder), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.create(root, files, "b", []byte("name: a\ntext: ls\n"), Snippet{}); err != nil || files.count != maxEntries {
