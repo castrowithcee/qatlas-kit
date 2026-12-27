@@ -1,4 +1,4 @@
-Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
+Kit-Werkbank  v1.2.0                                                                                
    Übersicht   Rahmen   Dialoge   Hilfe   Listen   Formulare   Picker  [Ansichten]    Einstellungen 
    Text   Editor   Protokoll   Chat  (Doctor)  Dokumente                                            
                                                                                                     
@@ -17,14 +17,14 @@ Der Befehl doctor öffnet den Reiter aus jedem Bereich.
   ? nicht geprüft  Sicherungsziel        storage                                                    
   i Info           Programmversion       system                                                     
   ✓ ok             Systemuhr             system                                                     
-                                                                                                    
 ╭─ Gartendienst ──────────────────────────────────────────────────────────────────────── ✗ Fehler ─╮
 │ ID: service                                                                                      │
 │ Bereich: service                                                                                 │
 │ Ursache: Der Dienst example-garden.service ist gestoppt.                                         │
 │ Nächster Schritt: Den Dienst starten.                                                            │
-│ Reparatur: Den Dienst neu starten.                                                               │
-│   - systemctl restart example-garden.service                             ╭──────────────────────╮│
-│ Die Reparatur braucht root-Rechte.                                       │ ● Sprache: deutsch   ││
-│                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Reparatur: Den Dienst neu starten.                                       ╭──────────────────────╮│
+│   - systemctl restart example-garden.service                             │ ● Sprache: deutsch   ││
+│ Die Reparatur braucht root-Rechte.                                       │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

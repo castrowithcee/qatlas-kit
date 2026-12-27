@@ -70,7 +70,7 @@ func pageOverview(t *testing.T, f styledFrame, spec FrameSpec) *ActionOverview {
 // the help at the right end; the footer keeps the position.
 func TestThePageHasItsActionsAtTheTop(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(80, 12)
+	spec := topSpec(80, 12)
 	if got, want := barRow(f, spec), barOf(" open  save  quit  info ", " actions  help ", 80); got != want {
 		t.Errorf("bar\n got %q\nwant %q", got, want)
 	}

@@ -409,7 +409,7 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 	case fieldUsageAl:
 		m.setUsageAlign(usageSide(v))
 	case uiprefs.FieldStatusBar:
-		m.setStatusBar(next.StatusBar)
+		m.setStatusTop(next.StatusTop)
 	case uiprefs.FieldFooter:
 		m.setFooterRows(next.FooterRows)
 	default:
@@ -479,12 +479,12 @@ func (m *model) onOff(on bool) string {
 	return m.text.Lookup(tui.TextValueOff)
 }
 
-// setStatusBar puts the states, messages, usage values and the note on a release at the bottom or back up.
-func (m *model) setStatusBar(bottom bool) {
-	m.prefs.StatusBar = bottom
-	label := tui.TextSettingStatusTop
-	if bottom {
-		label = tui.TextSettingStatusBottom
+// setStatusTop puts the states, messages, usage values and the note on a release at the top or back into the bar.
+func (m *model) setStatusTop(top bool) {
+	m.prefs.StatusTop = top
+	label := tui.TextSettingStatusBottom
+	if top {
+		label = tui.TextSettingStatusTop
 	}
 	m.changed(tui.TextSettingStatus, m.text.Lookup(label))
 }

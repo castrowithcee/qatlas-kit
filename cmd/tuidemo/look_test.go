@@ -42,7 +42,7 @@ func TestEveryScreenIsFlat(t *testing.T) {
 			if at < 0 {
 				t.Fatalf("%s: no field %q:\n%s", s.ID, first, view)
 			}
-			for _, l := range lines[at:] {
+			for _, l := range lines[at : len(lines)-2] { // the status bar and its rule run over the full width
 				if n := utf8.RuneCountInString(strings.TrimRight(l, " ")); n > 100 {
 					t.Errorf("%s: a line of the settings takes %d columns: %q", s.ID, n, l)
 				}

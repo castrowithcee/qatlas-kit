@@ -1,4 +1,4 @@
-Kit workbench  Update v1.2.0 → v1.3.0                                                               
+Kit workbench  v1.2.0                                                                               
    Overview   Frame  [Settings]  Dialogs   Help   Lists   Forms   Pickers   Views                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -33,7 +33,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │  usage side                                right                       ▾  
                         │  The side of the top line the usage values stand at.                      
                         │                                                                           
-                        │  status                                    at the top                  ▾  
+                        │  status                                    at the bottom               ▾  
                         │  Where states, messages, usage and the note on a release stand. At the    
                         │  bottom they form a status bar.                                           
                         │                                                                           
@@ -47,5 +47,5 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │                                                                           
                         │                                                                           
                         │                                                                           
-                        │                                                                           
-                        │                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

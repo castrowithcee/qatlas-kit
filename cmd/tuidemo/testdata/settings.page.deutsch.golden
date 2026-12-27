@@ -1,4 +1,4 @@
-Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
+Kit-Werkbank  v1.2.0                                                                                
    Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │  Seite der Auslastungszeile     rechts                             ▾  
                             │  Die Seite der oberen Zeile, an der die Auslastungswerte stehen.      
                             │                                                                       
-                            │  Statusangaben                  oben                               ▾  
+                            │  Statusangaben                  unten                              ▾  
                             │  Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release   
                             │  stehen. Unten bilden sie eine Statusleiste.                          
                             │                                                                       
@@ -47,5 +47,5 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │                                                                       
                             │                                                                       
                             │                                                                       
-                            │                                                                       
-                            │                                                                       
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

@@ -1,4 +1,4 @@
-Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
+Kit-Werkbank  v1.2.0                                                                                
    Übersicht   Rahmen   Dialoge   Hilfe   Listen   Formulare   Picker  [Ansichten]    Einstellungen 
    Text   Editor   Protokoll   Chat  (Doctor)  Dokumente                                            
                                                                                                     
@@ -18,13 +18,13 @@ Der Befehl doctor öffnet den Reiter aus jedem Bereich.
   i Info           Programmversion       system                                                     
   ✓ ok             Systemuhr             system                                                     
 > ✓ ok             Gartendienst          service                                                    
-                                                                                                    
 ╭─ Gartendienst ──────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
 │ ID: service                                                                                      │
 │ Bereich: service                                                                                 │
-│                                                                                                  │
 │                                                                                                  │
 │                                                                          ╭──────────────────────╮│
 │                                                                          │ ● Sprache: deutsch   ││
 │                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

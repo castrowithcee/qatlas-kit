@@ -14,7 +14,7 @@ import (
 
 func statusBarSpec(width, height int) FrameSpec {
 	spec := sampleSpec(width, height)
-	spec.StatusBar, spec.UsageAction = true, "usage"
+	spec.UsageAction = "usage"
 	spec.Usage = []UsageValue{
 		{ID: "cpu", Label: "CPU", Short: "C", Text: "42%", Rank: 6},
 		{ID: "memory", Label: "RAM", Short: "R", Text: "7%", Rank: 5},
@@ -197,7 +197,7 @@ func TestStatusBarStatesShowAndTakeClicksAtEverySize(t *testing.T) {
 	}
 }
 
-// Where the bar gives way for the workspace, the header is the one without the option.
+// Where the bar gives way for the workspace, the header holds the states as with StatusTop.
 func TestStatusBarGoesBackToTheHeader(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
 	spec := statusBarSpec(160, 10) // five rows above the workspace
@@ -264,7 +264,7 @@ func TestStatusBarReplacesTheFooterAlone(t *testing.T) {
 		f := barFrame(t, looks(t)["mono"], i18n.English)
 		spec := statusBarSpec(width, 24)
 		plain := spec
-		plain.StatusBar, plain.Usage = false, nil
+		plain.StatusTop, plain.Usage = true, nil
 		if got, want := barRow(f, spec), barRow(f, plain); got != want {
 			t.Errorf("%d: action bar\n got %q\nwant %q", width, got, want)
 		}
@@ -275,15 +275,31 @@ func TestStatusBarReplacesTheFooterAlone(t *testing.T) {
 	}
 }
 
-// With nothing to show the bar stands all the same, so a first message moves nothing.
-func TestStatusBarStandsWithNothingToShow(t *testing.T) {
+// A spec that says nothing about the place has its states in a bar in the last row; StatusTop puts them into the header.
+func TestStatusBarIsTheDefaultAndStatusTopTheHeader(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
-	spec := FrameSpec{Width: 45, Height: 24, Product: "example", StatusBar: true}
-	if got, want := f.Workspace(spec), (Rect{Y: 3, Width: 45, Height: 19}); got != want {
+	spec := FrameSpec{Width: 45, Height: 24, Product: "example", Status: []StatusMark{{Kind: StatusFail, Text: "locked"}}}
+	rows := plainRows(first(f.Render(spec)))
+	if strings.Contains(rows[0], "locked") || !strings.HasSuffix(rows[23], "locked") {
+		t.Errorf("default: %q / %q", rows[0], rows[23])
+	}
+	spec.StatusTop = true
+	rows = plainRows(first(f.Render(spec)))
+	if !strings.HasSuffix(rows[0], "locked") || strings.Contains(rows[23], "locked") {
+		t.Errorf("StatusTop: %q / %q", rows[0], rows[23])
+	}
+}
+
+// With nothing to show there is no bar and no row for it, also no rule above it.
+func TestStatusBarTakesNoRowWithNothingToShow(t *testing.T) {
+	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
+	spec := FrameSpec{Width: 45, Height: 24, Product: "example", Version: HeaderVersion{Running: "v1.4.0"}}
+	if got, want := f.Workspace(spec), (Rect{Y: 3, Width: 45, Height: 21}); got != want {
 		t.Errorf("workspace %+v, want %+v", got, want)
 	}
-	if got := f.bar(spec); strings.TrimSpace(got) != "" {
-		t.Errorf("bar %q", got)
+	spec.Position = "3/12"
+	if got := f.Workspace(spec).Height; got != 19 {
+		t.Errorf("workspace of %d rows with a position", got)
 	}
 }
 
@@ -292,7 +308,7 @@ func TestStatusBarBelowTheSidebar(t *testing.T) {
 	for _, width := range []int{45, 160} {
 		s := newSidebarScreen(t, "mono", width, 24)
 		base := statusBarSpec(width, 24)
-		s.spec.StatusBar, s.spec.Usage, s.spec.UsageAction, s.spec.Status, s.spec.Version = true, base.Usage, base.UsageAction, base.Status, base.Version
+		s.spec.StatusTop, s.spec.Usage, s.spec.UsageAction, s.spec.Status, s.spec.Version = false, base.Usage, base.UsageAction, base.Status, base.Version
 		s.draw()
 		rows := s.rows()
 		if !strings.HasPrefix(rows[23], map[int]string{45: "3/12", 160: "C  42%"}[width]) || !strings.HasSuffix(rows[23], "Update v1.5.0") || !strings.Contains(rows[22], "┴") {
@@ -324,7 +340,7 @@ func TestStatusBarStaysBelowAToastAndAWindow(t *testing.T) {
 		}
 	}
 	a := newWindowApp(t, 40, 12)
-	a.spec.StatusBar, a.spec.Status = true, statusBarSpec(40, 12).Status
+	a.spec.StatusTop, a.spec.Status = false, statusBarSpec(40, 12).Status
 	a.stack.Open(a.newForm(nil), a.answer("form"))
 	a.draw()
 	if rows := plainRows(a.view); !strings.Contains(rows[len(rows)-1], "locked") {
@@ -367,7 +383,7 @@ func TestGoldenStatusBar(t *testing.T) {
 // Marks alone that fill the line exactly are not cut: no gap counts where nothing stands at the left.
 func TestStatusBarFitsMarksOfFullWidth(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["mono"], i18n.English)
-	spec := FrameSpec{Width: 45, Height: 24, StatusBar: true, Status: []StatusMark{
+	spec := FrameSpec{Width: 45, Height: 24, Status: []StatusMark{
 		{Text: strings.Repeat("a", 20), Rank: MarkAlways}, {Text: strings.Repeat("b", 19), Rank: MarkAlways}}}
 	spec.Status[0].NoGlyph, spec.Status[1].NoGlyph = true, true
 	if line := f.bar(spec); !strings.HasSuffix(line, strings.Repeat("b", 19)) {

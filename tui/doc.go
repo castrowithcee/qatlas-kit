@@ -71,10 +71,11 @@
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the action
 // bar with the actions of the page; the workspace, cut or padded to its rows; and, where it has something to show, the
-// footer in the last row, or in the last two where FrameSpec.FooterRows allows them, below a second rule like the one
-// under the header. That rule stands only while the workspace keeps FooterMinWorkspace rows, so it gives way before the
-// second footer line does. A terminal lower than the frame keeps the action bar and the footer to the last.
-// Workspace gives the room the content has, less the footer rows and their rule, and Render returns the click
+// status bar in the last row, or with FrameSpec.StatusTop the footer in the last row or the last two that
+// FrameSpec.FooterRows allows, either below a second rule like the one under the header. That rule stands only while the
+// workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does. A terminal lower than the
+// frame keeps the action bar and the last lines to the last.
+// Workspace gives the room the content has, less the rows below it and their rule, and Render returns the click
 // targets of the drawn buttons and tabs for that frame only. The header stays one line within the width and draws
 // no key hint; the way back a level is a Hint in FrameSpec.Footer. FrameSpec.Version stands directly after the product
 // name, before a path or choice field: the running version dimmed, or with a newer release a highlighted
@@ -153,7 +154,7 @@
 // ActionOverviewSpec.Targets, which call Settings.Show before they open the window or the page.
 //
 // NavSidebar puts the navigation into a sidebar at the left, for a terminal that has width to spare and no height. The
-// header keeps the full width. Below it stand the sidebar, down to the footer, and at its right the line of open
+// header keeps the full width. Below it stand the sidebar, down to the status bar or footer, and at its right the line of open
 // documents, the action bar and the workspace; there is no tab line, sub-tab line or section line. Frame.Workspace gives
 // the room beside it, in which a toast stands and a window too large for the screen. The sidebar shows each area with
 // its icon and name, its tabs below it and their sections below these, without the group separators. Only the current
@@ -199,7 +200,7 @@
 //
 // A Toast is a short card about what just happened, such as that something was copied or saved. The application
 // sets FrameSpec.Toast with its own clock in Shown and Now; Frame.Render and WindowStack.Draw draw it at the
-// lower right of the workspace, over the content and over open windows, never over the header or the footer and
+// lower right of the workspace, over the content and over open windows, never over the header, the status bar or the footer and
 // without moving anything. It shows the sentence, a glyph and colour of its kind and a bar that shrinks until
 // it expires; where the room is small the bar goes first, then the frame of the card. The kit starts no timer:
 // while Toast.Active holds, the application draws again on its own tick, and only then. It takes no focus and no
@@ -218,7 +219,7 @@
 // them, and closes by Back. Where a toast reports a failure, the application puts the same failure into the
 // inbox. InboxAction has no standard key.
 //
-// FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
+// With FrameSpec.StatusTop, FrameSpec.Usage adds a usage line, such as the load of the host: one fixed row directly below the header in
 // every form of the navigation, so the name keeps its place when the line comes or goes. Each UsageValue has
 // a stable ID, a long and a short label, its text, a fixed Width in cells so nothing moves while numbers change,
 // a UsageLevel and a Rank. The label stands dimmed and the value in the text colour; UsageWarn and UsageFail
@@ -266,29 +267,29 @@
 // no button and appears in no key line; the key acts all the same, and the help names it, as does the overview of a
 // window.
 //
-// The footer holds no button and takes no click. It shows the position in a list, dimmed at the right end, and the
-// hints without an action, which are text alone, dimmed at the left. Without either there is no footer, and the
-// workspace reaches the last row. It takes a second line only where the text does not fit one, never for the position
-// alone, and only while the workspace keeps FooterMinWorkspace rows; FrameSpec.FooterRows 1 keeps it to one. A hint is
-// never split between the lines. Where the text does not fit the lines there are, the position goes first, then the
-// normal hints by priority and, of equal priority, the later one.
-//
-// FrameSpec.StatusBar puts a status bar into that place instead, one row over the full width, also below a sidebar. At
-// the left stand the values of FrameSpec.Usage, always with their short labels, then the position and the hints without
-// an action; at the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0".
-// The header keeps the name, the running version and the current place where the form of the navigation puts it there,
-// and there is no usage line. Marks and note take clicks as in the header and a value runs UsageAction; the tooltip of a
-// value names it in full, such as "CPU 12%", also without an action. The hints with an action are no part of the bar:
-// they stand in the action bar and the action overview, as with a footer. The bar stands with nothing to show too, so a
-// first message moves nothing.
+// By default a status bar stands in the last row, one row over the full width, also below a sidebar. At the left stand
+// the values of FrameSpec.Usage, always with their short labels, then the position and the hints without an action; at
+// the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0". The header keeps
+// the name, the running version and the current place where the form of the navigation puts it there, and there is no
+// usage line. Marks and note take clicks as in the header and a value runs UsageAction; the tooltip of a value names it in
+// full, such as "CPU 12%", also without an action. The hints with an action are no part of the bar: they stand in the
+// action bar and the action overview. With nothing to show there is no bar, and the workspace reaches the last row.
 //
 // Where the width runs short, first the usage values go by Rank until one is left and the marks take their shorter
 // forms, the normal ones first. Then that value goes, the hints, the position, the word "Update" and the marks that need
 // not stand, MarkNormal before MarkBeforeNormal. The marks of rank MarkAlways and the note stay; a line too narrow for
 // them is cut at its end. Where the workspace would keep fewer than UsageMinWorkspace rows, there is neither bar nor
-// footer, and marks and note stand in the header as without the option, except that the name and then the version and
-// the path leave before one of them would be cut; only a terminal of a single row has the action bar in its place. An
-// application gives every state that needs a reaction the rank MarkAlways and a short form.
+// footer, and marks and note stand in the header as with FrameSpec.StatusTop, except that the name and then the version
+// and the path leave before one of them would be cut; only a terminal of a single row has the action bar in its place.
+// An application gives every state that needs a reaction the rank MarkAlways and a short form.
+//
+// FrameSpec.StatusTop keeps the marks and the note in the header and draws a footer instead of the bar. The footer holds
+// no button and takes no click. It shows the position in a list, dimmed at the right end, and the hints without an
+// action, which are text alone, dimmed at the left. Without either there is no footer, and the workspace reaches the last
+// row. It takes a second line only where the text does not fit one, never for the position alone, and only while the
+// workspace keeps FooterMinWorkspace rows; FrameSpec.FooterRows 1 keeps it to one. A hint is never split between the
+// lines. Where the text does not fit the lines there are, the position goes first, then the normal hints by priority and,
+// of equal priority, the later one.
 //
 // Every button of the kit stands on the same fill, so what has a fill takes a click and plain text does not;
 // Styles.Button draws one with its label. Only the focused button and the one that answers enter take the
@@ -907,8 +908,8 @@
 // is dropped and an answer to an earlier request stays stale.
 //
 // Settings are the settings of an application in sections with one search over all of them. The
-// application chooses the form: WindowStack.OpenSettings opens them in a window over the page, for settings a person opens
-// briefly, and View draws the same as a page, for very many of them. A section (SettingsSection) holds fields or a
+// application chooses the form: the standard one is a window over the page, which WindowStack.OpenSettings opens; View
+// draws the same as a page, for very extensive settings. A section (SettingsSection) holds fields or a
 // SettingsPart, a part of its own such as the management of a list. With Apply its values take effect at once as with
 // FormSpec.Apply; without it they wait for a save, with the save bar in view whatever section is on screen. So what is
 // personal and what changes a system stand in one window and never in one section.
@@ -1734,16 +1735,16 @@
 //   - FrameSpec.PathFocusArea: puts the focus of ZonePath on the area section. Default: false, the section of
 //     the current place.
 //   - FrameSpec.Input: the input focus of the screen, which decides what the hints show. Default: InputText.
-//   - FrameSpec.Usage, UsageAlign and UsageAction: the values of the usage line, their side of the row and
-//     the action a click on a value triggers. Default: empty, no row; UsageRight; empty, no click target.
+//   - FrameSpec.Usage, UsageAlign and UsageAction: the usage values, their side of the usage line and
+//     the action a click on a value triggers. Default: empty, none; UsageRight; empty, no click target.
 //   - FrameSpec.Footer: the hints of the page; one with an action is a button of the action bar, one without is text in
-//     the footer. Default: none, the bar holds the action overview and the help alone.
+//     the status bar or footer. Default: none, the bar holds the action overview and the help alone.
 //   - FrameSpec.Bar: the actions that stand first in the action bar, each with its text. Default: empty, the hints alone.
-//   - FrameSpec.Position: the position text of the footer. Default: empty, none.
+//   - FrameSpec.Position: the position text of the status bar or footer. Default: empty, none.
 //   - FrameSpec.FooterRows: the most lines the footer may take, 1 or 2; any other value counts as 2. uiprefs offers
 //     it as the "footer" setting. Default: 0, up to two lines.
-//   - FrameSpec.StatusBar: a status bar in place of the footer, with the usage values, the position, the states and the
-//     note on a newer release. Default: false, the footer, and the others in and below the header.
+//   - FrameSpec.StatusTop: the states and the note on a newer release in the header, the usage line below it and the
+//     footer. Default: false, a status bar in the last row that holds them with the position.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.
@@ -1797,7 +1798,8 @@
 // Settings:
 //
 //   - Area.Window: the entry opens a window and stands apart from the areas. Default: false, a page.
-//   - WindowStack.OpenSettings, Settings.View: the settings as a window or as a page. Default: neither.
+//   - WindowStack.OpenSettings, Settings.View: the settings as a window or as a page. Default: neither; take the
+//     window unless the settings are very extensive.
 //   - SettingsSpec.Title: the title of the window. Default: TextSettingsTitle.
 //   - SettingsSection.Apply: takes each change of the section at once. Default: nil, its values wait for a save.
 //   - SettingsSection.Part: a part of its own in place of fields. Default: nil. Its methods Input, Paste, Act, Unfolded,

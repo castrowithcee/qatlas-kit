@@ -44,6 +44,7 @@ func TestNarrowScreenGolden(t *testing.T) {
 	for _, tt := range []struct{ name, language string }{{"en", uiprefs.LanguageEnglish}, {"de", uiprefs.LanguageGerman}} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := testModel(t, uiprefs.IconsNone)
+			m.prefs.StatusTop = true
 			m.setLanguage(tt.language)
 			m.Update(tea.WindowSizeMsg{Width: 70, Height: 24})
 			m.refresh()

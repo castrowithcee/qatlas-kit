@@ -19,7 +19,7 @@ func usageValues() []UsageValue {
 }
 
 func usageSpec(width, height int) FrameSpec {
-	spec := sampleSpec(width, height)
+	spec := topSpec(width, height)
 	spec.Usage, spec.UsageAction = usageValues(), "usage"
 	return spec
 }
@@ -312,7 +312,7 @@ func TestCheckFrameRefusesBadUsageValues(t *testing.T) {
 func TestProductNameIsBoldInTheAccentColour(t *testing.T) {
 	for look, st := range map[string]Styles{"dark": looks(t)["dark"], "mono": looks(t)["mono"]} {
 		f, _ := sampleFrame(t, st, i18n.English)
-		line := strings.Split(first(f.Render(sampleSpec(90, 8))), "\n")[0]
+		line := strings.Split(first(f.Render(topSpec(90, 8))), "\n")[0]
 		if want := st.Render(StyleActive, "example"); !strings.HasPrefix(line, want) || !strings.Contains(want, "\x1b[1") {
 			t.Errorf("%s: %q does not start with %q", look, line, want)
 		}

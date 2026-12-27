@@ -1,4 +1,4 @@
-Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
+Kit-Werkbank  v1.2.0                                                                                
    Übersicht   Rahmen   Dialoge   Hilfe   Listen   Formulare   Picker  [Ansichten]    Einstellungen 
    Text   Editor   Protokoll   Chat  (Doctor)  Dokumente                                            
                                                                                                     
@@ -13,18 +13,18 @@ Der Befehl doctor öffnet den Reiter aus jedem Bereich.
   ab (erfunden). Die Prüfung meldet jetzt Warnung.                                                  
   SCHWERE          GEGENSTAND            BEREICH  REPARATUR                                         
   ────────────────────────────────────────────────────────────                                      
-  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                         
-> ⚠ Warnung        Steuer-Socket         service  braucht root                                      
-  ? nicht geprüft  Sicherungsziel        storage                                                    
-  i Info           Programmversion       system                                                     
-  ✓ ok             Systemuhr             system                                                     
-  ✓ ok             Gartendienst          service                                                    
+  ⚠ Warnung        Freier Speicherplatz  storage  verfügbar                                        ▐
+> ⚠ Warnung        Steuer-Socket         service  braucht root                                     ▐
+  ? nicht geprüft  Sicherungsziel        storage                                                   ▐
+  i Info           Programmversion       system                                                    ▐
+  ✓ ok             Systemuhr             system                                                    ▕
 ╭─ Steuer-Socket ────────────────────────────────────────────────────────────────────── ⚠ Warnung ─╮
 │ ID: socket                                                                                       │
 │ Bereich: service                                                                                 │
 │ Ursache: Der Socket ctl.sock kann von jedem Benutzer gelesen werden.                             │
-│ Nächster Schritt: Den Socket auf seine Gruppe beschränken.                                       │
-│ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.               ╭──────────────────────╮│
-│   - chmod 660 /run/example-garden/ctl.sock                               │ ● Sprache: deutsch   ││
-│ Die Reparatur braucht root-Rechte.                                       │ ━━━━━━━━━━━━━━━━━━━━ ││
+│ Nächster Schritt: Den Socket auf seine Gruppe beschränken.               ╭──────────────────────╮│
+│ Reparatur: Den Steuer-Socket auf seine Gruppe beschränken.               │ ● Sprache: deutsch   ││
+│   - chmod 660 /run/example-garden/ctl.sock                               │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

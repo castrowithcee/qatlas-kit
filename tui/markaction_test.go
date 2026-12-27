@@ -32,7 +32,7 @@ func markTargetsOf(row string, targets []Target, action ActionID) (found []Targe
 func TestStatusMarkActionIsAClickTarget(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
-		spec := sampleSpec(120, 8)
+		spec := topSpec(120, 8)
 		spec.Status = markActionStatus("busy")
 		row, targets := headerRow(f, spec)
 		found, texts := markTargetsOf(row, targets, "busy")
@@ -47,7 +47,7 @@ func TestStatusMarkWithoutActionIsUnchanged(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
 		for _, width := range []int{120, 60, 30, 12} {
-			spec := sampleSpec(width, 8)
+			spec := topSpec(width, 8)
 			spec.Status = markActionStatus("")
 			row, targets := headerRow(f, spec)
 			spec.Status = markActionStatus("busy")
@@ -75,7 +75,7 @@ func TestStatusMarkTargetFollowsTheDrawnMark(t *testing.T) {
 			forms = append(forms, ansi.Strip(st.statusGlyph(StatusBusy, st.Spinner(1), form)))
 		}
 		for width := 120; width >= 1; width-- {
-			spec := sampleSpec(width, 8)
+			spec := topSpec(width, 8)
 			spec.Status = markActionStatus("busy")
 			row, targets := headerRow(f, spec)
 			found, texts := markTargetsOf(row, targets, "busy")
@@ -99,7 +99,7 @@ func TestStatusMarkTargetsStandAtTheRight(t *testing.T) {
 	for look, st := range looks(t) {
 		f, _ := sampleFrame(t, st, i18n.English)
 		for width := 120; width >= 60; width-- {
-			spec := sampleSpec(width, 8)
+			spec := topSpec(width, 8)
 			spec.Status = markActionStatus("busy")
 			row, targets := headerRow(f, spec)
 			plain := ansi.Strip(row)

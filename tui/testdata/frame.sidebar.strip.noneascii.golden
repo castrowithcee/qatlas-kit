@@ -1,4 +1,4 @@
-example  v1.4.0   info            * open  off
+example  v1.4.0   Settings > Advanced > info 
 -----+---------------------------------------
   O  | open  save  quit  info           help 
   I  |first line                             
@@ -11,4 +11,4 @@ example  v1.4.0   info            * open  off
      |                                       
  >>  |                                       
 -----+---------------------------------------
-                                         3/12
+3/12                * store open  session off

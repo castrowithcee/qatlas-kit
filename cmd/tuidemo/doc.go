@@ -248,13 +248,13 @@
 // measurement source leaves the line empty, and the frame then draws none.
 //
 // The status field of the settings puts the states, the messages, the usage values and the note on a newer
-// release at the top or at the bottom; the top is the default and the choice is kept in memory only. At the bottom they
+// release at the bottom or at the top; the bottom is the default and the choice is kept in memory only. At the bottom they
 // stand in the status bar of package tui, which takes the place of the footer and holds the position and text too; the
 // header then keeps the name, the running version and the current place, the usage line under the header is gone, and the
 // fields for the usage side and the footer lines have no effect.
 //
-// The footer holds only the position in a list and text without an action, and there is none without either. The
-// command footer and the footer field of the settings keep it to one line; the choice is kept in memory
+// With the status at the top, the footer holds only the position in a list and text without an action, and there is
+// none without either. The command footer and the footer field of the settings keep it to one line; the choice is kept in memory
 // only.
 //
 // The version and the releases in the header are invented, and nothing is fetched or installed: U, the command update

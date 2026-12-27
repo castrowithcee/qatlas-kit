@@ -134,6 +134,7 @@ func TestActionOverviewRunsTheActionByEnterAndClick(t *testing.T) {
 // the overview stand in the action bar as click targets, and a click on the last opens the overview.
 func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.prefs.StatusTop = true // a footer, which this page has none of
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	for _, area := range []tui.AreaID{"overview", "frame", "lists", "forms"} {
 		m.openArea(area)

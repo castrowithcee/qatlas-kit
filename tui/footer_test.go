@@ -12,7 +12,7 @@ import (
 
 // wrapFooterSpec has text for the footer that takes two lines below 53 columns.
 func wrapFooterSpec(width int) FrameSpec {
-	spec := sampleSpec(width, 15)
+	spec := topSpec(width, 15)
 	spec.Footer = append(spec.Footer, Hint{Label: "ex.type", Kind: HintAlways}, Hint{Label: "ex.advanced", Priority: 2},
 		Hint{Label: "ex.yes", Priority: 3}, Hint{Label: "ex.no", Priority: 700})
 	return spec
@@ -48,7 +48,7 @@ func TestFooterGoesWithNothingToShow(t *testing.T) {
 			text     bool
 			rows     int
 		}{"nothing": {}, "position": {position: "3/12", rows: 1}, "text": {text: true, rows: 1}, "both": {"3/12", true, 1}} {
-			spec := sampleSpec(80, height)
+			spec := topSpec(80, height)
 			spec.Position = tt.position
 			if tt.text {
 				spec.Footer = append(spec.Footer, Hint{Label: "ex.type"})
@@ -154,7 +154,7 @@ func TestFooterRuleGivesWayBeforeTheSecondLine(t *testing.T) {
 // Neither the bar nor a key line names a key that only moves or scrolls; a window without another key has none.
 func TestKeyLinesShowNoMoves(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	if out := first(f.Render(sampleSpec(120, 14))); strings.Contains(out, "move") {
+	if out := first(f.Render(topSpec(120, 14))); strings.Contains(out, "move") {
 		t.Errorf("frame: %q", out)
 	}
 	moves := f.keys.Hints([]Hint{{Action: "up", Label: "ex.move", Kind: HintNavigation}}, InputNavigation, f.text)

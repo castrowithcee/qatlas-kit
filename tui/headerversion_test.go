@@ -9,7 +9,7 @@ import (
 )
 
 func versionSpec(width int, nav NavForm, newer string) FrameSpec {
-	spec := sampleSpec(width, 8)
+	spec := topSpec(width, 8)
 	spec.Product, spec.ProductShort, spec.Nav = "Garden Console", "Garden", nav
 	spec.Version = HeaderVersion{Running: "v1.4.0", Newer: newer, Action: ActionUpdate}
 	spec.Status = []StatusMark{

@@ -49,9 +49,9 @@ These points are the same in every application, so that a person who knows one f
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
 - **The settings** are the only place to change theme, language, mouse, right click and icons: they have no key of
-  their own and no place in the header. Your tool chooses their form: a window over the current page (`tui.Settings` with
-  `WindowStack.OpenSettings`), for settings a person opens briefly, or a page of their own, for very many of them. A tool
-  that changes nothing keeps a page. An entry that opens the window sets `Area.Window`: it stands at the end of the tab
+  their own and no place in the header. Their form is a window over the current page (`tui.Settings` with
+  `WindowStack.OpenSettings`). A page of their own is the choice for very extensive settings, and a tool that changes
+  nothing keeps a page. An entry that opens the window sets `Area.Window`: it stands at the end of the tab
   line and at the bottom of the sidebar. Package `uiprefs` brings the fields, texts and sections and keeps the values.
   Offer the setting for the right click, since some terminals take that button themselves.
 - **A section applies at once or saves, never both.** Personal settings of the device apply at once. Everything that
@@ -76,7 +76,7 @@ These points are the same in every application, so that a person who knows one f
   (`Action.IconName`), which stands before the label, never in its place. All buttons
   look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
   are not shown; the help names them.
-- **The action bar is the one place for the buttons of a page**, one row that never wraps. The footer holds only state,
+- **The action bar is the one place for the buttons of a page**, one row that never wraps. The last row holds only state,
   such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
   `Chosen` on back, see the package documentation of `tui`.
 - **Answers stand at the bottom right**, after the content, in dialogs and forms alike: further ones, then cancel, and the
@@ -160,15 +160,15 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   function does not appear: "Hives", "Harvest" and "Treatments", not "Lists" and "Forms".
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
-- **The header** is one line. At its left always stand logo and name of your own and the running version. When a newer release
-  is out, a note stands in place of the version, "Update v1.4.0 → v1.5.0", and a click on it runs `update` (`U`). At
-  the right stand only states the user must react to, such as locked, running or failed, each with its next step:
-  "Scale offline" appears when the scale stops reporting and goes when it is back. The header holds no key hints, so
-  the way back stands in the action bar, and paths belong on the overview.
-- **The status bar** is an alternative a tool can offer for the states, the messages and the update note: the user
-  chooses the top, the default, or the bottom (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusBar`). At the bottom they
-  stand with the usage values and the position in one bar in place of the footer, and the header keeps name, version and
-  place. A state that needs a reaction takes `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal.
+- **The header** is one line. At its left always stand logo and name of your own and the running version. The header
+  holds no key hints, so the way back stands in the action bar, and paths belong on the overview.
+- **The status bar** in the last row is the default place (`tui.FrameSpec`) of the states, the messages and the note on a
+  newer release, with the usage values and the position. Only states the user must react to stand there, such as locked,
+  running or failed, each with its next step: "Scale offline" appears when the scale stops reporting and goes when it is
+  back. The note reads "Update v1.5.0", and a click on it runs `update` (`U`). A state that needs a reaction takes
+  `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal. A tool can offer the user the top instead
+  (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusTop`): then the states stand at the right of the header, and the note
+  stands in place of the version, "Update v1.4.0 → v1.5.0".
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
   person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
@@ -221,7 +221,8 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    the digits shift with every new area.
    *Default:* the tab line, no digit keys.
 3. What does the header show?
-   *Default:* the header described above, with the note on a newer release where the application updates itself.
+   *Default:* the header and status bar described above, with the note on a newer release where the application updates
+   itself.
 4. Which actions does each page have, and on which keys? Which of them stand in the action bar, and which one is the most
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for

@@ -492,12 +492,8 @@ const (
 	TextCommandUsage TextID = "tui.command.usage"
 	TextCommandInbox TextID = "tui.command.messages"
 
-	// The texts of the status bar setting. TextExplainUsageValues and the two BarHint texts name no place, for an
-	// application that offers the status bar.
-	TextExplainUsageValues       TextID = "tui.explain.usage.values"
+	// The texts of the status bar setting.
 	TextPrefsStatusBarNotOffered TextID = "tui.prefs.statusbar.notoffered"
-	TextSettingFooterBarHint     TextID = "tui.setting.footer.barhint"
-	TextSettingUsageBarHint      TextID = "tui.setting.usage.barhint"
 	TextSettingStatus            TextID = "tui.setting.status"
 	TextSettingStatusHint        TextID = "tui.setting.status.hint"
 	TextSettingStatusTop         TextID = "tui.setting.status.top"
@@ -588,8 +584,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Reads the data again from its source.",
 			TextExplainUpdate:    "Checks for a new version and installs it.",
 			TextExplainActions:   "Lists the actions of this screen and those that work everywhere, each with its key and a sentence.",
-			TextExplainUsage:     "Shows or hides the usage line under the header.",
-			TextCommandUsage:     "Shows or hides the usage line under the header.",
+			TextExplainUsage:     "Shows or hides the usage values.",
+			TextCommandUsage:     "Shows or hides the usage values.",
 
 			TextKeyTest:           "test",
 			TextKeyStart:          "start",
@@ -952,8 +948,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingPicturesHint:         "Automatic shows the icons as pictures where the terminal draws them. Off always keeps characters.",
 			TextSettingMouseHint:            "Clicks and the wheel in the program. Off leaves the mouse to the terminal. The keys always work.",
 			TextSettingRightClickHint:       "Opens the menu of what lies under the pointer. Off ignores it, for a terminal that takes the right click itself.",
-			TextSettingUsageHint:            "The load of this machine in a line under the header.",
-			TextSettingFooterHint:           "How many lines the text at the bottom may take.",
+			TextSettingUsageHint:            "The load of this machine.",
+			TextSettingFooterHint:           "How many lines the text at the bottom may take. No effect with the status at the bottom.",
 			TextSettingEditorHint:           "The command line of your editor. Empty takes VISUAL, then EDITOR, then micro, nano or vi.",
 			TextSettingReleaseHint:          "Asks the release server whether a newer version exists. Off sends nothing.",
 			TextSettingKeyHint:              "Replaces the default key.",
@@ -980,10 +976,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyInvalid:           "%s cannot be used: %s.",
 			TextSettingKeyNext:              "Choose another key.",
 
-			TextExplainUsageValues:       "Shows or hides the usage values.",
-			TextPrefsStatusBarNotOffered: "status_bar: this application does not offer the setting, ignoring the value",
-			TextSettingFooterBarHint:     "How many lines the text at the bottom may take. No effect with the status at the bottom.",
-			TextSettingUsageBarHint:      "The load of this machine.",
+			TextPrefsStatusBarNotOffered: "status_top: this application does not offer the setting, ignoring the value",
 			TextSettingStatus:            "status",
 			TextSettingStatusHint:        "Where states, messages, usage and the note on a release stand. At the bottom they form a status bar.",
 			TextSettingStatusTop:         "at the top",
@@ -1069,8 +1062,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainReload:    "Liest die Daten erneut aus ihrer Quelle.",
 			TextExplainUpdate:    "Sucht nach einer neuen Version und installiert sie.",
 			TextExplainActions:   "Listet die Aktionen dieses Bildschirms und die überall gültigen auf, jede mit Taste und einem Satz.",
-			TextExplainUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
-			TextCommandUsage:     "Zeigt die Auslastungszeile unter dem Kopf oder blendet sie aus.",
+			TextExplainUsage:     "Zeigt die Auslastungswerte oder blendet sie aus.",
+			TextCommandUsage:     "Zeigt die Auslastungswerte oder blendet sie aus.",
 
 			TextKeyTest:           "Testen",
 			TextKeyStart:          "Starten",
@@ -1433,8 +1426,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingPicturesHint:         "Automatisch zeigt die Symbole als Bilder, wo das Terminal sie zeichnet. Aus bleibt immer bei Schriftzeichen.",
 			TextSettingMouseHint:            "Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal. Die Tasten gehen immer.",
 			TextSettingRightClickHint:       "Öffnet das Menü dessen, was unter dem Zeiger liegt. Aus ignoriert ihn, für ein Terminal, das den Rechtsklick selbst nutzt.",
-			TextSettingUsageHint:            "Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.",
-			TextSettingFooterHint:           "Wie viele Zeilen der Text unten belegen darf.",
+			TextSettingUsageHint:            "Die Auslastung dieses Rechners.",
+			TextSettingFooterHint:           "Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem Status unten.",
 			TextSettingEditorHint:           "Die Befehlszeile Ihres Editors. Leer nimmt VISUAL, dann EDITOR, dann micro, nano oder vi.",
 			TextSettingReleaseHint:          "Fragt den Release-Server, ob es eine neuere Version gibt. Aus sendet nichts.",
 			TextSettingKeyHint:              "Ersetzt die Standardtaste.",
@@ -1461,10 +1454,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyInvalid:           "%s ist nicht möglich: %s.",
 			TextSettingKeyNext:              "Wählen Sie eine andere Taste.",
 
-			TextExplainUsageValues:       "Zeigt die Auslastungswerte oder blendet sie aus.",
-			TextPrefsStatusBarNotOffered: "status_bar: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
-			TextSettingFooterBarHint:     "Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem Status unten.",
-			TextSettingUsageBarHint:      "Die Auslastung dieses Rechners.",
+			TextPrefsStatusBarNotOffered: "status_top: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextSettingStatus:            "Statusangaben",
 			TextSettingStatusHint:        "Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release stehen. Unten bilden sie eine Statusleiste.",
 			TextSettingStatusTop:         "oben",

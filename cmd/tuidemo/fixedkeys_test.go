@@ -300,6 +300,7 @@ func TestHeaderVersionAndNewerRelease(t *testing.T) {
 			for _, width := range []int{minWidth, 80, 160} {
 				t.Run(fmt.Sprintf("%s/%s/%d", language, navigation, width), func(t *testing.T) {
 					m := testModel(t, uiprefs.IconsUnicode)
+					m.prefs.StatusTop = true
 					m.setLanguage(language)
 					m.setNavigation(navigation)
 					m.Update(tea.WindowSizeMsg{Width: width, Height: max(minHeight, width/4)})

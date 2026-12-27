@@ -1,4 +1,4 @@
-Kit workbench  Update v1.2.0 → v1.3.0                                                               
+Kit workbench  v1.2.0                                                                               
    Overview   Frame   Dialogs   Help   Lists   Forms   Pickers  [Views]                    Settings 
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
@@ -18,13 +18,13 @@ The command doctor opens this tab from any area.
   i info       Program version  system                                                              
   ✓ ok         System clock     system                                                              
 > ✓ ok         Garden service   service                                                             
-                                                                                                    
 ╭─ Garden service ────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
-│                                                                                                  │
 │                                                                                                  │
 │                                                                          ╭──────────────────────╮│
 │                                                                          │ ● language: english  ││
 │                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0
