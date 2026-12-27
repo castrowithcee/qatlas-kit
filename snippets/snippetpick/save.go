@@ -160,6 +160,7 @@ func (f *SaveForm) load() (now held, err error) {
 		now.base, err = f.readSnippet(now.from.Contents)
 	}
 	if now.own {
+		now.base.Snippet = now.base.In(f.spec.List.Language())
 		now.base.Replaces = now.from.Name + "/" + now.base.id
 	}
 	return now, err

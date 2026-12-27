@@ -29,6 +29,8 @@ type ScriptInfo struct {
 	Replaces  string
 	// Args are the arguments of the script with their placeholders, on one line. It belongs to no shell.
 	Args string
+	// Translations are the metadata in other languages. In chooses from them, and a script has no Text there.
+	Translations map[string]Translation
 }
 
 // StoredScript is a script of a Source.
@@ -50,7 +52,7 @@ type StoredScript struct {
 
 var inScript = schema{
 	"name": nil, "tags": nil, "os": nil, "files": nil, "confirm": nil, "keys": anyKey, "variables": inSource["variables"], "replaces": nil,
-	"args": nil,
+	"args": nil, "translations": translationSchema,
 }
 
 func scriptPath(at string) string { return path.Join(ScriptFolder, at) }
@@ -192,7 +194,7 @@ func parseMeta(file string, data []byte) (ScriptInfo, *yaml.Node, error) {
 		return ScriptInfo{}, nil, formatError(file, err)
 	}
 	info := ScriptInfo{Name: e.Name, Tags: e.Tags, OS: e.OS, Files: e.Files, Confirm: e.Confirm, Variables: e.Variables,
-		Keys: e.Keys, Replaces: e.Replaces, Args: e.Args}
+		Keys: e.Keys, Replaces: e.Replaces, Args: e.Args, Translations: e.Translations}
 	key, reason := info.check()
 	switch {
 	case e.Command != "":
@@ -210,7 +212,8 @@ func parseMeta(file string, data []byte) (ScriptInfo, *yaml.Node, error) {
 
 // snippet returns what i has in common with a Snippet.
 func (i ScriptInfo) snippet() Snippet {
-	return Snippet{Name: i.Name, Tags: i.Tags, OS: i.OS, Files: i.Files, Confirm: i.Confirm, Variables: i.Variables, Keys: i.Keys, Replaces: i.Replaces}
+	return Snippet{Name: i.Name, Tags: i.Tags, OS: i.OS, Files: i.Files, Confirm: i.Confirm, Variables: i.Variables, Keys: i.Keys, Replaces: i.Replaces,
+		Translations: i.Translations}
 }
 
 // check returns the key a problem belongs to and its reason, or an empty reason.

@@ -131,6 +131,17 @@ func TestMergeRules(t *testing.T) {
 	}
 }
 
+func TestSecondVersionHasItsNumberInEveryLanguage(t *testing.T) {
+	const names = "translations:\n  de:\n    name: Sichern\n  fr:\n    text: x\n"
+	numbered := strings.Replace(names, "Sichern", "Sichern (2)", 1)
+	a, b := ordered(snippet("X", "echo x")+names, snippet("X", "echo y")+names)
+	c, d := ordered("echo 1", "echo 2")
+	got, err := merged(t, nil, tree{"snippets/a.yaml": a, "scripts/s": c, "scripts/s.yaml": names}, tree{"snippets/a.yaml": b, "scripts/s": d, "scripts/s.yaml": names}, false)
+	if err != nil || got["snippets/a-2.yaml"] != strings.NewReplacer("name: X", "name: X (2)", names, numbered).Replace(b) || got["scripts/s-2.yaml"] != numbered {
+		t.Errorf("%q, %v", got, err)
+	}
+}
+
 // Each version of a snippet goes on with the script it was written with.
 func TestReferencesAfterAMerge(t *testing.T) {
 	const script = "scripts/s.sh"

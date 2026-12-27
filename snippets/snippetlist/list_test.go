@@ -333,3 +333,47 @@ func TestScriptsGivesWhatWasLoaded(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguage(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "sources.yaml"), "version: 1\nsources:\n  - name: mine\n    own: true\n  - name: team\n")
+	write(t, filepath.Join(dir, "mine/snippets/port.yaml"), "name: Who uses this port\ntext: echo {{port}}\ntranslations:\n  de:\n    name: Belegter Port\n")
+	write(t, filepath.Join(dir, "mine/snippets/clean.yaml"), "name: Clean\ntext: echo\n")
+	write(t, filepath.Join(dir, "team/scripts/db.sh"), "#!/bin/sh\n")
+	write(t, filepath.Join(dir, "team/scripts/db.sh.yaml"), "translations:\n  de:\n    name: Sichern\n")
+	l := open(t, dir)
+	names := func(q Query) (out []string) {
+		v := load(t, l).View(q)
+		for _, e := range append(v.Own, v.Others...) {
+			out = append(out, e.Name)
+		}
+		return out
+	}
+	all := Query{Tag: "", Source: "", Search: "e"}
+	if got, want := names(all), []string{"Clean", "Who uses this port"}; !slices.Equal(got, want) {
+		t.Errorf("without a language %q", got)
+	}
+	l.SetLanguage("de-AT")
+	if got, want := names(all), []string{"Belegter Port", "Clean", "Sichern"}; !slices.Equal(got, want) {
+		t.Errorf("in German %q", got)
+	}
+	for search, want := range map[string]string{"who uses": "Belegter Port", "belegt": "Belegter Port", "sichern": "Sichern", "db.sh": "Sichern"} {
+		if got := names(Query{Search: search}); !slices.Equal(got, []string{want}) {
+			t.Errorf("%q finds %q", search, got)
+		}
+	}
+
+	// A person agrees to a content in every language, and what an application changes is the original.
+	c := load(t, l)
+	i := slices.IndexFunc(c.Entries(), func(e Entry) bool { return !e.Own })
+	if err := l.Confirm(c.Entries()[i]); err != nil {
+		t.Fatal(err)
+	}
+	l.SetLanguage("en")
+	if ask, err := l.Check(load(t, l).Entries()[i]); ask || err != nil {
+		t.Errorf("asks %v, %v", ask, err)
+	}
+	if sn := c.Sources[0].Contents.Snippets[1]; sn.Name != "Who uses this port" || len(sn.Translations) != 1 {
+		t.Errorf("the contents hold %+v", sn)
+	}
+}

@@ -24,6 +24,7 @@ type List struct {
 	folder *snippetsync.Folder
 	state  *configfile.Store[[]byte]
 	now    func() time.Time
+	lang   string
 }
 
 // New returns the list of folder. It reads and creates nothing.
@@ -38,13 +39,22 @@ func New(folder *snippetsync.Folder) (*List, error) {
 	return &List{folder: folder, state: state, now: time.Now}, nil
 }
 
+// SetLanguage sets the language of the entries that Load returns from now on, a tag such as de-AT. Empty, as after New,
+// gives each entry as its file has it, with its translations. It must not run at the same time as another method.
+func (l *List) SetLanguage(lang string) { l.lang = lang }
+
+// Language is the one SetLanguage set.
+func (l *List) Language() string { return l.lang }
+
 // Entry is a snippet or a script of a source. Exactly one of Snippet and Script is set.
 type Entry struct {
 	// Source is the name of the source, Own whether it belongs to the person.
 	Source string
 	Own    bool
 	// ID is the ID of the snippet or the path of the script.
-	ID      string
+	ID string
+	// Snippet and Script are in the language of the List. To change one, take it from Source.Contents, as writing a
+	// translated one would put it in place of the original and its translations.
 	Snippet *snippets.Stored
 	Script  *snippets.StoredScript
 	// Name, Tags and OS are those of the snippet or script. Shell is the shell of a command, and empty for a text and
@@ -61,6 +71,8 @@ type Entry struct {
 	// print is the hash of the content as loaded, and sure whether it covers all that the call depends on.
 	print string
 	sure  bool
+	// original is the name without a translation.
+	original string
 }
 
 // Source is a source that takes part in a Collection.
@@ -103,7 +115,7 @@ func (l *List) Load() (*Collection, error) {
 			record := state.Entries[entry.Key()]
 			entry.LastUsed = record.Used
 			entry.Unconfirmed = !entry.Own && (!entry.sure || record.Confirmed != entry.print)
-			out.entries = append(out.entries, entry)
+			out.entries = append(out.entries, entry.in(l.lang))
 		}
 	}
 	out.entries = withoutReplaced(out.entries)
@@ -146,6 +158,24 @@ func entriesOf(source Source) []Entry {
 		out = append(out, e)
 	}
 	return out
+}
+
+// in returns e in the language lang.
+func (e Entry) in(lang string) Entry {
+	e.original = e.Name
+	if lang == "" {
+		return e
+	}
+	if e.Script != nil {
+		script := *e.Script
+		script.ScriptInfo = script.In(lang)
+		e.Script, e.Name = &script, script.Name
+	} else {
+		sn := *e.Snippet
+		sn.Snippet = sn.In(lang)
+		e.Snippet, e.Name = &sn, sn.Name
+	}
+	return e
 }
 
 // fingerprint is the hash of everything that decides what e runs. It reports false where a part of it is not known.

@@ -360,6 +360,8 @@ type entry struct {
 	Variables map[string]Variable `yaml:"variables,omitempty"`
 	Keys      map[string]string   `yaml:"keys,omitempty"`
 	Replaces  string              `yaml:"replaces,omitempty"`
+
+	Translations map[string]Translation `yaml:"translations,omitempty"`
 }
 
 // parseSnippet reads the file of one snippet. It returns the snippet and the document, whose top node is always a
