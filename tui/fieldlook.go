@@ -14,6 +14,7 @@ const (
 	FieldsFramed FieldLook = iota
 	// FieldsFlat draws every field on a faint surface with a line below it, without frame and without the
 	// marker ">". The line is heavy and in the accent colour while the field has the focus.
+	// A form with FormSpec.Apply gives only the focused field a line, within its own row, and a mark before it.
 	FieldsFlat
 )
 

@@ -735,7 +735,8 @@
 // is drawn without the buttons where they do not fit beside it, and Hints names save.
 // While the focus of the screen lies elsewhere,
 // SetFocused(false) draws the form without any sign of its focus: no marker, accent, frame, cursor or hint at
-// the focused field, no mark at its section and no focused button, so only one focus shows. It only draws: the
+// the focused field, no mark at its section (a flat form keeps the mark without its fill) and no focused button, so
+// only one focus shows. It only draws: the
 // focused field or button, open lists and what is typed stay, and keys, clicks and paste act as before, as the
 // application hands them on. A click that Click reports as handled or with an action is the cue for the
 // application to give the form the focus, which the form never takes itself. With FormSpec.ClickFocuses a
@@ -800,8 +801,16 @@
 // surface with a line below, without frame and without the marker ">", the labels keeping two fields apart. The
 // line of the focused field is heavy ("━", in ASCII "=") and in the accent colour, so the focus shows without
 // colour, and a line below tells a field from a button. A flat form keeps its lines at any width and height.
-// Each label stands above its field, which takes the width of the form. With Apply it stands at the left of the
-// value instead, with a line between the rows. Hint, problems and warnings stand below. Every other part that
+// Each label stands above its field, which takes the width of the form. Hint, problems and warnings stand below.
+// Where the sections stand at the left, they have no number and no frame: a vertical line parts them from the fields,
+// and the section shown stands behind the selection mark, filled while the form has the focus. The title of the section
+// is not repeated above its fields, its Lead is.
+// With Apply a flat form draws settings: the label at the left, the value at the right in one column over all
+// sections, and below both the hint over the whole width, wrapped and at every field, also a read-only one and also
+// without the focus. A blank row parts two fields. Only the focused value has a line, underlined in its own row, and
+// the selection mark before it (▌, without colour or in ASCII ">") shows the focus without colour, so no row moves with
+// the focus. A note with the text of the hint stands once. Settings take at most 100 columns with the sections at the
+// left and at most 80 without, from the left edge; the rest stays blank and takes no click. Every other part that
 // draws an input takes the same FieldLook in its spec: FilterBarSpec (fields, modal and search line of the list
 // of values), ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec and LogViewSpec (search; LogView also its
 // filter), FileBrowserSpec (search), DocTabsKeys (search of the choice), EditorSpec (search and replace, their
