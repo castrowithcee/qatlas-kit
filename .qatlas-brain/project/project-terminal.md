@@ -112,6 +112,7 @@ the person you build for has decided something else.
 | `Y` | approve all | Approves everything that is open at once, only after asking |
 | `x` | reject | Rejects the selected proposal |
 | `x` | cancel | Cancels the running operation |
+| `b` | sidebar | Collapses the sidebar to a strip or expands it |
 
 `tui.SuggestedActions` gives the ones you name, with their texts. Reject and cancel share a key, so each belongs to
 its own pages.

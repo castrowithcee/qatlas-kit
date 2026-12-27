@@ -78,10 +78,10 @@ func (f *frameRun) toast(spec FrameSpec, view string, targets []Target) (string,
 		return view, targets
 	}
 	w := lipgloss.Width(card[0])
-	at := Rect{X: max(room.Width-w-1, 0), Y: room.Y + room.Height - len(card), Width: w, Height: len(card)}
+	at := Rect{X: room.X + max(room.Width-w-1, 0), Y: room.Y + room.Height - len(card), Width: w, Height: len(card)}
 	rows := strings.Split(view, "\n")
 	for i, line := range card {
-		rows[at.Y+i] = pasteCells(rows[at.Y+i], line, at.X, w, room.Width)
+		rows[at.Y+i] = pasteCells(rows[at.Y+i], line, at.X, w, spec.Width)
 	}
 	return strings.Join(rows, "\n"), append(targets, Target{Rect: at, Item: ItemToast})
 }

@@ -1,0 +1,14 @@
+example  v1.4.0                                                            * store open  session off
+--------------------------+-------------------------------------------------------------------------
+    Overview              | open | save | quit | info                                          help 
+    Items                 |first line                                                               
+  v Settings              |second line                                                              
+      General             |                                                                         
+      Advanced            |                                                                         
+>      [info]             |                                                                         
+        type to filter    |                                                                         
+  > Tools                 |                                                                         
+                          |                                                                         
+  << Collapse             |                                                                         
+--------------------------+-------------------------------------------------------------------------
+                                                                                                3/12

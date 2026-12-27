@@ -68,7 +68,7 @@ func (h *Hover) target(m *MouseMap) hovered {
 // highlights reports whether t names an element. The area of a zone does not, and neither does the ground of a
 // panel or window, which only keeps a click or closes it.
 func (t Target) highlights() bool {
-	return t.element() && t.Item != explanationRef && t.Item != panelRef && t.Item != formPanelRef
+	return t.element() && t.Item != explanationRef && t.Item != panelRef && t.Item != formPanelRef && t.Item != sidebarOutside
 }
 
 // Draw returns view, the finished screen of the frame m belongs to, with the target under the pointer
