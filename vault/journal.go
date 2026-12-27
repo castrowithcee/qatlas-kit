@@ -2,7 +2,9 @@ package vault
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"slices"
 	"weak"
 )
@@ -20,6 +22,10 @@ type journal struct {
 	// switched is set by a Create, CreateUnencrypted, Encrypt, Decrypt, ChangePassphrase or ResetPassphrase of
 	// this value.
 	switched bool
+	// left is the vault as the checkpoint or this value's last switch left it. foreign is set once a switch of
+	// this value found another one, or could not tell which one it left.
+	left    vaultMark
+	foreign bool
 	// exempt is set by a write of this value exempt from checkpoints, which counts as another writer's.
 	exempt bool
 	// consumed are the pending files this value removed, to be put back.
@@ -56,7 +62,11 @@ func (v *Vault) liveJournals() []*journal {
 }
 
 func (v *Vault) openJournal(saved map[string][]byte) *journal {
-	j := &journal{saved: saved, clean: true}
+	left := vaultMark{recipient: string(saved[v.recipientPath()])}
+	if data, ok := saved[v.plainPath()]; ok {
+		left.plain = sha256.Sum256(data)
+	}
+	j := &journal{saved: saved, clean: true, left: left}
 	v.journals = append(v.journals, weak.Make(j))
 	return j
 }
@@ -100,6 +110,12 @@ func (v *Vault) putDocument(f savedFile, exempt bool) error {
 			j.clean = false
 		}
 		j.writes = append(j.writes, docWrite{found: found, wrote: wrote})
+		if f.path == v.plainPath() {
+			if j.left.plain != plainMark(found) {
+				j.foreign = true
+			}
+			j.left.plain = plainMark(wrote)
+		}
 	}
 	return nil
 }
@@ -152,9 +168,69 @@ func (v *Vault) noteQueued(path string) {
 }
 
 // noteSwitch marks a write that creates the vault, switches its mode or rewraps its key: a restore then puts
-// every recorded file back. The caller holds the mutex.
-func (v *Vault) noteSwitch() {
-	for _, j := range v.liveJournals() {
+// every recorded file back. The returned function runs once the files are written and records which vault they
+// are now. The caller holds the mutex and, with Files.Lock, the write lock.
+func (v *Vault) noteSwitch() (done func()) {
+	live := v.liveJournals()
+	for _, j := range live {
 		j.switched = true
+		if other, err := v.isForeign(j.left); err != nil || other {
+			j.foreign = true
+		}
+	}
+	return func() { v.markLeft(live...) }
+}
+
+// vaultMark tells one vault from another without its key. Every new key replaces the recipient file. An
+// unencrypted vault has no key, so only its content tells it apart, and any write of another writer counts.
+type vaultMark struct {
+	recipient string
+	plain     [sha256.Size]byte // zero without a plain document
+}
+
+func plainMark(f savedFile) (mark [sha256.Size]byte) {
+	if f.exists {
+		mark = sha256.Sum256(f.data)
+	}
+	return mark
+}
+
+func (v *Vault) vaultMark() (m vaultMark, err error) {
+	if v.opts.Files.Plain != "" {
+		plain, err := v.saveFile(v.plainPath())
+		if err != nil {
+			return m, err
+		}
+		m.plain = plainMark(plain)
+		clear(plain.data)
+	}
+	recipient, err := v.readFile(v.recipientPath())
+	if err != nil && !isNotExist(err) {
+		return m, fmt.Errorf("cannot read %s: %w", v.recipientPath(), err)
+	}
+	m.recipient = string(recipient)
+	return m, nil
+}
+
+// isForeign reports whether the files on disk are a vault other than the one left. What another writer left
+// without a key file and a plain document is no vault, so nothing of it can be lost.
+func (v *Vault) isForeign(left vaultMark) (bool, error) {
+	now, err := v.vaultMark()
+	if err != nil || now == left {
+		return false, err
+	}
+	if now.plain != (vaultMark{}).plain {
+		return true, nil
+	}
+	return v.fileExists(v.keyPath())
+}
+
+func (v *Vault) markLeft(journals ...*journal) {
+	left, err := v.vaultMark()
+	for _, j := range journals {
+		if err != nil {
+			j.foreign = true
+		}
+		j.left = left
 	}
 }
