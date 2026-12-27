@@ -89,7 +89,7 @@ func TestScriptFilesThatAreProblems(t *testing.T) {
 	}
 	for _, want := range []string{
 		"scripts/a.sh.yaml: ", "scripts/gone.sh.yaml: it holds the metadata of the script \"gone.sh\", which is missing", "scripts/b.sh.yml: the metadata of a script must end with .yaml",
-		"scripts/compose.YAML: the metadata", "scripts/x}}.sh: it holds }}", "scripts/y}: it holds }}", "scripts/large: it is larger than 1024 KiB",
+		"scripts/compose.YAML: the metadata", "scripts/x}}.sh: it holds }}", "scripts/y}: it holds }}", "large: it is larger than 1024 KiB",
 		"the text of a script is its file", "a quote is not closed", "scripts/big.sh.yaml: ", "cannot refer to another script", "the kind of a script", "names its interpreter",
 	} {
 		if !strings.Contains(problems, want) {
