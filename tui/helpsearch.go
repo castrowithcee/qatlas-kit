@@ -229,7 +229,7 @@ func (s Styles) mark(text string) string {
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
 	s, barAt := h.search, width-1
 	width = max(width-1, 1)
-	flat, inner := h.spec.FieldLook == FieldsFlat, width
+	flat, inner := h.keys.lookOf(h.spec.FieldLook) == FieldsFlat, width
 	if flat {
 		inner = max(width-2, 0)
 	}
@@ -242,7 +242,7 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 	if flat {
 		input = styles.flatInput(field, width, true, room >= 2)
 	}
-	targets = append(targets, lineTarget(&s.query, h.spec.FieldLook.pad(), len(lines), inner))
+	targets = append(targets, lineTarget(&s.query, h.keys.lookOf(h.spec.FieldLook).pad(), len(lines), inner))
 	lines = append(lines, input...)
 	room -= len(input)
 	switch {

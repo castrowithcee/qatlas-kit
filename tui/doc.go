@@ -809,6 +809,9 @@
 // height is short the line goes first, never the input. A flat bar takes two rows, which FilterBar.Height tells,
 // and in a bar the look of the bar counts for the search field. The constructors refuse an unknown FieldLook. A
 // CommandLine draws no field and has no such option.
+// Keymap.SetLook(FieldsFlat) chooses the flat look once for every part that takes that key table, whatever the
+// FieldLook of its spec, and parts the buttons of the action bar by blanks alone; it can be switched while the
+// application runs.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
@@ -1721,7 +1724,7 @@
 //   - FormSection.TitleText: a finished text as the title of a section. Default: empty, FormSection.Title counts.
 //   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
 //     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
-//     FieldsFramed, each part as without the option.
+//     FieldsFramed, each part as without the option. Keymap.SetLook(FieldsFlat) chooses flat for all of them at once.
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.

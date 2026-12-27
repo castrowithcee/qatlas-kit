@@ -826,7 +826,7 @@ func (l *LogView) View(styles Styles, width, height int) (string, []Target) {
 		l.body = height - 1
 	}
 	// The line below a flat search field takes a row of the text, while one is left beside it.
-	under := l.searching && l.spec.FieldLook == FieldsFlat && height >= 3
+	under := l.searching && l.keys.lookOf(l.spec.FieldLook) == FieldsFlat && height >= 3
 	if under {
 		l.body--
 	}
@@ -1139,7 +1139,7 @@ func (l *LogView) status(styles Styles, width, at, shown int, under bool) ([]str
 	var pos string
 	fieldW := 0
 	if l.searching {
-		items, pos, fieldW = searchStatus(styles, width, l.keys.Label(l.spec.Keys.Search), l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, l.spec.FieldLook)
+		items, pos, fieldW = searchStatus(styles, width, l.keys.Label(l.spec.Keys.Search), l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, l.keys.lookOf(l.spec.FieldLook))
 	} else {
 		items, pos = fitButtons(styles, width, l.logButtons(styles), long, short)
 	}

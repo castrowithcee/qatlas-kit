@@ -89,8 +89,8 @@ type FilterBar struct {
 	modal   bool
 	draft   []int
 	mfocus  int
-	mshown  int // fields with room in the last ModalView
-	look    FieldLook
+	mshown  int       // fields with room in the last ModalView
+	look    FieldLook // FilterBarSpec.FieldLook, see drawnLook
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -750,8 +750,11 @@ func barMarker(focused bool) string {
 	return "  "
 }
 
+// drawnLook is the look of the bar: that of its spec or of Keymap.SetLook.
+func (b *FilterBar) drawnLook() FieldLook { return b.keys.lookOf(b.look) }
+
 // Height is the number of rows View draws: one, or two with FieldsFlat for the lines below the fields.
-func (b *FilterBar) Height() int { return b.look.rows() }
+func (b *FilterBar) Height() int { return b.drawnLook().rows() }
 
 // View draws the bar on one line of width cells, on two with FieldsFlat (see Height): the fields as choice fields "label: value", the focused one
 // behind the marker ">", and the search field of the list of the spec at the right end where the list draws
@@ -768,7 +771,7 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	for i := range b.fields {
 		labels[i], values[i] = b.label(i)
 	}
-	flat, rows := b.look == FieldsFlat, b.Height()
+	flat, rows := b.drawnLook() == FieldsFlat, b.Height()
 	marker := 2
 	if flat {
 		marker = 0
@@ -811,11 +814,11 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	}
 	searchField := func(x, w int) string {
 		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: rows}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
-		if t, ok := list.queryTarget(x, 0, w, b.look); ok {
+		if t, ok := list.queryTarget(x, 0, w, b.drawnLook()); ok {
 			targets = append(targets, t)
 		}
 		under(x, w, list.searchFocused() && b.focus < 0)
-		return list.searchField(w, b.look, styles)
+		return list.searchField(w, b.drawnLook(), styles)
 	}
 	draw := func(widths []int, used, searchWidth int) string {
 		var line strings.Builder
@@ -901,7 +904,7 @@ const maxValueRows = 8
 // returns a target for the panel and, above it, one per drawn value and one for the scroll bar, counted from the
 // top left of the panel.
 func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Target) {
-	extra := b.look.rows() - 1 // the line below a flat search line
+	extra := b.drawnLook().rows() - 1 // the line below a flat search line
 	if !b.open || b.focus < 0 || width < 5 || height < 3+extra {
 		return "", nil
 	}
@@ -938,7 +941,7 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 		query = Pad("  "+styles.placeholder(styles.Truncate(prompt, max(inner-2, 0))), inner)
 	}
 	lines := []string{query}
-	if b.look == FieldsFlat {
+	if b.drawnLook() == FieldsFlat {
 		lines = []string{styles.fieldSurface(query, inner), styles.fieldRule(inner, true)}
 	}
 	var targets []Target
@@ -997,7 +1000,7 @@ func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 		}
 		lw = max(lw, lipgloss.Width(labels[i]))
 	}
-	per := b.look.rows()
+	per := b.drawnLook().rows()
 	rows := make([]string, 0, n*per)
 	var targets []Target
 	for i, f := range b.fields {
@@ -1005,7 +1008,7 @@ func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 		head, _ := fieldFrame(styles, label)
 		text := Pad(fieldText(styles, label, values[i], max(width-2, fieldLeast(styles, label))), max(width-2, 0))
 		marker := 2
-		if b.look == FieldsFlat {
+		if b.drawnLook() == FieldsFlat {
 			marker = 0
 			rows = append(rows, fieldStyle(styles, false).Render(text), styles.fieldRule(lipgloss.Width(text), i == b.mfocus))
 		} else {
@@ -1081,7 +1084,7 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 	}
 	rows, targets := b.modalRows(styles, max(width-3, 1))
 	// The modal scrolls by whole fields.
-	per := b.look.rows()
+	per := b.drawnLook().rows()
 	b.mshown = max(height/per, 1)
 	first := max(min(b.mfocus-b.mshown+1, len(b.fields)-b.mshown), 0)
 	start := first * per

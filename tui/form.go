@@ -321,12 +321,12 @@ type FormSpec struct {
 	Compact bool
 }
 
-// look is FieldLook, which Compact overrides.
-func (s FormSpec) look() FieldLook {
-	if s.Compact {
+// look is the look the form is drawn with: that of its spec or of Keymap.SetLook, which Compact overrides.
+func (f *Form) look() FieldLook {
+	if f.compact {
 		return FieldsFramed
 	}
-	return s.FieldLook
+	return f.table.lookOf(f.own)
 }
 
 // The target items of a form start with a control character, which no ID holds.
@@ -433,7 +433,7 @@ type Form struct {
 	outside, clickFocuses bool
 	// creates is FormSpec.Creates, buttonsBelow FormSpec.ButtonsBelow.
 	creates, buttonsBelow bool
-	look                  FieldLook
+	own                   FieldLook // FormSpec.FieldLook, see look
 	// lastEnter is FormSpec.Finish, above FormSpec.Above, scrolls FormSpec.Scrolls and compact FormSpec.Compact.
 	lastEnter        ActionID
 	above            func(Styles, int, int) []string
@@ -482,7 +482,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 	k := spec.Keys
 	f := &Form{keys: k, table: keys, text: text, sections: slices.Clone(spec.Sections),
 		buttons: orderButtons(spec.Buttons, k), title: spec.Title, lead: spec.Lead, outside: spec.CloseOutside, clickFocuses: spec.ClickFocuses,
-		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.look(), apply: spec.Apply,
+		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, own: spec.FieldLook, apply: spec.Apply,
 		lastEnter: spec.Finish, above: spec.Above, scrolls: spec.Scrolls, compact: spec.Compact, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()

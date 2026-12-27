@@ -591,7 +591,7 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 	if e.readOnly {
 		fields = 1
 	}
-	flat := e.spec.FieldLook == FieldsFlat
+	flat := e.keys.lookOf(e.spec.FieldLook) == FieldsFlat
 	under := flat && spare >= fields
 	find, replace := e.text.Lookup(TextKeySearch), e.text.Lookup(TextEditorReplace)
 	label := max(lipgloss.Width(Escape(find)), lipgloss.Width(Escape(replace)))
@@ -613,7 +613,7 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		if info != "" {
 			room -= lipgloss.Width(info) + 1
 		}
-		pad := e.spec.FieldLook.pad()
+		pad := e.keys.lookOf(e.spec.FieldLook).pad()
 		at := lineTarget(line, label+1+pad, len(lines), max(room-2*pad, 1))
 		var text string
 		var rule []string

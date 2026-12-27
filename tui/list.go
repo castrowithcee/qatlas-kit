@@ -1090,7 +1090,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	// With too little height the head gives way until one line is left for the rows or their sentence: first
 	// the rule, then the column titles, then the note, then the filter bar, last the search line.
 	showRule, showTitle, showNote, showSearch := table, table, len(note) > 0, search
-	showUnder := search && l.spec.FieldLook == FieldsFlat
+	showUnder := search && l.keys.lookOf(l.spec.FieldLook) == FieldsFlat
 	showBar := l.bar != nil
 	over := len(note) + 2*b2i(table) + b2i(search) + b2i(showUnder) + l.barHeight() - (height - 1)
 	if over > 0 && showRule {
@@ -1116,10 +1116,10 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if l.spec.Keys.Search != "" {
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + b2i(showUnder)}, Zone: ZoneRows, Action: l.spec.Keys.Search})
 		}
-		if t, ok := l.queryTarget(0, len(lines), width, l.spec.FieldLook); ok {
+		if t, ok := l.queryTarget(0, len(lines), width, l.keys.lookOf(l.spec.FieldLook)); ok {
 			targets = append(targets, t)
 		}
-		lines = append(lines, l.searchField(width, l.spec.FieldLook, styles))
+		lines = append(lines, l.searchField(width, l.keys.lookOf(l.spec.FieldLook), styles))
 		if showUnder {
 			lines = append(lines, styles.fieldRule(width, l.searchFocused()))
 		}
@@ -1358,7 +1358,7 @@ func (l *List) searchRows() int {
 	if l.spec.Search == SearchNone || l.spec.SearchInBar {
 		return 1
 	}
-	return l.spec.FieldLook.rows()
+	return l.keys.lookOf(l.spec.FieldLook).rows()
 }
 
 // queryTarget marks the filter text in the search field drawn from column x of row y in width cells, where it

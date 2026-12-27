@@ -630,7 +630,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 		label = f.labelWidth(f.fields[f.focus].Section)
 	}
 	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue + 1
-	if f.look == FieldsFlat && f.apply == nil {
+	if f.look() == FieldsFlat && f.apply == nil {
 		needW = 2 + minFlatValue + 1
 	}
 	needH := 0
@@ -860,14 +860,14 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 			cols[section] = min(f.labelWidth(section), max(minLabelColumn, width/3))
 		}
 		valueW := width - (f.markWidth() + f.markerWidth() + cols[section] + 1)
-		if f.look == FieldsFlat {
+		if f.look() == FieldsFlat {
 			if f.apply == nil {
 				valueW = width // the label stands above
 			}
 			valueW -= 2 // the padding of the surface
 		}
 		if (only == "" || section == only) && !f.closed(section) &&
-			(boxed && f.look == FieldsFramed && valueW-4 < minBoxInner || valueW < minFlatValue) {
+			(boxed && f.look() == FieldsFramed && valueW-4 < minBoxInner || valueW < minFlatValue) {
 			return nil, false
 		}
 	}
@@ -919,7 +919,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 	focused := f.showsFocus(i)
 	headW := f.markWidth() + f.markerWidth() + labelCol + 1
 	valueW := width - headW
-	flat := f.look == FieldsFlat
+	flat := f.look() == FieldsFlat
 	settings, stacked := flat && f.apply != nil, flat && f.apply == nil
 	if stacked {
 		headW, valueW, labelCol = 0, width, width-f.markWidth()-1
@@ -1092,7 +1092,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 
 // markerWidth is the width of the column of the marker ">", which a flat form leaves out.
 func (f *Form) markerWidth() int {
-	if f.look == FieldsFlat {
+	if f.look() == FieldsFlat {
 		return 0
 	}
 	return 2

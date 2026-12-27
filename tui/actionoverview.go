@@ -539,7 +539,7 @@ func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle)
 // filterLine is the filter in width cells: the placeholder with the search key while it is empty, else the key
 // and the text with its cursor while it is typed. Flat, under adds the line below it.
 func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []string {
-	flat, inner := o.spec.FieldLook == FieldsFlat, width
+	flat, inner := o.keys.lookOf(o.spec.FieldLook) == FieldsFlat, width
 	if flat {
 		inner = max(width-2, 0)
 	}
@@ -564,7 +564,7 @@ func (o *ActionOverview) filterTargets(filter Target, width int) []Target {
 		return []Target{filter}
 	}
 	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
-	pad := o.spec.FieldLook.pad()
+	pad := o.keys.lookOf(o.spec.FieldLook).pad()
 	if width <= lead+2*pad {
 		return []Target{filter}
 	}
@@ -735,7 +735,7 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	if inner < actionOverviewMinInner || avail < actionOverviewMinBody {
 		return "", nil, false
 	}
-	under := o.spec.FieldLook == FieldsFlat && avail > actionOverviewMinBody
+	under := o.keys.lookOf(o.spec.FieldLook) == FieldsFlat && avail > actionOverviewMinBody
 	if under {
 		avail--
 	}
@@ -773,7 +773,7 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	var targets []Target
 	if height > len(lines) {
 		// The line needs room for itself beside the gap and a row of the list.
-		field := o.filterLine(styles, width, o.spec.FieldLook == FieldsFlat && height >= 6)
+		field := o.filterLine(styles, width, o.keys.lookOf(o.spec.FieldLook) == FieldsFlat && height >= 6)
 		targets = append(targets, o.filterTargets(Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
 		lines = append(append(lines, field...), "")
 	}
