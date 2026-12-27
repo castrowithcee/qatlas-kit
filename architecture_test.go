@@ -62,10 +62,10 @@ func TestProgramWithGeneralIconsCarriesNoLogo(t *testing.T) {
 	}
 }
 
-func TestWebImportsNoTerminalPackages(t *testing.T) {
+func TestServersImportNoTerminalPackages(t *testing.T) {
 	archtest.Check(t, os.DirFS("."), []archtest.Rule{{
 		Name:  "web",
-		Files: archtest.Files{Under: []string{"web"}, Tests: archtest.WithTests},
+		Files: archtest.Files{Under: []string{"web", "preview", "internal/loopback"}, Tests: archtest.WithTests},
 		Check: archtest.ForbidImports("tui/...", "uiprefs/...", "highlight/..."),
 		Hint:  "a web server must not pull the terminal user interface into the application",
 	}}, nil)
