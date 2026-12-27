@@ -100,7 +100,7 @@ func settingsBlocks(m *model) (map[tui.TabID]block, error) {
 	}{
 		{"page", textSettingsPageBody, nil},
 		{"look", textSettingsLookBody, []tui.FieldID{uiprefs.FieldTheme, uiprefs.FieldIcons, uiprefs.FieldPictures, fieldSymbols, uiprefs.FieldNavigation,
-			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldFooter}},
+			uiprefs.FieldUsageLine, fieldUsageAl, uiprefs.FieldStatusBar, uiprefs.FieldFooter}},
 		{"input", textSettingsInputBody, []tui.FieldID{uiprefs.FieldLanguage, uiprefs.FieldMouse, uiprefs.FieldRightClick}},
 	} {
 		if b, ok := m.blocks[blockKey{"settings", t.tab}].(*formBlock); ok {
@@ -189,6 +189,8 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 		m.setUsage(next.UsageLine)
 	case fieldUsageAl:
 		m.setUsageAlign(usageSide(v))
+	case uiprefs.FieldStatusBar:
+		m.setStatusBar(next.StatusBar)
 	case uiprefs.FieldFooter:
 		m.setFooterRows(next.FooterRows)
 	default:
@@ -249,6 +251,16 @@ func (m *model) onOff(on bool) string {
 		return m.text.Lookup(tui.TextValueOn)
 	}
 	return m.text.Lookup(tui.TextValueOff)
+}
+
+// setStatusBar puts the states, messages, usage values and the note on a release at the bottom or back up.
+func (m *model) setStatusBar(bottom bool) {
+	m.prefs.StatusBar = bottom
+	label := tui.TextSettingStatusTop
+	if bottom {
+		label = tui.TextSettingStatusBottom
+	}
+	m.changed(tui.TextSettingStatus, m.text.Lookup(label))
 }
 
 // setFooterRows sets the most lines the footer may take, 1 or 2.

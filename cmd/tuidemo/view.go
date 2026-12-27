@@ -199,7 +199,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	var marks []tui.StatusMark
 	if m.working {
 		word := m.text.Lookup(textStatusWork)
-		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop})
+		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: word, Short: []string{word}, Spin: true, Step: m.spinStep, Action: actWorkStop, Rank: tui.MarkAlways})
 	}
 	marks = append(marks, m.gardenMarks()...)
 	if mark, ok := m.inbox.Mark(m.text); ok {
@@ -211,7 +211,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
-		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows,
+		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows, StatusBar: m.prefs.StatusBar,
 		Product: m.text.Lookup(textProduct), IconName: icons.Diamond,
 		Version: m.headerVersion(), Status: marks,
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),

@@ -155,6 +155,10 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   the right stand only states the user must react to, such as locked, running or failed, each with its next step:
   "Scale offline" appears when the scale stops reporting and goes when it is back. The header holds no key hints, so
   the way back stands in the action bar, and paths belong on the overview.
+- **The status bar** is an alternative a tool can offer for the states, the messages and the update note: the user
+  chooses the top, the default, or the bottom (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusBar`). At the bottom they
+  stand with the usage values and the position in one bar in place of the footer, and the header keeps name, version and
+  place. A state that needs a reaction takes `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal.
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
   person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
@@ -171,7 +175,7 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   The strip is the one place where an icon stands without its name: the name stays reachable through the current place
   in the header, the expanded sidebar and the menu `m`.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
-  a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+  a status bar, a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 
 ## Calm pages and clear texts
 

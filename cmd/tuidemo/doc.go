@@ -243,6 +243,12 @@
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
 //
+// The status field in the Settings tab (Look) puts the states, the messages, the usage values and the note on a newer
+// release at the top or at the bottom; the top is the default and the choice is kept in memory only. At the bottom they
+// stand in the status bar of package tui, which takes the place of the footer and holds the position and text too; the
+// header then keeps the name, the running version and the current place, the usage line under the header is gone, and the
+// fields for the usage side and the footer lines have no effect.
+//
 // The footer holds only the position in a list and text without an action, and there is none without either. The
 // command footer and the footer field in the Settings tab (Look) keep it to one line; the choice is kept in memory
 // only.

@@ -334,11 +334,11 @@ func (m *model) gardenMarks() []tui.StatusMark {
 	var marks []tui.StatusMark
 	if n := g.count(stRunning); n > 0 {
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusBusy, Text: m.text.Lookup(textGardenMarkRunning, n),
-			Short: []string{m.text.Lookup(textGardenRunning)}, Spin: true, Step: g.step, Action: actGardenRunning})
+			Short: []string{m.text.Lookup(textGardenRunning)}, Spin: true, Step: g.step, Action: actGardenRunning, Rank: tui.MarkAlways})
 	}
 	if n := g.count(stFailed); n > 0 {
 		marks = append(marks, tui.StatusMark{Kind: tui.StatusFail, Text: m.text.Lookup(textGardenMarkFailed, n),
-			Short: []string{m.text.Lookup(textGardenFailed)}, Action: actGardenFailed})
+			Short: []string{m.text.Lookup(textGardenFailed)}, Action: actGardenFailed, Rank: tui.MarkAlways})
 	}
 	return marks
 }
