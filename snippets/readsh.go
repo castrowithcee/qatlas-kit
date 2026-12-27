@@ -103,7 +103,12 @@ func (r *reader) sh(nested bool) {
 			r.lose("case in $( )")
 			r.take(4)
 		case atStart && r.has("[["):
-			if test, _, _ := strings.Cut(rest, "]]"); numberTest.MatchString(test) {
+			// An earlier ]] may stand in quotes.
+			test := withoutScripts(rest)
+			if end := strings.LastIndex(test, "]]"); end >= 0 {
+				test = test[:end]
+			}
+			if numberTest.MatchString(test) {
 				r.lose("a number comparison in [[ ]]")
 			}
 			r.take(2)

@@ -121,7 +121,6 @@ func TestSourceWithoutFiles(t *testing.T) {
 	_, ids, problems := load(t, newSource(t, map[string]string{
 		"snippets/a.yaml": "name: x\ntext: ls\n", "snippets/b/a.yaml": "name: x\ntext: Don't\nkind: text\n",
 		"snippets/README.md": "no snippet", "snippets/.hidden.yaml": "[", "snippets/.git/x.yaml": "[", "snippets/a.yaml.lock": "",
-		"scripts/x.yaml": "[",
 	}))
 	if ids != "a;b/a;" || problems != "" {
 		t.Errorf("got %s %s", ids, problems)

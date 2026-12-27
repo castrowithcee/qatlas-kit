@@ -44,7 +44,7 @@ func (r *reader) takeEscaped() {
 
 func (r *reader) flush() {
 	if r.text.Len() > 0 {
-		r.parts = append(r.parts, part{'t', r.text.String()})
+		r.parts = append(r.parts, part{kind: 't', text: r.text.String()})
 		r.text.Reset()
 	}
 }
@@ -67,6 +67,9 @@ func (r *reader) lose(what string) {
 // markAt returns the placeholder that starts s, or an empty text.
 func markAt(s string) string {
 	if _, n := named(s); n > 0 {
+		return s[:n]
+	}
+	if _, n := scriptAt(s); n > 0 {
 		return s[:n]
 	}
 	if strings.HasPrefix(s, ListMark) {
@@ -92,10 +95,12 @@ func (r *reader) placeholder() bool {
 		}
 	}
 	r.flush()
-	if mark == ListMark {
-		r.parts = append(r.parts, part{'l', ""})
+	if at, n := scriptAt(mark); n > 0 {
+		r.parts = append(r.parts, part{'s', at, r.at})
+	} else if mark == ListMark {
+		r.parts = append(r.parts, part{'l', "", r.at})
 	} else {
-		r.parts = append(r.parts, part{'n', mark[2 : len(mark)-2]})
+		r.parts = append(r.parts, part{'n', mark[2 : len(mark)-2], r.at})
 	}
 	r.at += len(mark)
 	return true

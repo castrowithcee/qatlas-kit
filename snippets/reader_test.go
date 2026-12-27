@@ -110,6 +110,7 @@ func TestUnsafePlacesAreRefused(t *testing.T) {
 		{ShellSh, "echo $(( {{v}} + 1 ))", ErrPosition},
 		{ShellSh, "(( {{v}} > 1 ))", ErrPosition},
 		{ShellSh, "[[ {{v}} -gt 1 ]]", ErrPosition},
+		{ShellSh, "[[ -n \"]]\" && {{v}} -gt 1 ]]", ErrPosition},
 		{ShellSh, "a[{{v}}]=1", ErrPosition},
 		{ShellSh, "x=({{v}})", ErrPosition},
 		{ShellSh, "echo ${x:-{{v}}}", ErrPosition},
@@ -187,6 +188,7 @@ func TestRandomCommandsKeepValuesApart(t *testing.T) {
 		"echo ", "a", "'", `"`, "`", "#", " #", " ", "\n", `\`, "\\\n", "$", "$(", ")", "(", "${x:-", "}", "{{v}}", " {{v}} ", "{{v}}", "{}",
 		"cat <<EOF", "<<'EOF'", "<<-EOF", "EOF", "\nEOF\n", "\nEOF\n", "\t", ";", "case x in x) ", ";; esac", "$((", "))", "1",
 		"|cat", ">f", "<", "$'", "x=", "&&", " # don't\n", "it's", "'b c'", `"b $(echo c)"`, "$x", "${x#", "$#", "\n{ ", "\n}\n", "-", "!", "[", "]", "a[", "]=1", "[[ ", " -eq 1 ]]",
+		"{{script:it's}}", " {{script:$(touch PWNED)}} ", "{{script:]]\"`}}", `\{{script:a'}}`,
 	}
 	if runtime.GOOS == "windows" {
 		t.Skip("starting a shell is too slow for this many calls")
@@ -201,12 +203,16 @@ func TestRandomCommandsKeepValuesApart(t *testing.T) {
 			b.WriteString(pieces[rng.IntN(len(pieces))])
 		}
 		command := b.String()
-		if names, _, err := Placeholders(command); err != nil || len(names) == 0 {
+		need, err := Snippet{Command: command}.Needs()
+		if err != nil || len(need.Names)+len(need.Scripts) == 0 {
 			continue
 		}
 		ran++
 		value := hostile[rng.IntN(len(hostile))]
-		v := Values{List: []string{value, "x"}, Named: map[string]string{"v": value}}
+		v := Values{List: []string{value, "x"}, Named: map[string]string{"v": value}, Scripts: map[string]string{}}
+		for _, at := range need.Scripts {
+			v.Scripts[at] = value
+		}
 		line, _, err := Line(command, v)
 		if err != nil {
 			t.Fatal(err)

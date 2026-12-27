@@ -29,11 +29,15 @@ var (
 type Values struct {
 	List  []string
 	Named map[string]string
+	// Scripts holds the file of each script the command refers to, by its path in the source, where the command runs.
+	// Contents.ScriptFiles gives it.
+	Scripts map[string]string
 }
 
 type part struct {
-	kind byte // 't' text, 'l' list, 'n' named value
+	kind byte // 't' text, 'l' list, 'n' named value, 's' script
 	text string
+	at   int // where the mark of a value or script begins
 }
 
 func nameByte(c byte) bool {
@@ -72,22 +76,27 @@ func quoteAt(s string) (kind byte, size int) {
 // stays. In PowerShell the backtick does that, and a backslash only before { outside quotes: it is dropped, so
 // \{} is the text {}.
 func parse(command string, ps bool) ([]part, error) {
-	r := reader{src: command}
-	if ps {
-		r.ps(false)
-	} else {
-		r.sh(false)
-	}
-	r.flush()
+	r := readCommand(command, ps)
 	if r.err != nil {
 		return nil, r.err
 	}
 	return r.parts, nil
 }
 
+func readCommand(command string, ps bool) *reader {
+	r := &reader{src: command}
+	if ps {
+		r.ps(false)
+	} else {
+		r.sh(false)
+	}
+	r.flush()
+	return r
+}
+
 // Placeholders names the values a command asks for: each {{name}} once, in order of first use, and whether
 // it holds {}. A placeholder in quotes is an ErrQuoted, one in another place that does not keep its value apart an
-// ErrPosition.
+// ErrPosition. It cannot name a script the command refers to, which is an ErrNoScript: Snippet.Needs does.
 func Placeholders(command string) (names []string, list bool, err error) {
 	return placeholders(command, false)
 }
@@ -97,41 +106,67 @@ func placeholders(command string, ps bool) (names []string, list bool, err error
 	if err != nil {
 		return nil, false, err
 	}
-	names, list = asked(parts)
-	return names, list, nil
+	need := needs(parts)
+	if len(need.Scripts) > 0 {
+		return nil, false, fmt.Errorf("%w: %q", ErrNoScript, need.Scripts[0])
+	}
+	return need.Names, need.List, nil
 }
 
-// asked returns each name in parts once, in order of first use, and whether they hold the list.
-func asked(parts []part) (names []string, list bool) {
+// asked returns each named value and script in parts once, in order of first use, and whether they hold the list.
+func asked(parts []part) (items []part, list bool) {
 	for _, p := range parts {
 		switch p.kind {
 		case 'l':
 			list = true
-		case 'n':
-			if !slices.Contains(names, p.text) {
-				names = append(names, p.text)
+		case 'n', 's':
+			if indexOf(items, p) < 0 {
+				items = append(items, p)
 			}
 		}
 	}
-	return names, list
+	return items, list
 }
 
-func (v Values) check(names []string) error {
-	for _, n := range names {
-		val, ok := v.Named[n]
-		if !ok {
-			return fmt.Errorf("%w: %s", ErrMissing, n)
+// indexOf returns where items hold the value or script that p asks for, or -1.
+func indexOf(items []part, p part) int {
+	return slices.IndexFunc(items, func(o part) bool { return o.kind == p.kind && o.text == p.text })
+}
+
+// of returns what each of items stands for, and checks it and the list.
+func (v Values) of(items []part) ([]string, error) {
+	var out []string
+	for _, p := range items {
+		val, ok := v.Named[p.text]
+		if p.kind == 's' {
+			if val = v.Scripts[p.text]; val == "" {
+				return nil, fmt.Errorf("%w: %q", ErrNoScript, p.text)
+			}
+		} else if !ok {
+			return nil, fmt.Errorf("%w: %s", ErrMissing, p.text)
 		}
 		if strings.IndexByte(val, 0) >= 0 {
-			return fmt.Errorf("%w: %s", ErrNUL, n)
+			return nil, fmt.Errorf("%w: %s", ErrNUL, p.text)
 		}
+		out = append(out, val)
 	}
 	for _, e := range v.List {
 		if strings.IndexByte(e, 0) >= 0 {
-			return ErrNUL
+			return nil, ErrNUL
 		}
 	}
-	return nil
+	return out, nil
+}
+
+// arguments is of for a command: the path of a script is never read as an option there.
+func (v Values) arguments(items []part) ([]string, error) {
+	out, err := v.of(items)
+	for i := range out {
+		if items[i].kind == 's' {
+			out[i] = asArgument(out[i])
+		}
+	}
+	return out, err
 }
 
 // movesArgs finds what may change the arguments of the script before {} is reached: a function, which has its own,
@@ -139,24 +174,25 @@ func (v Values) check(names []string) error {
 var movesArgs = regexp.MustCompile(`\(\s*\)|\b(?:function|set|shift)\b`)
 
 // Script turns a command into a script for `sh -c script sh args...`. The script holds no value: each {{name}}
-// reads an argument and {} expands to the list, so nothing a value holds is ever read as a command. The
-// arguments are the named values in the order Placeholders gives, then the list, if the command has {}.
+// reads an argument and {} expands to the list, so nothing a value holds is ever read as a command. The file of a
+// script the command refers to is a value too. The arguments are these values in order of first use, then the list, if
+// the command has {}.
 func Script(command string, v Values) (script string, args []string, err error) {
 	parts, err := parse(command, false)
 	if err != nil {
 		return "", nil, err
 	}
-	names, list := asked(parts)
-	if err := v.check(names); err != nil {
+	items, list := asked(parts)
+	args, err = v.arguments(items)
+	if err != nil {
 		return "", nil, err
 	}
 	var b strings.Builder
-	for i, n := range names {
+	for i := range items {
 		fmt.Fprintf(&b, "snippet_v%d=${%d}; ", i, i+1)
-		args = append(args, v.Named[n])
 	}
-	if len(names) > 0 {
-		fmt.Fprintf(&b, "shift %d; ", len(names))
+	if len(items) > 0 {
+		fmt.Fprintf(&b, "shift %d; ", len(items))
 	}
 	all := `"$@"`
 	if list && movesArgs.MatchString(command) {
@@ -173,8 +209,8 @@ func Script(command string, v Values) (script string, args []string, err error) 
 			b.WriteString(p.text)
 		case 'l':
 			b.WriteString(all)
-		case 'n':
-			b.WriteString(`"$snippet_v` + strconv.Itoa(slices.Index(names, p.text)) + `"`)
+		case 'n', 's':
+			b.WriteString(`"$snippet_v` + strconv.Itoa(indexOf(items, p)) + `"`)
 		}
 	}
 	if list {
@@ -201,8 +237,9 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 	if ps {
 		quote = psQuote
 	}
-	names, _ := asked(parts)
-	if err := v.check(names); err != nil {
+	items, _ := asked(parts)
+	values, err := v.arguments(items)
+	if err != nil {
 		return "", -1, err
 	}
 	var b strings.Builder
@@ -211,8 +248,8 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 		switch p.kind {
 		case 't':
 			b.WriteString(p.text)
-		case 'n':
-			b.WriteString(quote(v.Named[p.text]))
+		case 'n', 's':
+			b.WriteString(quote(values[indexOf(items, p)]))
 		case 'l':
 			if listAt < 0 {
 				listAt = b.Len()
