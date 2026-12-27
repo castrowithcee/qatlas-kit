@@ -47,7 +47,7 @@ func TestEveryHintOfEveryTabIsInTheBarOrTheOverview(t *testing.T) {
 			if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height {
 				t.Errorf("%s: %d rows below the workspace", where, m.height-ws.Y-ws.Height)
 			}
-			if bar := barText(m); !strings.HasSuffix(bar, "actions • help ") || strings.Contains(bar, "[") {
+			if bar := barText(m); !strings.HasSuffix(bar, "actions  help ") || strings.Contains(bar, "[") {
 				t.Errorf("%s: bar %q", where, bar)
 			}
 			var gone []tui.ActionID

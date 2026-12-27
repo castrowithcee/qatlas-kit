@@ -97,7 +97,7 @@ func TestEveryIconNameIsOneOfTheKit(t *testing.T) {
 // iconRow reports the name of the icon a line of the list shows at its end.
 func iconRow(line string) (string, bool) {
 	line = strings.TrimRight(line, " ")
-	if strings.HasPrefix(line, "/ ") { // the typed filter
+	if strings.HasPrefix(line, " ⌕ ") { // the typed filter
 		return "", false
 	}
 	for _, x := range icons.General() {

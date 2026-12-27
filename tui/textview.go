@@ -731,7 +731,7 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 		v.body = height - 1
 	}
 	// The line below a flat search field takes a row of the text, while one is left beside it.
-	under := v.searching && v.spec.FieldLook == FieldsFlat && height >= 3
+	under := v.searching && v.keys.lookOf(v.spec.FieldLook) == FieldsFlat && height >= 3
 	if under {
 		v.body--
 	}
@@ -1005,17 +1005,16 @@ func (v *TextView) status(styles Styles, width, at, shown int, under bool) ([]st
 	}
 	var items []statusItem
 	var pos string
-	fieldW := 0
 	if v.searching {
-		items, pos, fieldW = searchStatus(styles, width, v.keys.Label(v.spec.Keys.Search), v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, v.spec.FieldLook)
+		if v.keys.lookOf(v.spec.FieldLook) == FieldsFlat {
+			return flatSearchStatus(styles, width, v.text, v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, under)
+		}
+		items, pos = searchStatus(styles, width, v.keys.Label(v.spec.Keys.Search), v.spec.Keys.Search, &v.query, v.matchInfo(), long, short)
 	} else {
 		items, pos = fitButtons(styles, width, v.buttons(styles), long, short)
 	}
 	line, targets := statusLine(styles, width, items, pos)
-	if !under {
-		return []string{line}, targets
-	}
-	return searchRule(styles, width, line, targets, v.keys.Label(v.spec.Keys.Search), fieldW)
+	return []string{line}, targets
 }
 
 func (v *TextView) selectPos(x, y int) (textPos, bool) { return v.layout.pos(x, y) }

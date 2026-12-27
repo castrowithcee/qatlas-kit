@@ -965,13 +965,13 @@ func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 		}
 		lines = append(lines, "")
 		var input []string
-		if d.spec.FieldLook == FieldsFlat {
+		if d.keys.lookOf(d.spec.FieldLook) == FieldsFlat {
 			input = styles.flatInput(d.input.view(max(width-2, 0), styles, true, mask), width, true, under)
 		} else {
 			input = []string{fieldStyle(styles, false).Render(d.input.view(width, styles, true, mask))}
 		}
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(input)}, Zone: ZoneForm, Item: dialogInputRef},
-			lineTarget(&d.input.textLine, d.spec.FieldLook.pad(), len(lines), max(width-2*d.spec.FieldLook.pad(), 0)))
+			lineTarget(&d.input.textLine, d.keys.lookOf(d.spec.FieldLook).pad(), len(lines), max(width-2*d.keys.lookOf(d.spec.FieldLook).pad(), 0)))
 		lines = append(lines, input...)
 		rows, rt := d.input.rows(width+1, styles)
 		targets = append(targets, OffsetTargets(rt, 0, len(lines))...)
@@ -1183,7 +1183,7 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 // shrinks as they come and go.
 func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
 	// The line below a flat input gives way before the dialog gives way to View.
-	if view, targets, ok = d.boxed(styles, screen, width, height, room, true); !ok && d.spec.Input != nil && d.spec.FieldLook == FieldsFlat {
+	if view, targets, ok = d.boxed(styles, screen, width, height, room, true); !ok && d.spec.Input != nil && d.keys.lookOf(d.spec.FieldLook) == FieldsFlat {
 		view, targets, ok = d.boxed(styles, screen, width, height, room, false)
 	}
 	return view, targets, ok

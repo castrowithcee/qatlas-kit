@@ -109,6 +109,7 @@ const (
 	TextListAll        TextID = "tui.list.all"
 	TextSearchKey      TextID = "tui.search.key"
 	TextSearchPrompt   TextID = "tui.search.prompt"
+	TextSearchBar      TextID = "tui.search.bar"
 	TextFilterAll      TextID = "tui.filter.all"
 	TextDialogUnread   TextID = "tui.dialog.unread"
 	TextFilterButton   TextID = "tui.filter.button"
@@ -285,6 +286,7 @@ const (
 	TextEditorRegexp           TextID = "tui.editor.regexp"
 	TextEditorInSelection      TextID = "tui.editor.inselection"
 	TextEditorReplace          TextID = "tui.editor.replace"
+	TextEditorReplaceBar       TextID = "tui.editor.replacebar"
 	TextEditorReplaceAll       TextID = "tui.editor.replaceall"
 	TextEditorReplaced         TextID = "tui.editor.replaced"
 	TextEditorNothingSelected  TextID = "tui.editor.nothingselected"
@@ -604,19 +606,21 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextListNoMatch:    "No entry matches %q. %s clears the filter.",
 			TextListNoGroup:    "no group",
 
-			TextPathNavColumn:   "Place",
-			TextPathNavKey:      "Key",
-			TextPathNavOverview: "All areas",
-			TextPathNavEmpty:    "Nothing to choose here.",
-			TextListAll:         "all",
-			TextSearchKey:       "%s search…",
-			TextSearchPrompt:    "Type to search",
-			TextFilterAll:       "all",
-			TextDialogUnread:    "Not read yet: %d lines. %s shows the next ones.",
-			TextFilterButton:    "Filter (%d)",
-			TextFilterTitle:     "Filter",
-			TextFilterApply:     "apply",
-			TextFilterNoValue:   "No value matches %q. Delete the search or press %s to close.",
+			TextPathNavColumn:    "Place",
+			TextPathNavKey:       "Key",
+			TextPathNavOverview:  "All areas",
+			TextPathNavEmpty:     "Nothing to choose here.",
+			TextListAll:          "all",
+			TextSearchKey:        "%s search…",
+			TextSearchPrompt:     "Type to search",
+			TextSearchBar:        "Search…",
+			TextEditorReplaceBar: "Replace with…",
+			TextFilterAll:        "all",
+			TextDialogUnread:     "Not read yet: %d lines. %s shows the next ones.",
+			TextFilterButton:     "Filter (%d)",
+			TextFilterTitle:      "Filter",
+			TextFilterApply:      "apply",
+			TextFilterNoValue:    "No value matches %q. Delete the search or press %s to close.",
 
 			TextDocTabsTitle:     "Open tabs",
 			TextDocTabsEmpty:     "No tab is open.",
@@ -1067,19 +1071,21 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextListNoMatch:    "Kein Eintrag passt zu %q. %s leert den Filter.",
 			TextListNoGroup:    "ohne Gruppe",
 
-			TextPathNavColumn:   "Ziel",
-			TextPathNavKey:      "Taste",
-			TextPathNavOverview: "Alle Bereiche",
-			TextPathNavEmpty:    "Hier gibt es nichts zu wählen.",
-			TextListAll:         "alle",
-			TextSearchKey:       "%s suchen…",
-			TextSearchPrompt:    "Zum Suchen tippen",
-			TextFilterAll:       "alle",
-			TextDialogUnread:    "Noch nicht gelesen: %d Zeilen. %s zeigt die nächsten.",
-			TextFilterButton:    "Filter (%d)",
-			TextFilterTitle:     "Filter",
-			TextFilterApply:     "übernehmen",
-			TextFilterNoValue:   "Kein Wert passt zu %q. Suche löschen oder mit %s schließen.",
+			TextPathNavColumn:    "Ziel",
+			TextPathNavKey:       "Taste",
+			TextPathNavOverview:  "Alle Bereiche",
+			TextPathNavEmpty:     "Hier gibt es nichts zu wählen.",
+			TextListAll:          "alle",
+			TextSearchKey:        "%s suchen…",
+			TextSearchPrompt:     "Zum Suchen tippen",
+			TextSearchBar:        "Suchen…",
+			TextEditorReplaceBar: "Ersetzen durch…",
+			TextFilterAll:        "alle",
+			TextDialogUnread:     "Noch nicht gelesen: %d Zeilen. %s zeigt die nächsten.",
+			TextFilterButton:     "Filter (%d)",
+			TextFilterTitle:      "Filter",
+			TextFilterApply:      "übernehmen",
+			TextFilterNoValue:    "Kein Wert passt zu %q. Suche löschen oder mit %s schließen.",
 
 			TextDocTabsTitle:     "Offene Tabs",
 			TextDocTabsEmpty:     "Kein Tab ist offen.",

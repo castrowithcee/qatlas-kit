@@ -12,7 +12,9 @@ import (
 type formWindow struct {
 	above            []int
 	height, top, end int
-	lo, hi           int
+	// whole is the height that whole blocks may take: that of the window and the blank row below the last of them.
+	whole  int
+	lo, hi int
 	// tail says that no field that takes input ends the form.
 	tail bool
 }
@@ -29,21 +31,20 @@ func (w formWindow) block(y int) int {
 // bottom is the first line after a window from line top on: whole blocks, and a part only of one that is taller
 // than the window.
 func (w formWindow) bottom(top int) int {
-	end := top + w.height
-	if at := w.above[w.block(end)]; at > top {
+	if at := w.above[w.block(top+w.whole)]; at > top {
 		return at
 	}
-	return min(end, w.above[len(w.above)-1])
+	return min(top+w.height, w.above[len(w.above)-1])
 }
 
 // last is the line a window that shows the end of the form starts on.
 func (w formWindow) last() int {
 	n := len(w.above) - 1
 	total := w.above[n]
-	if total-w.above[n-1] > w.height {
+	if total-w.above[n-1] > w.whole {
 		return total - w.height
 	}
-	i, _ := slices.BinarySearch(w.above, total-w.height)
+	i, _ := slices.BinarySearch(w.above, total-w.whole)
 	return w.above[i]
 }
 
@@ -58,8 +59,8 @@ func (f *Form) scrollHidden(by int) bool {
 	if by > 0 {
 		i := w.block(w.end)
 		switch from, to := w.above[i], w.above[i+1]; {
-		case to-from <= w.height:
-			at, _ := slices.BinarySearch(w.above, to-w.height)
+		case to-from <= w.whole:
+			at, _ := slices.BinarySearch(w.above, to-w.whole)
 			top = w.above[at]
 		case w.top < from:
 			top = from
@@ -69,7 +70,7 @@ func (f *Form) scrollHidden(by int) bool {
 	} else {
 		i := w.block(w.top - 1)
 		top = w.above[i]
-		if w.above[i+1]-top > w.height {
+		if w.above[i+1]-top > w.whole {
 			top = max(top, w.top-w.height)
 		}
 	}
@@ -161,7 +162,7 @@ func (f *Form) readOnlyStops(blocks []formBlock) []formStop {
 		from, to := w.above[i], w.above[i+1]
 		for at := from; ; at += w.height {
 			stops = append(stops, formStop{-1, min(at, max(to-w.height, from), w.last())})
-			if at+w.height >= to {
+			if at+w.whole >= to {
 				break
 			}
 		}

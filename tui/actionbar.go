@@ -190,14 +190,14 @@ func (f *frameRun) barLabel(g HintGroup) string {
 // fitBar drops buttons until the bar fits width: the hints from the last one, the actions of FrameSpec.Bar, the hints
 // that stay; then it shortens the answers, the longest first, and drops the help. The action overview, which lists
 // what is gone, stays to the end.
-func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barButton) {
+func (s Styles) fitBar(left, right []barButton, width, gap int) ([]barButton, []barButton) {
 	fits := func() bool {
-		total := -1
+		total := -gap
 		for _, b := range left {
-			total += b.cells() + 1
+			total += b.cells() + gap
 		}
 		for _, b := range right {
-			total += b.cells() + 1
+			total += b.cells() + gap
 		}
 		return total <= width
 	}
@@ -224,12 +224,15 @@ func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barBu
 }
 
 // barLine draws the bar as one line of width cells on one fill, the buttons parted by a point, and returns a click
-// target over each button.
+// target over each button. In the flat look there is no point: the blanks inside the buttons part them.
 func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 	left, right := f.barButtons(spec)
-	left, right = f.styles.fitBar(left, right, width)
 	ground, point := f.styles.barStyles()
-	sep := point.Render(f.styles.Glyph(GlyphBarSeparator))
+	sep, sepWidth := point.Render(f.styles.Glyph(GlyphBarSeparator)), 1
+	if f.keys.flat() {
+		sep, sepWidth = "", 0
+	}
+	left, right = f.styles.fitBar(left, right, width, sepWidth)
 	var b strings.Builder
 	var targets []Target
 	x := 0
@@ -237,7 +240,7 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 		for i, btn := range buttons {
 			if i > 0 {
 				b.WriteString(sep)
-				x++
+				x += sepWidth
 			}
 			b.WriteString(ground.Render(" " + btn.label + " "))
 			if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
@@ -247,14 +250,14 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 		}
 	}
 	draw(left)
-	end := len(right) - 1
+	end := (len(right) - 1) * sepWidth
 	for _, btn := range right {
 		end += btn.cells()
 	}
 	switch gap := width - x - max(end, 0); {
-	case len(left) > 0 && len(right) > 0 && gap <= 1:
+	case len(left) > 0 && len(right) > 0 && gap <= sepWidth:
 		b.WriteString(sep)
-		x++
+		x += sepWidth
 	case gap > 0:
 		b.WriteString(ground.Render(strings.Repeat(" ", gap)))
 		x += gap

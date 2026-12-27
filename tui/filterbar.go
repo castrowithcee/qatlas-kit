@@ -89,8 +89,8 @@ type FilterBar struct {
 	modal   bool
 	draft   []int
 	mfocus  int
-	mshown  int // fields with room in the last ModalView
-	look    FieldLook
+	mshown  int       // fields with room in the last ModalView
+	look    FieldLook // FilterBarSpec.FieldLook, see drawnLook
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -750,8 +750,11 @@ func barMarker(focused bool) string {
 	return "  "
 }
 
+// drawnLook is the look of the bar: that of its spec or of Keymap.SetLook.
+func (b *FilterBar) drawnLook() FieldLook { return b.keys.lookOf(b.look) }
+
 // Height is the number of rows View draws: one, or two with FieldsFlat for the lines below the fields.
-func (b *FilterBar) Height() int { return b.look.rows() }
+func (b *FilterBar) Height() int { return b.drawnLook().rows() }
 
 // View draws the bar on one line of width cells, on two with FieldsFlat (see Height): the fields as choice fields "label: value", the focused one
 // behind the marker ">", and the search field of the list of the spec at the right end where the list draws
@@ -768,7 +771,7 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	for i := range b.fields {
 		labels[i], values[i] = b.label(i)
 	}
-	flat, rows := b.look == FieldsFlat, b.Height()
+	flat, rows := b.drawnLook() == FieldsFlat, b.Height()
 	marker := 2
 	if flat {
 		marker = 0
@@ -811,11 +814,12 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 	}
 	searchField := func(x, w int) string {
 		targets = append(targets, Target{Rect: Rect{X: x, Width: w, Height: rows}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
-		if t, ok := list.queryTarget(x, 0, w, b.look); ok {
+		if t, ok := list.queryTarget(x, 0, w, b.drawnLook(), styles); ok {
 			targets = append(targets, t)
 		}
-		under(x, w, list.searchFocused() && b.focus < 0)
-		return list.searchField(w, b.look, styles)
+		focused := list.searchFocused() && b.focus < 0
+		under(x, w, focused)
+		return list.searchField(w, b.drawnLook(), styles, focused)[0]
 	}
 	draw := func(widths []int, used, searchWidth int) string {
 		var line strings.Builder
@@ -872,10 +876,10 @@ func (b *FilterBar) View(styles Styles, width int) (string, []Target) {
 				key = Escape(list.keys.Label(list.spec.Keys.Search))
 			}
 			switch {
-			case rest >= searchFieldMin || !idle:
+			case rest >= searchFieldMin || !idle || flat && rest >= 3:
 				sw = min(searchFieldMax, rest)
 				line += strings.Repeat(" ", width-bw-sw) + searchField(width-sw, sw)
-			case key != "" && lipgloss.Width(key) <= rest:
+			case !flat && key != "" && lipgloss.Width(key) <= rest:
 				sw = lipgloss.Width(key)
 				targets = append(targets, Target{Rect: Rect{X: width - sw, Width: sw, Height: 1}, Zone: ZoneFilters, Action: list.spec.Keys.Search})
 				line += strings.Repeat(" ", width-bw-sw) + styles.Render(StyleHint, key)
@@ -901,8 +905,9 @@ const maxValueRows = 8
 // returns a target for the panel and, above it, one per drawn value and one for the scroll bar, counted from the
 // top left of the panel.
 func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Target) {
-	extra := b.look.rows() - 1 // the line below a flat search line
-	if !b.open || b.focus < 0 || width < 5 || height < 3+extra {
+	flat := b.drawnLook() == FieldsFlat
+	extra := b2i(flat && height >= 4) // the line below the search bar, the first to go
+	if !b.open || b.focus < 0 || width < 5 || height < 3 {
 		return "", nil
 	}
 	f := b.fields[b.focus]
@@ -916,7 +921,11 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 		inner = max(inner, lipgloss.Width(labels[j])+2+lipgloss.Width(blank))
 	}
 	prompt := Escape(b.text.Lookup(TextSearchPrompt))
-	inner = max(inner, lipgloss.Width(prompt)+2)
+	if _, col := styles.searchLead(width); flat {
+		inner = max(inner, col+lipgloss.Width(Escape(b.text.Lookup(TextSearchBar)))+2) // the cursor and the margin
+	} else {
+		inner = max(inner, lipgloss.Width(prompt)+2)
+	}
 	inner = max(min(inner, width-4), 1)
 	// The rows below the search line: the values, or the wrapped sentence of a search without match.
 	var sentence []string
@@ -933,17 +942,22 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	if rows > 0 && at >= b.scroll+rows {
 		b.scroll = at - rows + 1
 	}
-	query := Pad(Clip("  "+b.query.view(max(inner-2, 0), styles, true, ""), inner), inner)
-	if len(b.query.runes) == 0 {
-		query = Pad("  "+styles.placeholder(styles.Truncate(prompt, max(inner-2, 0))), inner)
-	}
-	lines := []string{query}
-	if b.look == FieldsFlat {
-		lines = []string{styles.fieldSurface(query, inner), styles.fieldRule(inner, true)}
-	}
+	var lines []string
 	var targets []Target
-	if len(b.query.runes) > 0 && inner > 2 {
-		targets = append(targets, lineTarget(&b.query, 2, 0, inner-2))
+	if flat {
+		lines = styles.searchBar(b.text, &b.query, inner, true)[:1+extra]
+		if t := styles.searchTarget(&b.query, 0, 0, inner); len(b.query.runes) > 0 && t.Rect.Width > 0 {
+			targets = append(targets, t)
+		}
+	} else {
+		query := Pad(Clip("  "+b.query.view(max(inner-2, 0), styles, true, ""), inner), inner)
+		if len(b.query.runes) == 0 {
+			query = Pad("  "+styles.placeholder(styles.Truncate(prompt, max(inner-2, 0))), inner)
+		}
+		lines = []string{query}
+		if len(b.query.runes) > 0 && inner > 2 {
+			targets = append(targets, lineTarget(&b.query, 2, 0, inner-2))
+		}
 	}
 	for k := 0; k < rows; k++ {
 		if len(match) == 0 {
@@ -997,7 +1011,7 @@ func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 		}
 		lw = max(lw, lipgloss.Width(labels[i]))
 	}
-	per := b.look.rows()
+	per := b.drawnLook().rows()
 	rows := make([]string, 0, n*per)
 	var targets []Target
 	for i, f := range b.fields {
@@ -1005,7 +1019,7 @@ func (b *FilterBar) modalRows(styles Styles, width int) ([]string, []Target) {
 		head, _ := fieldFrame(styles, label)
 		text := Pad(fieldText(styles, label, values[i], max(width-2, fieldLeast(styles, label))), max(width-2, 0))
 		marker := 2
-		if b.look == FieldsFlat {
+		if b.drawnLook() == FieldsFlat {
 			marker = 0
 			rows = append(rows, fieldStyle(styles, false).Render(text), styles.fieldRule(lipgloss.Width(text), i == b.mfocus))
 		} else {
@@ -1081,7 +1095,7 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 	}
 	rows, targets := b.modalRows(styles, max(width-3, 1))
 	// The modal scrolls by whole fields.
-	per := b.look.rows()
+	per := b.drawnLook().rows()
 	b.mshown = max(height/per, 1)
 	first := max(min(b.mfocus-b.mshown+1, len(b.fields)-b.mshown), 0)
 	start := first * per
