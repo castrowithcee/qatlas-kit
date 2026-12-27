@@ -32,12 +32,11 @@ func loadSidebar(width, collapsed *string, schema Schema, prefs *Prefs, warnings
 		}
 	}
 	if collapsed != nil {
-		switch *collapsed {
-		case "true", "false":
-			prefs.SidebarCollapsed = *collapsed == "true"
-		default:
-			warnings = append(warnings, Warning{ID: tui.TextPrefsNotOneOf,
-				Args: []any{"sidebar_collapsed", *collapsed, []string{"true", "false"}, "false"}})
+		values := []string{"true", "false"}
+		if i := slices.Index(values, *collapsed); i >= 0 {
+			prefs.SidebarCollapsed = i == 0
+		} else {
+			warnings = append(warnings, Warning{ID: tui.TextPrefsNotOneOf, Args: []any{"sidebar_collapsed", *collapsed, values, "false"}})
 		}
 	}
 	return warnings
