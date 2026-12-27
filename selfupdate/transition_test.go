@@ -172,10 +172,21 @@ func TestTransitionStep(t *testing.T) {
 	})
 
 	t.Run("context ends", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(ctx, time.Second)
+		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
-		r := installWithStep(t, ctx, program, "v1.1.0", "hang", nil)
-		if te := r.transitionError(t); te.Reverted || te.RevertErr != nil || !r.result.Updated || !errors.Is(r.err, context.DeadlineExceeded) {
+		r := installWithStep(t, ctx, program, "v1.1.0", "hang", func(c *Client) {
+			record := c.TransitionArgs[2]
+			go func() {
+				// The record shows that the step runs; a deadline could pass during the installation before it.
+				for ctx.Err() == nil {
+					if _, err := os.Stat(record); err == nil {
+						cancel()
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+			}()
+		})
+		if te := r.transitionError(t); te.Reverted || te.RevertErr != nil || !r.result.Updated || !errors.Is(r.err, context.Canceled) {
 			t.Fatalf("transition error %v, result %+v", r.err, r.result)
 		}
 		r.assertNew(t, program)
