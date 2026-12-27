@@ -14,6 +14,10 @@ type hereDoc struct {
 
 var hereMark = regexp.MustCompile("^(<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"$\\\\`\n]+)\"|(\\\\?)([\\w.-]+)))(?:[ \t\n;&|<>()]|$)")
 
+// readAsCode finds what a shell that takes a comment for words would read as a quote, an escape, an expansion, a group,
+// a pattern, a here-document or an entry of its history, so that the next lines may stand somewhere else than they do.
+var readAsCode = regexp.MustCompile("['\"`\\\\$(){}\\[\\]<]|![^ \t]")
+
 // numberTest finds the comparisons of [[ ]] that take their operands as arithmetic.
 var numberTest = regexp.MustCompile(`[ \t\n]-(?:eq|ne|lt|le|gt|ge)[ \t\n]`)
 
@@ -47,6 +51,9 @@ func (r *reader) sh(nested bool) {
 			r.take(1)
 		case c == '#' && atStart:
 			end := r.lineEnd()
+			if text := r.src[r.at:end]; r.comment == "" && readAsCode.MatchString(text) {
+				r.comment = text
+			}
 			if nested && oldBash(r.src[r.at:end]) {
 				r.lose("quotes in a comment in $( )")
 			}

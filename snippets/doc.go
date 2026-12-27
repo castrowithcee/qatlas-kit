@@ -258,10 +258,15 @@
 // function, set or shift in the command may change "$@". The arguments are the named values and the files of scripts in
 // order of first use, then the list. Line returns the command to show or edit, with each value in single
 // quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of the command
-// and of its values, and is meant for sh: a shell that reads # in a line typed by a person as text, as zsh
-// does, may take it otherwise. In both forms the shell never reads a value or an entry as a command, and a
+// and of its values, and is meant for sh. In both forms the shell never reads a value or an entry as a command, and a
 // value with a NUL byte is refused with ErrNUL. On Windows the arguments travel as one command line, which an
 // MSYS sh splits by its own rules, so a value with quotes or a line break may arrive changed there.
+//
+// Where a line goes to the input line of a shell, call CheckTyped before. An interactive zsh takes a comment there for
+// words. The apostrophe in # don't then opens a quote, the next one, which begins a value in a later line, ends it, and
+// the value is read as code. So CheckTyped refuses a placeholder after a comment with a quote, a backslash, $, a bracket
+// or brace, < or a ! before a character with ErrComment. A comment after the last placeholder and one of plain words
+// pass. Known limit: such a shell still takes a comment that passes for the call of a command #, which it does not have.
 //
 // PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
 // PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The
@@ -293,7 +298,7 @@
 // option. A script without a known interpreter, with damaged metadata or that is missing gives no call.
 //
 // Placeholders in quotes and in other places that would not keep a value apart are refused in a command, and values
-// never enter a script.
+// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value.
 //
 // # Options
 //
