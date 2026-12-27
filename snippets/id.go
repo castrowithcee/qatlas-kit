@@ -12,8 +12,8 @@ const (
 	fileEnding = ".yaml"
 	// maxDepth is how many folders an ID may lead through.
 	maxDepth = 8
-	// maxPart is the longest part of an ID in bytes. It leaves room for the ending and for the names of the lock, the
-	// backups and the temporary files beside a file, as names of 255 bytes are the limit of most file systems.
+	// maxPart is the longest part of an ID in bytes. It leaves room for the ending and for what other programs add to a
+	// name beside it, as names of 255 bytes are the limit of most file systems.
 	maxPart = 160
 	// maxNewID is the longest ID made from a name in bytes, without its number.
 	maxNewID = 60

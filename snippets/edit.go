@@ -1,8 +1,6 @@
 package snippets
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -10,8 +8,21 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// known are the keys of a Snippet. Every other key of an entry is left as it is.
-var known = []string{"name", "command", "tags", "files", "confirm", "shell", "keys"}
+// schema holds the keys of a mapping that belong to this package, each with those of the mapping below it. "*" stands
+// for any key. Every other key is left as it is.
+type schema map[string]schema
+
+func (k schema) below(key string) (sub schema, known bool) {
+	if sub, known = k[key]; !known {
+		sub, known = k["*"]
+	}
+	return sub, known
+}
+
+var (
+	anyKey = schema{"*": nil}
+	inFile = schema{"name": nil, "command": nil, "tags": nil, "files": nil, "confirm": nil, "shell": nil, "keys": anyKey}
+)
 
 // Op is one change of a collection, made by Add, Change, Replace or Remove.
 type Op func(*collection) error
@@ -63,6 +74,10 @@ func Change(name string, change func(*Snippet) error) Op {
 		if i < 0 {
 			return fmt.Errorf("%w: %q", ErrNotFound, name)
 		}
+		var old yaml.Node
+		if err := old.Encode(c.items[i]); err != nil {
+			return err
+		}
 		s := c.items[i]
 		if err := change(&s); err != nil {
 			return err
@@ -77,7 +92,7 @@ func Change(name string, change func(*Snippet) error) Op {
 		if err := n.Encode(s); err != nil {
 			return err
 		}
-		mergeEntry(c.seq.Content[i], &n)
+		merge(c.seq.Content[i], &old, &n, inFile)
 		c.items[i] = s
 		return nil
 	}
@@ -105,28 +120,61 @@ func equal(a, b *yaml.Node) bool {
 	return a.Kind == b.Kind && a.Tag == b.Tag && a.Value == b.Value && slices.EqualFunc(a.Content, b.Content, equal)
 }
 
-// mergeEntry brings the known keys of next into dst. A value that did not change keeps its style, a changed
-// one keeps its comments, and keys of dst that are not known stay.
-func mergeEntry(dst, next *yaml.Node) {
+// merge brings what differs between the mappings old and next into dst, the mapping a person wrote for old. A value
+// that did not change keeps its style, a changed one its comments, and keys of dst that are not known stay.
+func merge(dst, old, next *yaml.Node, known schema) {
 	for i := 0; i+1 < len(next.Content); i += 2 {
 		key, value := next.Content[i], next.Content[i+1]
-		j := keyIndex(dst, key.Value)
+		before, j := child(old, key.Value), keyIndex(dst, key.Value)
+		sub, _ := known.below(key.Value)
 		switch {
+		case before != nil && equal(before, value):
 		case j < 0:
+			if len(dst.Content) == 0 {
+				dst.Style = 0 // an empty mapping written as {} cannot hold entries on lines of their own
+			}
 			dst.Content = append(dst.Content, key, value)
-		case !equal(dst.Content[j+1], value):
-			old := dst.Content[j+1]
-			value.HeadComment, value.LineComment, value.FootComment = old.HeadComment, old.LineComment, old.FootComment
-			dst.Content[j+1] = value
+		case sub != nil && before != nil && dst.Content[j+1].Kind == yaml.MappingNode:
+			merge(dst.Content[j+1], before, value, sub)
+		default:
+			dst.Content[j+1] = inPlaceOf(dst.Content[j+1], value)
 		}
 	}
 	for i := 0; i+1 < len(dst.Content); {
-		if k := dst.Content[i].Value; slices.Contains(known, k) && keyIndex(next, k) < 0 {
+		if _, ours := known.below(dst.Content[i].Value); ours && keyIndex(next, dst.Content[i].Value) < 0 {
+			if i == 0 && len(dst.Content) > 2 {
+				// A comment at the top may be about the whole.
+				dst.Content[2].HeadComment = joinComments(dst.Content[0].HeadComment, dst.Content[2].HeadComment)
+			}
 			dst.Content = slices.Delete(dst.Content, i, i+2)
 		} else {
 			i += 2
 		}
 	}
+}
+
+// inPlaceOf returns value with the comments of old. A list also keeps its form and the entries it still has.
+func inPlaceOf(old, value *yaml.Node) *yaml.Node {
+	value.HeadComment, value.LineComment, value.FootComment = old.HeadComment, old.LineComment, old.FootComment
+	if value.Kind != yaml.SequenceNode || old.Kind != yaml.SequenceNode || len(old.Content) == 0 {
+		return value
+	}
+	value.Style = old.Style
+	for i, item := range value.Content {
+		if j := slices.IndexFunc(old.Content, func(o *yaml.Node) bool {
+			return o.Kind == item.Kind && o.Value == item.Value && !isNull(o)
+		}); j >= 0 {
+			value.Content[i] = old.Content[j]
+		}
+	}
+	return value
+}
+
+func joinComments(a, b string) string {
+	if a == "" || b == "" {
+		return a + b
+	}
+	return a + "\n" + b
 }
 
 // setVersion writes the version into a file without one, at its top where no comment stands.
@@ -165,11 +213,5 @@ func (f *File) apply(data []byte, ops []Op) ([]byte, error) {
 		}
 	}
 	setVersion(root)
-	var out bytes.Buffer
-	enc := yaml.NewEncoder(&out)
-	enc.SetIndent(2)
-	if err := errors.Join(enc.Encode(doc), enc.Close()); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	return encode(doc)
 }

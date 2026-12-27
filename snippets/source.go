@@ -23,6 +23,11 @@ const (
 	sourceFile = "qatlas-snippets.yaml"
 	// snippetFolder holds the snippets of a source.
 	snippetFolder = "snippets"
+	// workFolder holds what a change needs for a moment: the lock and the new content of a file. It belongs to the
+	// device, so its .gitignore keeps it out of a repository.
+	workFolder = ".qatlas-snippets"
+
+	ignoreFile = ".gitignore"
 
 	// maxFileSize is the largest file of a source in bytes.
 	maxFileSize = 64 << 10
@@ -34,7 +39,8 @@ const (
 // may have written it.
 type Source struct {
 	dir string
-	// disk names the revisions the way configfile does, so a change can be based on one.
+	// disk is the .gitignore in the folder for the work. Its lock guards every change of the source, and it names
+	// the revisions of all files the way configfile does.
 	disk *configfile.Store[[]byte]
 }
 
@@ -48,7 +54,7 @@ func NewSource(dir string) (*Source, error) {
 		return nil, err
 	}
 	same := func(b []byte) ([]byte, error) { return b, nil }
-	disk, err := configfile.NewStore(filepath.Join(dir, sourceFile),
+	disk, err := configfile.NewStore(filepath.Join(dir, workFolder, ignoreFile),
 		configfile.Codec[[]byte]{Encode: same, Decode: same, Validate: func([]byte) error { return nil }}, configfile.WithPrivateReplace())
 	if err != nil {
 		return nil, err
@@ -74,6 +80,9 @@ type Problem struct {
 	// Path lies below the folder of the source, with /. It may hold any character, so it must be escaped where it is
 	// shown.
 	Path string
+	// ID and Revision are set for a file that was read, so that Remove can delete it.
+	ID       string
+	Revision Revision
 	// Err says why. It is a *FormatError where the content of the file is the reason.
 	Err error
 }
@@ -108,12 +117,9 @@ func (s *Source) Load() (Contents, error) {
 		return Contents{}, err
 	}
 	used := map[string]string{}
-	for _, id := range listIDs(root, &out) {
-		at := path.Join(snippetFolder, id+fileEnding)
-		if other, ok := used[foldID(id)]; ok {
-			out.problem(at, "the ID is the same as %q on systems that do not tell capital letters from small ones", other)
-			continue
-		}
+	ids, _ := listIDs(root, &out)
+	for _, id := range ids {
+		at := snippetPath(id)
 		data, err := readFile(root, at)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue // it is gone meanwhile
@@ -122,20 +128,26 @@ func (s *Source) Load() (Contents, error) {
 			out.Problems = append(out.Problems, Problem{Path: at, Err: err})
 			continue
 		}
-		snippet, _, err := parseSnippet(s.file(at), data)
-		if err != nil {
-			out.Problems = append(out.Problems, Problem{Path: at, Err: err})
-			continue
-		}
 		rev, err := s.disk.RevisionOf(data)
 		if err != nil {
 			return Contents{}, err
+		}
+		snippet, _, err := parseSnippet(s.file(at), data)
+		if other, ok := used[foldID(id)]; ok {
+			err = fmt.Errorf("the ID is the same as %q on systems that do not tell capital letters from small ones", other)
+		}
+		if err != nil {
+			out.Problems = append(out.Problems, Problem{Path: at, ID: id, Revision: rev, Err: err})
+			continue
 		}
 		used[foldID(id)] = id
 		out.Snippets = append(out.Snippets, Stored{ID: id, Revision: rev, Snippet: snippet})
 	}
 	return out, nil
 }
+
+// snippetPath is the path of the file of a snippet below the source.
+func snippetPath(id string) string { return path.Join(snippetFolder, id+fileEnding) }
 
 // file is the path of the file that lies at below the source.
 func (s *Source) file(at string) string { return filepath.Join(s.dir, filepath.FromSlash(at)) }
@@ -171,9 +183,8 @@ func (s *Source) loadHead(root *os.Root, out *Contents) error {
 }
 
 // listIDs returns the IDs of the files in the folder of the snippets, sorted. Names that begin with a dot and files
-// with another ending belong to other programs and are passed over.
-func listIDs(root *os.Root, out *Contents) []string {
-	var ids []string
+// with another ending belong to other programs and are passed over. all are the paths of everything that lies there.
+func listIDs(root *os.Root, out *Contents) (ids, all []string) {
 	left := maxEntries
 	var walk func(dir string)
 	walk = func(dir string) {
@@ -192,6 +203,7 @@ func listIDs(root *os.Root, out *Contents) []string {
 		}
 		left -= len(names)
 		for _, name := range names {
+			all = append(all, path.Join(dir, name))
 			if strings.HasPrefix(name, ".") {
 				continue
 			}
@@ -231,7 +243,7 @@ func listIDs(root *os.Root, out *Contents) []string {
 	}
 	walk("")
 	slices.Sort(ids)
-	return ids
+	return ids, all
 }
 
 // readNames returns up to limit names in the folder at, sorted. It refuses a link.
@@ -257,11 +269,18 @@ func readNames(root *os.Root, at string, limit int) ([]string, error) {
 	return names, nil
 }
 
+// patiently repeats op while another program holds the file for a moment. A missing file is an answer.
+func patiently(op func() error) error {
+	return fileretry.Do(op, fileretry.Options{Transient: func(err error) bool {
+		return !errors.Is(err, fs.ErrNotExist) && fileretry.Transient(err)
+	}})
+}
+
 // readFile reads the regular file at below root. It refuses a link and a file above the limit.
 func readFile(root *os.Root, at string) ([]byte, error) {
 	name := filepath.FromSlash(at)
 	var data []byte
-	err := fileretry.Do(func() error {
+	err := patiently(func() error {
 		// Opening a pipe or a device may block or have an effect, so look first. root keeps a link that comes
 		// between the two calls inside the folder.
 		info, err := root.Lstat(name)
@@ -278,9 +297,7 @@ func readFile(root *os.Root, at string) ([]byte, error) {
 		defer func() { _ = f.Close() }()
 		data, err = io.ReadAll(io.LimitReader(f, maxFileSize+1))
 		return err
-	}, fileretry.Options{Transient: func(err error) bool {
-		return !errors.Is(err, fs.ErrNotExist) && fileretry.Transient(err)
-	}})
+	})
 	if err != nil {
 		return nil, err
 	}

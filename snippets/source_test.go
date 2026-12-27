@@ -9,8 +9,6 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-
-	"go.yaml.in/yaml/v3"
 )
 
 // newSource writes files, given by their path with /, into a folder.
@@ -45,6 +43,17 @@ func load(t *testing.T, s *Source) (c Contents, ids, problems string) {
 		problems += p.Path + ": " + p.Err.Error() + "\n"
 	}
 	return c, ids, problems
+}
+
+// symlink makes a link at name, where the system lets this user make one.
+func symlink(t *testing.T, target, name string) {
+	t.Helper()
+	if err := os.Symlink(target, name); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skip("the system lets this user make no links")
+		}
+		t.Fatal(err)
+	}
 }
 
 const fullSnippet = `# about it
@@ -89,7 +98,11 @@ func TestSourceReadsEveryField(t *testing.T) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
 	// A snippet written and read again is the same.
-	data, err := yaml.Marshal(entry(want))
+	node, err := entryNode(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := encode(node)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,12 +208,7 @@ func TestSourceFollowsNoLinks(t *testing.T) {
 	}
 	link := func(s *Source, target, at string) {
 		t.Helper()
-		if err := os.Symlink(target, s.file(at)); err != nil {
-			if runtime.GOOS == "windows" {
-				t.Skip("the system lets this user make no links")
-			}
-			t.Fatal(err)
-		}
+		symlink(t, target, s.file(at))
 	}
 	s := newSource(t, map[string]string{"snippets/a.yaml": "name: a\ntext: ls\n"})
 	link(s, filepath.Join(outside, "x.yaml"), "snippets/file.yaml")
