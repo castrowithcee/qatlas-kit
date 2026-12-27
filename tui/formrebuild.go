@@ -67,6 +67,7 @@ func (f *Form) Rebuild(spec FormSpec) error {
 		}
 	}
 	f.wirePaths()
+	f.wireTags()
 	f.focus, f.btn = -1, -1
 	f.open, f.capture, f.cal = false, false, false
 	f.peek, f.single = "", false

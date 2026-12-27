@@ -162,6 +162,9 @@ From here on the application chooses. Icons, animations, arrangement and charts 
 - **Input fields** are framed. A tool with much on a page can choose flat fields (`tui.FieldsFlat`, the
   `FieldLook` of each spec that draws an input): a surface with a line below, the label above it, and on a settings
   page the label at the left and the value at the right. Choose one look for the whole tool.
+- **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
+  takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
+  stays `tui.FieldMaskedBlock`.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 

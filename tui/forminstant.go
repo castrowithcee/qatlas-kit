@@ -23,6 +23,7 @@ func (f *formField) keepInput(o *formField) {
 		f.set(v)
 		f.cursor = min(o.cursor, len(f.Choices)-1)
 	default:
+		f.tags = slices.Clone(o.tags)
 		f.line.reset(o.line.String())
 		f.line.move(o.line.cursor)
 		if !f.Kind.secret() {

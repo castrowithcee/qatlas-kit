@@ -194,7 +194,7 @@ func (f *Form) fieldsView(styles Styles, width, height int) (view string, target
 
 // pickLayout draws the fields in the first layout that holds the width and the height; ok is false where none
 // does. Only where none does with the whole hint of the focused field does the hint give way, and then the line of
-// the last saved value.
+// the last saved value. At the last, a focused text area shows fewer rows.
 func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) {
 	if d, ok := f.layoutOnce(styles, width, height); ok || f.focus < 0 {
 		return d, ok
@@ -205,7 +205,17 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 		return d, ok
 	}
 	f.beforeGives = true
-	return f.layoutOnce(styles, width, height)
+	d, ok := f.layoutOnce(styles, width, height)
+	if ok || f.fields[f.focus].Kind != FieldTextArea {
+		return d, ok
+	}
+	defer func() { f.areaRoom = 0 }()
+	for f.areaRoom = min(f.fields[f.focus].mostRows(), height); f.areaRoom > 0; f.areaRoom-- {
+		if d, ok = f.layoutOnce(styles, width, height); ok {
+			break
+		}
+	}
+	return d, ok
 }
 
 // layoutOnce is pickLayout with the hint as hintGives allows.
@@ -647,12 +657,13 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 // scrolls the line of a field to its cursor, so the offsets are put back.
 func (f *Form) neededHeight(width int, styles Styles) int {
 	offsets := make([]int, len(f.fields))
+	tops := make([]int, len(f.fields))
 	for i := range f.fields {
-		offsets[i] = f.fields[i].line.offset
+		offsets[i], tops[i] = f.fields[i].line.offset, f.fields[i].top
 	}
 	defer func() {
 		for i := range f.fields {
-			f.fields[i].line.offset = offsets[i]
+			f.fields[i].line.offset, f.fields[i].top = offsets[i], tops[i]
 		}
 	}()
 	fits := func(h int) bool { _, ok := f.pickLayout(styles, width, h); return ok }
@@ -993,7 +1004,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 	} else if valueW < 2*minFlatValue {
 		indent = "    "
 	}
-	if focused && field.Kind == FieldPath {
+	if focused && (field.Kind == FieldPath || field.Kind == FieldTags) {
 		rows, targets := field.line.rows(max(width-len(indent), 1), styles)
 		b.targets = append(b.targets, OffsetTargets(targets, len(indent), len(b.lines))...)
 		for _, r := range rows {
@@ -1072,6 +1083,10 @@ func (f *Form) valueRows(i, width int, styles Styles) ([]string, []Target) {
 		text = field.line.String()
 	}
 	switch field.Kind {
+	case FieldTextArea:
+		return f.areaRows(i, width, styles)
+	case FieldTags:
+		return f.chips(i, width, styles)
 	case FieldText, FieldPath:
 		switch {
 		case focused:
