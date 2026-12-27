@@ -121,6 +121,7 @@ func mark(t *testing.T, m *model, check string) {
 func TestDoctorOpensByTheCommandLineFromEveryArea(t *testing.T) {
 	for _, g := range groups() {
 		m := testModel(t, uiprefs.IconsNone)
+		m.settingsPage = true
 		m.openArea(g.area.ID)
 		openByCommand(m)
 		if m.area != "views" || m.tab() != "doctor" || m.zone != tui.ZoneRows || topOf(m) == topCommands {

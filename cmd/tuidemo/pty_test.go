@@ -178,11 +178,11 @@ func doubleClickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 }
 
 const (
-	tabsBody  = "Tabs and sub-tabs"
-	probeBody = "Mouse probe"
-	lookBody  = "Theme, appearance, icons, pictures, symbol set, navigation, usage line and footer, as on"
-	pageBody  = "The settings page of the kit"
-	aboutBody = "Terminal building blocks at work"
+	tabsBody     = "Tabs and sub-tabs"
+	probeBody    = "Mouse probe"
+	questionBody = "A question over the screen"
+	inputBody    = "A short input"
+	aboutBody    = "Terminal building blocks at work"
 )
 
 func TestTabsSwitchByKey(t *testing.T) {
@@ -192,7 +192,7 @@ func TestTabsSwitchByKey(t *testing.T) {
 	act(t, term, "\x1b[C", probeBody)
 	act(t, term, "\x1b[D", tabsBody)
 	act(t, term, "\x1b[Z", ">  Overview") // shift+tab gives the focus back to the tab line
-	act(t, term, "\x1b[C", pageBody)
+	act(t, term, "\x1b[C", questionBody)  // the entry of the settings is passed by
 	act(t, term, "\x1b[D", tabsBody)
 	act(t, term, goArea("overview"), aboutBody)
 }
@@ -200,9 +200,8 @@ func TestTabsSwitchByKey(t *testing.T) {
 func TestTabsSwitchByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	clickOn(t, term, "Frame", tabsBody)
-	clickOn(t, term, "Settings", pageBody)
-	clickOn(t, term, "Look", lookBody)
-	clickOn(t, term, "Input", "Language, mouse and right click, as on")
+	clickOn(t, term, "Dialogs", questionBody)
+	clickOn(t, term, "Input", inputBody)
 	clickOn(t, term, "Overview", aboutBody)
 	clickOn(t, term, "Sample data", "PLANT    BED")
 }
@@ -487,33 +486,18 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	gone(t, term, "[Overview]")
 	hintsOf(t, term, "menu  ")
 	act(t, term, "\r", "All areas") // enter on the field
-	act(t, term, "s", pageBody)     // the key of an area chooses it at once
+	act(t, term, "d", questionBody) // the key of an area chooses it at once
 	gone(t, term, "All areas")
-	expect(t, term, "Settings ▾")
-	expect(t, term, "Look")
-	clickOn(t, term, "Settings ▾", "All areas") // a click on the field
+	expect(t, term, "Dialogs ▾")
+	expect(t, term, "Input")
+	clickOn(t, term, "Dialogs ▾", "All areas") // a click on the field
 	clickOn(t, term, "Frame", tabsBody)
 	gone(t, term, "All areas")
-	act(t, term, "\x1b[B\x1b[C", probeBody) // down to the sub-tab line, right steps the tab
-	act(t, term, "\x1b[A\x1b[C", pageBody)  // up to the field, right opens the next area
+	act(t, term, "\x1b[B\x1b[C", probeBody)    // down to the sub-tab line, right steps the tab
+	act(t, term, "\x1b[A\x1b[C", questionBody) // up to the field, right opens the next area
 	act(t, term, "m", "All areas")
-	act(t, term, "\x1b", pageBody)
+	act(t, term, "\x1b", questionBody)
 	gone(t, term, "All areas")
-}
-
-func TestNavigationSwitchesInTheSettingsForm(t *testing.T) {
-	term := startDemo(t, "-icons none")
-	act(t, term, goArea("settings"), pageBody)
-	act(t, term, "\x1b[B\x1b[C", lookBody) // down to the sub-tab line, right to the Look tab
-	act(t, term, "\x1b[B", "focus:theme")  // into the form
-	act(t, term, "\x1b[B\x1b[B\x1b[B\x1b[B\x1b[B", "focus:navigation")
-	act(t, term, "\r\x1b[B\r", "navigation: pathline")
-	expect(t, term, "Settings ▾")
-	expect(t, term, "> path line") // the form keeps the focus and shows the value
-	act(t, term, "\r\x1b[B\r", "> path in the header")
-	act(t, term, "\r\x1b[A\r", "navigation: pathline")
-	act(t, term, "\r\x1b[A\r", "navigation: tabs")
-	expect(t, term, "[Settings]")
 }
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
@@ -555,17 +539,17 @@ func TestOverviewKeysChooseAndFold(t *testing.T) {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
 			act(t, term, "m", "All areas")
-			expect(t, term, "Settings") // the key of an area stands at its row
-			act(t, term, "i", "Language, mouse and right click, as on")
+			expect(t, term, "Settings")  // the key of an area stands at its row
+			act(t, term, "i", inputBody) // the key of a tab chooses at once
 			gone(t, term, "All areas")
 			act(t, term, "m", "All areas")
-			act(t, term, "a", lookBody) // a tab key chooses at once
+			act(t, term, "a", "A calm message")
 			gone(t, term, "All areas")
 			act(t, term, "m", "All areas")
-			act(t, term, "s", "All areas") // an area with tabs folds, as enter does
+			act(t, term, "d", "All areas") // an area with tabs folds, as enter does
 			act(t, term, "i", "All areas") // the key of a tab of a folded area does nothing
 			act(t, term, "x", "All areas") // a letter without a key does nothing
-			act(t, term, "\x1b", lookBody)
+			act(t, term, "\x1b", "A calm message")
 		})
 	}
 }
@@ -574,26 +558,26 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 	for _, form := range pathForms {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
-			open, section := "Overview ▾", "Settings ▾"
+			open, section := "Overview ▾", "Dialogs ▾"
 			if form == "header" {
-				open, section = "About ▾", "Look ▾"
+				open, section = "About ▾", "Input ▾"
 			}
 			clickOn(t, term, open, "PLACE")
 			if form == "pathline" {
-				clickOn(t, term, "Look", lookBody) // the area section opened the overview
+				clickOn(t, term, "Input", inputBody) // the area section opened the overview
 			} else {
 				clickOn(t, term, "Sample data", "Garden journal") // the only section opened the choice
 				clickOn(t, term, "Sample data ▾", "PLACE")
 				clickOn(t, term, "About", aboutBody)
 				act(t, term, "m", "All areas")
-				clickOn(t, term, "Look", lookBody)
+				clickOn(t, term, "Input", inputBody)
 			}
 			gone(t, term, "PLACE")
 			expect(t, term, section)
 			// A click on the overlay's key line closes it, and so does one beside it, without running what stands
 			// behind: here the menu button of the action bar.
 			act(t, term, "m", "All areas")
-			clickOn(t, term, "esc back", lookBody)
+			clickOn(t, term, "esc back", inputBody)
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			column, row := find(t, term, "menu  ")

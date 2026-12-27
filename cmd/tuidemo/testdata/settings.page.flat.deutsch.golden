@@ -1,51 +1,51 @@
 Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
    Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
-  (Kit-Seite)  Aussehen   Eingabe   Snippets                                                        
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- Auswählen  Menü  Befehle  Info  Beenden                                            Aktionen  Hilfe 
-Die Einstellungsseite des Kits mit drei eigenen Feldern dieses Programms: Aussehen, Zeichensatz und 
-Seite der Auslastungszeile. Das Programm behält die Werte nur bis zu seinem Ende, deshalb wirkt die 
-Startansicht hier nicht.                                                                            
-                                                                                                    
-Jede Änderung gilt sofort, ohne Speichern.                                                          
-                                                                                                    
-> Allgemein        │ Theme                                  > terminal                           ▾ ▐
-  Tasten           │ Farben der Oberfläche. Der Wert terminal übernimmt die Ihres Terminals.       ▐
-                   │                                                                               ▐
-                   │ Aussehen                                 flach                              ▾ ▐
-                   │ Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt ist das  ▐
-                   │ bisherige Aussehen zum Vergleich.                                             ▐
-                   │                                                                               ▐
-                   │ Sprache                                  Deutsch                            ▾ ▐
-                   │ Die Sprache der Oberfläche. System folgt diesem Gerät.                        ▐
-                   │                                                                               ▐
-                   │ Startansicht                             Übersicht                          ▾ ▐
-                   │ Die Ansicht, mit der das Programm öffnet. Sie gilt ab dem nächsten Start.     ▐
-                   │                                                                               ▐
-                   │ Navigation                               Reiter                             ▾ ▐
-                   │ Wie die Bereiche und ihre Reiter erscheinen.                                  ▐
-                   │                                                                               ▐
-                   │ Symbole                                  keine                              ▾ ▐
-                   │ Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8 zeigt keine ▐
-                   │ Symbole.                                                                      ▐
-                   │                                                                               ▐
-                   │ Bilder                                   automatisch                        ▾ ▐
-                   │ Automatisch zeigt die Symbole als Bilder, wo das Terminal sie zeichnet. Aus   ▐
-                   │ bleibt immer bei Schriftzeichen.                                              ▐
-                   │                                                                               ▐
-                   │ Zeichensatz                              Umriss                             ▾ ▐
-                   │ Die Zeichnungen der Icons, wo das Terminal sie als Bild oder Schriftzeichen   ▐
-                   │ zeigt.                                                                        ▐
-                   │                                                                               ▐
-                   │ Maus                                     an                                 ▾ ▐
-                   │ Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal. Die      ▐
-                   │ Tasten gehen immer.                                                           ▐
-                   │                                                                               ▐
-                   │ Rechtsklick                              an                                 ▾ ▐
-                   │ Öffnet das Menü dessen, was unter dem Zeiger liegt. Aus ignoriert ihn, für ein▐
-                   │ Terminal, das den Rechtsklick selbst nutzt.                                   ▕
-                   │                                                                               ▕
-                   │ Auslastungszeile                         an                                 ▾ ▕
-                   │ Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.                 ▕
-                   │                                                                               ▕
+ Auswählen  Suchen  Menü  Befehle  Info  Zurück  Beenden                            Aktionen  Hilfe 
+ Suchen…                                                                                            
+─────────────────────────────────────────────────────────────────────────────────────────────────── 
+> Aussehen                  │ Jede Änderung gilt sofort, ohne Speichern.                            
+  Allgemein                 │                                                                       
+  Tasten                    │  Theme                        > terminal                           ▾  
+  Snippet-Quellen           │  Farben der Oberfläche. Der Wert terminal übernimmt die Ihres         
+  Gemeinsame Gartendaten    │  Terminals.                                                           
+                            │                                                                       
+                            │  Aussehen                       flach                              ▾  
+                            │  Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt 
+                            │  ist das bisherige Aussehen zum Vergleich.                            
+                            │                                                                       
+                            │  Form der Einstellungen         Seite                              ▾  
+                            │  Einstellungen im Fenster über der Seite oder als eigene Seite.       
+                            │                                                                       
+                            │  Navigation                     Reiter                             ▾  
+                            │  Wie die Bereiche und ihre Reiter erscheinen.                         
+                            │                                                                       
+                            │  Symbole                        keine                              ▾  
+                            │  Nerd Font braucht eine gepatchte Schrift. Ein Terminal ohne UTF-8    
+                            │  zeigt keine Symbole.                                                 
+                            │                                                                       
+                            │  Bilder                         automatisch                        ▾  
+                            │  Automatisch zeigt die Symbole als Bilder, wo das Terminal sie        
+                            │  zeichnet. Aus bleibt immer bei Schriftzeichen.                       
+                            │                                                                       
+                            │  Zeichensatz                    Umriss                             ▾  
+                            │  Die Zeichnungen der Icons, wo das Terminal sie als Bild oder         
+                            │  Schriftzeichen zeigt.                                                
+                            │                                                                       
+                            │  Auslastungszeile               an                                 ▾  
+                            │  Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.        
+                            │                                                                       
+                            │  Seite der Auslastungszeile     rechts                             ▾  
+                            │  Die Seite der oberen Zeile, an der die Auslastungswerte stehen.      
+                            │                                                                       
+                            │  Fußzeile                       bis zu zwei Zeilen                 ▾  
+                            │  Wie viele Zeilen der Text unten belegen darf.                        
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       
+                            │                                                                       

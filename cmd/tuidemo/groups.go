@@ -53,14 +53,13 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "settings", IconName: icons.Settings, Key: "s", Title: textAreaSettings, Short: textAreaSettingsShort,
-				Tabs: []tui.Tab{{ID: "page", Title: textTabSettings, Key: "u"}, {ID: "look", Title: textTabLook, Key: "a"}, {ID: "input", Title: textTabInput, Key: "i"},
-					{ID: "snippets", Title: textTabPickSnippets, Key: "q"}}},
+				Tabs: []tui.Tab{{ID: "page", Title: textAreaSettings}}},
 			draw:   drawLive,
 			blocks: settingsBlocks,
 		},
 		{
 			area: tui.Area{ID: "dialogs", IconName: icons.Message, Key: "d", Title: textAreaDialogs, Short: textAreaDialogsShort,
-				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion}, {ID: "input", Title: textTabInput}, {ID: "notice", Title: textTabNotice}}},
+				Tabs: []tui.Tab{{ID: "question", Title: textTabQuestion, Key: "u"}, {ID: "input", Title: textTabInput, Key: "i"}, {ID: "notice", Title: textTabNotice, Key: "a"}}},
 			draw:    drawDialogs,
 			actions: openerAction,
 			hints: map[tui.TabID][]tui.Hint{

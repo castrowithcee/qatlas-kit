@@ -34,7 +34,7 @@ func TestEveryScreenIsFlat(t *testing.T) {
 			if width != 200 {
 				continue
 			}
-			first := map[string]string{"settings/page": "theme", "settings/look": "theme", "settings/input": "language "}[s.ID]
+			first := map[string]string{"settings/page": "theme"}[s.ID]
 			if first == "" {
 				continue
 			}
@@ -53,7 +53,7 @@ func TestEveryScreenIsFlat(t *testing.T) {
 }
 
 func TestLookSwitchesEveryPageBothWays(t *testing.T) {
-	m, _ := pageModel(t, fieldLook)
+	m := pageModel(t, fieldLook)
 	if m.keys.Look() != tui.FieldsFlat {
 		t.Fatal("the demo does not start flat")
 	}
@@ -64,15 +64,13 @@ func TestLookSwitchesEveryPageBothWays(t *testing.T) {
 		m.refresh()
 		return ansi.Strip(m.view)
 	}
+	// The settings themselves are flat in either look.
 	for _, look := range []tui.ChoiceID{"framed", "flat"} {
-		page("settings", "page")
-		takeSetting(t, m, "page", fieldLook, look)
-		m.refresh()
-		for _, p := range [][2]string{{"settings", "page"}, {"settings", "look"}, {"forms", "fields"}} {
-			want := look == "framed"
-			if view := page(tui.AreaID(p[0]), tui.TabID(p[1])); framed(view) != want {
-				t.Errorf("%s: %s/%s draws boxes %v:\n%s", look, p[0], p[1], !want, view)
-			}
+		m.openArea(settingsArea)
+		takeSetting(t, m, fieldLook, look)
+		want := look == "framed"
+		if view := page("forms", "fields"); framed(view) != want {
+			t.Errorf("%s: forms/fields draws boxes %v:\n%s", look, !want, view)
 		}
 	}
 }

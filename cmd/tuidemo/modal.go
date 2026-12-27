@@ -162,7 +162,7 @@ func (m *model) newHelp(screens ...string) *tui.Help {
 	if _, ok := m.live().(*doctorBlock); ok {
 		screens = append(screens, doctorview.ScreenID)
 	}
-	if _, ok := m.live().(*snippetsBlock); ok {
+	if m.sourcesShown() {
 		screens = append(screens, snippetmanage.ScreenID)
 	}
 	if p, open := m.windows.Top().(*snippetpick.Picker); open {
@@ -212,7 +212,11 @@ func overviewKeys() tui.ActionOverviewKeys {
 
 // openActionOverview opens the overview of the open tab; the stack opens that of a window itself.
 func (m *model) openActionOverview() {
-	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), CloseOutside: true}, m.pageKeys(), m.text)
+	var targets []tui.ActionOverviewRow
+	for _, g := range goSettings {
+		targets = append(targets, tui.ActionOverviewRow{Action: g.action, Name: g.name})
+	}
+	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), Targets: targets, CloseOutside: true}, m.pageKeys(), m.text)
 	m.open(o, err, func(act tui.ActionID) (tea.Cmd, bool) {
 		// A chosen row of back is an action of the page; the back key only closes.
 		if (act == actBack || act == tui.ActionActions) && !o.Chosen() {
@@ -241,6 +245,9 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 		area := text.Lookup(g.area.Title)
 		cmds = append(cmds, tui.Command{Name: string(g.area.ID), Kind: tui.CommandGo, Description: textCmdOpen,
 			DescriptionArgs: []any{area}, Area: g.area.ID, IconName: g.area.IconName, Available: tui.Always})
+		if g.area.ID == settingsArea {
+			continue // it has one page, and its sections are commands below
+		}
 		for _, t := range g.area.Tabs {
 			cmds = append(cmds, tui.Command{Name: string(g.area.ID) + " " + string(t.ID), Kind: tui.CommandGo,
 				Description: textCmdOpenSub, DescriptionArgs: []any{text.Lookup(t.Title), area}, Area: g.area.ID, Tab: t.ID,
@@ -280,6 +287,9 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	} {
 		cmds = append(cmds, tui.Command{Name: c.name, Kind: c.kind, Description: c.text, Action: c.action, Available: tui.Always})
 	}
+	for _, g := range goSettings {
+		cmds = append(cmds, tui.Command{Name: g.command, Kind: tui.CommandGo, Description: g.name, Action: g.action, Available: tui.Always})
+	}
 	return append(cmds, doctorview.Command())
 }
 
@@ -310,6 +320,10 @@ func (m *model) openPath(opened bool) {
 
 // choose runs a choice of the overlay as the click on that tab.
 func (m *model) choose(c tui.PathChoice) tea.Cmd {
+	if m.windowEntry(c.Area) {
+		m.openSettings()
+		return nil
+	}
 	m.openArea(c.Area)
 	if c.Tab != "" {
 		m.tabs[c.Area] = c.Tab

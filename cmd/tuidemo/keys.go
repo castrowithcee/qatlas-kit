@@ -10,7 +10,7 @@ import (
 )
 
 // The actions of the program. A click on a target runs the same action as its key. Those that
-// change a setting have no key: they run from the command line, and the settings page holds the same values.
+// change a setting have no key: they run from the command line, and the settings hold the same values.
 const (
 	actQuit       tui.ActionID = tui.ActionQuit
 	actForceQuit  tui.ActionID = tui.ActionForceQuit
@@ -69,6 +69,13 @@ const (
 	actPick     tui.ActionID = "pick"
 	actSuggest  tui.ActionID = "suggest"
 	actSnippets tui.ActionID = "snippets"
+	// The direct targets into the settings have no key.
+	actGoLook    tui.ActionID = "settings.go.look"
+	actGoGeneral tui.ActionID = "settings.go.general"
+	actGoKeys    tui.ActionID = "settings.go.keys"
+	actGoSources tui.ActionID = "settings.go.sources"
+	actGoShared  tui.ActionID = "settings.go.shared"
+
 	actSnipNew  tui.ActionID = "snippets.new"
 	actSnipEdit tui.ActionID = "snippets.edit"
 	actTake     tui.ActionID = "take"
@@ -138,10 +145,10 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 
 // savedPages are the tabs with a form that is saved; the filter of the log view is one too.
 var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
-	pageOf("forms", "long"), pageOf("forms", "entries"), pageOf("views", "log"), pageOf("settings", "snippets")}
+	pageOf("forms", "long"), pageOf("forms", "entries"), pageOf("views", "log"), pageOf("settings", "page")}
 
 // formPages are the tabs with a form, whose keys a form needs.
-var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))
+var formPages = savedPages
 
 // actionIcons are the icons of the program's own actions; those of the kit bring theirs.
 var actionIcons = map[tui.ActionID]tui.IconName{
@@ -275,7 +282,7 @@ func keyTable() []tui.Action {
 		table = append(table, a)
 	}
 	table = sidebarTwins(table)
-	// The keys the settings page binds.
+	// The keys the settings bind.
 	for i := range table {
 		switch table[i].ID {
 		case tui.ActionSave, actHelp, actCommands:

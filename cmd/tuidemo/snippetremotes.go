@@ -15,7 +15,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 )
 
-// The example addresses of the Snippets tab of the settings. Nothing is ever asked over a network: a repository on this
+// The example addresses of the snippet sources in the settings. Nothing is ever asked over a network: a repository on this
 // device in the temporary folder stands behind each of them, and no other address is reached.
 const (
 	addressMine    = "https://example.com/mine.git"

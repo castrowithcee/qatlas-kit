@@ -30,9 +30,7 @@ func TestFooterSettingByCommandAndSettings(t *testing.T) {
 		t.Errorf("the command: footer rows %d, frame %d", m.prefs.FooterRows, m.frameSpec().FooterRows)
 	}
 	m.run(actFooter, "")
-	m.openArea("settings")
-	m.refresh()
-	takeSetting(t, m, "look", uiprefs.FieldFooter, "1")
+	takeSetting(t, m, uiprefs.FieldFooter, "1")
 	m.refresh()
 	if m.prefs.FooterRows != 1 || m.frameSpec().FooterRows != 1 {
 		t.Errorf("the settings field: %d, frame %d", m.prefs.FooterRows, m.frameSpec().FooterRows)

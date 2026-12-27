@@ -76,6 +76,7 @@ func stripped(m *model) string { return ansi.Strip(m.view) }
 func tabModel(t *testing.T, area tui.AreaID, tab tui.TabID) *model {
 	t.Helper()
 	m := testModel(t, uiprefs.IconsNone)
+	m.settingsPage = area == settingsArea
 	m.openArea(area)
 	m.tabs[area] = tab
 	m.zone = m.top()
@@ -337,7 +338,6 @@ type formerSwitch struct {
 	action  tui.ActionID
 	command string
 	field   tui.FieldID
-	tab     tui.TabID
 	// value is a choice of the field that differs from the start; read is the value in force.
 	value tui.ChoiceID
 	read  func(*model) string
@@ -352,16 +352,16 @@ func onOffID(on bool) string {
 
 func formerSwitches() []formerSwitch {
 	return []formerSwitch{
-		{"theme", actTheme, "theme", uiprefs.FieldTheme, "look", "demo-dark", func(m *model) string { return m.prefs.Theme }},
-		{"language", actLanguage, "language", uiprefs.FieldLanguage, "input", "deutsch", func(m *model) string { return m.prefs.Language }},
-		{"icons", actIcons, "icons", uiprefs.FieldIcons, "look", "nerdfont", func(m *model) string { return m.prefs.Icons }},
-		{"pictures", actPictures, "pictures", uiprefs.FieldPictures, "look", "off", func(m *model) string { return onOffID(m.prefs.Pictures) }},
-		{"symbol set", actSymbols, "symbols", fieldSymbols, "look", "1", func(m *model) string { return string(rune('0' + int(m.symbols))) }},
-		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "input", "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
-		{"right click", actRightClick, "right-click", uiprefs.FieldRightClick, "input", "off", func(m *model) string { return onOffID(m.prefs.RightClick) }},
-		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "look", "pathline", func(m *model) string { return m.prefs.Navigation }},
-		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "look", "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},
-		{"footer", actFooter, "footer", uiprefs.FieldFooter, "look", "1", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
+		{"theme", actTheme, "theme", uiprefs.FieldTheme, "demo-dark", func(m *model) string { return m.prefs.Theme }},
+		{"language", actLanguage, "language", uiprefs.FieldLanguage, "deutsch", func(m *model) string { return m.prefs.Language }},
+		{"icons", actIcons, "icons", uiprefs.FieldIcons, "nerdfont", func(m *model) string { return m.prefs.Icons }},
+		{"pictures", actPictures, "pictures", uiprefs.FieldPictures, "off", func(m *model) string { return onOffID(m.prefs.Pictures) }},
+		{"symbol set", actSymbols, "symbols", fieldSymbols, "1", func(m *model) string { return string(rune('0' + int(m.symbols))) }},
+		{"mouse", actMouse, "mouse", uiprefs.FieldMouse, "off", func(m *model) string { return onOffID(m.prefs.MouseEnabled) }},
+		{"right click", actRightClick, "right-click", uiprefs.FieldRightClick, "off", func(m *model) string { return onOffID(m.prefs.RightClick) }},
+		{"navigation", actNavigate, "navigation", uiprefs.FieldNavigation, "pathline", func(m *model) string { return m.prefs.Navigation }},
+		{"usage line", tui.ActionUsage, "usage", uiprefs.FieldUsageLine, "off", func(m *model) string { return onOffID(m.prefs.UsageLine) }},
+		{"footer", actFooter, "footer", uiprefs.FieldFooter, "1", func(m *model) string { return string(rune('0' + m.prefs.FooterRows)) }},
 	}
 }
 
@@ -379,12 +379,13 @@ func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 		if err != nil || !slices.ContainsFunc(fields, func(f tui.FormField) bool { return f.ID == s.field }) {
 			t.Errorf("%s: the settings page has no field %s (%v)", s.name, s.field, err)
 		}
-		for _, tab := range []tui.TabID{s.tab, "page"} {
+		for _, page := range []bool{false, true} {
 			m := start()
+			m.settingsPage = page
 			was := s.read(m)
-			takeSetting(t, m, tab, s.field, s.value)
+			takeSetting(t, m, s.field, s.value)
 			if s.read(m) == was {
-				t.Errorf("%s: the field %s of the tab %s does not change it", s.name, s.field, tab)
+				t.Errorf("%s: the field %s does not change it, page %v", s.name, s.field, page)
 			}
 		}
 		cmd := slices.IndexFunc(commands(m.groups, m.text), func(c tui.Command) bool { return c.Name == s.command })
@@ -402,16 +403,5 @@ func TestEveryFormerSwitchIsReachableBySettingsAndByCommand(t *testing.T) {
 		if reflect.DeepEqual(before, by.settingsNow()) {
 			t.Errorf("%s: the command %q changes nothing", s.name, s.command)
 		}
-	}
-}
-
-func TestSettingsStartsOnTheKitPage(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
-	if tabs := m.groups[slices.IndexFunc(m.groups, func(g group) bool { return g.area.ID == "settings" })].area.Tabs; tabs[0].ID != "page" {
-		t.Errorf("the first tab of the settings is %s, want the kit page", tabs[0].ID)
-	}
-	m.openArea("settings")
-	if m.tab() != "page" {
-		t.Errorf("the settings open on %s", m.tab())
 	}
 }

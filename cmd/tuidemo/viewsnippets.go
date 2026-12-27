@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -10,26 +11,29 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// snippetsBlock is the management of package snippetmanage as a page of the settings. It is made and read when the tab
-// comes into view and closed when it goes, see model.snippetsCmd.
-type snippetsBlock struct {
+// snippetsPart is the management of package snippetmanage as a section of the settings. It is made and read when the
+// section comes into view and closed when it goes, see model.snippetsCmd.
+type snippetsPart struct {
+	m     *model
 	panel *snippetmanage.Panel
 	// folder is the folder the manager of the panel works on, for tests to shorten the slow address.
-	folder  *demoFolder
-	visible bool
-	err     error
+	folder           *demoFolder
+	visible, focused bool
+	err              error
 }
 
-// snippetsKey is the place of the block.
-var snippetsKey = blockKey{"settings", "snippets"}
+func (m *model) snippetsTab() *snippetsPart { return m.sourcesPart }
 
-func (m *model) snippetsTab() *snippetsBlock {
-	b, _ := m.blocks[snippetsKey].(*snippetsBlock)
-	return b
+// reset closes the panel, which holds the texts of the language it was built with.
+func (b *snippetsPart) reset() {
+	if b.panel != nil {
+		b.panel.Close()
+	}
+	b.panel, b.visible = nil, false
 }
 
 // newPanel builds the management over the sources the picker offers.
-func (m *model) newPanel(b *snippetsBlock) error {
+func (m *model) newPanel(b *snippetsPart) error {
 	if m.sources == nil {
 		sources, err := newSnippetSources()
 		if err != nil {
@@ -45,25 +49,32 @@ func (m *model) newPanel(b *snippetsBlock) error {
 	}
 	// The picker reads the sources anew each time it opens, so Spec.Changed has nothing to do here.
 	panel, err := snippetmanage.New(snippetmanage.Spec{Keys: snippetmanage.Keys{Form: formKeys(), Confirm: actYes, Cancel: actNo},
-		Manager: manager}, m.tabKeys("settings", "snippets"), m.text)
+		Manager: manager}, m.tabKeys(settingsArea, "page"), m.text)
 	b.panel, b.folder = panel, folder
 	return err
 }
 
-// snippetsCmd starts the management when its tab comes into view, closes it when the tab goes and returns the commands
-// the last input started.
-func (m *model) snippetsCmd() tea.Cmd {
-	b := m.snippetsTab()
-	if b == nil {
-		return nil
+// sourcesShown reports whether the section of the sources is on screen, in the window or on the page.
+func (m *model) sourcesShown() bool {
+	if m.settingsView.Section() != sectionSources {
+		return false
 	}
-	if visible := m.live() == block(b); visible != b.visible {
+	_, page := m.live().(*settingsBlock)
+	return m.settingsOpen || page
+}
+
+// snippetsCmd starts the management when its section comes into view, closes it when the section goes and returns the
+// commands the last input started.
+func (m *model) snippetsCmd() tea.Cmd {
+	b := m.sourcesPart
+	if visible := m.sourcesShown(); visible != b.visible {
 		b.visible = visible
 		switch {
 		case !visible && b.panel != nil:
 			b.panel.Close()
 		case visible && b.panel == nil:
 			if b.err = m.newPanel(b); b.err == nil {
+				b.panel.SetFocused(b.focused)
 				return b.panel.Start()
 			}
 		case visible:
@@ -76,95 +87,85 @@ func (m *model) snippetsCmd() tea.Cmd {
 	return b.panel.TakeCmd()
 }
 
-func (b *snippetsBlock) zones() []tui.FocusZone { return []tui.FocusZone{tui.ZoneForm} }
-
-func (b *snippetsBlock) focus(zone tui.FocusZone) {
+// SetFocused implements the focus of a part of tui.Settings.
+func (b *snippetsPart) SetFocused(on bool) {
+	b.focused = on
 	if b.panel != nil {
-		b.panel.SetFocused(zone == tui.ZoneForm)
+		b.panel.SetFocused(on)
 	}
 }
 
-func (b *snippetsBlock) input(tui.FocusZone) tui.InputFocus {
+func (b *snippetsPart) Input() tui.InputFocus {
 	if b.panel == nil {
 		return tui.InputNavigation
 	}
 	return b.panel.Input()
 }
 
-func (b *snippetsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
+func (b *snippetsPart) View(styles tui.Styles, width, height int) (string, []tui.Target) {
+	lines, targets := b.draw(styles, width, height)
+	return strings.Join(lines, "\n"), targets
+}
+
+func (b *snippetsPart) draw(styles tui.Styles, width, height int) ([]string, []tui.Target) {
+	m := b.m
 	if b.err != nil {
-		return tui.Wrap(tui.Escape(b.err.Error()), room.Width), nil
+		return tui.Wrap(tui.Escape(b.err.Error()), width), nil
 	}
 	if b.panel == nil {
 		return nil, nil
 	}
 	// A question of the management needs the whole room for its text and answers.
 	if slices.ContainsFunc(b.panel.Hints(), func(h tui.Hint) bool { return h.Action == actYes }) {
-		return b.view(m, room, nil)
+		return b.view(styles, width, height, nil)
 	}
-	note := m.paragraph(textNoteSettingsSnippets, room.Width)
+	note := m.paragraph(textNoteSettingsSnippets, width)
 	for _, row := range []struct {
 		id      tui.TextID
 		address string
 	}{{textSnippetsWorks, addressMine + "  " + addressHerbs}, {textSnippetsAccess, addressPrivate},
 		{textSnippetsHostKey, addressNewKey}, {textSnippetsSlow, addressSlow}, {textSnippetsOffline, addressOffline}} {
-		note = append(note, tui.Wrap(m.text.Lookup(row.id, row.address), room.Width)...)
+		note = append(note, tui.Wrap(m.text.Lookup(row.id, row.address), width)...)
 	}
 	// The management keeps at least half of the room, so a small window says where the addresses went.
-	if len(note) > room.Height/2 {
-		note = tui.Wrap(m.text.Lookup(textSnippetsTaller), room.Width)
+	if len(note) > height/2 {
+		note = tui.Wrap(m.text.Lookup(textSnippetsTaller), width)
 	}
-	return b.view(m, room, append(note, ""))
+	return b.view(styles, width, height, append(note, ""))
 }
 
 // view draws the management below note.
-func (b *snippetsBlock) view(m *model, room tui.Rect, note []string) ([]string, []tui.Target) {
-	view, targets := b.panel.View(m.styles, room.Width, max(room.Height-len(note), 0))
+func (b *snippetsPart) view(styles tui.Styles, width, height int, note []string) ([]string, []tui.Target) {
+	view, targets := b.panel.View(styles, width, max(height-len(note), 0))
 	for i := range targets {
 		targets[i].Zone = tui.ZoneForm
 	}
 	return underNote(note, view, targets)
 }
 
-func (b *snippetsBlock) key(m *model, msg tea.KeyPressMsg) bool {
+func (b *snippetsPart) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 	if b.panel == nil {
-		return false
+		return "", false
 	}
-	act, handled := b.panel.Update(msg)
-	// Back on the overview leaves the page, which the program does for every block.
-	return handled && act != actBack
+	return b.panel.Update(msg)
 }
 
-func (b *snippetsBlock) click(m *model, res tui.MouseResult) {
+func (b *snippetsPart) Click(res tui.MouseResult) (tui.ActionID, bool) {
 	if b.panel == nil {
-		return
+		return "", false
 	}
-	if act, _ := b.panel.Click(res); act == actBack {
-		m.run(actBack, "click")
-	}
+	return b.panel.Click(res)
 }
 
-func (b *snippetsBlock) act(m *model, action tui.ActionID) bool {
-	if b.panel == nil || m.zone != tui.ZoneForm {
-		return false
-	}
-	act, handled := b.panel.Click(tui.MouseResult{Handled: true, Action: action})
-	return handled && act != actBack
-}
-
-func (b *snippetsBlock) wheel(res tui.MouseResult) {
+func (b *snippetsPart) Wheel(steps int) {
 	if b.panel != nil {
-		b.panel.Wheel(res.WheelSteps)
+		b.panel.Wheel(steps)
 	}
 }
 
-func (b *snippetsBlock) paste(text string) {
-	if b.panel != nil {
-		b.panel.Paste(text)
-	}
-}
+func (b *snippetsPart) Paste(text string) bool { return b.panel != nil && b.panel.Paste(text) }
 
-func (b *snippetsBlock) hints(tui.FocusZone) []tui.Hint {
+func (b *snippetsPart) Hints() []tui.Hint {
 	if b.panel == nil {
 		return nil
 	}

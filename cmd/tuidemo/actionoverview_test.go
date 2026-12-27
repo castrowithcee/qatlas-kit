@@ -150,7 +150,7 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	for _, area := range []tui.AreaID{"overview", "settings", "lists", "forms"} {
+	for _, area := range []tui.AreaID{"overview", "frame", "lists", "forms"} {
 		m.openArea(area)
 		m.refresh()
 		if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height {
