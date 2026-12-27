@@ -84,6 +84,8 @@ func (h *Hover) Draw(styles Styles, view string, m *MouseMap) string {
 	}
 	r := h.drawn.rect
 	lines := strings.Split(view, "\n")
+	// A line one cell wide barely shows an underline, so where no fill marks it, it swaps its colours.
+	reverse := h.drawn.spot.hit.Item == sidebarEdge
 	for y := max(r.Y, 0); y < min(r.Y+r.Height, len(lines)); y++ {
 		// Cells a target on top takes, such as a tick box in a row, are not those of this one.
 		mine := func(x int) bool {
@@ -93,14 +95,14 @@ func (h *Hover) Draw(styles Styles, view string, m *MouseMap) string {
 			t, ok := m.under(x, y)
 			return ok && t.Rect == r && m.spot(x, y) == h.drawn.spot
 		}
-		lines[y] = styles.hoverLine(lines[y], mine)
+		lines[y] = styles.hoverLine(lines[y], mine, reverse)
 	}
 	return strings.Join(lines, "\n")
 }
 
 // hoverLine highlights the cells of line that mine names. Every sequence of the line passes through once and in
 // place, so links and pictures stay whole.
-func (s Styles) hoverLine(line string, mine func(x int) bool) string {
+func (s Styles) hoverLine(line string, mine func(x int) bool, reverse bool) string {
 	width := ansi.StringWidth(line)
 	cells := uv.NewScreenBuffer(width, 1)
 	uv.NewStyledString(line).Draw(cells, cells.Bounds())
@@ -121,7 +123,7 @@ func (s Styles) hoverLine(line string, mine func(x int) bool) string {
 		case w > 0:
 			want := ""
 			if cell := cells.CellAt(x, 0); cell != nil && mine(x) {
-				want = s.hoverOn(cell.Style)
+				want = s.hoverOn(cell.Style, reverse)
 			}
 			if want != open {
 				shut()
@@ -144,8 +146,8 @@ func (s Styles) hoverLine(line string, mine func(x int) bool) string {
 
 // hoverOn is the sequence that highlights a cell drawn in style: the selection fill, a stronger one over that,
 // a blend with the text colour over the accent. Where no fill would differ, the cell is underlined, and an
-// underlined one swaps its reverse.
-func (s Styles) hoverOn(style uv.Style) string {
+// underlined one swaps its reverse; with reverse it swaps its reverse at once.
+func (s Styles) hoverOn(style uv.Style, reverse bool) string {
 	p := s.palette
 	if !s.profile.Colorless() && s.profile != ProfileANSI16 && style.Attrs&uv.AttrReverse == 0 {
 		now := Color("")
@@ -176,7 +178,9 @@ func (s Styles) hoverOn(style uv.Style) string {
 		}
 	}
 	switch {
-	case style.Underline == uv.UnderlineNone:
+	case reverse && style.Attrs&uv.AttrReverse == 0:
+		return "\x1b[7m"
+	case style.Underline == uv.UnderlineNone && !reverse:
 		return "\x1b[4m"
 	case style.Attrs&uv.AttrReverse != 0:
 		return "\x1b[27m"

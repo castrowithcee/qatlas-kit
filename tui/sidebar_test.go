@@ -196,7 +196,7 @@ func checkSidebarTarget(t *testing.T, at string, s *sidebarScreen, rows []string
 	if tg.Zone != ZoneSidebar || !tg.element() || tg.Item == panelRef || tg.bar.part != nil || r.Width < 4 && tg.Item != sidebarFold {
 		return
 	}
-	if s.spec.Width < sidebarWidth {
+	if s.spec.Width < SidebarDefaultWidth {
 		return // the names are cut to nothing
 	}
 	text := ansi.Cut(rows[r.Y], r.X, r.X+r.Width)
