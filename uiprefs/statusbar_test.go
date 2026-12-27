@@ -1,6 +1,7 @@
 package uiprefs
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -27,7 +28,7 @@ func TestStatusBarRoundTripAndDefaultBottom(t *testing.T) {
 		if err := Save(path, want, s); err != nil {
 			t.Fatal(err)
 		}
-		if got := read(t, path); !strings.Contains(got, "status_top: ") {
+		if got := read(t, path); !strings.Contains(got, fmt.Sprintf("status_bar: %t\n", !top)) {
 			t.Fatalf("file = %q", got)
 		}
 		if got, warnings := Load(path, s); !reflect.DeepEqual(got, want) || len(warnings) != 0 {
@@ -38,8 +39,8 @@ func TestStatusBarRoundTripAndDefaultBottom(t *testing.T) {
 	if got, warnings := Load(path, s); got.StatusTop || len(warnings) != 0 {
 		t.Fatalf("Load() without the key = %+v, %v", got, warnings)
 	}
-	write(t, path, "status_top: left\n")
-	if got, warnings := Load(path, s); got.StatusTop || len(warnings) != 1 || !strings.Contains(warnings[0], "status_top") {
+	write(t, path, "status_bar: left\n")
+	if got, warnings := Load(path, s); got.StatusTop || len(warnings) != 1 || !strings.Contains(warnings[0], "status_bar") {
 		t.Fatalf("Load() = %+v, %v", got, warnings)
 	}
 }
@@ -51,14 +52,14 @@ func TestStatusBarNotOffered(t *testing.T) {
 	if err := Save(path, prefs, s); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(t, path); strings.Contains(got, "status_top") {
+	if got := read(t, path); strings.Contains(got, "status_bar") {
 		t.Fatalf("file = %q", got)
 	}
 	prefs.StatusTop = true
-	if err := Validate(prefs, s); err == nil || !strings.Contains(err.Error(), "status_top") {
+	if err := Validate(prefs, s); err == nil || !strings.Contains(err.Error(), "status_bar") {
 		t.Fatalf("Validate() = %v", err)
 	}
-	write(t, path, "status_top: true\n")
+	write(t, path, "status_bar: true\n")
 	if got, warnings := Load(path, s); got.StatusTop || len(warnings) != 1 {
 		t.Fatalf("Load() = %+v, %v", got, warnings)
 	}

@@ -88,7 +88,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "status_top", "release_check", "pictures", "right_click", "footer", "keys", "sidebar_width", "sidebar_collapsed"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "status_bar", "release_check", "pictures", "right_click", "footer", "keys", "sidebar_width", "sidebar_collapsed"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -210,8 +210,8 @@ type fileForm struct {
 	Navigation string `yaml:"navigation,omitempty"`
 	// Usage is left out while the schema does not offer the usage line.
 	Usage *bool `yaml:"usage,omitempty"`
-	// StatusTop is left out while the schema does not offer the setting.
-	StatusTop *bool `yaml:"status_top,omitempty"`
+	// StatusBar is the opposite of Prefs.StatusTop, left out while the schema does not offer the setting.
+	StatusBar *bool `yaml:"status_bar,omitempty"`
 	// ReleaseCheck is left out while the schema does not offer the setting.
 	ReleaseCheck *bool `yaml:"release_check,omitempty"`
 	// Pictures is left out while the schema does not offer the setting.
@@ -311,7 +311,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		Editor       *string           `yaml:"editor"`
 		Navigation   *string           `yaml:"navigation"`
 		Usage        *string           `yaml:"usage"`
-		StatusTop    *string           `yaml:"status_top"`
+		StatusBar    *string           `yaml:"status_bar"`
 		ReleaseCheck *string           `yaml:"release_check"`
 		Pictures     *string           `yaml:"pictures"`
 		RightClick   *string           `yaml:"right_click"`
@@ -360,13 +360,13 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			prefs.UsageLine = usage == "true"
 		}
 	}
-	if raw.StatusTop != nil {
+	if raw.StatusBar != nil {
 		if !schema.StatusBar {
 			warnings = append(warnings, Warning{ID: tui.TextPrefsStatusBarNotOffered})
 		} else {
-			top := "false"
-			choose("status_top", raw.StatusTop, []string{"true", "false"}, &top)
-			prefs.StatusTop = top == "true"
+			bar := "true"
+			choose("status_bar", raw.StatusBar, []string{"true", "false"}, &bar)
+			prefs.StatusTop = bar == "false"
 		}
 	}
 	if raw.ReleaseCheck != nil {
@@ -495,7 +495,7 @@ func validate(prefs Prefs, schema Schema) error {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
 	if prefs.StatusTop && !schema.StatusBar {
-		errs = append(errs, errors.New("status_top: this application does not offer the setting"))
+		errs = append(errs, errors.New("status_bar: this application does not offer the setting"))
 	}
 	if prefs.ReleaseCheck && !schema.ReleaseCheck {
 		errs = append(errs, errors.New("release_check: this application does not offer the setting"))
@@ -541,7 +541,8 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 				form.Usage = &p.UsageLine
 			}
 			if schema.StatusBar {
-				form.StatusTop = &p.StatusTop
+				bar := !p.StatusTop
+				form.StatusBar = &bar
 			}
 			if schema.ReleaseCheck {
 				form.ReleaseCheck = &p.ReleaseCheck

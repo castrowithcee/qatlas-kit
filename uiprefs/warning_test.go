@@ -38,7 +38,7 @@ func TestWarningsAreTranslatable(t *testing.T) {
 			want: `%s: navigation: this application does not offer the setting, using its own form`},
 		{name: "usage", schema: testSchema(t), data: "usage: true\n", id: tui.TextPrefsUsageNotOffered,
 			want: `%s: usage: this application does not offer the setting, using its own choice`},
-		{name: "status bar", schema: testSchema(t), data: "status_top: true\n", id: tui.TextPrefsStatusBarNotOffered},
+		{name: "status bar", schema: testSchema(t), data: "status_bar: true\n", id: tui.TextPrefsStatusBarNotOffered},
 		{name: "releasecheck", schema: testSchema(t), data: "release_check: true\n", id: tui.TextPrefsReleaseNotOffered,
 			want:   `%s: release_check: this application does not offer the setting, ignoring the value`,
 			german: `%s: release_check: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert`},

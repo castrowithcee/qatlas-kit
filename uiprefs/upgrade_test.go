@@ -39,3 +39,16 @@ keys:
 		t.Fatalf("Load() = %+v, %v; want %+v", got, warnings, want)
 	}
 }
+
+// v0.66.0 stored the place of the states under status_bar with the top as its default, so both values stay as stored.
+func TestFileOfV0660KeepsThePlaceOfTheStates(t *testing.T) {
+	s := testSchema(t)
+	s.StatusBar = true
+	path := Path(t.TempDir())
+	for content, top := range map[string]bool{"status_bar: true\n": false, "status_bar: false\n": true} {
+		write(t, path, content)
+		if got, warnings := Load(path, s); got.StatusTop != top || len(warnings) != 0 {
+			t.Errorf("Load(%q) = %v, %v; want %v", content, got.StatusTop, warnings, top)
+		}
+	}
+}

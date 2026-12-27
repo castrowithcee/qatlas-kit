@@ -976,7 +976,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyInvalid:           "%s cannot be used: %s.",
 			TextSettingKeyNext:              "Choose another key.",
 
-			TextPrefsStatusBarNotOffered: "status_top: this application does not offer the setting, ignoring the value",
+			TextPrefsStatusBarNotOffered: "status_bar: this application does not offer the setting, ignoring the value",
 			TextSettingStatus:            "status",
 			TextSettingStatusHint:        "Where states, messages, usage and the note on a release stand. At the bottom they form a status bar.",
 			TextSettingStatusTop:         "at the top",
@@ -1454,7 +1454,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyInvalid:           "%s ist nicht möglich: %s.",
 			TextSettingKeyNext:              "Wählen Sie eine andere Taste.",
 
-			TextPrefsStatusBarNotOffered: "status_top: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
+			TextPrefsStatusBarNotOffered: "status_bar: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
 			TextSettingStatus:            "Statusangaben",
 			TextSettingStatusHint:        "Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release stehen. Unten bilden sie eine Statusleiste.",
 			TextSettingStatusTop:         "oben",
