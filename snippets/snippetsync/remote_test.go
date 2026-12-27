@@ -17,6 +17,7 @@ func TestKindsOfFailures(t *testing.T) {
 		"Timeout, server example.com not responding.":                                            ErrUnreachable,
 		"kex_exchange_identification: Connection closed by remote host":                          ErrUnreachable,
 		"fatal: could not read Username for 'https://example.com': terminal prompts disabled":    ErrNoAccess,
+		"fatal: unable to get password from user":                                                ErrNoAccess,
 		"remote: Invalid username or token.\nfatal: Authentication failed for 'x'":               ErrNoAccess,
 		"git@example.com: Permission denied (publickey).\nfatal: Could not read from remote":     ErrNoAccess,
 		"fatal: unable to access 'x': The requested URL returned error: 403":                     ErrNoAccess,

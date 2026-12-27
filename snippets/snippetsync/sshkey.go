@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"golang.org/x/crypto/ssh"
@@ -59,23 +60,100 @@ const (
 var assignment = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 
 // sshCommand returns the command for ssh that the user has configured, with first and sshOptions before its options.
-func (r *repo) sshCommand(first string) string {
+func (r *repo) sshCommand(first string) string { return withOptions(r.userSSH(), first+sshOptions) }
+
+func (r *repo) userSSH() string {
 	command := os.Getenv("GIT_SSH_COMMAND")
 	if command == "" {
 		command = r.known["core.sshcommand"]
 	}
 	if program := os.Getenv("GIT_SSH"); command == "" && program != "" {
-		command = "'" + strings.ReplaceAll(program, "'", `'\''`) + "'"
+		command = shellQuoted(program)
 	}
 	if strings.TrimSpace(command) == "" {
 		command = "ssh"
 	}
-	return withOptions(command, first+sshOptions)
+	return command
+}
+
+func shellQuoted(text string) string { return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'" }
+
+// sshWay is how ssh gets to a server.
+type sshWay struct {
+	address string
+	target  []string // the arguments for ssh that name the server
+	command func(first string) string
+}
+
+// sshTo returns how ssh gets to the server of address with the login l.
+func (r *repo) sshTo(ctx context.Context, l login, address string) (sshWay, error) {
+	if l == byKey {
+		return r.keySSH(ctx, address)
+	}
+	// The configuration of Git may lead to another address.
+	real, err := r.answer(ctx, call{args: []string{"ls-remote", "--get-url", address}})
+	if err != nil {
+		return sshWay{}, err
+	}
+	target, err := sshTarget(real)
+	return sshWay{address: address, target: target, command: r.sshCommand}, err
+}
+
+// keptForKey are the settings of ssh that hold with a deploy key too: how to reach the server and what is known of it.
+var keptForKey = []string{"hostname", "port", "user", "proxyjump", "proxycommand", "hostkeyalias", "hashknownhosts"}
+
+// keySSH returns how ssh gets to the server of address with the deploy key and with no other login. ssh would offer each
+// key that its configuration names beside ours, so it gets no configuration, only the settings of keptForKey out of it.
+func (r *repo) keySSH(ctx context.Context, address string) (sshWay, error) {
+	if r.keyWay != nil {
+		return *r.keyWay, nil
+	}
+	target, err := sshTarget(address)
+	if err != nil {
+		return sshWay{}, err
+	}
+	command := r.userSSH()
+	end, kind := programIn(command)
+	if kind != "" { // PuTTY cannot read the key
+		command, end = "ssh", len("ssh")
+	}
+	out, err := r.shell(ctx, withOptions(command, "-G "+sshOptions), "", target...)
+	if err != nil {
+		return sshWay{}, fmt.Errorf("the configuration of ssh cannot be read: %w", err)
+	}
+	options := " -F none -o IdentitiesOnly=yes -o IdentityAgent=none -o PubkeyAuthentication=yes -o PreferredAuthentications=publickey"
+	option := func(key, value string) { options += " -o " + shellQuoted(key+"="+value) }
+	option("IdentityFile", `"`+strings.ReplaceAll(filepath.ToSlash(r.keyFile), "%", "%%")+`"`)
+	for line := range strings.Lines(out) {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), " ")
+		switch key = strings.ToLower(key); {
+		case slices.Contains(keptForKey, key):
+			option(key, value)
+		case key == "userknownhostsfile", key == "globalknownhostsfile":
+			option(key, `"`+strings.Join(splitPaths(value), `" "`)+`"`)
+		}
+	}
+	r.keyWay = &sshWay{address: address, target: target, command: func(first string) string {
+		return withOptions(command[:end], first+sshOptions+options)
+	}}
+	return *r.keyWay, nil
 }
 
 // withOptions puts options behind the program in a command for a shell.
 func withOptions(command, options string) string {
-	end, program := 0, ""
+	end, kind := programIn(command)
+	switch kind {
+	case "plink": // It knows the keys of PuTTY alone, and refuses any other one with this option.
+		options = "-batch"
+	case "tortoiseplink": // Git gives it the option.
+		return command
+	}
+	return command[:end] + " " + options + command[end:]
+}
+
+// programIn returns where the program in a command for a shell ends, and its name if it is one of PuTTY.
+func programIn(command string) (end int, kind string) {
+	program := ""
 	for {
 		start := end + len(command[end:]) - len(strings.TrimLeft(command[end:], " \t\n"))
 		if start == len(command) {
@@ -87,13 +165,10 @@ func withOptions(command, options string) string {
 		}
 	}
 	name := strings.ToLower(program[strings.LastIndexAny(program, `/\`)+1:])
-	switch strings.TrimSuffix(name, ".exe") {
-	case "plink": // It knows the keys of PuTTY alone, and refuses any other one with this option.
-		options = "-batch"
-	case "tortoiseplink": // Git gives it the option.
-		return command
+	if name = strings.TrimSuffix(name, ".exe"); name == "plink" || name == "tortoiseplink" {
+		kind = name
 	}
-	return command[:end] + " " + options + command[end:]
+	return end, kind
 }
 
 // wordAt returns the end of the word of a shell that begins at start, and the word without its quotes.
@@ -125,11 +200,7 @@ func (r *repo) shell(ctx context.Context, command, stdin string, args ...string)
 }
 
 // sshTarget returns the arguments for ssh that lead to the server of address, as Git would give them.
-func (r *repo) sshTarget(ctx context.Context, address string) ([]string, error) {
-	address, err := r.answer(ctx, call{args: []string{"ls-remote", "--get-url", address}})
-	if err != nil {
-		return nil, err
-	}
+func sshTarget(address string) ([]string, error) {
 	user, host, port := "", "", ""
 	if strings.Contains(address, "://") {
 		u, err := url.Parse(address)
@@ -152,13 +223,8 @@ func (r *repo) sshTarget(ctx context.Context, address string) ([]string, error) 
 	return []string{host}, nil
 }
 
-// hostKey asks the server of address for its key and compares it with the known ones. trust holds what is needed to
-// accept it.
-func (r *repo) hostKey(ctx context.Context, address string) (key HostKey, trust hostTrust, err error) {
-	target, err := r.sshTarget(ctx, address)
-	if err != nil {
-		return key, trust, err
-	}
+// hostKey asks the server for its key and compares it with the known ones. trust holds what is needed to accept it.
+func (r *repo) hostKey(ctx context.Context, way sshWay) (key HostKey, trust hostTrust, err error) {
 	shown := filepath.Join(r.dir, filepath.FromSlash(shownKey))
 	defer func() { _ = os.Remove(shown) }()
 	if err := os.Remove(shown); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -166,7 +232,7 @@ func (r *repo) hostKey(ctx context.Context, address string) (key HostKey, trust 
 	}
 	ctx, cancel := context.WithTimeoutCause(ctx, answerTime, fmt.Errorf("%w: there is no answer after %v", ErrUnreachable, answerTime))
 	defer cancel()
-	_, sshErr := r.shell(ctx, r.sshCommand(showOptions), "", append(target, "exit")...)
+	_, sshErr := r.shell(ctx, way.command(showOptions), "", append(slices.Clone(way.target), "exit")...)
 	data, err := os.ReadFile(shown)
 	if err != nil {
 		return key, trust, errors.Join(errors.New("the key of the server cannot be read"), sshErr)
@@ -175,8 +241,8 @@ func (r *repo) hostKey(ctx context.Context, address string) (key HostKey, trust 
 	if err != nil {
 		return key, trust, err
 	}
-	key = HostKey{Address: address, Host: hosts[0], Type: public.Type(), Fingerprint: ssh.FingerprintSHA256(public)}
-	trust, err = r.hostTrust(ctx, target)
+	key = HostKey{Address: way.address, Host: hosts[0], Type: public.Type(), Fingerprint: ssh.FingerprintSHA256(public)}
+	trust, err = r.hostTrust(ctx, way)
 	if err != nil {
 		return key, trust, err
 	}
@@ -216,9 +282,9 @@ type hostTrust struct {
 	known   bool   // the key is among the entries
 }
 
-// hostTrust reads the files with the keys that ssh uses for target.
-func (r *repo) hostTrust(ctx context.Context, target []string) (hostTrust, error) {
-	out, err := r.shell(ctx, r.sshCommand("-G "), "", target...)
+// hostTrust reads the files with the keys that ssh uses for a server.
+func (r *repo) hostTrust(ctx context.Context, way sshWay) (hostTrust, error) {
+	out, err := r.shell(ctx, way.command("-G "), "", way.target...)
 	if err != nil {
 		return hostTrust{}, err
 	}
@@ -290,7 +356,15 @@ func (f *Folder) AcceptHostKey(ctx context.Context, name string, key HostKey) er
 		if err != nil {
 			return err
 		}
-		now, trust, err := r.hostKey(ctx, key.Address)
+		l := ofUser
+		if key.Address != m.Address && !strings.HasPrefix(key.Address, "https:") && r.hasKey() {
+			l = byKey // it came from the way of the deploy key, or takes the same one
+		}
+		way, err := r.sshTo(ctx, l, key.Address)
+		if err != nil {
+			return err
+		}
+		now, trust, err := r.hostKey(ctx, way)
 		switch {
 		case err != nil:
 			return err

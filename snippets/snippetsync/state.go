@@ -31,7 +31,8 @@ type State struct {
 	Address string
 	// Pending says that the source has changes the remote did not have when it was last seen.
 	Pending bool
-	// Access was found out with the first transfer, and again with each one that had something for the remote.
+	// Access was found out with the first transfer, and again with each one that had something for the remote and with
+	// CheckAccess.
 	Access Access
 	// Transferred is when the last transfer ended without an error, or zero.
 	Transferred time.Time
@@ -127,7 +128,7 @@ var kinds = []struct {
 	name string
 	err  error
 }{
-	{"unreachable", ErrUnreachable}, {"no-access", ErrNoAccess}, {"read-only", ErrReadOnly}, {"rejected", ErrRejected},
+	{"unreachable", ErrUnreachable}, {"no-access", ErrNoAccess}, {"token-store", ErrTokenStore}, {"read-only", ErrReadOnly}, {"rejected", ErrRejected},
 	{"diverged", ErrDiverged}, {"unfinished", ErrUnfinished}, {"other-branch", ErrOtherBranch}, {"detached", ErrDetached}, {"busy", ErrBusy},
 }
 

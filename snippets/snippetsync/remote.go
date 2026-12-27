@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -39,45 +38,98 @@ const (
 // The messages of Git, curl and ssh in English. What they do not know stays an error with the text of Git.
 var (
 	noAnswer = regexp.MustCompile(`(?i)could not resolve (host|proxy)|failed to connect to|couldn't connect to|connection (refused|reset|timed out|closed by)|operation timed out|operation too slow|no route to host|(network|host) is (unreachable|down)|timeout, server|returned error: 50[234]\b`)
-	noLogin  = regexp.MustCompile(`(?i)could not read (username|password)|terminal prompts disabled|authentication failed for|permission denied \(|too many authentication failures|returned error: 40[13]\b`)
+	noLogin  = regexp.MustCompile(`(?i)could not read (username|password)|unable to get password from user|terminal prompts disabled|authentication failed for|permission denied \(|too many authentication failures|returned error: 40[13]\b`)
 	// noWriting is only for a remote that has just been read.
 	noWriting = regexp.MustCompile(`(?i)\b(denied|forbidden|not allowed|read-only|unauthori[sz]ed|not authori[sz]ed|insufficient)\b`)
 	refused   = regexp.MustCompile(`(?m)^ ?! \[remote rejected\]`)
 	outrun    = regexp.MustCompile(`(?m)^ ?! \[rejected\]`)
+	// hidden is what is said of a repository that is not there, and by many servers of one the login may not see.
+	hidden = regexp.MustCompile(`(?i)not found|correct access rights`)
 )
 
-// net is run for a call that reaches address. All calls that leave the device go through it. ErrUnreachable,
-// ErrNoAccess and *HostKeyError tell what Git, curl or ssh say.
-func (r *repo) net(ctx context.Context, address string, args ...string) ([]byte, error) {
-	c := call{args: args, protocols: "file", config: []string{
-		// A connection that says nothing for a minute ends. sshOptions do the same.
-		"http.lowSpeedLimit=100", "http.lowSpeedTime=60",
-		"push.followTags=false", "push.gpgSign=false", "fetch.writeCommitGraph=false",
-	}}
-	if !isAbsolute(address, runtime.GOOS) {
-		// The configuration of the user may turn an address of one kind into the other.
-		c.protocols = "https:ssh"
-		c.env = []string{"GIT_SSH_COMMAND=" + r.sshCommand("")}
-	}
-	out, err := r.run(ctx, c)
-	var failed *gitError
-	if !errors.As(err, &failed) {
-		return out, err
-	}
-	if strings.Contains(failed.message, "Host key verification failed") {
-		key, trust, keyErr := r.hostKey(ctx, address)
-		switch {
-		case keyErr != nil:
-			return nil, fmt.Errorf("%w (%v)", err, keyErr)
-		case trust.known: // it was a server on the way there
-			return nil, err
+// net is run for a call that reaches address, which is one of args. All calls that leave the device go through it. It
+// takes the login of the user, and where that does not suffice, the deploy key of the source and then the token for the
+// host. ErrUnreachable, ErrNoAccess and *HostKeyError tell what Git, curl or ssh say, or kindOf where it knows more.
+func (r *repo) net(ctx context.Context, address string, kindOf func(message, address string) error, args ...string) ([]byte, error) {
+	var failed []error
+	var unknown func() error // asks for the key of a server that ssh does not know
+	for l := r.login; l < logins; l++ {
+		if l == byKey && unknown != nil { // ssh would stop at the same key
+			continue
 		}
-		return nil, &HostKeyError{key}
+		target, c, err := r.prepare(ctx, l, address, args)
+		if errors.Is(err, errNoLogin) {
+			continue
+		}
+		if err != nil {
+			return nil, withOthers(err, failed)
+		}
+		out, err := r.run(ctx, c)
+		var said *gitError
+		if err == nil {
+			r.login = l
+		}
+		if !errors.As(err, &said) {
+			return out, err
+		}
+		if strings.Contains(said.message, "Host key verification failed") {
+			ask := func() error { return r.hostKeyError(ctx, l, target, err) }
+			if strings.Contains(said.message, "HAS CHANGED") || strings.Contains(said.message, "REVOKED") {
+				return nil, ask()
+			}
+			unknown = ask
+			continue
+		}
+		kind := kindOf(said.message, target)
+		if l != ofUser {
+			err = fmt.Errorf("with %s: %w", [...]string{byKey: "the deploy key", byToken: "the stored token"}[l], err)
+		}
+		if kind != nil {
+			err = fmt.Errorf("%w: %w", kind, err)
+		}
+		switch {
+		case kind == ErrNoAccess, kind == ErrReadOnly:
+			failed = append([]error{err}, failed...)
+		case kind == nil && hidden.MatchString(said.message), kind == ErrUnreachable && l != ofUser:
+			failed = append(failed, err)
+		default:
+			if kind == ErrRejected || kind == errAgain { // it let the person in
+				r.login = l
+			}
+			return nil, withOthers(err, failed)
+		}
 	}
-	if kind := kindOf(failed.message, address); kind != nil {
-		return nil, fmt.Errorf("%w: %w", kind, err)
+	if unknown != nil {
+		return nil, withOthers(unknown(), failed)
 	}
-	return nil, err
+	if len(failed) == 0 {
+		return nil, ErrNoAccess // what was stored went away
+	}
+	return nil, withOthers(failed[0], failed[1:])
+}
+
+// withOthers adds the texts of what failed before to err, which stays the only one for errors.Is.
+func withOthers(err error, others []error) error {
+	for _, other := range others {
+		err = fmt.Errorf("%w; %v", err, other)
+	}
+	return err
+}
+
+// hostKeyError turns err, for a server whose key ssh does not know or knows as another one, into a *HostKeyError.
+func (r *repo) hostKeyError(ctx context.Context, l login, address string, err error) error {
+	way, wayErr := r.sshTo(ctx, l, address)
+	if wayErr != nil {
+		return fmt.Errorf("%w (%v)", err, wayErr)
+	}
+	switch key, trust, keyErr := r.hostKey(ctx, way); {
+	case keyErr != nil:
+		return fmt.Errorf("%w (%v)", err, keyErr)
+	case trust.known: // it was a server on the way there
+		return err
+	default:
+		return &HostKeyError{key}
+	}
 }
 
 // kindOf tells ErrUnreachable and ErrNoAccess from the messages of a failed call. Any other failure is nil.
@@ -118,7 +170,7 @@ func without(message, address, prefix string) string {
 func (r *repo) tip(ctx context.Context, address, local string) (branch, commit string, err error) {
 	ctx, cancel := context.WithTimeoutCause(ctx, answerTime, fmt.Errorf("%w: there is no answer after %v", ErrUnreachable, answerTime))
 	defer cancel()
-	out, err := r.net(ctx, address, "ls-remote", "--symref", "--", address, "HEAD", branches+"*")
+	out, err := r.net(ctx, address, kindOf, "ls-remote", "--symref", "--", address, "HEAD", branches+"*")
 	if err != nil {
 		return "", "", err
 	}
@@ -165,7 +217,7 @@ func (r *repo) tip(ctx context.Context, address, local string) (branch, commit s
 // fetch gets the branch of the remote and returns its commit. An interrupted one leaves nothing but files that Git does
 // not use.
 func (r *repo) fetch(ctx context.Context, address, branch string) (string, error) {
-	if _, err := r.net(ctx, address, "fetch", "--quiet", "--no-tags", "--", address, "+"+branch+":"+remoteRef); err != nil {
+	if _, err := r.net(ctx, address, kindOf, "fetch", "--quiet", "--no-tags", "--", address, "+"+branch+":"+remoteRef); err != nil {
 		return "", err
 	}
 	found, err := r.resolve(ctx, remoteRef+"^{commit}")
@@ -185,13 +237,6 @@ func (r *repo) push(ctx context.Context, address, commit, branch string, dry boo
 	if dry {
 		args = append(args, "--dry-run")
 	}
-	_, err := r.net(ctx, address, append(args, "--", address, commit+":"+branch)...)
-	var failed *gitError
-	if !errors.As(err, &failed) {
-		return err
-	}
-	if kind := pushKindOf(failed.message, address); kind != nil {
-		return fmt.Errorf("%w: %w", kind, failed)
-	}
-	return failed
+	_, err := r.net(ctx, address, pushKindOf, append(args, "--", address, commit+":"+branch)...)
+	return err
 }

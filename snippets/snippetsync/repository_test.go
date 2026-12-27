@@ -461,6 +461,9 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	if program := os.Getenv(helperGit); program != "" && strings.HasPrefix(filepath.Base(os.Args[0]), "git") {
+		os.Exit(watchedGit(program))
+	}
 	dir := os.Getenv(helperFolder)
 	if dir == "" {
 		os.Exit(m.Run())

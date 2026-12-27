@@ -140,6 +140,8 @@ type member struct {
 	Entry
 	source  *snippets.Source
 	program string
+	keyFile string
+	tokens  TokenStore
 }
 
 // member returns the source called name. Where Git is missing, only the program is, and the error is an ErrNoGit.
@@ -155,7 +157,7 @@ func (f *Folder) member(ctx context.Context, name string) (member, error) {
 	if at < 0 {
 		return member{}, fmt.Errorf("%w: %q", ErrUnknown, name)
 	}
-	m := member{Entry: entries[at]}
+	m := member{Entry: entries[at], keyFile: f.keyPath(name), tokens: f.tokens}
 	if m.source, err = f.Source(m.Name); err != nil {
 		return member{}, err
 	}
@@ -170,7 +172,11 @@ func (m member) started() bool {
 }
 
 func (m member) open(ctx context.Context) (*repo, error) {
-	return openRepo(ctx, m.program, m.source.Dir(), !m.Own)
+	r, err := openRepo(ctx, m.program, m.source.Dir(), !m.Own)
+	if err == nil {
+		r.keyFile, r.tokens = m.keyFile, m.tokens
+	}
+	return r, err
 }
 
 // locked runs work under the lock of the source.

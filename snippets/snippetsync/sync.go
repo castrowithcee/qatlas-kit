@@ -181,6 +181,62 @@ func (r *repo) advance(ctx context.Context, root *os.Root, tip string) (head, er
 	return at, nil
 }
 
+// CheckAccess asks the remote of the source called name whether the login of the person, the deploy key and the token
+// together suffice to read it and to change it. It changes nothing there. The answer is State.Access from then on. Where
+// not even reading works, the error says why, as with Sync.
+func (f *Folder) CheckAccess(ctx context.Context, name string) (Access, error) {
+	m, err := f.member(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	if m.Address == "" {
+		return "", ErrNoRemote
+	}
+	if err := configfile.MkdirPrivate(filepath.Join(m.source.Dir(), snippets.WorkFolder)); err != nil {
+		return "", err
+	}
+	var access Access
+	err = m.alone(ctx, func() error {
+		var r *repo
+		if err := m.locked(ctx, func(root *os.Root, in *repo) error {
+			r = in
+			return r.init(ctx, root, true)
+		}); err != nil {
+			return err
+		}
+		var err error
+		access, err = r.access(ctx, m.Address)
+		if err != nil && !errors.Is(err, ErrNoAccess) {
+			return err // it says nothing about the right
+		}
+		last := m.readLast()
+		last.Access = access
+		return errors.Join(err, m.writeLast(last))
+	})
+	return access, err
+}
+
+// access finds out what the remote allows, with a push that changes nothing.
+func (r *repo) access(ctx context.Context, address string) (Access, error) {
+	branch, _, err := r.tip(ctx, address, r.known[branchKey])
+	if err != nil {
+		return "", err
+	}
+	// Any object will do, as it never leaves the device. The remote may have commits that are not here.
+	object, err := r.answer(ctx, call{args: []string{"hash-object", "-w", "--stdin"}})
+	if err != nil {
+		return "", err
+	}
+	switch err := r.push(ctx, address, object, branch, true); {
+	case err == nil, errors.Is(err, errAgain), errors.Is(err, ErrRejected):
+		return Write, nil
+	case errors.Is(err, ErrReadOnly):
+		return Read, nil
+	default:
+		return "", err
+	}
+}
+
 // contains reports whether commit has other among the ones before it.
 func (r *repo) contains(ctx context.Context, commit, other string) (bool, error) {
 	_, err := r.run(ctx, call{args: []string{"merge-base", "--is-ancestor", other, commit}})
@@ -227,7 +283,7 @@ func (f *Folder) Connect(ctx context.Context, name, address string) error {
 }
 
 // Disconnect takes the remote away from the source called name. Its snippets and its history stay, and it goes on as a
-// source of this device. It waits for a transfer that is under way.
+// source of this device. Its deploy key stays too, until RemoveKey deletes it. It waits for a transfer that is under way.
 func (f *Folder) Disconnect(ctx context.Context, name string) error {
 	m, err := f.member(ctx, name)
 	if err != nil && !errors.Is(err, ErrNoGit) {
@@ -240,8 +296,8 @@ func (f *Folder) Disconnect(ctx context.Context, name string) error {
 	return m.alone(ctx, set)
 }
 
-// Remove takes a source that is not the person's own out of the list and deletes its folder. If the folder holds
-// anything that was not transferred, or that cannot be found out, nothing is removed and the error is an
+// Remove takes a source that is not the person's own out of the list and deletes its folder and its deploy key. If the
+// folder holds anything that was not transferred, or that cannot be found out, nothing is removed and the error is an
 // ErrNotTransferred, unless discard says that it may be lost. The own source is an ErrOwn.
 func (f *Folder) Remove(ctx context.Context, name string, discard bool) error {
 	m, err := f.member(ctx, name)
@@ -252,8 +308,18 @@ func (f *Folder) Remove(ctx context.Context, name string, discard bool) error {
 		return ErrOwn
 	}
 	dir := m.source.Dir()
+	// The key goes last, so a source that stays keeps it. RemoveKey takes one that could not be deleted.
+	forget := func() error {
+		if err := f.RemoveKey(m.Name); err != nil && !errors.Is(err, ErrNoKey) {
+			return fmt.Errorf("the source is removed, but not its deploy key: %w", err)
+		}
+		return nil
+	}
 	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
-		return f.drop(m.Name)
+		if err := f.drop(m.Name); err != nil {
+			return err
+		}
+		return forget()
 	}
 	check := func() error {
 		if discard {
@@ -282,7 +348,7 @@ func (f *Folder) Remove(ctx context.Context, name string, discard bool) error {
 	if err := f.drop(m.Name); err != nil {
 		return errors.Join(err, move(gone, dir))
 	}
-	return os.RemoveAll(gone)
+	return errors.Join(forget(), os.RemoveAll(gone))
 }
 
 // checkTransferred returns an ErrNotTransferred if the folder holds something that the remote did not have when it was
