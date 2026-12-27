@@ -42,10 +42,10 @@ Each change applies at once, without saving.
                    │                                                                               ▐
                    │ right click                                     on                          ▾ ▐
                    │ Opens the menu of what lies under the pointer. Off ignores it, for a terminal ▐
-                   │ that takes the right click itself.                                            ▐
-                   │                                                                               ▐
-                   │ usage line                                      on                          ▾ ▐
-                   │ The load of this machine in a line under the header.                          ▐
+                   │ that takes the right click itself.                                            ▕
+                   │                                                                               ▕
+                   │ usage line                                      on                          ▾ ▕
+                   │ The load of this machine.                                                     ▕
                    │                                                                               ▕
                    │ usage side                                      right                       ▾ ▕
                    │ The side of the top line the usage values stand at.                           ▕

@@ -14,4 +14,4 @@ An invented list of watering jobs that shows how a tool feels: the standard keys
 - A proposal: {approve} approves it, {reject} rejects it. {approve.all} approves every open proposal. Both approvals ask first.
 - {logs} opens the output of the entry.
 
-The mark stays on its entry whatever changes in the list. After a delete it moves to the neighbour. The header shows what runs and what failed, and a click on it leads to the entry.
+The mark stays on its entry whatever changes in the list. After a delete it moves to the neighbour. The header, or the status bar at the bottom, shows what runs and what failed, and a click on it leads to the entry.

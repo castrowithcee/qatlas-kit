@@ -485,6 +485,17 @@ const (
 
 	TextCommandUsage TextID = "tui.command.usage"
 	TextCommandInbox TextID = "tui.command.messages"
+
+	// The texts of the status bar setting. TextExplainUsageValues and the two BarHint texts name no place, for an
+	// application that offers the status bar.
+	TextExplainUsageValues       TextID = "tui.explain.usage.values"
+	TextPrefsStatusBarNotOffered TextID = "tui.prefs.statusbar.notoffered"
+	TextSettingFooterBarHint     TextID = "tui.setting.footer.barhint"
+	TextSettingUsageBarHint      TextID = "tui.setting.usage.barhint"
+	TextSettingStatus            TextID = "tui.setting.status"
+	TextSettingStatusHint        TextID = "tui.setting.status.hint"
+	TextSettingStatusTop         TextID = "tui.setting.status.top"
+	TextSettingStatusBottom      TextID = "tui.setting.status.bottom"
 )
 
 // ModuleCatalog returns the general texts of this package in English and German. Each call returns a new
@@ -956,6 +967,15 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyTaken:             "%s belongs to “%s”.",
 			TextSettingKeyInvalid:           "%s cannot be used: %s.",
 			TextSettingKeyNext:              "Choose another key.",
+
+			TextExplainUsageValues:       "Shows or hides the usage values.",
+			TextPrefsStatusBarNotOffered: "status_bar: this application does not offer the setting, ignoring the value",
+			TextSettingFooterBarHint:     "How many lines the text at the bottom may take. No effect with the status at the bottom.",
+			TextSettingUsageBarHint:      "The load of this machine.",
+			TextSettingStatus:            "status",
+			TextSettingStatusHint:        "Where states, messages, usage and the note on a release stand. At the bottom they form a status bar.",
+			TextSettingStatusTop:         "at the top",
+			TextSettingStatusBottom:      "at the bottom",
 		},
 		i18n.German: {
 			TextKeyUp:            "Hoch",
@@ -1422,6 +1442,15 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingKeyTaken:             "%s gehört zu „%s“.",
 			TextSettingKeyInvalid:           "%s ist nicht möglich: %s.",
 			TextSettingKeyNext:              "Wählen Sie eine andere Taste.",
+
+			TextExplainUsageValues:       "Zeigt die Auslastungswerte oder blendet sie aus.",
+			TextPrefsStatusBarNotOffered: "status_bar: Diese Anwendung bietet die Einstellung nicht an, der Wert wird ignoriert",
+			TextSettingFooterBarHint:     "Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem Status unten.",
+			TextSettingUsageBarHint:      "Die Auslastung dieses Rechners.",
+			TextSettingStatus:            "Statusangaben",
+			TextSettingStatusHint:        "Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release stehen. Unten bilden sie eine Statusleiste.",
+			TextSettingStatusTop:         "oben",
+			TextSettingStatusBottom:      "unten",
 		},
 	}
 }

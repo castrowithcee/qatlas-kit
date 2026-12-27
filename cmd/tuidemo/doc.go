@@ -143,7 +143,7 @@
 // program between the common ones and the keys of save, help, commands and info in a section of their own. Each value
 // takes effect at once, in memory only, so nothing saves there, and a key that is taken is refused at its field while the
 // one before stays in force. The long form of the Forms area shows the other kind, a page that is saved: a changed field
-// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, appearance, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
+// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, appearance, icons, pictures, symbol set, navigation, usage line, status and footer) and Input (language,
 // mouse and right click) show some of the same fields: enter, space or a click opens the list of
 // values. The form shows the value a command sets elsewhere; a change of the language keeps the field in focus and what
 // was refused. The Dialogs tab opens a question with a destroying answer (a), an input
@@ -246,6 +246,12 @@
 // or the right end, and -usage=false starts without it. A click on a value opens the Metrics tab. The choice is
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
+//
+// The status field in the Settings tab (Look) puts the states, the messages, the usage values and the note on a newer
+// release at the top or at the bottom; the top is the default and the choice is kept in memory only. At the bottom they
+// stand in the status bar of package tui, which takes the place of the footer and holds the position and text too; the
+// header then keeps the name, the running version and the current place, the usage line under the header is gone, and the
+// fields for the usage side and the footer lines have no effect.
 //
 // The footer holds only the position in a list and text without an action, and there is none without either. The
 // command footer and the footer field in the Settings tab (Look) keep it to one line; the choice is kept in memory

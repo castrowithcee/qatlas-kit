@@ -180,7 +180,7 @@ func doubleClickOn(t *testing.T, term *ptytest.Terminal, text, want string) {
 const (
 	tabsBody  = "Tabs and sub-tabs"
 	probeBody = "Mouse probe"
-	lookBody  = "Theme, appearance, icons, pictures, symbol set, navigation, usage line and footer, as on"
+	lookBody  = "Theme, appearance, icons, pictures, symbol set, navigation, usage line, status and footer, as on"
 	pageBody  = "The settings page of the kit"
 	aboutBody = "Terminal building blocks at work"
 )

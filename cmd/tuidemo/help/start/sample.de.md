@@ -12,4 +12,4 @@ Eine erfundene Liste von Bewässerungen, die zeigt, wie sich ein Werkzeug anfüh
 - Ein Vorschlag: {approve} gibt ihn frei, {reject} lehnt ihn ab. {approve.all} gibt jeden offenen Vorschlag frei. Beide Freigaben fragen vorher nach.
 - {logs} öffnet die Ausgabe des Eintrags.
 
-Die Markierung bleibt bei ihrem Eintrag, was auch in der Liste geschieht. Nach dem Löschen rückt sie auf den Nachbarn. Der Kopf zeigt, was läuft und was fehlschlug, und ein Klick darauf führt zum Eintrag.
+Die Markierung bleibt bei ihrem Eintrag, was auch in der Liste geschieht. Nach dem Löschen rückt sie auf den Nachbarn. Der Kopf oder unten die Statusleiste zeigt, was läuft und was fehlschlug, und ein Klick darauf führt zum Eintrag.

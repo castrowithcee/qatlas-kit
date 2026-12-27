@@ -23,7 +23,7 @@ var explained = []struct {
 	{actUnfoldAll, "Opens every section.", "Klappt alle Abschnitte aus."},
 	{actRefill, "Fills the water tank, so its warning goes.", "Füllt den Wassertank, damit seine Warnung verschwindet."},
 	{actNextBed, "Marks the next bed and brings it into sight.", "Markiert das nächste Beet und holt es in Sicht."},
-	{actWork, "Starts a pretend job whose busy mark runs in the header.", "Startet eine vorgetäuschte Arbeit, deren Marke im Kopf läuft."},
+	{actWork, "Starts a pretend job that a busy mark shows while it runs.", "Startet eine vorgetäuschte Arbeit, die während des Laufs eine Busy-Marke zeigt."},
 	{actPanelA, "Moves the focus to the first panel.", "Setzt den Fokus auf das erste Panel."},
 	{actPanelB, "Moves the focus to the second panel.", "Setzt den Fokus auf das zweite Panel."},
 	{actPanelC, "Moves the focus to the third panel.", "Setzt den Fokus auf das dritte Panel."},

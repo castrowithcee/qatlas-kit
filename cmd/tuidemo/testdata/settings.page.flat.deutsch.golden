@@ -40,12 +40,12 @@ Jede Änderung gilt sofort, ohne Speichern.
                    │                                                                               ▐
                    │ Maus                                     an                                 ▾ ▐
                    │ Klicks und das Rad im Programm. Aus überlässt die Maus dem Terminal. Die      ▐
-                   │ Tasten gehen immer.                                                           ▐
-                   │                                                                               ▐
-                   │ Rechtsklick                              an                                 ▾ ▐
-                   │ Öffnet das Menü dessen, was unter dem Zeiger liegt. Aus ignoriert ihn, für ein▐
+                   │ Tasten gehen immer.                                                           ▕
+                   │                                                                               ▕
+                   │ Rechtsklick                              an                                 ▾ ▕
+                   │ Öffnet das Menü dessen, was unter dem Zeiger liegt. Aus ignoriert ihn, für ein▕
                    │ Terminal, das den Rechtsklick selbst nutzt.                                   ▕
                    │                                                                               ▕
                    │ Auslastungszeile                         an                                 ▾ ▕
-                   │ Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.                 ▕
+                   │ Die Auslastung dieses Rechners.                                               ▕
                    │                                                                               ▕

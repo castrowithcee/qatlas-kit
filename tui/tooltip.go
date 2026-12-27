@@ -85,7 +85,7 @@ func (t *Tooltip) Update(m *MouseMap, msg tea.Msg) (cmd tea.Cmd, changed bool) {
 		if msg.Button != tea.MouseNone {
 			break
 		}
-		spot := m.spot(msg.X, msg.Y)
+		target, spot, ok := m.tipped(msg.X, msg.Y)
 		if spot == t.on {
 			if !t.shown {
 				t.x, t.y = msg.X, msg.Y
@@ -94,7 +94,7 @@ func (t *Tooltip) Update(m *MouseMap, msg tea.Msg) (cmd tea.Cmd, changed bool) {
 		}
 		t.end()
 		t.on, t.x, t.y = spot, msg.X, msg.Y
-		switch target, ok := m.under(msg.X, msg.Y); {
+		switch {
 		case !ok || !target.hasTip():
 			return nil, stood
 		case stood:
@@ -136,11 +136,15 @@ func (t *Tooltip) Draw(styles Styles, view string, m *MouseMap, spec TooltipSpec
 	if !t.shown {
 		return view
 	}
-	if m == nil || !m.enabled || m.spot(t.x, t.y) != t.on {
+	if m == nil || !m.enabled {
 		t.end()
 		return view
 	}
-	target, _ := m.under(t.x, t.y)
+	target, spot, _ := m.tipped(t.x, t.y)
+	if spot != t.on {
+		t.end()
+		return view
+	}
 	lines := target.tipLines(styles, spec, min(tooltipWidth, spec.Width-4))
 	if len(lines) == 0 {
 		return view
@@ -189,6 +193,17 @@ func (t Target) tipAction() ActionID {
 		return t.tipFor
 	}
 	return t.Action
+}
+
+// tipped is the target whose tooltip the cell shows and what tells it from another one. A target with nothing but a Tip
+// takes no click, so its place tells it apart.
+func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
+	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && t.Tip != "" })
+	if ok && !t.element() {
+		return t, clickSpot{owner: t.Rect}, true
+	}
+	t, ok = m.under(x, y)
+	return t, m.spot(x, y), ok
 }
 
 func (t Target) hasTip() bool {
