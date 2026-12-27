@@ -147,6 +147,8 @@ func (f *SaveForm) check(s snippets.Snippet) []tui.FormProblem {
 		cause, next := TextProblemQuoted, TextProblemQuotedNext
 		if errors.Is(err, snippets.ErrPosition) {
 			cause, next = TextProblemPosition, TextProblemPositionNext
+		} else if errors.Is(err, snippets.ErrNoScript) {
+			cause, next = TextProblemScript, TextProblemScriptNext
 		}
 		out = append(out, f.problem(FieldCommand, cause, next, err.Error()))
 	}
