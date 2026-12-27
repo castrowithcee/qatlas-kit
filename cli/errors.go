@@ -137,7 +137,7 @@ func WriteError(w io.Writer, program string, err error, opts ErrorOptions) error
 		}
 	}
 	if failure.Syntax && opts.Usage != "" {
-		b.WriteString(escapeUsage(opts.redact(opts.Usage)))
+		b.WriteString(escapeLines(opts.redact(opts.Usage)))
 	}
 	_, err = w.Write(b.Bytes())
 	return err
@@ -268,8 +268,9 @@ func escapeControl(value string) string {
 	return b.String()
 }
 
-func escapeUsage(usage string) string {
-	lines := strings.Split(usage, "\n")
+// escapeLines is escapeControl for text whose line breaks are its own.
+func escapeLines(text string) string {
+	lines := strings.Split(text, "\n")
 	for i := range lines {
 		lines[i] = escapeControl(lines[i])
 	}
