@@ -454,6 +454,9 @@ func TestNavigationSwitchesByCommand(t *testing.T) {
 	command(t, term, "navigation", "navigation: header")
 	command(t, term, "navigation", "navigation: choice")
 	expect(t, term, "Overview ▾")
+	command(t, term, "navigation", "navigation: sidebar")
+	expect(t, term, "« Collapse")
+	gone(t, term, "Overview ▾")
 	command(t, term, "navigation", "navigation: tabs")
 	expect(t, term, "[Overview]")
 }
