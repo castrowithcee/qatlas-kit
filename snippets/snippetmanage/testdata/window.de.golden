@@ -1,0 +1,24 @@
+  backgr#= Snippet-Quellen ======================================== x =#        
+  backgr| Deine Snippets                                              #|        
+  backgr| 12 Snippets in /home/example/snippets/mine                  #|        
+  backgr| git@example.com:you/snippets.git                            #|        
+  backgr| Aktuell.                                                    #|        
+  backgr| > Jetzt abgleichen < [ Trennen ]                            #|        
+  backgr|                                                             #|        
+  backgr| Weitere Snippets                                            #|        
+  backgr| Aus anderen Repositorys. Was sich dort ändert, kommt von    #|        
+  backgr| selbst an.                                                  #|        
+  backgr|                                                             #|        
+  backgr| Team                                                        #|        
+  backgr| https://example.com/team/snippets.git, lesen und schreiben  #|        
+  backgr| Änderungen warten auf die Übertragung.                      #|        
+  backgr| [ * an ] [ Jetzt abgleichen ] [ Entfernen ]                 #|        
+  backgr|                                                             #|        
+  backgr| Extra                                                       ||        
+  backgr| https://example.org/extra.git                               ||        
+  backgr| Aus.                                                        ||        
+  backgr| [ - aus ]                                                   ||        
+  backgr|                                                             ||        
+  backgr|                                                              |        
+  backgr| enter Auswählen  esc Zurück                                  |        
+  backgr#==============================================================#        
