@@ -18,7 +18,8 @@
 // set; otherwise it is XDG_RUNTIME_DIR, then /run/user/<uid> on Linux, then FallbackDir, where
 // Endpoint.FallbackDirName, when set, takes the place of RuntimeDirName; on macOS a path too long for a
 // socket moves to TMPDIR. Unix also uses socket permissions and a lock; Close removes the socket and the
-// lock file. Windows uses a protected named pipe. Running lists the SocketBase of every channel of the
+// lock file. The socket gets its name only once its group and permissions are set, so a client finds no
+// socket or a ready one. Windows uses a protected named pipe. Running lists the SocketBase of every channel of the
 // application, found as private sockets of the user in the runtime directory (on macOS also in the TMPDIR
 // location) or as the user's open pipes with the endpoint's PipePrefix. The list does not prove a channel
 // alive; only Dial does. A crashed Unix process leaves its name until a Listen of the same name takes it

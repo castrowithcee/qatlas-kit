@@ -33,7 +33,15 @@ type socketSpec struct {
 	target string
 	// beforeLock runs between opening the lock file and locking it. Only tests set it.
 	beforeLock func()
+	// beforeReady runs once the socket is bound, before its group and
+	// permissions are set. Only tests set it.
+	beforeReady func()
 }
+
+// setupPath is the name a socket has until its group and permissions are set.
+// It is as long as path, so it keeps to maxSocketPath, and ends like no channel,
+// successor or lock.
+func setupPath(path string) string { return path[:len(path)-1] + "~" }
 
 func listen(e Endpoint, opts ListenOptions) (net.Listener, error) {
 	verify, err := opts.peerCheck()
@@ -205,30 +213,41 @@ func listenSocket(spec socketSpec) (net.Listener, error) {
 	if err := replaceDeadSocket(path, spec.mode); err != nil {
 		return nil, err
 	}
-	unix, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	setup := setupPath(path)
+	if err := removeSetup(setup); err != nil {
+		return nil, err
+	}
+	unix, err := net.ListenUnix("unix", &net.UnixAddr{Name: setup, Net: "unix"})
 	if err != nil {
 		return nil, fmt.Errorf("cannot listen: %w", err)
 	}
 	unix.SetUnlinkOnClose(false)
 	fail := func(format string, err error) (net.Listener, error) {
 		_ = unix.Close()
-		_ = os.Remove(path)
+		_ = os.Remove(setup)
 		return nil, fmt.Errorf(format, err)
 	}
+	if spec.beforeReady != nil {
+		spec.beforeReady()
+	}
 	if spec.gid >= 0 {
-		if err := os.Chown(path, -1, spec.gid); err != nil {
+		if err := os.Chown(setup, -1, spec.gid); err != nil {
 			return fail("cannot set socket group: %w", err)
 		}
 	}
-	if err := os.Chmod(path, spec.mode); err != nil {
+	if err := os.Chmod(setup, spec.mode); err != nil {
 		return fail("cannot set socket permissions: %w", err)
 	}
-	own, err := os.Lstat(path)
+	own, err := os.Lstat(setup)
 	if err != nil {
 		return fail("cannot inspect socket: %w", err)
 	}
+	// Clients check the permissions, so the socket gets its name only now.
+	if err := os.Rename(setup, path); err != nil {
+		return fail("cannot name socket: %w", err)
+	}
 	l := &checkedListener{UnixListener: unix, lock: lock, own: own, mode: spec.mode, verify: spec.verify,
-		refused: spec.refused, path: path, target: spec.target}
+		refused: spec.refused, addr: &net.UnixAddr{Name: path, Net: "unix"}, path: path, target: spec.target}
 	lock = nil
 	return l, nil
 }
@@ -311,6 +330,22 @@ func replaceDeadSocket(path string, mode fs.FileMode) error {
 	}
 }
 
+// removeSetup removes the socket a process left at setup when it ended before
+// naming it. The caller holds the channel's lock.
+func removeSetup(setup string) error {
+	info, err := os.Lstat(setup)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case err != nil:
+		return err
+	case info.Mode().Type() != fs.ModeSocket || !ownedByMe(info):
+		return refusal(RefusedNotPrivate, "existing file in place of the new socket is not a socket of this user")
+	default:
+		return os.Remove(setup)
+	}
+}
+
 type checkedListener struct {
 	*net.UnixListener
 	lock    *os.File
@@ -318,6 +353,7 @@ type checkedListener struct {
 	mode    fs.FileMode
 	verify  func(net.Conn) (int, error)
 	refused func(net.Conn, error)
+	addr    net.Addr
 
 	mu         sync.Mutex
 	path       string
@@ -331,6 +367,10 @@ type checkedListener struct {
 	earlierMark fs.FileInfo
 	earlierLock *os.File
 }
+
+// Addr returns the path the channel was opened at; the kernel only knows the
+// name the socket was bound to.
+func (l *checkedListener) Addr() net.Addr { return l.addr }
 
 func (l *checkedListener) Accept() (net.Conn, error) {
 	l.mu.Lock()
