@@ -146,7 +146,7 @@ func TestShellPtyShowsTheLineBeforeItIsReturnedAndTakesChanges(t *testing.T) {
 	term := startShell(t, "copy")
 	expect(t, term, "enter open")
 	typeInto(t, term, "\r") // one hit does not go on by itself, the choice does
-	expect(t, term, "Value for target")
+	expect(t, term, "{{target}}")
 	typeInto(t, term, "dest\r")
 	expect(t, term, "$ cp 'a.log' 'b.txt' 'dir/c.tmp' 'dest'")
 	if onScreen(term.Output(), "RESULT") {

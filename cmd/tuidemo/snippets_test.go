@@ -42,6 +42,52 @@ func TestSnippetsWindowChoosesAsksAndKeepsTheLine(t *testing.T) {
 	}
 }
 
+// The page of the values: a choice by click, one by key, and an earlier value changed before the line is taken.
+func TestSnippetsWindowTakesValuesOnOnePage(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("pickers")
+	m.openSnippets()
+	for _, r := range "plan" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	pressKey(m, "enter")
+	m.refresh()
+	screen := func() string { return ansi.Strip(m.View().Content) }
+	at := func(word string) (x, y int) {
+		t.Helper()
+		for y, l := range strings.Split(screen(), "\n") {
+			if i := strings.Index(l, word); i >= 0 {
+				return ansi.StringWidth(l[:i]), y
+			}
+		}
+		t.Fatalf("no %q in\n%s", word, screen())
+		return 0, 0
+	}
+	x, y := at("roses")
+	m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	at("echo 'monday' 'roses' '5' min 'hose'")
+	pressKey(m, "enter")
+	pressKeys(m, tea.KeyDown, tea.KeyRight, tea.KeyEnter)
+	at("'roses' '10' min")
+	for range 5 {
+		pressKey(m, "enter")
+	}
+	at("sort plan.txt | head -n '3'") // the finished line follows the focus, and the fields scroll
+	for range 7 {
+		pressKeys(m, tea.KeyUp)
+	}
+	m.Update(tea.KeyPressMsg{Code: 's', Text: "s"})
+	at("echo 'mondays' 'roses'")
+	for range 8 {
+		if topOf(m) != "" {
+			pressKey(m, "enter")
+		}
+	}
+	if topOf(m) != "" || !strings.Contains(m.snippet, "echo 'mondays' 'roses' '10' min 'hose'") {
+		t.Fatalf("line %q, top %q", m.snippet, topOf(m))
+	}
+}
+
 func TestSnippetsWindowCancelsWithEsc(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.openArea("pickers")
@@ -69,6 +115,25 @@ func TestSnippetsShellFiltersChoosesAndPrintsTheLine(t *testing.T) {
 	if code, err := term.Wait(wait); err != nil || code != 0 {
 		t.Fatalf("the program ended with %d, %v: %q", code, err, term.Output())
 	}
+}
+
+// The page of the values under the input line scrolls, with the finished line and the field with the focus on it.
+func TestSnippetsShellScrollsTheValues(t *testing.T) {
+	term := startProgram(t, "-icons none snippets plan", t.TempDir())
+	expect(t, term, "plan-week")
+	act(t, term, "\r", "> day")
+	if onScreen(term.Output(), "  phone") {
+		t.Fatal("every value fits, so nothing scrolls")
+	}
+	for _, name := range []string{"bed", "minutes", "tool", "helper", "note", "phone", "lines"} {
+		act(t, term, "\r", "> "+name)
+	}
+	if !onScreen(term.Output(), "sort plan.txt | head -n '3'") {
+		t.Fatal("the finished line does not show the focused value")
+	}
+	act(t, term, "\r", "Edit the line")
+	send(t, term, keyEsc)
+	expect(t, term, "Cancelled")
 }
 
 func TestSnippetsShellCancelPrintsNoLine(t *testing.T) {

@@ -19,7 +19,8 @@ import (
 
 // sampleSources are the files of the invented sources by path: an own one and two of others. They hold commands, one
 // of several lines, a text, a script and what refers to it, a snippet whose script is gone and one for other systems.
-// The picker runs none of them.
+// Several values have a comment, a default and choices, and plan-week has more of them than a shell has rows for. The
+// picker runs none of them.
 func sampleSources() map[string]string {
 	elsewhere := snippets.OSWindows
 	if snippets.SystemHere() == elsewhere {
@@ -28,17 +29,25 @@ func sampleSources() map[string]string {
 	return map[string]string{
 		"mine/snippets/show-tail.yaml":   "name: show-tail\ntext: tail -n 20 {}\ntags: [logs, files]\nfiles: \"*.log\"\n",
 		"mine/snippets/count-lines.yaml": "name: count-lines\ntext: wc -l {}\ntags: [files]\n",
-		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\n",
-		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  tail -n 3 notes.txt\ntags: [garden]\n",
-		"mine/snippets/tidy-temp.yaml":   "name: tidy-temp\ntext: rm -- {}\ntags: [cleanup]\nfiles: \"*.tmp\"\nconfirm: true\n",
+		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\nvariables:\n  who:\n    comment: a name, such as Ada\n",
+		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  tail -n 3 notes.txt\ntags: [garden]\nvariables:\n  bed:\n    choices: [herbs, roses]\n",
+		"mine/snippets/plan-week.yaml": "name: plan-week\ntext: |\n  # One line for each bed and day.\n  echo {{day}} {{bed}} {{minutes}} min {{tool}} >> plan.txt\n" +
+			"  echo {{helper}} {{note}} {{phone}} >> plan.txt\n  sort plan.txt | head -n {{lines}}\ntags: [garden]\nvariables:\n" +
+			"  day:\n    comment: the day of the week\n    default: monday\n    choices: [monday, wednesday, friday, every day]\n" +
+			"  bed:\n    comment: which bed gets the water\n    choices: [herbs, roses, tomatoes]\n" +
+			"  minutes:\n    comment: how long the water runs\n    default: \"5\"\n    choices: [\"5\", \"10\", \"20\"]\n" +
+			"  tool:\n    default: hose\n    choices: [hose, watering can]\n" +
+			"  helper:\n    comment: who comes along, empty for nobody\n" +
+			"  lines:\n    comment: how many lines to show at the end\n    default: \"3\"\n",
+		"mine/snippets/tidy-temp.yaml": "name: tidy-temp\ntext: rm -- {}\ntags: [cleanup]\nfiles: \"*.tmp\"\nconfirm: true\n",
 
 		"team/" + snippets.SourceFile:     "version: 1\nname: Garden team\n",
 		"team/snippets/water-now.yaml":    "name: water-now\ntext: \"{{script:beds/water.sh}} {{bed}} 5\"\ntags: [garden]\n",
-		"team/snippets/handover.yaml":     "name: handover\nkind: text\ntext: |\n  Hello {{who}}, these beds are watered.\n  What is still open stands in notes.txt.\ntags: [garden]\n",
+		"team/snippets/handover.yaml":     "name: handover\nkind: text\ntext: |\n  Hello {{who}}, these beds are watered.\n  What is still open stands in notes.txt.\ntags: [garden]\nvariables:\n  who:\n    comment: who takes over\n",
 		"team/snippets/old-report.yaml":   "name: old-report\ntext: \"{{script:report.sh}} --all\"\n",
 		"team/snippets/copy-notes.yaml":   "name: copy-notes\ntext: clip notes.txt\nos: [" + elsewhere + "]\n",
 		"team/scripts/beds/water.sh":      "#!/bin/sh\n# Writes down what to water. $1 is the bed, $2 the minutes.\necho \"water $1 for $2 minutes\"\n",
-		"team/scripts/beds/water.sh.yaml": "name: water a bed\nargs: \"{{bed}} {{minutes}}\"\ntags: [garden]\n",
+		"team/scripts/beds/water.sh.yaml": "name: water a bed\nargs: \"{{bed}} {{minutes}}\"\ntags: [garden]\nvariables:\n  bed:\n    comment: the bed to water\n    choices: [herbs, roses]\n  minutes:\n    default: \"5\"\n    choices: [\"5\", \"10\"]\n",
 
 		"weather/" + snippets.SourceFile: "version: 1\nname: Weather\n",
 		"weather/snippets/forecast.yaml": "name: forecast\ntext: echo sunny in {{place}}\ntags: [demo]\n",

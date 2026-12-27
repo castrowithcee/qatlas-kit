@@ -148,7 +148,10 @@ func TestChangeWhileAskingIsShownAnew(t *testing.T) {
 	typeText(p, "v2")
 	put(t, filepath.Join(dir, "team", "snippets", "deploy.yaml"), "name: deploy\ntext: \"echo {{version}} {{where}}\"\n")
 	keysTo(p, "enter")
-	contains(t, plain(t, p, 100, 30), "Value for where (2 of 2)")
+	contains(t, plain(t, p, 100, 30), "$ echo 'v2' '{{where}}'")
+	if p.form.Focused() != "where" {
+		t.Fatalf("focus on %q", p.form.Focused())
+	}
 	typeText(p, "here")
 	keysTo(p, "enter")
 	contains(t, plain(t, p, 100, 30), "$ echo 'v2' 'here'")

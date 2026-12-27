@@ -26,7 +26,8 @@ type ShellSpec struct {
 
 // Shell runs the picker under the input line of a shell, without taking the screen: it draws below the cursor, and
 // once it ends the rows are gone and what stood above them is as it was. Spec.Filter is the start filter, the
-// search words of the call. After the choice, and the questions of the snippet, the finished line stands there
+// search words of the call. A command whose comments an interactive shell may read as code before a value is not
+// given, see snippets.CheckTyped. After the choice, the values and the question of the entry, the finished line stands there
 // to edit, with the cursor at Result.ListAt where it has a {}; a text longer than the terminal is wrapped, and
 // enter hands it over only once every row of it was on screen, and until then shows the next rows instead. In
 // the list and in the line of the choice the back key ends the picker without a result. Shell returns the line, as typed or edited, and chosen true, or
@@ -167,7 +168,7 @@ func (m *shellModel) fit() {
 // linePrefix stands before the first row of the line, and blanks of its width before the others.
 const linePrefix = "$ "
 
-// View draws the list, the open question or the line, and under it one row of keys. Once done it is empty, so the
+// View draws the list, the values, the open question or the line, and under it one row of keys. Once done it is empty, so the
 // rows go and the screen above them stays.
 func (m *shellModel) View() tea.View {
 	if m.done || m.width == 0 {
@@ -214,7 +215,7 @@ func (m *shellModel) lineRows() ([]string, *tea.Cursor) {
 	return out, tea.NewCursor(len(linePrefix)+col, row+1)
 }
 
-// keyLine is the keys of the list, the question or the line in one row. Where they do not fit, the hints with
+// keyLine is the keys of the list, the values, the question or the line in one row. Where they do not fit, the hints with
 // the highest priority number go first, and the hints that answer a question or stay always go last.
 func (m *shellModel) keyLine() string {
 	hints := m.picker.Hints()

@@ -1,0 +1,4 @@
+$ just ship '0.3.0' --to '{{target}}' \~                    
+> target  _                                                #
+           ( ) staging  ( ) production                    #|
+enter next field  down values  esc back

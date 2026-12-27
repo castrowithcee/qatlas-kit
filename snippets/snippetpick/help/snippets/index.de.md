@@ -14,7 +14,11 @@ Unter der Suche stehen die Filter für Quelle, Tag und System, soweit sie etwas 
 
 ## Werte und Ergebnis
 
-Ein Befehl mit `{}` bekommt die Einträge, die das Werkzeug übergeben hat. Hat er ein Muster, zählen nur die Einträge, deren Name dazu passt, und ohne Treffer wird er nicht angeboten. Für jeden Namen in doppelten geschweiften Klammern fragt der Picker nach einem Wert. {back} geht einen Schritt zurück.
+Ein Befehl mit `{}` bekommt die Einträge, die das Werkzeug übergeben hat. Hat er ein Muster, zählen nur die Einträge, deren Name dazu passt, und ohne Treffer wird er nicht angeboten.
+
+Für jeden Namen in doppelten geschweiften Klammern hat eine Seite ein Feld, alle untereinander. Eine Vorgabe steht schon darin. Der Kommentar und die Auswahl darunter stammen aus dem Eintrag, und jeder andere Wert ist ebenso möglich. Klicke einen Wert der Auswahl an, oder drücke Pfeil nach unten, markiere ihn mit Links und Rechts und übernimm ihn mit Enter. Über den Feldern steht die fertige Zeile, die sich mit jeder Eingabe ändert. Ein Name in doppelten geschweiften Klammern steht dort für einen Wert, der noch leer ist.
+
+Enter geht ins nächste Feld und nimmt im letzten den Eintrag. Bis dahin kannst du jeden Wert ändern. {back} führt zur Liste und behält deine Eingaben, solange die Auswahl offen ist.
 
 Kein Wert wird je als Teil eines Befehls gelesen, und der Picker führt nichts aus: Das tut das Werkzeug. Ein Eintrag mit ungültigem Muster oder mit einem Platzhalter an einer Stelle, an der sein Wert nicht für sich bliebe, wird nicht angeboten.
 
@@ -22,10 +26,14 @@ Ein Eintrag mit dem Hinweis „Skript fehlt“ verweist auf ein Skript, das sein
 
 ## Vor der Verwendung
 
-Manche Einträge fragen jedes Mal und zeigen die fertige Zeile. Führt das Werkzeug das Ergebnis sofort aus, wird von anderen Geschriebenes vor der ersten Verwendung und nach jeder Änderung ganz gezeigt, mit jedem Skript, das es ausführt. Zustimmen kannst du, sobald du alles gesehen hast. Vorher zeigt die Taste für Ja den nächsten Teil.
+Manche Einträge fragen jedes Mal und zeigen die fertige Zeile. {back} führt von dort zu den Werten. Führt das Werkzeug das Ergebnis sofort aus, wird von anderen Geschriebenes vor der ersten Verwendung und nach jeder Änderung ganz gezeigt, mit jedem Skript, das es ausführt. Zustimmen kannst du, sobald du alles gesehen hast. Vorher zeigt die Taste für Ja den nächsten Teil.
 
 ## In der Shell
 
 Bietet ein Werkzeug die Auswahl unter der Eingabezeile der Shell an, belegt sie dort einige Zeilen und lässt den Bildschirm darüber, wie er war. Die Wörter, die du dem Werkzeug gegeben hast, sind der Anfang der Suche. Ein einzelner Treffer ist nur markiert, und Enter nimmt ihn.
+
+Auch hier stehen alle Werte auf einer Seite, jeder in einer Zeile. Reicht der Platz nicht, zeigt nur das aktuelle Feld seine Auswahl und seinen Kommentar, und die Seite scrollt.
+
+Manche Shells, etwa zsh, lesen einen Kommentar in einer getippten Zeile als Code. Ein Befehl mit einem Anführungszeichen, einer Klammer oder einem ähnlichen Zeichen in einem Kommentar vor einem Wert wird dort deshalb nicht verwendet, denn der Wert könnte als Befehl gelesen werden. Nimm das Zeichen aus dem Kommentar, oder setze den Kommentar hinter den letzten Wert.
 
 Danach steht die fertige Zeile zum Ändern da. Ist sie länger als der Platz, zeigt Enter zuerst die Zeilen außer Sicht. Enter gibt die Zeile an das Werkzeug, {back} endet ohne Zeile.

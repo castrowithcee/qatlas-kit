@@ -10,7 +10,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// The goldens fix the look of the list, of the questions, of the empty and the broken collection and of the form
+// The goldens fix the look of the list, of the values, of the question, of the empty and the broken collection and of the form
 // byte for byte, in English and German, wide and narrow, with and without colour. Run with -update to rewrite them.
 func TestGoldenPicker(t *testing.T) {
 	broken := &snippets.FormatError{Path: "snippets.yaml", Line: 4, Reason: "name must not be empty"}
@@ -51,9 +51,9 @@ func TestGoldenPicker(t *testing.T) {
 		{"broken.de.golden", "plain", i18n.German, 70, 6, bare, func(p *Picker) { breakWith(p, broken) }},
 		{"newer.golden", "plain", i18n.English, 70, 6, bare, func(p *Picker) { breakWith(p, newer) }},
 		{"newer.narrow.golden", "plain", i18n.English, 32, 8, bare, func(p *Picker) { breakWith(p, newer) }},
-		{"prompt.golden", "plain", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
-		{"prompt.de.golden", "plain", i18n.German, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
-		{"prompt.narrow.golden", "plain", i18n.English, 30, 12, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"values.golden", "plain", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"values.de.golden", "plain", i18n.German, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
+		{"values.narrow.golden", "plain", i18n.English, 30, 12, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "greet") }},
 		{"confirm.golden", "plain", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
 		{"confirm.de.golden", "plain", i18n.German, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
 		{"confirm.dark.golden", "dark", i18n.English, 60, 14, func() Spec { return sampleSpec(t) }, func(p *Picker) { choose(t, p, "remove") }},
@@ -78,7 +78,7 @@ func TestGoldenPickerWindow(t *testing.T) {
 	}{
 		{"window.golden", i18n.English, nil},
 		{"window.de.golden", i18n.German, nil},
-		{"window.prompt.golden", i18n.English, func(p *Picker) { choose(t, p, "greet") }},
+		{"window.values.golden", i18n.English, func(p *Picker) { choose(t, p, "greet") }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			p := newPicker(t, sampleSpec(t), tt.lang)

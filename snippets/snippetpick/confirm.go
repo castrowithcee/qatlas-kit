@@ -3,6 +3,7 @@ package snippetpick
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,7 +32,7 @@ func (p *Picker) decide() error {
 	if !ask && !p.changed {
 		return p.finish()
 	}
-	line, _, err := p.line()
+	line, _, err := p.line(p.values)
 	if err != nil {
 		return err
 	}
@@ -46,7 +47,7 @@ func (p *Picker) decide() error {
 		}
 	}
 	p.dialog, err = p.confirmDialog(p.cur, line, scripts)
-	p.stage = stageConfirm
+	p.stage, p.form = stageConfirm, nil
 	return err
 }
 
@@ -68,7 +69,8 @@ func (p *Picker) agree() error {
 }
 
 // again loads the list anew after the chosen entry changed, and goes on with the entry as it is now, which is shown
-// before it is given whoever wrote it.
+// before it is given whoever wrote it. The values of the names it still has stay, and one for a new name is asked for
+// on the page.
 func (p *Picker) again(cause error) error {
 	if p.reloads++; p.reloads > maxReloads {
 		return cause
@@ -85,16 +87,22 @@ func (p *Picker) again(cause error) error {
 		return errors.New(why)
 	}
 	p.cur, p.changed, p.result = o, true, nil
-	p.step = slices.IndexFunc(o.names, func(name string) bool { _, given := p.values[name]; return !given })
-	if p.step < 0 {
-		p.step = len(o.names)
+	maps.DeleteFunc(p.values, func(name, _ string) bool { return !slices.Contains(o.names, name) })
+	for _, name := range o.names {
+		if _, given := p.values[name]; !given {
+			return p.openValues(name)
+		}
 	}
-	p.next()
-	return nil
+	return p.decide()
 }
 
-// unusable says why o gives no call at all, or nothing.
+// unusable says why o gives no call at all, or no line that is safe in the input line of a shell, or nothing.
 func (p *Picker) unusable(o offer) string {
+	if sn := o.entry.Snippet; p.inShell && sn != nil && sn.KindOf() == snippets.KindCommand {
+		if err := snippets.CheckTyped(sn.Shell, sn.Command); err != nil {
+			return p.text.Lookup(TextComment, reason(err))
+		}
+	}
 	switch {
 	case len(o.missing) > 0:
 		return p.text.Lookup(TextMissing, nameOf(o.from), strings.Join(o.missing, ", "))
@@ -129,9 +137,10 @@ func (p *Picker) confirmDialog(o offer, line string, scripts []snippetlist.Scrip
 	k, consequence := p.spec.Keys, TextConfirmConsequence
 	spec := tui.DialogSpec{
 		Title: TextConfirmTitle, Question: p.text.Lookup(TextConfirmQuestion, o.entry.Name),
-		Details: lines("$ ", line, p.foreign),
-		Answers: []tui.Answer{{Action: k.Confirm, Label: TextConfirmYes}, {Action: k.Cancel, Label: TextConfirmNo}},
-		Keys:    tui.DialogKeys{Up: k.List.Up, Down: k.List.Down, PageUp: k.List.PageUp, PageDown: k.List.PageDown, First: k.List.First, Last: k.List.Last},
+		Details:  lines("$ ", line, p.foreign),
+		Answers:  []tui.Answer{{Action: k.Confirm, Label: TextConfirmYes}, {Action: k.Cancel, Label: TextConfirmNo}},
+		OpenedBy: p.opener,
+		Keys:     tui.DialogKeys{Up: k.List.Up, Down: k.List.Down, PageUp: k.List.PageUp, PageDown: k.List.PageDown, First: k.List.First, Last: k.List.Last},
 	}
 	if p.foreign {
 		consequence = TextConfirmForeign

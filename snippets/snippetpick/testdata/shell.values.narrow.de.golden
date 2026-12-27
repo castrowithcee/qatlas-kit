@@ -1,0 +1,11 @@
+ship                            
+$ just ship '0.3.0' --to '{{ta  
+  rget}}' \                     
+    --mode 'own' --note '{{not~ 
+> target  _                    |
+           ( ) staging        ##
+           ( ) production     ##
+           ( ) a place with a~|#
+          where it goes        |
+  mode    own                  |
+enter Nächstes Feld  esc Zurück

@@ -28,9 +28,25 @@
 // or with a placeholder that package snippets refuses, in quotes or in another place that would not keep its value
 // apart, is not offered, and the line above the rows counts it.
 //
-// Where the entry has {{name}} placeholders, the picker asks for each name once, in the order of first use, and the
-// back key goes one question back. The result is a Result: the entry, the values, the call and the line, with the
-// position of the first {} in it.
+// The result is a Result: the entry, the values, the call and the line, with the position of the first {} in it.
+//
+// # The values
+//
+// Where the entry has {{name}} placeholders, a page holds all of them, each name once in the order of first use: a field
+// that begins with the default, the choices of the variable below it and its comment. A click on a choice puts it into
+// the field. By key, down leads from the field to its choices, left and right mark one, and enter or Keys.Next takes it.
+// Any other text is as good, and a character typed while a choice is marked goes to the field. A value may stay empty.
+// A value whose default or choice has several lines keeps them.
+//
+// Above the fields stands the finished line as the values are now, with a cut to a few rows around the value of the
+// focused field. The functions of package snippets that give the result make it too. A value that is still empty shows
+// as its placeholder there, such as '{{name}}', and is empty in the result.
+//
+// Enter goes to the next field, and in the last one, as the button Use from everywhere, it takes the entry. Every value
+// can be changed until then. The back key leads to the list, and choosing the same entry again brings the values
+// back. From the question that may follow it leads to the values. The fields scroll with the focus, also in the window,
+// while the name of the entry, the finished line and the buttons stay. Where the entry changed meanwhile, the values of
+// the names it still has stay, those of the others go, and the page opens again at the first new name.
 //
 // # Scripts
 //
@@ -67,8 +83,8 @@
 // Keys.List.Back where it is cancelled. Overlay draws it framed over the screen. View draws it as the content of a
 // workspace of any width and height without the alternate screen and without colour: a narrow terminal drops the
 // columns of the tags and the kind and puts the filters behind one button, a low one drops the head of the table, the line
-// above the rows and then the filters, and a long content is cut and never the name. The keys of the list and of the
-// question are Hints, for a footer, which View does not draw; Shell draws them in one row.
+// above the rows and then the filters, and a long content is cut and never the name. The keys of the list, of the
+// values and of the question are Hints, for a footer, which View does not draw; Shell draws them in one row.
 //
 // # In the shell
 //
@@ -77,7 +93,9 @@
 // terminal, and once the program ends they are gone, so what stood above them stays as it was. A narrow terminal
 // and one without colour draw the same list as View does, since Shell hands it the width and the height it has.
 // Spec.Filter is the start of the search, the words of the call. A single hit is only marked, and enter takes
-// it, then the questions of the snippet follow as in a window. The last row holds the keys of Picker.Hints,
+// it. The page of the values takes one row for each there, whatever Spec.FieldLook says. Where the rows do not hold all
+// of them, only the field with the focus shows its choices and its comment and the page scrolls, with the finished line
+// and that field in sight as long as both fit. The last row holds the keys of Picker.Hints,
 // which View leaves to the application, and drops the hints with the highest priority number first where they
 // do not fit.
 //
@@ -90,6 +108,11 @@
 // first. Every character is drawn escaped, as in the list, while the line returned is the text as it stands. With
 // Spec.Runs the entry is checked once more when the line leaves, and one that changed is shown and asked about again in
 // place of the line. Only a line that leaves counts as a use.
+//
+// An interactive shell such as zsh may read a comment in the line as code, and with an apostrophe there a value would
+// stand outside of its quotes. So Shell gives no command for sh that snippets.CheckTyped refuses and says why when the
+// entry is chosen. A window gives it: an application that puts Result.Line into the input line of a shell calls
+// CheckTyped itself.
 //
 // Shell returns the line and whether it was chosen. It never runs the line and does not know the name of a
 // command that calls it. The rows are drawn to the writer it is given, not to standard output, so a tool whose
@@ -117,10 +140,12 @@
 // snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value
 // apart is never offered or saved. Entries, values and every text of a snippet pass through the escaping of tui.List,
 // tui.Dialog and tui.Form before they are drawn, so control characters never reach the terminal. That holds for the
-// names of sources, IDs, tags and errors too, and a byte that is no text shows as its two digits. A source of others
+// names of sources, IDs, tags, comments, defaults, choices and errors too, and a byte that is no text shows as its two
+// digits. A source of others
 // stands with the name it has on this device beside the one it gives itself. An entry that asks first is given only
 // after an answer to its question, and with Spec.Runs a content of others only after a person had all of exactly this
-// content on screen and agreed. No value is stored. Nothing is written without the save key, and a file with a newer
+// content on screen and agreed. In the shell no value stands after a comment that the shell may read as code. No value
+// is stored. Nothing is written without the save key, and a file with a newer
 // format or a defect is never written. New refuses a missing list and an unknown system. New and NewSaveForm refuse a
 // missing key table or translator, a translator without the texts of Catalog, a key that names no action of the key
 // table or that two keys share, and what tui.NewList, tui.NewDialog and tui.NewForm refuse.

@@ -1,11 +1,11 @@
-  Value for who (1 of 2)                                    
-  $ echo hello {{who}} and {{who}}, see {{where}}           
-                                                            
-  _                                                         
-                                                            
-                                                            
+greet                                                       
+$ echo hello '{{who}}' and '{{who}}', see '{{where}}'       
+> who   _                                                   
+  where empty                                               
                                                             
                                                             
                                                             
                                                             
-esc Back  enter Next
+                                                            
+                                                            
+enter next field  shift+tab previous field  esc back

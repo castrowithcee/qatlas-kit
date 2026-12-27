@@ -34,7 +34,7 @@ func TestPickerAndFormAsWindowsOfAStack(t *testing.T) {
 	stack.Open(p, func(id tui.ActionID) (tea.Cmd, bool) { answers = append(answers, id); return nil, true })
 	send(tea.PasteMsg{Content: "copy"})
 	send(press("enter"))
-	if stack.Top() == nil || p.stage != stagePrompt {
+	if stack.Top() == nil || p.stage != stageValues {
 		t.Fatalf("stage %d", p.stage)
 	}
 	send(tea.PasteMsg{Content: "out"})

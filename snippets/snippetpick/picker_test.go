@@ -92,19 +92,19 @@ func choose(t *testing.T, p *Picker, name string) {
 	}
 }
 
-// Each name is asked once, and the result holds the values as arguments, never in the script.
-func TestPromptsOncePerNameAndKeepsValuesApart(t *testing.T) {
+// Each name has one field, and the result holds the values as arguments, never in the script.
+func TestAsksOncePerNameAndKeepsValuesApart(t *testing.T) {
 	p := newPicker(t, sampleSpec(t), i18n.English)
 	choose(t, p, "greet")
-	if p.stage != stagePrompt {
-		t.Fatal("no question for the value")
+	if p.stage != stageValues {
+		t.Fatal("no page for the values")
 	}
-	contains(t, plain(t, p, 80, 20), "Value for who (1 of 2)")
+	contains(t, plain(t, p, 80, 20), "who", "where", "$ echo hello '{{who}}' and '{{who}}', see '{{where}}'")
 	typeText(p, "Ada")
 	if act, _ := p.Update(press("enter")); act != "" {
 		t.Fatalf("done after the first of two values: %q", act)
 	}
-	contains(t, plain(t, p, 80, 20), "Value for where (2 of 2)")
+	contains(t, plain(t, p, 80, 20), "$ echo hello 'Ada' and 'Ada', see '{{where}}'")
 	typeText(p, `a'; rm -rf /`)
 	act, _ := p.Update(press("enter"))
 	if act != actEnter || !p.Done() {
@@ -125,23 +125,29 @@ func TestPromptsOncePerNameAndKeepsValuesApart(t *testing.T) {
 	}
 }
 
-func TestBackGoesOneStepBackAndKeepsTheValue(t *testing.T) {
+// An earlier value can be changed at any time, and back keeps the search and what was typed.
+func TestAnEarlierValueChangesBeforeTheEntryIsTaken(t *testing.T) {
 	p := newPicker(t, sampleSpec(t), i18n.English)
 	choose(t, p, "greet")
 	typeText(p, "Ada")
 	p.Update(press("enter"))
-	if act, handled := p.Update(press("esc")); act != "" || !handled || p.stage != stagePrompt || p.step != 0 {
-		t.Fatalf("back from the second value: %q %v stage %d step %d", act, handled, p.stage, p.step)
-	}
-	if p.dialog.Value() != "Ada" {
-		t.Errorf("the value is %q", p.dialog.Value())
-	}
-	p.Update(press("esc"))
-	if p.stage != stageList || p.Done() {
-		t.Fatalf("stage %d after back from the first value", p.stage)
+	typeText(p, "Lyon")
+	keysTo(p, "up")
+	typeText(p, " L.")
+	contains(t, plain(t, p, 80, 20), "'Ada L.' and 'Ada L.', see 'Lyon'")
+	if act, handled := p.Update(press("esc")); act != "" || !handled || p.stage != stageList || p.Done() {
+		t.Fatalf("back: %q %v stage %d", act, handled, p.stage)
 	}
 	if got := shown(p); !slices.Equal(got, []string{"greet"}) {
 		t.Errorf("the filter was lost: %v", got)
+	}
+	choose(t, p, "")
+	contains(t, plain(t, p, 80, 20), "'Ada L.' and 'Ada L.', see 'Lyon'")
+	if act, _ := keysTo(p, "enter", "enter"); act != actEnter {
+		t.Fatalf("answer %q", act)
+	}
+	if r, _ := p.Result(); r.Line != "echo hello 'Ada L.' and 'Ada L.', see 'Lyon'" {
+		t.Errorf("line %q", r.Line)
 	}
 }
 
@@ -201,7 +207,7 @@ func TestSnippetThatConfirmsAsksBeforeItIsGiven(t *testing.T) {
 	}
 }
 
-func TestConfirmAfterValuesGoesBackToTheLastValue(t *testing.T) {
+func TestConfirmAfterValuesGoesBackToThem(t *testing.T) {
 	spec := Spec{List: mine(t, snippets.Snippet{Name: "send", Command: "mail {{to}}", Confirm: true})}
 	p := newPicker(t, spec, i18n.English)
 	choose(t, p, "")
@@ -212,9 +218,12 @@ func TestConfirmAfterValuesGoesBackToTheLastValue(t *testing.T) {
 	}
 	contains(t, plain(t, p, 80, 20), "mail 'ada@example.org'")
 	p.Update(press("esc"))
-	if p.stage != stagePrompt || p.dialog.Value() != "ada@example.org" {
-		t.Fatalf("stage %d value %q", p.stage, p.dialog.Value())
+	if p.stage != stageValues || p.values["to"] != "ada@example.org" {
+		t.Fatalf("stage %d values %q", p.stage, p.values)
 	}
+	typeText(p, ".uk")
+	p.Update(press("enter"))
+	contains(t, plain(t, p, 80, 20), "mail 'ada@example.org.uk'")
 }
 
 func TestEscapeCancelsOnlyWithoutAFilter(t *testing.T) {
@@ -260,27 +269,29 @@ func TestMouseChoosesAndAnswers(t *testing.T) {
 		}
 	}
 	click()
-	if p.stage != stagePrompt {
+	if p.stage != stageValues {
 		t.Fatalf("stage %d after a click", p.stage)
 	}
-	// The answers are buttons of the window; a workspace view leaves them to the footer.
 	screen := strings.Repeat(strings.Repeat(" ", 80)+"\n", 23) + strings.Repeat(" ", 80)
 	_, targets, ok := p.Overlay(looks(t)["plain"], screen, 80, 24, tui.Rect{Width: 80, Height: 24})
 	if !ok {
-		t.Fatal("the question does not fit")
+		t.Fatal("the values do not fit")
 	}
-	var next tui.Target
+	var use tui.Target
 	for _, tg := range targets {
-		if tg.Action == actEnter {
-			next = tg
+		if tg.Action == actYes {
+			use = tg
 		}
 	}
-	if next.Action == "" {
-		t.Fatalf("no button for enter in %v", targets)
+	if use.Action == "" {
+		t.Fatalf("no button that takes the values in %v", targets)
 	}
-	p.Click(tui.NewMouseMap(targets, true, nil).Handle(clickAt(next.Rect.X, next.Rect.Y)))
-	if p.step != 1 {
-		t.Errorf("the button did not take the value: step %d", p.step)
+	if act, _ := p.Click(tui.NewMouseMap(targets, true, nil).Handle(clickAt(use.Rect.X, use.Rect.Y))); act != actEnter {
+		t.Errorf("the button gave %q", act)
+	}
+	// An empty value stays one, as before.
+	if r, _ := p.Result(); r.Line != "echo hello '' and '', see ''" {
+		t.Errorf("line %q", r.Line)
 	}
 }
 
@@ -290,8 +301,8 @@ func TestPasteGoesToTheFilterAndToTheValue(t *testing.T) {
 		t.Fatalf("shown %v", shown(p))
 	}
 	p.Update(press("enter"))
-	if !p.Paste("Ada") || p.dialog.Value() != "Ada" || p.Input() != tui.InputText {
-		t.Errorf("value %q", p.dialog.Value())
+	if !p.Paste("Ada") || p.values["who"] != "Ada" || p.Input() != tui.InputText {
+		t.Errorf("values %q", p.values)
 	}
 }
 

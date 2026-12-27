@@ -33,6 +33,7 @@ const (
 	TextUseUnread     tui.TextID = "snippetpick.err.use"
 	TextMissing       tui.TextID = "snippetpick.missing"
 	TextDamaged       tui.TextID = "snippetpick.damaged"
+	TextComment       tui.TextID = "snippetpick.comment"
 	TextGone          tui.TextID = "snippetpick.gone"
 
 	TextEmptyKey    tui.TextID = "snippetpick.empty.key"
@@ -44,10 +45,10 @@ const (
 	TextErrRead     tui.TextID = "snippetpick.err.read"
 	TextNotOffered  tui.TextID = "snippetpick.notoffered"
 	TextUnusable    tui.TextID = "snippetpick.unusable"
-	TextPromptTitle tui.TextID = "snippetpick.prompt.title"
-	TextPromptAsk   tui.TextID = "snippetpick.prompt.ask"
-	TextPromptOK    tui.TextID = "snippetpick.prompt.ok"
-	TextPromptBack  tui.TextID = "snippetpick.prompt.back"
+	TextValuesTitle tui.TextID = "snippetpick.values.title"
+	TextValuesFrom  tui.TextID = "snippetpick.values.from"
+	TextValuesUse   tui.TextID = "snippetpick.values.use"
+	TextValuesBack  tui.TextID = "snippetpick.values.back"
 
 	TextConfirmTitle       tui.TextID = "snippetpick.confirm.title"
 	TextConfirmQuestion    tui.TextID = "snippetpick.confirm.question"
@@ -137,6 +138,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextUseUnread:     "What was used and agreed to before is not known: %s.",
 			TextMissing:       "Not used: %s does not hold the script %s. Put it back, or let the snippet refer to another one.",
 			TextDamaged:       "Not used: the metadata of the script are damaged: %s.",
+			TextComment:       "Not used: a shell may read a comment before a value as code, and then the value too: %s. Take quotes, brackets, $ and other signs out of the comment, or put it after the last value.",
 			TextGone:          "it changed meanwhile and is no longer there",
 
 			TextEmptyKey:    "No snippets yet. Press %s on a command to save it as the first one.",
@@ -148,10 +150,10 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextErrRead:     "The snippets could not be loaded: %s",
 			TextNotOffered:  "%d not offered: a pattern or a placeholder is invalid.",
 			TextUnusable:    "This snippet cannot be used: %s",
-			TextPromptTitle: "Values",
-			TextPromptAsk:   "Value for %s (%d of %d)",
-			TextPromptOK:    "Next",
-			TextPromptBack:  "Back",
+			TextValuesTitle: "Values",
+			TextValuesFrom:  "%s from %s",
+			TextValuesUse:   "Use",
+			TextValuesBack:  "Back",
 
 			TextConfirmTitle:       "Confirm",
 			TextConfirmQuestion:    "Use %s?",
@@ -235,6 +237,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextUseUnread:     "Frühere Benutzung und Zustimmung sind nicht bekannt: %s.",
 			TextMissing:       "Nicht verwendet: In %s fehlt das Skript %s. Lege es wieder an oder lass das Snippet auf ein anderes verweisen.",
 			TextDamaged:       "Nicht verwendet: Die Angaben zum Skript sind beschädigt: %s.",
+			TextComment:       "Nicht verwendet: Eine Shell liest einen Kommentar vor einem Wert womöglich als Code und dann auch den Wert: %s. Nimm Anführungszeichen, Klammern, $ und andere Zeichen aus dem Kommentar oder setze ihn hinter den letzten Wert.",
 			TextGone:          "Es hat sich inzwischen geändert und ist nicht mehr da",
 
 			TextEmptyKey:    "Noch keine Snippets. %s auf einem Befehl speichert ihn als erstes.",
@@ -246,10 +249,10 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextErrRead:     "Die Snippets ließen sich nicht laden: %s",
 			TextNotOffered:  "%d nicht angeboten: Ein Muster oder ein Platzhalter ist ungültig.",
 			TextUnusable:    "Dieses Snippet lässt sich nicht verwenden: %s",
-			TextPromptTitle: "Werte",
-			TextPromptAsk:   "Wert für %s (%d von %d)",
-			TextPromptOK:    "Weiter",
-			TextPromptBack:  "Zurück",
+			TextValuesTitle: "Werte",
+			TextValuesFrom:  "%s aus %s",
+			TextValuesUse:   "Verwenden",
+			TextValuesBack:  "Zurück",
 
 			TextConfirmTitle:       "Bestätigen",
 			TextConfirmQuestion:    "%s verwenden?",
