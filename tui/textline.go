@@ -21,6 +21,10 @@ type textLine struct {
 	anchor int
 	marked bool
 
+	// multiline keeps the line breaks of pasted text and has home and end stay in the line; list turns them into
+	// the separator of entries.
+	multiline, list bool
+
 	// secret says the line is masked: nothing of it is copied or kept for undo.
 	secret     bool
 	undo, redo []lineState
@@ -62,7 +66,13 @@ func fieldCell(r rune) string {
 // never a key. Line breaks at its end are dropped, line breaks and tabs inside it become one space each, and
 // other characters keptRune does not take and invalid UTF-8 are dropped.
 func (t *textLine) insert(text string) bool {
+	if t.multiline {
+		return t.replace(cleanText(text), groupNone)
+	}
 	text = strings.TrimRight(text, "\r\n")
+	if t.list {
+		text = strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"), "\n", ",")
+	}
 	// Room for every character up front, so add never grows and leaves a copy behind.
 	add := make([]rune, 0, utf8.RuneCountInString(text))
 	for i := 0; i < len(text); {
@@ -184,9 +194,17 @@ func (t *textLine) target(op lineEdit) int {
 	case editWordRight, editDeleteWordRight:
 		return t.wordEnd(t.secret)
 	case editStart, editDeleteToStart:
-		return 0
+		at := t.cursor
+		for at > 0 && !(t.multiline && t.runes[at-1] == '\n') {
+			at--
+		}
+		return at
 	}
-	return len(t.runes)
+	at := t.cursor
+	for at < len(t.runes) && !(t.multiline && t.runes[at] == '\n') {
+		at++
+	}
+	return at
 }
 
 func (t *textLine) apply(op lineEdit) (changed bool) {

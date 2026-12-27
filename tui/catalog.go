@@ -162,6 +162,7 @@ const (
 	TextFormBlockTooLong     TextID = "tui.form.blocktoolong"
 	TextFormBlockTooLongNext TextID = "tui.form.blocktoolongnext"
 	TextKeyNewLine           TextID = "tui.key.newline"
+	TextKeyAddEntry          TextID = "tui.key.addentry"
 
 	TextFormPathEndTime    TextID = "tui.form.pathendtime"
 	TextFormPathEndEntries TextID = "tui.form.pathendentries"
@@ -635,6 +636,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFormBlockTooLong:     "The value would be longer than %d KiB.",
 			TextFormBlockTooLongNext: "Nothing was changed. Use a shorter value.",
 			TextKeyNewLine:           "new line",
+			TextKeyAddEntry:          "add entry",
 			TextFormPathEndTime:      "Search ended after %d s, give the start path more precisely",
 			TextFormPathEndEntries:   "Search ended after %d entries, give the start path more precisely",
 			TextFormPathEndMatches:   "Only the first %d matches shown, give more of the name",
@@ -1088,6 +1090,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextFormBlockTooLong:     "Der Wert wäre länger als %d KiB.",
 			TextFormBlockTooLongNext: "Nichts wurde geändert. Verwenden Sie einen kürzeren Wert.",
 			TextKeyNewLine:           "Neue Zeile",
+			TextKeyAddEntry:          "Eintrag anlegen",
 			TextFormPathEndTime:      "Suche nach %d s beendet, Startpfad genauer angeben",
 			TextFormPathEndEntries:   "Suche nach %d Einträgen beendet, Startpfad genauer angeben",
 			TextFormPathEndMatches:   "Nur die ersten %d Treffer gezeigt, mehr vom Namen angeben",

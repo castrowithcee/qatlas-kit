@@ -1,0 +1,30 @@
+         +--------------+ 
+   notes | cd /tmp    # | 
+         | for f in * # | 
+         | ; do       | | 
+         |   echo 漢  | | 
+         +--------------+ 
+         #==============# 
+*> kind  | [shell x]    | 
+         | [a very      | 
+         | long         | 
+         | entry        | 
+         | that         | 
+         | wraps        | 
+         | inside       | 
+         | its chip x]  | 
+         | [x\ty x]     | 
+         | ba_          | 
+         | was: shell,~ | 
+         #==============# 
+           basil          
+           bay            
+         +--------------+ 
+   name  | empty        | 
+         +--------------+ 
+                          
+                          
+                          
+                          
+* 1 unsaved change        
+     [ discard ]  [ save ]

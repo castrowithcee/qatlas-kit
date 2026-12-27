@@ -55,18 +55,30 @@ const (
 	// system: the application answers each PathLoad of TakePathLoad with SetPath, and checks the path when it
 	// saves. The value is the text.
 	FieldPath FieldKind = "path"
+	// FieldTextArea is text of several lines with "\n" line breaks. It is one row high and grows with the text up
+	// to FormField.Rows rows, then scrolls. Enter adds a line break, tab goes to the next field, up and down move
+	// between the rows and leave the field at the first and the last one; home and end stay in the line. Paste keeps
+	// line breaks, takes a tab as a space and drops other control characters. A value the application sets may
+	// hold any character; a control character is shown as its escape.
+	FieldTextArea FieldKind = "textarea"
+	// FieldTags is a list of short entries drawn as chips. Enter or a comma makes the typed text a chip, the sign ×
+	// on a chip or backspace in the empty input removes one, and no entry stands twice. While typing, the entries
+	// FormField.Suggest answers stand under the field: up and down mark one, enter, tab or a click takes it. Text
+	// still typed is part of the value and becomes a chip when the field is left or saved. Pasted line breaks and
+	// commas separate entries. A value the application sets may hold any character, shown as its escape.
+	FieldTags FieldKind = "tags"
 )
 
 func (k FieldKind) known() bool {
 	switch k {
-	case FieldText, FieldChoice, FieldMultiple, FieldMasked, FieldMaskedBlock, FieldKey, FieldList, FieldReadOnly, FieldDate, FieldPath:
+	case FieldText, FieldChoice, FieldMultiple, FieldMasked, FieldMaskedBlock, FieldKey, FieldList, FieldReadOnly, FieldDate, FieldPath, FieldTextArea, FieldTags:
 		return true
 	}
 	return false
 }
 
 func (k FieldKind) typed() bool {
-	return k == FieldText || k == FieldMasked || k == FieldDate || k == FieldPath
+	return k == FieldText || k == FieldMasked || k == FieldDate || k == FieldPath || k == FieldTextArea || k == FieldTags
 }
 
 // secret reports whether the kind hides its value and may stand for a stored one.
@@ -115,21 +127,24 @@ func (c Choice) problem() string {
 
 // FormValue is the value of a field: Text for text, masked, key, list and read-only fields, Choice for a
 // choice, Selected for a multiple choice, in the order of the choices, and Time for a date, in the local time
-// zone of the process, the zero time for an empty date. The other members stay empty.
+// zone of the process, the zero time for an empty date, and Tags for the entries of a tag field. A text area
+// holds Text. The other members stay empty.
 type FormValue struct {
 	Text     string
 	Choice   ChoiceID
 	Selected []ChoiceID
 	Time     time.Time
+	Tags     []string
 }
 
 func (v FormValue) clone() FormValue {
 	v.Selected = slices.Clone(v.Selected)
+	v.Tags = slices.Clone(v.Tags)
 	return v
 }
 
 func (v FormValue) equal(o FormValue) bool {
-	return v.Text == o.Text && v.Choice == o.Choice && slices.Equal(v.Selected, o.Selected) && v.Time.Equal(o.Time)
+	return v.Text == o.Text && v.Choice == o.Choice && slices.Equal(v.Selected, o.Selected) && slices.Equal(v.Tags, o.Tags) && v.Time.Equal(o.Time)
 }
 
 // DateField is what a date field adds to its FormField. Time adds the time of day, in minutes. Min and Max are
@@ -147,7 +162,8 @@ func (d DateField) set() bool { return d.Time || !d.Min.IsZero() || !d.Max.IsZer
 // the focused field, which is cut short with "…" or left out where the height does not hold the field with it,
 // and the note in the row of a read-only field. Stored says that a masked field has a
 // value already, which an empty field keeps; the form is never handed that value. Date belongs to a date
-// field only, Path to a path field. More says that the info key of the application explains more than Hint
+// field only, Path to a path field. Rows is the most rows a text area shows, 0 for 8. Suggest belongs to a tag
+// field and answers the entries that fit the typed text; the form never offers one it holds already. More says that the info key of the application explains more than Hint
 // does; with FormKeys.Info set, the hint of the focused field ends in the sign GlyphInfo, a target that
 // reports FormKeys.Info as a click. A read-only field takes no More. Status is a short text at the right end
 // of the value of a text, masked, path or read-only field; the default shows none. KeepOpen belongs to a choice
@@ -164,6 +180,8 @@ type FormField struct {
 	Stored  bool
 	Date    DateField
 	Path    PathSpec
+	Rows    int
+	Suggest func(typed string) []string
 	More    bool
 	Status  FormStatus
 
@@ -276,6 +294,8 @@ const (
 	formInfoRef = "\x00I"
 	// formPanelRef is the panel of the open list of values or calendar, below its own targets.
 	formPanelRef = "\x00L"
+	// formChipRef is the remove sign of a chip, followed by the field ID and the index of the chip.
+	formChipRef = "\x00G"
 )
 
 // formField is a field with what the form holds for it while it is edited.
@@ -297,6 +317,10 @@ type formField struct {
 	// pending says that the input was not handed to FormSpec.Apply yet, and confirmed that this need not wait until
 	// the field is left.
 	pending, confirmed bool
+	// tags are the chips of a tag field; line holds what is still typed.
+	tags []string
+	// top is the first row a text area shows and areaW the width its rows were wrapped to.
+	top, areaW int
 }
 
 // Form is an open form: its fields, the focus, the values typed and chosen, an open list of values and
@@ -374,6 +398,8 @@ type Form struct {
 	// tokens numbers the requests of the path fields, load is the one the application has not taken yet.
 	tokens uint64
 	load   *PathLoad
+	// areaRoom bounds the rows of the focused text area where it does not fit the height, 0 for no bound.
+	areaRoom int
 	// docs hold the value each field shows, for the selection with the mouse.
 	docs []selDoc
 }
@@ -403,6 +429,7 @@ func NewForm(spec FormSpec, keys *Keymap, text Translator) (*Form, error) {
 		creates: spec.Creates, buttonsBelow: spec.ButtonsBelow, look: spec.FieldLook, apply: spec.Apply, bar: barButtons(spec), btn: -1, focused: true, pinned: map[SectionID]bool{}, problems: map[FieldID][]FormProblem{}, focus: -1}
 	f.fields = newFields(spec)
 	f.wirePaths()
+	f.wireTags()
 	f.focus = f.firstTaking()
 	if f.focus < 0 {
 		// Nothing takes input: the first button has the focus, and the fields scroll.
@@ -576,14 +603,29 @@ func fieldErrors(f FormField, v FormValue) []error {
 		fail("only a masked field is stored")
 	case f.Kind != FieldChoice && f.KeepOpen:
 		fail("only a choice field keeps its list open")
+	case f.Kind != FieldTags && len(v.Tags) > 0:
+		fail("only a tag field holds tags")
+	case f.Kind == FieldTags && v.Text != "":
+		fail("a tag field holds entries, no text")
+	case f.Kind != FieldTextArea && f.Rows != 0:
+		fail("only a text area has rows")
+	case f.Rows < 0:
+		fail("rows are not negative")
+	case f.Kind != FieldTags && f.Suggest != nil:
+		fail("only a tag field has suggestions")
 	case f.Kind != FieldDate && !v.Time.IsZero():
 		fail("only a date field holds a time")
 	case f.Kind != FieldDate && f.Date.set():
 		fail("only a date field has date settings")
 	case f.Kind == FieldDate && v.Text != "":
 		fail("a date field holds a time, no text")
-	case strings.IndexFunc(v.Text, unicode.IsControl) >= 0:
+	case f.Kind != FieldTextArea && strings.IndexFunc(v.Text, unicode.IsControl) >= 0:
 		fail("a one-line value holds no control character")
+	}
+	for i, tag := range v.Tags {
+		if tag == "" || slices.Contains(v.Tags[:i], tag) {
+			fail("tag %q is empty or listed twice", tag)
+		}
 	}
 	for _, e := range pathErrors(f) {
 		fail("%s", e)
@@ -629,7 +671,9 @@ func fieldErrors(f FormField, v FormValue) []error {
 // set makes v the value of the field.
 func (f *formField) set(v FormValue) {
 	f.line.secret = f.Kind.secret()
+	f.line.multiline, f.line.list = f.Kind == FieldTextArea, f.Kind == FieldTags
 	f.line.reset(v.Text)
+	f.tags, f.top = slices.Clone(v.Tags), 0
 	if f.Kind == FieldDate {
 		f.date, f.issue = time.Time{}, dateOK
 		if !v.Time.IsZero() {
@@ -665,6 +709,9 @@ func (f *formField) value() FormValue {
 	if f.Kind == FieldDate {
 		return FormValue{Time: f.date}
 	}
+	if f.Kind == FieldTags {
+		return FormValue{Tags: f.entries()}
+	}
 	return FormValue{Text: f.line.String()}
 }
 
@@ -678,6 +725,8 @@ func (f *formField) hasValue() bool {
 		return slices.Contains(f.ticked, true)
 	case FieldMasked, FieldMaskedBlock:
 		return f.Stored || len(f.line.runes) > 0
+	case FieldTags:
+		return len(f.tags) > 0 || len(f.line.runes) > 0
 	}
 	return len(f.line.runes) > 0
 }
@@ -771,6 +820,7 @@ func (f *Form) wrap(by int) {
 	if next := stops[((at+by)%len(stops)+len(stops))%len(stops)]; next >= 0 {
 		f.setFocus(next)
 	} else {
+		f.commitTags()
 		f.open, f.capture, f.cal, f.btn = false, false, false, -1-next
 	}
 }
@@ -784,12 +834,15 @@ func (f *Form) setFocus(i int) {
 		f.seen = formWindow{}
 	}
 	f.unpeek()
+	if moved {
+		f.commitTags()
+	}
 	// A field left with a selection would have the next typed character replace it unseen.
 	if moved && f.focus >= 0 && f.focus < len(f.fields) && i != f.focus {
 		f.fields[f.focus].line.marked = false
 	}
 	f.focus, f.btn, f.away = i, -1, false
-	if l := f.pathLine(); moved && l != nil {
+	if l := f.suggesting(); moved && l != nil {
 		l.refresh()
 	}
 }
@@ -1034,6 +1087,9 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	}
 	if focus == InputText {
 		field := &f.fields[f.focus]
+		if field.Kind == FieldTags && f.removeLast(msg) {
+			return "", true
+		}
 		handled, changed := field.line.edit(msg, field.Kind == FieldMasked, f.table)
 		if handled {
 			f.unpeek()
@@ -1041,6 +1097,7 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 		}
 		if changed {
 			f.changed(f.focus)
+			f.splitTags()
 		}
 		return "", handled
 	}
@@ -1113,6 +1170,7 @@ func (f *Form) Paste(text string) bool {
 		return false
 	}
 	f.changed(f.focus)
+	f.splitTags()
 	return true
 }
 
@@ -1169,6 +1227,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	}
 	switch id {
 	case k.Save:
+		f.commitTags()
 		if f.apply != nil {
 			f.confirm()
 			return "", true
@@ -1202,6 +1261,15 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			f.openCalendar()
 		case FieldMaskedBlock:
 			f.addToBlock("\n", false)
+		case FieldTextArea:
+			if field.line.insert("\n") {
+				f.changed(f.focus)
+			}
+		case FieldTags:
+			if f.addTyped() {
+				return "", true
+			}
+			fallthrough
 		default:
 			if !f.confirm() {
 				return "", true
@@ -1218,6 +1286,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		field.ticked[field.cursor] = !field.ticked[field.cursor]
 		f.changed(f.focus)
 	case k.Up:
+		if f.peek == "" && f.areaMove(-1) {
+			return "", true
+		}
 		if f.peek == "" && f.pathMove(-1) {
 			f.away = false
 			return "", true
@@ -1226,6 +1297,9 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	case k.Prev:
 		f.wrap(-1)
 	case k.Down:
+		if f.peek == "" && f.areaMove(1) {
+			return "", true
+		}
 		if f.peek == "" && f.pathMove(1) {
 			f.away = false
 		} else if !f.scrollHidden(1) {
@@ -1245,7 +1319,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 			// Handled without effect, so a slip neither changes the value nor leaves the field.
 		case FieldMultiple:
 			field.cursor = wrap(field.cursor+by, len(field.Choices))
-		case FieldText, FieldMasked, FieldDate, FieldPath:
+		case FieldText, FieldMasked, FieldDate, FieldPath, FieldTextArea, FieldTags:
 			field.line.stepCursor(by)
 		default:
 			return "", false
@@ -1254,11 +1328,11 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		if !field.Kind.typed() {
 			return "", false
 		}
-		if id == k.First {
-			field.line.move(0)
-		} else {
-			field.line.move(len(field.line.runes))
+		op := editStart
+		if id == k.Last {
+			op = editEnd
 		}
+		field.line.move(field.line.target(op))
 	case k.PageUp, k.PageDown:
 		by := 1
 		if id == k.PageUp {
@@ -1416,6 +1490,8 @@ func (f *Form) Click(r MouseResult) (act ActionID, handled bool) {
 		return "", true
 	case strings.HasPrefix(r.Item, formPathRef):
 		return "", f.clickPath(r.Item)
+	case strings.HasPrefix(r.Item, formChipRef):
+		return "", f.clickChip(r.Item)
 	case strings.HasPrefix(r.Item, formTickRef):
 		id, value, _ := strings.Cut(strings.TrimPrefix(r.Item, formTickRef), "\x00")
 		i := f.index(FieldID(id))
@@ -1487,11 +1563,14 @@ func (f *Form) clickFocus(item string) bool {
 		return field(formTickRef)
 	case strings.HasPrefix(item, formCalendarRef):
 		return field(formCalendarRef)
+	case strings.HasPrefix(item, formChipRef):
+		return field(formChipRef)
 	case strings.HasPrefix(item, formButtonRef):
 		j, err := strconv.Atoi(strings.TrimPrefix(item, formButtonRef))
 		if err != nil || j < 0 || j >= len(f.buttons)+len(f.bar) {
 			return false
 		}
+		f.commitTags()
 		f.open, f.capture, f.cal, f.btn = false, false, false, j
 		return true
 	case item == formChangesRef:
@@ -1680,10 +1759,13 @@ func (f *Form) fieldHints() []Hint {
 		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyEdit})
 	case FieldDate:
 		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyCalendar})
-	case FieldMaskedBlock:
+	case FieldMaskedBlock, FieldTextArea:
 		hints = append(hints, Hint{Action: k.Enter, Label: TextKeyNewLine})
-	case FieldPath:
-		if f.pathLine().shown() {
+	case FieldPath, FieldTags:
+		if f.fields[f.focus].Kind == FieldTags && len(f.fields[f.focus].line.runes) > 0 {
+			hints = append(hints, Hint{Action: k.Enter, Label: TextKeyAddEntry})
+		}
+		if f.suggesting().shown() {
 			hints = append(hints, Hint{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, Hint{Action: k.Down, Label: TextKeyDown, Kind: HintNavigation})
 		}
 	}

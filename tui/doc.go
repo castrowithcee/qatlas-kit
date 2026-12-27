@@ -409,7 +409,7 @@
 // cell values as drawn, escaped and cut as shown, with a tab between cells and a line break between rows; the
 // header, the rule, tick boxes, fold glyphs, the indent and the counts never come with it, a group row gives
 // its title and its cells, and a press on a tick box starts nothing. A Form offers each shown value as a part
-// of its own, one field per selection: the text of a field that is not being typed into, the label of a choice,
+// of its own, one field per selection: the text of a one-line field that is not being typed into, the label of a choice,
 // a key, a date, the value of a list and of a read-only field; never the label of the field, its frame, marker,
 // hint, problems or buttons, and not the choices of a multiple choice. Dialog, Help and Explanation give the
 // question, the consequence and the details, the text of the topic, or the text, the term and the address, one
@@ -811,6 +811,23 @@
 // stands under the field once it is left, or at once where the save key was refused over it; the save key
 // stays in the form on that field. DateField.Now is the clock of the field, time.Now where nil, and gives
 // the calendar its today.
+//
+// A text area (FieldTextArea) is text of several lines, such as a command. It is one row high, grows with the text
+// up to FormField.Rows rows, 8 by default, and then scrolls with a scroll bar; a height that does not hold the
+// rows of the focused one shows fewer. A click places the cursor and a drag selects. Enter adds a line break,
+// tab leaves the field, the save key saves, and up and down move between the rows and leave the field at the
+// first and the last one; the other keys are those of a text field, with home and end per line. Paste keeps line
+// breaks, takes a tab as a space and drops other control characters.
+//
+// A tag field (FieldTags) is a list of short entries, the value FormValue.Tags, drawn as chips that wrap; a chip
+// wider than the line wraps inside. Enter or a comma makes the typed text a chip, a click on the sign of a chip or
+// backspace in the empty input removes it, and pasted line breaks and commas separate entries. No entry stands
+// twice. While text is typed, the entries FormField.Suggest answers for it stand under the field, without those
+// held: up and down mark one, enter, tab or a click takes it. Text still typed is part of the value and becomes a
+// chip when the field is left or the form saved. With FormSpec.Apply each chip added or removed applies at once,
+// a text area once it is left.
+//
+// Both take a value of the application with any character, which is drawn with control characters as escapes.
 //
 // A path field (FieldPath) is a file or folder path typed as text, with the kind PathDirs or PathFiles in
 // FormField.Path. While it has the focus, a list of up to five entries stands under it, scrolling with the
@@ -1654,6 +1671,8 @@
 //     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
 //   - FormField.KeepOpen: the list of a choice field stays open when a value is taken; it acts only with
 //     FormSpec.Apply. Default: false, taking a value closes it.
+//   - FormField.Rows: the most rows a text area shows before it scrolls. Default: 0, which is 8.
+//   - FormField.Suggest: the entries a tag field offers for the typed text. Default: nil, none.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as

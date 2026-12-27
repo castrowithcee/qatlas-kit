@@ -251,6 +251,11 @@ func (f *Form) beforeText(i int) string {
 		}
 	case FieldList:
 		none = TextValueNone
+	case FieldTextArea:
+		text = strings.ReplaceAll(text, "\n", " ")
+	case FieldTags:
+		none = TextValueNone
+		text = strings.Join(field.initial.Tags, ", ")
 	}
 	if text == "" {
 		text = f.text.Lookup(none)
@@ -262,6 +267,8 @@ func (f *Form) beforeText(i int) string {
 func (f *Form) valueNeed(i int, styles Styles) int {
 	field := &f.fields[i]
 	switch field.Kind {
+	case FieldTextArea, FieldTags:
+		return 1 << 16 // the value wraps, so the last saved one stands below
 	case FieldChoice:
 		return lipgloss.Width(Escape(field.Choices[field.choice].shown(f.text))) + 2
 	case FieldMultiple:

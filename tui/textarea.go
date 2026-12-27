@@ -110,7 +110,7 @@ func (t *textArea) rows(width int) []areaRow {
 		if i < len(t.runes) && t.runes[i] != '\n' {
 			continue
 		}
-		ranges := wrapRanges(t.runes[start:i], width)
+		ranges := wrapRangesBy(t.runes[start:i], width, func(r rune) int { return lipgloss.Width(fieldCell(r)) })
 		for k, rg := range ranges {
 			out = append(out, areaRow{from: start + rg[0], to: start + rg[1], last: k == len(ranges)-1})
 		}

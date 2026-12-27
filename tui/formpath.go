@@ -166,11 +166,22 @@ func (f *Form) pathLine() *suggestLine {
 	return &f.fields[f.focus].line
 }
 
-// pathMove moves the mark in the entries of the focused path field by one, down from the first without a mark
+// suggesting is the line of the focused path or tag field, nil while another field or a button has the focus.
+func (f *Form) suggesting() *suggestLine {
+	if l := f.pathLine(); l != nil {
+		return l
+	}
+	if f.btn >= 0 || f.focus < 0 || f.fields[f.focus].Kind != FieldTags {
+		return nil
+	}
+	return &f.fields[f.focus].line
+}
+
+// pathMove moves the mark in the entries of the focused path or tag field by one, down from the first without a mark
 // and stopping at the last; up from the first entry takes the mark away. It reports false where the key is
 // left to the form: no path field or no entry, and up without a mark.
 func (f *Form) pathMove(by int) bool {
-	l := f.pathLine()
+	l := f.suggesting()
 	if l == nil || !l.shown() {
 		return false
 	}
@@ -191,7 +202,7 @@ func (f *Form) pathMove(by int) bool {
 
 // canComplete reports whether tab would take the marked entry: there is one and it differs from the text.
 func (f *Form) canComplete() bool {
-	l := f.pathLine()
+	l := f.suggesting()
 	return l != nil && l.marked && l.takenText(l.items[l.mark]) != l.String()
 }
 
@@ -200,14 +211,24 @@ func (f *Form) complete() bool {
 	if !f.canComplete() {
 		return false
 	}
-	f.pathLine().take(f.pathLine().mark)
-	f.changed(f.focus)
+	f.takeSuggestion(f.suggesting().mark)
 	return true
+}
+
+// takeSuggestion takes entry i of the focused path or tag field.
+func (f *Form) takeSuggestion(i int) {
+	l := f.suggesting()
+	if f.fields[f.focus].Kind == FieldTags {
+		f.addTag(l.items[i].Text)
+		return
+	}
+	l.take(i)
+	f.changed(f.focus)
 }
 
 // clickPath takes the entry a click on its row names.
 func (f *Form) clickPath(item string) bool {
-	l := f.pathLine()
+	l := f.suggesting()
 	if l == nil {
 		return false
 	}
@@ -215,7 +236,6 @@ func (f *Form) clickPath(item string) bool {
 	if !ok {
 		return false
 	}
-	l.take(i)
-	f.changed(f.focus)
+	f.takeSuggestion(i)
 	return true
 }
