@@ -106,6 +106,7 @@ const (
 	TextSearchKey      TextID = "tui.search.key"
 	TextSearchPrompt   TextID = "tui.search.prompt"
 	TextFilterAll      TextID = "tui.filter.all"
+	TextDialogUnread   TextID = "tui.dialog.unread"
 	TextFilterButton   TextID = "tui.filter.button"
 	TextFilterTitle    TextID = "tui.filter.title"
 	TextFilterApply    TextID = "tui.filter.apply"
@@ -598,6 +599,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSearchKey:       "%s search…",
 			TextSearchPrompt:    "Type to search",
 			TextFilterAll:       "all",
+			TextDialogUnread:    "Not read yet: %d lines. %s shows the next ones.",
 			TextFilterButton:    "Filter (%d)",
 			TextFilterTitle:     "Filter",
 			TextFilterApply:     "apply",
@@ -1052,6 +1054,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSearchKey:       "%s suchen…",
 			TextSearchPrompt:    "Zum Suchen tippen",
 			TextFilterAll:       "alle",
+			TextDialogUnread:    "Noch nicht gelesen: %d Zeilen. %s zeigt die nächsten.",
 			TextFilterButton:    "Filter (%d)",
 			TextFilterTitle:     "Filter",
 			TextFilterApply:     "übernehmen",

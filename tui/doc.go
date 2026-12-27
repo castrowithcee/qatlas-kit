@@ -494,6 +494,17 @@
 // Drawing costs only the visible rows and the groups; SetItems and each change of the filter run once over all
 // entries.
 //
+// Two setters serve an application whose entries take more than one filter text. SetMatch replaces what the typed filter
+// finds: the list still takes the text and shows it, and the function says which entries show. The columns, the frame of
+// the modal and the order stay, a group none of whose entries shows has no row, and where nothing shows without a typed
+// filter the sentence of the empty list stands there. SetBar draws a FilterBar inside of the list, between the search
+// line and the note, in View and Overlay, and routes keys, clicks, wheel and paste to it: Next and Prev of the bar lead
+// to it, Next, Prev, Back, Up and Down leave it, a character typed on a closed field goes into the filter of a list that
+// filters as typed, and a value taken from the open list of values leads back to the rows. The open list of values and
+// the filter modal of a narrow bar lie over the rows. After each input the application reads FilterBar.Value and calls
+// SetMatch. Unfolded reports the open list of values, for which Click gets every click. A bar without room, which goes
+// after the note and before the search line, takes no keys and has no hint.
+//
 // The search field of a List, also the one in a filter bar, is a tinted field over its whole width that shows
 // its placeholder while empty, drawn italic and in the accent colour so it stands out from typed text; where
 // there is no colour but attributes the field is underlined, and without both it is known by its placeholder
@@ -897,6 +908,10 @@
 // A question whose opening key also answers it, such as y that approves and y for yes, names the opening action in
 // DialogSpec.OpenedBy: a double tap or a held key then answers nothing, and the same key answers once it was quiet
 // for 0.8 seconds.
+//
+// A question about a text nobody may skip, such as a script of others, names in DialogSpec.ReadFirst the answer that needs
+// it: that one counts once every row of the details was on screen, and before that it shows the next rows. A line below
+// the details says how many are left. DialogLine.Verbatim keeps every space of such a text.
 //
 // Details that do not fit never push out the question: everything else stays, and the details scroll in the
 // rest beside a scroll bar; Overlay gives way to View only where not even three detail lines fit.
@@ -1435,7 +1450,8 @@
 // SetRevealed, and hiding again needs no permission. A TextSelection takes a masked section, hidden or
 // revealed, and a masked field of a Form as the mask of fixed length, so neither its content nor its length
 // leaves the view. A Dialog acts only on its answers, the scroll keys and the suggestion keys; every other key
-// goes back to the application, so a stray key neither saves nor destroys.
+// goes back to the application, so a stray key neither saves nor destroys. The answer of DialogSpec.ReadFirst never comes
+// from its key, its button or enter before every row of the details was drawn in the present width.
 //
 // Reading a secret as bytes. Dialog.Value and Form.Values give text, also for a masked input, and a string
 // cannot be overwritten. An application reads a secret with Dialog.ValueBytes or Form.SecretBytes, which give
@@ -1624,6 +1640,9 @@
 //     answers nothing and no answer is drawn as destroying; Default needs DialogKeys.Enter.
 //   - DialogSpec.Input and DialogInput.Masked, Value, Suggest: an input line, whether it is masked, its start
 //     value and its suggestions. Default: nil, no input; not masked, empty, no suggestions.
+//   - DialogSpec.ReadFirst: an answer that counts only once every row of the details was on screen. Default: empty,
+//     every answer counts at once.
+//   - DialogLine.Verbatim: breaks a line at the width alone and keeps its spaces. Default: false, between words.
 //   - DialogSpec.Extra, DialogLine.Prefix and Style: hints of the application behind the answers, a prefix
 //     before a detail and its style. Default: none, none, StyleText.
 //   - DialogLine.URL and DialogKeys.Link: an address under the text of a detail, and the action that hands it

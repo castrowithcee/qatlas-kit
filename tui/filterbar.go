@@ -338,14 +338,22 @@ func (b *FilterBar) Update(msg tea.KeyPressMsg) (changed []FilterField, handled 
 	if b.focus < 0 {
 		return nil, false
 	}
-	is := func(id ActionID) bool { return b.keys.Is(msg, id, InputNavigation) }
-	if b.modal {
-		return b.updateModal(is), true
-	}
-	f := &b.fields[b.focus]
 	if b.open {
 		return b.updateList(msg), true
 	}
+	return b.act(func(id ActionID) bool { return b.keys.Is(msg, id, InputNavigation) })
+}
+
+// act is Update for the action that is names, by its key or by a click on it. The bar has the focus.
+func (b *FilterBar) act(is func(ActionID) bool) (changed []FilterField, handled bool) {
+	if b.modal {
+		return b.updateModal(is), true
+	}
+	if b.open {
+		changed, _ = b.moveList(is)
+		return changed, true
+	}
+	f := &b.fields[b.focus]
 	if b.compact {
 		if is(b.nav.Enter) {
 			b.openModal()
@@ -475,7 +483,17 @@ func (b *FilterBar) scrollTo(at int) {
 // updateList handles a key while the list of values is open: the cursor keys move among the matches, enter
 // takes the value under the cursor, back closes without change, and any other key edits the search text.
 func (b *FilterBar) updateList(msg tea.KeyPressMsg) []FilterField {
-	is := func(id ActionID) bool { return id != "" && b.keys.Is(msg, id, InputText) }
+	changed, handled := b.moveList(func(id ActionID) bool { return id != "" && b.keys.Is(msg, id, InputText) })
+	if !handled {
+		if _, edited := b.query.edit(msg, false, b.keys); edited {
+			b.queryChanged()
+		}
+	}
+	return changed
+}
+
+// moveList is updateList for the actions. handled is false where is names none of them.
+func (b *FilterBar) moveList(is func(ActionID) bool) (changed []FilterField, handled bool) {
 	match := b.matches()
 	at := slices.Index(match, b.choice)
 	page := b.page
@@ -498,17 +516,15 @@ func (b *FilterBar) updateList(msg tea.KeyPressMsg) []FilterField {
 		move(max(at, 0) + page)
 	case is(b.nav.Enter):
 		if at < 0 {
-			return nil
+			return nil, true
 		}
-		return b.choose(b.focus, b.choice)
+		return b.choose(b.focus, b.choice), true
 	case is(b.nav.Back):
 		b.open = false
 	default:
-		if _, changed := b.query.edit(msg, false, b.keys); changed {
-			b.queryChanged()
-		}
+		return nil, false
 	}
-	return nil
+	return nil, true
 }
 
 // queryChanged moves the cursor to the first match where the search text no longer finds the value under it.

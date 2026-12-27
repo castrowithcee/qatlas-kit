@@ -290,6 +290,10 @@ type List struct {
 	unmatched bool
 	asked     string
 	part      listPart
+	// match and bar are those of SetMatch and SetBar. barHidden says that the last drawing had no room for the bar.
+	match     func(ItemID) bool
+	bar       *FilterBar
+	barHidden bool
 }
 
 // listPart is what another part of the package that builds on a List sets on it. The zero value is a plain
@@ -667,6 +671,12 @@ func (l *List) SetFilter(query string) {
 // Paste puts pasted text into the filter at its cursor, cleaned as a text line cleans it, and rebuilds the
 // rows. Nothing is taken unless the filter takes text.
 func (l *List) Paste(text string) bool {
+	if l.onBar() {
+		if l.bar.Open() {
+			return l.bar.Paste(text)
+		}
+		l.bar.Blur()
+	}
 	if l.Input() != InputText || !l.query.insert(text) {
 		return false
 	}
@@ -681,8 +691,14 @@ func (l *List) Query() string { return l.query.String() }
 func (l *List) Searching() bool { return l.searching }
 
 // Input is the input focus the list reads keys in: text while a filter is typed or the list filters as
-// typed, navigation otherwise.
+// typed, navigation otherwise. While a list of values or the modal of the bar of SetBar is open, it is that of the bar.
 func (l *List) Input() InputFocus {
+	if l.onBar() && l.bar.modal {
+		return InputNavigation
+	}
+	if l.onBar() && l.bar.open {
+		return InputText
+	}
 	if l.searching || l.spec.Search == SearchAsTyped {
 		return InputText
 	}
@@ -825,6 +841,9 @@ func (l *List) Position() string {
 // opens any entry; handled is false for a key the list leaves to the application, such as up from the first
 // row of a list that stops, which may lead to the zone above, and back without a filter.
 func (l *List) Update(msg tea.KeyPressMsg) (open ItemID, handled bool) {
+	if l.barKey(msg) {
+		return "", true
+	}
 	focus := l.Input()
 	k := l.spec.Keys
 	if focus == InputText && l.query.takesEnd(msg) {
@@ -862,6 +881,9 @@ func (l *List) Act(id ActionID) (open ItemID, handled bool) {
 	n := len(l.rows)
 	if id == "" {
 		return "", false
+	}
+	if l.barAct(id) {
+		return "", true
 	}
 	switch id {
 	case k.Back:
@@ -957,6 +979,9 @@ func (l *List) Act(id ActionID) (open ItemID, handled bool) {
 // its key does through Act, so an action that is no list key comes back with handled false, and the application
 // runs the Action of the MouseResult as it runs the key.
 func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
+	if l.barClick(r) {
+		return "", true
+	}
 	if !r.Handled {
 		return "", false
 	}
@@ -1022,7 +1047,16 @@ func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
 }
 
 // Wheel moves the selection by the notches of the wheel and stops at the ends.
-func (l *List) Wheel(steps int) { l.cursor = WheelStep(l.cursor, len(l.rows), steps) }
+func (l *List) Wheel(steps int) {
+	switch {
+	case l.onBar() && l.bar.open:
+		l.bar.scrollTo(l.bar.scroll + steps)
+	case l.onBar() && l.bar.modal:
+		l.bar.mfocus = WheelStep(l.bar.mfocus, len(l.bar.fields), steps)
+	default:
+		l.cursor = WheelStep(l.cursor, len(l.rows), steps)
+	}
+}
 
 // scrollTo makes at the first row in sight. The selection moves with the rows, as with the wheel.
 func (l *List) scrollTo(at int) {
@@ -1034,8 +1068,8 @@ func (l *List) scrollTo(at int) {
 // View draws the list with styles in width by height cells: the search line where the list has one, the
 // bold column titles over a rule, and the rows that fit, the selection always among them; an empty list shows its
 // sentence, a filter without match names the text and the key that clears it. Where the height is short, the
-// rule gives way first, then the titles, then the note, last the search line, so that one line stays for the
-// rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
+// rule gives way first, then the titles, then the note, then the bar of SetBar, last the search line, so that one line
+// stays for the rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
 // is kept for the scroll bar of a list that does not fit. It returns a target for the free area of the rows, one per
 // drawn row and one each for the search line and the scroll bar, counted from the top left of the list.
 func (l *List) View(styles Styles, width, height int) (string, []Target) {
@@ -1054,10 +1088,11 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	note := l.fixedNote(width, styles)
 	table := len(l.items) > 0
 	// With too little height the head gives way until one line is left for the rows or their sentence: first
-	// the rule, then the column titles, then the note, last the search line.
+	// the rule, then the column titles, then the note, then the filter bar, last the search line.
 	showRule, showTitle, showNote, showSearch := table, table, len(note) > 0, search
 	showUnder := search && l.spec.FieldLook == FieldsFlat
-	over := len(note) + 2*b2i(table) + b2i(search) + b2i(showUnder) - (height - 1)
+	showBar := l.bar != nil
+	over := len(note) + 2*b2i(table) + b2i(search) + b2i(showUnder) + l.barHeight() - (height - 1)
 	if over > 0 && showRule {
 		showRule, over = false, over-1
 	}
@@ -1066,6 +1101,9 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	}
 	if over > 0 && showNote {
 		showNote, over = false, over-len(note)
+	}
+	if over > 0 && showBar {
+		showBar, over = false, over-l.barHeight()
 	}
 	if over > 0 && showUnder {
 		showUnder, over = false, over-1
@@ -1085,6 +1123,16 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if showUnder {
 			lines = append(lines, styles.fieldRule(width, l.searchFocused()))
 		}
+	}
+	if l.barHidden = l.bar != nil && !showBar; l.barHidden {
+		l.bar.Blur()
+	}
+	below := 0
+	if showBar {
+		view, ts := l.bar.View(styles, width)
+		targets = append(targets, OffsetTargets(ts, 0, len(lines))...)
+		lines = append(lines, strings.Split(view, "\n")...)
+		below = len(lines)
 	}
 	if showNote {
 		lines = append(lines, note...)
@@ -1112,11 +1160,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	layout := l.layout(room, styles)
 	switch {
 	case !table:
-		empty := l.empty
-		if empty == "" {
-			empty = l.text.Lookup(l.spec.Empty)
-		}
-		lines = append(lines, l.note(empty, width, styles)...)
+		lines = append(lines, l.note(l.emptyText(), width, styles)...)
 	default:
 		lead := "  " + indent + strings.Repeat(" ", tick+sign+icon)
 		if showTitle {
@@ -1126,7 +1170,9 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 		if showRule {
 			lines = append(lines, lead+styles.Render(StyleHint, strings.Repeat(styles.Glyph(GlyphRule), min(tableWidth(layout.widths), room))))
 		}
-		if len(l.rows) == 0 || l.unmatched {
+		if len(l.rows) == 0 && l.match != nil && len(l.query.runes) == 0 {
+			lines = append(lines, l.note(l.emptyText(), width, styles)...)
+		} else if len(l.rows) == 0 || l.unmatched {
 			lines = append(lines, l.note(l.text.Lookup(TextListNoMatch, l.query.String(), l.keys.Label(l.spec.Keys.Back)), width, styles)...)
 		}
 	}
@@ -1219,7 +1265,8 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			d.boxX, d.boxW = 2+boxAt, 3
 		}
 		a, b := l.drawn.sel.cells(uint64(i), len(d.chars))
-		text = d.highlight(text, a, b, i == l.cursor && (modal || l.focused), styles)
+		marked := i == l.cursor && (modal || l.focused) && !l.onBar()
+		text = d.highlight(text, a, b, marked, styles)
 		l.drawn.rows = append(l.drawn.rows, d)
 		l.drawn.layout = append(l.drawn.layout, d.selRow(uint64(i)))
 		menu := l.spec.Menu && r.item >= 0 && !plain
@@ -1234,7 +1281,7 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			targets = append(targets, Target{Rect: Rect{X: 2 + boxAt, Y: len(lines), Width: 3, Height: 1}, Zone: ZoneRows,
 				Action: l.spec.Keys.Toggle, Item: tickRef + ref, Menu: menu})
 		}
-		lines = append(lines, styles.Row(text, rowWidth, i == l.cursor && (modal || l.focused)))
+		lines = append(lines, styles.Row(text, rowWidth, marked))
 	}
 	out := make([]string, height)
 	for i := range out {
@@ -1259,7 +1306,18 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			kept = append(kept, t)
 		}
 	}
+	if l.onBar() && l.bar.Open() {
+		out, kept = l.drawBarList(out, kept, below, styles, width)
+	}
 	return strings.Join(out, "\n"), ownedBy(kept, l)
+}
+
+// emptyText is the sentence of the empty list.
+func (l *List) emptyText() string {
+	if l.empty == "" {
+		return l.text.Lookup(l.spec.Empty)
+	}
+	return l.empty
 }
 
 func (l *List) searchLine() bool {
@@ -1496,7 +1554,11 @@ func (l *List) rebuild(prev listMark) {
 	query := l.queryKey()
 	l.hit = slices.Grow(l.hit[:0], len(l.items))[:len(l.items)]
 	for i := range l.items {
-		l.hit[i] = query == "" || strings.Contains(l.search[i], query)
+		if l.match != nil {
+			l.hit[i] = l.match(l.items[i].ID)
+		} else {
+			l.hit[i] = query == "" || strings.Contains(l.search[i], query)
+		}
 	}
 	first := l.keepAbove(query)
 	l.recount()
@@ -1519,15 +1581,14 @@ func (l *List) rebuild(prev listMark) {
 		}
 	} else {
 		for _, g := range l.groupOrder() {
-			at := len(l.rows)
+			if l.boxes[tickScope{group: g}].shown == 0 && (query != "" || l.match != nil) {
+				continue
+			}
 			l.rows = append(l.rows, listRow{item: -1, group: g})
 			for _, i := range l.byGroup[g] {
 				if l.hit[i] && (query != "" || !l.folded[g]) {
 					l.rows = append(l.rows, listRow{item: i})
 				}
-			}
-			if query != "" && len(l.rows) == at+1 {
-				l.rows = l.rows[:at]
 			}
 		}
 	}
@@ -2164,6 +2225,9 @@ func align(text string, width int, right bool) string {
 // which reads "open" while an entry is marked that it opens, toggle on a list with tick boxes, the search key, back and the moves, then ListSpec.Extra. An action of a
 // button stands once, as the button.
 func (l *List) Hints() []Hint {
+	if l.onBar() {
+		return l.barHints()
+	}
 	k := l.spec.Keys
 	var hints []Hint
 	for _, b := range l.spec.Buttons {
@@ -2179,7 +2243,11 @@ func (l *List) Hints() []Hint {
 	if l.spec.Search == SearchByKey {
 		own = append(own, Hint{Action: k.Search, Label: TextKeySearch})
 	}
-	own = append(own, Hint{Action: k.Back, Label: TextKeyBack},
+	own = append(own, Hint{Action: k.Back, Label: TextKeyBack})
+	if l.bar != nil && !l.barHidden {
+		own = append(own, Hint{Action: l.bar.nav.Next, Label: TextKeyFilter})
+	}
+	own = append(own,
 		Hint{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, Hint{Action: k.Down, Label: TextKeyDown, Kind: HintNavigation})
 	for _, h := range own {
 		if !slices.ContainsFunc(l.spec.Buttons, func(b FormButton) bool { return b.Action == h.Action }) {
@@ -2220,7 +2288,7 @@ func (l *List) wanted(inner int, styles Styles) int {
 			rows++
 		}
 	}
-	return l.searchRows() + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2)
+	return l.searchRows() + l.barHeight() + len(l.fixedNote(inner, styles)) + 2 + max(rows, 2, l.barRows())
 }
 
 // need is the inner width of the modal that shows every row whole: the mark, the room before the first
@@ -2277,7 +2345,7 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 		fixed += len(rows) + 1
 	}
 	avail := room.Height - 2 - fixed
-	noteH := len(l.fixedNote(inner, styles))
+	noteH := len(l.fixedNote(inner, styles)) + l.barHeight()
 	listH := min(l.wanted(inner, styles), avail)
 	if listH < 3+l.searchRows()+noteH {
 		return "", nil, false

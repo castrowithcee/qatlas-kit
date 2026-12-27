@@ -75,6 +75,9 @@ type DialogLine struct {
 	// Style is StyleText, StyleHint, StyleWarn or StyleFail; the zero value is StyleText. StyleFail is only
 	// for a Notice, since red in a question belongs to the confirming button of a destructive one.
 	Style TextStyle
+	// Verbatim breaks a long Text at the width alone and keeps every space, for a text that a person has to judge as it
+	// is, such as a line of a script. The default breaks it between words, where spaces are lost.
+	Verbatim bool
 }
 
 // DialogSpec is what a dialog asks. Question, Consequence and Details are plain text the application has
@@ -113,6 +116,11 @@ type DialogSpec struct {
 	// before that does nothing and starts the time again. A letter counts as the same key with and without shift.
 	// Every other key and every click answers at once. Empty, the default, guards nothing.
 	OpenedBy ActionID
+	// ReadFirst is an answer that counts only once every row of the details was on screen, in this width. Until then its
+	// key and its button show the next rows that were not, and a line below the details says how many are left. Where
+	// the room is too small for the question and some rows, the question scrolls with them. A dialog with an
+	// input has none. Empty, the default, lets every answer count at once.
+	ReadFirst ActionID
 	// Now is the clock of OpenedBy; nil takes time.Now.
 	Now   func() time.Time
 	Input *DialogInput
@@ -163,6 +171,10 @@ type Dialog struct {
 	// one of them was last ignored.
 	opener   []string
 	openerAt time.Time
+	// seen says for DialogSpec.ReadFirst which rows of the details were on screen in seenWidth cells, nil before the
+	// first drawing.
+	seen      []bool
+	seenWidth int
 }
 
 // NewDialog checks spec and returns the open dialog. It rejects a dialog without question, a question without
@@ -177,7 +189,8 @@ type Dialog struct {
 // suggestion key that names no action, is listed twice, is an answer or the enter key or has no key outside the
 // typed text in an input dialog, a detail line with an address that is no absolute http or https address of
 // printable ASCII characters, a link key that names no action, is a scroll, suggestion or extra action or is
-// an answer or the enter key, an OpenedBy that names no action of the table on any page, and an extra hint
+// an answer or the enter key, an OpenedBy that names no action of the table on any page, a ReadFirst
+// that is no answer or in a dialog with an input, and an extra hint
 // without action, of another kind than normal, that names an unknown action, lists one twice or names an answer,
 // the enter action, a scroll or a suggestion action.
 func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) {
@@ -270,6 +283,13 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 	}
 	if spec.OpenedBy != "" && !keys.named(spec.OpenedBy) {
 		fail("opened by %q is no action of the key table", spec.OpenedBy)
+	}
+	switch {
+	case spec.ReadFirst == "":
+	case !slices.Contains(answers, spec.ReadFirst):
+		fail("read first %q is no answer", spec.ReadFirst)
+	case spec.Input != nil:
+		fail("a dialog with an input has no details to read first")
 	}
 	suggests := spec.Input != nil && spec.Input.Suggest != nil
 	if spec.Input != nil && spec.Input.Masked {
@@ -430,11 +450,11 @@ func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
 	}
 	for _, a := range d.spec.Answers {
 		if d.keys.Is(msg, a.Action, focus) {
-			return a.Action, true
+			return d.answered(a.Action), true
 		}
 	}
 	if d.spec.Default != "" && d.keys.Is(msg, k.Enter, focus) {
-		return d.spec.Default, true
+		return d.answered(d.spec.Default), true
 	}
 	for _, id := range d.suggestKeys() {
 		if d.keys.Is(msg, id, focus) {
@@ -459,6 +479,40 @@ func (d *Dialog) Update(msg tea.KeyPressMsg) (answer ActionID, handled bool) {
 		return "", handled
 	}
 	return "", false
+}
+
+// answered is the answer id, or empty where it waits for DialogSpec.ReadFirst, and then the next unread rows show.
+func (d *Dialog) answered(id ActionID) ActionID {
+	if id != d.spec.ReadFirst || d.seen != nil && d.unread() == 0 {
+		return id
+	}
+	if at := slices.Index(d.seen, false); at >= 0 {
+		d.scroll.scrollTo(at)
+	}
+	return ""
+}
+
+func (d *Dialog) unread() (n int) {
+	for _, seen := range d.seen {
+		n += b2i(!seen)
+	}
+	return n
+}
+
+// see remembers for DialogSpec.ReadFirst that the rows from start up to end of total are on screen, and returns the line
+// that says what is left.
+func (d *Dialog) see(start, end, total, width int, styles Styles) string {
+	if d.seen == nil || len(d.seen) != total || d.seenWidth != width {
+		d.seen, d.seenWidth = make([]bool, total), width
+	}
+	for i := start; i < end; i++ {
+		d.seen[i] = true
+	}
+	n := d.unread()
+	if n == 0 {
+		return ""
+	}
+	return styles.Render(StyleWarn, styles.Truncate(Escape(d.text.Lookup(TextDialogUnread, n, d.keys.Label(d.spec.ReadFirst))), width))
 }
 
 // takeMarked is enter on a marked suggestion: it becomes the text, and the answer to enter follows unless it
@@ -592,11 +646,11 @@ func (d *Dialog) Click(r MouseResult) (answer ActionID, handled bool) {
 	}
 	for _, a := range d.spec.Answers {
 		if r.Action == a.Action {
-			return a.Action, true
+			return d.answered(a.Action), true
 		}
 	}
 	if d.spec.Default != "" && r.Action == d.spec.Keys.Enter {
-		return d.spec.Default, true
+		return d.answered(d.spec.Default), true
 	}
 	if r.Action != "" && slices.Contains(d.scrollKeys(), r.Action) {
 		d.scrollBy(r.Action)
@@ -863,6 +917,9 @@ func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 		indent := strings.Repeat(" ", lipgloss.Width(lead))
 		escaped := Escape(d.redact(detail.Text))
 		pieces := wrapWords(escaped, max(width-lipgloss.Width(lead), 1))
+		if detail.Verbatim {
+			pieces = strings.Split(ansi.Hardwrap(escaped, max(width-lipgloss.Width(lead), 1), true), "\n")
+		}
 		if detail.Text == "" && detail.URL != "" {
 			pieces = nil
 		}
@@ -924,6 +981,9 @@ func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 		lines = append(lines, "")
 		lines = append(lines, strings.Split(styles.Message(d.msg.Kind, d.redact(d.msg.Text), width), "\n")...)
 	}
+	if d.spec.ReadFirst != "" {
+		lines = append(lines, "") // the line of see
+	}
 	return dialogParts{head: head, details: details, tail: lines, tailTargets: targets, detailTargets: detailTargets, headSel: headSel, detailSel: detailSel}
 }
 
@@ -931,7 +991,7 @@ func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 // shows every detail. over are the targets the caller places after its other ones: the area the wheel scrolls in, where
 // the details scroll, that of the selection over the question, the consequence and the shown details, and the scroll
 // bars right of the text.
-func (d *Dialog) compose(p dialogParts, room, width int) (lines []string, targets, over []Target) {
+func (d *Dialog) compose(p dialogParts, room, width int, styles Styles) (lines []string, targets, over []Target) {
 	details, detailSel := p.details, p.detailSel
 	start, end := 0, len(details)
 	if room >= 0 {
@@ -939,6 +999,9 @@ func (d *Dialog) compose(p dialogParts, room, width int) (lines []string, target
 		details, detailSel = details[start:end], p.detailSel[start:end]
 	}
 	lines = append(append(slices.Clone(p.head), details...), p.tail...)
+	if d.spec.ReadFirst != "" && (room > 0 || len(p.details) == 0) {
+		lines[len(lines)-1] = d.see(start, end, len(p.details), width, styles)
+	}
 	rows := append(slices.Clone(p.headSel), detailSel...)
 	over = []Target{d.doc.target(rows, Rect{Width: width, Height: len(rows)}, "")}
 	if bar := (scrollbar{part: &d.scroll, at: start, shown: end - start, total: len(p.details)}); bar.last() > 0 {
@@ -967,7 +1030,7 @@ func (d *Dialog) compose(p dialogParts, room, width int) (lines []string, target
 // body is the content above the buttons in width cells with every detail, and the target of the input line,
 // counted from its top left.
 func (d *Dialog) body(width int, styles Styles) ([]string, []Target) {
-	lines, targets, _ := d.compose(d.parts(width, styles), -1, width)
+	lines, targets, _ := d.compose(d.parts(width, styles), -1, width, styles)
 	return lines, targets
 }
 
@@ -1091,7 +1154,7 @@ func (d *Dialog) keyHints() []HintGroup {
 // key line. A scrolling dialog has the scroll bar in one more column and also a target over all of it, which the
 // wheel reports as ZoneDetail.
 func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]string, []Target) {
-	lines, targets, over := d.compose(p, room, width)
+	lines, targets, over := d.compose(p, room, width, styles)
 	lines = append(lines, "")
 	rows, bt := d.buttons(width, styles)
 	targets = append(targets, OffsetTargets(bt, 0, len(lines))...)
@@ -1165,10 +1228,16 @@ func (d *Dialog) View(styles Styles, width, height int) (string, []Target) {
 		p = d.partsWith(inner, styles, false)
 	}
 	room := height - len(p.head) - len(p.tail)
+	if d.spec.ReadFirst != "" && room < dialogMinDetails {
+		p.detailTargets = OffsetTargets(p.detailTargets, 0, len(p.head))
+		p.details, p.detailSel = append(p.head, p.details...), append(p.headSel, p.detailSel...)
+		p.head, p.headSel = nil, nil
+		room = height - len(p.tail)
+	}
 	if room < 1 {
 		room = -1
 	}
-	lines, targets, over := d.compose(p, room, inner)
+	lines, targets, over := d.compose(p, room, inner, styles)
 	out := make([]string, height)
 	for i := range out {
 		line := ""
