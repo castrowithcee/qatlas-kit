@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // FocusZone is a part of a screen that holds the focus.
@@ -121,8 +122,10 @@ func isWorkZone(z FocusZone) bool {
 }
 
 // StepArea returns the area step places after active, with wrap-around; a negative step goes back. An
-// active area that is not one of areas leads to the first; without areas the result is active.
+// active area that is not one of areas leads to the first; without areas the result is active. Entries with
+// Area.Window are no areas to step to.
 func StepArea(areas []Area, active AreaID, step int) AreaID {
+	areas = slices.DeleteFunc(slices.Clone(areas), func(a Area) bool { return a.Window })
 	if len(areas) == 0 {
 		return active
 	}

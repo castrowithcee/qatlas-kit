@@ -93,7 +93,7 @@ type sidebarMarks struct {
 
 // in returns the marked row and the first shown one among rows, of which page are in sight. After a change of the
 // current place that place is marked.
-func (m sidebarMarks) in(at sidebarAt, rows []sidebarRow, page int) (row, top int) {
+func (m sidebarMarks) in(at sidebarAt, rows []sidebarRow, page, foot int) (row, top int) {
 	if m.at.strip != at.strip || m.at.beside != at.beside {
 		m = sidebarMarks{}
 	}
@@ -102,10 +102,10 @@ func (m sidebarMarks) in(at sidebarAt, rows []sidebarRow, page int) (row, top in
 	}
 	row = max(placeRow(rows, m.row), 0)
 	top = m.top
-	if !m.scrolled {
+	if !m.scrolled && row < len(rows)-foot {
 		top = max(min(top, row), row-page+1)
 	}
-	return row, max(min(top, len(rows)-page), 0)
+	return row, max(min(top, len(rows)-foot-page), 0)
 }
 
 // NewSidebar checks spec and returns an expanded sidebar. It rejects a missing key other than PageUp, PageDown, First
@@ -320,7 +320,7 @@ func (b *Sidebar) Wheel(frame *Frame, spec FrameSpec, steps int) {
 	l := frame.sidebar(spec)
 	p, marks := l.top(b)
 	if len(p.rows) > 0 {
-		top := max(min(p.top+steps*WheelTextLines, len(p.rows)-p.page), 0)
+		top := max(min(p.top+steps*WheelTextLines, len(p.rows)-p.foot-p.page), 0)
 		*marks = sidebarMarks{at: p.at, row: p.rows[p.row].place, top: top, scrolled: true}
 	}
 }

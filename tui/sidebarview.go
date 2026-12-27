@@ -31,6 +31,8 @@ type sidebarPart struct {
 	at             sidebarAt
 	rows           []sidebarRow
 	row, top, page int
+	// foot counts the rows at the end of rows that stand pinned at the bottom.
+	foot int
 }
 
 // sidebarLayout is what the sidebar of one frame shows. rect has the rows between the header and the footer.
@@ -135,7 +137,12 @@ func (f *frameRun) sidebar(spec FrameSpec) sidebarLayout {
 	if b.spec.Keys.Toggle != "" {
 		l.main.page = max(l.main.page-1, 0)
 	}
+	var windows []sidebarRow
 	for _, a := range spec.Areas {
+		if a.Window {
+			windows = append(windows, sidebarRow{place: PathChoice{Area: a.ID}, name: Escape(lookup(f.text, a.Title)), area: a})
+			continue
+		}
 		pages := f.pageRows(a)
 		row := sidebarRow{place: PathChoice{Area: a.ID}, name: Escape(lookup(f.text, a.Title)), area: a, parent: len(pages) > 0}
 		if l.strip {
@@ -157,6 +164,11 @@ func (f *frameRun) sidebar(spec FrameSpec) sidebarLayout {
 	if spec.ModeTab != "" && !l.strip {
 		l.main.rows = append(l.main.rows, sidebarRow{name: Escape(lookup(f.text, spec.ModeTab))})
 	}
+	l.main.rows = append(l.main.rows, windows...)
+	// A rule parts the entries from the areas; a height without room for one area above them keeps them in the list.
+	if n := len(windows); n > 0 && l.main.page-n-1 >= 1 {
+		l.main.foot, l.main.page = n, l.main.page-n-1
+	}
 	for p, m := range map[*sidebarPart]sidebarMarks{&l.main: b.main, &l.list: b.list} {
 		for i := range p.rows {
 			p.rows[i].around = p.rows[i].place.around(place)
@@ -164,7 +176,7 @@ func (f *frameRun) sidebar(spec FrameSpec) sidebarLayout {
 		if i := placeRow(p.rows, place); i >= 0 {
 			p.rows[i].current, p.rows[i].around = true, false
 		}
-		p.row, p.top = m.in(p.at, p.rows, p.page)
+		p.row, p.top = m.in(p.at, p.rows, p.page, p.foot)
 	}
 	return l
 }
@@ -255,6 +267,24 @@ func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused 
 		return f.nameRow(r, icons, width, marked)
 	})
 	lines = padLines(lines, l.rect.Height)
+	if p := l.main; p.foot > 0 {
+		y := l.rect.Height - p.foot - 1
+		if b.spec.Keys.Toggle != "" {
+			y--
+		}
+		lines[y] = f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width))
+		for i, r := range p.rows[len(p.rows)-p.foot:] {
+			marked := len(p.rows)-p.foot+i == p.row && focused
+			line, ts := "", []Target(nil)
+			if l.strip {
+				line, ts = f.stripRow(r, marked)
+			} else {
+				line, ts = f.nameRow(r, icons, width, marked)
+			}
+			lines[y+1+i] = line
+			targets = append(targets, OffsetTargets(ts, 0, y+1+i)...)
+		}
+	}
 	if b.spec.Keys.Toggle != "" {
 		text := "  " + f.styles.Glyph(GlyphSidebarClose) + " " + Escape(lookup(f.text, TextSidebarCollapse))
 		if l.strip {
@@ -273,12 +303,12 @@ func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused 
 
 // sidebarPart draws the rows of p in sight with draw, and the scroll bar in the last of width cells.
 func (f *frameRun) sidebarPart(b *Sidebar, p sidebarPart, width int, draw func(r sidebarRow, marked bool) (string, []Target)) (lines []string, targets []Target) {
-	for i := p.top; i < min(p.top+p.page, len(p.rows)); i++ {
+	for i := p.top; i < min(p.top+p.page, len(p.rows)-p.foot); i++ {
 		line, ts := draw(p.rows[i], i == p.row)
 		targets = append(targets, OffsetTargets(ts, 0, len(lines))...)
 		lines = append(lines, line)
 	}
-	bar := scrollbar{part: sidebarBar{b, p.at}, at: p.top, shown: p.page, total: len(p.rows)}
+	bar := scrollbar{part: sidebarBar{b, p.at}, at: p.top, shown: p.page, total: len(p.rows) - p.foot}
 	return f.styles.scrollBar(lines, targets, bar, width-1, 0, p.page, ZoneSidebar)
 }
 

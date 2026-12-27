@@ -61,6 +61,9 @@ func (o *ActionOverview) buildFlat(styles Styles, width int, rows, all []keyRow,
 	icon := func(r keyRow) string { return styles.Icon(o.keys.iconName(r.action)) }
 	iconW, nameW, keyW := 0, 0, 0
 	for _, r := range all {
+		if r.keys == "" {
+			continue // a target has no sentence beside it, so its name takes that room too
+		}
 		if i := icon(r); i != "" {
 			iconW = max(iconW, lipgloss.Width(i)+1)
 		}
@@ -90,9 +93,12 @@ func (o *ActionOverview) buildFlat(styles Styles, width int, rows, all []keyRow,
 			sentence = wrapWords(r.text, sentenceW)
 		}
 		head := Pad(icon(r), iconW) + Pad(styles.Truncate(r.name, nameW), nameW)
+		if r.keys == "" && r.text == "" {
+			head = Pad(icon(r), iconW) + styles.Truncate(r.name, max(room-iconW, 1))
+		}
 		keys := styles.Render(StyleFooterKey, styles.Truncate(r.keys, keyW))
 		var texts []string
-		if !stacked {
+		if !stacked && (r.keys != "" || r.text != "") {
 			first := ""
 			if len(sentence) > 0 {
 				first, sentence = sentence[0], sentence[1:]

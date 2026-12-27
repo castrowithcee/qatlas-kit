@@ -146,6 +146,13 @@
 // stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
+// An Area with Window is no page: it is an entry that opens a window, such as the settings. The tab line draws it at
+// its right end, in shorter forms where the line is short, so it stays in reach where tabs are hidden, and the sidebar
+// and its strip pin it at the bottom, below a rule. StepArea passes it by, and PathNav lists it without pages. It is
+// never the active area: the application opens the window for a click or a choice of it and leaves ActiveArea. Its
+// direct targets, such as one section of the settings, are commands of the CommandLine and rows of
+// ActionOverviewSpec.Targets, which call Settings.Show before they open the window or the page.
+//
 // NavSidebar puts the navigation into a sidebar at the left, for a terminal that has width to spare and no height. The
 // header keeps the full width. Below it stand the sidebar, down to the footer, and at its right the line of open
 // documents, the action bar and the workspace; there is no tab line, sub-tab line or section line. Frame.Workspace gives
@@ -1791,6 +1798,7 @@
 //
 // Settings:
 //
+//   - Area.Window: the entry opens a window and stands apart from the areas. Default: false, a page.
 //   - WindowStack.OpenSettings, Settings.View: the settings as a window or as a page. Default: neither.
 //   - SettingsSpec.Title: the title of the window. Default: TextSettingsTitle.
 //   - SettingsSection.Apply: takes each change of the section at once. Default: nil, its values wait for a save.
@@ -1919,6 +1927,8 @@
 //     Action.Pages and Action.Group.
 //   - ActionOverviewSpec.Everywhere: the actions of "Everywhere". Default: empty, as for Screen. Where either
 //     list is set the overview shows only the rows of the lists and those of Hints.
+//   - ActionOverviewSpec.Targets: places the overview leads to without a key, behind "Everywhere", each with an
+//     action of the application and a name. Default: nil, none.
 //   - ActionOverviewSpec.Hints: the actions of the action bar, each with a row where it has none. Default: nil, no
 //     further row; a WindowStack fills in those of the page it drew.
 //
