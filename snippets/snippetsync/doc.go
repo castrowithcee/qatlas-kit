@@ -13,7 +13,7 @@
 //	  sources.yaml     version: 1 and the list of the sources
 //	  <name>/          one source for each entry, as package snippets describes it
 //	    .git/          its repository, where Init or Sync made one
-//	  local/           the tokens and deploy keys of this device, never a source
+//	  local/           what belongs to this device, such as its tokens and deploy keys, never a source
 //	  backups/         older contents of sources.yaml
 //
 // The application names the folder, the package has no default. The list looks like this:
