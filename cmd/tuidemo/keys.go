@@ -114,7 +114,12 @@ func (m *model) page() string {
 }
 
 // pageKeys is the key table as the open page sees it; a component built or opened for a page gets this view.
-func (m *model) pageKeys() *tui.Keymap { return m.keys.Page(m.page()) }
+func (m *model) pageKeys() *tui.Keymap {
+	if m.sidebarForm() {
+		return m.keys.Page(sidebarPage(m.page()))
+	}
+	return m.keys.Page(m.page())
+}
 
 // tabKeys is the key table as the page of a tab sees it, for a block built before its tab is open.
 func (m *model) tabKeys(area tui.AreaID, tab tui.TabID) *tui.Keymap {
@@ -252,6 +257,7 @@ func keyTable() []tui.Action {
 		}
 		table = append(table, a)
 	}
+	table = sidebarTwins(table)
 	// The keys the settings page binds.
 	for i := range table {
 		switch table[i].ID {

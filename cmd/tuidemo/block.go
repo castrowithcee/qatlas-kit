@@ -69,6 +69,9 @@ func (m *model) inBlock(zone tui.FocusZone) block {
 
 // input is the input focus of the screen: the block's while the focus lies in it, else navigation.
 func (m *model) input() tui.InputFocus {
+	if m.sidebarOpen() {
+		return tui.InputNavigation
+	}
 	if b := m.inBlock(m.zone); b != nil {
 		return b.input(m.zone)
 	}

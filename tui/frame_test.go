@@ -674,8 +674,8 @@ func TestCheckAreasAcceptsMoreThanNine(t *testing.T) {
 		}
 		spec := sampleSpec(80, 9)
 		spec.Areas, spec.ActiveArea, spec.ActiveTab = many, "aa", ""
-		for _, nav := range []NavForm{NavPathLine, NavPathHeader, NavHeaderChoice} {
-			spec.Nav = nav
+		for _, nav := range []NavForm{NavPathLine, NavPathHeader, NavHeaderChoice, NavSidebar} {
+			spec.Nav, spec.Sidebar = nav, &Sidebar{}
 			if err := CheckFrame(spec); err != nil {
 				t.Errorf("%d areas, nav %d: %v", n, nav, err)
 			}

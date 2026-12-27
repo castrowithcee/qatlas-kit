@@ -148,6 +148,7 @@ var navigationTexts = map[string]tui.TextID{
 	NavigationPathLine:     tui.TextSettingNavigationPathLine,
 	NavigationPathHeader:   tui.TextSettingNavigationPathHeader,
 	NavigationHeaderChoice: tui.TextSettingNavigationChoice,
+	NavigationSidebar:      tui.TextSettingNavigationSidebar,
 }
 
 // keyFields show the key a binding changes: the one bound, else the default key.

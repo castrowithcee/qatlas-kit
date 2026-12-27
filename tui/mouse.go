@@ -46,11 +46,14 @@ type MouseMap struct {
 // NewMouseMap returns the map of targets, the targets of one drawing run in the order they were drawn.
 // enabled is false where the mouse is switched off, while a key is captured and while the terminal is too
 // small for the screen; such a map handles no event. The target of a toast, ItemToast, lies on top of all
-// others. clicks is the one the application keeps for the screen; with nil no click is a double click, so no row
-// of a list opens by the mouse, a second click meets whatever the first one brought up, and no scroll bar can be
-// dragged.
+// others. While a Sidebar lies over the content, its targets and that one are the only ones the map keeps. clicks is
+// the one the application keeps for the screen; with nil no click is a double click, so no row of a list opens by the
+// mouse, a second click meets whatever the first one brought up, and no scroll bar can be dragged.
 func NewMouseMap(targets []Target, enabled bool, clicks *Clicks) *MouseMap {
 	m := &MouseMap{targets: append([]Target(nil), targets...), enabled: enabled, clicks: clicks}
+	if slices.ContainsFunc(m.targets, func(t Target) bool { return t.cover }) {
+		m.targets = slices.DeleteFunc(m.targets, func(t Target) bool { return !t.cover && t.Item != ItemToast })
+	}
 	slices.SortStableFunc(m.targets, func(a, b Target) int { return onTop(a) - onTop(b) })
 	// A bar that went away meanwhile must not follow the button again once it is back.
 	if clicks != nil {

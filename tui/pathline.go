@@ -22,6 +22,10 @@ const (
 	// and draws no tab line; the sub-tab line of the area and the section line stay below the header. The field is the focus
 	// zone ZoneTabs, and a click on it carries the active area.
 	NavHeaderChoice
+	// NavSidebar puts the areas with their tabs and sections in a sidebar at the left, below the header, and draws no
+	// navigation line. FrameSpec.Sidebar says whether it is collapsed to a strip of icons; then the header names the
+	// current place. It is the focus zone ZoneSidebar.
+	NavSidebar
 )
 
 // pathSection is one part of the path line. A section without target is the mode text.
@@ -152,12 +156,12 @@ func (f *frameRun) drawPathChips(spec FrameSpec, chips []pathChip, x, width int)
 			if plain {
 				text = "[" + c.word + "]"
 			}
-		case i == len(chips)-1:
+		case i == len(chips)-1, spec.Nav == NavSidebar:
 			style = f.styles.Style(StyleActive)
 		}
 		b.WriteString(style.Render(text))
 		cells := lipgloss.Width(text)
-		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && c.sec.target {
+		if r, ok := clipRect(Rect{X: x, Width: cells, Height: 1}, width); ok && c.sec.target && spec.Nav != NavSidebar {
 			tip := ""
 			if !strings.Contains(c.word, c.sec.name) {
 				tip = c.sec.name

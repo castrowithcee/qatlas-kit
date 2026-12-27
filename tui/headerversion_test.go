@@ -61,7 +61,7 @@ func TestHeaderVersionInEveryFormAndLook(t *testing.T) {
 		}
 		for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 			f, _ := sampleFrame(t, st, lang)
-			for nav := NavTabs; nav <= NavHeaderChoice; nav++ {
+			for nav := NavTabs; nav <= NavSidebar; nav++ {
 				for _, newer := range []string{"", "v1.5.0"} {
 					note, step := "v1.4.0", "v1.4.0"
 					if newer != "" {

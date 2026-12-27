@@ -48,6 +48,9 @@ const (
 	TextTooltipClose    TextID = "tui.tooltip.close"
 	TextTooltipCloseTab TextID = "tui.tooltip.closetab"
 	TextTooltipCalendar TextID = "tui.tooltip.calendar"
+	TextTooltipFold     TextID = "tui.tooltip.fold"
+	// TextSidebarCollapse is the button at the lower end of the sidebar.
+	TextSidebarCollapse TextID = "tui.sidebar.collapse"
 
 	TextInboxTitle     TextID = "tui.messages.title"
 	TextInboxOne       TextID = "tui.messages.one"
@@ -72,6 +75,7 @@ const (
 	TextKeyApproveAll TextID = "tui.key.approveall"
 	TextKeyReject     TextID = "tui.key.reject"
 	TextKeyCancel     TextID = "tui.key.cancel"
+	TextKeySidebar    TextID = "tui.key.sidebar"
 
 	TextPathNavColumn   TextID = "tui.pathnav.column"
 	TextPathNavKey      TextID = "tui.pathnav.key"
@@ -406,6 +410,7 @@ const (
 	TextSettingNavigationPathLine   TextID = "tui.setting.navigation.pathline"
 	TextSettingNavigationPathHeader TextID = "tui.setting.navigation.header"
 	TextSettingNavigationChoice     TextID = "tui.setting.navigation.choice"
+	TextSettingNavigationSidebar    TextID = "tui.setting.navigation.sidebar"
 	TextSettingIconsUnicode         TextID = "tui.setting.icons.unicode"
 	TextSettingIconsNerdFont        TextID = "tui.setting.icons.nerdfont"
 	TextSettingPicturesAuto         TextID = "tui.setting.pictures.auto"
@@ -455,6 +460,7 @@ const (
 	TextExplainApproveAll TextID = "tui.explain.approveall"
 	TextExplainReject     TextID = "tui.explain.reject"
 	TextExplainCancel     TextID = "tui.explain.cancel"
+	TextExplainSidebar    TextID = "tui.explain.sidebar"
 
 	TextExplainEditorUndo        TextID = "tui.explain.editor.undo"
 	TextExplainEditorRedo        TextID = "tui.explain.editor.redo"
@@ -524,6 +530,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextTooltipClose:     "Closes this window.",
 			TextTooltipCloseTab:  "Closes this tab.",
 			TextTooltipCalendar:  "Opens the calendar.",
+			TextTooltipFold:      "Shows or hides the pages of this area.",
+			TextSidebarCollapse:  "Collapse",
 			TextInboxTitle:       "Messages",
 			TextInboxOne:         "1 message",
 			TextInboxMany:        "%d messages",
@@ -570,6 +578,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyApproveAll:     "approve all",
 			TextKeyReject:         "reject",
 			TextKeyCancel:         "cancel",
+			TextKeySidebar:        "sidebar",
 			TextExplainTest:       "Tries out the selected connection, channel or setting.",
 			TextExplainStart:      "Starts the selected item.",
 			TextExplainStop:       "Stops the selected item.",
@@ -579,6 +588,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainApproveAll: "Approves everything that is open at once, after asking.",
 			TextExplainReject:     "Rejects the selected proposal.",
 			TextExplainCancel:     "Cancels the running operation.",
+			TextExplainSidebar:    "Collapses the sidebar to a strip of icons or expands it.",
 
 			TextCancelled:      "Cancelled",
 			TextCopyHandedOver: "Handed to the terminal for the clipboard. The terminal does not confirm it.",
@@ -923,6 +933,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationPathLine:   "path line",
 			TextSettingNavigationPathHeader: "path in the header",
 			TextSettingNavigationChoice:     "area choice in the header",
+			TextSettingNavigationSidebar:    "sidebar",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
 			TextSettingPicturesAuto:         "automatic",
@@ -980,6 +991,8 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextTooltipClose:     "Schließt dieses Fenster.",
 			TextTooltipCloseTab:  "Schließt diesen Tab.",
 			TextTooltipCalendar:  "Öffnet den Kalender.",
+			TextTooltipFold:      "Zeigt oder verbirgt die Seiten dieses Bereichs.",
+			TextSidebarCollapse:  "Einklappen",
 			TextInboxTitle:       "Meldungen",
 			TextInboxOne:         "1 Meldung",
 			TextInboxMany:        "%d Meldungen",
@@ -1026,6 +1039,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextKeyApproveAll:     "Alle freigeben",
 			TextKeyReject:         "Ablehnen",
 			TextKeyCancel:         "Abbrechen",
+			TextKeySidebar:        "Seitenleiste",
 			TextExplainTest:       "Probiert die gewählte Verbindung, den Kanal oder die Einstellung aus.",
 			TextExplainStart:      "Startet den gewählten Eintrag.",
 			TextExplainStop:       "Stoppt den gewählten Eintrag.",
@@ -1035,6 +1049,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainApproveAll: "Gibt alles Offene auf einmal frei, nach einer Rückfrage.",
 			TextExplainReject:     "Lehnt den gewählten Vorschlag ab.",
 			TextExplainCancel:     "Bricht den laufenden Vorgang ab.",
+			TextExplainSidebar:    "Klappt die Seitenleiste zu einem Streifen mit Icons ein oder wieder aus.",
 
 			TextCancelled:      "Abgebrochen",
 			TextCopyHandedOver: "An das Terminal für die Zwischenablage übergeben. Das Terminal bestätigt es nicht.",
@@ -1379,6 +1394,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextSettingNavigationPathLine:   "Pfadzeile",
 			TextSettingNavigationPathHeader: "Pfad in der Kopfzeile",
 			TextSettingNavigationChoice:     "Bereichsauswahl in der Kopfzeile",
+			TextSettingNavigationSidebar:    "Seitenleiste",
 			TextSettingIconsUnicode:         "Unicode",
 			TextSettingIconsNerdFont:        "Nerd Font",
 			TextSettingPicturesAuto:         "automatisch",

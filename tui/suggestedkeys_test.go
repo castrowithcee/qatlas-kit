@@ -15,7 +15,7 @@ func suggestedTable() []Action {
 	return append(StandardActions(), SuggestedActions(map[ActionID][]string{
 		ActionTest: nil, ActionStart: nil, ActionStop: nil, ActionRestart: nil, ActionLogs: nil,
 		ActionApprove: {"proposals"}, ActionApproveAll: {"proposals"}, ActionReject: {"proposals"},
-		ActionCancel: {"jobs"},
+		ActionCancel: {"jobs"}, ActionSidebar: nil,
 	})...)
 }
 

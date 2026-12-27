@@ -16,6 +16,7 @@ const (
 	ActionApproveAll ActionID = "approve.all"
 	ActionReject     ActionID = "reject"
 	ActionCancel     ActionID = "cancel"
+	ActionSidebar    ActionID = "sidebar"
 )
 
 // SuggestedActions returns the actions named in pages, common ones that many applications have, each on the key
@@ -41,6 +42,7 @@ func SuggestedActions(pages map[ActionID][]string) []Action {
 		{ID: ActionApproveAll, Level: LevelLetter, DefaultKeys: []string{"Y"}, Help: TextKeyApproveAll, Explain: TextExplainApproveAll},
 		{ID: ActionReject, Level: LevelLetter, DefaultKeys: []string{"x"}, Help: TextKeyReject, Explain: TextExplainReject},
 		{ID: ActionCancel, Level: LevelLetter, DefaultKeys: []string{"x"}, Help: TextKeyCancel, Explain: TextExplainCancel},
+		{ID: ActionSidebar, Level: LevelLetter, DefaultKeys: []string{"b"}, Help: TextKeySidebar, Explain: TextExplainSidebar},
 	}
 	if pages == nil {
 		return all

@@ -116,3 +116,20 @@ func TestNavigationPathHeaderRoundTrip(t *testing.T) {
 		t.Fatalf("Load() = %+v, %v; want %+v", got, warnings, want)
 	}
 }
+
+func TestNavigationSidebarRoundTrip(t *testing.T) {
+	s := navSchema(t)
+	s.Navigations = append(s.Navigations, NavigationSidebar)
+	path := Path(t.TempDir())
+	want := Default(s)
+	want.Navigation = NavigationSidebar
+	if err := Save(path, want, s); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, path); !strings.Contains(got, "navigation: sidebar\n") {
+		t.Fatalf("file = %q", got)
+	}
+	if got, warnings := Load(path, s); !reflect.DeepEqual(got, want) || len(warnings) != 0 {
+		t.Fatalf("Load() = %+v, %v; want %+v", got, warnings, want)
+	}
+}

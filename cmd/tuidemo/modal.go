@@ -318,7 +318,10 @@ func (m *model) choose(c tui.PathChoice) tea.Cmd {
 		m.sections[blockKey{c.Area, c.Tab}] = c.Section
 	}
 	m.zone, m.pathArea = tui.ZonePath, false
-	if !m.pathForm() {
+	switch {
+	case m.sidebarForm():
+		m.zone = tui.ZoneSidebar
+	case !m.pathForm():
 		m.zone = tui.ZoneTabs
 		switch {
 		case c.Section != "":
