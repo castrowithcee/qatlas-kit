@@ -138,3 +138,14 @@ func TestSidebarKeyBelongsToItsFormAlone(t *testing.T) {
 		t.Fatalf("not collapsed:\n%s", ansi.Strip(m.view))
 	}
 }
+
+func TestSidebarDragIsKeptInThePreferences(t *testing.T) {
+	m := sidebarDemo(t, 160)
+	m.Update(tea.MouseClickMsg{X: tui.SidebarDefaultWidth, Y: 10, Button: tea.MouseLeft})
+	m.Update(tea.MouseMotionMsg{X: 31, Y: 12, Button: tea.MouseLeft})
+	m.Update(tea.MouseReleaseMsg{X: 31, Y: 12, Button: tea.MouseLeft})
+	sidebarKeys(m, "b")
+	if m.prefs.SidebarWidth != 31 || !m.prefs.SidebarCollapsed {
+		t.Errorf("kept %d, collapsed %v\n%s", m.prefs.SidebarWidth, m.prefs.SidebarCollapsed, ansi.Strip(m.view))
+	}
+}
