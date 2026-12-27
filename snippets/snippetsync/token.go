@@ -147,7 +147,7 @@ func (t tokenFiles) Tokens(context.Context) ([]string, error) {
 
 // alone runs work while no other program changes a token. fresh is a free name, also after an interrupted call.
 func (t tokenFiles) alone(host string, work func(path, fresh string) error) error {
-	if err := t.f.makeLocal(); err != nil {
+	if err := t.f.MakeLocal(); err != nil {
 		return err
 	}
 	lock, err := os.OpenFile(t.f.localPath("lock"), os.O_RDWR|os.O_CREATE, 0o600)

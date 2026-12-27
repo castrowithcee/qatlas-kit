@@ -28,7 +28,8 @@ const (
 	logins
 )
 
-// localFolder lies beside the sources and in none of them. It holds the secrets of this device.
+// localFolder lies beside the sources and in none of them. It holds what belongs to this device alone, such as
+// its secrets.
 const localFolder = "local"
 
 // ownAddress stands among the arguments in place of the address, and a setting of the call says what it means. So no
@@ -217,8 +218,12 @@ func TokenHost(address string) (string, error) {
 // localPath is where something of this device lies.
 func (f *Folder) localPath(name string) string { return filepath.Join(f.dir, localFolder, name) }
 
-// makeLocal makes the folder for the secrets, which no Git takes up if the folder of the sources lies in a repository.
-func (f *Folder) makeLocal() error {
+// LocalDir is the folder local of this device beside the sources. It is never a source.
+func (f *Folder) LocalDir() string { return f.localPath("") }
+
+// MakeLocal makes the folder of LocalDir, for the current user alone. No Git takes it up if the folder of the sources
+// lies in a repository.
+func (f *Folder) MakeLocal() error {
 	if err := configfile.MkdirPrivate(f.localPath("")); err != nil {
 		return err
 	}

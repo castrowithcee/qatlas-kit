@@ -56,7 +56,7 @@ func (f *Folder) MakeKey(name string) (string, error) {
 	defer clear(block.Bytes)
 	data := pem.EncodeToMemory(block)
 	defer clear(data)
-	if err := f.makeLocal(); err != nil {
+	if err := f.MakeLocal(); err != nil {
 		return "", err
 	}
 	err = configfile.WriteNewPrivateFile(f.keyPath(name), data)
