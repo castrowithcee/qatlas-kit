@@ -825,6 +825,22 @@
 // another style or with a control character, and SetStatus changes it under the same rules while value, focus,
 // problems and an open list stay. A click on the status acts as one on the field.
 //
+// A short form that is answered and not saved, such as the values of a call, takes four options of FormSpec. Finish is
+// the action enter gives in the last field, where its button is drawn as the answer to enter. Above gives rows that
+// stand over the fields without scrolling, such as a preview that each drawing makes anew. It gets the most rows it may
+// return, half of the height at first and fewer where the focused field does not fit below. Scrolls lets the fields
+// scroll in the window of Overlay where the room does not hold them, in place of ok false. Compact draws one row for a
+// value, for a few rows below an input line, and where they do not hold every field, only the focused one keeps its
+// note and its offers. FormKeys.Toggle may be empty in a form without a choice.
+//
+// FormField.LabelText and FormField.Note are finished texts for a field of foreign data, drawn escaped: the label, and a
+// dimmed line under the field that stands without the focus too, there with at most two rows. FormField.Offers are
+// values under a text field or a text area, each with a tick that says whether it is the one in the field, which takes
+// any other text as well. A click takes one. Down leads from the text to the offers, left and right mark one, enter
+// takes it and stays in the field, tab takes it where it differs from the text, up leads back and down on to the next
+// field. A character typed or pasted there goes to the text. More than three rows of offers scroll. A click, a key and
+// undo treat a taken value as one change.
+//
 // A date field (FieldDate) is typed as YYYY-MM-DD, or as YYYY-MM-DD HH:MM where DateField.Time is set, and
 // its value is a time.Time in the local time zone of the process (time.Local), cut to the day or the minute;
 // an empty field has the zero time. DateField.Min and Max bound it, both allowed, and a date without time
@@ -1700,6 +1716,11 @@
 //   - FormSpec.Creates, ButtonsBelow: the save bar of a form for a new entry, and the buttons below the fields of a
 //     page in place of the bar. Default: false each, the save bar while a value is unsaved.
 //   - FormSpec.Apply: takes each confirmed change at once, without a save. Default: nil, the values wait for the save.
+//   - FormSpec.Finish, Above, Scrolls, Compact: the action of enter in the last field, rows over the fields, fields that
+//     scroll in the window, and one row for each value. Default: empty, nil, false, false: enter ends at the last field,
+//     no rows, no window where the room is too small, and the look of FieldLook.
+//   - FormField.LabelText, Note, Offers: a finished text as the label, a line that always stands under the field, and
+//     values it offers. Default: empty, Label counts; none; none.
 //   - DateField.Time, Min, Max, Now: adds the time of day, bounds the value and sets the clock. Default:
 //     false, no bound, time.Now; FormField.Date applies to a FieldDate only.
 //   - FormField.Status: a short text with a style at the right end of the value of a text, masked, path or

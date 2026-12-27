@@ -152,6 +152,7 @@ const (
 	TextHeatMore TextID = "tui.heat.more"
 
 	TextFormEmpty         TextID = "tui.form.empty"
+	TextFormOffers        TextID = "tui.form.offers"
 	TextFormMaskedEntered TextID = "tui.form.maskedentered"
 	TextFormMaskedKept    TextID = "tui.form.maskedkept"
 	TextFormKeyPress      TextID = "tui.form.keypress"
@@ -628,6 +629,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCommandUnknown: "Unknown command %q. Clear the line to list them all.",
 
 			TextFormEmpty:         "empty",
+			TextFormOffers:        "values",
 			TextFormMaskedEntered: "(entered, hidden)",
 			TextFormMaskedKept:    "(stored, unchanged)",
 
@@ -1083,6 +1085,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextCommandUnknown: "Unbekannter Befehl %q. Zeile leeren, um alle zu listen.",
 
 			TextFormEmpty:         "leer",
+			TextFormOffers:        "Werte",
 			TextFormMaskedEntered: "(eingegeben, verborgen)",
 			TextFormMaskedKept:    "(gespeichert, unverändert)",
 
