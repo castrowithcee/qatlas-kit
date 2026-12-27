@@ -51,9 +51,26 @@ func TestGoldenPanel(t *testing.T) {
 				Folder: "/home/example/snippets/team", Unsent: true, Detail: "2 changes were not sent", HasDeployKey: true,
 				TokenHost: "example.com"}})
 		}},
+		{"token.golden", "plain", i18n.English, 70, 20, sample, blockedOn(noAccess(), "token")},
+		{"token.narrow.golden", "plain", i18n.German, 32, 26, sample, blockedOn(noAccess(), "token")},
+		{"access.de.golden", "plain", i18n.German, 70, 20, sample, blockedOn(noAccess(), "")},
+		{"access.narrow.golden", "plain", i18n.English, 32, 30, sample, blockedOn(noAccess(), "")},
+		{"deploykey.golden", "plain", i18n.English, 70, 20, sample, blockedOn(noAccess(), "deploykey")},
+		{"deploykey.narrow.golden", "plain", i18n.German, 32, 34, sample, blockedOn(noAccess(), "deploykey")},
+		{"deploykey.dark.golden", "dark", i18n.English, 70, 20, sample, blockedOn(noAccess(), "deploykey")},
+		{"hostkey.golden", "plain", i18n.English, 70, 20, sample, blockedOn(hostKey(false), "")},
+		{"hostkey.de.golden", "plain", i18n.German, 70, 20, sample, blockedOn(hostKey(false), "")},
+		{"hostkey.narrow.golden", "plain", i18n.English, 32, 30, sample, blockedOn(hostKey(false), "")},
+		{"hostkey.changed.golden", "plain", i18n.German, 70, 20, sample, blockedOn(hostKey(true), "")},
+		{"overview.access.golden", "plain", i18n.English, 80, 34, func() snippetsource.Overview {
+			return failed(noAccess(), snippetsource.ActionSetToken, snippetsource.ActionDeployKey)
+		}, nil},
+		{"overview.hostkey.de.golden", "plain", i18n.German, 80, 36, func() snippetsource.Overview {
+			return failed(hostKey(false), snippetsource.ActionAcceptHostKey)
+		}, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			p := newTest(t, &fake{overview: tt.over()}, tt.lang, Spec{})
+			p := newTest(t, &fake{overview: tt.over(), public: publicKey}, tt.lang, Spec{})
 			run(p, p.Start())
 			if tt.do != nil {
 				tt.do(p)
@@ -91,5 +108,17 @@ func TestGoldenWindow(t *testing.T) {
 			}
 			checkGolden(t, tt.name, out+"\n")
 		})
+	}
+}
+
+// blockedOn shows a connection that stopped with problem, after the press of the control with id, if it has one.
+func blockedOn(problem *snippetsource.Problem, id string) func(p *Panel) {
+	return func(p *Panel) {
+		p.connected(&job{key: "team", name: "team", kind: jobAdd},
+			&snippetsource.Attempt{Name: "team", Outcome: snippetsource.NeedsAccess, Problem: problem})
+		if id != "" {
+			p.press(id)
+			run(p, p.TakeCmd())
+		}
 	}
 }

@@ -8,10 +8,17 @@ import (
 )
 
 // flow is a connection under way or one that did not finish: it shows the progress, or why it stopped and how to go
-// on. What gives access goes in here, between the reason and the buttons.
+// on. What gives access stands between the reason and the buttons.
 type flow struct {
 	title tui.TextID
 	key   string // of the job
+	name  string // of the source
+	// keyOnly shows the deploy key of a source that has no problem.
+	keyOnly bool
+	// public is the public part of the deploy key once it was asked for.
+	public string
+	// note is why the last step to give access failed, info that the key was copied.
+	note, info string
 	// attempt is nil while it runs, and for a transfer, which has none.
 	attempt *snippetsource.Attempt
 	// problem is why it stopped, nil while it runs.
@@ -26,7 +33,7 @@ func (p *Panel) connecting(j *job) {
 	if j.kind == jobAdd {
 		title = TextFormAdd
 	}
-	p.flow = &flow{title: title, key: j.key}
+	p.flow = &flow{title: title, key: j.key, name: j.name}
 	p.focus, p.at, p.follow = "", 0, true
 	p.area.SetOffset(0)
 }
@@ -51,7 +58,7 @@ func (p *Panel) block(j *job, problem *snippetsource.Problem, a *snippetsource.A
 		title = TextTitle
 	}
 	m, name, kind := p.m, j.name, j.kind
-	f := &flow{title: title, key: j.key, attempt: a, problem: problem}
+	f := &flow{title: title, key: j.key, name: j.name, attempt: a, problem: problem}
 	f.resume = func() {
 		run := func(ctx context.Context) result { return result{err: m.Sync(ctx, name)} }
 		if a != nil {
@@ -69,6 +76,9 @@ func (p *Panel) block(j *job, problem *snippetsource.Problem, a *snippetsource.A
 	}
 	p.flow = f
 	p.focus, p.at, p.follow = "", 0, true
+	if problem.HostKey != nil {
+		p.focus = "retry" // trusting a key is never what enter does first
+	}
 	p.area.SetOffset(0)
 }
 
@@ -78,7 +88,8 @@ func (p *Panel) leaveFlow() {
 	f := p.flow
 	p.flow = nil
 	p.focus, p.at = "", 0
-	if j := p.jobs[f.key]; j != nil && f.problem == nil {
+	p.dropToken()
+	if j := p.jobs[f.key]; j != nil && (f.problem == nil || j.kind.givesAccess()) {
 		j.cancelled = true
 		j.cancel()
 		p.notice = &notice{f.key, tui.Message{Kind: tui.MessageStatus, Text: p.text.Lookup(TextCancelled)}}
@@ -97,6 +108,10 @@ func (p *Panel) giveUp() {
 
 func (p *Panel) flowPage(b *page) {
 	f := p.flow
+	if f.keyOnly {
+		p.keyPage(b)
+		return
+	}
 	if f.problem == nil {
 		j := p.jobs[f.key]
 		kind := jobConnect
@@ -110,8 +125,17 @@ func (p *Panel) flowPage(b *page) {
 	}
 	b.text(tui.StyleFail, p.describe(f.problem))
 	b.text(tui.StyleHint, detail(f.problem.Detail))
+	b.text(tui.StyleFail, f.note)
+	if p.accessRunning(b) {
+		return
+	}
+	p.accessBlock(b)
 	b.gap()
-	c := []control{{id: "retry", label: p.text.Lookup(TextButtonRetry), run: f.resume}}
+	retry := TextButtonRetry
+	if f.public != "" {
+		retry = TextButtonCheckAgain
+	}
+	c := []control{{id: "retry", label: p.text.Lookup(retry), run: f.resume}}
 	if f.attempt != nil {
 		c = append(c, control{id: "giveup", label: p.text.Lookup(TextButtonGiveUp), run: p.giveUp})
 	}

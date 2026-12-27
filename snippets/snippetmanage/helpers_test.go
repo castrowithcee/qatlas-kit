@@ -13,6 +13,7 @@ import (
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetsource"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -49,6 +50,33 @@ type fake struct {
 	// block, where set, is what Connect waits for, beside the end of its context.
 	block   chan struct{}
 	entered chan struct{}
+	// public is the deploy key, tokens what SetToken got, accepted what AcceptHostKey got.
+	public   string
+	tokens   []string
+	accepted []snippetsync.HostKey
+}
+
+func (f *fake) SetToken(ctx context.Context, host, user string, token []byte) error {
+	f.call("settoken", host, user)
+	f.tokens = append(f.tokens, string(token))
+	clear(token)
+	if f.block != nil {
+		close(f.entered)
+		<-ctx.Done()
+		f.call("cancelled", host)
+	}
+	return f.err
+}
+
+func (f *fake) DeployKey(_ context.Context, name string) (string, error) {
+	f.call("deploykey", name)
+	return f.public, f.err
+}
+
+func (f *fake) AcceptHostKey(_ context.Context, name string, key snippetsync.HostKey) error {
+	f.call("accept", name)
+	f.accepted = append(f.accepted, key)
+	return f.err
 }
 
 func (f *fake) call(parts ...string) { f.calls = append(f.calls, strings.Join(parts, " ")) }

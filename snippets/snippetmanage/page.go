@@ -286,6 +286,16 @@ func (p *Panel) busy(b *page, s snippetsource.Source) {
 // common are the buttons every source may have.
 func (p *Panel) common(s snippetsource.Source) []control {
 	var c []control
+	// A token and a deploy key are two ways to the same access, so one button leads to both.
+	switch {
+	case allows(s, snippetsource.ActionSetToken):
+		c = append(c, control{id: "access:" + s.Name, label: p.text.Lookup(TextButtonAccess), run: func() { p.openAccess(s) }})
+	case allows(s, snippetsource.ActionDeployKey):
+		c = append(c, control{id: "key:" + s.Name, label: p.text.Lookup(TextButtonShowKey), run: func() { p.openKey(s) }})
+	}
+	if allows(s, snippetsource.ActionAcceptHostKey) {
+		c = append(c, control{id: "hostkey:" + s.Name, label: p.text.Lookup(TextButtonHostKey), run: func() { p.openAccess(s) }})
+	}
 	if allows(s, snippetsource.ActionSync) {
 		c = append(c, control{id: "sync:" + s.Name, label: p.text.Lookup(TextButtonSync), run: func() { p.sync(s.Name) }})
 	}

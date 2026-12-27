@@ -49,6 +49,14 @@ type fake struct {
 	folder
 	connect, sync func(ctx context.Context, name string) error
 	setToken      func(token []byte) error
+	accept        func(key snippetsync.HostKey) error
+}
+
+func (f *fake) AcceptHostKey(ctx context.Context, name string, key snippetsync.HostKey) error {
+	if f.accept != nil {
+		return f.accept(key)
+	}
+	return f.folder.AcceptHostKey(ctx, name, key)
 }
 
 func (f *fake) Connect(ctx context.Context, name, address string) error {
@@ -435,5 +443,32 @@ func TestTokenShowsNowhere(t *testing.T) {
 		if text := fmt.Sprintf("%v %+v %#v", v, v, v); strings.Contains(text, token) {
 			t.Errorf("the token is in %T", v)
 		}
+	}
+}
+
+func TestAcceptHostKey(t *testing.T) {
+	m, fk := newManager(t)
+	reported := snippetsync.HostKey{Address: "git@example.com:team/snippets.git", Host: "example.com", Type: "ssh-ed25519",
+		Fingerprint: "SHA256:invented"}
+	fk.sync = func(context.Context, string) error { return &snippetsync.HostKeyError{HostKey: reported} }
+	a := m.Add(t.Context(), "team", web)
+	if a.Outcome != UnknownHostKey || a.Problem.HostKey == nil {
+		t.Fatal(a.Outcome, a.Problem)
+	}
+	var got []snippetsync.HostKey
+	fk.accept = func(key snippetsync.HostKey) error {
+		got = append(got, key)
+		return nil
+	}
+	if err := m.AcceptHostKey(t.Context(), a.Name, *a.Problem.HostKey); err != nil || !slices.Equal(got, []snippetsync.HostKey{reported}) {
+		t.Fatal(err, got)
+	}
+	changed := reported
+	changed.Fingerprint, changed.Changed = "SHA256:another", true
+	fk.accept = func(snippetsync.HostKey) error { return &snippetsync.HostKeyError{HostKey: changed} }
+	err := m.AcceptHostKey(t.Context(), a.Name, reported)
+	var p *Problem
+	if !errors.As(err, &p) || p.Kind != ProblemChangedHostKey || p.Step != StepInspectHostKey || p.HostKey == nil || *p.HostKey != changed {
+		t.Fatal(err)
 	}
 }

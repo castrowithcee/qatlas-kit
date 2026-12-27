@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetsource"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetsync"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -51,6 +52,9 @@ type manager interface {
 	RemoveToken(ctx context.Context, host string) error
 	SetEnabled(ctx context.Context, name string, enabled bool) (*snippetsource.Attempt, error)
 	Impact(ctx context.Context, name string) (snippetsource.Impact, error)
+	SetToken(ctx context.Context, host, user string, token []byte) error
+	DeployKey(ctx context.Context, name string) (string, error)
+	AcceptHostKey(ctx context.Context, name string, key snippetsync.HostKey) error
 }
 
 // jobKind is what a running action does, which names it on the screen.
@@ -67,7 +71,13 @@ const (
 	jobImpact
 	jobAbandon
 	jobCheck
+	jobSetToken
+	jobDeployKey
+	jobAccept
 )
+
+// givesAccess says that the job is part of giving access and belongs to the open flow.
+func (k jobKind) givesAccess() bool { return k == jobSetToken || k == jobDeployKey || k == jobAccept }
 
 // job is one running call of the manager. A reply counts only while its job is the one of its key.
 type job struct {
@@ -84,13 +94,13 @@ type result struct {
 	err     error
 	impact  snippetsource.Impact
 	input   snippetsource.Input
+	public  string // of a deploy key
 }
 
 type doneMsg struct {
 	panel *Panel
 	job   *job
 	res   result
-	run   func(context.Context) result // to run it again
 }
 
 type loadedMsg struct {
@@ -139,6 +149,8 @@ type Panel struct {
 	follow   bool // bring the focused control into view at the next drawing
 
 	form *connectForm
+	// token is the open form for a token, over the flow.
+	token *tokenForm
 	// checkedFor are the values of the form the running check is about.
 	checkedFor string
 	flow       *flow
@@ -209,6 +221,7 @@ func (p *Panel) Open(s *tui.WindowStack) tea.Cmd {
 // view and hands every message to Handle.
 func (p *Panel) Start() tea.Cmd {
 	p.closed = false
+	p.dropToken()
 	p.form, p.flow, p.ask, p.notice = nil, nil, nil, nil
 	p.focus, p.at, p.follow = "", 0, false
 	p.area.SetOffset(0)
@@ -228,6 +241,7 @@ func (p *Panel) Close() {
 		p.stopLoad()
 	}
 	p.loadSeq++
+	p.dropToken()
 	p.form, p.flow, p.ask, p.notice = nil, nil, nil, nil
 	p.pending = nil
 	p.window.Close()
@@ -300,7 +314,7 @@ func (p *Panel) start(key, name string, kind jobKind, run func(context.Context) 
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &job{key: key, name: name, kind: kind, cancel: cancel}
 	p.jobs[key] = j
-	p.pending = append(p.pending, func() tea.Msg { return doneMsg{p, j, run(ctx), run} })
+	p.pending = append(p.pending, func() tea.Msg { return doneMsg{p, j, run(ctx)} })
 	p.tick()
 	return j
 }
@@ -322,8 +336,7 @@ func (p *Panel) done(m doneMsg) {
 	}
 	j.cancel()
 	switch j.kind {
-	case jobImpact, jobCheck:
-	case jobToken:
+	case jobImpact, jobCheck, jobToken, jobSetToken:
 	default:
 		if p.spec.Changed != nil {
 			p.spec.Changed()
@@ -333,6 +346,9 @@ func (p *Panel) done(m doneMsg) {
 		return
 	}
 	if !current || j.cancelled {
+		if p.token != nil && p.token.key == j.key {
+			p.token.form.WipeSecrets() // nothing typed outlives an overtaken reply
+		}
 		if j.kind != jobImpact && j.kind != jobCheck {
 			p.load()
 		}
@@ -361,6 +377,9 @@ func (p *Panel) done(m doneMsg) {
 			p.report(j.key, m.res.err, TextSynced)
 		}
 		p.load()
+	case jobSetToken, jobDeployKey, jobAccept:
+		p.accessed(j, m.res)
+		p.load()
 	default:
 		p.report(j.key, m.res.err, map[jobKind]tui.TextID{jobDisconnect: TextDisconnected, jobRemove: TextRemoved,
 			jobToken: TextTokenRemoved, jobAbandon: TextGivenUp}[j.kind])
@@ -374,7 +393,7 @@ func needsPerson(p *snippetsource.Problem) bool {
 }
 
 // idle says that the overview shows, so that a reply may put something over it.
-func (p *Panel) idle() bool { return p.form == nil && p.flow == nil && p.ask == nil }
+func (p *Panel) idle() bool { return p.form == nil && p.token == nil && p.flow == nil && p.ask == nil }
 
 // report sets the notice of an action: what went wrong, or success.
 func (p *Panel) report(key string, err error, success tui.TextID) {
@@ -390,6 +409,9 @@ func (p *Panel) report(key string, err error, success tui.TextID) {
 func (p *Panel) Update(msg tea.KeyPressMsg) (tui.ActionID, bool) {
 	k := p.spec.Keys.Form
 	switch {
+	case p.token != nil:
+		act, handled := p.token.form.Update(msg)
+		return "", p.onToken(act) || handled || act != ""
 	case p.form != nil:
 		act, handled := p.form.form.Update(msg)
 		p.form.suggest()
@@ -437,6 +459,12 @@ func (p *Panel) act(id tui.ActionID) (tui.ActionID, bool) {
 func (p *Panel) Click(r tui.MouseResult) (tui.ActionID, bool) {
 	k := p.spec.Keys
 	switch {
+	case p.token != nil:
+		act, handled := p.token.form.Click(r)
+		if act == "" && r.Item == "" && r.Action == k.Form.Back {
+			act = r.Action
+		}
+		return "", p.onToken(act) || handled || act != ""
 	case p.form != nil:
 		act, handled := p.form.form.Click(r)
 		if act == "" && r.Item == "" && r.Action == k.Form.Back {
@@ -484,6 +512,9 @@ func (p *Panel) press(id string) {
 	for _, c := range p.controls {
 		if c.id == id {
 			p.notice = nil
+			if p.flow != nil {
+				p.flow.note, p.flow.info = "", ""
+			}
 			c.run()
 			return
 		}
@@ -493,6 +524,8 @@ func (p *Panel) press(id string) {
 // Wheel scrolls what is shown.
 func (p *Panel) Wheel(steps int) {
 	switch {
+	case p.token != nil:
+		p.token.form.Wheel(steps)
 	case p.form != nil:
 		p.form.form.Wheel(steps)
 	case p.ask != nil:
@@ -504,6 +537,9 @@ func (p *Panel) Wheel(steps int) {
 
 // Paste inserts text into the field being typed.
 func (p *Panel) Paste(text string) bool {
+	if p.token != nil {
+		return p.token.form.Paste(text)
+	}
 	if p.form == nil {
 		return false
 	}
@@ -515,6 +551,8 @@ func (p *Panel) Paste(text string) bool {
 // Input is the input focus the panel reads keys in.
 func (p *Panel) Input() tui.InputFocus {
 	switch {
+	case p.token != nil:
+		return p.token.form.Input()
 	case p.form != nil:
 		return p.form.form.Input()
 	case p.ask != nil:
@@ -526,6 +564,8 @@ func (p *Panel) Input() tui.InputFocus {
 // Hints are the keys of what is shown, for the footer or the key line.
 func (p *Panel) Hints() []tui.Hint {
 	switch {
+	case p.token != nil:
+		return p.token.form.Hints()
 	case p.form != nil:
 		return p.form.form.Hints()
 	case p.ask != nil:
@@ -547,6 +587,8 @@ func (p *Panel) title() string {
 // View draws the panel as the content of a workspace of width by height cells.
 func (p *Panel) View(styles tui.Styles, width, height int) (string, []tui.Target) {
 	switch {
+	case p.token != nil:
+		return p.token.form.View(styles, width, height)
 	case p.form != nil:
 		return p.form.form.View(styles, width, height)
 	case p.ask != nil:
@@ -559,6 +601,8 @@ func (p *Panel) View(styles tui.Styles, width, height int) (string, []tui.Target
 // Overlay draws the panel as a window over screen.
 func (p *Panel) Overlay(styles tui.Styles, screen string, width, height int, room tui.Rect) (string, []tui.Target, bool) {
 	switch {
+	case p.token != nil:
+		return p.token.form.Overlay(styles, screen, width, height, room)
 	case p.form != nil:
 		return p.form.form.Overlay(styles, screen, width, height, room)
 	case p.ask != nil:

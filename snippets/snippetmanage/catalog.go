@@ -79,6 +79,32 @@ const (
 	TextTokenNote         tui.TextID = "snippetmanage.token.note"
 	TextAskToken          tui.TextID = "snippetmanage.ask.token"
 	TextTokenGoes         tui.TextID = "snippetmanage.ask.token.goes"
+	TextButtonAccess      tui.TextID = "snippetmanage.button.access"
+	TextButtonShowKey     tui.TextID = "snippetmanage.button.showkey"
+	TextButtonHostKey     tui.TextID = "snippetmanage.button.hostkey"
+	TextButtonToken       tui.TextID = "snippetmanage.button.token"
+	TextButtonDeployKey   tui.TextID = "snippetmanage.button.deploykey"
+	TextButtonCopyKey     tui.TextID = "snippetmanage.button.copykey"
+	TextButtonCheckAgain  tui.TextID = "snippetmanage.button.checkagain"
+	TextButtonTrust       tui.TextID = "snippetmanage.button.trust"
+	TextButtonBack        tui.TextID = "snippetmanage.button.back"
+	TextRunningSetToken   tui.TextID = "snippetmanage.running.settoken"
+	TextRunningDeployKey  tui.TextID = "snippetmanage.running.deploykey"
+	TextRunningAccept     tui.TextID = "snippetmanage.running.accept"
+	TextAccessChoose      tui.TextID = "snippetmanage.access.choose"
+	TextAccessTokenStored tui.TextID = "snippetmanage.access.tokenstored"
+	TextAccessKeyStored   tui.TextID = "snippetmanage.access.keystored"
+	TextFormToken         tui.TextID = "snippetmanage.form.token"
+	TextFieldUser         tui.TextID = "snippetmanage.field.user"
+	TextFieldUserHint     tui.TextID = "snippetmanage.field.user.hint"
+	TextTokenEmpty        tui.TextID = "snippetmanage.token.empty"
+	TextTokenEnter        tui.TextID = "snippetmanage.token.enter"
+	TextTokenAgain        tui.TextID = "snippetmanage.token.again"
+	TextKeyAdd            tui.TextID = "snippetmanage.key.add"
+	TextKeyAddWrite       tui.TextID = "snippetmanage.key.addwrite"
+	TextHostKeyHost       tui.TextID = "snippetmanage.hostkey.host"
+	TextHostKeyType       tui.TextID = "snippetmanage.hostkey.type"
+	TextHostKeyPrint      tui.TextID = "snippetmanage.hostkey.fingerprint"
 	TextKindName          tui.TextID = "snippetmanage.kind.name"
 	TextStepOtherName     tui.TextID = "snippetmanage.step.other-name"
 )
@@ -98,6 +124,9 @@ var running = map[jobKind]tui.TextID{
 	jobToken:      TextRunningToken,
 	jobImpact:     TextRunningImpact,
 	jobAbandon:    TextRunningAbandon,
+	jobSetToken:   TextRunningSetToken,
+	jobDeployKey:  TextRunningDeployKey,
+	jobAccept:     TextRunningAccept,
 }
 
 // Catalog returns the texts of the panel in English and German, for tui.NewTranslator or a catalog of the application.
@@ -174,6 +203,32 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextTokenNote:                           "Kept on this device only, used for every repository there it may open.",
 			TextAskToken:                            "Remove the token for %s?",
 			TextTokenGoes:                           "It is deleted from this device. It stays valid at the server until you revoke it there.",
+			TextButtonAccess:                        "Give access",
+			TextButtonShowKey:                       "Show deploy key",
+			TextButtonHostKey:                       "Check server key",
+			TextButtonToken:                         "Token",
+			TextButtonDeployKey:                     "Deploy key",
+			TextButtonCopyKey:                       "Copy key",
+			TextButtonCheckAgain:                    "Check again",
+			TextButtonTrust:                         "Trust this key",
+			TextButtonBack:                          "Back",
+			TextRunningSetToken:                     "Storing the token…",
+			TextRunningDeployKey:                    "Reading the deploy key…",
+			TextRunningAccept:                       "Saving the key of the server…",
+			TextAccessChoose:                        "Choose how this device gets access.",
+			TextAccessTokenStored:                   "A token for %s is stored here. Check at the server what it may, or enter another one.",
+			TextAccessKeyStored:                     "A deploy key lies on this device. Check that it is added at the server.",
+			TextFormToken:                           "Access with a token",
+			TextFieldUser:                           "User name (optional)",
+			TextFieldUserHint:                       "Most servers do not need one",
+			TextTokenEmpty:                          "No token was entered.",
+			TextTokenEnter:                          "Type or paste it.",
+			TextTokenAgain:                          "Enter the token again.",
+			TextKeyAdd:                              "Add this key to the repository as a deploy key. It opens nothing else, and its private half stays on this device.",
+			TextKeyAddWrite:                         "Add this key to the repository as a deploy key, with write access. It opens nothing else, and its private half stays on this device.",
+			TextHostKeyHost:                         "Server: %s",
+			TextHostKeyType:                         "Key type: %s",
+			TextHostKeyPrint:                        "Fingerprint: %s",
 			"snippetmanage.kind.cancelled":          "The action was cancelled.",
 			"snippetmanage.kind.unreachable":        "The server cannot be reached.",
 			"snippetmanage.kind.no-access":          "This device may not open the repository.",
@@ -300,6 +355,32 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextTokenNote:                           "Nur auf diesem Gerät gespeichert und für jedes Repository dort verwendet, das es öffnen darf.",
 			TextAskToken:                            "Token für %s entfernen?",
 			TextTokenGoes:                           "Es wird von diesem Gerät gelöscht. Beim Server bleibt es gültig, bis du es dort widerrufst.",
+			TextButtonAccess:                        "Zugang geben",
+			TextButtonShowKey:                       "Deploy-Key anzeigen",
+			TextButtonHostKey:                       "Serverschlüssel prüfen",
+			TextButtonToken:                         "Token",
+			TextButtonDeployKey:                     "Deploy-Key",
+			TextButtonCopyKey:                       "Schlüssel kopieren",
+			TextButtonCheckAgain:                    "Erneut prüfen",
+			TextButtonTrust:                         "Diesem Schlüssel vertrauen",
+			TextButtonBack:                          "Zurück",
+			TextRunningSetToken:                     "Token wird hinterlegt…",
+			TextRunningDeployKey:                    "Deploy-Key wird gelesen…",
+			TextRunningAccept:                       "Schlüssel des Servers wird gespeichert…",
+			TextAccessChoose:                        "Wähle, wie dieses Gerät Zugang bekommt.",
+			TextAccessTokenStored:                   "Für %s ist hier ein Token hinterlegt. Prüfe beim Server, was es darf, oder gib ein anderes ein.",
+			TextAccessKeyStored:                     "Auf diesem Gerät liegt ein Deploy-Key. Prüfe, ob er beim Server hinterlegt ist.",
+			TextFormToken:                           "Zugang mit Token",
+			TextFieldUser:                           "Benutzername (freiwillig)",
+			TextFieldUserHint:                       "Die meisten Server brauchen keinen",
+			TextTokenEmpty:                          "Es wurde kein Token eingegeben.",
+			TextTokenEnter:                          "Tippe oder füge es ein.",
+			TextTokenAgain:                          "Gib das Token erneut ein.",
+			TextKeyAdd:                              "Hinterlege diesen Schlüssel beim Repository als Deploy-Key. Er öffnet nichts anderes, und seine private Hälfte bleibt auf diesem Gerät.",
+			TextKeyAddWrite:                         "Hinterlege diesen Schlüssel beim Repository als Deploy-Key mit Schreibrecht. Er öffnet nichts anderes, und seine private Hälfte bleibt auf diesem Gerät.",
+			TextHostKeyHost:                         "Server: %s",
+			TextHostKeyType:                         "Schlüsselart: %s",
+			TextHostKeyPrint:                        "Fingerabdruck: %s",
 			"snippetmanage.kind.cancelled":          "Die Aktion wurde abgebrochen.",
 			"snippetmanage.kind.unreachable":        "Der Server ist nicht erreichbar.",
 			"snippetmanage.kind.no-access":          "Dieses Gerät darf das Repository nicht öffnen.",
