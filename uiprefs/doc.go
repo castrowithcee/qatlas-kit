@@ -48,6 +48,13 @@
 // the focus stays. A page that saves all its values together leaves Apply out and, on the save key, gives the values of
 // tui.Form.Values to Take and its problems to tui.Form.SetProblems.
 //
+// Settings.Sections gives the same fields as sections of tui.Settings, the settings in a window or on a page with a
+// search over all of them: appearance, general and keys. The application adds its own sections and fields, and apply is
+// the function above:
+//
+//	sections, err := page.Sections(prefs, apply)
+//	settings, err := tui.NewSettings(tui.SettingsSpec{Sections: sections, Keys: settingsKeys}, keymap, text)
+//
 // The start view holds from the next start, as its hint says. A key
 // field shows the key in force, and entering the default key of its action takes the binding back. While one waits
 // for a key (tui.Form.Capturing), the application switches the mouse off.
@@ -133,5 +140,5 @@
 //   - Settings.Areas: the areas whose titles label the start views. Default: empty, a start view shows its ID.
 //   - Settings.Editor: the field of the external editor. Default: false, no field.
 //   - Settings.Section, Settings.KeySection: the sections of the form the common fields and the key fields stand
-//     in. Default: empty, for a form without sections.
+//     in. Default: empty, for a form without sections. Settings.Sections does not read them.
 package uiprefs
