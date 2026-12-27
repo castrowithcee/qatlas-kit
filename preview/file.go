@@ -47,6 +47,17 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusNotFound)
 		return
 	}
+	ctype, ok := contentTypes[strings.ToLower(path.Ext(name))]
+	if !ok {
+		ctype = "application/octet-stream"
+	}
+	// A navigation of the whole window gets the page around the file; a frame, a picture or a client
+	// without the header gets the file itself. HTML with scripts reloads itself.
+	if s.reload && r.Header.Get("Sec-Fetch-Dest") == "document" && (strings.HasPrefix(ctype, "image/") ||
+		ctype == "application/pdf" || (ctype == "text/html" && s.view == Safe)) {
+		s.shell(w, r, path.Base(name))
+		return
+	}
 	f, err := s.files.Open(name)
 	if err != nil {
 		refuse(w, http.StatusNotFound)
@@ -54,10 +65,6 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	ctype, ok := contentTypes[strings.ToLower(path.Ext(name))]
-	if !ok {
-		ctype = "application/octet-stream"
-	}
 	var content io.Reader = f
 	size := info.Size()
 	if strings.HasPrefix(ctype, "text/") {
@@ -71,10 +78,16 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 		if utf8.Valid(data) {
 			ctype += "; charset=utf-8"
 		}
+		if s.reload && s.view == Normal && strings.HasPrefix(ctype, "text/html") {
+			data = withScript(data)
+		}
 		content, size = bytes.NewReader(data), int64(len(data))
 	}
 	h := w.Header()
 	h.Set("Content-Type", ctype)
+	if s.reload {
+		h.Set("Server-Timing", timing(name, info))
+	}
 	// The sandbox stops what the other directives cannot, such as a meta refresh to another address. Only
 	// documents get it, since it also disables the PDF viewer of a browser.
 	if s.view == Safe && (strings.HasPrefix(ctype, "text/html") || ctype == "image/svg+xml") {

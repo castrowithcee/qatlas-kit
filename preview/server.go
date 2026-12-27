@@ -43,6 +43,8 @@ type Options struct {
 	View View
 	// Port is the loopback port; 0 picks a free one.
 	Port int
+	// NoReload keeps an open page as it is when its files change.
+	NoReload bool
 }
 
 const (
@@ -62,9 +64,17 @@ type Server struct {
 	listeners []net.Listener
 	server    *http.Server
 	cookie    string
+	reload    bool
 
-	mu   sync.Mutex
-	keys keys
+	// ctx ends with the server; it ends the event streams and the polling.
+	ctx   context.Context
+	stop  context.CancelFunc
+	after func(time.Duration) <-chan time.Time // replaced in tests
+
+	mu      sync.Mutex
+	keys    keys
+	pages   map[*page]struct{}
+	polling bool
 }
 
 // Listen checks opts and binds 127.0.0.1 and ::1. Nothing is served until Serve runs; Close frees the port.
@@ -91,7 +101,11 @@ func Listen(opts Options) (*Server, error) {
 		port:      listeners[0].Addr().(*net.TCPAddr).Port,
 		listeners: listeners,
 		cookie:    newSecret(),
+		reload:    !opts.NoReload,
+		after:     time.After,
+		pages:     map[*page]struct{}{},
 	}
+	s.ctx, s.stop = context.WithCancel(context.Background())
 	s.server = &http.Server{
 		Handler:           http.HandlerFunc(s.serve),
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -118,6 +132,7 @@ func (s *Server) Serve(ctx context.Context) error {
 	var err error
 	select {
 	case <-ctx.Done():
+		s.stop() // Shutdown would wait for the event streams
 		shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 		defer cancel()
 		_ = s.server.Shutdown(shutdown) // Close below ends what is still running
@@ -133,6 +148,7 @@ func (s *Server) Serve(ctx context.Context) error {
 
 // Close ends the server at once, with or without a running Serve, and frees the port.
 func (s *Server) Close() error {
+	s.stop()
 	err := s.server.Close()
 	// http.Server knows only the listeners Serve has already taken.
 	for _, l := range s.listeners {
