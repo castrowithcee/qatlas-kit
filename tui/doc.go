@@ -1043,6 +1043,12 @@
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
 //
+// A LogView, a TextView, an Editor, a text area and the draft of a Chat wrap alike, and only what is drawn changes,
+// never the text. A word moves to the next row whole, with the marks around it; one wider than a row is split between
+// characters. Blanks at the end of a row that find no room there are not drawn, and the cursor on one stands in the last
+// cell. Text of a script without spaces between words, such as Chinese or Japanese, breaks between its characters, but
+// not before a closing or behind an opening mark. A hyphen, a slash or a no-break space is no place to break.
+//
 // An Editor edits a text of many lines and gives back every byte it did not edit. The application loads the
 // text with Load, takes it with Snapshot and says with MarkSaved which revision it saved; the editor reads
 // and writes nothing. Update, Act, Click and Paste return an EditorResult: whether the text changed, a text
@@ -1065,7 +1071,7 @@
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
 // message the application runs the command of Recolor, which colours the whole text beside the typing, and gives
 // its message to Handle. Until then the colours stay at their text, at most one command runs, and a result for a
-// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew after each 8 KiB, and without
+// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew about every 8 KiB, and without
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
