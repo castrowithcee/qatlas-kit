@@ -166,6 +166,10 @@ From here on the application chooses. Icons, animations, arrangement and charts 
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.
+- **The sidebar** is one of the forms of the navigation a tool can offer: it stands at the left below the header with
+  the areas and their pages, saves the lines of the tabs where height is scarce, and collapses to a strip of icons.
+  The strip is the one place where an icon stands without its name: the name stays reachable through the current place
+  in the header, the expanded sidebar and the menu `m`.
 - **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
   a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 

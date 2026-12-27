@@ -29,7 +29,7 @@ func (m *model) focused(i int) bool {
 // one.
 func (m *model) workZone() tui.FocusZone {
 	z := tui.StepZoneLevel(m.zones(), m.top(), 4)
-	if z == tui.ZoneTabs || z == tui.ZoneSubtabs || z == tui.ZoneSections || z == tui.ZonePath {
+	if z == tui.ZoneSidebar || z == tui.ZoneTabs || z == tui.ZoneSubtabs || z == tui.ZoneSections || z == tui.ZonePath {
 		return ""
 	}
 	return z
@@ -87,6 +87,10 @@ func (m *model) settle(was string) {
 // navHints are the hints of the keys that move the focus down, up and into the work area, where each acts.
 // Inside a block they are none: its own hints name its keys.
 func (m *model) navHints() []tui.Hint {
+	if m.sidebarOpen() || m.zone == tui.ZoneSidebar {
+		return []tui.Hint{{Action: actDown, Label: tui.TextKeyDown, Kind: tui.HintNavigation},
+			{Action: actUp, Label: tui.TextKeyUp, Kind: tui.HintNavigation}, {Action: actEnter, Label: tui.TextKeyEnter}}
+	}
 	if m.inBlock(m.zone) != nil {
 		return nil
 	}

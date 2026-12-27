@@ -140,6 +140,14 @@ func demoScreens() []tuitest.Screen {
 	state("ticked", "lists", "ticks", tui.ZoneRows, "space")
 	state("connect", "settings", "snippets", tui.ZoneForm, "enter")
 	state("page", "settings", "snippets", tui.ZoneForm)
+	// The sidebar, with the focus on it and on the button of the content. Over the content it takes every key,
+	// which its own tests cover.
+	for id, zone := range map[string]tui.FocusZone{"sidebar/focused": "", "sidebar/content": tui.ZoneRows} {
+		screens = append(screens, tuitest.Screen{ID: id, Open: startScreen(func(m *model) {
+			m.prefs.Navigation = uiprefs.NavigationSidebar
+			onTab("dialogs", "question", "", zone)(m)
+		})})
+	}
 	window := func(id string, area tui.AreaID, tab tui.TabID, zone tui.FocusZone, pressed ...string) {
 		screens = append(screens, tuitest.Screen{ID: "window/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
 	}
