@@ -297,7 +297,7 @@
 // and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
 // and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
 // Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
-// an InboxView and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
+// an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
 // that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
 // list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
@@ -378,6 +378,17 @@
 // folded stays with the ID for the life of the instance, also through SetSections, and the title line keeps
 // its place on the screen. A single Collapsible sets one section into a page of the application, such as a
 // block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
+//
+// A ScrollArea scrolls a page the application draws itself, such as a detail view of several framed parts with
+// buttons of its own. It holds nothing but the position. The application draws its rows in ContentWidth cells,
+// which are the same with and without the scroll bar, escapes the data in them as for FrameSpec.Workspace, and
+// hands rows and targets, counted from the first row, to View with the size of the area. View returns the rows in
+// sight and their targets cut to them, with the scroll bar where they do not fit. Update and Act scroll by the
+// actions of ScrollAreaKeys and Wheel by the wheel; Offset reads the position, SetOffset sets it and Show brings
+// a row into sight, both from the next View on, which also keeps it within the rows.
+//
+//	lines, targets := myPage(area.ContentWidth(width))
+//	view, targets := area.View(styles, lines, targets, width, height)
 //
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
 // the MouseMap of the frame on screen. On every key it first asks CopyKey, which hands back the text for ctrl+c and
@@ -1285,6 +1296,9 @@
 // Sections. NewCollapsible, SetSection and SetSections reject a section without ID, with a control character
 // in its ID, or an ID listed twice. Titles and notes are escaped; the lines are the application's.
 //
+// Scroll areas. NewScrollArea rejects a missing key of Up or Down, a key that names no action of the table and a key
+// that two of them share. View cuts every row to ContentWidth and every target to the area.
+//
 // Notices. NewNotice and Set reject a spec without ID or title, with a control character in its ID or with an
 // unknown kind. Title, text and button label are escaped.
 //
@@ -1470,6 +1484,8 @@
 //   - SectionsKeys.PageUp, PageDown, First, Last, CollapseAll, ExpandAll: the keys that scroll a page, jump to
 //     the ends and fold or unfold all sections. Default: empty, those moves have no key, and the buttons for all
 //     sections still take clicks.
+//   - ScrollAreaKeys.PageUp, PageDown, First, Last: the keys that scroll a page and jump to the ends. Default:
+//     empty, those moves have no key.
 //   - Section.Note, Closed and Fixed: the note behind a title, folded by default and always open. Default: no
 //     note, open and foldable.
 //   - NoticeSpec.Kind, Text, Button, Closed: the kind of a notice, its explanation, the label of its button and
