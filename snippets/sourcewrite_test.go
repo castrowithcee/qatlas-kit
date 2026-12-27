@@ -582,3 +582,44 @@ func TestTwoProgramsLoseNothingInSources(t *testing.T) {
 		t.Errorf("got %d: %v", n, got)
 	}
 }
+
+func TestEditContent(t *testing.T) {
+	const file = "# by hand\nname: 'A'\n\ntext: ls\nmine: 1\n"
+	same := func(*Snippet) error { return nil }
+	if got, err := EditSnippet([]byte(file), same); err != nil || string(got) != file {
+		t.Errorf("%q, %v", got, err)
+	}
+	if got, err := EditSnippet([]byte(file), func(s *Snippet) error { s.Name = "B"; return nil }); err != nil || string(got) != "# by hand\nname: B\ntext: ls\nmine: 1\n" {
+		t.Errorf("%q, %v", got, err)
+	}
+	refused := errors.New("refused")
+	for _, err := range []error{
+		func() error { _, err := EditSnippet([]byte("name: A\n"), same); return err }(),
+		func() error {
+			_, err := EditSnippet([]byte(file), func(s *Snippet) error { s.Name = ""; return nil })
+			return err
+		}(),
+		func() error {
+			_, err := EditScriptInfo([]byte("text: x\n"), func(*ScriptInfo) error { return nil })
+			return err
+		}(),
+		func() error {
+			_, err := EditScriptInfo(nil, func(i *ScriptInfo) error { i.Args = "'"; return nil })
+			return err
+		}(),
+	} {
+		if err == nil {
+			t.Error("it is taken")
+		}
+	}
+	if _, err := EditSnippet([]byte(file), func(*Snippet) error { return refused }); !errors.Is(err, refused) {
+		t.Error(err)
+	}
+	const meta = "args: a # why\nmine: 1\n"
+	if got, err := EditScriptInfo([]byte(meta), func(i *ScriptInfo) error { i.Name += ""; return nil }); err != nil || string(got) != meta {
+		t.Errorf("%q, %v", got, err)
+	}
+	if got, err := EditScriptInfo([]byte(meta), func(i *ScriptInfo) error { i.Args = "b"; return nil }); err != nil || string(got) != "args: b # why\nmine: 1\n" {
+		t.Errorf("%q, %v", got, err)
+	}
+}

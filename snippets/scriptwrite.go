@@ -8,6 +8,8 @@ import (
 	"os"
 	"path"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/castrowithcee/qatlas-kit/configfile"
 )
 
@@ -30,13 +32,8 @@ func (s *Source) ChangeScript(at string, seen Revision, info ScriptInfo) (Stored
 		if read.Name == "" && info.Name == path.Base(at) {
 			info.Name = "" // the file name stays the name, also after the script gets another one
 		}
-		old, next := read.node(), info.node()
-		if equal(old, next) {
-			return nil
-		}
-		merge(doc.Content[0], old, next, inScript)
-		data, err := encodeMeta(file, doc, info)
-		if err != nil {
+		data, err := changedMeta(file, doc, read, info)
+		if err != nil || data == nil {
 			return err
 		}
 		if files.metaRev == configfile.RevisionAbsent {
@@ -47,6 +44,37 @@ func (s *Source) ChangeScript(at string, seen Revision, info ScriptInfo) (Stored
 		_, err = s.replace(root, metaPath(at), data, files.metaRev)
 		return err
 	})
+}
+
+// changedMeta returns the content of a file whose document holds read, with info in its place, or nil if that is the same.
+func changedMeta(file string, doc *yaml.Node, read, info ScriptInfo) ([]byte, error) {
+	old, next := read.node(), info.node()
+	if equal(old, next) {
+		return nil, nil
+	}
+	merge(doc.Content[0], old, next, inScript)
+	return encodeMeta(file, doc, info)
+}
+
+// EditScriptInfo is EditSnippet for the metadata of a script. Name is empty where the metadata give none.
+func EditScriptInfo(data []byte, change func(*ScriptInfo) error) ([]byte, error) {
+	const file = "the metadata"
+	read, doc, err := parseMeta(file, data)
+	if err != nil {
+		return nil, err
+	}
+	info := read
+	if err := change(&info); err != nil {
+		return nil, err
+	}
+	if key, reason := info.check(); reason != "" {
+		return nil, fmt.Errorf("%s: %s", key, reason)
+	}
+	next, err := changedMeta(file, doc, read, info)
+	if next == nil && err == nil {
+		return data, nil
+	}
+	return next, err
 }
 
 // WriteScript gives the script at the content, byte for byte, and leaves its metadata. An empty revision as seen makes a

@@ -93,6 +93,26 @@ func (s *Source) Change(id string, seen Revision, sn Snippet) (Stored, error) {
 	return out, nil
 }
 
+// EditSnippet returns data, the content of the file of a snippet in a Source, with the snippet as change leaves it.
+// Comments, order and unknown keys stay, and a change of nothing keeps every byte. It is for a program that has the
+// content from elsewhere, such as a repository. For a file of a Source there is Change.
+func EditSnippet(data []byte, change func(*Snippet) error) ([]byte, error) {
+	const file = "the snippet"
+	read, doc, err := parseSnippet(file, data)
+	if err != nil {
+		return nil, err
+	}
+	sn := read
+	if err := change(&sn); err != nil {
+		return nil, err
+	}
+	if same(read, sn) {
+		return data, nil
+	}
+	data, _, err = changed(file, doc, read, sn)
+	return data, err
+}
+
 // changed returns the content of a file whose document holds read, with sn in its place.
 func changed(file string, doc *yaml.Node, read, sn Snippet) ([]byte, Snippet, error) {
 	old, errOld := entryNode(read)
