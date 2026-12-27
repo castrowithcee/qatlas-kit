@@ -237,7 +237,10 @@ func (m *merging) marked(at string, v version, n int) version {
 	mark := fmt.Sprintf(" (%d)", n)
 	if isSnippet(at) {
 		v.main = m.edited(v.main, func(data []byte) ([]byte, error) {
-			return snippets.EditSnippet(data, func(s *snippets.Snippet) error { s.Name += mark; return nil })
+			return snippets.EditSnippet(data, func(s *snippets.Snippet) error {
+				s.Name, s.Translations = s.Name+mark, markedNames(s.Translations, mark)
+				return nil
+			})
 		})
 	}
 	v.meta = m.edited(v.meta, func(data []byte) ([]byte, error) {
@@ -245,10 +248,23 @@ func (m *merging) marked(at string, v version, n int) version {
 			if s.Name != "" { // else the name of the file is the one to show
 				s.Name += mark
 			}
+			s.Translations = markedNames(s.Translations, mark)
 			return nil
 		})
 	})
 	return v
+}
+
+// markedNames returns translations with the mark after each name.
+func markedNames(translations map[string]snippets.Translation, mark string) map[string]snippets.Translation {
+	out := maps.Clone(translations)
+	for lang, t := range out {
+		if t.Name != "" {
+			t.Name += mark
+			out[lang] = t
+		}
+	}
+	return out
 }
 
 // damaged reports whether package snippets cannot use v.

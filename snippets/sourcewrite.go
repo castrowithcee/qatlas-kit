@@ -23,6 +23,7 @@ const newContent = "new"
 var inSource = schema{
 	"name": nil, "kind": nil, "text": nil, "tags": nil, "os": nil, "files": nil, "confirm": nil, "shell": nil, "keys": anyKey,
 	"variables": {"*": {"comment": nil, "default": nil, "choices": nil}}, "replaces": nil,
+	"translations": translationSchema,
 }
 
 // Add writes sn as a new file and returns it with its ID, which is made from the name and free in the source.
@@ -230,6 +231,9 @@ func fieldsNode(sn Snippet) mappingNode {
 		n.put("keys", keys.Node)
 	}
 	n.putText("replaces", sn.Replaces)
+	if len(sn.Translations) > 0 {
+		n.put("translations", translationsNode(sn.Translations))
+	}
 	return n
 }
 

@@ -313,7 +313,7 @@ func (s *Source) pointAll(root *os.Root, from, to string) ([]func() error, error
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", s.file(at), err)
 		}
-		if next.Command == read.Command {
+		if same(read, next) {
 			continue
 		}
 		if data, _, err = changed(s.file(at), doc, read, next); err != nil {

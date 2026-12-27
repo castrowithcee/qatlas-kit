@@ -386,6 +386,41 @@ func TestOwnVersionOfOthers(t *testing.T) {
 	contains(t, files(t, dir)["mine/snippets/deploy.yaml"], "replaces: team/deploy")
 }
 
+func TestFormChangesTheOriginalAndTranslationsStay(t *testing.T) {
+	const names = "translations:\n  de:\n    name: Sichern\n    variables:\n      days:\n        comment: Tage\n"
+	list, dir := folderOf(t, nil, map[string]map[string]string{"team": {
+		"snippets/save.yaml": "name: Save\ntext: echo {{days}}\n" + names, "scripts/db.sh": "#!/bin/sh\n", "scripts/db.sh.yaml": "args: \"{{days}}\"\n" + names}})
+	list.SetLanguage("de")
+	writable := func(s *SaveSpec) { s.Writable = func(string) bool { return true } }
+	for _, key := range []string{"team/snippet/save", "team/script/db.sh"} {
+		f := open(t, list, key, writable)
+		if got := f.form.Values()[FieldName].Text; got == "Sichern" {
+			t.Errorf("%s: the form shows the translation", key)
+		}
+		set(t, f, FieldName, text("Backup"))
+		saves(t, f)
+	}
+	after := files(t, dir)
+	if got := after["team/snippets/save.yaml"]; got != "name: Backup\ntext: echo {{days}}\n"+names {
+		t.Errorf("the snippet is\n%s", got)
+	}
+	if got := after["team/scripts/db.sh.yaml"]; got != "args: \"{{days}}\"\n"+names+"name: Backup\n" {
+		t.Errorf("the metadata are\n%s", got)
+	}
+
+	// An own version begins with what the list shows.
+	for _, key := range []string{"team/snippet/save", "team/script/db.sh"} {
+		f := open(t, list, key, nil)
+		saves(t, f)
+	}
+	after = files(t, dir)
+	for _, at := range []string{"mine/snippets/sichern.yaml", "mine/scripts/db.sh.yaml"} {
+		if got := after[at]; !strings.Contains(got, "name: Sichern") || !strings.Contains(got, "comment: Tage") || strings.Contains(got, "translations") {
+			t.Errorf("%s is\n%s", at, got)
+		}
+	}
+}
+
 func TestWithoutASourceToWriteToThereIsNoForm(t *testing.T) {
 	list, dir := world(t)
 	put(t, filepath.Join(dir, "sources.yaml"), "version: 1\nsources:\n  - name: team\n")

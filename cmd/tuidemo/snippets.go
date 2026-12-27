@@ -29,7 +29,7 @@ func sampleSources() map[string]string {
 	return map[string]string{
 		"mine/snippets/show-tail.yaml":   "name: show-tail\ntext: tail -n 20 {}\ntags: [logs, files]\nfiles: \"*.log\"\n",
 		"mine/snippets/count-lines.yaml": "name: count-lines\ntext: wc -l {}\ntags: [files]\n",
-		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\nvariables:\n  who:\n    comment: a name, such as Ada\n",
+		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\nvariables:\n  who:\n    comment: a name, such as Ada\ntranslations:\n  de:\n    name: begrüßen\n    variables:\n      who:\n        comment: ein Name, etwa Ada\n",
 		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  tail -n 3 notes.txt\ntags: [garden]\nvariables:\n  bed:\n    choices: [herbs, roses]\n",
 		"mine/snippets/plan-week.yaml": "name: plan-week\ntext: |\n  # One line for each bed and day.\n  echo {{day}} {{bed}} {{minutes}} min {{tool}} >> plan.txt\n" +
 			"  echo {{helper}} {{note}} {{phone}} >> plan.txt\n  sort plan.txt | head -n {{lines}}\ntags: [garden]\nvariables:\n" +
@@ -134,6 +134,7 @@ func (m *model) openSnippets() {
 		}
 		m.sources = sources
 	}
+	m.sources.list.SetLanguage(string(uiprefs.Language(m.prefs.Language)))
 	// Runs asks before a content of others is given, although the demo runs nothing. The sources lie in no repository, so
 	// the demo itself says that the one of the team takes changes and the one with the weather does not.
 	keys := m.keys.Page(pageSnippets)

@@ -72,13 +72,13 @@ func scriptEntry(sc snippets.StoredScript, content []byte) entry {
 	return entry{script: true, path: sc.Path, args: sc.Args, id: sc.Path, rev: sc.Revision,
 		hidden: !utf8.Valid(content) || slices.Contains(content, 0),
 		Snippet: snippets.Snippet{Name: sc.Name, Command: string(content), Tags: sc.Tags, OS: sc.OS, Files: sc.Files, Confirm: sc.Confirm,
-			Variables: sc.Variables, Keys: sc.Keys, Replaces: sc.Replaces}}
+			Variables: sc.Variables, Keys: sc.Keys, Replaces: sc.Replaces, Translations: sc.Translations}}
 }
 
 // info are the metadata of a script.
 func (e entry) info() snippets.ScriptInfo {
 	return snippets.ScriptInfo{Name: e.Name, Tags: e.Tags, OS: e.OS, Files: e.Files, Confirm: e.Confirm,
-		Variables: e.Variables, Keys: e.Keys, Replaces: e.Replaces, Args: e.args}
+		Variables: e.Variables, Keys: e.Keys, Replaces: e.Replaces, Args: e.args, Translations: e.Translations}
 }
 
 func (e entry) kind() string {

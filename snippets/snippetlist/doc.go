@@ -15,6 +15,12 @@
 // is not listed and not counted, whatever the filters say. A snippet replaces a snippet, a script a script. Capital
 // letters make no difference. A replaces in a source of others, or one that names an own entry, does nothing.
 //
+// # Language
+//
+// SetLanguage gives the entries in one language, as package snippets chooses it from the translations of each. The order
+// by name follows the names shown. Source.Contents keeps what the files hold, which is what an application changes. A
+// translation is part of the content that a confirmation belongs to.
+//
 // # Order, search and filters
 //
 // A View has two sections. Own holds the entries of the own sources, the ones used last first and then the others by
@@ -22,8 +28,9 @@
 // of their sources and then by name. Without a search Others holds only the used ones, and Rest counts the others. A
 // filter for a source or a tag asks for entries as a search does, so with one Others holds them all.
 //
-// A search finds its text, without regard to capital letters, in the name, the text or one of the tags of an entry. In
-// place of the text a script has its path and its args, as the content of the file is not searched.
+// A search finds its text, without regard to capital letters, in the name, the text or one of the tags of an entry, and
+// in the name before the translation. In place of the text a script has its path and its args, as the content of the
+// file is not searched.
 //
 // The filters are the source, a tag, the system and the shell of the target. An empty value filters nothing, so with an
 // unknown system nothing is left out for it. The system is one of the OS values of package snippets. An entry without
@@ -67,5 +74,5 @@
 //
 // # Options
 //
-// The package has no options. The folder comes with New.
+//   - List.SetLanguage: the language of the entries. Default: empty, each entry as its file has it.
 package snippetlist

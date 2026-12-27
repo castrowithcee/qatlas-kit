@@ -79,7 +79,7 @@ func (c *Collection) sort() {
 
 // has reports whether the lower case text search is in the name, the text or a tag of e.
 func (e *Entry) has(search string) bool {
-	texts := append([]string{e.Name}, e.Tags...)
+	texts := append([]string{e.Name, e.original}, e.Tags...)
 	if e.Script != nil {
 		texts = append(texts, e.Script.Path, e.Script.Args)
 	} else {
