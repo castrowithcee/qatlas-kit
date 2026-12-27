@@ -11,6 +11,13 @@
 // save leaves the key out while the value is empty. Validate is the check of Save on its own, for preferences
 // taken from flags or held only in memory.
 //
+// Where the schema offers NavigationSidebar, sidebar_width and sidebar_collapsed keep what the user chose for the
+// sidebar of tui.NavSidebar: Prefs.SidebarWidth and SidebarCollapsed feed tui.SidebarSpec.Width and Collapsed, and the
+// application saves them from tui.SidebarSpec.Remember. A save leaves a key out while its value is the default,
+// tui.SidebarDefaultWidth and expanded. A width outside tui.SidebarNarrowest and tui.SidebarWidest or a collapsed value
+// that is no boolean yields the default with a warning, and Validate and Save refuse such a width. Without the sidebar
+// in the schema both fields stay zero, Validate and Save refuse another value, and Load ignores the keys with a warning.
+//
 // An application that stored values in an earlier form can set Schema.Rewrite, which changes the keys of the
 // file before any value is checked, and Schema.WriteKeys, fixed extra keys such as a format marker that every
 // save writes so that an earlier version still reads the file.
