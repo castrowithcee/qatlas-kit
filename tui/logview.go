@@ -492,41 +492,13 @@ func cells(runes []rune) int {
 	return w
 }
 
-// wrapRanges breaks runes into rows of at most width cells; there is always at least one row.
-func wrapRanges(runes []rune, width int) [][2]int { return wrapRangesBy(runes, width, runeCells) }
-
-// wrapRangesBy is wrapRanges with the number of cells a rune takes as cellsOf says.
-func wrapRangesBy(runes []rune, width int, cellsOf func(rune) int) [][2]int {
-	var out [][2]int
-	from, used := 0, 0
-	for i, r := range runes {
-		w := cellsOf(r)
-		if used+w > width && i > from {
-			out = append(out, [2]int{from, i})
-			from, used = i, 0
-		}
-		used += w
-	}
-	return append(out, [2]int{from, len(runes)})
-}
-
-// rowsOf is the number of rows of a wrapped line in width cells, as wrapRanges breaks it, without its cost.
+// rowsOf is the number of rows of a wrapped line in width cells.
 func (l *LogView) rowsOf(ln logLine, width int) int {
-	mark := ""
+	text := ln.text
 	if ln.cut {
-		mark = l.mark()
+		text += l.mark()
 	}
-	n, used, empty := 1, 0, true
-	for _, part := range []string{ln.text, mark} {
-		for _, r := range part {
-			w := runeCells(r)
-			if used+w > width && !empty {
-				n, used = n+1, 0
-			}
-			used, empty = used+w, false
-		}
-	}
-	return n
+	return wrapCount(text, width)
 }
 
 // countRows counts the lines that came since the last count, all of them for another width.
@@ -920,10 +892,10 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 		if i == 0 {
 			prefix = lead
 		}
-		out = append(out, prefix+segments(all, rg[0], rg[1], len(runes), mask, isCur, sa, sb, styles))
-		from, to := min(rg[0], len(runes)), min(rg[1], len(runes))
+		out = append(out, prefix+segments(all, rg.from, rg.shown, len(runes), mask, isCur, sa, sb, styles))
+		from, to := min(rg.from, len(runes)), min(rg.shown, len(runes))
 		l.layout = append(l.layout, selRow{line: seq, x: x, from: from, widths: widths(from, to),
-			end: i == len(ranges)-1 || rg[1] >= len(runes), lineLen: len(runes)})
+			end: i == len(ranges)-1 || rg.to >= len(runes), lineLen: len(runes)})
 	}
 	return out
 }
@@ -1004,10 +976,10 @@ func matchTop(runes, hay, needle []rune, width, body int) int {
 	at := slices.Index(hitMask(hay, needle), true)
 	first, last := 0, 0
 	for i, rg := range wrapRanges(runes, width) {
-		if rg[0] <= at {
+		if rg.from <= at {
 			first = i
 		}
-		if rg[0] < at+len(needle) {
+		if rg.from < at+len(needle) {
 			last = i
 		}
 	}

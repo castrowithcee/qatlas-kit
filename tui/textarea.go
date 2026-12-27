@@ -17,10 +17,10 @@ type textArea struct {
 	width  int // the width of the last drawing, for up and down
 }
 
-// areaRow is one drawn row of a text area: the runes from up to to, and whether it ends its line.
+// areaRow is one row of a text area, and whether it ends its line.
 type areaRow struct {
-	from, to int
-	last     bool
+	wrapRange
+	last bool
 }
 
 func (t *textArea) String() string { return string(t.runes) }
@@ -101,7 +101,7 @@ func (t *textArea) end() {
 }
 
 // rows breaks the text into rows of at most width cells; every line has at least one row. The last cell of a
-// row stays free for the cursor at the end of a line.
+// row stays free for the cursor at the end of a line or on a blank that is not drawn.
 func (t *textArea) rows(width int) []areaRow {
 	width = max(width-1, 1)
 	var out []areaRow
@@ -112,7 +112,7 @@ func (t *textArea) rows(width int) []areaRow {
 		}
 		ranges := wrapRangesBy(t.runes[start:i], width, func(r rune) int { return lipgloss.Width(fieldCell(r)) })
 		for k, rg := range ranges {
-			out = append(out, areaRow{from: start + rg[0], to: start + rg[1], last: k == len(ranges)-1})
+			out = append(out, areaRow{wrapRange{start + rg.from, start + rg.to, start + rg.shown}, k == len(ranges)-1})
 		}
 		start = i + 1
 	}
@@ -177,14 +177,14 @@ func (t *textArea) view(width, n int, styles Styles, focused bool, placeholder s
 			out = append(out, Pad(b.String(), width))
 			break
 		}
-		for i := row.from; i < row.to; i++ {
+		for i := row.from; i < row.shown; i++ {
 			cell := fieldCell(t.runes[i])
 			if focused && i == t.cursor {
 				cell = cursorCell(cell, false)
 			}
 			b.WriteString(cell)
 		}
-		if focused && r == cur && t.cursor == row.to {
+		if focused && r == cur && t.cursor >= row.shown {
 			b.WriteString(cursorCell(" ", true))
 		}
 		out = append(out, Pad(b.String(), width))
