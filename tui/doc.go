@@ -297,7 +297,7 @@
 // and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
 // and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
 // Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
-// an InboxView and Sections. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
+// an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
 // that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
 // list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
@@ -379,6 +379,17 @@
 // its place on the screen. A single Collapsible sets one section into a page of the application, such as a
 // block of notes. The text of the lines can be selected with the mouse, and a click on it folds nothing.
 //
+// A ScrollArea scrolls a page the application draws itself, such as a detail view of several framed parts with
+// buttons of its own. It holds nothing but the position. The application draws its rows in ContentWidth cells,
+// which are the same with and without the scroll bar, escapes the data in them as for FrameSpec.Workspace, and
+// hands rows and targets, counted from the first row, to View with the size of the area. View returns the rows in
+// sight and their targets cut to them, with the scroll bar where they do not fit. Update and Act scroll by the
+// actions of ScrollAreaKeys and Wheel by the wheel; Offset reads the position, SetOffset sets it and Show brings
+// a row into sight, both from the next View on, which also keeps it within the rows.
+//
+//	lines, targets := myPage(area.ContentWidth(width))
+//	view, targets := area.View(styles, lines, targets, width, height)
+//
 // A TextSelection selects text with the mouse, one for the screen. The application hands it every mouse event with
 // the MouseMap of the frame on screen. On every key it first asks CopyKey, which hands back the text for ctrl+c and
 // keeps the selection, and else calls Clear. Dragging with the left button held from the
@@ -409,7 +420,7 @@
 // cell values as drawn, escaped and cut as shown, with a tab between cells and a line break between rows; the
 // header, the rule, tick boxes, fold glyphs, the indent and the counts never come with it, a group row gives
 // its title and its cells, and a press on a tick box starts nothing. A Form offers each shown value as a part
-// of its own, one field per selection: the text of a field that is not being typed into, the label of a choice,
+// of its own, one field per selection: the text of a one-line field that is not being typed into, the label of a choice,
 // a key, a date, the value of a list and of a read-only field; never the label of the field, its frame, marker,
 // hint, problems or buttons, and not the choices of a multiple choice. Dialog, Help and Explanation give the
 // question, the consequence and the details, the text of the topic, or the text, the term and the address, one
@@ -811,6 +822,23 @@
 // stands under the field once it is left, or at once where the save key was refused over it; the save key
 // stays in the form on that field. DateField.Now is the clock of the field, time.Now where nil, and gives
 // the calendar its today.
+//
+// A text area (FieldTextArea) is text of several lines, such as a command. It is one row high, grows with the text
+// up to FormField.Rows rows, 8 by default, and then scrolls with a scroll bar; a height that does not hold the
+// rows of the focused one shows fewer. A click places the cursor and a drag selects. Enter adds a line break,
+// tab leaves the field, the save key saves, and up and down move between the rows and leave the field at the
+// first and the last one; the other keys are those of a text field, with home and end per line. Paste keeps line
+// breaks, takes a tab as a space and drops other control characters.
+//
+// A tag field (FieldTags) is a list of short entries, the value FormValue.Tags, drawn as chips that wrap; a chip
+// wider than the line wraps inside. Enter or a comma makes the typed text a chip, a click on the sign of a chip or
+// backspace in the empty input removes it, and pasted line breaks and commas separate entries. No entry stands
+// twice. While text is typed, the entries FormField.Suggest answers for it stand under the field, without those
+// held: up and down mark one, enter, tab or a click takes it. Text still typed is part of the value and becomes a
+// chip when the field is left or the form saved. With FormSpec.Apply each chip added or removed applies at once,
+// a text area once it is left.
+//
+// Both take a value of the application with any character, which is drawn with control characters as escapes.
 //
 // A path field (FieldPath) is a file or folder path typed as text, with the kind PathDirs or PathFiles in
 // FormField.Path. While it has the focus, a list of up to five entries stands under it, scrolling with the
@@ -1285,6 +1313,9 @@
 // Sections. NewCollapsible, SetSection and SetSections reject a section without ID, with a control character
 // in its ID, or an ID listed twice. Titles and notes are escaped; the lines are the application's.
 //
+// Scroll areas. NewScrollArea rejects a missing key of Up or Down, a key that names no action of the table and a key
+// that two of them share. View cuts every row to ContentWidth and every target to the area.
+//
 // Notices. NewNotice and Set reject a spec without ID or title, with a control character in its ID or with an
 // unknown kind. Title, text and button label are escaped.
 //
@@ -1470,6 +1501,8 @@
 //   - SectionsKeys.PageUp, PageDown, First, Last, CollapseAll, ExpandAll: the keys that scroll a page, jump to
 //     the ends and fold or unfold all sections. Default: empty, those moves have no key, and the buttons for all
 //     sections still take clicks.
+//   - ScrollAreaKeys.PageUp, PageDown, First, Last: the keys that scroll a page and jump to the ends. Default:
+//     empty, those moves have no key.
 //   - Section.Note, Closed and Fixed: the note behind a title, folded by default and always open. Default: no
 //     note, open and foldable.
 //   - NoticeSpec.Kind, Text, Button, Closed: the kind of a notice, its explanation, the label of its button and
@@ -1654,6 +1687,8 @@
 //     read-only field, below the value where the width is short. Default: none; Form.SetStatus changes it.
 //   - FormField.KeepOpen: the list of a choice field stays open when a value is taken; it acts only with
 //     FormSpec.Apply. Default: false, taking a value closes it.
+//   - FormField.Rows: the most rows a text area shows before it scrolls. Default: 0, which is 8.
+//   - FormField.Suggest: the entries a tag field offers for the typed text. Default: nil, none.
 //   - PathSpec.Kind and Priority: whether a path field takes folders only or files too, and the entries it
 //     always offers first. Default: PathDirs, none; FormField.Path applies to a FieldPath only.
 //   - FormSpec.ClickFocuses: a click on a form without the focus only gives it the focus, where it acts as

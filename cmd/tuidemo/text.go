@@ -195,26 +195,28 @@ const (
 	textListOpened    tui.TextID = "demo.list.opened"
 	textListTicked    tui.TextID = "demo.list.ticked"
 
-	textAreaForms     tui.TextID = "demo.area.forms"
-	textTabFormFields tui.TextID = "demo.tab.form.fields"
-	textTabFormDates  tui.TextID = "demo.tab.form.dates"
-	textTabFormPaths  tui.TextID = "demo.tab.form.paths"
-	textTabFormStatic tui.TextID = "demo.tab.form.static"
-	textTabFormLong   tui.TextID = "demo.tab.form.long"
-	textTabFormCodes  tui.TextID = "demo.tab.form.codes"
-	textTabFormFlat   tui.TextID = "demo.tab.form.flat"
-	textKeyReset      tui.TextID = "demo.key.reset"
-	textKeyAddCode    tui.TextID = "demo.key.code.add"
-	textKeyInWindow   tui.TextID = "demo.key.form.window"
-	textKeyDropCode   tui.TextID = "demo.key.code.drop"
+	textAreaForms      tui.TextID = "demo.area.forms"
+	textTabFormFields  tui.TextID = "demo.tab.form.fields"
+	textTabFormDates   tui.TextID = "demo.tab.form.dates"
+	textTabFormPaths   tui.TextID = "demo.tab.form.paths"
+	textTabFormStatic  tui.TextID = "demo.tab.form.static"
+	textTabFormLong    tui.TextID = "demo.tab.form.long"
+	textTabFormCodes   tui.TextID = "demo.tab.form.codes"
+	textTabFormEntries tui.TextID = "demo.tab.form.entries"
+	textTabFormFlat    tui.TextID = "demo.tab.form.flat"
+	textKeyReset       tui.TextID = "demo.key.reset"
+	textKeyAddCode     tui.TextID = "demo.key.code.add"
+	textKeyInWindow    tui.TextID = "demo.key.form.window"
+	textKeyDropCode    tui.TextID = "demo.key.code.drop"
 
-	textNoteFormFields tui.TextID = "demo.note.form.fields"
-	textNoteFormFlat   tui.TextID = "demo.note.form.flat"
-	textNoteFormDates  tui.TextID = "demo.note.form.dates"
-	textNoteFormPaths  tui.TextID = "demo.note.form.paths"
-	textNoteFormStatic tui.TextID = "demo.note.form.static"
-	textNoteFormLong   tui.TextID = "demo.note.form.long"
-	textNoteFormCodes  tui.TextID = "demo.note.form.codes"
+	textNoteFormFields  tui.TextID = "demo.note.form.fields"
+	textNoteFormFlat    tui.TextID = "demo.note.form.flat"
+	textNoteFormDates   tui.TextID = "demo.note.form.dates"
+	textNoteFormPaths   tui.TextID = "demo.note.form.paths"
+	textNoteFormStatic  tui.TextID = "demo.note.form.static"
+	textNoteFormLong    tui.TextID = "demo.note.form.long"
+	textNoteFormCodes   tui.TextID = "demo.note.form.codes"
+	textNoteFormEntries tui.TextID = "demo.note.form.entries"
 
 	textFormBedTitle         tui.TextID = "demo.form.bed.title"
 	textFormDatesTitle       tui.TextID = "demo.form.dates.title"
@@ -260,6 +262,11 @@ const (
 	textFormRefused          tui.TextID = "demo.form.refused"
 	textFormCleared          tui.TextID = "demo.form.cleared"
 	textFormCodesTitle       tui.TextID = "demo.form.codes.title"
+	textFormEntriesTitle     tui.TextID = "demo.form.entries.title"
+	textFormEntriesSaved     tui.TextID = "demo.form.entries.saved"
+	textFormSteps            tui.TextID = "demo.form.steps"
+	textFormTags             tui.TextID = "demo.form.tags"
+	textFormTagsHint         tui.TextID = "demo.form.tags.hint"
 	textFormCodesSaved       tui.TextID = "demo.form.codes.saved"
 	textFormCodesLimit       tui.TextID = "demo.form.codes.limit"
 	textFormAddCode          tui.TextID = "demo.form.code.add"
@@ -355,7 +362,7 @@ const (
 // catalog returns the texts of the program in English and German.
 func catalog() i18n.Catalogs[tui.TextID] {
 	cat := baseCatalog()
-	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), snippetpick.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), foldingCatalog(), noticesCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), imageCatalog(), gardenCatalog()} {
+	for _, extra := range []i18n.Catalogs[tui.TextID]{doctorview.Catalog(), snippetpick.Catalog(), doctorCatalog(), explainCatalog(), panelsCatalog(), timelineCatalog(), foldingCatalog(), cardsCatalog(), noticesCatalog(), iconsCatalog(), settingsCatalog(), animationsCatalog(), imageCatalog(), gardenCatalog()} {
 		for lang, texts := range extra {
 			maps.Copy(cat[lang], texts)
 		}
@@ -638,20 +645,28 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyDropCode:          "remove code",
 			textNoteFormCodes: "Type invented codes, then {code.add} adds a field and {code.drop} removes the last one. The form is built anew each time, " +
 				"yet what is typed into the other fields stays. It is masked and the workbench never reads it back.",
-			textFormCodesTitle:  "Shed codes",
-			textFormCodesSaved:  "Saved %d codes",
-			textFormCodesLimit:  "The form holds between one and four codes",
-			textFormAddCode:     "Add code",
-			textFormSoil:        "Soil",
-			textFormInWindow:    "In a window",
-			textFormWindowTitle: "Bed in a window",
-			textFormLongSaved:   "Bed list saved",
-			textFormWindowSaved: "Bed saved",
-			textFormCode1:       "Code 1",
-			textFormCode2:       "Code 2",
-			textFormCode3:       "Code 3",
-			textFormCode4:       "Code 4",
-			textFormDropCode:    "Remove code",
+			textFormCodesTitle: "Shed codes",
+			textTabFormEntries: "Entries",
+			textNoteFormEntries: "The first field takes several lines and grows with them. The second takes tags: {enter} or a comma makes one, " +
+				"and typing \"h\" or \"s\" offers some.",
+			textFormEntriesTitle: "Bed notes",
+			textFormEntriesSaved: "Saved %d tags",
+			textFormSteps:        "Steps",
+			textFormTags:         "Tags",
+			textFormTagsHint:     "Enter or a comma adds a tag, backspace removes the last one.",
+			textFormCodesSaved:   "Saved %d codes",
+			textFormCodesLimit:   "The form holds between one and four codes",
+			textFormAddCode:      "Add code",
+			textFormSoil:         "Soil",
+			textFormInWindow:     "In a window",
+			textFormWindowTitle:  "Bed in a window",
+			textFormLongSaved:    "Bed list saved",
+			textFormWindowSaved:  "Bed saved",
+			textFormCode1:        "Code 1",
+			textFormCode2:        "Code 2",
+			textFormCode3:        "Code 3",
+			textFormCode4:        "Code 4",
+			textFormDropCode:     "Remove code",
 
 			textAreaPickers:      "Pickers",
 			textTabPickChoose:    "Choice",
@@ -1011,20 +1026,28 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textKeyDropCode:          "Code entfernen",
 			textNoteFormCodes: "Erfundene Codes tippen, dann fügt {code.add} ein Feld hinzu und {code.drop} entfernt das letzte. Das Formular wird jedes Mal neu gebaut, " +
 				"doch Getipptes in den anderen Feldern bleibt. Es ist maskiert und die Werkbank liest es nie zurück.",
-			textFormCodesTitle:  "Schuppencodes",
-			textFormCodesSaved:  "%d Codes gespeichert",
-			textFormCodesLimit:  "Das Formular hält ein bis vier Codes",
-			textFormAddCode:     "Code hinzufügen",
-			textFormSoil:        "Boden",
-			textFormInWindow:    "Im Fenster",
-			textFormWindowTitle: "Beet im Fenster",
-			textFormLongSaved:   "Beetliste gespeichert",
-			textFormWindowSaved: "Beet gespeichert",
-			textFormCode1:       "Code 1",
-			textFormCode2:       "Code 2",
-			textFormCode3:       "Code 3",
-			textFormCode4:       "Code 4",
-			textFormDropCode:    "Code entfernen",
+			textFormCodesTitle: "Schuppencodes",
+			textTabFormEntries: "Einträge",
+			textNoteFormEntries: "Das erste Feld nimmt mehrere Zeilen und wächst mit ihnen. Das zweite nimmt Tags: {enter} oder ein Komma legt einen an, " +
+				"und bei \"h\" oder \"s\" werden welche vorgeschlagen.",
+			textFormEntriesTitle: "Beetnotizen",
+			textFormEntriesSaved: "%d Tags gespeichert",
+			textFormSteps:        "Schritte",
+			textFormTags:         "Tags",
+			textFormTagsHint:     "Enter oder Komma legt einen Tag an, die Rücktaste entfernt den letzten.",
+			textFormCodesSaved:   "%d Codes gespeichert",
+			textFormCodesLimit:   "Das Formular hält ein bis vier Codes",
+			textFormAddCode:      "Code hinzufügen",
+			textFormSoil:         "Boden",
+			textFormInWindow:     "Im Fenster",
+			textFormWindowTitle:  "Beet im Fenster",
+			textFormLongSaved:    "Beetliste gespeichert",
+			textFormWindowSaved:  "Beet gespeichert",
+			textFormCode1:        "Code 1",
+			textFormCode2:        "Code 2",
+			textFormCode3:        "Code 3",
+			textFormCode4:        "Code 4",
+			textFormDropCode:     "Code entfernen",
 
 			textAreaPickers:      "Picker",
 			textTabPickChoose:    "Auswahl",

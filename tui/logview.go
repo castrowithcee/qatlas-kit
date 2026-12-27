@@ -493,11 +493,14 @@ func cells(runes []rune) int {
 }
 
 // wrapRanges breaks runes into rows of at most width cells; there is always at least one row.
-func wrapRanges(runes []rune, width int) [][2]int {
+func wrapRanges(runes []rune, width int) [][2]int { return wrapRangesBy(runes, width, runeCells) }
+
+// wrapRangesBy is wrapRanges with the number of cells a rune takes as cellsOf says.
+func wrapRangesBy(runes []rune, width int, cellsOf func(rune) int) [][2]int {
 	var out [][2]int
 	from, used := 0, 0
 	for i, r := range runes {
-		w := runeCells(r)
+		w := cellsOf(r)
 		if used+w > width && i > from {
 			out = append(out, [2]int{from, i})
 			from, used = i, 0

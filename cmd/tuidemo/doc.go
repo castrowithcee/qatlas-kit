@@ -99,6 +99,10 @@
 // closed sections, a long one with its count and one that stays open. Up and down move between the title lines
 // and scroll, enter or a click on a title line folds, and - and + or the buttons close or open all of them.
 //
+// The Cards tab of the Lists area shows invented beds as framed cards the program draws itself, each with a button,
+// in a tui.ScrollArea. Up and down, the page keys, home, end, the wheel and the scroll bar scroll them, enter or a
+// click on a button waters a bed, and j marks the next one and brings it into sight.
+//
 // The Notices tab of the Lists area shows one tui.Notice of each kind, two short and two long ones. Up and down
 // move between the notices that fold, enter or a click on a title line folds, and the wheel scrolls. The button
 // of the warning, also t, removes its cause and the notice with it.

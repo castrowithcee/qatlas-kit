@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,8 @@ const (
 	fieldPlanted tui.FieldID = "planted"
 	fieldHarvest tui.FieldID = "harvest"
 	fieldSoil    tui.FieldID = "soil"
+	fieldSteps   tui.FieldID = "steps"
+	fieldTags    tui.FieldID = "tags"
 )
 
 // The sections of the long form.
@@ -127,13 +130,20 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 	codes.build = func() (*tui.Form, error) {
 		return tui.NewForm(codesSpec(codes.codes), m.tabKeys("forms", "codes"), m.text)
 	}
-	for _, b := range []*formBlock{fields, flat, dates, paths, codes, static, long} {
+	entries := &formBlock{note: textNoteFormEntries, leave: true, check: checkEntries, build: func() (*tui.Form, error) {
+		return tui.NewForm(tui.FormSpec{Title: textFormEntriesTitle, Keys: formKeys(), Buttons: formButtons(), Fields: []tui.FormField{
+			{ID: fieldSteps, Kind: tui.FieldTextArea, Label: textFormSteps, Value: tui.FormValue{Text: "water the beds\ncheck the net"}},
+			{ID: fieldTags, Kind: tui.FieldTags, Label: textFormTags, Hint: textFormTagsHint, Suggest: suggestTags,
+				Value: tui.FormValue{Tags: []string{"spring"}}},
+		}}, m.tabKeys("forms", "entries"), m.text)
+	}}
+	for _, b := range []*formBlock{fields, flat, dates, paths, codes, static, long, entries} {
 		var err error
 		if b.form, err = b.build(); err != nil {
 			return nil, err
 		}
 	}
-	return map[tui.TabID]block{"fields": fields, "flat": flat, "dates": dates, "paths": paths, "codes": codes, "static": static, "long": long}, nil
+	return map[tui.TabID]block{"fields": fields, "flat": flat, "dates": dates, "paths": paths, "codes": codes, "static": static, "long": long, "entries": entries}, nil
 }
 
 var codeLabels = [...]tui.TextID{textFormCode1, textFormCode2, textFormCode3, textFormCode4}
@@ -146,6 +156,17 @@ func codesSpec(n int) tui.FormSpec {
 	}
 	buttons := append(formButtons()[:1:1], tui.FormButton{Action: actAddCode, Label: textFormAddCode}, tui.FormButton{Action: actDropCode, Label: textFormDropCode})
 	return tui.FormSpec{Title: textFormCodesTitle, Keys: formKeys(), Buttons: buttons, Fields: fields}
+}
+
+// suggestTags are the invented tags that start with typed.
+func suggestTags(typed string) []string {
+	return slices.DeleteFunc([]string{"herbs", "harvest", "spring", "summer", "shade"}, func(tag string) bool {
+		return !strings.HasPrefix(tag, typed)
+	})
+}
+
+func checkEntries(m *model, v map[tui.FieldID]tui.FormValue) ([]tui.FormProblem, string) {
+	return nil, m.text.Lookup(textFormEntriesSaved, len(v[fieldTags].Tags))
 }
 
 // checkCodes counts the codes typed; it reads no code, only whether one is there.

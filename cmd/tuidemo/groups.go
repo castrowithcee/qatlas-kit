@@ -76,7 +76,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "lists", IconName: icons.List, Key: "l", Title: textAreaLists,
-				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}, {ID: "notices", Title: textTabNotices}}},
+				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}, {ID: "notices", Title: textTabNotices}, {ID: "cards", Title: textTabCards}}},
 			draw:   drawLive,
 			blocks: listBlocks,
 		},
@@ -84,7 +84,7 @@ func groups() []group {
 			area: tui.Area{ID: "forms", IconName: icons.Edit, Key: "r", Title: textAreaForms,
 				Tabs: []tui.Tab{{ID: "fields", Title: textTabFormFields}, {ID: "dates", Title: textTabFormDates}, {ID: "paths", Title: textTabFormPaths},
 					{ID: "codes", Title: textTabFormCodes}, {ID: "static", Title: textTabFormStatic}, {ID: "long", Title: textTabFormLong},
-					{ID: "flat", Title: textTabFormFlat}}},
+					{ID: "flat", Title: textTabFormFlat}, {ID: "entries", Title: textTabFormEntries}}},
 			draw:   drawLive,
 			blocks: formBlocks,
 		},

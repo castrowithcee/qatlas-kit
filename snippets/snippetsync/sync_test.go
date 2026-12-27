@@ -253,7 +253,8 @@ func TestSourceOfOthers(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed("D", "snippets/deep/b.yaml", "A", "snippets/new.yaml")
-	// Even if the index with its marks is lost.
+	// Even if the index with its marks is lost, and with a system that does not tell programs from other files.
+	git(t, s.Dir(), "config", "core.fileMode", "false")
 	if err := os.Remove(filepath.Join(s.Dir(), gitIndex)); err != nil {
 		t.Fatal(err)
 	}

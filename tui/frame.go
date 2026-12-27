@@ -109,6 +109,9 @@ type Target struct {
 	bar scrollbar
 	// line is the text field whose text the target marks, for the mouse; such a target is hit by no click.
 	line *textLine
+	// row says that line holds several lines and this target the runes from up to to.
+	row      bool
+	from, to int
 	// owner is the part or window that drew the target, where a click has to tell it from another one.
 	owner any
 }

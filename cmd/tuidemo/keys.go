@@ -30,6 +30,7 @@ const (
 	actFoldAll    tui.ActionID = "fold.all"
 	actUnfoldAll  tui.ActionID = "unfold.all"
 	actRefill     tui.ActionID = "refill"
+	actNextBed    tui.ActionID = "bed.next"
 	actWork       tui.ActionID = "work.start"
 	actWorkStop   tui.ActionID = "work.stop"
 	actNavigate   tui.ActionID = "set.navigation"
@@ -125,7 +126,7 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 
 // savedPages are the tabs with a form that is saved; the filter of the log view is one too.
 var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
-	pageOf("forms", "long"), pageOf("forms", "flat"), pageOf("views", "log")}
+	pageOf("forms", "long"), pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "log")}
 
 // formPages are the tabs with a form, whose keys a form needs.
 var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))
@@ -203,6 +204,7 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageOf("lists", "folding")},
 		act(actFoldAll, tui.LevelLetter, textKeyFoldAll, "-"),
 		act(actUnfoldAll, tui.LevelLetter, textKeyUnfoldAll, "+"))...)
+	table = append(table, own([]string{pageOf("lists", "cards")}, act(actNextBed, tui.LevelLetter, textKeyNextBed, "j"))...)
 	table = append(table, own([]string{pageOf("lists", "notices")}, act(actRefill, tui.LevelLetter, textKeyRefill, "t"))...)
 	table = append(table, own([]string{pageOf("dialogs", "question")}, act(actAsk, tui.LevelLetter, textKeyAsk, "a"))...)
 	table = append(table, own([]string{pageOf("dialogs", "notice")}, act(actNotice, tui.LevelLetter, textKeyNotice, "o"))...)
@@ -220,7 +222,7 @@ func keyTable() []tui.Action {
 		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
 		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
 	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
-		pageOf("forms", "flat"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
+		pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
 	table = append(table, own([]string{pageOf("forms", "long")}, act(actInWindow, tui.LevelGlobal, textKeyInWindow, "f6"))...)
 	table = append(table, own([]string{pageOf("forms", "codes")},
 		act(actAddCode, tui.LevelGlobal, textKeyAddCode, "f6"),

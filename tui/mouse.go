@@ -132,9 +132,9 @@ func (m *MouseMap) Handle(msg tea.MouseMsg) MouseResult {
 		return r
 	case tea.MouseMotionMsg:
 		m.moved(event)
-		m.dragField(event.X, false)
+		m.dragField(event.X, event.Y, false)
 	case tea.MouseReleaseMsg:
-		m.dragField(event.X, true)
+		m.dragField(event.X, event.Y, true)
 		if spot, long := m.released(event); long {
 			return m.menu(spot, event.X, event.Y)
 		}

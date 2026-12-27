@@ -26,6 +26,27 @@ func lineTarget(line *textLine, x, y, width int) Target {
 	return Target{Rect: Rect{X: x, Y: y, Width: width, Height: 1}, line: line}
 }
 
+// rowTarget marks one row of a text of several lines, which holds the runes from up to to.
+func rowTarget(line *textLine, x, y, width, from, to int) Target {
+	t := lineTarget(line, x, y, width)
+	t.row, t.from, t.to = true, from, to
+	return t
+}
+
+// posIn is the cursor position under column x of the target.
+func (t Target) posIn(x int) int {
+	if !t.row {
+		return t.line.posAt(x)
+	}
+	used := 0
+	for i := t.from; i < min(t.to, len(t.line.runes)); i++ {
+		if used += lipgloss.Width(fieldCell(t.line.runes[i])); x < used {
+			return i
+		}
+	}
+	return min(t.to, len(t.line.runes))
+}
+
 // posAt is the cursor position under column x of the last drawing; left of the field it is one character before
 // the first shown, so that a drag scrolls.
 func (t *textLine) posAt(x int) int {
@@ -86,6 +107,16 @@ func (m *MouseMap) targetOf(line *textLine) (Target, bool) {
 	return Target{}, false
 }
 
+// rowOf is the target of the field line in this frame whose row lies nearest to row y.
+func (m *MouseMap) rowOf(line *textLine, y int) (best Target, found bool) {
+	for _, t := range m.targets {
+		if line != nil && t.line == line && (!found || max(t.Rect.Y-y, y-t.Rect.Y) < max(best.Rect.Y-y, y-best.Rect.Y)) {
+			best, found = t, true
+		}
+	}
+	return best, found
+}
+
 func (m *MouseMap) pressField(x, y int, double bool) {
 	t, ok := m.fieldAt(x, y)
 	if m.clicks != nil {
@@ -108,7 +139,7 @@ func (m *MouseMap) pressField(x, y int, double bool) {
 			double, c.fieldPressed = true, fieldPress{}
 		}
 	}
-	pos := t.line.posAt(x - t.Rect.X)
+	pos := t.posIn(x - t.Rect.X)
 	if double {
 		t.line.selectWord(pos)
 		return
@@ -119,15 +150,15 @@ func (m *MouseMap) pressField(x, y int, double bool) {
 	}
 }
 
-// dragField selects from where the button went down to column x; up ends the drag.
-func (m *MouseMap) dragField(x int, up bool) {
+// dragField selects from where the button went down to the cell x, y; up ends the drag.
+func (m *MouseMap) dragField(x, y int, up bool) {
 	if m.clicks == nil {
 		return
 	}
 	grip := m.clicks.field
-	if t, ok := m.targetOf(grip.line); ok {
+	if t, ok := m.rowOf(grip.line, y); ok {
 		// Motion within the cell of the press selects nothing.
-		if pos := grip.line.posAt(x - t.Rect.X); pos != grip.line.cursor {
+		if pos := t.posIn(x - t.Rect.X); pos != grip.line.cursor {
 			grip.line.move(pos)
 			grip.line.anchor, grip.line.marked = grip.anchor, true
 		}
