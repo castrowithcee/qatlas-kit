@@ -20,6 +20,7 @@ type tabCell struct {
 	icon  string // label with its icon, empty for none
 	sep   bool   // a group separator: no tab, no target
 	mode  bool   // the mode tab: active, whole, no target
+	lit   bool   // in text colour while it is not active, beside dimmed ones
 	area  AreaID
 	tab   TabID
 	sect  NavSectionID
@@ -271,8 +272,11 @@ func (f *frameRun) rowSegs(r tabRow, st rowStage, lo, hi, last int, counters cou
 			push(text(" ", lipgloss.NewStyle()))
 		}
 		style := hint
-		if e.active {
+		switch {
+		case e.active:
 			style = activeStyle
+		case isTab && e.cell.lit:
+			style = f.styles.Style(StyleText)
 		}
 		var s rowSeg
 		switch {

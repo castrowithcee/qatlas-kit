@@ -387,8 +387,17 @@ const (
 	TextPrefsKeyInvalid           TextID = "tui.prefs.key.invalid"
 	TextPrefsKeyInvalidNoExtra    TextID = "tui.prefs.key.invalidnoextra"
 
+	// Settings, in a window or as a page.
+	TextSettingsNoMatch       TextID = "tui.settings.nomatch"
+	TextSettingsClear         TextID = "tui.settings.clear"
+	TextSettingsOnSave        TextID = "tui.settings.onsave"
+	TextSettingsLeave         TextID = "tui.settings.leave"
+	TextSettingsSectionBefore TextID = "tui.settings.section.before"
+	TextSettingsSectionNext   TextID = "tui.settings.section.next"
+
 	// The settings page of package uiprefs.
 	TextSettingsKeys                TextID = "tui.settings.keys"
+	TextSettingsLook                TextID = "tui.settings.look"
 	TextSettingNavigation           TextID = "tui.setting.navigation"
 	TextSettingFooter               TextID = "tui.setting.footer"
 	TextSettingEditor               TextID = "tui.setting.editor"
@@ -916,7 +925,16 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsKeyInvalid:           "keys.%s %s, using %s",
 			TextPrefsKeyInvalidNoExtra:    "keys.%s %s, using no extra key",
 
-			TextSettingsKeys:                "Keys",
+			TextSettingsKeys: "Keys",
+			TextSettingsLook: "Appearance",
+
+			TextSettingsNoMatch:       "No setting matches %q. %s clears the search.",
+			TextSettingsClear:         "clear search",
+			TextSettingsOnSave:        "Changes here take effect once you save them.",
+			TextSettingsLeave:         "Leave without saving?",
+			TextSettingsSectionBefore: "previous section",
+			TextSettingsSectionNext:   "next section",
+
 			TextSettingNavigation:           "navigation",
 			TextSettingFooter:               "footer",
 			TextSettingEditor:               "editor",
@@ -1382,7 +1400,16 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextPrefsKeyInvalid:           "keys.%s %s, verwendet wird %s",
 			TextPrefsKeyInvalidNoExtra:    "keys.%s %s, verwendet wird keine zusätzliche Taste",
 
-			TextSettingsKeys:                "Tasten",
+			TextSettingsKeys: "Tasten",
+			TextSettingsLook: "Aussehen",
+
+			TextSettingsNoMatch:       "Keine Einstellung passt zu %q. %s leert die Suche.",
+			TextSettingsClear:         "Suche leeren",
+			TextSettingsOnSave:        "Änderungen gelten hier erst nach dem Speichern.",
+			TextSettingsLeave:         "Ohne Speichern verlassen?",
+			TextSettingsSectionBefore: "vorheriger Abschnitt",
+			TextSettingsSectionNext:   "nächster Abschnitt",
+
 			TextSettingNavigation:           "Navigation",
 			TextSettingFooter:               "Fußzeile",
 			TextSettingEditor:               "Editor",

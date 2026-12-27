@@ -1,0 +1,24 @@
+example                                                                         
+  #= Settings =========================================================== x =#  
+  |  Search…                                                                 |  
+--| ------------------------------------------------------------------------ |--
+ w|   Look             | Changes here take effect once you save them.        |p 
+pa|   Care             |                                                     |  
+  | > Backup        *  | *Folder                 > shelfx_       was: shelf  |  
+  |   Tools            |  Where the copies of the journal go.                |  
+  |                    |                                                     |  
+  |                    |  Since                    empty                [#]  |  
+  |                    |                                                     |  
+  |                    |  Daily                    on                     v  |  
+  |                    |  One copy at the first start of a day.              |  
+  |                    |                                                     |  
+  |                    |                                                     |  
+  |                    |                                                     |  
+  |                    |                                                     |  
+  |                    |                                                     |  
+  |                                                                          |  
+  | * 1 unsaved change                                 [ discard ]  [ save ] |  
+  |                                                                          |  
+  | esc close                                                                |  
+  #==========================================================================#  
+                                                                                

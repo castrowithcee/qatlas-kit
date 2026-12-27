@@ -106,7 +106,7 @@ func (f *Form) unpeek() {
 // move is step for up, down and the wheel: where only one section shows, the open ones without a field that takes
 // input are shown on the way, before the focus moves past them.
 func (f *Form) move(by int) bool {
-	if !f.single || len(f.sections) < 2 {
+	if !f.single || len(f.sections) < 2 || f.shown != nil {
 		return f.step(by)
 	}
 	home := f.sectionAt(f.fields[f.focus].Section)

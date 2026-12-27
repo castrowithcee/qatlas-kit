@@ -444,6 +444,10 @@ type Form struct {
 	// apply is FormSpec.Apply, and reporting says that it runs.
 	apply     func(FieldID, FormValue) []FormProblem
 	reporting bool
+	// saving are the sections of a form of Settings whose values wait for a save although apply is set, and shown is
+	// the part of the form it shows, nil for all of it.
+	saving map[SectionID]bool
+	shown  *formShown
 	// window says that the form stands in a window: a WindowStack holds it or Overlay drew it.
 	window bool
 	// beforeGives lets the last saved value below a changed one give way to the height while a layout is drawn.
@@ -840,7 +844,7 @@ func (f *Form) closed(id SectionID) bool {
 
 // takes reports whether the field at i can have the focus.
 func (f *Form) takes(i int) bool {
-	return f.fields[i].Kind != FieldReadOnly && !f.closed(f.fields[i].Section)
+	return f.fields[i].Kind != FieldReadOnly && !f.closed(f.fields[i].Section) && !f.hides(i)
 }
 
 func (f *Form) firstTaking() int {
@@ -871,9 +875,16 @@ func (f *Form) step(by int) bool {
 // wrap moves the focus like step but through the fields that take input and then the buttons, and continues at
 // the other end, so tab and shift+tab cycle through all of them; a lone stop keeps the focus.
 func (f *Form) wrap(by int) {
-	// A stop is a field index, or -1-j for button j.
-	var stops []int
-	at := -1
+	stops, at := f.tabStops()
+	if len(stops) < 2 || at < 0 {
+		return
+	}
+	f.stopAt(stops[((at+by)%len(stops)+len(stops))%len(stops)])
+}
+
+// tabStops are the places tab leads to, a field index or -1-j for button j, and at is that of the focus, -1 for none.
+func (f *Form) tabStops() (stops []int, at int) {
+	at = -1
 	for i := range f.fields {
 		if f.takes(i) {
 			if f.fieldFocused(i) {
@@ -888,15 +899,17 @@ func (f *Form) wrap(by int) {
 		}
 		stops = append(stops, -1-j)
 	}
-	if len(stops) < 2 || at < 0 {
+	return stops, at
+}
+
+// stopAt gives the focus to a stop of tabStops.
+func (f *Form) stopAt(stop int) {
+	if stop >= 0 {
+		f.setFocus(stop)
 		return
 	}
-	if next := stops[((at+by)%len(stops)+len(stops))%len(stops)]; next >= 0 {
-		f.setFocus(next)
-	} else {
-		f.commitTags()
-		f.open, f.capture, f.cal, f.btn = false, false, false, -1-next
-	}
+	f.commitTags()
+	f.open, f.capture, f.cal, f.btn = false, false, false, -1-stop
 }
 
 func (f *Form) setFocus(i int) {
@@ -1060,7 +1073,7 @@ func (f *Form) SetValue(id FieldID, v FormValue) error {
 	}
 	f.fields[i].set(v.clone())
 	f.changed(i)
-	if f.apply != nil {
+	if !f.saves(i) {
 		f.fields[i].inForce()
 	}
 	return nil
@@ -1070,7 +1083,7 @@ func (f *Form) SetValue(id FieldID, v FormValue) error {
 // field was typed in or a date holds a text that is no value; leaving a changed form asks first. A read-only field
 // never counts, and nothing does with FormSpec.Apply, where no value waits for a save.
 func (f *Form) Changed() bool {
-	return f.apply == nil && slices.ContainsFunc(f.fields, func(field formField) bool { return field.unsaved() })
+	return len(f.changes()) > 0
 }
 
 // SetLead replaces the lead; values, focus and an open list of values stay.
@@ -1306,14 +1319,13 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	switch id {
 	case k.Save:
 		f.commitTags()
-		if f.apply != nil {
-			f.confirm()
+		if f.apply != nil && (!f.confirm() || !f.Changed()) {
 			return "", true
 		}
 		// A date with a text that is no value is not saved as the value before it.
 		refused := false
 		for i := range f.fields {
-			if f.fields[i].issue != dateOK && f.takes(i) {
+			if f.fields[i].issue != dateOK && f.saves(i) {
 				if !refused {
 					f.setFocus(i)
 				}
@@ -1499,7 +1511,7 @@ func (f *Form) choose(j int) {
 	}
 	taken := f.confirm()
 	// Apply may have changed or rebuilt the form.
-	if i := f.index(id); taken && f.apply != nil && i >= 0 && i == f.focus && f.btn < 0 && f.fields[i].KeepOpen {
+	if i := f.index(id); taken && i >= 0 && !f.saves(i) && i == f.focus && f.btn < 0 && f.fields[i].KeepOpen {
 		f.open, f.pick = true, min(j, len(f.fields[i].Choices)-1)
 	}
 }
