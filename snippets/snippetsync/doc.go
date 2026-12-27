@@ -13,7 +13,7 @@
 //	  sources.yaml     version: 1 and the list of the sources
 //	  <name>/          one source for each entry, as package snippets describes it
 //	    .git/          its repository, where Init or Sync made one
-//	  local/           reserved for data that belongs to this device alone, never a source
+//	  local/           the tokens and deploy keys of this device, never a source
 //	  backups/         older contents of sources.yaml
 //
 // The application names the folder, the package has no default. The list looks like this:
@@ -37,8 +37,8 @@
 //
 // The address says where the remote lies: https://host/path, ssh://user@host/path, user@host:path, or an
 // absolute path on this device, which is meant for tests. An address with a login is refused with ErrCredentials, also
-// where it holds only a user name for https: Git has its own ways to log in. CheckAddress and CheckName check an input
-// before it is used.
+// where it holds only a user name for https: the section on private remotes tells how to log in. CheckAddress and
+// CheckName check an input before it is used.
 //
 // Unknown keys and comments stay when a program changes the list. Blank lines between entries are lost. A damaged list
 // is a *snippets.FormatError with nothing read from it. A list of a newer version is a *snippets.NewerError. Neither is
@@ -87,8 +87,55 @@
 // Sync leaves the folder on the old state or on the new one. If the program is killed while the files get their places,
 // the next Commit or Sync puts them in order.
 //
-// Disconnect takes the remote away and keeps the snippets and the history. Remove deletes a source of others with its
-// folder, and refuses that with ErrNotTransferred while something in it is nowhere else.
+// Disconnect takes the remote away and keeps the snippets, the history and the deploy key, which a further Connect uses
+// again. Remove deletes a source of others with its folder and its deploy key, and refuses that with ErrNotTransferred
+// while something in it is nowhere else. The key goes last. If that alone fails, the error says so, Keys still names it
+// and RemoveKey takes it. Tokens stay in both cases, as they belong to a host and not to a source.
+//
+// # Private remotes
+//
+// Each call begins with the login of the user: the helpers for credentials, the agent and whatever else Git and ssh are
+// configured with. Only where that does not suffice to read, or to change, come the ones that are stored for this
+// package on the device, first the deploy key of the source and then the token for the host. The key comes first because
+// it opens less. A login does not suffice if the server refuses it, allows only reading where a change is to be
+// transferred, or says that there is no such repository, as many do for a stranger. If the server for ssh has a key that
+// is not known, the token is still tried, as it does not go over ssh. If the server does not answer at all, no other
+// login is tried. One transfer stays with the login that worked. The next one begins anew, so a login that is
+// repaired is used at once. If all fail, the error names each.
+//
+// A token belongs to a host. SetToken stores it, and it opens each source on this host that the server lets it open.
+// TokenHost tells the host for an address. Two hosts are the same without regard to capital letters, a dot at the end,
+// the port 443 and the spelling of an address of IPv6. Any other port is another host. An address for ssh is turned into
+// one for https on the usual port, as the port of ssh says nothing about it. A server that has https on another port
+// needs an address for https. A name that only the configuration of ssh knows, such as work in work:team/snippets.git, is
+// not looked up there: only a token for the host work would count, and it would go to https://work.
+//
+// A deploy key belongs to one source on one device. MakeKey makes it, of the kind ed25519, and returns the public part,
+// which the person gives to the server. PublicKey shows it again. The private part stays here. An address for https is
+// turned into one for ssh with the user git on the usual port. An address for ssh stays as it is, and a name from the
+// configuration of ssh still works. ssh gets the deploy key alone: no agent and no other key. Of the configuration of ssh
+// hold only the host, port, user, the way through other servers and the files with the known keys of servers. A server on
+// the way finds no configuration, so its name must be a real one. The key needs OpenSSH, which also takes the place of
+// PuTTY where that is configured.
+//
+// CheckAccess finds out whether all of this suffices to read and to change the remote, and changes nothing there. Call it
+// after a login was stored or removed, as State knows only what was found out before. Tokens and Keys list what is
+// stored, as hosts and as names of sources. RemoveToken and RemoveKey delete it from the device. The person takes it back
+// at the server.
+//
+// Without WithTokenStore a token is a file of its own in the folder local, and so is each deploy key. They are not
+// encrypted. Only the user may read them, on Windows through the access list, and any program of the user can. There is no
+// copy of an older one. A .gitignore in that folder keeps them out of a repository around the folder of the sources. The
+// store of an application gets and returns tokens as bytes. If it fails, as a vault that is locked, the error is an
+// ErrTokenStore with the one of the store within it, and never says that there is no token.
+//
+// Git gets a token through a helper for credentials and the environment of that one call. Other programs of the same
+// user can read the environment of a process while it runs. The bytes of a token and of a private key are overwritten
+// after use. The copies that Go makes for the environment and for parsing cannot be.
+//
+// Known limits: with a token, Git sends no header from http.extraHeader, as it could hold another login. Before Git 2.46
+// a login in ~/.netrc that the server knows but does not let in stands before the token. With a curl before 7.83 a
+// token could follow a redirect to another port of the same host.
 //
 // # Changes on both sides
 //
@@ -146,14 +193,14 @@
 // # State and rights
 //
 // State tells whether the source is up to date or has something for the remote, and why the last transfer failed:
-// ErrUnreachable, ErrNoAccess, ErrReadOnly, ErrRejected, ErrDiverged, a *HostKeyError or an error with the text of Git.
-// It asks no server, waits for no lock, and knows what the last transfer found out after a restart too. The kind of an
+// ErrUnreachable, ErrNoAccess, ErrTokenStore, ErrReadOnly, ErrRejected, ErrDiverged, a *HostKeyError or an error with the
+// text of Git. It asks no server, waits for no lock, and knows what the last transfer found out after a restart too. The kind of an
 // error comes from the messages of Git, curl and ssh. A message that is not known stays an error with its text. A
 // server that hides a repository from a stranger says that there is none, so this is such an error.
 //
 // The first transfer finds out whether the remote may be changed, with a push that changes nothing. After that each
-// transfer of a change does. A protected branch refuses only the real one, which is an ErrRejected. The change then
-// stays a commit on the device, and each Sync tries again. The same holds for a change of a source that may only be read:
+// transfer of a change does, and CheckAccess. A protected branch refuses only the real one, which is an ErrRejected. The
+// change then stays a commit on the device, and each Sync tries again. The same holds for a change of a source that may only be read:
 // new commits of the remote still come and are merged with it.
 //
 // # Keys of servers
@@ -163,9 +210,9 @@
 // configured with. A host that ssh knows with another key has a changed one, also if the kind of the key is another.
 // AcceptHostKey refuses that, and a person has to look into it with the tools of ssh.
 //
-// Everything else in the configuration of ssh holds: the agent, the file of ssh itself, core.sshCommand,
-// GIT_SSH_COMMAND and GIT_SSH. Known limits: a program in the place of ssh that sets these options itself, and the
-// servers on the way that ProxyJump names, follow their own configuration. PuTTY is told not to ask, but its unknown
+// Everything else in the configuration of ssh holds, but for a deploy key: the agent, the file of ssh itself,
+// core.sshCommand, GIT_SSH_COMMAND and GIT_SSH. Known limits: a program in the place of ssh that sets these options
+// itself, and the servers on the way that ProxyJump names, follow their own configuration. PuTTY is told not to ask, but its unknown
 // keys are errors with its text.
 //
 // # Several programs at a time
@@ -191,10 +238,18 @@
 // hold for each name before it is written.
 //
 // The names and addresses in the list are checked when it is read and before it is written, and no error repeats an
-// address that was refused. Messages of Git lose control characters and the login and query of an address. No secret
-// goes into the list. The history is never rewritten.
+// address that was refused. Messages of Git lose control characters and the login and query of an address. The history is
+// never rewritten.
+//
+// No token and no private key ever stands in an argument of a process, in an address, in the configuration of a
+// repository, in the list, in a message or in a trace that the user has configured for Git. A message in which the server
+// repeats a token loses it. A token goes only to the host and port it is stored for, only with https and a valid
+// certificate, whatever the configuration of the user says about addresses, redirects and certificates. No helper of the
+// user gets it to keep. Tokens with control characters are refused. A deploy key is never replaced, and a file for a
+// secret is private before anything is written into it.
 //
 // # Options
 //
-// The package has no options. The folder comes with New.
+//   - WithTokenStore: keeps the tokens in a TokenStore of the application, such as its vault. Default: one file for each
+//     host in the folder local, which only the user may read. Deploy keys always lie there, as ssh needs a file.
 package snippetsync

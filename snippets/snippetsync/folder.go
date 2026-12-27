@@ -46,12 +46,19 @@ type Entry struct {
 
 // Folder is a folder with several sources and the list of them. All programs of a person on a device share it.
 type Folder struct {
-	dir  string
-	list *configfile.Store[[]byte]
+	dir    string
+	list   *configfile.Store[[]byte]
+	tokens TokenStore
 }
 
+// Option changes how a Folder works.
+type Option func(*Folder)
+
+// WithTokenStore keeps the tokens in store and not in files of this package.
+func WithTokenStore(store TokenStore) Option { return func(f *Folder) { f.tokens = store } }
+
 // New returns the folder dir. It reads and creates nothing.
-func New(dir string) (*Folder, error) {
+func New(dir string, opts ...Option) (*Folder, error) {
 	if dir == "" {
 		return nil, errors.New("the folder of the sources is required")
 	}
@@ -60,6 +67,13 @@ func New(dir string) (*Folder, error) {
 		return nil, err
 	}
 	f := &Folder{dir: dir}
+	f.tokens = tokenFiles{f}
+	for _, opt := range opts {
+		opt(f)
+	}
+	if f.tokens == nil {
+		return nil, errors.New("the store for the tokens is missing")
+	}
 	same := func(b []byte) ([]byte, error) { return b, nil }
 	f.list, err = configfile.NewStore(filepath.Join(dir, listFile), configfile.Codec[[]byte]{
 		Encode: same, Decode: same,
@@ -317,7 +331,7 @@ func CheckName(name string) error {
 		return errors.New("the name of a source has only the letters a to z, digits, - and _, and begins with a letter or a digit")
 	case len(name) > maxName:
 		return fmt.Errorf("the name of a source has at most %d characters", maxName)
-	case strings.EqualFold(name, "local"), strings.EqualFold(name, "backups"):
+	case strings.EqualFold(name, localFolder), strings.EqualFold(name, "backups"):
 		return fmt.Errorf("the name %q is reserved", name)
 	}
 	if why := winname.Problem(name); why != "" {

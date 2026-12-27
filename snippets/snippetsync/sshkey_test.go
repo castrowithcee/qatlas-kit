@@ -32,7 +32,10 @@ type sshServer struct {
 	// The server lets nobody in, does not take changes, or sends only a part and then nothing.
 	closed, readOnly, stuck atomic.Bool
 	calls                   atomic.Int32
-	hangs, end              chan struct{}
+	// only is the one key that opens the server, if it is set. offered gets each key that ssh offers.
+	only       atomic.Pointer[string]
+	offered    sync.Map
+	hangs, end chan struct{}
 }
 
 func newSSHServer(t *testing.T, repo string) *sshServer {
@@ -62,7 +65,12 @@ func newSSHServer(t *testing.T, repo string) *sshServer {
 
 func (s *sshServer) serve(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
-	config := &ssh.ServerConfig{NoClientAuth: !s.closed.Load(), PublicKeyCallback: func(ssh.ConnMetadata, ssh.PublicKey) (*ssh.Permissions, error) {
+	only := s.only.Load()
+	config := &ssh.ServerConfig{NoClientAuth: !s.closed.Load() && only == nil, PublicKeyCallback: func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+		s.offered.Store(authorized(key), true)
+		if only != nil && authorized(key) == *only {
+			return nil, nil
+		}
 		return nil, errors.New("no")
 	}}
 	config.AddHostKey(*s.key.Load())
@@ -89,6 +97,10 @@ func (s *sshServer) serve(conn net.Conn) {
 		}
 		_ = channel.Close()
 	}
+}
+
+func authorized(key ssh.PublicKey) string {
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
 }
 
 func (s *sshServer) run(command string, channel ssh.Channel) uint32 {
@@ -154,8 +166,8 @@ func (s *sshServer) newKey(t *testing.T, elliptical bool) ssh.Signer {
 }
 
 // sshConfig makes ssh take a configuration of the test and none of the person who runs it. The configuration accepts
-// every key. It returns the file for the known ones.
-func sshConfig(t *testing.T) string {
+// every key, and goes on with more. It returns the file for the known ones.
+func sshConfig(t *testing.T, more ...string) string {
 	t.Helper()
 	if _, err := exec.LookPath("ssh"); err != nil && runtime.GOOS != "windows" {
 		t.Skip("ssh is not installed")
@@ -164,7 +176,7 @@ func sshConfig(t *testing.T) string {
 	known := filepath.Join(dir, "keys", "known hosts")
 	config := filepath.Join(dir, "config")
 	write(t, config, fmt.Sprintf("UserKnownHostsFile \"%s\" \"%s-2\"\nGlobalKnownHostsFile /dev/null\nIdentityFile none\nIdentityAgent none\n"+
-		"StrictHostKeyChecking no\nHashKnownHosts yes\nLogLevel ERROR\n", filepath.ToSlash(known), filepath.ToSlash(known)))
+		"StrictHostKeyChecking no\nHashKnownHosts yes\nLogLevel ERROR\n%s", filepath.ToSlash(known), filepath.ToSlash(known), strings.Join(more, "\n")+"\n"))
 	t.Setenv("GIT_SSH_COMMAND", "ssh -F '"+filepath.ToSlash(config)+"' -o StrictHostKeyChecking=no")
 	return known
 }

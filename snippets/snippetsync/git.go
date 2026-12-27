@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/castrowithcee/qatlas-kit/redact"
 	"github.com/castrowithcee/qatlas-kit/snippets"
 )
 
@@ -45,6 +46,13 @@ type repo struct {
 	known map[string]string
 	// silent turns off what the configuration of the user names: programs for filters and hooks.
 	silent []string
+
+	// keyFile and tokens are the stored logins. login is the one that worked last, so the calls of one transfer do not
+	// begin with one that failed. The next transfer begins with the login of the user again.
+	keyFile string
+	tokens  TokenStore
+	login   login
+	keyWay  *sshWay
 }
 
 // call is one call of Git.
@@ -61,6 +69,8 @@ type call struct {
 	protocols string
 	// outside is a call that does not work on the repository, such as the one that makes it.
 	outside bool
+	// hide are the secrets of this call, which no message repeats.
+	hide *redact.Redactor
 }
 
 // gitError is a call of Git that failed.
@@ -159,11 +169,23 @@ func (r *repo) run(ctx context.Context, c call) ([]byte, error) {
 	case out.full:
 		return nil, fmt.Errorf("git %s: the answer is larger than %d MiB", c.args[0], maxOutput>>20)
 	case errors.As(err, &exit):
-		return nil, &gitError{command: c.args[0], code: exit.ExitCode(), message: clean(string(said.kept))}
+		return nil, &gitError{command: c.args[0], code: exit.ExitCode(), message: c.message(string(said.kept))}
 	case err != nil && !errors.Is(err, exec.ErrWaitDelay): // Git is done, and a helper it started stays on
 		return nil, fmt.Errorf("git %s: %w", c.args[0], err)
 	}
 	return out.kept, nil
+}
+
+// message is what a person may read of what Git said.
+func (c call) message(said string) string {
+	if c.hide == nil {
+		return clean(said)
+	}
+	if len(said) >= maxMessage { // the begin may be the rest of a secret
+		_, said, _ = strings.Cut(said, "\n")
+	}
+	// What clean leaves out could tear a secret apart, or put one together.
+	return c.hide.Apply(clean(c.hide.Apply(said)))
 }
 
 // settings are the settings that hold in every call, whatever the user has configured.
