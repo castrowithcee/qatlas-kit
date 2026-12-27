@@ -72,11 +72,18 @@ func shownHints(m *model) []tui.Hint {
 // fileTime is the time of a sample file, which the start of the program sets.
 var fileTime = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}`)
 
+// digits change from start to start in the path of the folder of the snippets.
+var digits = regexp.MustCompile(`[0-9]`)
+
 // stateOf is the picture without the times of the sample files and without the line of the Mouse tab that tells
 // where the last click was.
 func stateOf(m *model) string {
 	prefix, _, _ := strings.Cut(m.text.Lookup(textMouseLast, 0, 0, ""), " ")
-	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(m.base, "<time>"), "\n"), func(line string) bool {
+	base := m.base
+	if _, ok := m.live().(*snippetsBlock); ok {
+		base = digits.ReplaceAllString(ansi.Strip(base), "0")
+	}
+	return strings.Join(slices.DeleteFunc(strings.Split(fileTime.ReplaceAllString(base, "<time>"), "\n"), func(line string) bool {
 		return strings.HasPrefix(ansi.Strip(line), prefix+" ")
 	}), "\n")
 }
@@ -131,6 +138,8 @@ func demoScreens() []tuitest.Screen {
 	state("find", "views", "editor", tui.ZoneRows, "alt+s", "e")
 	state("selected", "pickers", "files", tui.ZoneRows, "space", "end", "g")
 	state("ticked", "lists", "ticks", tui.ZoneRows, "space")
+	state("connect", "settings", "snippets", tui.ZoneForm, "enter")
+	state("page", "settings", "snippets", tui.ZoneForm)
 	window := func(id string, area tui.AreaID, tab tui.TabID, zone tui.FocusZone, pressed ...string) {
 		screens = append(screens, tuitest.Screen{ID: "window/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
 	}

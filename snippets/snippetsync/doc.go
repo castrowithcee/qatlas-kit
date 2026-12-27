@@ -90,7 +90,8 @@
 // Disconnect takes the remote away and keeps the snippets, the history and the deploy key, which a further Connect uses
 // again. Remove deletes a source of others with its folder and its deploy key, and refuses that with ErrNotTransferred
 // while something in it is nowhere else. The key goes last. If that alone fails, the error says so, Keys still names it
-// and RemoveKey takes it. Tokens stay in both cases, as they belong to a host and not to a source.
+// and RemoveKey takes it. Tokens stay in both cases, as they belong to a host and not to a source. Unsent tells before
+// either one whether something in a source is nowhere else.
 //
 // # Private remotes
 //
@@ -124,9 +125,9 @@
 // at the server.
 //
 // Without WithTokenStore a token is a file of its own in the folder local, and so is each deploy key. They are not
-// encrypted. Only the user may read them, on Windows through the access list, and any program of the user can. There is no
-// copy of an older one. A .gitignore in that folder keeps them out of a repository around the folder of the sources. The
-// store of an application gets and returns tokens as bytes. If it fails, as a vault that is locked, the error is an
+// encrypted. Only the user may read them, on Windows through the access list, and any program of the user can. There is
+// no copy of an older one. A .gitignore in that folder keeps them out of a repository around the folder of the sources.
+// The store of an application gets and returns tokens as bytes. If it fails, as a vault that is locked, the error is an
 // ErrTokenStore with the one of the store within it, and never says that there is no token.
 //
 // Git gets a token through a helper for credentials and the environment of that one call. Other programs of the same
@@ -194,14 +195,14 @@
 //
 // State tells whether the source is up to date or has something for the remote, and why the last transfer failed:
 // ErrUnreachable, ErrNoAccess, ErrTokenStore, ErrReadOnly, ErrRejected, ErrDiverged, a *HostKeyError or an error with the
-// text of Git. It asks no server, waits for no lock, and knows what the last transfer found out after a restart too. The kind of an
-// error comes from the messages of Git, curl and ssh. A message that is not known stays an error with its text. A
-// server that hides a repository from a stranger says that there is none, so this is such an error.
+// text of Git. It asks no server, waits for no lock, and knows what the last transfer found out after a restart too. The
+// kind of an error comes from the messages of Git, curl and ssh. A message that is not known stays an error with its
+// text. A server that hides a repository from a stranger says that there is none, so this is such an error.
 //
 // The first transfer finds out whether the remote may be changed, with a push that changes nothing. After that each
 // transfer of a change does, and CheckAccess. A protected branch refuses only the real one, which is an ErrRejected. The
-// change then stays a commit on the device, and each Sync tries again. The same holds for a change of a source that may only be read:
-// new commits of the remote still come and are merged with it.
+// change then stays a commit on the device, and each Sync tries again. The same holds for a change of a source that may
+// only be read: new commits of the remote still come and are merged with it.
 //
 // # Keys of servers
 //
@@ -212,8 +213,8 @@
 //
 // Everything else in the configuration of ssh holds, but for a deploy key: the agent, the file of ssh itself,
 // core.sshCommand, GIT_SSH_COMMAND and GIT_SSH. Known limits: a program in the place of ssh that sets these options
-// itself, and the servers on the way that ProxyJump names, follow their own configuration. PuTTY is told not to ask, but its unknown
-// keys are errors with its text.
+// itself, and the servers on the way that ProxyJump names, follow their own configuration. PuTTY is told not to ask, but
+// its unknown keys are errors with its text.
 //
 // # Several programs at a time
 //

@@ -351,6 +351,22 @@ func (f *Folder) Remove(ctx context.Context, name string, discard bool) error {
 	return errors.Join(forget(), os.RemoveAll(gone))
 }
 
+// Unsent returns nil if the remote had everything in the source called name when it was last seen, else an
+// ErrNotTransferred, as also where that cannot be found out. It changes nothing and asks no server, but waits for a
+// transfer that is under way. It tells before Disconnect or Remove what would be on this device alone or lost.
+func (f *Folder) Unsent(ctx context.Context, name string) error {
+	m, err := f.member(ctx, name)
+	if err != nil && !errors.Is(err, ErrNoGit) {
+		return err
+	}
+	check := func() error { return m.checkTransferred(ctx) }
+	err = m.alone(ctx, check)
+	if errors.Is(err, ErrNoRepository) { // without a folder for the work nothing was ever transferred
+		err = check()
+	}
+	return err
+}
+
 // checkTransferred returns an ErrNotTransferred if the folder holds something that the remote did not have when it was
 // last seen.
 func (m member) checkTransferred(ctx context.Context) error {

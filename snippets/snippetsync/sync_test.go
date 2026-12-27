@@ -862,3 +862,18 @@ func TestLinksOfThePerson(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestUnsent(t *testing.T) {
+	isolate(t, person)
+	f, s := device(t, Entry{Name: "team", Address: newRemote(t)})
+	syncs(t, f, "team", nil)
+	if err := f.Unsent(t.Context(), "team"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Add(snippets.Snippet{Name: "Say hello", Command: "echo"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Unsent(t.Context(), "team"); !errors.Is(err, ErrNotTransferred) {
+		t.Error(err)
+	}
+}

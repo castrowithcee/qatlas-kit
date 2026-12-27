@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,40 +55,45 @@ func sampleSources() map[string]string {
 	}
 }
 
-// snippetSources is the temporary folder with the sample sources and their list.
+// snippetSources is the temporary folder with the sample sources and their list, and the repositories that stand in
+// for servers beside it.
 type snippetSources struct {
-	dir  string
-	list *snippetlist.List
+	// root holds everything, dir the sources and remotes the repositories.
+	root, dir, remotes string
+	list               *snippetlist.List
+	// folder is what the Snippets tab manages. It outlives a panel, as the language makes a new one.
+	folder *demoFolder
 }
 
 // newSnippetSources writes the sample sources. One entry of others counts as used, so it shows without a search.
 func newSnippetSources() (s *snippetSources, err error) {
 	s = &snippetSources{}
-	if s.dir, err = os.MkdirTemp("", "tuidemo-snippets-"); err != nil {
+	// The folder of the own collection stands on the screen, so its name has always the same length.
+	s.root = filepath.Join(os.TempDir(), fmt.Sprintf("tuidemo-snippets-%010d", rand.Uint32()))
+	if err := os.Mkdir(s.root, 0o700); err != nil {
 		return nil, err
 	}
+	s.dir, s.remotes = filepath.Join(s.root, "sources"), filepath.Join(s.root, "remotes")
 	defer func() {
 		if err != nil {
 			s.remove()
 		}
 	}()
+	if err := isolateGit(s.root); err != nil {
+		return nil, err
+	}
 	folder, err := snippetsync.New(s.dir)
 	if err != nil {
 		return nil, err
 	}
+	s.folder = newDemoFolder(folder, s.remotes)
 	for _, name := range []string{"mine", "team", "weather"} {
 		if err := folder.Add(snippetsync.Entry{Name: name, Own: name == "mine"}); err != nil {
 			return nil, err
 		}
 	}
-	for at, content := range sampleSources() {
-		path := filepath.Join(s.dir, filepath.FromSlash(at))
-		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
-			return nil, err
-		}
+	if err := writeFiles(s.dir, sampleSources()); err != nil {
+		return nil, err
 	}
 	if s.list, err = snippetlist.New(folder); err != nil {
 		return nil, err
@@ -106,7 +112,7 @@ func newSnippetSources() (s *snippetSources, err error) {
 
 func (s *snippetSources) remove() {
 	if s != nil {
-		_ = os.RemoveAll(s.dir) // the folder is the program's own
+		_ = os.RemoveAll(s.root) // the folder is the program's own
 	}
 }
 

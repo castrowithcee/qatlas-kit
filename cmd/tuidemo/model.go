@@ -247,7 +247,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, m.copySelection(text))
 	}
-	cmd = tea.Batch(cmd, tip, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
+	cmd = tea.Batch(cmd, tip, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.snippetsCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
 	m.settle(was)
 	m.refresh()
 	return m, tea.Batch(cmd, m.imageCmd())
@@ -260,6 +260,11 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	}
 	if b := m.editor(); b != nil && b.editor.Handle(msg) {
 		return nil
+	}
+	if b := m.snippetsTab(); b != nil && b.panel != nil {
+		if cmd, ok := b.panel.Handle(msg); ok {
+			return cmd
+		}
 	}
 	switch msg := msg.(type) {
 	case tui.InputBatch:

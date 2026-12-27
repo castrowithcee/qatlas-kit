@@ -354,6 +354,8 @@
 // dimmed, and the windows over it; a window without room stands in the workspace with its actions in the action bar,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
 //
+// A Modal of another package that draws its own page stands in the same window with Styles.OverlayPage.
+//
 // Window.Keys names the page of the key table for a Modal that is no part of this package, so that the overview over it
 // lists its actions.
 //

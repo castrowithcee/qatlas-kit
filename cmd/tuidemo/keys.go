@@ -132,7 +132,7 @@ func onPages(actions []tui.Action, pages ...string) []tui.Action {
 
 // savedPages are the tabs with a form that is saved; the filter of the log view is one too.
 var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"), pageOf("forms", "codes"),
-	pageOf("forms", "long"), pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "log")}
+	pageOf("forms", "long"), pageOf("forms", "flat"), pageOf("forms", "entries"), pageOf("views", "log"), pageOf("settings", "snippets")}
 
 // formPages are the tabs with a form, whose keys a form needs.
 var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))

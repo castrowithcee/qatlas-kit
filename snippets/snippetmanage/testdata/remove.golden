@@ -1,0 +1,20 @@
+                                                                      
+                                                                      
+                                                                      
+   #= Snippet sources ======================================== x =#   
+   | ! Remove Team?                                               |   
+   |                                                              |   
+   | Its folder is deleted from this device                       |   
+   | (/home/example/snippets/team, snippets: 4). The repository   |   
+   | stays as it is.                                              |   
+   | There are changes that were not sent.                        |   
+   | 2 changes were not sent                                      |   
+   | Your own versions of its snippets stay.                      |   
+   | Its deploy key is deleted from this device.                  |   
+   | The token for example.com stays on this device.              |   
+   |                                                              |   
+   |                                       > Cancel <  [!Remove ] |   
+   #==============================================================#   
+                                                                      
+                                                                      
+                                                                      

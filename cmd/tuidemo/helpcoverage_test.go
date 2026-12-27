@@ -6,13 +6,14 @@ import (
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/helppages"
 	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/snippets/snippetmanage"
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
 // helpScreens are the IDs openHelp can name, from the table the frame draws from.
 func helpScreens() []string {
-	ids := []string{pageMessages, doctorview.ScreenID, snippetpick.ScreenID, snippetpick.SaveScreenID}
+	ids := []string{pageMessages, doctorview.ScreenID, snippetpick.ScreenID, snippetpick.SaveScreenID, snippetmanage.ScreenID}
 	for _, g := range groups() {
 		ids = append(ids, string(g.area.ID))
 		for _, t := range g.area.Tabs {
@@ -36,9 +37,10 @@ func TestHelpCoversTheScreens(t *testing.T) {
 
 // Why a screen of the workbench may lack a page.
 const (
-	areaPage   = "the page of its area opens there and covers it"
-	doctorPage = "the page of the doctor view opens there"
-	ownText    = "the screen explains its block in its own text"
+	areaPage    = "the page of its area opens there and covers it"
+	doctorPage  = "the page of the doctor view opens there"
+	ownText     = "the screen explains its block in its own text"
+	sourcesPage = "the page of the sources of snippets opens there"
 )
 
 // helpMissing only shrinks: a new tab needs a page.
@@ -54,6 +56,7 @@ var helpMissing = []helppages.MissingPage{
 	{Screen: "settings/look", Reason: ownText},
 	{Screen: "settings/input", Reason: ownText},
 	{Screen: "settings/page", Reason: ownText},
+	{Screen: "settings/snippets", Reason: sourcesPage},
 	{Screen: "dialogs", Reason: ownText},
 	{Screen: "dialogs/question", Reason: ownText},
 	{Screen: "dialogs/input", Reason: ownText},
