@@ -35,8 +35,11 @@ var (
 type Entry struct {
 	// Name is the name of the folder of the source.
 	Name string `yaml:"name"`
-	// Address is where the repository of the source comes from, or empty for one that lives on this device alone.
+	// Address is where the remote of the source lies, or empty for one that lives on this device alone.
 	Address string `yaml:"address"`
+	// Own says that the source belongs to the person: everything in it comes to the folder and is recorded. Any other
+	// source is limited to the file and the two folders of package snippets.
+	Own bool `yaml:"own"`
 	// Disabled says that programs leave the source out.
 	Disabled bool `yaml:"disabled"`
 }
@@ -102,6 +105,9 @@ func (f *Folder) Add(e Entry) error {
 		if e.Address != "" {
 			put(item, "address", "!!str", e.Address)
 		}
+		if e.Own {
+			put(item, "own", "!!bool", "true")
+		}
 		if e.Disabled {
 			put(item, "disabled", "!!bool", "true")
 		}
@@ -136,6 +142,43 @@ func (f *Folder) SetDisabled(name string, disabled bool) error {
 		} else {
 			put(item, "disabled", "!!bool", "true")
 		}
+		return nil
+	})
+}
+
+// setAddress gives the source name an address, or takes it away.
+func (f *Folder) setAddress(name, address string) error {
+	return f.change(func(entries []Entry, top *yaml.Node) error {
+		i := find(entries, name)
+		if i < 0 {
+			return fmt.Errorf("%w: %q", ErrUnknown, name)
+		}
+		if entries[i].Address == address {
+			return errSame
+		}
+		item := child(top, "sources").Content[i]
+		for at := 0; at+1 < len(item.Content); at += 2 {
+			if item.Content[at].Value == "address" {
+				item.Content = slices.Delete(item.Content, at, at+2)
+				break
+			}
+		}
+		if address != "" {
+			put(item, "address", "!!str", address)
+		}
+		return nil
+	})
+}
+
+// drop takes the source name out of the list.
+func (f *Folder) drop(name string) error {
+	return f.change(func(entries []Entry, top *yaml.Node) error {
+		i := find(entries, name)
+		if i < 0 {
+			return errSame
+		}
+		list := child(top, "sources")
+		list.Content = slices.Delete(list.Content, i, i+1)
 		return nil
 	})
 }

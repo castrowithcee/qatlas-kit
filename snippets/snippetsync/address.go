@@ -3,7 +3,6 @@ package snippetsync
 import (
 	"errors"
 	"net/url"
-	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -68,7 +67,7 @@ func isAbsolute(address, system string) bool {
 		return len(address) > 3 && address[1] == ':' && (address[2] == '\\' || address[2] == '/') &&
 			unicode.IsLetter(rune(address[0]))
 	}
-	return filepath.IsAbs(address) && !strings.HasPrefix(address, "//")
+	return strings.HasPrefix(address, "/") && !strings.HasPrefix(address, "//")
 }
 
 func checkURL(address string) error {

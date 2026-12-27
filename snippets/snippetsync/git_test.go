@@ -62,7 +62,7 @@ func testRepo(t *testing.T) *repo {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := openRepo(t.Context(), program, dir)
+	r, err := openRepo(t.Context(), program, dir, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestFilterThatCannotBeTurnedOffIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := openRepo(t.Context(), program, t.TempDir()); err == nil || !strings.Contains(err.Error(), "turned off") {
+	if _, err := openRepo(t.Context(), program, t.TempDir(), false); err == nil || !strings.Contains(err.Error(), "turned off") {
 		t.Error(err)
 	}
 }

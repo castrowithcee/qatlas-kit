@@ -23,7 +23,7 @@ func started(t *testing.T) (*Folder, *snippets.Source) {
 	t.Helper()
 	f := newFolder(t)
 	s, err := f.Source("own")
-	if err := errors.Join(err, f.Add(Entry{Name: "own"}), f.Init(t.Context(), "own")); err != nil {
+	if err := errors.Join(err, f.Add(Entry{Name: "own", Own: true}), f.Init(t.Context(), "own")); err != nil {
 		t.Fatal(err)
 	}
 	return f, s
@@ -202,7 +202,7 @@ func TestARepositoryAroundIsNotTouched(t *testing.T) {
 	git(t, outer, "commit", "--quiet", "--allow-empty", "-m", "outer")
 	before := git(t, outer, "rev-parse", "HEAD")
 	other, err := f.Source("other")
-	if err := errors.Join(err, f.Add(Entry{Name: "other"})); err != nil {
+	if err := errors.Join(err, f.Add(Entry{Name: "other", Own: true})); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.Commit(t.Context(), "other"); !errors.Is(err, ErrNoRepository) {
@@ -363,7 +363,7 @@ func TestWithoutGit(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	f := newFolder(t)
 	s, err := f.Source("own")
-	if err := errors.Join(err, f.Add(Entry{Name: "own"})); err != nil {
+	if err := errors.Join(err, f.Add(Entry{Name: "own", Own: true})); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.Init(t.Context(), "own"); !errors.Is(err, ErrNoGit) {
@@ -387,7 +387,7 @@ func TestInit(t *testing.T) {
 	if err := f.Init(t.Context(), "own"); !errors.Is(err, ErrUnknown) {
 		t.Error(err)
 	}
-	if err := errors.Join(f.Add(Entry{Name: "own"}), f.Add(Entry{Name: "team", Address: "https://example.com/a"})); err != nil {
+	if err := errors.Join(f.Add(Entry{Name: "own", Own: true}), f.Add(Entry{Name: "team", Address: "https://example.com/a"})); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.Init(t.Context(), "team"); !errors.Is(err, ErrNoRepository) {

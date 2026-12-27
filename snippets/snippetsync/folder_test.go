@@ -50,7 +50,7 @@ func TestList(t *testing.T) {
 	if _, err := os.Lstat(f.dir); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatal("reading made the folder")
 	}
-	own := Entry{Name: "own"}
+	own := Entry{Name: "own", Own: true}
 	team := Entry{Name: "Team-2", Address: "git@example.com:team/snippets.git", Disabled: true}
 	for _, e := range []Entry{own, team} {
 		if err := f.Add(e); err != nil {
@@ -109,6 +109,15 @@ version: 1
 `
 	if got := read(t, f.list.Path()); got != want {
 		t.Errorf("got\n%s", got)
+	}
+	if err := errors.Join(f.setAddress("own", "git@example.com:a"), f.setAddress("own", "git@example.com:b"), f.setAddress("own", ""), f.drop("b"), f.drop("b")); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, f.list.Path()); got != strings.Replace(want, "  - name: b\n", "", 1) {
+		t.Errorf("got\n%s", got)
+	}
+	if err := f.setAddress("own", "https://ada:x@example.com/a"); err == nil {
+		t.Error("the address is in the list")
 	}
 }
 

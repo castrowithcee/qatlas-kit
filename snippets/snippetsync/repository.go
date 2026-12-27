@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -31,6 +33,9 @@ const (
 	// branchKey is the setting in the repository that names the branch this package works on. Init writes it last, so
 	// it also says that the repository is complete.
 	branchKey = "snippets.branch"
+	// remoteRef is where the branch of the remote stood when it was last seen. It is no branch of a remote that a
+	// person set up.
+	remoteRef = "refs/snippets/remote"
 
 	gitFolder = ".git"
 	gitIndex  = ".git/index"
@@ -57,56 +62,54 @@ var unfinished = []struct{ file, name string }{
 
 // Init makes the source called name a repository of its own on this device, on the branch main. It makes no commit. A
 // folder that is a repository already stays one, on the branch it is on. A further call changes nothing. The source
-// must be in the list, and one with an address must have its repository.
+// must be in the list. One with an address gets its repository from Sync.
 func (f *Folder) Init(ctx context.Context, name string) error {
-	source, err := f.Source(name)
+	m, err := f.member(ctx, name)
 	if err != nil {
 		return err
 	}
-	entries, err := f.Load()
-	if err != nil {
+	return m.locked(ctx, func(root *os.Root, r *repo) error { return r.init(ctx, root, m.Address == "") })
+}
+
+// init makes the repository. alone says that it need not come from an address.
+func (r *repo) init(ctx context.Context, root *os.Root, alone bool) error {
+	switch err := checkGitFolder(root); {
+	case errors.Is(err, ErrNoRepository) && !alone:
+		return fmt.Errorf("%w, and it has to come from its address", err)
+	case err != nil && !errors.Is(err, ErrNoRepository):
 		return err
 	}
-	at := find(entries, name)
-	if at < 0 {
-		return fmt.Errorf("%w: %q", ErrUnknown, name)
+	if r.known[branchKey] != "" {
+		return nil
 	}
-	program, err := findGit(ctx)
-	if err != nil {
-		return err
-	}
-	return source.Locked(func(root *os.Root) error {
-		r, err := openRepo(ctx, program, source.Dir())
+	if _, err := root.Lstat(gitFolder + "/HEAD"); errors.Is(err, fs.ErrNotExist) {
+		// Templates may hold hooks. The formats are the ones every server knows.
+		_, err = r.run(ctx, call{outside: true, args: []string{"init", "--quiet", "--template="},
+			config: []string{"init.defaultBranch=main", "init.defaultObjectFormat=sha1", "init.defaultRefFormat=files"}})
 		if err != nil {
 			return err
 		}
-		switch err := checkGitFolder(root); {
-		case errors.Is(err, ErrNoRepository) && entries[at].Address != "":
-			return fmt.Errorf("%w, and it has to come from its address", err)
-		case err != nil && !errors.Is(err, ErrNoRepository):
-			return err
-		}
-		if _, err := root.Lstat(gitFolder + "/HEAD"); errors.Is(err, fs.ErrNotExist) {
-			// Templates may hold hooks. The formats are the ones every server knows.
-			_, err = r.run(ctx, call{outside: true, args: []string{"init", "--quiet", "--template="},
-				config: []string{"init.defaultBranch=main", "init.defaultObjectFormat=sha1", "init.defaultRefFormat=files"}})
-			if err != nil {
-				return err
-			}
-		}
-		if known, err := r.branch(ctx); err != nil || known != "" {
-			return err
-		}
-		branch, err := r.answer(ctx, call{args: []string{"symbolic-ref", "--quiet", "HEAD"}})
-		if err != nil {
-			return err
-		}
-		if branch == "" {
-			return ErrDetached
-		}
-		_, err = r.run(ctx, call{args: []string{"config", "--local", branchKey, branch}})
+	}
+	branch, err := r.answer(ctx, call{args: []string{"symbolic-ref", "--quiet", "HEAD"}})
+	if err != nil {
 		return err
-	})
+	}
+	if branch == "" {
+		return ErrDetached
+	}
+	return r.remember(ctx, branchKey, branch)
+}
+
+// remember writes a setting of this package into the repository.
+func (r *repo) remember(ctx context.Context, key, value string) error {
+	if r.known[key] == value {
+		return nil
+	}
+	_, err := r.run(ctx, call{args: []string{"config", "--local", key, value}})
+	if err == nil {
+		r.known[key] = value
+	}
+	return err
 }
 
 // Commit records the folder of the source called name as it is now, whoever changed it, as one commit, and reports
@@ -114,29 +117,71 @@ func (f *Folder) Init(ctx context.Context, name string) error {
 // file, the work of this package and what editors leave behind stay out, and so does what Git ignores. While the user
 // works in the repository, nothing is touched and the error says why.
 func (f *Folder) Commit(ctx context.Context, name string) (bool, error) {
-	source, err := f.Source(name)
+	m, err := f.member(ctx, name)
 	if err != nil {
 		return false, err
 	}
-	program, err := findGit(ctx)
-	if err != nil {
-		return false, err
-	}
-	if _, err := os.Lstat(source.Dir() + "/" + gitFolder); errors.Is(err, fs.ErrNotExist) {
+	if !m.started() {
 		return false, ErrNoRepository // before the lock, which would make the folder
 	}
 	made := false
-	err = source.Locked(func(root *os.Root) error {
-		if err := checkGitFolder(root); err != nil {
-			return err
-		}
-		r, err := openRepo(ctx, program, source.Dir())
+	err = m.locked(ctx, func(root *os.Root, r *repo) error {
+		err := checkGitFolder(root)
 		if err == nil {
-			made, err = r.commit(ctx, root)
+			_, made, err = r.commit(ctx, root)
 		}
 		return err
 	})
 	return made, err
+}
+
+// member is a source of the list with what a call of Git for it needs.
+type member struct {
+	Entry
+	source  *snippets.Source
+	program string
+}
+
+// member returns the source called name. Where Git is missing, only the program is, and the error is an ErrNoGit.
+func (f *Folder) member(ctx context.Context, name string) (member, error) {
+	if err := CheckName(name); err != nil {
+		return member{}, err
+	}
+	entries, err := f.Load()
+	if err != nil {
+		return member{}, err
+	}
+	at := find(entries, name)
+	if at < 0 {
+		return member{}, fmt.Errorf("%w: %q", ErrUnknown, name)
+	}
+	m := member{Entry: entries[at]}
+	if m.source, err = f.Source(m.Name); err != nil {
+		return member{}, err
+	}
+	m.program, err = findGit(ctx)
+	return m, err
+}
+
+// started reports whether something is where the repository belongs.
+func (m member) started() bool {
+	_, err := os.Lstat(filepath.Join(m.source.Dir(), gitFolder))
+	return err == nil
+}
+
+func (m member) open(ctx context.Context) (*repo, error) {
+	return openRepo(ctx, m.program, m.source.Dir(), !m.Own)
+}
+
+// locked runs work under the lock of the source.
+func (m member) locked(ctx context.Context, work func(root *os.Root, r *repo) error) error {
+	return m.source.Locked(func(root *os.Root) error {
+		r, err := m.open(ctx)
+		if err != nil {
+			return err
+		}
+		return work(root, r)
+	})
 }
 
 // checkGitFolder refuses a repository that lies elsewhere.
@@ -153,13 +198,13 @@ func checkGitFolder(root *os.Root) error {
 	return nil
 }
 
-// branch returns the branch this package works on as Init recorded it, or an empty text.
-func (r *repo) branch(ctx context.Context) (string, error) {
-	return r.answer(ctx, call{args: []string{"config", "--local", "--get", branchKey}})
-}
-
 // head is where the branch stands. commit and tree are empty while it has no commit.
-type head struct{ branch, commit, tree string }
+type head struct {
+	branch, commit, tree string
+	// remote is where the branch of the remote stood when it was last seen, or empty.
+	remote string
+	index  map[string]indexed
+}
 
 // ready returns where the branch stands, or why the repository is not to be touched. The caller holds the lock of the
 // index, so no other Git changes the answer.
@@ -169,10 +214,7 @@ func (r *repo) ready(ctx context.Context, root *os.Root) (head, error) {
 			return head{}, fmt.Errorf("%w: %s was begun", ErrUnfinished, u.name)
 		}
 	}
-	known, err := r.branch(ctx)
-	if err != nil {
-		return head{}, err
-	}
+	known := r.known[branchKey]
 	if known == "" {
 		return head{}, ErrNoRepository
 	}
@@ -186,103 +228,176 @@ func (r *repo) ready(ctx context.Context, root *os.Root) (head, error) {
 	if current != known {
 		return head{}, fmt.Errorf("%w: %s instead of %s", ErrOtherBranch, shortBranch(current), shortBranch(known))
 	}
-	if conflicts, err := r.run(ctx, call{args: []string{"ls-files", "--unmerged", "-z"}}); err != nil {
-		return head{}, err
-	} else if len(conflicts) > 0 {
-		return head{}, fmt.Errorf("%w: a conflict is left", ErrUnfinished)
-	}
-	// A repository may keep these two in another place than files.
-	asked := []string{known + "^{commit}", known + "^{tree}", "CHERRY_PICK_HEAD", "REVERT_HEAD"}
-	out, err := r.run(ctx, call{args: []string{"cat-file", "--batch-check=%(objectname)"}, stdin: strings.Join(asked, "\n") + "\n"})
+	index, conflict, err := r.index(ctx, nil)
 	if err != nil {
 		return head{}, err
 	}
+	if conflict {
+		return head{}, fmt.Errorf("%w: a conflict is left", ErrUnfinished)
+	}
+	// A repository may keep the last two in another place than files.
+	found, err := r.resolve(ctx, known+"^{commit}", known+"^{tree}", remoteRef+"^{commit}", "CHERRY_PICK_HEAD", "REVERT_HEAD")
+	if err != nil {
+		return head{}, err
+	}
+	if found[3]+found[4] != "" {
+		return head{}, fmt.Errorf("%w: a cherry-pick or revert was begun", ErrUnfinished)
+	}
+	return head{branch: known, commit: found[0], tree: found[1], remote: found[2], index: index}, nil
+}
+
+// resolve returns the ID each name stands for, or an empty text for one that is missing.
+func (r *repo) resolve(ctx context.Context, names ...string) ([]string, error) {
+	out, err := r.run(ctx, call{args: []string{"cat-file", "--batch-check=%(objectname)"}, stdin: strings.Join(names, "\n") + "\n"})
+	if err != nil {
+		return nil, err
+	}
 	found := strings.Split(strings.TrimSpace(string(out)), "\n")
-	if len(found) != len(asked) {
-		return head{}, errors.New("git cat-file: the answer is not complete")
+	if len(found) != len(names) {
+		return nil, errors.New("git cat-file: the answer is not complete")
 	}
 	for i, line := range found {
 		if strings.Contains(line, " ") { // missing
 			found[i] = ""
 		}
 	}
-	if found[2]+found[3] != "" {
-		return head{}, fmt.Errorf("%w: a cherry-pick or revert was begun", ErrUnfinished)
-	}
-	return head{branch: known, commit: found[0], tree: found[1]}, nil
+	return found, nil
 }
 
 func shortBranch(ref string) string { return clean(strings.TrimPrefix(ref, "refs/heads/")) }
 
-// commit records the whole folder. The caller holds the lock of the source.
-func (r *repo) commit(ctx context.Context, root *os.Root) (bool, error) {
+// commit records the whole folder, and returns where the branch stands then and whether that is a new commit. The caller
+// holds the lock of the source.
+func (r *repo) commit(ctx context.Context, root *os.Root) (head, bool, error) {
+	if r.limited {
+		if err := dropAttributes(root); err != nil {
+			return head{}, false, err
+		}
+	}
+	if err := r.recover(ctx, root); err != nil {
+		return head{}, false, err
+	}
 	index, err := lockIndex(ctx, root)
 	if err != nil {
-		return false, err
+		return head{}, false, err
 	}
 	defer index.release()
 	from, err := r.ready(ctx, root)
 	if err != nil {
-		return false, err
+		return head{}, false, err
 	}
 	if err := index.copy(); err != nil {
-		return false, err
+		return head{}, false, err
 	}
-	tree, err := r.snapshot(ctx)
+	tree, kept, err := r.snapshot(ctx, from)
 	if err != nil {
-		return false, err
+		return head{}, false, err
 	}
 	before := from.tree
 	if before == "" {
 		if before, err = r.answer(ctx, call{args: []string{"hash-object", "-t", "tree", "--stdin"}}); err != nil {
-			return false, err
+			return head{}, false, err
 		}
 	}
-	if tree == before {
-		return false, nil
+	if tree == "" || tree == before {
+		return from, false, nil
 	}
-	message, err := r.message(ctx, before, tree)
+	message, err := r.message(ctx, before, tree, kept)
 	if err != nil {
-		return false, err
+		return head{}, false, err
 	}
-	err = r.record(ctx, index, from, tree, message)
-	return err == nil, err
+	if message == "" { // Git spells modes of old versions in another way
+		return from, false, nil
+	}
+	commit, err := r.record(ctx, index, from, tree, message)
+	if err != nil {
+		return head{}, false, err
+	}
+	from.commit, from.tree = commit, tree
+	return from, true, nil
 }
 
-// snapshot returns the tree of the folder as it is now, made with the workIndex.
-func (r *repo) snapshot(ctx context.Context) (string, error) {
+// snapshot returns the tree of the folder as it is now, made with the workIndex, or an empty text if nothing changed.
+// kept are the files of the last commit that are not in the folder on purpose. They stay as they are.
+func (r *repo) snapshot(ctx context.Context, from head) (tree string, kept map[string]bool, err error) {
 	env := []string{"GIT_INDEX_FILE=" + r.inWork("index")}
-	others, err := r.run(ctx, call{env: env, args: []string{"ls-files", "-z", "--others", "--exclude-standard"}})
+	files, err := r.files(ctx, from.commit)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	add := []string{"add", "--all", "--", ".", ":(exclude,literal)" + snippets.WorkFolder}
-	for _, name := range leftovers {
-		add = append(add, ":(exclude,glob)**/"+name)
-	}
-	for _, name := range splitNUL(others) {
-		if folder, nested := strings.CutSuffix(name, "/"); nested {
-			add = append(add, ":(exclude,literal)"+folder) // a repository in the folder would become a submodule
+	// The marks in the index tell what is absent. Without them, as after a new index, the rules do.
+	have := present(from.index)
+	out := leftOut(files, have, r.limited, runtime.GOOS)
+	kept = map[string]bool{}
+	var gone, set []file
+	var absent []string
+	for _, f := range files {
+		foreign := r.limited && !inScope(f.path)
+		onPurpose := foreign || from.index[f.path].absent || !have[f.path] && out[f.path] != ""
+		if !onPurpose || !r.limited && inWorkFolder(f.path) {
+			continue
+		}
+		kept[f.path] = true
+		in := from.index[f.path]
+		if in.id != f.id || in.mode != f.mode {
+			set = append(set, f)
+		}
+		if in.id != f.id || in.mode != f.mode || !in.absent {
+			absent = append(absent, f.path)
 		}
 	}
-	for _, args := range [][]string{
-		{"rm", "-r", "--cached", "--force", "--quiet", "--ignore-unmatch", "--", snippets.WorkFolder},
-		add,
-	} {
-		if _, err := r.run(ctx, call{env: env, args: args}); err != nil {
-			return "", err
+	for at, in := range from.index {
+		if !kept[at] && (in.absent || r.limited && !inScope(at) || !r.limited && inWorkFolder(at)) {
+			gone = append(gone, in.file)
 		}
 	}
-	return r.answer(ctx, call{env: env, args: []string{"write-tree"}})
+	if err := r.setIndex(ctx, env, gone, set, absent, nil); err != nil {
+		return "", nil, err
+	}
+	changed, err := r.changes(ctx, env, false)
+	if err != nil {
+		return "", nil, err
+	}
+	var there []string
+	var missing []file
+	for _, c := range changed {
+		if in, ok := from.index[c.path]; !c.gone {
+			there = append(there, c.path)
+		} else if ok {
+			missing = append(missing, in.file)
+		}
+	}
+	if err := r.setIndex(ctx, env, missing, nil, nil, nil); err != nil {
+		return "", nil, err
+	}
+	if len(there) > 0 {
+		args := []string{"update-index", "-z", "--add", "--remove", "--replace", "--stdin"}
+		if _, err := r.run(ctx, call{env: env, args: args, stdin: joinNUL(there)}); err != nil {
+			return "", nil, err
+		}
+	}
+	if len(gone)+len(set)+len(changed) == 0 {
+		return "", kept, nil
+	}
+	tree, err = r.answer(ctx, call{env: env, args: []string{"write-tree"}})
+	return tree, kept, err
 }
 
-// message says what changed between two trees.
-func (r *repo) message(ctx context.Context, before, after string) (string, error) {
+// message says what changed between two trees, with an empty text for nothing. It refuses a change of a file that is not in the folder on purpose.
+func (r *repo) message(ctx context.Context, before, after string, kept map[string]bool) (string, error) {
 	out, err := r.run(ctx, call{args: []string{"diff-tree", "-r", "-z", "--no-renames", "--name-status", before, after}})
 	if err != nil {
 		return "", err
 	}
 	changed := splitNUL(out)
+	for i := 1; i < len(changed); i += 2 {
+		if kept[changed[i]] || r.limited && !inScope(changed[i]) {
+			return "", fmt.Errorf("the commit would change %q, which is not in the folder", changed[i])
+		}
+	}
+	if len(changed) == 0 {
+		return "", nil
+	}
 	if len(changed) != 2 {
 		return fmt.Sprintf("Change %d files\n", len(changed)/2), nil
 	}
@@ -294,50 +409,47 @@ func (r *repo) message(ctx context.Context, before, after string) (string, error
 }
 
 // record makes a commit of tree on top of from and moves the branch to it, unless it has moved since.
-func (r *repo) record(ctx context.Context, index *heldIndex, from head, tree, message string) error {
-	env, err := r.identity(ctx)
-	if err != nil {
-		return err
-	}
+func (r *repo) record(ctx context.Context, index *heldIndex, from head, tree, message string) (string, error) {
+	env := r.identity()
 	args := []string{"commit-tree", "--no-gpg-sign", "-F", "-"}
 	if from.commit != "" {
 		args = append(args, "-p", from.commit)
 	}
 	commit, err := r.answer(ctx, call{env: env, args: append(args, tree), stdin: message})
 	if err != nil {
-		return err
+		return "", err
 	}
 	if ctx.Err() != nil {
-		return context.Cause(ctx)
+		return "", context.Cause(ctx)
 	}
 	// From here on it takes moments, and to stop in between would leave the lock files of Git behind.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTime)
 	defer cancel()
 	subject, _, _ := strings.Cut(message, "\n")
 	if _, err := r.run(ctx, call{env: env, args: []string{"update-ref", "-m", "commit: " + subject, from.branch, commit, from.commit}}); err != nil {
-		return err
+		return "", err
 	}
-	return index.install()
+	return commit, index.install()
 }
 
 // identity returns the variables for the author of a commit: none where the user has set a name and an address in the
 // configuration of Git, else a neutral identity, as Git would take the names of the account and the computer.
-func (r *repo) identity(ctx context.Context) ([]string, error) {
-	var env []string
-	missing := false
-	for _, who := range []string{"AUTHOR", "COMMITTER"} {
-		_, err := r.run(ctx, call{args: []string{"var", "GIT_" + who + "_IDENT"}})
-		var failed *gitError
-		if err != nil && !errors.As(err, &failed) {
-			return nil, err
+func (r *repo) identity() []string {
+	set := func(role, key string) bool {
+		value := r.known[role+"."+key]
+		if value == "" {
+			value = r.known["user."+key]
 		}
-		missing = missing || err != nil
-		env = append(env, "GIT_"+who+"_NAME=Snippets", "GIT_"+who+"_EMAIL=snippets@invalid")
+		return strings.Trim(value, " .,:;<>\"\\'") != "" // Git drops these
 	}
-	if !missing {
-		return nil, nil
+	if set("author", "name") && set("author", "email") && set("committer", "name") && set("committer", "email") {
+		return nil
 	}
-	return env, nil
+	return neutral
+}
+
+var neutral = []string{
+	"GIT_AUTHOR_NAME=Snippets", "GIT_AUTHOR_EMAIL=snippets@invalid", "GIT_COMMITTER_NAME=Snippets", "GIT_COMMITTER_EMAIL=snippets@invalid",
 }
 
 // heldIndex is the lock Git takes for the index of a repository. While it is held, no other Git adds, commits, merges

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,6 +39,10 @@ var inherited = []string{
 type repo struct {
 	program string
 	dir     string // the folder of the source
+	// limited says that the source is not the person's own, see Entry.Own.
+	limited bool
+	// known are the settings of this package, the names for a commit and the command for ssh, as Git is configured.
+	known map[string]string
 	// silent turns off what the configuration of the user names: programs for filters and hooks.
 	silent []string
 }
@@ -46,6 +51,8 @@ type repo struct {
 type call struct {
 	args  []string
 	stdin string
+	// out gets the output in place of the caller, and without a limit.
+	out io.Writer
 	// env and config hold for this call alone and win over what run sets. Other programs may see config, as it stands
 	// among the arguments, so a secret belongs into env.
 	env    []string
@@ -95,20 +102,25 @@ func findGit(ctx context.Context) (string, error) {
 }
 
 // openRepo prepares the calls for the source in the folder dir, which must exist.
-func openRepo(ctx context.Context, program, dir string) (*repo, error) {
-	r := &repo{program: program, dir: dir}
-	out, err := r.run(ctx, call{args: []string{"config", "--null", "--name-only", "--get-regexp", `^(filter|hook)\.`}})
+func openRepo(ctx context.Context, program, dir string, limited bool) (*repo, error) {
+	r := &repo{program: program, dir: dir, limited: limited, known: map[string]string{}}
+	out, err := r.run(ctx, call{args: []string{"config", "--null", "--get-regexp", `^(filter|hook|snippets|user|author|committer)\.|^core\.sshcommand$`}})
 	if err != nil && !saidNo(err) {
 		return nil, err
 	}
-	for _, key := range splitNUL(out) {
+	for _, setting := range splitNUL(out) {
+		key, value, _ := strings.Cut(setting, "\n")
 		kind, rest, _ := strings.Cut(key, ".")
+		if kind != "filter" && kind != "hook" {
+			r.known[key] = value
+			continue
+		}
 		end := strings.LastIndexByte(rest, '.')
 		if end < 0 {
 			continue
 		}
 		name := kind + "." + rest[:end]
-		if strings.ContainsAny(name, "=\n") {
+		if strings.Contains(name, "=") {
 			return nil, fmt.Errorf("the configuration of git holds %q, which cannot be turned off", clean(name))
 		}
 		off := []string{name + ".enabled=false"}
@@ -136,6 +148,9 @@ func (r *repo) run(ctx context.Context, c call) ([]byte, error) {
 	}
 	out, said := &limited{most: maxOutput}, &tail{}
 	cmd.Stdout, cmd.Stderr = out, said
+	if c.out != nil {
+		cmd.Stdout = c.out
+	}
 	err := runContained(cmd)
 	var exit *exec.ExitError
 	switch {
@@ -163,6 +178,9 @@ func (r *repo) settings() []string {
 		"core.autocrlf=false", // the content is the same on every device
 		"core.safecrlf=false",
 		"core.splitIndex=false",
+		// With them Git refuses a whole tree for one name. Git writes no file here, and nameProblem checks each.
+		"core.protectNTFS=false",
+		"core.protectHFS=false",
 		"credential.interactive=false",
 		"user.useConfigOnly=true", // no name from the account and the computer
 		"i18n.commitEncoding=UTF-8",
