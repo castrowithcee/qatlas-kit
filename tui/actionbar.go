@@ -29,10 +29,19 @@ type barButton struct {
 	action ActionID
 	label  string
 	class  barClass
+	icon   string // before the label, see Styles.actionIcon
 }
 
-// cells is the width of the button, the same in every look: the label with a blank on both sides.
-func (b barButton) cells() int { return lipgloss.Width(b.label) + 2 }
+// cells is the width of the button as drawn.
+func (b barButton) cells() int { return lipgloss.Width(b.text()) }
+
+// text is the button: its label with a blank on both sides, and its icon with a blank before the label.
+func (b barButton) text() string {
+	if b.icon == "" {
+		return " " + b.label + " "
+	}
+	return " " + b.icon + " " + b.label + " "
+}
 
 // barEnds are the two actions at the right end of every bar, each with the label the frame gives it.
 func barEnds() [2]BarAction {
@@ -119,7 +128,7 @@ func (f *frameRun) barButtons(spec FrameSpec) (left, right []barButton) {
 		label := Escape(lookup(f.text, a.Label))
 		if _, ok := f.keys.barKey(a.Action, spec.Input); ok && label != "" && !given[a.Action] {
 			given[a.Action] = true
-			place(barButton{a.Action, label, barGiven}, a.Action)
+			place(barButton{action: a.Action, label: label, class: barGiven}, a.Action)
 		}
 	}
 	hints := slices.DeleteFunc(slices.Clone(spec.Footer), func(h Hint) bool { return !h.onBar() || given[h.Action] })
@@ -132,12 +141,12 @@ func (f *frameRun) barButtons(spec FrameSpec) (left, right []barButton) {
 		for _, k := range g.Keys {
 			ids = append(ids, k.Action)
 		}
-		place(barButton{ids[0], f.barLabel(g), barClassOf(g.Kind)}, ids...)
+		place(barButton{action: ids[0], label: f.barLabel(g), class: barClassOf(g.Kind)}, ids...)
 	}
 	for i, end := range ends {
 		if found[i].action == "" && (f.over == nil || f.over.opens(end.Action)) {
 			if id, ok := f.keys.wayUnder(end.Action, spec.Input); ok {
-				found[i] = barButton{id, Escape(lookup(f.text, end.Label)), barAlways}
+				found[i] = barButton{action: id, label: Escape(lookup(f.text, end.Label)), class: barAlways}
 			}
 		}
 		if found[i].action != "" {
@@ -188,8 +197,8 @@ func (f *frameRun) barLabel(g HintGroup) string {
 }
 
 // fitBar drops buttons until the bar fits width: the hints from the last one, the actions of FrameSpec.Bar, the hints
-// that stay; then it shortens the answers, the longest first, and drops the help. The action overview, which lists
-// what is gone, stays to the end.
+// that stay; then it takes the icons off what is left, so that no name gives way to one, shortens the answers, the
+// longest first, and drops the help. The action overview, which lists what is gone, stays to the end.
 func (s Styles) fitBar(left, right []barButton, width, gap int) ([]barButton, []barButton) {
 	fits := func() bool {
 		total := -gap
@@ -205,6 +214,13 @@ func (s Styles) fitBar(left, right []barButton, width, gap int) ([]barButton, []
 		for i := len(left) - 1; i >= 0 && !fits(); i-- {
 			if left[i].class == class {
 				left = slices.Delete(left, i, i+1)
+			}
+		}
+	}
+	if !fits() {
+		for _, buttons := range [][]barButton{left, right} {
+			for i := range buttons {
+				buttons[i].icon = ""
 			}
 		}
 	}
@@ -232,6 +248,11 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 	if f.keys.flat() {
 		sep, sepWidth = "", 0
 	}
+	for _, buttons := range [][]barButton{left, right} {
+		for i := range buttons {
+			buttons[i].icon = f.styles.actionIcon(f.keys, buttons[i].action)
+		}
+	}
 	left, right = f.styles.fitBar(left, right, width, sepWidth)
 	var b strings.Builder
 	var targets []Target
@@ -242,7 +263,7 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 				b.WriteString(sep)
 				x += sepWidth
 			}
-			b.WriteString(ground.Render(" " + btn.label + " "))
+			b.WriteString(ground.Render(btn.text()))
 			if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
 				targets = append(targets, Target{Rect: r, Action: btn.action})
 			}

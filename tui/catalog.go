@@ -213,6 +213,7 @@ const (
 	TextActionsTitle   TextID = "tui.actions.title"
 	TextActionsRun     TextID = "tui.actions.run"
 	TextActionsNone    TextID = "tui.actions.none"
+	TextActionsNoMatch TextID = "tui.actions.nomatch"
 	TextInfoLink       TextID = "tui.info.link"
 	TextInfoOpenLink   TextID = "tui.info.openlink"
 
@@ -709,6 +710,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextActionsTitle:   "Actions",
 			TextActionsRun:     "run",
 			TextActionsNone:    "No actions to show.",
+			TextActionsNoMatch: "No action matches %q.",
 			TextInfoLink:       "Documentation:",
 			TextInfoOpenLink:   "open link",
 
@@ -1183,6 +1185,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextActionsTitle:   "Aktionen",
 			TextActionsRun:     "ausführen",
 			TextActionsNone:    "Keine Aktionen zu zeigen.",
+			TextActionsNoMatch: "Keine Aktion passt zu %q.",
 			TextInfoLink:       "Dokumentation:",
 			TextInfoOpenLink:   "Link öffnen",
 

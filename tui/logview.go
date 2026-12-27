@@ -81,12 +81,12 @@ const (
 // actions, so the table keeps one meaning per key.
 func LogViewActions() []Action {
 	return []Action{
-		{ID: ActionLogFollow, Level: LevelLetter, DefaultKeys: []string{"L"}, Help: TextLogFollow},
-		{ID: ActionLogNextMatch, Level: LevelLetter, DefaultKeys: []string{"]"}, Help: TextLogNextMatch},
-		{ID: ActionLogPrevMatch, Level: LevelLetter, DefaultKeys: []string{"["}, Help: TextLogPrevMatch},
-		{ID: ActionLogWrap, Level: LevelLetter, DefaultKeys: []string{"w"}, Help: TextLogWrap},
-		{ID: ActionLogTimestamps, Level: LevelLetter, DefaultKeys: []string{"t"}, Help: TextLogTimestamps},
-		{ID: ActionLogFilter, Level: LevelLetter, DefaultKeys: []string{"T"}, Help: TextLogFilter},
+		{ID: ActionLogFollow, Level: LevelLetter, DefaultKeys: []string{"L"}, Help: TextLogFollow, IconName: "play"},
+		{ID: ActionLogNextMatch, Level: LevelLetter, DefaultKeys: []string{"]"}, Help: TextLogNextMatch, IconName: "sort-descending"},
+		{ID: ActionLogPrevMatch, Level: LevelLetter, DefaultKeys: []string{"["}, Help: TextLogPrevMatch, IconName: "sort-ascending"},
+		{ID: ActionLogWrap, Level: LevelLetter, DefaultKeys: []string{"w"}, Help: TextLogWrap, IconName: "list"},
+		{ID: ActionLogTimestamps, Level: LevelLetter, DefaultKeys: []string{"t"}, Help: TextLogTimestamps, IconName: "clock"},
+		{ID: ActionLogFilter, Level: LevelLetter, DefaultKeys: []string{"T"}, Help: TextLogFilter, IconName: "filter"},
 	}
 }
 

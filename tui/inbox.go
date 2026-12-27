@@ -21,7 +21,7 @@ const ActionInbox ActionID = "messages"
 // key would be reserved in every tool: the application chooses level and key and opens the window itself. It
 // is also what a click on the mark of Inbox.Mark runs.
 func InboxAction(level KeyLevel, key string) Action {
-	return Action{ID: ActionInbox, Level: level, DefaultKeys: []string{key}, Help: TextKeyInbox, Explain: TextExplainInbox}
+	return Action{ID: ActionInbox, Level: level, DefaultKeys: []string{key}, Help: TextKeyInbox, Explain: TextExplainInbox, IconName: "bell"}
 }
 
 // InboxEntry is one message. Title and Details are plain text the window escapes; neither may hold a secret.

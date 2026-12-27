@@ -507,7 +507,7 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 func (h *Help) keysRef(width int, styles Styles) []textRow {
 	var labels []string
 	for _, id := range h.keys.ways(ActionActions) {
-		if !h.keys.known(id) {
+		if !h.keys.known(id) || !h.keys.shows(id) {
 			continue
 		}
 		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {

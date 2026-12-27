@@ -6,6 +6,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/doctor/doctorview"
 	"github.com/castrowithcee/qatlas-kit/snippets/snippetpick"
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/icons"
 )
 
 // The actions of the program. A click on a target runs the same action as its key. Those that
@@ -142,6 +143,22 @@ var savedPages = []string{pageOf("forms", "fields"), pageOf("forms", "dates"), p
 // formPages are the tabs with a form, whose keys a form needs.
 var formPages = append(slices.Clone(savedPages), pageOf("settings", "page"), pageOf("settings", "look"), pageOf("settings", "input"))
 
+// actionIcons are the icons of the program's own actions; those of the kit bring theirs.
+var actionIcons = map[tui.ActionID]tui.IconName{
+	actEnter: icons.ExternalLink, actLink: icons.ExternalLink, actYes: icons.Check, actNo: icons.Cross,
+	actCount: icons.CirclePlus, actCountReset: icons.CircleMinus, actFoldAll: icons.CircleMinus, actUnfoldAll: icons.CirclePlus,
+	actRefill: icons.Exchange, actNextBed: icons.SkipForward, actWork: icons.Play, actWorkStop: icons.Stop,
+	actAsk: icons.Help, actNotice: icons.Bell, actReset: icons.Exchange, actRemoveAll: icons.Trash,
+	actAddCode: icons.Plus, actDropCode: icons.Trash, actInWindow: icons.Window, actSymbols: icons.Palette,
+	actPick: icons.List, actSuggest: icons.Lightbulb, actSnippets: icons.Clipboard, actSnipNew: icons.Plus,
+	actSnipEdit: icons.Pencil, actTake: icons.Check, actClear: icons.Cross,
+	actDocClose: icons.Cross, actDocChoose: icons.Files,
+	actFileRange: icons.List, actFileUnselect: icons.CircleMinus, actFileSort: icons.SortAscending,
+	actFileReverse: icons.SortDescending, actFileDirsFirst: icons.Folder, actFileHidden: icons.Eye,
+	actFileColumns: icons.LayoutList, actChatThanks: icons.Heart, actChatLater: icons.Clock,
+	panelActions[0]: icons.LayoutList, panelActions[1]: icons.LayoutGrid, panelActions[2]: icons.LayoutDashboard,
+}
+
 // keyTable is the key table of the program: the standard actions of the kit that the program has, the fixed
 // keys every terminal interface shares, then the actions of single tabs, each bound to its page.
 func keyTable() []tui.Action {
@@ -268,6 +285,9 @@ func keyTable() []tui.Action {
 		}
 		if table[i].Explain == "" {
 			table[i].Explain = explainOf(table[i].ID)
+		}
+		if name, ok := actionIcons[table[i].ID]; ok {
+			table[i].IconName = name
 		}
 	}
 	return table

@@ -89,8 +89,8 @@ const (
 // to its table; TextViewKeys then names them.
 func TextViewActions() []Action {
 	return []Action{
-		{ID: ActionTextNumbers, Level: LevelLetter, DefaultKeys: []string{"#"}, Help: TextViewNumbers},
-		{ID: ActionTextReveal, Level: LevelLetter, DefaultKeys: []string{"V"}, Help: TextViewReveal},
+		{ID: ActionTextNumbers, Level: LevelLetter, DefaultKeys: []string{"#"}, Help: TextViewNumbers, IconName: "layout-list"},
+		{ID: ActionTextReveal, Level: LevelLetter, DefaultKeys: []string{"V"}, Help: TextViewReveal, IconName: "eye"},
 	}
 }
 

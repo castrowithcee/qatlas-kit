@@ -30,7 +30,8 @@ func TestStandardActionsFormAValidTableWithTextsInBothLanguages(t *testing.T) {
 				t.Errorf("%s: no explanation %q in %s", a.ID, a.Explain, lang)
 			}
 		}
-		if key := a.DefaultKeys[0]; reservedKeys[key] != a.ID {
+		// ctrl+space is not reserved, so a table with an action of its own on it stays valid.
+		if key := a.DefaultKeys[0]; reservedKeys[key] != a.ID && a.ID != ActionActionsCtrlSpace {
 			t.Errorf("%s: its key %q is not reserved for it", a.ID, key)
 		}
 	}
@@ -134,7 +135,7 @@ func TestActionOverviewIsOnKAndF4AndBothMayMove(t *testing.T) {
 	if got := k.Keys(ActionActions); !slices.Equal(got, []string{"k"}) {
 		t.Errorf("keys action = %q, want k", got)
 	}
-	if got := k.SecondWays(ActionActions); !slices.Equal(got, []ActionID{ActionActionsF4}) || !slices.Equal(k.Keys(ActionActionsF4), []string{"f4"}) {
+	if got := k.SecondWays(ActionActions); !slices.Equal(got, []ActionID{ActionActionsF4, ActionActionsCtrlSpace}) || !slices.Equal(k.Keys(ActionActionsF4), []string{"f4"}) {
 		t.Errorf("second way %v on %q, want keys.f4 on f4", got, k.Keys(ActionActionsF4))
 	}
 	for _, tt := range []struct {
@@ -295,5 +296,37 @@ func TestDeleteInATextFieldOfAFormOnlyEdits(t *testing.T) {
 	}
 	if act, _ := f.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl}); act != ActionSave {
 		t.Errorf("ctrl+s in the form gave %q", act)
+	}
+}
+
+// A table without a place for ctrl+space stays valid, and outside the flat look the way on it is not named.
+func TestCtrlSpaceYieldsAndStaysUnnamedWhenFramed(t *testing.T) {
+	own := Action{ID: "complete", Level: LevelLetter, DefaultKeys: []string{ctrlSpaceKey}, Help: "k.water", SecondWayOf: ActionSearch}
+	without := slices.DeleteFunc(StandardActions(), func(a Action) bool { return a.ID == ActionActions || a.ID == ActionActionsF4 })
+	for name, table := range map[string][]Action{"held": append(StandardActions(), own), "no first way": without} {
+		k, err := NewKeymap(table, CharsetUnicode)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if k.named(ActionActionsCtrlSpace) {
+			t.Errorf("%s: the way on ctrl+space stayed", name)
+		}
+	}
+	k, err := NewKeymap(StandardActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nul := tea.KeyPressMsg{Code: '@', Mod: tea.ModCtrl}
+	if !k.Is(nul, ActionActionsCtrlSpace, InputText) {
+		t.Error("ctrl+@ does not act")
+	}
+	if k.shows(ActionActionsCtrlSpace) {
+		t.Error("named although framed")
+	}
+	if err := k.Bind(map[ActionID]string{ActionActionsCtrlSpace: "f6"}); err != nil {
+		t.Error(err)
+	}
+	if err := k.Bind(map[ActionID]string{ActionSave: ctrlSpaceKey}); err == nil {
+		t.Error("another action took ctrl+space")
 	}
 }

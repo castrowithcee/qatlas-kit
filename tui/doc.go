@@ -39,9 +39,12 @@
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
-// overview from a text field where k types a character. A user may move both to another key, unlike f9. A
-// table without the help action or ActionActions leaves out its second way as well. A Form or Dialog does not
-// handle f9 or f4; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
+// overview from a text field where k types a character, and ActionActionsCtrlSpace a further one on ctrl+space,
+// which some terminals send as ctrl+@ and some systems keep for themselves. A user may move all three to another
+// key, unlike f9. NewKeymap drops the way on ctrl+space where the table has no ActionActions or another action
+// holds the key; outside the flat look of Keymap.SetLook it acts but no help, overview or action bar names it. A
+// table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
+// Dialog does not handle f9, f4 or ctrl+space; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
 // SuggestedActions returns common actions such as test, start, logs and approve on the keys suggested for them, so
@@ -233,8 +236,10 @@
 // that acts in the input focus, and the page does not name them itself: a click yields the action of the first such way,
 // in a text field ActionActionsF4 and ActionHelpF9. An action of Bar and Footer stands once.
 //
-// A button shows its label alone, never its key: the key stands in the action overview beside name and sentence. All
-// buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
+// A button shows its label, never its key: the key stands in the action overview beside name and sentence. In the flat
+// look of Keymap.SetLook the icon of the action (Action.IconName) stands before the label where Styles.WithIcons shows
+// one. An application names it once on the action, and the context menu draws the same; the actions of the kit, such as
+// those of StandardActions, bring icons of the set of tui/icons. All buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
 // The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour and
 // between two buttons a point (GlyphBarSeparator) in the accent colour, moved towards the text colour as far as reading
 // it needs, except in the flat look of Keymap.SetLook, which leaves the points out. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
@@ -243,8 +248,8 @@
 // its action over its whole width and no focus zone.
 //
 // The bar never wraps. Where the width runs short the hints leave first, the one with the highest Priority before the others
-// and of equal ones the later, then the actions of Bar from the last one, then the hints that always stay; answers are
-// shortened instead, and the help goes last, so the way to the overview stays. What leaves the bar stands in the action
+// and of equal ones the later, then the actions of Bar from the last one, then the hints that always stay. Only then
+// do the icons go, so that no name gives way to one; answers are shortened instead of leaving, and the help goes last, so the way to the overview stays. What leaves the bar stands in the action
 // overview, see ActionOverviewSpec.Hints; a key table without ActionActions has no such place. An action without a key
 // that acts in the input focus does not appear, so a click is never stronger than a key, but the row stands wherever the
 // page or the table has an action for it, so the workspace does not move while the person types.
@@ -382,6 +387,12 @@
 //		err := stack.OpenContextMenu(tui.ContextMenuSpec{X: r.X, Y: r.Y, Keys: keys, Actions: actionsOf(id),
 //			Acts: func(act tui.ActionID) bool { id, ok := list.MenuEntry(r); return ok && acts(act, id) }}, page, run)
 //	}
+//
+// In the flat look of Keymap.SetLook a row holds the icon of the action and its name at the left and the key dimmed at
+// the right. The names stand in one column, also that of an action without an icon; where no row has one to show,
+// there is no such column. A Hint with GroupStart sets a line before its row, which takes no click and no mark, counts
+// in the height and scrolls with the rows; a group start of an action the menu leaves out passes to the next one. In
+// the framed look neither icons nor lines show.
 //
 // The menu is a shortcut and no place of its own: every action in it also stands in the action overview of the page,
 // and run is the function the key of the action calls, so a question comes as with the key. Acts is asked before that:
@@ -690,18 +701,28 @@
 // the back key, which closes with the same action. Up, down, page up and down, first and last move the selection and stop at the
 // ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
-// has closed the overview, and a second way hands over the action of its row. The search key starts a filter
+// has closed the overview, and a second way hands over the action of its row. Framed, the search key starts a filter
 // over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
 // filter, and back ends it before a second back closes the overview, as do the keys of Keys.Overview and its
 // second ways, while the filter is typed those that type no character, and the key line names the one that
-// acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
+// acts.
+//
+// In the flat look, by Keymap.SetLook or ActionOverviewSpec.FieldLook, the search has the focus from the start and
+// Input is InputText: every character, also that of Keys.Overview, of Keys.Search or of a listed action, is
+// text, and only keys that act in a text field act. Enter runs the marked row, and back closes at once, also with
+// text in the search. Typing finds, without regard to case, first the names whose word initials or start match,
+// then the other names, then the sentences, then the keys; equal matches keep their order, the groups lose their
+// headings and the mark goes to the first match. A row holds the icon, the name, the sentence and, at the right
+// end, the keys; where the sentence has too little room it stands under the name.
+//
+// Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
 // room allows, with the filter above the rows, a scroll bar beside them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the action bar. Keys are drawn in the accent
 // colour and every text goes through Escape. ActionOverview.Input is the input focus of the screen: InputText
-// while a filter is typed.
+// while a filter is typed, in the flat look always.
 //
 // Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
 // ASCII letter or digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the
@@ -1031,7 +1052,7 @@
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
 // keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionActions and its second
-// ways in the binding in force, "k/F4" in the default table, that points to the action overview, and a click on
+// ways in the binding in force, "k/F4" in the default table, "k/F4/ctrl+space" in the flat look, that points to the action overview, and a click on
 // it yields ActionActions. A table without ActionActions, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
@@ -1375,7 +1396,8 @@
 //	view, targets := windows.Draw(st, frame, spec)
 //	view, v.Images = set.Place(st, view, width, height)    // the last step, after everything drawn over the screen
 //
-// IconName of FrameSpec, Area, Command and ListItem names an icon before the product name, the title on the tab line
+// Action.IconName names the icon of an action, see the action bar and the context menu. IconName of FrameSpec, Area,
+// Command and ListItem names an icon before the product name, the title on the tab line
 // and in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In
 // the drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character,
 // and Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its
@@ -1640,6 +1662,9 @@
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
 //     key terminals take for themselves. Default: empty, such a key is refused.
+//   - Action.IconName: the icon of the action in the action bar and the context menu of the flat look; a second way
+//     without one takes that of its first. Default: empty, the name alone.
+//   - Hint.GroupStart: a line before the action in a context menu of the flat look. Default: false, none.
 //   - Action.Pages: ties the action to the pages it acts on, so it may share a key with an action that has
 //     pages and no page in common. A page name is not empty and is listed once. Default: none; the action is
 //     visible on every page and shares a key with none.
