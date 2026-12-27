@@ -36,6 +36,12 @@
 //	confirm: true
 //	keys:
 //	  viewer: l
+//	translations:
+//	  de:
+//	    name: Version installieren
+//	    variables:
+//	      version:
+//	        comment: ohne v, etwa 0.3.0
 //
 // The keys in detail:
 //
@@ -53,10 +59,30 @@
 //   - files: a file name pattern the snippet applies to, matched by the application.
 //   - confirm: true asks before the snippet runs.
 //   - keys: the key that runs the snippet in a tool, by the name of the tool.
+//   - translations: the snippet in other languages, as described below.
 //
 // Line breaks and tabs are the only control characters, and only text and the values of variables may hold them. A
 // carriage return is one of the others, so text from Windows needs plain line breaks. A key that is not in this list
 // is kept and has no meaning. A wrong value of a key in the list makes the file damaged.
+//
+// # Translations
+//
+// The fields of a snippet are its original, in whatever language. translations holds others under their language tag,
+// such as de or de-AT, without regard to capital letters. Each may have a name, the comments of variables and, for a
+// snippet of the kind text, the text. A command and a script stay the same in every language, and so do defaults and
+// choices.
+//
+// Snippet.In and ScriptInfo.In give the snippet in one language. Each field comes from the closest translation that has
+// it, so for de-AT from de-AT, then from de, and else from the original. Without a translation for the language that is
+// the original.
+//
+// A variable has the same name in every language. A translated text must ask for the same values and refer to the same
+// scripts as the original. If it does not, or if the snippet is a command, the original text is used, and
+// Snippet.TextProblems says why. The file is not damaged by that. The name and the comments of the translation hold all
+// the same.
+//
+// Change writes the original, and the translations as they stand in Snippet.Translations. So change a snippet as Load
+// gave it, and not what In returned.
 //
 // # IDs
 //
@@ -102,7 +128,7 @@
 // folders below scripts, and a script has at most 1 MiB. It may hold any bytes, and they are kept as they are.
 //
 // The metadata of backup/db.sh lie in backup/db.sh.yaml. They are optional and may hold the keys name, tags, os,
-// variables, replaces, files, confirm and keys with the meaning they have for a snippet, and args:
+// variables, replaces, files, confirm, keys and translations with the meaning they have for a snippet, and args:
 //
 //	name: Save the database
 //	args: "{{database}} --keep={{days}}"
@@ -170,10 +196,10 @@
 // # Taking a File over
 //
 // Import takes the snippets of a File into a Source: command becomes text, and the comments and unknown keys of each
-// entry come along. An unknown key called kind, text, os, variables or replaces meant nothing in the File, so it gets
-// old- in front of its name instead of a meaning. The File stays byte for byte as it is, so an older program can go on
-// with it. The names taken over are remembered in a file whose path the application gives. It belongs to this device,
-// so it lies outside of the source, and its lock and a folder backups lie beside it.
+// entry come along. An unknown key called kind, text, os, variables, replaces or translations meant nothing in the
+// File, so it gets old- in front of its name instead of a meaning. The File stays byte for byte as it is, so an older
+// program can go on with it. The names taken over are remembered in a file whose path the application gives. It belongs
+// to this device, so it lies outside of the source, and its lock and a folder backups lie beside it.
 //
 // An application calls Import before each Load. A name that an older program adds to the File comes with the next call.
 // A name that was taken over never comes again, also after the snippet was changed, renamed or deleted in the source or

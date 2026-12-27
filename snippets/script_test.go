@@ -58,7 +58,8 @@ func TestScriptsWithAndWithoutMetadata(t *testing.T) {
 	want := ScriptInfo{
 		Name: "Save the database", Tags: []string{"backup"}, OS: []string{OSLinux}, Files: "*.sql", Confirm: true,
 		Variables: map[string]Variable{"days": {Default: "7"}}, Keys: map[string]string{"viewer": "b"}, Replaces: "other/db.sh",
-		Args: "{{database}} --keep={{days}} 'a b' {}",
+		Args:         "{{database}} --keep={{days}} 'a b' {}",
+		Translations: map[string]Translation{"de": {Name: "Sichern"}},
 	}
 	if !reflect.DeepEqual(got.ScriptInfo, want) || got.Err != nil || got.File != s.file("scripts/backup/db.sh") {
 		t.Errorf("got  %+v\nwant %+v", got, want)

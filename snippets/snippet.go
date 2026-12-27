@@ -27,7 +27,7 @@ const (
 )
 
 // Snippet is one stored command or text. Its Command is data here and is never interpreted by this package. A File
-// holds commands of one line; Kind, OS, Variables, Replaces and further lines need a Source.
+// holds commands of one line; Kind, OS, Variables, Replaces, Translations and further lines need a Source.
 type Snippet struct {
 	Name string `yaml:"name"`
 	// Kind says what Command is: "command" (the default) or "text", which no shell reads.
@@ -49,6 +49,8 @@ type Snippet struct {
 	Keys map[string]string `yaml:"keys,omitempty"`
 	// Replaces names the snippet of another source this one stands in for, as <source>/<id>.
 	Replaces string `yaml:"-"`
+	// Translations are the snippet in other languages, by a language tag such as de or de-AT. In chooses from them.
+	Translations map[string]Translation `yaml:"-"`
 }
 
 // Variable helps a person to give the value of a placeholder. None of it limits the value.
@@ -92,8 +94,8 @@ func (s Snippet) check() (key, reason string) {
 	switch {
 	case hasControl(s.Command):
 		return "command", "command must not contain control characters"
-	case s.KindOf() != KindCommand || len(s.OS) > 0 || len(s.Variables) > 0 || s.Replaces != "":
-		return "name", "kind text, os, variables and replaces need a source with one file for each snippet"
+	case s.KindOf() != KindCommand || len(s.OS) > 0 || len(s.Variables) > 0 || s.Replaces != "" || len(s.Translations) > 0:
+		return "name", "kind text, os, variables, replaces and translations need a source with one file for each snippet"
 	}
 	return s.checkFields("command")
 }
@@ -116,7 +118,7 @@ func (s Snippet) checkInSource() (key, reason string) {
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(s.Variables)) {
-		if _, n := named("{{" + name + "}}"); n != len(name)+4 {
+		if !isVariable(name) {
 			return "variables", fmt.Sprintf("variable %q must have only letters, digits, - and _", name)
 		}
 		v := s.Variables[name]
@@ -124,7 +126,16 @@ func (s Snippet) checkInSource() (key, reason string) {
 			return "variables", fmt.Sprintf("variable %q must not contain control characters other than line breaks and tabs", name)
 		}
 	}
+	if reason := s.checkTranslations(); reason != "" {
+		return "translations", reason
+	}
 	return s.checkFields("text")
+}
+
+// isVariable reports whether a placeholder can have the name.
+func isVariable(name string) bool {
+	_, n := named("{{" + name + "}}")
+	return n == len(name)+4
 }
 
 // checkFields checks what a File and a Source have in common. body is the key that holds Command.

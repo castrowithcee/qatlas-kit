@@ -92,6 +92,7 @@ func TestSourceReadsEveryField(t *testing.T) {
 			"version": {Comment: "without v, such as 0.30", Default: "0.30", Choices: []string{"0.30", "0.2.0", "2026-01-02"}}, "project": {},
 		},
 		Replaces: "other/release-install", Confirm: true, Files: "*.log", Keys: map[string]string{"viewer": "l"},
+		Translations: map[string]Translation{"de": {Name: "anders"}},
 	}
 	got := c.Snippets[0]
 	if got.ID != "work/release" || got.Revision == "" || !reflect.DeepEqual(got.Snippet, want) {

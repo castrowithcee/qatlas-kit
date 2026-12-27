@@ -135,18 +135,19 @@
 // script afterwards, nor a script a snippet. Each {{name}} in the text, or in the arguments of a script, has a comment, a
 // default and choices as soon as it is typed. They go with the name and come back with it while the form is open.
 //
-// A new entry goes to the own source. Where Spec.Writable names further ones, a choice of all of them stands in the form,
-// with the first own one chosen. Without Writable only own sources are written. Changing an entry of a source that
-// takes no change makes an own version: a new file in an own source with the comments and unknown keys of the original
-// and with replaces, so it takes the place of the original, which stays as it is. The form says so. An own version that
-// refers to scripts only the other source holds is refused until each reference names an own script. They are not
-// copied along, since an own script runs without the question that one of others needs. Nor can a script that is no text
-// become an own version, as nobody could see it.
+// A new entry goes to the own source. Where Spec.Writable names further ones, a choice of all of them stands in the
+// form, with the first own one chosen. Without Writable only own sources are written. Changing an entry of a source
+// that takes no change makes an own version: a new file in an own source with the comments and unknown keys of the
+// original and with replaces, so it takes the place of the original, which stays as it is. It begins in the language of
+// the list and has no translations. The form says so. An own version that refers to scripts only the other source holds
+// is refused until each reference names an own script. They are not copied along, since an own script runs without the
+// question that one of others needs. Nor can a script that is no text become an own version, as nobody could see it.
 //
-// A change keeps everything the form does not show: comments and unknown keys of the file, replaces, the keys of other
-// tools, and help for names the text does not have. A field that cannot show a value as it is, such as a tag that stands
-// there twice, changes it only if the person changes that field. Saving without a change writes nothing. The content of
-// a script that is no text is not shown and never changes.
+// The form shows and changes the original of an entry, whatever the language of the list. A change keeps everything the
+// form does not show: translations, comments and unknown keys of the file, replaces, the keys of other tools, and help
+// for names the text does not have. A field that cannot show a value as it is, such as a tag that stands there twice,
+// changes it only if the person changes that field. Saving without a change writes nothing. The content of a script
+// that is no text is not shown and never changes.
 //
 // If the file changed since the form was opened, nothing is written and all input stays. What the person did not touch
 // then shows the new content, and a field both changed says what the other one put there. Only a further save writes.

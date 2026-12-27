@@ -3,6 +3,7 @@ package snippets
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -103,24 +104,33 @@ func needs(parts []part) Needs {
 	return out
 }
 
+// pointed returns text, which has the parts, with every reference to the script from pointing to the script to.
+func pointed(text string, parts []part, from, to string) string {
+	var b strings.Builder
+	done := 0
+	for _, p := range parts {
+		if p.kind == 's' && p.text == from {
+			b.WriteString(text[done:p.at] + scriptMark + to + "}}")
+			done = p.at + len(scriptMark) + len(from) + len("}}")
+		}
+	}
+	return b.String() + text[done:]
+}
+
 // WithScript returns s with every reference to the script from pointing to the script to instead, also in a place where
-// a reference is refused.
+// a reference is refused, and in the texts of the translations.
 func (s Snippet) WithScript(from, to string) (Snippet, error) {
 	if err := CheckScriptPath(to); err != nil {
 		return Snippet{}, err
 	}
 	parts, _ := s.partsOf()
-	var b strings.Builder
-	done := 0
-	for _, p := range parts {
-		if p.kind == 's' && p.text == from {
-			b.WriteString(s.Command[done:p.at] + scriptMark + to + "}}")
-			done = p.at + len(scriptMark) + len(from) + len("}}")
-		}
-	}
-	b.WriteString(s.Command[done:])
 	next := s
-	next.Command = b.String()
+	next.Command = pointed(s.Command, parts, from, to)
+	next.Translations = maps.Clone(s.Translations)
+	for lang, t := range next.Translations {
+		t.Text = pointed(t.Text, textParts(t.Text), from, to)
+		next.Translations[lang] = t
+	}
 	// Where quotes stand in the wrong place, one in the path may decide what counts as a reference.
 	want := needs(parts).Scripts
 	for i := range want {
