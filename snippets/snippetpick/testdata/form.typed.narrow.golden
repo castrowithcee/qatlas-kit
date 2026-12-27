@@ -7,8 +7,8 @@ Snippet !                          #
           +-----------------------+#
           #=======================##
 > Command | # don't rush          |#
-          | echo {{bed}} >> note  |#
-          | s.txt_                |#
+          | echo {{bed}} >>       |#
+          | notes.txt_            |#
           #=======================##
           ! In the input line of a #
           shell this is not used,  #
