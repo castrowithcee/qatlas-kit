@@ -161,11 +161,13 @@
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
 //
-// k opens the action overview wherever nothing is typed and F4 from anywhere, a text field included, where k is
-// text; it stands over the dimmed screen or, where it does not fit, in the workspace with its keys in the action bar. It lists every action of the key table with its
-// keys, short name and a sentence in English or German, filters by "/" and runs the action of a row on enter,
-// a click or the action's own key as a click on the line to the overview in the help does; Esc, k and F4 close
-// it, F4 also while the filter is typed. It names the actions of the open tab, which carry its page, and those
+// k opens the action overview wherever nothing is typed, F4 and ctrl+space from anywhere, a text field included,
+// where k is text, as does a click on the line to the overview in the help; it stands over the dimmed screen or,
+// where it does not fit, in the workspace with its keys in the action bar. It lists every action of the key table
+// with its icon, short name, a sentence in English or German and its keys. Flat, as the demo starts, typing searches
+// at once, enter or a click runs a row and Esc, F4 and ctrl+space close it; framed, it filters by "/", a row runs
+// also on the action's own key, and Esc, k, F4 and ctrl+space close it, the last two also while the filter is
+// typed. It names the actions of the open tab, which carry its page, and those
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the

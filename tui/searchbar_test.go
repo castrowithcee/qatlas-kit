@@ -70,9 +70,9 @@ var searchSites = map[string]searchSite{
 		d.list.query = newTextLine(query)
 		return d.ChoiceView(st, width, 20)
 	}},
-	"ActionOverview": {states: bothStates, draw: func(t *testing.T, st Styles, width int, query string, focused bool) (string, []Target) {
+	"ActionOverview": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {
 		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = FieldsFlat })
-		o.searching, o.query = focused, newTextLine(query)
+		o.query = newTextLine(query)
 		return o.View(st, width, 20)
 	}},
 	"Help": {states: focusedOnly, draw: func(t *testing.T, st Styles, width int, query string, _ bool) (string, []Target) {

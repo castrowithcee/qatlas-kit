@@ -39,9 +39,12 @@
 // a text field where "?" types a character; the Help closes on it as on the help key, and Keymap.SecondWays
 // finds such actions. ActionActions opens the action overview with k where nothing is typed; k is reserved for it
 // in every tool, as a letter no other binding may take. ActionActionsF4 is its second way on f4, which reaches the
-// overview from a text field where k types a character. A user may move both to another key, unlike f9. A
-// table without the help action or ActionActions leaves out its second way as well. A Form or Dialog does not
-// handle f9 or f4; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
+// overview from a text field where k types a character, and ActionActionsCtrlSpace a further one on ctrl+space,
+// which some terminals send as ctrl+@ and some systems keep for themselves. A user may move all three to another
+// key, unlike f9. NewKeymap drops the way on ctrl+space where the table has no ActionActions or another action
+// holds the key; outside the flat look of Keymap.SetLook it acts but no help, overview or action bar names it. A
+// table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
+// Dialog does not handle f9, f4 or ctrl+space; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
 // SuggestedActions returns common actions such as test, start, logs and approve on the keys suggested for them, so
@@ -681,18 +684,28 @@
 // the back key, which closes with the same action. Up, down, page up and down, first and last move the selection and stop at the
 // ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
-// has closed the overview, and a second way hands over the action of its row. The search key starts a filter
+// has closed the overview, and a second way hands over the action of its row. Framed, the search key starts a filter
 // over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
 // filter, and back ends it before a second back closes the overview, as do the keys of Keys.Overview and its
 // second ways, while the filter is typed those that type no character, and the key line names the one that
-// acts. Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
+// acts.
+//
+// In the flat look, by Keymap.SetLook or ActionOverviewSpec.FieldLook, the search has the focus from the start and
+// Input is InputText: every character, also that of Keys.Overview, of Keys.Search or of a listed action, is
+// text, and only keys that act in a text field act. Enter runs the marked row, and back closes at once, also with
+// text in the search. Typing finds, without regard to case, first the names whose word initials or start match,
+// then the other names, then the sentences, then the keys; equal matches keep their order, the groups lose their
+// headings and the mark goes to the first match. A row holds the icon, the name, the sentence and, at the right
+// end, the keys; where the sentence has too little room it stands under the name.
+//
+// Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
 // room allows, with the filter above the rows, a scroll bar beside them where they scroll and its own key line;
 // in 80 cells every sentence of the standard actions stands whole, wrapped under the column of sentences, and
 // a terminal narrower than that stacks the sentence under the name. Where room is too small Overlay reports
 // false, and the application draws View in the workspace and Hints in the action bar. Keys are drawn in the accent
 // colour and every text goes through Escape. ActionOverview.Input is the input focus of the screen: InputText
-// while a filter is typed.
+// while a filter is typed, in the flat look always.
 //
 // Area.Key, Tab.Key and NavSection.Key give an entry of the overview and of the choices a key of its own: one
 // ASCII letter or digit, shown dimmed in a column of its own at the entry and chosen at once as enter on the
@@ -1022,7 +1035,7 @@
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
 // keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionActions and its second
-// ways in the binding in force, "k/F4" in the default table, that points to the action overview, and a click on
+// ways in the binding in force, "k/F4" in the default table, "k/F4/ctrl+space" in the flat look, that points to the action overview, and a click on
 // it yields ActionActions. A table without ActionActions, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page

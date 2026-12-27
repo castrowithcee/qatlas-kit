@@ -14,6 +14,10 @@ import (
 
 const spaceKey = "space"
 
+// ctrlSpaceKey opens the action overview, see ActionActionsCtrlSpace. It is not in reservedKeys, so a table with an
+// action of its own on it stays valid, see yieldCtrlSpace.
+const ctrlSpaceKey = "ctrl+space"
+
 // copyKey copies what is selected. Without a selection it force quits, but never where text is typed.
 const copyKey = "ctrl+c"
 
@@ -83,6 +87,9 @@ var reservedKeys = func() map[string]ActionID {
 	m := map[string]ActionID{}
 	for _, a := range StandardActions() {
 		for _, key := range a.DefaultKeys {
+			if key == ctrlSpaceKey {
+				continue
+			}
 			m[key] = a.ID
 		}
 	}
@@ -512,6 +519,9 @@ func checkKeyRules(a Action, key string) (string, error) {
 	}
 	if reason, ok := refusedCtrlPunct[key]; ok {
 		return refuse("%s", reason)
+	}
+	if key == ctrlSpaceKey && a.SecondWayOf == ActionActions {
+		return key, nil
 	}
 	if ctrlLetter.MatchString(key) || freeCtrl[key] {
 		if !freeCtrl[key] {

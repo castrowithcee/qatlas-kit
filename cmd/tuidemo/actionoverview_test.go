@@ -36,7 +36,7 @@ var (
 	f4Key = tea.KeyPressMsg{Code: tea.KeyF4}
 )
 
-// k opens the action overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
+// Framed, k opens the action overview outside a text field and F4 opens it everywhere; in a text field k is text. k, F4
 // and esc close it. The button of the action bar shows no key and opens the overview by a click, the way of it that
 // acts in the focus.
 func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) {
@@ -74,6 +74,8 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 			t.Errorf("%s/%s: a click on the button opens kind %q, want the overview", where.area, where.tab, topOf(m))
 		}
 		closeAll(m)
+		// Flat, k is text of the search, which TestCtrlSpaceOpensTheOverviewAndTypingFilters covers.
+		m.setLook(tui.FieldsFramed)
 		at()
 		for _, open := range opens {
 			for _, close := range []tea.KeyPressMsg{kKey, f4Key, {Code: tea.KeyEscape}} {
@@ -97,6 +99,7 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	// The actions of the work tab, a page of its own, run from the overview; the overview names them for that page only.
 	open := func() *model {
 		m := testModel(t, uiprefs.IconsNone)
+		m.setLook(tui.FieldsFramed)
 		m.openArea("frame")
 		m.tabs["frame"] = "work"
 		m.Update(kKey)
@@ -166,5 +169,28 @@ func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 	m.refresh()
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == tui.ActionActions }) || topOf(m) != topOverview {
 		t.Errorf("a click on actions opens kind %q, want the overview", topOf(m))
+	}
+}
+
+// ctrl+space opens the overview, from a text field too, and typing filters it at once.
+func TestCtrlSpaceOpensTheOverviewAndTypingFilters(t *testing.T) {
+	ctrlSpace := tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl}
+	m := testModel(t, uiprefs.IconsNone)
+	m.openArea("forms")
+	m.tabs["forms"], m.zone = "fields", tui.ZoneForm
+	m.refresh()
+	m.Update(ctrlSpace)
+	if topOf(m) != topOverview {
+		t.Fatalf("opens kind %q", topOf(m))
+	}
+	for _, r := range "help" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	if ids := m.windows.Top().(*tui.ActionOverview).Actions(); len(ids) == 0 || ids[0] != actHelp {
+		t.Errorf("typing did not filter: %v", ids)
+	}
+	m.Update(ctrlSpace)
+	if topOf(m) != "" {
+		t.Errorf("ctrl+space did not close: %q", topOf(m))
 	}
 }

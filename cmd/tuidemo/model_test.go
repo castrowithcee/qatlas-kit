@@ -300,7 +300,7 @@ func TestBackClosesEveryPartAndCtrlCQuits(t *testing.T) {
 		}
 		open(m)
 		// A part with a field takes text, where nothing quits, and esc leads out of it.
-		typing := slices.Contains([]string{"input", "picker", "suggest", "snippets"}, name)
+		typing := slices.Contains([]string{"input", "keys", "picker", "suggest", "snippets"}, name)
 		ctrlC := tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 		if quit := isQuit(m.handle(ctrlC)); quit == typing {
 			t.Errorf("%s: ctrl+c quit: %v", name, quit)

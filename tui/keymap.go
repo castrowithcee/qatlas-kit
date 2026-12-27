@@ -150,7 +150,7 @@ func NewKeymap(actions []Action, charset CharsetMode) (*Keymap, error) {
 	}
 	k := &Keymap{keyState: &keyState{index: map[ActionID]int{}, charset: charset}}
 	var errs []error
-	for _, a := range actions {
+	for _, a := range yieldCtrlSpace(actions) {
 		a.DefaultKeys = slices.Clone(a.DefaultKeys)
 		a.Pages = slices.Clone(a.Pages)
 		if !isPlaceholderName(string(a.ID)) {
@@ -374,7 +374,7 @@ func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 		return "", false
 	}
 	for _, w := range k.ways(id) {
-		if !k.known(w) {
+		if !k.known(w) || !k.shows(w) {
 			continue
 		}
 		if label, ok := k.labelUnder(w, focus); ok && label != "" {
@@ -383,6 +383,10 @@ func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 	}
 	return "", false
 }
+
+// shows reports whether the key of id is named where the keys of an action stand: the way on ctrl+space only in the
+// flat look, so that the other look draws the same with it as without it.
+func (k *Keymap) shows(id ActionID) bool { return id != ActionActionsCtrlSpace || k.flat() }
 
 // Keys returns a copy of the key names bound to an action now, in binding order. An unknown action has none.
 func (k *Keymap) Keys(id ActionID) []string {
@@ -419,6 +423,10 @@ func (k *Keymap) Bind(overrides map[ActionID]string) error {
 // KeyName names a key press as a key table names it. The shifted F1 to F8 that xterm-like terminals send
 // are F13 to F20, the names a binding stores for them.
 func KeyName(msg tea.KeyPressMsg) string {
+	// The NUL byte of ctrl+space is also spelled ctrl+@.
+	if msg.Code == '@' && msg.Mod == tea.ModCtrl {
+		return ctrlSpaceKey
+	}
 	if msg.Mod&^tea.ModAlt == tea.ModShift && msg.Code >= tea.KeyF1 && msg.Code <= tea.KeyF8 {
 		msg.Code += tea.KeyF13 - tea.KeyF1
 		msg.Mod &^= tea.ModShift

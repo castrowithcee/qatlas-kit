@@ -67,26 +67,22 @@ func TestFlatHelpSearchStandsOnALine(t *testing.T) {
 func TestFlatActionOverviewFilterStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
 		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = FieldsFlat })
-		search := func(tg Target) bool { return tg.Action == o.spec.Keys.Search }
 		view, targets := o.View(st, 60, 20)
-		checkFlat(t, look, st, view, 60, 20, false)
-		twoRows(t, look, targets, search)
-		o.searching = true
-		view, _ = o.View(st, 60, 20)
+		// The search has the focus from the start, so only its text takes a click.
 		checkFlat(t, look, st, view, 60, 20, true)
+		if !slices.ContainsFunc(targets, func(tg Target) bool { return tg.line != nil }) {
+			t.Errorf("%s: no target on the search: %+v", look, targets)
+		}
 		screen := strings.TrimSuffix(strings.Repeat(strings.Repeat(" ", 80)+"\n", 30), "\n")
 		over, targets, ok := o.Overlay(st, screen, 80, 30, Rect{Width: 80, Height: 30})
 		if !ok || !anyRule(st, over) {
 			t.Fatalf("%s: overlay %v\n%s", look, ok, ansi.Strip(over))
 		}
-		twoRows(t, look, targets, search)
 		if view, _ = o.View(st, 60, 5); anyRule(st, view) {
 			t.Errorf("%s: low %q", look, ansi.Strip(view))
 		}
-		// The frame is drawn with the same character, so the height of the target tells whether the line stands.
-		over, targets, ok = o.Overlay(st, screen, 80, 30, Rect{Width: 80, Height: 9})
-		if i := slices.IndexFunc(targets, search); !ok || i < 0 || targets[i].Rect.Height != 1 {
-			t.Errorf("%s: low overlay %v\n%s", look, ok, ansi.Strip(over))
+		if over, _, ok = o.Overlay(st, screen, 80, 30, Rect{Width: 80, Height: 9}); !ok {
+			t.Errorf("%s: no low overlay\n%s", look, ansi.Strip(over))
 		}
 	}
 }
