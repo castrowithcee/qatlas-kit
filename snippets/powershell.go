@@ -76,7 +76,7 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	names, _, _ := placeholders(command, true)
+	names, _ := asked(parts)
 	if err := v.check(names); err != nil {
 		return nil, nil, err
 	}
