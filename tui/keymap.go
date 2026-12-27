@@ -80,8 +80,12 @@ type Action struct {
 	// Group is the optional catalog text that names the group of the action in the action overview. Empty means
 	// the group by page: TextHelpKeysScreen for an action with Pages, TextHelpKeysAll for one without. It
 	// must differ from Help and Explain.
-	Group  TextID
-	Rebind Rebinding
+	Group TextID
+	// IconName is an icon of Styles.WithIcons that the flat look of SetLook draws before the name of the action in
+	// the action bar and in a context menu; empty or unknown shows none. A second way without one takes that of its
+	// first.
+	IconName IconName
+	Rebind   Rebinding
 	// SecondWayOf names the action that does the same with keys no terminal or multiplexer takes. Only
 	// such a second way may hold a key that terminals, multiplexers or text lines take for themselves.
 	SecondWayOf ActionID
@@ -336,6 +340,27 @@ func (k *Keymap) firstWay(id ActionID) ActionID {
 		return k.actions[i].SecondWayOf
 	}
 	return id
+}
+
+// iconName is the icon of id, else of the action it is a second way of.
+func (k *Keymap) iconName(id ActionID) IconName {
+	i, ok := k.index[id]
+	if !ok {
+		return ""
+	}
+	if name := k.actions[i].IconName; name != "" || k.actions[i].SecondWayOf == "" {
+		return name
+	}
+	return k.iconName(k.actions[i].SecondWayOf)
+}
+
+// actionIcon is the icon drawn before the name of the action id of keys, the one place every part that names an
+// action asks; empty outside the flat look and where no icon shows.
+func (s Styles) actionIcon(keys *Keymap, id ActionID) string {
+	if !keys.flat() {
+		return ""
+	}
+	return s.Icon(keys.iconName(id))
 }
 
 // ways are id and its second ways.

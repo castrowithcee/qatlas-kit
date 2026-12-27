@@ -59,7 +59,7 @@ These points are the same in every application, so that a person who knows one f
 
 | Place | Answers | Holds |
 | --- | --- | --- |
-| Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label alone, and "actions" and "help" at the right end |
+| Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label and in the flat look their icon, and "actions" and "help" at the right end |
 | Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere |
 | Menu, `m` | Where can I go? | All areas and their pages, no actions |
 | Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
@@ -68,7 +68,8 @@ These points are the same in every application, so that a person who knows one f
   them. A list over all pages grows until nobody can use it.
 - **`k` relieves the action bar.** Name the important actions of a page, the most important first, and do not squeeze
   in the rest: what does not fit stands in `k`. A key acts whether or not the bar names it.
-- **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. All buttons
+- **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. Name an icon on each action
+  (`Action.IconName`), which the flat look draws before the label, never in its place. All buttons
   look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
   are not shown; the help names them.
 - **The action bar is the one place for the buttons of a page**, one row that never wraps. The footer holds only state,
@@ -89,7 +90,8 @@ These points are the same in every application, so that a person who knows one f
   no place for warnings or long explanations. A tool that offers it lets a person switch it off (`Tooltip.Off`).
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
-  nobody has to find it to find an action. It is not the menu `m`, which leads to other pages.
+  nobody has to find it to find an action. In the flat look it shows the same icons, the key at the right, and a line
+  between the groups the application sets (`Hint.GroupStart`). It is not the menu `m`, which leads to other pages.
 - **Every command has a kind**, a prefix before its name that is not translated. `go` leads to an area or a page, or
   only opens something, such as a view, a log or a form. `do` triggers or switches something: "go harvest" opens the
   area, "do weigh" weighs the selected hive. The kind is `Command.Kind`, never a part of the name.

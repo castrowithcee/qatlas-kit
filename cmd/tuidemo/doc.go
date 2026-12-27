@@ -37,7 +37,7 @@
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
 // jumps there, and the thumb can be dragged. The action bar below the header shows the actions of the focused block, or else enter where it acts, and each
-// sub-tab adds those of its own actions only. Each is a button with its label alone, the most important one first;
+// sub-tab adds those of its own actions only. Each is a button with its label, in the flat look after an icon, the most important one first;
 // keys that only move or scroll are not shown. What does not fit leaves the bar, and at its right end the action
 // overview and the help always stay. The overview lists the actions of the open tab and those that work
 // everywhere, each with its key and sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line

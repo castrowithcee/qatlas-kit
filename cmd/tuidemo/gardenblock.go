@@ -128,7 +128,14 @@ func (g *gardenBlock) menu(m *model, res tui.MouseResult) []tui.Hint {
 	}
 	m.zone = tui.ZoneRows
 	g.track()
-	return g.own(slices.DeleteFunc(slices.Clone(gardenActions), func(id tui.ActionID) bool { return gardenCan(id, stNone, true) }))
+	hints := g.own(slices.DeleteFunc(slices.Clone(gardenActions), func(id tui.ActionID) bool { return gardenCan(id, stNone, true) }))
+	for i := range hints {
+		switch hints[i].Action {
+		case tui.ActionLogs, tui.ActionDelete, tui.ActionCopy:
+			hints[i].GroupStart = true
+		}
+	}
+	return hints
 }
 
 // own are the hints of those of ids that act now.

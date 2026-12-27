@@ -27,7 +27,7 @@ type ContextMenuSpec struct {
 	Keys ContextMenuKeys
 	// Actions are what can be done with the element now, in the order shown, each with its short name as Label. The
 	// menu leaves out an action without a key that acts in its view of the key table. The menu is a shortcut: each
-	// action stands in the action overview of the page too.
+	// action stands in the action overview of the page too. Hint.GroupStart sets a line before an action.
 	Actions []Hint
 	// Acts is asked before an action runs: it marks the element again, which may have moved while the menu was open,
 	// and reports whether the action still acts on it. False closes the menu and runs nothing. Required.
@@ -45,10 +45,12 @@ type menuRow struct {
 	hint Hint
 	key  string
 	name string
+	// parted is set where a line stands before the row in the flat look, never before the first one.
+	parted bool
 }
 
 // ContextMenu is the open context menu of one element: a small window at the pointer with the key and the name of
-// each action, over the screen as a Modal. It holds the mark and the scroll position.
+// each action, in the flat look of Keymap.SetLook the icon and the name with the key at the right, over the screen as a Modal. It holds the mark and the scroll position.
 type ContextMenu struct {
 	spec   ContextMenuSpec
 	keys   *Keymap
@@ -77,7 +79,9 @@ func NewContextMenu(spec ContextMenuSpec, keys *Keymap, text Translator) (*Conte
 	c := &ContextMenu{spec: spec, keys: keys, text: text}
 	own := []ActionID{keys.firstWay(k.Up), keys.firstWay(k.Down), keys.firstWay(k.Back)}
 	seen := map[ActionID]bool{}
+	parted := false
 	for i, h := range spec.Actions {
+		parted = parted || h.GroupStart
 		first := keys.firstWay(h.Action)
 		switch {
 		case !keys.named(h.Action):
@@ -91,7 +95,9 @@ func NewContextMenu(spec ContextMenuSpec, keys *Keymap, text Translator) (*Conte
 		}
 		seen[first] = true
 		if way, ok := keys.wayUnder(first, InputNavigation); ok {
-			c.rows = append(c.rows, menuRow{hint: h, key: Escape(keys.Label(way)), name: Escape(text.Lookup(h.Label))})
+			c.rows = append(c.rows, menuRow{hint: h, key: Escape(keys.Label(way)), name: Escape(text.Lookup(h.Label)),
+				parted: parted && len(c.rows) > 0})
+			parted = false
 		}
 	}
 	if err := errors.Join(errs...); err != nil {
@@ -176,10 +182,35 @@ func (c *ContextMenu) Click(r MouseResult) (act ActionID, handled bool) {
 // Wheel moves the mark by the notches of the wheel and stops at the ends.
 func (c *ContextMenu) Wheel(steps int) { c.cursor = WheelStep(c.cursor, len(c.rows), steps) }
 
-// scrollTo makes the row at the first one shown; the marked one keeps its place on the screen.
+// lines is what the menu shows from top to bottom: the index of a row, or -1 for the line between two groups.
+func (c *ContextMenu) lines() []int {
+	lines := make([]int, 0, len(c.rows))
+	for i, r := range c.rows {
+		if r.parted && c.keys.flat() {
+			lines = append(lines, -1)
+		}
+		lines = append(lines, i)
+	}
+	return lines
+}
+
+// scrollTo makes the line at the first one shown; the mark keeps its place on the screen, or takes the next row
+// past a line between two groups.
 func (c *ContextMenu) scrollTo(at int) {
-	at = max(min(at, len(c.rows)-c.shown), 0)
-	c.cursor, c.offset = WheelStep(c.cursor, len(c.rows), at-c.offset), at
+	lines := c.lines()
+	if len(lines) == 0 {
+		return
+	}
+	at = max(min(at, len(lines)-c.shown), 0)
+	step := 1
+	if at < c.offset {
+		step = -1
+	}
+	pos := WheelStep(slices.Index(lines, c.cursor), len(lines), at-c.offset)
+	for lines[pos] < 0 {
+		pos += step // a line stands between two rows, so there is one on either side
+	}
+	c.cursor, c.offset = lines[pos], at
 }
 
 // Hints are the listed actions and the keys of the menu, for FrameSpec.Footer below View; the menu over the screen shows
@@ -197,33 +228,68 @@ func (c *ContextMenu) Hints() []Hint {
 		Hint{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, Hint{Action: k.Down, Label: TextKeyDown, Kind: HintNavigation})
 }
 
+// icons are the icons before the names and the width of their column, 0 where no row has one to show.
+func (c *ContextMenu) icons(styles Styles) (each []string, column int) {
+	each = make([]string, len(c.rows))
+	for i, r := range c.rows {
+		each[i] = styles.actionIcon(c.keys, r.hint.Action)
+		column = max(column, lipgloss.Width(each[i]))
+	}
+	return each, column
+}
+
 // inner is the width of the widest row with the room of the mark.
-func (c *ContextMenu) inner() (key, width int) {
+func (c *ContextMenu) inner(styles Styles) int {
+	key, name := 0, 0
 	for _, r := range c.rows {
-		key = max(key, lipgloss.Width(r.key))
+		key, name = max(key, lipgloss.Width(r.key)), max(name, lipgloss.Width(r.name))
 	}
-	for _, r := range c.rows {
-		width = max(width, key+1+lipgloss.Width(r.name))
+	gap := 1
+	if c.keys.flat() {
+		gap = 2
+		if _, column := c.icons(styles); column > 0 {
+			name += column + 1
+		}
 	}
-	return key, max(width+2, contextMenuMinInner)
+	return max(key+gap+name+2, contextMenuMinInner)
 }
 
 // body is the rows in width by room cells, the marked one among them, with the last column for the scroll bar.
 func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) {
 	barAt := width - 1
 	width = max(width-1, 1)
-	view := min(len(c.rows), room)
+	all := c.lines()
+	view := min(len(all), room)
 	c.shown = view
-	c.offset = max(min(c.offset, c.cursor, len(c.rows)-view), c.cursor-view+1, 0)
-	key, _ := c.inner()
+	at := max(slices.Index(all, c.cursor), 0)
+	c.offset = max(min(c.offset, at, len(all)-view), at-view+1, 0)
+	flat, keyWidth := c.keys.flat(), 0
+	for _, r := range c.rows {
+		keyWidth = max(keyWidth, lipgloss.Width(r.key))
+	}
+	icons, column := c.icons(styles)
 	var lines []string
 	var targets []Target
-	for i := c.offset; i < c.offset+view; i++ {
+	for _, i := range all[c.offset : c.offset+view] {
+		if i < 0 {
+			lines = append(lines, styles.Render(StyleBorder, strings.Repeat(styles.Glyph(GlyphRule), width)))
+			continue
+		}
 		r := c.rows[i]
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1}, Item: menuRowRef + string(r.hint.Action)})
-		lines = append(lines, styles.Row(styles.Render(StyleFooterKey, Pad(r.key, key))+" "+r.name, width, i == c.cursor))
+		text := styles.Render(StyleFooterKey, Pad(r.key, keyWidth)) + " " + r.name
+		if flat {
+			name := r.name
+			if column > 0 {
+				name = Pad(icons[i], column) + " " + name
+			}
+			// The key ends where the text of the row does; a narrow menu cuts the name, never the key.
+			left := max(width-2-lipgloss.Width(r.key), 0)
+			text = Pad(styles.Truncate(name, max(left-1, 0)), left) + styles.Render(StyleHint, r.key)
+		}
+		lines = append(lines, styles.Row(text, width, i == c.cursor))
 	}
-	return styles.scrollBar(lines, targets, scrollbar{part: c, at: c.offset, shown: view, total: len(c.rows)}, barAt, 0, view, "")
+	return styles.scrollBar(lines, targets, scrollbar{part: c, at: c.offset, shown: view, total: len(all)}, barAt, 0, view, "")
 }
 
 // Overlay draws the menu with styles over screen, the drawn screen of width by height cells, which keeps its colours:
@@ -232,8 +298,7 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 // a target and so is the screen around the menu. ok is false where room holds no row; the application then draws View
 // in the workspace and Hints in the action bar.
 func (c *ContextMenu) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
-	_, inner := c.inner()
-	inner = min(inner, room.Width-4)
+	inner := min(c.inner(styles), room.Width-4)
 	if inner < contextMenuMinInner || room.Height < 3 {
 		return "", nil, false
 	}

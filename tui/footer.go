@@ -36,6 +36,9 @@ type Hint struct {
 	// WhileTyping names every key of Action, also the keys that type a character, for a screen that acts on
 	// them before it reads text. Only a screen that does so sets it.
 	WhileTyping bool
+	// GroupStart begins a group in a context menu: in the flat look of Keymap.SetLook a line stands before the
+	// action. Nothing else reads it.
+	GroupStart bool
 }
 
 // HintKey is one action of a drawn hint and the keys that trigger it now.

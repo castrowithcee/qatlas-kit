@@ -233,8 +233,10 @@
 // that acts in the input focus, and the page does not name them itself: a click yields the action of the first such way,
 // in a text field ActionActionsF4 and ActionHelpF9. An action of Bar and Footer stands once.
 //
-// A button shows its label alone, never its key: the key stands in the action overview beside name and sentence. All
-// buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
+// A button shows its label, never its key: the key stands in the action overview beside name and sentence. In the flat
+// look of Keymap.SetLook the icon of the action (Action.IconName) stands before the label where Styles.WithIcons shows
+// one. An application names it once on the action, and the context menu draws the same; the actions of the kit, such as
+// those of StandardActions, bring icons of the set of tui/icons. All buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
 // The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour and
 // between two buttons a point (GlyphBarSeparator) in the accent colour, moved towards the text colour as far as reading
 // it needs, except in the flat look of Keymap.SetLook, which leaves the points out. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
@@ -243,8 +245,8 @@
 // its action over its whole width and no focus zone.
 //
 // The bar never wraps. Where the width runs short the hints leave first, the one with the highest Priority before the others
-// and of equal ones the later, then the actions of Bar from the last one, then the hints that always stay; answers are
-// shortened instead, and the help goes last, so the way to the overview stays. What leaves the bar stands in the action
+// and of equal ones the later, then the actions of Bar from the last one, then the hints that always stay. Only then
+// do the icons go, so that no name gives way to one; answers are shortened instead of leaving, and the help goes last, so the way to the overview stays. What leaves the bar stands in the action
 // overview, see ActionOverviewSpec.Hints; a key table without ActionActions has no such place. An action without a key
 // that acts in the input focus does not appear, so a click is never stronger than a key, but the row stands wherever the
 // page or the table has an action for it, so the workspace does not move while the person types.
@@ -365,6 +367,12 @@
 //		err := stack.OpenContextMenu(tui.ContextMenuSpec{X: r.X, Y: r.Y, Keys: keys, Actions: actionsOf(id),
 //			Acts: func(act tui.ActionID) bool { id, ok := list.MenuEntry(r); return ok && acts(act, id) }}, page, run)
 //	}
+//
+// In the flat look of Keymap.SetLook a row holds the icon of the action and its name at the left and the key dimmed at
+// the right. The names stand in one column, also that of an action without an icon; where no row has one to show,
+// there is no such column. A Hint with GroupStart sets a line before its row, which takes no click and no mark, counts
+// in the height and scrolls with the rows; a group start of an action the menu leaves out passes to the next one. In
+// the framed look neither icons nor lines show.
 //
 // The menu is a shortcut and no place of its own: every action in it also stands in the action overview of the page,
 // and run is the function the key of the action calls, so a question comes as with the key. Acts is asked before that:
@@ -1358,7 +1366,8 @@
 //	view, targets := windows.Draw(st, frame, spec)
 //	view, v.Images = set.Place(st, view, width, height)    // the last step, after everything drawn over the screen
 //
-// IconName of FrameSpec, Area, Command and ListItem names an icon before the product name, the title on the tab line
+// Action.IconName names the icon of an action, see the action bar and the context menu. IconName of FrameSpec, Area,
+// Command and ListItem names an icon before the product name, the title on the tab line
 // and in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In
 // the drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character,
 // and Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its
@@ -1623,6 +1632,9 @@
 //     where text is typed (RebindExtra). Default: RebindNone, the keys stay fixed.
 //   - Action.SecondWayOf: names the action this one repeats with keys no terminal takes, which may then hold a
 //     key terminals take for themselves. Default: empty, such a key is refused.
+//   - Action.IconName: the icon of the action in the action bar and the context menu of the flat look; a second way
+//     without one takes that of its first. Default: empty, the name alone.
+//   - Hint.GroupStart: a line before the action in a context menu of the flat look. Default: false, none.
 //   - Action.Pages: ties the action to the pages it acts on, so it may share a key with an action that has
 //     pages and no page in common. A page name is not empty and is listed once. Default: none; the action is
 //     visible on every page and shares a key with none.
