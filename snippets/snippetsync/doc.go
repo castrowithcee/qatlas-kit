@@ -3,6 +3,10 @@
 // transfers them from and to a remote on any Git server. Reading and changing the snippets of a source is the part of
 // package snippets.
 //
+// A program begins with New and Add. Init and Commit keep the history of a source on the device, Connect gives it a
+// remote, and Sync brings both to the same state. State tells how that stands. If two devices changed the same snippet,
+// both versions stay.
+//
 // # The folder
 //
 //	<folder>/
@@ -73,9 +77,8 @@
 // # The remote
 //
 // Connect gives a source a remote, empty or with snippets. A source of others comes to the list with Add and its
-// address. Sync does everything else: it records the folder, gets the commits of the remote and leads the folder on to
-// them, or transfers the ones that are new here. The branch is the main branch of the remote, whatever its name. Where
-// both sides have commits the other one does not have, nothing is changed and the error is an ErrDiverged. Nothing is
+// address. Sync does everything else: it records the folder, gets the commits of the remote, merges them with the ones
+// that are new here and transfers the result. The branch is the main branch of the remote, whatever its name. Nothing is
 // ever forced, and no history is written anew.
 //
 // Sync runs as long as the network needs, so an application calls it in the background and cancels its context to end
@@ -86,6 +89,36 @@
 //
 // Disconnect takes the remote away and keeps the snippets and the history. Remove deletes a source of others with its
 // folder, and refuses that with ErrNotTransferred while something in it is nowhere else.
+//
+// # Changes on both sides
+//
+// Where both sides have commits the other one does not have, or no common history at all, Sync makes a merge commit with
+// both as its parents. It compares each file with the last common state:
+//
+//   - What only one side made, changed or deleted is taken over, and what both changed in the same way counts once.
+//   - What one side deleted and the other one changed stays, with the change.
+//   - A snippet that both sides changed in different ways, or made with the same ID, stays in both versions. One keeps
+//     the ID, and the other one gets a free ID with a number, such as release-install-2, and the same number in its
+//     name, such as Release install (2). Lines are never mixed within a file.
+//   - A script and its metadata count as one thing and stay together. A second version is backup/db-2.sh, with the
+//     number also in the name in its metadata.
+//   - A snippet that only one side made or changed goes on with the script of that side, so its reference follows a
+//     script that got another path. One that is the same on both sides keeps its reference.
+//   - Of a damaged snippet and one that can be read, the second keeps the ID. Damaged ones stay byte for byte, and so
+//     does any other file of the own source, such as README-2.md. No file ever gets the marks of a conflict.
+//   - Of qatlas-snippets.yaml there is only one. The newer format version wins. With the same version, one with a name
+//     wins, and of two names always the same one. This is the only file of which a version can be left in the history
+//     alone.
+//   - Where a file on one side has the name of a folder on the other, the file gets a number. If it is one that may not
+//     get another name, which is qatlas-snippets.yaml or, in a source of others, a file outside of the snippets and
+//     scripts, nothing is changed and the error is an ErrDiverged. A person has to rename one of the two.
+//
+// Which version keeps its place follows from the contents alone, so it is the same on every device. A device that did
+// not see the result yet comes to the same one, and a further Sync makes no more copies. If one device changes a
+// snippet again while another one settles the conflict, the new change goes to the version it was made on, also under its
+// number. A person who wants only one of two versions deletes the other. A name that is too long is cut, and one that
+// some system does not allow becomes file-2. In a source of others everything outside of the file and the two folders
+// stays as the remote has it.
 //
 // # What comes to the folder
 //
@@ -120,7 +153,8 @@
 //
 // The first transfer finds out whether the remote may be changed, with a push that changes nothing. After that each
 // transfer of a change does. A protected branch refuses only the real one, which is an ErrRejected. The change then
-// stays a commit on the device, and each Sync tries again.
+// stays a commit on the device, and each Sync tries again. The same holds for a change of a source that may only be read:
+// new commits of the remote still come and are merged with it.
 //
 // # Keys of servers
 //

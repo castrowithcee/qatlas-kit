@@ -22,8 +22,9 @@ var (
 	ErrReadOnly = errors.New("the remote may be read but not changed")
 	// ErrRejected means that the remote refused the changes, as for a protected branch.
 	ErrRejected = errors.New("the remote refused the changes")
-	// ErrDiverged means that both sides have changes the other one does not have.
-	ErrDiverged = errors.New("the source and its remote have different changes")
+	// ErrDiverged means that both sides have changes that no merge can hold: a file on one side has the name of a folder
+	// on the other, and it is one that may not get another name.
+	ErrDiverged = errors.New("the changes of the source and its remote cannot be merged")
 )
 
 const (

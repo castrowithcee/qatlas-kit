@@ -55,7 +55,8 @@ func publish(t *testing.T, remote string, files ...item) {
 		}
 	}
 	in.WriteString("done\n")
-	cmd := exec.Command("git", "-c", "core.protectNTFS=false", "-c", "core.protectHFS=false", "fast-import", "--quiet")
+	// Where the file system takes them for the same, fast-import would too, and drop one of two names.
+	cmd := exec.Command("git", "-c", "core.protectNTFS=false", "-c", "core.protectHFS=false", "-c", "core.ignoreCase=false", "fast-import", "--quiet")
 	cmd.Dir, cmd.Stdin = remote, strings.NewReader(in.String())
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
@@ -385,9 +386,9 @@ func TestNothingIsOverwritten(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(s.Dir(), "a")); err == nil || read(t, filepath.Join(s.Dir(), "note")) != "2" {
 		t.Error("the folder is not as it was")
 	}
-	syncs(t, f, "own", ErrDiverged)
-	if got := read(t, filepath.Join(s.Dir(), "note")); got != "2" {
-		t.Errorf("%q", got)
+	syncs(t, f, "own", nil)
+	if one, two := read(t, filepath.Join(s.Dir(), "note")), read(t, filepath.Join(s.Dir(), "note-2")); one+two != "2theirs" && one+two != "theirs2" {
+		t.Errorf("%q and %q", one, two)
 	}
 }
 
@@ -498,20 +499,213 @@ func TestRejectedChange(t *testing.T) {
 func TestTwoFilledSides(t *testing.T) {
 	isolate(t, person)
 	remote := newRemote(t)
-	publish(t, remote, item{path: "snippets/theirs.yaml", content: snippetText})
+	publish(t, remote, item{path: "snippets/theirs.yaml", content: snippetText}, item{path: "snippets/mine.yaml", content: "name: mine\ntext: other\n"})
 	f, s := started(t)
 	add(t, s, "mine")
-	if err := f.Connect(t.Context(), "own", remote); !errors.Is(err, ErrDiverged) {
+	if err := f.Connect(t.Context(), "own", remote); err != nil {
 		t.Fatal(err)
 	}
-	if st := stateOf(t, f, "own"); !errors.Is(st.Err, ErrDiverged) || !st.Pending || st.Address != remote {
-		t.Errorf("%+v", st)
-	}
-	if got := inFolder(t, s); !slices.Equal(got, []string{snippets.SourceFile, "snippets/mine.yaml"}) {
+	upToDate(t, f, "own", Write)
+	want := []string{snippets.SourceFile, "snippets/mine-2.yaml", "snippets/mine.yaml", "snippets/theirs.yaml"}
+	if got := inFolder(t, s); !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
-	if got := git(t, remote, "ls-tree", "-r", "--name-only", "main"); got != "snippets/theirs.yaml" {
+	if got := strings.Fields(git(t, remote, "ls-tree", "-r", "--name-only", "main")); !slices.Equal(got, want) {
 		t.Errorf("%q", got)
+	}
+	both(t, s, "mine", "echo mine", "other")
+}
+
+// both checks that the snippet id and its second version hold the two commands.
+func both(t *testing.T, s *snippets.Source, id, one, two string) {
+	t.Helper()
+	c, err := s.Load()
+	if err != nil || len(c.Problems) > 0 {
+		t.Fatal(c.Problems, err)
+	}
+	found := map[string]snippets.Stored{}
+	for _, sn := range c.Snippets {
+		found[sn.ID] = sn
+	}
+	first, second := found[id], found[id+"-2"]
+	if second.Name != first.Name+" (2)" || !(first.Command == one && second.Command == two || first.Command == two && second.Command == one) {
+		t.Errorf("%+v and %+v", first, second)
+	}
+}
+
+func edit(t *testing.T, s *snippets.Source, id, command string) {
+	t.Helper()
+	c, err := s.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(c.Snippets, func(sn snippets.Stored) bool { return sn.ID == id })
+	sn := c.Snippets[at]
+	sn.Command = command
+	if _, err := s.Change(id, sn.Revision, sn.Snippet); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBothDevicesChangeTheSame(t *testing.T) {
+	isolate(t, person)
+	remote := newRemote(t)
+	a, sa := started(t)
+	for _, name := range []string{"changed", "deleted here", "deleted there"} {
+		add(t, sa, name)
+	}
+	write(t, filepath.Join(sa.Dir(), "scripts", "run.sh"), "0")
+	if err := a.Connect(t.Context(), "own", remote); err != nil {
+		t.Fatal(err)
+	}
+	b, sb := device(t, Entry{Name: "own", Own: true, Address: remote})
+	syncs(t, b, "own", nil)
+
+	for _, d := range []struct {
+		s                  *snippets.Source
+		mark, gone, change string
+	}{{sa, "a", "deleted-here", "deleted-there"}, {sb, "b", "deleted-there", "deleted-here"}} {
+		edit(t, d.s, "changed", "echo "+d.mark)
+		edit(t, d.s, d.change, "echo "+d.mark)
+		if err := os.Remove(filepath.Join(d.s.Dir(), "snippets", d.gone+".yaml")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.s.Add(snippets.Snippet{Name: "new", Command: "{{script:run.sh}} " + d.mark}); err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(d.s.Dir(), "scripts", "run.sh"), d.mark)
+	}
+	syncs(t, a, "own", nil)
+
+	// A program that is killed on the way to the merge leaves the journal and a part of the files.
+	m, err := b.member(t.Context(), "own")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.locked(t.Context(), func(root *os.Root, r *repo) error {
+		at, _, err := r.commit(t.Context(), root)
+		if err != nil {
+			return err
+		}
+		tip, err := r.fetch(t.Context(), remote, "refs/heads/main")
+		if err != nil {
+			return err
+		}
+		to, err := r.merge(t.Context(), root, at, tip)
+		if err != nil {
+			return err
+		}
+		if at, err = r.ready(t.Context(), root); err != nil {
+			return err
+		}
+		moves, _, _, err := r.plan(t.Context(), at.commit, to, at.index)
+		if err != nil || len(moves) < 4 {
+			return fmt.Errorf("%d moves, %w", len(moves), err)
+		}
+		_, err = r.put(t.Context(), root, moves[2:], false)
+		return errors.Join(err, writeJournal(root, at.commit, to))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	syncs(t, b, "own", nil)
+	upToDate(t, b, "own", Write)
+	syncs(t, a, "own", nil)
+	upToDate(t, a, "own", Write)
+
+	files := []string{snippets.SourceFile, "scripts/run-2.sh", "scripts/run.sh", "snippets/changed-2.yaml", "snippets/changed.yaml",
+		"snippets/deleted-here.yaml", "snippets/deleted-there.yaml", "snippets/new-2.yaml", "snippets/new.yaml"}
+	for _, s := range []*snippets.Source{sa, sb} {
+		if got := inFolder(t, s); !slices.Equal(got, files) {
+			t.Fatalf("%q", got)
+		}
+		both(t, s, "changed", "echo a", "echo b")
+	}
+	for _, name := range files {
+		if got, want := read(t, filepath.Join(sa.Dir(), name)), read(t, filepath.Join(sb.Dir(), name)); got != want {
+			t.Errorf("%s: %q and %q", name, got, want)
+		}
+	}
+	if read(t, filepath.Join(sa.Dir(), "scripts", "run.sh")) == "a" {
+		both(t, sa, "new", "{{script:run.sh}} a", "{{script:run-2.sh}} b")
+	} else {
+		both(t, sa, "new", "{{script:run-2.sh}} a", "{{script:run.sh}} b")
+	}
+	if got := git(t, remote, "log", "-1", "--format=%s, %an, %p", "main"); !strings.HasPrefix(got, "Merge, with both versions of 3 files, Ada Example, ") || len(strings.Fields(got)) != 11 {
+		t.Errorf("%q", got)
+	}
+	// Nothing more comes of it.
+	tip := git(t, remote, "rev-parse", "main")
+	syncs(t, b, "own", nil)
+	if got := git(t, remote, "rev-parse", "main"); got != tip {
+		t.Error("there is another commit")
+	}
+	if got := git(t, sb.Dir(), "status", "--porcelain"); got != "" {
+		t.Errorf("a person sees %q", got)
+	}
+}
+
+func TestMergeKeepsTheRestOfTheRemote(t *testing.T) {
+	isolate(t, person)
+	remote := newRemote(t)
+	publish(t, remote, item{path: "snippets/a.yaml", content: snippetText}, item{path: "README.md", content: "1"}, item{path: "snippets/aux.yaml", content: "1"},
+		item{path: "scripts/m", content: strings.Repeat("1", 40), mode: "160000"})
+	f, s := device(t, Entry{Name: "team", Address: remote})
+	syncs(t, f, "team", nil)
+	edit(t, s, "a", "here")
+	publish(t, remote, item{path: "snippets/a.yaml", content: "name: x\ntext: there\n"}, item{path: "README.md", content: "2"}, item{path: "AGENTS.md", content: "2"},
+		item{path: "snippets/aux.yaml", content: "2"}, item{path: ".gitattributes", content: "* merge=union text eol=crlf\n"})
+	before := git(t, remote, "rev-parse", "main")
+	syncs(t, f, "team", nil)
+	upToDate(t, f, "team", Write)
+	both(t, s, "a", "here", "there")
+	if got := inFolder(t, s); !slices.Equal(got, []string{"snippets/a-2.yaml", "snippets/a.yaml"}) {
+		t.Errorf("%q", got)
+	}
+	got := strings.Fields(git(t, remote, "diff-tree", "-r", "--name-only", before, "main"))
+	if slices.ContainsFunc(got, func(at string) bool { return !strings.HasPrefix(at, "snippets/a") || at == "snippets/aux.yaml" }) {
+		t.Errorf("%q changed", got)
+	}
+}
+
+// Two devices settled the same conflict, each for itself, and one went on.
+func TestMergesThatCrossed(t *testing.T) {
+	isolate(t, person)
+	r := testRepo(t)
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	if err := root.Mkdir(snippets.WorkFolder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// on makes a commit after another one.
+	on := func(from string, files ...item) string {
+		t.Helper()
+		if from != "" {
+			git(t, r.dir, "update-ref", "refs/heads/main", from)
+		}
+		publish(t, r.dir, files...)
+		return git(t, r.dir, "rev-parse", "refs/heads/main")
+	}
+	merge := func(one, two string) string {
+		t.Helper()
+		out, err := r.merge(t.Context(), root, head{commit: one}, two)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	const at = "snippets/a.yaml"
+	first := on("", item{path: at, content: snippetText}, item{path: "gone", content: "1"})
+	x, y := on(first, item{path: at, content: "name: x\ntext: x\n"}), on(first, item{path: at, content: "name: x\ntext: y\n"})
+	one, two := merge(x, y), merge(y, x)
+	if got := git(t, r.dir, "diff", "--name-only", one, two); got != "" {
+		t.Errorf("%q differs", got)
+	}
+	one = on(one, item{path: at, content: "name: x\ntext: z\n"}, item{path: "gone", mode: gone})
+	if got := git(t, r.dir, "diff", "--name-only", one, merge(one, two)); got != "" {
+		t.Errorf("%q differs", got)
 	}
 }
 
@@ -655,17 +849,15 @@ func TestLinksOfThePerson(t *testing.T) {
 	// A folder takes the place of the link, and a link the place of the file.
 	publish(t, remote, item{path: "sub/inside", mode: gone}, item{path: "sub/inside/a", content: "x"}, item{path: "note", content: "sub", mode: modeLink})
 	add(t, s, "one")
-	syncs(t, f, "own", ErrDiverged)
-	git(t, s.Dir(), "reset", "--quiet", "--hard", "HEAD~1")
 	syncs(t, f, "own", nil)
-	if got := inFolder(t, s); !slices.Equal(got, []string{"note", "sub/inside/a"}) {
+	if got := inFolder(t, s); !slices.Equal(got, []string{"note", snippets.SourceFile, "snippets/one.yaml", "sub/inside/a"}) {
 		t.Errorf("%q", got)
 	}
 	if err := os.Remove(filepath.Join(s.Dir(), "note")); err != nil {
 		t.Fatal(err)
 	}
 	syncs(t, f, "own", nil)
-	if got := git(t, remote, "ls-tree", "-r", "--name-only", "main"); got != "module\noutside\nsub/inside/a" {
+	if got := git(t, remote, "ls-tree", "-r", "--name-only", "main"); got != strings.Join([]string{"module", "outside", snippets.SourceFile, "snippets/one.yaml", "sub/inside/a"}, "\n") {
 		t.Errorf("%q", got)
 	}
 }

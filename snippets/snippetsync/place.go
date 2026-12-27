@@ -105,7 +105,7 @@ func (r *repo) forward(ctx context.Context, root *os.Root, index *heldIndex, fro
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTime)
 	defer cancel()
 	if err == nil {
-		_, err = r.run(ctx, call{args: []string{"update-ref", "-m", "snippets: fast-forward", from.branch, to, from.commit},
+		_, err = r.run(ctx, call{args: []string{"update-ref", "-m", "snippets: take what is new", from.branch, to, from.commit},
 			env: r.identity()})
 	}
 	if err != nil {

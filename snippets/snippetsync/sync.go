@@ -29,8 +29,8 @@ var (
 const rounds = 4
 
 // Sync records the folder of the source called name and brings it and its remote to the same state: it gets what is new
-// there and transfers what is new here. A source that has no repository yet gets one. The error, if any, stays
-// available as State.Err. It may take as long as the network does, so call it in the background and cancel ctx to end
+// there, merges it with what is new here, and transfers the result. A source that has no repository yet gets one. The
+// error, if any, stays available as State.Err. It may take as long as the network does, so call it in the background and cancel ctx to end
 // it. Reading and changing the source wait only for the moments in which files are written.
 func (f *Folder) Sync(ctx context.Context, name string) error {
 	m, err := f.member(ctx, name)
@@ -140,18 +140,17 @@ func (m member) transfer(ctx context.Context, known Access) (Access, error) {
 	return known, errAgain
 }
 
-// advance records the folder and leads it on to tip, a commit of the remote that the source does not have. The caller
-// holds the lock of the source.
+// advance records the folder and leads it on to tip, a commit of the remote that the source does not have, or to a merge
+// with it where the source has commits of its own. The caller holds the lock of the source.
 func (r *repo) advance(ctx context.Context, root *os.Root, tip string) (head, error) {
 	at, _, err := r.commit(ctx, root)
 	if err != nil {
 		return at, err
 	}
-	if at.commit != "" {
-		if behind, err := r.contains(ctx, tip, at.commit); err != nil {
+	behind := at.commit == ""
+	if !behind {
+		if behind, err = r.contains(ctx, tip, at.commit); err != nil {
 			return at, err
-		} else if !behind {
-			return r.merge(ctx, root, at, tip)
 		}
 	}
 	index, err := lockIndex(ctx, root)
@@ -169,17 +168,17 @@ func (r *repo) advance(ctx context.Context, root *os.Root, tip string) (head, er
 	} else if len(changed) > 0 || now.commit != at.commit {
 		return at, errAgain
 	}
-	if err := r.forward(ctx, root, index, now, tip); err != nil {
+	to := tip
+	if !behind {
+		if to, err = r.merge(ctx, root, now, tip); err != nil {
+			return at, err
+		}
+	}
+	if err := r.forward(ctx, root, index, now, to); err != nil {
 		return at, err
 	}
-	at.commit = tip
+	at.commit = to
 	return at, nil
-}
-
-// merge is for two sides that both have commits the other one does not have. The caller holds the lock of the source,
-// and everything in the folder is recorded in at.
-func (r *repo) merge(_ context.Context, _ *os.Root, at head, _ string) (head, error) {
-	return at, ErrDiverged
 }
 
 // contains reports whether commit has other among the ones before it.

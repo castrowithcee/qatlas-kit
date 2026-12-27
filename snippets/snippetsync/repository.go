@@ -383,7 +383,8 @@ func (r *repo) snapshot(ctx context.Context, from head) (tree string, kept map[s
 	return tree, kept, err
 }
 
-// message says what changed between two trees, with an empty text for nothing. It refuses a change of a file that is not in the folder on purpose.
+// message says what changed between two trees, with an empty text for nothing. It refuses a change of a file that is not
+// in the folder on purpose.
 func (r *repo) message(ctx context.Context, before, after string, kept map[string]bool) (string, error) {
 	out, err := r.run(ctx, call{args: []string{"diff-tree", "-r", "-z", "--no-renames", "--name-status", before, after}})
 	if err != nil {
@@ -410,12 +411,11 @@ func (r *repo) message(ctx context.Context, before, after string, kept map[strin
 
 // record makes a commit of tree on top of from and moves the branch to it, unless it has moved since.
 func (r *repo) record(ctx context.Context, index *heldIndex, from head, tree, message string) (string, error) {
-	env := r.identity()
-	args := []string{"commit-tree", "--no-gpg-sign", "-F", "-"}
+	var parents []string
 	if from.commit != "" {
-		args = append(args, "-p", from.commit)
+		parents = append(parents, from.commit)
 	}
-	commit, err := r.answer(ctx, call{env: env, args: append(args, tree), stdin: message})
+	commit, err := r.commitTree(ctx, tree, message, parents...)
 	if err != nil {
 		return "", err
 	}
@@ -426,10 +426,19 @@ func (r *repo) record(ctx context.Context, index *heldIndex, from head, tree, me
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTime)
 	defer cancel()
 	subject, _, _ := strings.Cut(message, "\n")
-	if _, err := r.run(ctx, call{env: env, args: []string{"update-ref", "-m", "commit: " + subject, from.branch, commit, from.commit}}); err != nil {
+	if _, err := r.run(ctx, call{env: r.identity(), args: []string{"update-ref", "-m", "commit: " + subject, from.branch, commit, from.commit}}); err != nil {
 		return "", err
 	}
 	return commit, index.install()
+}
+
+// commitTree makes a commit of tree without moving a branch.
+func (r *repo) commitTree(ctx context.Context, tree, message string, parents ...string) (string, error) {
+	args := []string{"commit-tree", "--no-gpg-sign", "-F", "-"}
+	for _, parent := range parents {
+		args = append(args, "-p", parent)
+	}
+	return r.answer(ctx, call{env: r.identity(), args: append(args, tree), stdin: message})
 }
 
 // identity returns the variables for the author of a commit: none where the user has set a name and an address in the
