@@ -61,7 +61,7 @@ These points are the same in every application, so that a person who knows one f
 | Place | Answers | Holds |
 | --- | --- | --- |
 | Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label and in the flat look their icon, and "actions" and "help" at the right end |
-| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere |
+| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere. In the flat look typing searches it at once |
 | Menu, `m` | Where can I go? | All areas and their pages, no actions |
 | Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
 
