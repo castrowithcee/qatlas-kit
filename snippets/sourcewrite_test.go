@@ -29,7 +29,7 @@ func tree(t *testing.T, s *Source) map[string]string {
 		at, _ := filepath.Rel(s.Dir(), name)
 		at = filepath.ToSlash(at)
 		switch {
-		case at == workFolder && entry.IsDir():
+		case at == WorkFolder && entry.IsDir():
 			return fs.SkipDir
 		case entry.Type().IsRegular():
 			data, err := os.ReadFile(name)
@@ -82,12 +82,12 @@ func TestAddMakesASource(t *testing.T) {
 		t.Errorf("got %+v %v", second, err)
 	}
 	got := tree(t, s)
-	if len(got) != 4 || got[sourceFile] != "version: 1\n" || !strings.Contains(got["snippets/groesse-aendern.yaml"], "text: |\n  a\n  \tb\n") ||
+	if len(got) != 4 || got[SourceFile] != "version: 1\n" || !strings.Contains(got["snippets/groesse-aendern.yaml"], "text: |\n  a\n  \tb\n") ||
 		!strings.Contains(got["snippets/groesse-aendern.yaml"], "comment: |-\n") {
 		t.Errorf("got %q", got)
 	}
 	// What a change needs for itself lies in one folder that git passes over.
-	entries, err := os.ReadDir(s.file(workFolder))
+	entries, err := os.ReadDir(s.file(WorkFolder))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAddMakesASource(t *testing.T) {
 			t.Errorf("left %s", e.Name())
 		}
 	}
-	if data, err := os.ReadFile(s.file(workFolder + "/" + ignoreFile)); err != nil || string(data) != "*\n" {
+	if data, err := os.ReadFile(s.file(WorkFolder + "/" + ignoreFile)); err != nil || string(data) != "*\n" {
 		t.Errorf("got %q %v", data, err)
 	}
 }
@@ -201,10 +201,10 @@ func TestChangeOfNothingKeepsEveryByte(t *testing.T) {
 			t.Errorf("got %+v %v\n%s", got, err, content(t, s, "a"))
 		}
 	}
-	if err := errors.Join(s.SetName("x"), os.WriteFile(s.file(sourceFile), []byte("version:  1\n\nname:   x\n"), 0o600), s.SetName("x")); err != nil {
+	if err := errors.Join(s.SetName("x"), os.WriteFile(s.file(SourceFile), []byte("version:  1\n\nname:   x\n"), 0o600), s.SetName("x")); err != nil {
 		t.Fatal(err)
 	}
-	if got := tree(t, s)[sourceFile]; got != "version:  1\n\nname:   x\n" {
+	if got := tree(t, s)[SourceFile]; got != "version:  1\n\nname:   x\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -276,7 +276,7 @@ func TestChangedFileIsNotWritten(t *testing.T) {
 	a.Revision = ""
 	try("no revision")
 	for _, s := range []*Source{s, other} {
-		if _, err := os.Lstat(s.file(workFolder)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(s.file(WorkFolder)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("a refused change left the folder for the work: %v", err)
 		}
 	}
@@ -310,7 +310,7 @@ func TestRemoveDeletesOneFile(t *testing.T) {
 
 func TestUnreadableVersionIsNeverWritten(t *testing.T) {
 	for _, head := range []string{"version: 2\n", "version: x\n", "<<<<<<< HEAD\n", "- a\n"} {
-		s := newSource(t, map[string]string{sourceFile: head, "snippets/a.yaml": "name: a\ntext: ls\n"})
+		s := newSource(t, map[string]string{SourceFile: head, "snippets/a.yaml": "name: a\ntext: ls\n"})
 		good := newSource(t, map[string]string{"snippets/a.yaml": "name: a\ntext: ls\n"})
 		rev := stored(t, good, "a").Revision
 		old := newFile(t, "snippets:\n  - {name: a, command: ls}\n")
@@ -328,14 +328,14 @@ func TestUnreadableVersionIsNeverWritten(t *testing.T) {
 		if after := tree(t, s); !reflect.DeepEqual(after, before) || !reflect.DeepEqual(tree(t, good), beforeGood) {
 			t.Errorf("%q: got %q", head, after)
 		}
-		if _, err := os.Lstat(s.file(workFolder)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(s.file(WorkFolder)); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%q: made the folder for the work", head)
 		}
 	}
 }
 
 func TestSetName(t *testing.T) {
-	s := newSource(t, map[string]string{sourceFile: "# mine\nother: 5 # keep\n"})
+	s := newSource(t, map[string]string{SourceFile: "# mine\nother: 5 # keep\n"})
 	for _, name := range []string{"My snippets", "0.30"} {
 		if err := s.SetName(name); err != nil {
 			t.Fatal(err)
@@ -344,11 +344,11 @@ func TestSetName(t *testing.T) {
 			t.Errorf("got %q", c.Name)
 		}
 	}
-	if got := tree(t, s)[sourceFile]; got != "# mine\nother: 5 # keep\nname: \"0.30\"\nversion: 1\n" {
+	if got := tree(t, s)[SourceFile]; got != "# mine\nother: 5 # keep\nname: \"0.30\"\nversion: 1\n" {
 		t.Errorf("got\n%s", got)
 	}
 	s = newSource(t, nil)
-	if err := s.SetName("New"); err != nil || tree(t, s)[sourceFile] != "version: 1\nname: New\n" {
+	if err := s.SetName("New"); err != nil || tree(t, s)[SourceFile] != "version: 1\nname: New\n" {
 		t.Errorf("got %v %q", err, tree(t, s))
 	}
 }
@@ -449,11 +449,11 @@ func TestSourceWritesThroughNoLink(t *testing.T) {
 	symlink(t, s.file("scripts"), s.file("snippets/folder"))
 	try("inside", s, "folder/a")
 	// Neither the file of the source nor the folder for the work leads elsewhere.
-	for at, target := range map[string]string{sourceFile: outside.file("a.yaml"), workFolder: outside.Dir(), workFolder + "/" + ignoreFile: outside.file("a.yaml"),
-		workFolder + "/" + ignoreFile + ".lock": outside.file("a.yaml")} {
+	for at, target := range map[string]string{SourceFile: outside.file("a.yaml"), WorkFolder: outside.Dir(), WorkFolder + "/" + ignoreFile: outside.file("a.yaml"),
+		WorkFolder + "/" + ignoreFile + ".lock": outside.file("a.yaml")} {
 		s := newSource(t, map[string]string{"snippets/a.yaml": text})
-		if strings.HasPrefix(at, workFolder+"/") {
-			if err := os.Mkdir(s.file(workFolder), 0o700); err != nil {
+		if strings.HasPrefix(at, WorkFolder+"/") {
+			if err := os.Mkdir(s.file(WorkFolder), 0o700); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -464,8 +464,8 @@ func TestSourceWritesThroughNoLink(t *testing.T) {
 		try(at, s, "a")
 	}
 	// What an interrupted change left is replaced and never followed.
-	s = newSource(t, map[string]string{workFolder + "/" + ignoreFile: "*\n", "snippets/a.yaml": text})
-	symlink(t, outside.file("a.yaml"), s.file(workFolder+"/"+newContent))
+	s = newSource(t, map[string]string{WorkFolder + "/" + ignoreFile: "*\n", "snippets/a.yaml": text})
+	symlink(t, outside.file("a.yaml"), s.file(WorkFolder+"/"+newContent))
 	if _, err := s.Change("a", rev, Snippet{Name: "b", Command: "ls"}); err != nil || !reflect.DeepEqual(tree(t, outside), before) {
 		t.Errorf("got %v", err)
 	}
@@ -520,7 +520,7 @@ func TestSourceNeverGrowsAboveItsLimit(t *testing.T) {
 	if _, err := s.create(root, files, "b/c", []byte("name: a\ntext: ls\n"), Snippet{}); err == nil || len(tree(t, s)) != 2 {
 		t.Errorf("got %v %q", err, tree(t, s))
 	}
-	if err := os.Mkdir(s.file(workFolder), 0o700); err != nil {
+	if err := os.Mkdir(s.file(WorkFolder), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.create(root, files, "b", []byte("name: a\ntext: ls\n"), Snippet{}); err != nil || files.count != maxEntries {
@@ -580,5 +580,46 @@ func TestTwoProgramsLoseNothingInSources(t *testing.T) {
 	slices.Sort(got)
 	if n := len(got); n != 2*each || len(slices.Compact(got)) != n || slices.ContainsFunc(got, func(s string) bool { return !strings.HasSuffix(s, "changed") }) {
 		t.Errorf("got %d: %v", n, got)
+	}
+}
+
+func TestEditContent(t *testing.T) {
+	const file = "# by hand\nname: 'A'\n\ntext: ls\nmine: 1\n"
+	same := func(*Snippet) error { return nil }
+	if got, err := EditSnippet([]byte(file), same); err != nil || string(got) != file {
+		t.Errorf("%q, %v", got, err)
+	}
+	if got, err := EditSnippet([]byte(file), func(s *Snippet) error { s.Name = "B"; return nil }); err != nil || string(got) != "# by hand\nname: B\ntext: ls\nmine: 1\n" {
+		t.Errorf("%q, %v", got, err)
+	}
+	refused := errors.New("refused")
+	for _, err := range []error{
+		func() error { _, err := EditSnippet([]byte("name: A\n"), same); return err }(),
+		func() error {
+			_, err := EditSnippet([]byte(file), func(s *Snippet) error { s.Name = ""; return nil })
+			return err
+		}(),
+		func() error {
+			_, err := EditScriptInfo([]byte("text: x\n"), func(*ScriptInfo) error { return nil })
+			return err
+		}(),
+		func() error {
+			_, err := EditScriptInfo(nil, func(i *ScriptInfo) error { i.Args = "'"; return nil })
+			return err
+		}(),
+	} {
+		if err == nil {
+			t.Error("it is taken")
+		}
+	}
+	if _, err := EditSnippet([]byte(file), func(*Snippet) error { return refused }); !errors.Is(err, refused) {
+		t.Error(err)
+	}
+	const meta = "args: a # why\nmine: 1\n"
+	if got, err := EditScriptInfo([]byte(meta), func(i *ScriptInfo) error { i.Name += ""; return nil }); err != nil || string(got) != meta {
+		t.Errorf("%q, %v", got, err)
+	}
+	if got, err := EditScriptInfo([]byte(meta), func(i *ScriptInfo) error { i.Args = "b"; return nil }); err != nil || string(got) != "args: b # why\nmine: 1\n" {
+		t.Errorf("%q, %v", got, err)
 	}
 }

@@ -16,7 +16,7 @@ import (
 	"github.com/castrowithcee/qatlas-kit/configfile"
 )
 
-// newContent is the file in workFolder that a change writes before it takes the place of the old one. Only one change
+// newContent is the file in WorkFolder that a change writes before it takes the place of the old one. Only one change
 // at a time holds the lock, so what an interrupted one left behind is replaced by the next.
 const newContent = "new"
 
@@ -93,6 +93,26 @@ func (s *Source) Change(id string, seen Revision, sn Snippet) (Stored, error) {
 	return out, nil
 }
 
+// EditSnippet returns data, the content of the file of a snippet in a Source, with the snippet as change leaves it.
+// Comments, order and unknown keys stay, and a change of nothing keeps every byte. It is for a program that has the
+// content from elsewhere, such as a repository. For a file of a Source there is Change.
+func EditSnippet(data []byte, change func(*Snippet) error) ([]byte, error) {
+	const file = "the snippet"
+	read, doc, err := parseSnippet(file, data)
+	if err != nil {
+		return nil, err
+	}
+	sn := read
+	if err := change(&sn); err != nil {
+		return nil, err
+	}
+	if same(read, sn) {
+		return data, nil
+	}
+	data, _, err = changed(file, doc, read, sn)
+	return data, err
+}
+
 // changed returns the content of a file whose document holds read, with sn in its place.
 func changed(file string, doc *yaml.Node, read, sn Snippet) ([]byte, Snippet, error) {
 	old, errOld := entryNode(read)
@@ -161,8 +181,8 @@ func (s *Source) SetName(name string) error {
 		return errors.New("the name of a source must not be empty or contain control characters")
 	}
 	return s.locked(func(root *os.Root) error {
-		file := s.file(sourceFile)
-		data, rev, err := s.revision(root, sourceFile)
+		file := s.file(SourceFile)
+		data, rev, err := s.revision(root, SourceFile)
 		if err != nil {
 			return err
 		}
@@ -182,7 +202,7 @@ func (s *Source) SetName(name string) error {
 		if data, err = encodeSame(file, doc, Version); err != nil {
 			return err
 		}
-		_, err = s.replace(root, sourceFile, data, rev)
+		_, err = s.replace(root, SourceFile, data, rev)
 		return err
 	})
 }
@@ -328,7 +348,7 @@ func (f *stock) has(id string) bool { return f.taken[foldID(id+fileEnding)] }
 
 // create writes a new file and, in a source without one, the file that names the version.
 func (s *Source) create(root *os.Root, files *stock, id string, data []byte, read Snippet) (Stored, error) {
-	added := 1 + missingFolders(root, snippetFolder, id)
+	added := 1 + missingFolders(root, SnippetFolder, id)
 	if files.count+added > maxEntries {
 		return Stored{}, fmt.Errorf("the source %s holds %d files and folders, and %d is the most", s.dir, files.count, maxEntries)
 	}
@@ -360,11 +380,11 @@ func missingFolders(root *os.Root, folder, at string) (missing int) {
 
 // writeHead writes the file that names the version into a source without one.
 func (s *Source) writeHead(root *os.Root) error {
-	_, rev, err := s.revision(root, sourceFile)
+	_, rev, err := s.revision(root, SourceFile)
 	if err != nil || rev != configfile.RevisionAbsent {
 		return err
 	}
-	_, err = s.replace(root, sourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev)
+	_, err = s.replace(root, SourceFile, fmt.Appendf(nil, "version: %d\n", Version), rev)
 	return err
 }
 
@@ -467,7 +487,7 @@ func (s *Source) replaceLike(root *os.Root, at, like string, data []byte, seen R
 	if err := configfile.MkdirPrivate(filepath.Dir(s.file(at))); err != nil {
 		return "", err
 	}
-	next := path.Join(workFolder, newContent)
+	next := path.Join(WorkFolder, newContent)
 	if err := root.Remove(filepath.FromSlash(next)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return "", err
 	}
@@ -502,7 +522,7 @@ func (s *Source) writable() (*os.Root, error) {
 	}
 	err = s.loadHead(root, &Contents{})
 	if err == nil {
-		_, _, err = s.revision(root, path.Join(workFolder, ignoreFile))
+		_, _, err = s.revision(root, path.Join(WorkFolder, ignoreFile))
 	}
 	if err != nil {
 		_ = root.Close()
@@ -510,6 +530,12 @@ func (s *Source) writable() (*os.Root, error) {
 	}
 	return root, nil
 }
+
+// Locked runs work while no other program changes the source, for a change that several files make up, such as the
+// commit of a repository. It creates the folder of the source where it is missing, and refuses a source this package
+// does not write, as it is of a newer version. root is that folder. Load does not wait for the lock, and every other
+// method of Source does: work must be short and must not call one that changes the source.
+func (s *Source) Locked(work func(root *os.Root) error) error { return s.locked(work) }
 
 // locked runs work while no other program changes the source, and creates the source where it is missing. The lock is
 // one file for the whole source, and it is not reentrant.

@@ -53,7 +53,7 @@ var inScript = schema{
 	"args": nil,
 }
 
-func scriptPath(at string) string { return path.Join(scriptFolder, at) }
+func scriptPath(at string) string { return path.Join(ScriptFolder, at) }
 
 func metaPath(at string) string { return scriptPath(at) + fileEnding }
 
@@ -80,7 +80,7 @@ func scriptProblem(at string) string {
 func listScripts(root *os.Root, out *Contents) (scripts []string, files listing) {
 	var meta []string
 	known := map[string]bool{}
-	files = listFolder(root, scriptFolder, maxScripts, out, func(at string) string {
+	files = listFolder(root, ScriptFolder, maxScripts, out, func(at string) string {
 		if isMeta(at) {
 			meta = append(meta, at)
 			return ""
