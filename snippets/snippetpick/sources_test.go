@@ -232,7 +232,9 @@ func TestScriptGivesItsCall(t *testing.T) {
 	list, dir := world(t)
 	p := newPicker(t, Spec{List: list}, i18n.English)
 	choose(t, p, "water")
-	contains(t, plain(t, p, 100, 20), "water the beds from Garden team (team)", "water.sh' '{{bed}}' '--slow'")
+	screen := plain(t, p, 100, 20)
+	contains(t, screen, "water the beds from Garden team (team)")
+	contains(t, strings.Join(strings.Fields(screen), ""), "water.sh''{{bed}}''--slow'") // a long path wraps the line
 	typeText(p, "a b")
 	keysTo(p, "enter")
 	r, ok := p.Result()

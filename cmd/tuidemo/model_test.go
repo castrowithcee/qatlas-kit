@@ -20,8 +20,12 @@ import (
 )
 
 // TestMain gives the run a temporary folder of its own, which takes the sample sources of every model with it. A cleanup for
-// each model would keep the thousands of models of some tests in memory.
+// each model would keep the thousands of models of some tests in memory. The program a test starts in this binary has the
+// folder of that test.
 func TestMain(m *testing.M) {
+	if os.Getenv(helperEnv) != "" {
+		os.Exit(m.Run())
+	}
 	dir, err := os.MkdirTemp("", "tuidemo-test-")
 	if err != nil {
 		panic(err)
