@@ -201,11 +201,24 @@ type FormField struct {
 // FormSection is a section of a form. Lead is the line under its title where the sections stand as a list.
 // An advanced section stays closed and dimmed while none of its fields holds a value or a problem, the focus
 // is not in it and the person has not opened it.
+//
+// TitleText is a finished text of the application, such as one that holds a name from foreign data, drawn masked. It
+// stands in place of Title.
 type FormSection struct {
 	ID       SectionID
 	Title    TextID
 	Lead     TextID
 	Advanced bool
+
+	TitleText string
+}
+
+// name is the title of s before masking.
+func (s FormSection) name(text Translator) string {
+	if s.TitleText != "" {
+		return s.TitleText
+	}
+	return text.Lookup(s.Title)
 }
 
 // FormProblem is a problem of a refused save, with its cause and the next step; Field names the field it
@@ -537,8 +550,11 @@ func checkSpec(spec FormSpec, keys *Keymap) error {
 			errs = append(errs, fmt.Errorf("section %q is listed twice", s.ID))
 		}
 		order[s.ID] = i
-		if s.Title == "" {
+		switch {
+		case s.Title == "" && s.TitleText == "":
 			errs = append(errs, fmt.Errorf("section %q has no title", s.ID))
+		case s.Title != "" && s.TitleText != "":
+			errs = append(errs, fmt.Errorf("section %q has both a title and a title text", s.ID))
 		}
 	}
 	moving := map[ActionID]bool{k.Up: true, k.Down: true, k.Next: true, k.Prev: true, k.PageUp: true, k.PageDown: true,

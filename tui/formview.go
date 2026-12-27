@@ -425,7 +425,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 	inner := width - listWidth - 1 - 4
 	current := f.shownSection()
 	section, _ := f.section(current)
-	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(f.text.Lookup(section.Title)), inner))}
+	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(section.name(f.text)), inner))}
 	if section.Lead != "" {
 		head = append(head, styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(section.Lead)), inner)))
 	}
@@ -784,7 +784,7 @@ func (f *Form) labelWidth(section SectionID) int {
 // no field has a problem, of one with a warning.
 func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 	closed := f.closed(s.ID)
-	text := Escape(f.text.Lookup(s.Title))
+	text := Escape(s.name(f.text))
 	if closed {
 		text += " " + Escape(f.text.Lookup(TextFormSectionClosed))
 	}

@@ -354,6 +354,9 @@
 // dimmed, and the windows over it; a window without room stands in the workspace with its actions in the action bar,
 // which take clicks while header and tabs take none. A TextSelection reads the mouse before Update.
 //
+// Window.Keys names the page of the key table for a Modal that is no part of this package, so that the overview over it
+// lists its actions.
+//
 // Window.OnMenu gives the elements of a window their context menu, whose choice Window.Act runs as the key in that
 // window. A right click while a window is open concerns that window alone.
 //
@@ -807,7 +810,8 @@
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and
-// Stored comes from the spec; every other kept field takes the value of the spec. With FormSpec.Apply that is the value in
+// Stored comes from the spec; every other kept field takes the value of the spec, and where it holds that value already
+// its cursor, selection and undo history stay too, so a form may add fields while a person types. With FormSpec.Apply that is the value in
 // force, and an input not in force yet stays where the spec allows it. A field of another kind is
 // new and keeps nothing. Changed still compares with the values of the first opening or of MarkSaved. The
 // problems of kept fields stay, those of removed ones go. The focus stays on its field, else goes to the next field that takes
@@ -1641,6 +1645,8 @@
 //   - WindowStackSpec.Overview and OverviewCloseOutside: the keys of the overview over a window, whose Overview key
 //     opens it, and whether a click outside closes it. Default: empty, no overview over a window; false.
 //   - Window.OnMenu: opens the context menu of an element of the window. Default: none, no element of a window has one.
+//   - Window.Keys: the view of the key table of a Modal of the application or of another package. Default: the key table
+//     of NewWindowStack.
 //   - WindowStack.OpenContextMenu, ContextMenuSpec: a context menu over the page or the top window. Default: not used,
 //     no menu.
 //   - Window.Screen: the screen IDs of the window for NewHelp. Default: none, the help gets those of the windows
@@ -1710,6 +1716,7 @@
 //   - FormSpec.Title, Lead, Sections, Buttons: the title of the modal, the lead sentences, the sections and
 //     the buttons of the form. Default: none each; FormButton.Primary and FormSection.Advanced default
 //     to false. Primary does not change the look: only the focus and the answer to enter take a fill.
+//   - FormSection.TitleText: a finished text as the title of a section. Default: empty, FormSection.Title counts.
 //   - FieldLook of FormSpec, FilterBarSpec, ListSpec, HelpSpec, ActionOverviewSpec, TextViewSpec, LogViewSpec,
 //     FileBrowserSpec, DocTabsKeys, EditorSpec, DialogSpec and ChatSpec: FieldsFlat draws the inputs flat, a surface with a line below. Default:
 //     FieldsFramed, each part as without the option.

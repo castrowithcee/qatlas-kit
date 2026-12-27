@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,7 +39,7 @@ func (w *Window) traits() windowTraits {
 	if p, ok := w.part.(interface{ windowTraits() windowTraits }); ok {
 		return p.windowTraits()
 	}
-	return windowTraits{keys: w.stack.keys, text: w.stack.text}
+	return windowTraits{keys: cmp.Or(w.keys, w.stack.keys), text: w.stack.text}
 }
 
 func (d *Dialog) windowTraits() windowTraits {
