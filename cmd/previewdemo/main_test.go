@@ -54,7 +54,7 @@ func TestShowsTheFile(t *testing.T) {
 	}
 	defer res.Body.Close()
 	body, _ := io.ReadAll(res.Body)
-	if string(body) != "<p>invented</p>" {
+	if !strings.HasPrefix(string(body), "<p>invented</p>") {
 		t.Errorf("%d %q", res.StatusCode, body)
 	}
 }

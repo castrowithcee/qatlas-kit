@@ -10,6 +10,24 @@
 // A folder shows its index.html, else 404, never a listing. Relative links, "../" and links from "/" work
 // within the root.
 //
+// An open page reloads shortly after a file changes that it shows or includes. While a page is connected the
+// server asks about once a second for size and modification time of the files the open pages got, one query
+// after the other; without an open page it asks nothing. A source that implements BatchStatFS is asked for
+// all files at once, any other one with fs.Stat per file. An error reloads nothing, a missing file is waited
+// for, and a source that hangs stops only the reload. A page stays as it is when the server ends, and a
+// hidden tab catches up when it is shown.
+//
+// The views differ in how they reload. The normal view appends a script of the server to an HTML file, also
+// next to the scripts of the page. The safe view sends the file unchanged and keeps its sandbox; HTML, like
+// SVG, PDF and pictures in both views, appears in a page of the server that holds it in a frame and reloads
+// the frame. When a link in that frame is followed, the address bar stays at the first page. A client that
+// does not send Sec-Fetch-Dest: document gets the file itself, without reload.
+//
+// No reload happens for an HTML file in the normal view that forbids inline scripts or requests to the server
+// with a meta element or ends inside an open script or comment, for HTML in UTF-16, for other types opened by
+// their own address, such as a video, for a file that was missing when the page loaded, in a browser that does
+// not show Server-Timing to a page, and for files beyond the limits below.
+//
 // The file system must not leave its root through links, which is the contract of the application; for a
 // local folder use the FS of an os.Root, not os.DirFS. A link within the root is followed as the file
 // system follows it, also one that points to a hidden file.
@@ -34,9 +52,11 @@
 // the path of the file. At most 64 unused keys are kept. Only GET and HEAD are answered, and HEAD does not
 // use up a key.
 //
-// A path with a part that starts with a dot gives 404, and so do the spellings under which Windows reaches
-// such a name: ":", "\", a dot or a space at the end of a part and short names such as ENV~1, so a file
-// named like one is not served. An encoded slash, an empty part and control characters give 404 too.
+// A path with a part that starts with a dot gives 404, except the event stream of the server under
+// /.preview/, which needs the cookie like any file and names only files the server serves. At most 32 streams
+// are open, each for at most 256 files. The spellings under which Windows reaches a name with a leading dot
+// give 404 too: ":", "\", a dot or a space at the end of a part and short names such as ENV~1, so a file
+// named like one is not served. So do an encoded slash, an empty part and control characters.
 //
 // A request with a Service-Worker header is refused. Responses carry Cache-Control: no-store, nosniff, a
 // same-origin referrer policy and a same-origin resource policy, and other sites cannot embed them. The
@@ -50,4 +70,5 @@
 //   - Options.View: Safe allows the styles, pictures and fonts of the folder and no script of a page, no
 //     request to another address and no form. Normal allows scripts and the Internet. Default: Safe.
 //   - Options.Port: the loopback port. Default: 0, a free port.
+//   - Options.NoReload: true keeps open pages as they are when files change. Default: false, they reload.
 package preview

@@ -61,6 +61,8 @@ func (s *Server) serve(rw http.ResponseWriter, r *http.Request) {
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
 
 	port, ok := hostPort(r.Host)
+	// The one path with a dot that is open, and only in this spelling.
+	events := s.reload && r.URL.EscapedPath() == eventsPath
 	switch {
 	case !loopback.Host(r.Host) || !ok:
 		refuse(w, http.StatusBadRequest)
@@ -73,7 +75,7 @@ func (s *Server) serve(rw http.ResponseWriter, r *http.Request) {
 	case r.Header.Values("Service-Worker") != nil:
 		refuse(w, http.StatusForbidden)
 		return
-	case !servable(r.URL.Path) || strings.Contains(strings.ToLower(r.URL.EscapedPath()), "%2f"):
+	case !events && (!servable(r.URL.Path) || strings.Contains(strings.ToLower(r.URL.EscapedPath()), "%2f")):
 		refuse(w, http.StatusNotFound)
 		return
 	}
@@ -85,7 +87,11 @@ func (s *Server) serve(rw http.ResponseWriter, r *http.Request) {
 	}
 	for _, c := range r.CookiesNamed(name) {
 		if subtle.ConstantTimeCompare([]byte(c.Value), []byte(s.cookie)) == 1 {
-			s.file(w, r)
+			if events {
+				s.events(w, r)
+			} else {
+				s.file(w, r)
+			}
 			return
 		}
 	}

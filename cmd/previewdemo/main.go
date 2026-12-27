@@ -32,6 +32,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("previewdemo", flag.ContinueOnError)
 	port := flags.Int("port", 0, "loopback port (0 picks a free one)")
 	safe := flags.Bool("safe", false, "show the file without its scripts and without the Internet")
+	noReload := flags.Bool("no-reload", false, "keep the page as it is when its files change")
 	if err := flags.Parse(args); err != nil {
 		return usageError{err}
 	}
@@ -56,7 +57,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if *safe {
 		view = preview.Safe
 	}
-	srv, err := preview.Listen(preview.Options{Files: root.FS(), View: view, Port: *port})
+	srv, err := preview.Listen(preview.Options{Files: root.FS(), View: view, Port: *port,
+		NoReload: *noReload})
 	if errors.Is(err, preview.ErrPortInUse) {
 		return fmt.Errorf("port %d is in use; name another with -port or leave it out", *port)
 	}
