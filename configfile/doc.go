@@ -21,7 +21,8 @@
 // permissions of the replaced file. A lock file that is not private is rejected without being changed; on
 // Windows, a regular lock file owned by the current user is first given the user-only ACL and then checked
 // again. WriteNewPrivateFile restricts access before it writes data, never replaces or follows anything at
-// its path (an existing file or link is an *ExistsError) and removes a file it could not write completely.
+// its path (an existing file or link is an *ExistsError) and removes a file it could not write completely. MkdirPrivate
+// restricts only the folders it creates.
 //
 // Backups lie in a backups directory beside the configured path and are never overwritten. The ten newest
 // regular backups and the first hand-edited version are kept. Files outside the selected naming scheme are
