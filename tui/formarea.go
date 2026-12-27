@@ -60,7 +60,7 @@ func (f *Form) areaRows(i, width int, styles Styles) ([]string, []Target) {
 	for r := field.top; r < field.top+n; r++ {
 		row := rows[r]
 		var b strings.Builder
-		for at := row.from; at < row.to; at++ {
+		for at := row.from; at < row.shown; at++ {
 			cell := fieldCell(field.line.runes[at])
 			switch {
 			case focused && !plain && (selected && at >= from && at < to || !selected && at == field.line.cursor):
@@ -68,7 +68,7 @@ func (f *Form) areaRows(i, width int, styles Styles) ([]string, []Target) {
 			}
 			b.WriteString(cell)
 		}
-		if focused && r == cur && field.line.cursor == row.to {
+		if focused && r == cur && field.line.cursor >= row.shown {
 			if plain {
 				b.WriteString("_")
 			} else {

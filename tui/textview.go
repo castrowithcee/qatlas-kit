@@ -463,12 +463,13 @@ func (v *TextView) mark() []textCell {
 	return out
 }
 
+// runesOf are the characters that wrap; the glyphs of a mask do as one word.
 func runesOf(cells []textCell) []rune {
 	out := make([]rune, len(cells))
 	for i, c := range cells {
 		out[i] = c.r
 		if c.hidden {
-			out[i] = ' '
+			out[i] = 'x'
 		}
 	}
 	return out
@@ -485,28 +486,21 @@ func (v *TextView) bodyCells(ln textViewLine) (cells []textCell, text int) {
 }
 
 // rowsOf is the number of rows a line wraps to in width cells, for bodyCells without its cost where every character
-// takes one cell. mark is the mark of a cut line.
-func (v *TextView) rowsOf(ln textViewLine, width int, mark []textCell) int {
-	n := 0
-	plain := !slices.ContainsFunc(ln.runs, func(r textRun) bool { return r.masked })
-	for _, r := range ln.text {
-		if r < ' ' || r >= 0x7f && (!unicode.IsPrint(r) || isIconPlaceholder(r) || runeCells(r) != 1) {
-			plain = false
-		}
-		if !plain {
-			break
-		}
-		n++
-	}
-	if ln.cut {
-		n += len(mark)
-		plain = plain && cellsWidth(mark) == len(mark)
-	}
-	if !plain {
+// is drawn as itself. mark is the mark of a cut line.
+func (v *TextView) rowsOf(ln textViewLine, width int, mark string) int {
+	asDrawn := !slices.ContainsFunc(ln.runs, func(r textRun) bool { return r.masked }) &&
+		!strings.ContainsFunc(ln.text, func(r rune) bool {
+			return r == utf8.RuneError || !unicode.IsPrint(r) || isIconPlaceholder(r)
+		})
+	if !asDrawn {
 		cells, _ := v.bodyCells(ln)
-		return len(wrapRanges(runesOf(cells), width))
+		return wrapCount(string(runesOf(cells)), width)
 	}
-	return max((n+width-1)/width, 1)
+	text := ln.text
+	if ln.cut {
+		text += mark
+	}
+	return wrapCount(text, width)
 }
 
 // rowsAbove is the number of rows drawn above line i, and for the number of lines that of all rows. The wrapped
@@ -516,7 +510,7 @@ func (v *TextView) rowsAbove(i int) int {
 		return i
 	}
 	if width := v.geometry().text; v.above == nil || v.aboveWidth != width {
-		mark := v.mark()
+		mark := string(runesOf(v.mark()))
 		v.above, v.aboveWidth = make([]int, len(v.lines)+1), width
 		for k, ln := range v.lines {
 			v.above[k+1] = v.above[k] + v.rowsOf(ln, width, mark)
@@ -822,10 +816,10 @@ func (v *TextView) rows(ln textViewLine, idx int, g textGeometry, styles Styles)
 		if i == 0 {
 			prefix = lead
 		}
-		out = append(out, prefix+textSegments(cells, rg[0], rg[1], text, hit, isCur, sa, sb, styles))
-		from, to := min(rg[0], text), min(rg[1], text)
+		out = append(out, prefix+textSegments(cells, rg.from, rg.shown, text, hit, isCur, sa, sb, styles))
+		from, to := min(rg.from, text), min(rg.shown, text)
 		v.layout = append(v.layout, selRow{line: uint64(idx), x: g.mark + g.num, from: from, widths: widths(from, to),
-			end: i == len(ranges)-1 || rg[1] >= text, lineLen: text})
+			end: i == len(ranges)-1 || rg.to >= text, lineLen: text})
 	}
 	return out
 }

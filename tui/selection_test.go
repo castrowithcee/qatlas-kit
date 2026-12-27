@@ -117,12 +117,17 @@ func TestTextSelectionNeverCopiesAMaskedSection(t *testing.T) {
 			copies := map[string]string{}
 			copies["all"], _ = drag(&s, m, 1, 1, 40, 20)
 			xs, ys := at(t, rows, "session")
-			// Into the masked section by one, two and three cells, and from inside it out.
+			// Into the masked section by one, two and three cells, and from inside it out. Revealed it wraps.
+			first := glyph
+			if revealed {
+				first = "hunter2"
+			}
+			xm, ym := at(t, rows, first)
 			for n := 1; n <= 3; n++ {
-				got, _ := drag(&s, m, xs, ys, xs+len("session = ")-1+n, ys)
+				got, _ := drag(&s, m, xs, ys, xm-1+n, ym)
 				copies["into"+string(rune('0'+n))] = got
 			}
-			copies["out"], _ = drag(&s, m, xs+len("session = ")+2, ys, 40, ys+3)
+			copies["out"], _ = drag(&s, m, xm+2, ym, 40, ym+3)
 			if out, _ := v.View(looks(t)[look], 24, 20); !revealed {
 				for _, secret := range maskSecrets {
 					if strings.Contains(ansi.Strip(out), secret) {

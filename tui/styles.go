@@ -197,6 +197,8 @@ const (
 	GlyphScrollThumb                // a row of a scroll bar where the part in sight stands
 	GlyphNotice                     // leads the title of an information
 	GlyphBarSeparator               // between two buttons of the action bar
+	GlyphSidebarClose               // collapses the sidebar
+	GlyphSidebarOpen                // expands the sidebar
 	glyphCount
 )
 
@@ -224,6 +226,8 @@ var glyphs = [glyphCount][2]string{
 	GlyphScrollThumb:   {"▐", "#"},
 	GlyphNotice:        {"ⓘ", "i"},
 	GlyphBarSeparator:  {"•", "|"},
+	GlyphSidebarClose:  {"«", "<<"},
+	GlyphSidebarOpen:   {"»", ">>"},
 }
 
 // Glyph is the form of g in the character set of the styles.

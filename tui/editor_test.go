@@ -611,7 +611,8 @@ func TestEditorWraps(t *testing.T) {
 // The rows of a wrapped line are the same from both ends, across the blocks of a long line too.
 func TestEditorRowsForwardAndBack(t *testing.T) {
 	rng := rand.New(rand.NewPCG(9, 10))
-	texts := []string{randomText(rng, 3000), strings.Repeat("漢x", 3*editorBlockBytes/4), strings.Repeat("a", 2*editorBlockBytes), strings.Repeat("\u0301", 10000), ""}
+	texts := []string{randomText(rng, 3000), strings.Repeat("漢x", 3*editorBlockBytes/4), strings.Repeat("a", 2*editorBlockBytes), strings.Repeat("\u0301", 10000), "",
+		strings.Repeat("some words, ", 2000), randomWords(rng, 9000), strings.Repeat(" ", 2*editorBlockBytes+100)}
 	for i, text := range texts {
 		for _, wrap := range []bool{true, false} {
 			e := newEditor(t, EditorSpec{Wrap: wrap}, text)

@@ -15,7 +15,7 @@
 // and settings without boxes. The appearance field of the settings switches every page and window to the framed look and back.
 //
 // Optional flags set the start values of the settings: -flat=false for the framed look, -theme, -language (english, deutsch or system), -icons
-// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header or choice) and -mouse=false; -tooltip sets how long
+// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header, choice or sidebar) and -mouse=false; -tooltip sets how long
 // the pointer rests before a tooltip shows, 0 for none. The kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
@@ -216,7 +216,7 @@
 //
 // The form of the navigation switches at run time: the command navigation and the field in the
 // Settings area step through the tab lines, the path line (one line below the header, "Area ▾ › Tab ▾"), the path
-// in the header and the choice field in the header, and -navigation sets the start form. On both path forms the
+// in the header, the choice field in the header and the sidebar, and -navigation sets the start form. On both path forms the
 // path takes the place of the tab lines in the focus: left and right move the focus between its area and its tab
 // section, enter opens the overview of all areas for the area section and the choice among the tabs of the area
 // for the tab section, down and tab lead into the work area and up and esc lead back to the path as to the
@@ -230,7 +230,11 @@
 // focus zones of the tab lines: the field, the sub-tab line and the work area. Down and up walk them, left and
 // right step the areas on the field and the tabs on the sub-tab line, enter or a click on the field opens a list
 // of the areas (each with its letter, chosen at once, as in the overview), and m opens the overview and esc
-// closes either.
+// closes either. The sidebar stands at the left in place of the tab lines, with its own focus zone before the work
+// area, which tab reaches and esc leads back to: up and down move the mark, left and right fold, enter chooses, the
+// wheel scrolls. b, the button at its lower end and the action overview collapse it to a strip and expand it,
+// from every zone where no text is typed; in a terminal narrower than 100 columns it then lies over the content,
+// which takes no input until a choice, esc, a click beside it or the button closes it. b acts in this form only.
 //
 // The usage line stands directly under the header and shows the real values of this machine (CPU, RAM, swap,
 // disk, GPU and network rate), measured by package hostmetrics and shaped by tui/hostusage. The program owns the

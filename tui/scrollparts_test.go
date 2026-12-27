@@ -470,7 +470,7 @@ func TestLogViewScrollsThroughALineHigherThanItself(t *testing.T) {
 	l.Update(keyOf("home"))
 	s.show()
 	b, _ := s.bar()
-	if want := l.rowsAbove(3); b.bar.total != want || want != 42 {
+	if want := l.rowsAbove(3); b.bar.total != want || want != 43 {
 		t.Errorf("the bar counts %d rows of %d", b.bar.total, want)
 	}
 	// A line that comes or goes keeps the rows in view.

@@ -11,6 +11,9 @@ type FocusZone string
 // The focus zones in their fixed order: tab and shift+tab walk through the zones a screen has in this
 // order, with wrap-around.
 const (
+	// ZoneSidebar is the sidebar of NavSidebar, which a screen reports instead of ZoneTabs, ZoneSubtabs and
+	// ZoneSections.
+	ZoneSidebar FocusZone = "sidebar"
 	// ZoneTabs is the tab line, or the choice field of NavHeaderChoice in the header.
 	ZoneTabs    FocusZone = "tabs"
 	ZoneSubtabs FocusZone = "subtabs"
@@ -32,7 +35,7 @@ const ZoneOutside FocusZone = "outside"
 
 // navZones are the zones of the navigation lines, one level each, and workZones those of the work area below.
 var (
-	navZones  = []FocusZone{ZoneTabs, ZoneSubtabs, ZoneSections, ZonePath, ZoneDocTabs}
+	navZones  = []FocusZone{ZoneSidebar, ZoneTabs, ZoneSubtabs, ZoneSections, ZonePath, ZoneDocTabs}
 	workZones = []FocusZone{ZoneRows, ZoneForm, ZoneDetail, ZoneFilters}
 	zoneOrder = append(append([]FocusZone{}, navZones...), workZones...)
 )
@@ -61,7 +64,7 @@ func CycleZone(zones []FocusZone, current FocusZone, step int) FocusZone {
 	return present[0]
 }
 
-// StepZoneLevel moves vertically between the levels tabs, subtabs, sections, path line, document tabs and work area among the zones a
+// StepZoneLevel moves vertically between the levels sidebar, tabs, subtabs, sections, path line, document tabs and work area among the zones a
 // screen has: a positive step goes down, a negative one up, by that many levels and without wrap-around. A
 // level the screen lacks is skipped. Going down into the work area lands on its first zone in the fixed
 // order; a current work zone counts as that level and stays put when going down. A current zone the screen

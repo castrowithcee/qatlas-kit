@@ -97,7 +97,7 @@ func TestNoActionOfThePageIsLost(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			f := barFrame(t, st, i18n.English)
-			for _, nav := range []NavForm{NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice} {
+			for _, nav := range []NavForm{NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice, NavSidebar} {
 				for _, input := range []InputFocus{InputNavigation, InputText} {
 					spec := barSpec(0)
 					spec.Nav, spec.Input, spec.Height = nav, input, 24
@@ -122,14 +122,14 @@ func TestNoActionOfThePageIsLost(t *testing.T) {
 								t.Fatalf("nav %d, %d columns: row %d of %d cells", nav, width, i, w)
 							}
 						}
-						row := plainRows(out)[at]
+						row := rowFrom(plainRows(out)[at], f.Workspace(spec).X)
 						if strings.ContainsAny(row, "?/[]") || strings.Contains(row, "ctrl+") || strings.Contains(row, "F4") || strings.Contains(row, "esc") {
 							t.Errorf("nav %d, %d columns: a key in %q", nav, width, row)
 						}
 						m := NewMouseMap(targets, true, nil)
 						shown := map[ActionID]bool{}
 						for _, tg := range targets {
-							if tg.Rect.Y != at {
+							if tg.Rect.Y != at || tg.Zone == ZoneSidebar {
 								continue
 							}
 							shown[f.keys.firstWay(tg.Action)] = true
@@ -308,26 +308,27 @@ func TestARebindingChangesTheOverviewAndNotTheBar(t *testing.T) {
 // terminal lower than the frame keeps it to the end.
 func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	for _, nav := range []NavForm{NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice} {
+	for _, nav := range []NavForm{NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice, NavSidebar} {
 		spec := sampleSpec(100, 24)
 		spec.Nav = nav
 		ws := f.Workspace(spec)
 		rows := plainRows(first(f.Render(spec)))
-		if len(rows) != spec.Height || !strings.HasPrefix(rows[ws.Y-1], " open | save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rows[ws.Y], "first line") {
+		if len(rows) != spec.Height || !strings.HasPrefix(rowFrom(rows[ws.Y-1], ws.X), " open | save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rowFrom(rows[ws.Y], ws.X), "first line") {
 			t.Errorf("nav %d: bar and rule misplaced:\n%s", nav, strings.Join(rows, "\n"))
 		}
 		for spec.Height = 1; spec.Height < 12; spec.Height++ {
 			out, targets := f.Render(spec)
 			rows := plainRows(out)
-			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(r, " open | save ") })
+			x := f.Workspace(spec).X
+			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(rowFrom(r, x), " open | save ") })
 			if len(rows) != spec.Height || at < 0 {
 				t.Fatalf("nav %d, height %d: no bar in %d rows:\n%s", nav, spec.Height, len(rows), out)
 			}
-			if got := NewMouseMap(targets, true, nil).Handle(click(1, at)); got.Action != "enter" {
+			if got := NewMouseMap(targets, true, nil).Handle(click(x+1, at)); got.Action != "enter" {
 				t.Errorf("nav %d, height %d: click on the bar = %+v", nav, spec.Height, got)
 			}
 			for _, tg := range targets {
-				if tg.Rect.Y >= spec.Height || tg.Rect.Y == at && tg.Action == "" {
+				if tg.Rect.Y >= spec.Height || tg.Rect.Y == at && tg.Action == "" && tg.Zone != ZoneSidebar {
 					t.Errorf("nav %d, height %d: target %+v", nav, spec.Height, tg)
 				}
 			}

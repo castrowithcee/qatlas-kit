@@ -30,7 +30,7 @@ func main() {
 func schema() uiprefs.Schema {
 	return uiprefs.Schema{DefaultArea: "overview", DefaultNavigation: uiprefs.NavigationTabs, UsageLine: true, Pictures: true, RightClick: true,
 		Navigations: []string{uiprefs.NavigationTabs, uiprefs.NavigationPathLine, uiprefs.NavigationPathHeader,
-			uiprefs.NavigationHeaderChoice}}
+			uiprefs.NavigationHeaderChoice, uiprefs.NavigationSidebar}}
 }
 
 type usageError struct{ error }
@@ -41,7 +41,7 @@ func run(args []string, out io.Writer, environ []string, now func() time.Time) e
 	flags.StringVar(&prefs.Theme, "theme", prefs.Theme, "start theme")
 	flags.StringVar(&prefs.Language, "language", prefs.Language, "start language: english, deutsch or system")
 	flags.StringVar(&prefs.Icons, "icons", prefs.Icons, "start icons: unicode, nerdfont or none")
-	flags.StringVar(&prefs.Navigation, "navigation", prefs.Navigation, "start navigation: tabs, pathline, header or choice")
+	flags.StringVar(&prefs.Navigation, "navigation", prefs.Navigation, "start navigation: tabs, pathline, header, choice or sidebar")
 	flags.BoolVar(&prefs.MouseEnabled, "mouse", prefs.MouseEnabled, "start with the mouse on")
 	flags.BoolVar(&prefs.UsageLine, "usage", prefs.UsageLine, "start with the usage line shown")
 	flags.BoolVar(&prefs.Pictures, "pictures", prefs.Pictures, "start with icons drawn as pictures where the terminal can")

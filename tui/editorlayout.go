@@ -15,6 +15,8 @@ const (
 	// editorBlockBytes is how far the wrapping of a line depends on the text before it: a longer line wraps
 	// anew after each block, so the rows around the cursor are found without the rest of the line.
 	editorBlockBytes = 8192
+	// editorWordBytes is how far before the end of a block a place between two words is looked for.
+	editorWordBytes = 2048
 	// editorShiftCells is how far the lines beside that of the cursor move along to the side.
 	editorShiftCells = 1024
 	// editorGoalBytes is how far into a line up and down count its cells; further in they keep to the byte.
@@ -110,8 +112,8 @@ type editorBlock struct {
 	starts         []int
 }
 
-// wrapRoom is the width rows wrap at. The cell right of it is for the cursor at the end of a line, and without
-// attributes one more for the end of the selection.
+// wrapRoom is the width rows wrap at. The cell right of it is for the cursor at the end of a line or on a blank that is
+// not drawn, and without attributes one more for the end of the selection.
 func (e *Editor) wrapRoom() int {
 	if e.plain {
 		return max(e.room-2, 1)
@@ -119,12 +121,25 @@ func (e *Editor) wrapRoom() int {
 	return max(e.room-1, 1)
 }
 
-// blockStart is where block k of a line starts.
+// blockStart is where block k of a line starts, at a word where one starts shortly before.
 func (e *Editor) blockStart(lineStart, lineEnd, k int) int {
 	if k == 0 {
 		return lineStart
 	}
 	_, at := e.m.text.cluster(min(lineStart+k*editorBlockBytes, lineEnd))
+	if at == lineEnd {
+		return at
+	}
+	_, from := e.m.text.cluster(at - editorWordBytes)
+	var last wrapClass
+	e.units(from, e.m.text.next(at), func(u editorUnit) bool {
+		class := wrapClassOf(u.text)
+		if u.off > from && wrapsBetween(last, class) {
+			at = u.off
+		}
+		last = class
+		return true
+	})
 	return at
 }
 
@@ -157,17 +172,19 @@ func (e *Editor) layBlock(lineStart, lineEnd, off int) {
 		k--
 		start = e.blockStart(lineStart, lineEnd, k)
 	}
+	end := e.blockStart(lineStart, lineEnd, k+1)
+	for end <= off && end < lineEnd {
+		k++
+		start, end = end, e.blockStart(lineStart, lineEnd, k+1)
+	}
 	b := &e.block
 	b.revision, b.room, b.unitRoom = e.m.revision(), e.wrapRoom(), e.unitRoom()
-	b.start, b.end = start, e.blockStart(lineStart, lineEnd, k+1)
+	b.start, b.end = start, end
 	b.starts = append(b.starts[:0], start)
-	used := 0
+	w := wordWrap{room: b.room, from: start, brk: start}
+	next := func(at int) { b.starts = append(b.starts, at) }
 	e.units(start, b.end, func(u editorUnit) bool {
-		if used+u.cells > b.room && used > 0 {
-			b.starts = append(b.starts, u.off)
-			used = 0
-		}
-		used += u.cells
+		w.add(u.off, u.text, u.cells, next)
 		return true
 	})
 }
@@ -394,8 +411,15 @@ func (e *Editor) layout(r editorRow) rowLayout {
 			mark(off, "]")
 		}
 	}
+	taken := 0 // the cells with those of the blanks not drawn
 	e.units(from, r.end, func(u editorUnit) bool {
 		marks(u.off)
+		if taken += u.cells; e.wrap && taken > e.wrapRoom() && wrapClassOf(u.text) == wrapBlank {
+			u.text, u.cells = "", 0
+			if !e.plain && used < e.room && u.off == e.m.sel.head && e.showsCursor() {
+				u.text, u.cells = " ", 1
+			}
+		}
 		l.units = append(l.units, u)
 		used += u.cells
 		return used <= e.room

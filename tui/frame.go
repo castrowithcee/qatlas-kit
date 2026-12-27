@@ -101,6 +101,8 @@ type Target struct {
 	tipText TextID
 	tipFor  ActionID
 	noTip   bool
+	// cover says that the target belongs to what lies over the screen, whose other targets a MouseMap then drops.
+	cover bool
 	// selection is the part whose text a TextSelection selects under the target.
 	selection selectable
 	// editor is the editor whose text lies under the target, for its Mouse.
@@ -199,7 +201,10 @@ type FrameSpec struct {
 	// replaces the tab line and the sub-tab line, and ModeTab stands in it as its only section. With
 	// NavPathHeader the path stands in the header and no line is left for the navigation. With NavHeaderChoice
 	// the current area stands there as a choice field and only the sub-tab line and the section line are left.
-	Nav        NavForm
+	// With NavSidebar the areas and their pages stand at the left of the action bar and the workspace.
+	Nav NavForm
+	// Sidebar is the state of the sidebar of NavSidebar, which needs it; the other forms ignore it. Default: nil.
+	Sidebar    *Sidebar
 	ActiveArea AreaID
 	ActiveTab  TabID
 	// ActiveSection is the active section of ActiveTab; empty or unknown counts as the first section.
@@ -213,7 +218,8 @@ type FrameSpec struct {
 	// DocTabs is a line of open documents that takes the place of the tab line of NavTabs and of the path line
 	// of NavPathLine, so the application offers another way to its areas. With NavPathHeader and
 	// NavHeaderChoice, or without areas, it adds a line. The sub-tab line and the section line of the navigation
-	// form stay above it, so the documents stand directly over the rule. It has the focus mark while Focus is ZoneDocTabs. Default: nil, no such line.
+	// form stay above it, so the documents stand directly over the rule. With NavSidebar it adds a line beside the
+	// sidebar, over the action bar. It has the focus mark while Focus is ZoneDocTabs. Default: nil, no such line.
 	DocTabs *DocTabs
 	// PathFocusArea puts the focus of ZonePath on the area section of the path line instead of the last one,
 	// the section of the current place.
@@ -271,10 +277,10 @@ type frameRun struct {
 	over *WindowStackSpec
 }
 
-// Workspace is the room the content of spec has: the full width between the rule below the header and the
-// footer. The action bar takes one row below the upper rule. A footer takes one row, or two where its text does not
-// fit one and FooterRows does not keep it to one, and the rule above it one more while the workspace keeps
-// FooterMinWorkspace rows; without anything to show it takes none.
+// Workspace is the room the content of spec has: the full width between the rule below the header and the footer,
+// less the sidebar of NavSidebar at the left. The action bar takes one row below the upper rule. A footer takes one
+// row, or two where its text does not fit one and FooterRows does not keep it to one, and the rule above it one more
+// while the workspace keeps FooterMinWorkspace rows; without anything to show it takes none.
 func (f *Frame) Workspace(spec FrameSpec) Rect {
 	// The rows of the footer do not depend on the styles.
 	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
@@ -292,7 +298,8 @@ func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
 
 func (f *frameRun) workspace(spec FrameSpec) Rect {
 	top, rows, _ := f.rows(spec)
-	return Rect{X: 0, Y: top, Width: max(spec.Width, 0), Height: rows}
+	column := f.sidebarColumn(spec)
+	return Rect{X: column, Y: top, Width: max(spec.Width, 0) - column, Height: rows}
 }
 
 // rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer with
@@ -333,10 +340,10 @@ func (f *frameRun) footerRule(spec FrameSpec, rows int) bool {
 // baseRows are the rows above the workspace without the usage line.
 func (f *frameRun) baseRows(spec FrameSpec) (top int) {
 	top = 2 // header and rule
-	if spec.DocTabs != nil || len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice {
+	if spec.DocTabs != nil || len(spec.Areas) > 0 && spec.Nav != NavPathHeader && spec.Nav != NavHeaderChoice && spec.Nav != NavSidebar {
 		top++
 	}
-	if _, ok := subTabs(spec); ok && spec.Nav != NavPathLine && spec.Nav != NavPathHeader {
+	if _, ok := subTabs(spec); ok && spec.Nav != NavPathLine && spec.Nav != NavPathHeader && spec.Nav != NavSidebar {
 		top++
 	}
 	if hasSectionLine(spec) {
@@ -363,14 +370,22 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		}
 		lines = append(lines, Pad(Clip(line, width), width))
 	}
+	// beside adds a line at the right of the sidebar, where there is one.
+	column := f.sidebarColumn(spec)
+	beside := func(line string, ts []Target) {
+		if column > 0 {
+			line, ts = strings.Repeat(" ", column)+line, OffsetTargets(ts, column, 0)
+		}
+		add(line, ts)
+	}
 	add(f.header(spec, width))
 	if line, ts, ok := f.usage(spec, width); ok {
 		add(line, ts)
 	}
 	docs := spec.DocTabs != nil
 	switch {
-	case spec.Nav == NavPathHeader:
-		// The path stands in the header; no row is left for a navigation line.
+	case spec.Nav == NavPathHeader, spec.Nav == NavSidebar:
+		// The path stands in the header or the areas in the sidebar; no row is left for a navigation line.
 	case len(spec.Areas) > 0 && spec.Nav == NavHeaderChoice:
 		if area, ok := subTabs(spec); ok {
 			add(f.subTabLine(spec, area, width))
@@ -393,13 +408,16 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 			add(f.sectionLine(spec, width))
 		}
 	}
-	if docs {
+	if docs && !hasSidebar(spec) {
 		add(spec.DocTabs.View(f.styles, width, spec.Focus == ZoneDocTabs))
 	}
-	add(f.rule(width), nil)
+	add(f.sidebarRule(spec, width, "┬"), nil)
+	if docs && hasSidebar(spec) {
+		beside(spec.DocTabs.View(f.styles, width-column, spec.Focus == ZoneDocTabs))
+	}
 	barRow, bar := f.barRow(spec)
 	if bar {
-		add(f.barLine(spec, width))
+		beside(f.barLine(spec, width-column))
 	}
 	top, rows, footerRows := f.rows(spec)
 	body := strings.Split(spec.Workspace, "\n")
@@ -408,13 +426,13 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		if i < len(body) {
 			line = body[i]
 		}
-		add(line, nil)
+		beside(line, nil)
 	}
 	var foot []string
 	if footLines := f.footerRows(spec); footLines > 0 {
 		foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click
 		if footerRows > footLines {
-			foot = append([]string{f.rule(width)}, foot...)
+			foot = append([]string{f.sidebarRule(spec, width, "┴")}, foot...)
 		}
 	}
 	// A terminal lower than the frame loses the rows above the bar first, then the footer.
@@ -434,6 +452,9 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= keep })
 	}
 	lines = append(lines, foot...)
+	if hasSidebar(spec) {
+		lines, targets = f.drawSidebar(spec, lines, targets)
+	}
 	return strings.Join(lines, "\n"), targets
 }
 
@@ -487,12 +508,13 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 			pick[i] = min(depth, len(forms[i])-1)
 		}
 	}
-	// path is the path of NavPathHeader after the name, the area alone for NavHeaderChoice. It starts as the
+	// path is the path of NavPathHeader after the name, the area alone for NavHeaderChoice, and for NavSidebar the
+	// current place without marks while no name of it stands in the sidebar. It starts as the
 	// current section alone, which stands at every width; the room left after the marks widens it.
 	var path []pathChip
 	var pathSecs []pathSection
-	mode := spec.ModeTab != ""
-	if (spec.Nav == NavPathHeader || spec.Nav == NavHeaderChoice) && len(spec.Areas) > 0 {
+	mode := spec.ModeTab != "" || spec.Nav == NavSidebar
+	if (spec.Nav == NavPathHeader || spec.Nav == NavHeaderChoice || placeInHeader(spec)) && len(spec.Areas) > 0 {
 		if pathSecs = f.pathSections(spec); spec.Nav == NavHeaderChoice && len(pathSecs) > 1 {
 			pathSecs = pathSecs[:1]
 		}
@@ -706,15 +728,18 @@ func (f *frameRun) markText(m StatusMark, text string) string {
 func (f *frameRun) icon(glyph string) string { return f.styles.iconOr("", glyph) }
 
 // CheckFrame reports why spec cannot be drawn as it is asked: an icon of the frame or of an area that fails
-// CheckIcon, and a navigation form the frame does not know. With a path form or the choice field it also
-// holds the areas to CheckAreas, as the names of the path come from them. Applications run it in their tests
-// or at start, with CheckAreas.
+// CheckIcon, a navigation form the frame does not know, and NavSidebar without a Sidebar. With every form but the tab
+// line it also holds the areas to CheckAreas, as the names of the path come from them. Applications run it in their
+// tests or at start, with CheckAreas.
 func CheckFrame(spec FrameSpec) error {
 	errs := checkUsage(spec.Usage)
 	switch spec.Nav {
 	case NavTabs:
 		errs = append(errs, checkAreaIcons(spec.Areas)...)
-	case NavPathLine, NavPathHeader, NavHeaderChoice:
+	case NavPathLine, NavPathHeader, NavHeaderChoice, NavSidebar:
+		if spec.Nav == NavSidebar && spec.Sidebar == nil {
+			errs = append(errs, errors.New("frame: NavSidebar needs FrameSpec.Sidebar"))
+		}
 		if err := CheckAreas(spec.Areas); err != nil {
 			errs = append(errs, err)
 		}

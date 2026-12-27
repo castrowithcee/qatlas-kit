@@ -24,7 +24,7 @@ func usageSpec(width, height int) FrameSpec {
 	return spec
 }
 
-var navForms = map[string]NavForm{"tabs": NavTabs, "pathline": NavPathLine, "pathheader": NavPathHeader, "choice": NavHeaderChoice}
+var navForms = map[string]NavForm{"tabs": NavTabs, "pathline": NavPathLine, "pathheader": NavPathHeader, "choice": NavHeaderChoice, "sidebar": NavSidebar}
 
 // The usage line is the row directly below the header in every navigation form, one row taller than the
 // frame without it, and the workspace starts one row lower.
@@ -45,7 +45,7 @@ func TestUsageLineStandsBelowTheHeader(t *testing.T) {
 			t.Errorf("%s: workspace %+v, without the line %+v", name, after, before)
 		}
 		// The workspace text stands where Workspace says.
-		if !strings.HasPrefix(rows[after.Y], "first line") {
+		if !strings.HasPrefix(rowFrom(rows[after.Y], after.X), "first line") {
 			t.Errorf("%s: row %d is %q", name, after.Y, rows[after.Y])
 		}
 	}

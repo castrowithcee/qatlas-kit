@@ -143,6 +143,43 @@
 // stands before ZonePath, ZoneDocTabs and the work zones. StepZoneLevel steps vertically between the tab line, the sub-tab
 // line, the section line or the path line and the work area, skips a missing line and does not wrap.
 //
+// NavSidebar puts the navigation into a sidebar at the left, for a terminal that has width to spare and no height. The
+// header keeps the full width. Below it stand the sidebar, down to the footer, and at its right the line of open
+// documents, the action bar and the workspace; there is no tab line, sub-tab line or section line. Frame.Workspace gives
+// the room beside it, in which a toast stands and a window too large for the screen. The sidebar shows each area with
+// its icon and name, its tabs below it and their sections below these, without the group separators. Only the current
+// area is unfolded, the arrow before another one unfolds it. The current place is filled and what it lies in stands in
+// the accent colour; without colour brackets mark it.
+//
+// Collapsed, it is a strip with the icon of each area, or the first letter of its name where it has no icon. This is the
+// one place where an icon stands without its name: a click on an area with pages opens them in a list beside the strip
+// that has the name of the area as its title, a tooltip gives the name, and the header names the current place behind
+// the version, such as "Settings › General". The icon of the current area is filled, also on one of its pages, and
+// stands in brackets without colour. The button at the lower end, « or », and the action SidebarKeys.Toggle collapse
+// and expand it; ActionSidebar of SuggestedActions has the key b.
+//
+// On a screen narrower than SidebarMinWidth the strip stands first, whatever was chosen for a wide one. Expanding it
+// there lays the names over the content, and that choice stays as it is. The names and the list beside the strip close
+// by a choice, the back key, a click beside them and their button or icon. While Sidebar.Open reports one of them, a
+// MouseMap holds no target behind it, and Sidebar.Update takes every key but that of ActionForceQuit: the application
+// gives it the keys first, drops a paste and reports InputNavigation. A screen too narrow for the strip beside a
+// workspace of 20 cells has none, and only the names over the content.
+//
+// The state lives in a Sidebar the application keeps for the screen, not in the frame, and drawing never changes it. A
+// screen with this form reports ZoneSidebar as its first zone, in place of those of the navigation lines. There up and
+// down move a mark, left and right fold, enter chooses, and the toggle acts everywhere. What does not fit the height
+// scrolls. A choice comes back as a PathChoice, which the application runs as a click on that tab:
+//
+//	spec.Nav, spec.Sidebar = tui.NavSidebar, sidebar
+//	...
+//	if choice, handled := sidebar.Update(frame, spec, key); handled { // before the keys of the page
+//		return m.open(choice) // the zero value opens nothing
+//	}
+//	if choice, handled := sidebar.Click(frame, spec, result); handled { // before the other targets; Wheel likewise
+//		return m.open(choice)
+//	}
+//	sidebar.Act(frame, spec, tui.ActionSidebar) // where the key table reports the toggle, wherever the focus is
+//
 // A Toast is a short card about what just happened, such as that something was copied or saved. The application
 // sets FrameSpec.Toast with its own clock in Shown and Now; Frame.Render and WindowStack.Draw draw it at the
 // lower right of the workspace, over the content and over open windows, never over the header or the footer and
@@ -1060,6 +1097,12 @@
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
 //
+// A LogView, a TextView, an Editor, a text area and the draft of a Chat wrap alike, and only what is drawn changes,
+// never the text. A word moves to the next row whole, with the marks around it; one wider than a row is split between
+// characters. Blanks at the end of a row that find no room there are not drawn, and the cursor on one stands in the last
+// cell. Text of a script without spaces between words, such as Chinese or Japanese, breaks between its characters, but
+// not before a closing or behind an opening mark. A hyphen, a slash or a no-break space is no place to break.
+//
 // An Editor edits a text of many lines and gives back every byte it did not edit. The application loads the
 // text with Load, takes it with Snapshot and says with MarkSaved which revision it saved; the editor reads
 // and writes nothing. Update, Act, Click and Paste return an EditorResult: whether the text changed, a text
@@ -1082,7 +1125,7 @@
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
 // message the application runs the command of Recolor, which colours the whole text beside the typing, and gives
 // its message to Handle. Until then the colours stay at their text, at most one command runs, and a result for a
-// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew after each 8 KiB, and without
+// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew about every 8 KiB, and without
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
@@ -1604,10 +1647,13 @@
 //   - FrameSpec.Version: the running version beside the product name, a newer release and the action of a
 //     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
 //     click target.
-//   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader or NavHeaderChoice.
-//     Default: NavTabs, the tab line with sub-tabs.
+//   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice
+//     or NavSidebar. Default: NavTabs, the tab line with sub-tabs.
+//   - FrameSpec.Sidebar: the state of the sidebar of NavSidebar, which CheckFrame asks for. Default: nil, no sidebar.
+//   - SidebarKeys.PageUp, PageDown, First and Last: the keys that move the mark by a page and to the ends.
+//     Default: none.
 //   - FrameSpec.DocTabs: the line of open documents in place of the tab line, or one line more above the rule in
-//     the forms without a tab line. Default: nil, no such line.
+//     the forms without a tab line, with NavSidebar one above the action bar. Default: nil, no such line.
 //   - Target.Middle: the element a press of the middle button on the target names. Default: empty, that button
 //     does nothing.
 //   - Target.Menu, MenuHold: the element has a context menu, and a long press opens it too. Default: false, the right

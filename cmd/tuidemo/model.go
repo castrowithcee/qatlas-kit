@@ -100,6 +100,8 @@ type model struct {
 	// The overlays of the path and, on the path forms, whether the area section has the focus.
 	pathnav  *tui.PathNav
 	pathArea bool
+	// sidebar is the state of the navigation form of that name.
+	sidebar *tui.Sidebar
 
 	mouse *tui.MouseMap
 	// hover highlights the target under the pointer; base is the drawn screen without the highlight.
@@ -174,6 +176,9 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	m := &model{image: view, prefs: prefs, groups: gs, themes: themes, keys: keys, profile: profile, charset: charset, root: root, now: now, clicks: &tui.Clicks{Now: now}, icons: set,
 		release: 2, newer: true,
 		area: gs[0].area.ID, tabs: map[tui.AreaID]tui.TabID{}, sections: map[blockKey]tui.NavSectionID{}}
+	if m.sidebar, err = newSidebar(keys); err != nil {
+		return nil, err
+	}
 	if err := m.rebuildText(); err != nil {
 		return nil, err
 	}
@@ -309,7 +314,7 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
 			return cmd
 		}
-		if b := m.inBlock(m.zone); b != nil {
+		if b := m.inBlock(m.zone); b != nil && !m.sidebarOpen() {
 			b.paste(msg.Content)
 		}
 	case tea.KeyPressMsg:
@@ -320,7 +325,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		if cmd, ok := m.windows.Update(msg, m.mouse); ok {
 			return cmd
 		}
-		if b := m.inBlock(m.zone); b != nil && b.key(m, msg) {
+		if m.sidebarKey(msg) {
+			return nil
+		}
+		if b := m.inBlock(m.zone); b != nil && !m.sidebarOpen() && b.key(m, msg) {
 			return nil
 		}
 		if action, ok := m.pageKeys().Match(msg, m.input()); ok {
@@ -369,12 +377,15 @@ func (m *model) takeTerminalColors() {
 
 // click runs what the mouse hit exactly as the key or the tab click would.
 func (m *model) click(msg tea.MouseMsg) tea.Cmd {
-	if m.editorMouse(msg) {
+	if !m.sidebarOpen() && m.editorMouse(msg) {
 		return nil
 	}
 	res := m.mouse.Handle(msg)
 	if res.Menu {
 		m.openContextMenu(res)
+		return nil
+	}
+	if m.sidebarMouse(msg, res) {
 		return nil
 	}
 	// An open list of values or calendar takes every click first, since one beside it only closes it.
@@ -448,6 +459,9 @@ func hitName(res tui.MouseResult) string {
 
 // run does one action; key is the key that triggered it, empty for a click.
 func (m *model) run(action tui.ActionID, key string) tea.Cmd {
+	if m.sidebarAct(action) {
+		return nil
+	}
 	if g := m.garden(); g != nil {
 		if cmd, done := g.run(m, action); done {
 			return cmd

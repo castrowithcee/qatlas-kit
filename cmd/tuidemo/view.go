@@ -41,6 +41,9 @@ func (m *model) choiceForm() bool { return m.prefs.Navigation == uiprefs.Navigat
 // onChoice reports whether the focus lies on the choice field of the header.
 func (m *model) onChoice() bool { return m.choiceForm() && m.zone == tui.ZoneTabs }
 
+// sidebarForm reports whether the navigation is the sidebar.
+func (m *model) sidebarForm() bool { return m.prefs.Navigation == uiprefs.NavigationSidebar }
+
 // navForm is the frame's form of the navigation in force.
 func (m *model) navForm() tui.NavForm {
 	switch m.prefs.Navigation {
@@ -50,6 +53,8 @@ func (m *model) navForm() tui.NavForm {
 		return tui.NavPathHeader
 	case uiprefs.NavigationHeaderChoice:
 		return tui.NavHeaderChoice
+	case uiprefs.NavigationSidebar:
+		return tui.NavSidebar
 	}
 	return tui.NavTabs
 }
@@ -76,12 +81,15 @@ func (m *model) tabSections() []tui.NavSection {
 	return nil
 }
 
-// zones are the focus zones the open tab has: the path where the navigation is one, else the tab line, the
-// sub-tab line only where it shows and the section line only where the tab has sections, then the work area: the zones of its block, or rows where the tab
-// has buttons.
+// zones are the focus zones the open tab has: the sidebar, or the path where the navigation is one, else the tab
+// line, the sub-tab line only where it shows and the section line only where the tab has sections, then the work
+// area: the zones of its block, or rows where the tab has buttons.
 func (m *model) zones() []tui.FocusZone {
 	zones := []tui.FocusZone{tui.ZonePath}
-	if !m.pathForm() {
+	switch {
+	case m.sidebarForm():
+		zones[0] = tui.ZoneSidebar
+	case !m.pathForm():
 		zones[0] = tui.ZoneTabs
 		if len(m.group().area.Tabs) > 1 {
 			zones = append(zones, tui.ZoneSubtabs)
@@ -103,7 +111,8 @@ func (m *model) top() tui.FocusZone { return m.zones()[0] }
 
 // onNavLine reports whether the focus lies on a line of the navigation, not in the work area.
 func (m *model) onNavLine() bool {
-	return m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZoneSections || m.zone == tui.ZonePath
+	return m.zone == tui.ZoneSidebar || m.zone == tui.ZoneTabs || m.zone == tui.ZoneSubtabs || m.zone == tui.ZoneSections ||
+		m.zone == tui.ZonePath
 }
 
 func (m *model) openArea(id tui.AreaID) {
@@ -120,7 +129,7 @@ func (m *model) step(by int) {
 		m.pathArea = by < 0
 		return
 	}
-	if !m.onNavLine() {
+	if !m.onNavLine() || m.zone == tui.ZoneSidebar { // the sidebar folds with these keys itself
 		return
 	}
 	if m.zone == tui.ZoneSections {
@@ -154,14 +163,19 @@ func (m *model) areas() []tui.Area {
 // always. The action bar shows those with an action; where it does not hold them all, the higher priorities
 // leave first and the overview lists every action of the page.
 // Left and right step only on a line of the navigation, on a path form only on a path of two sections, and tab acts
-// there only where there is a work area.
+// there only where there is a work area. While the sidebar lies over the content, only its own keys act.
 func (m *model) footerHints() []tui.Hint {
 	var hints []tui.Hint
+	if m.sidebarOpen() {
+		return append(m.navHints(), tui.Hint{Action: actLeft, Label: textHintStep, Kind: tui.HintNavigation},
+			tui.Hint{Action: actRight, Label: textHintStep, Kind: tui.HintNavigation},
+			tui.Hint{Action: actBack, Label: tui.TextKeyBack, Kind: tui.HintNavigation})
+	}
 	if !m.pathForm() && m.onNavLine() || m.zone == tui.ZonePath && len(m.group().area.Tabs) > 1 {
 		hints = append(hints, tui.Hint{Action: actLeft, Label: textHintStep, Kind: tui.HintNavigation},
 			tui.Hint{Action: actRight, Label: textHintStep, Kind: tui.HintNavigation})
 	}
-	if !m.pathForm() || len(m.zones()) > 1 {
+	if !m.pathForm() && !m.sidebarForm() || len(m.zones()) > 1 {
 		hints = append(hints, tui.Hint{Action: actZoneNext, Label: textHintZone, Kind: tui.HintNavigation})
 	}
 	hints = append(hints, tui.Hint{Action: actMenu, Label: tui.TextKeyMenu, Priority: 1})
@@ -201,7 +215,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 		Product: m.text.Lookup(textProduct), IconName: icons.Diamond,
 		Version: m.headerVersion(), Status: marks,
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),
-		Nav: m.navForm(), PathFocusArea: m.pathArea,
+		Nav: m.navForm(), Sidebar: m.sidebar, PathFocusArea: m.pathArea,
 		Focus: m.zone, Input: m.input(),
 		Toast: m.toast, Now: m.now(), Footer: m.footerHints(),
 	}

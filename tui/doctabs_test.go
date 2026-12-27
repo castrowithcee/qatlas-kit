@@ -493,14 +493,15 @@ func TestNewDocTabsRejects(t *testing.T) {
 	}
 }
 
-// In the frame the line takes the place of the tab line, and stands directly over the rule in the other forms.
+// In the frame the line takes the place of the tab line, and stands directly over the rule in the other forms
+// but the sidebar, where it stands beside it, over the action bar.
 func TestDocTabsInTheFrame(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	for _, tt := range []struct {
 		nav  NavForm
 		more int // rows more than without the documents
 		row  int
-	}{{NavTabs, 0, 2}, {NavPathLine, 0, 1}, {NavPathHeader, 1, 1}, {NavHeaderChoice, 1, 2}} {
+	}{{NavTabs, 0, 2}, {NavPathLine, 0, 1}, {NavPathHeader, 1, 1}, {NavHeaderChoice, 1, 2}, {NavSidebar, 1, 2}} {
 		spec := sampleSpec(100, 14)
 		spec.Nav = tt.nav
 		before := f.Workspace(spec)
@@ -508,13 +509,17 @@ func TestDocTabsInTheFrame(t *testing.T) {
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
 		room := f.Workspace(spec)
-		if room.Y != before.Y+tt.more || !strings.HasPrefix(rows[room.Y], "first line") {
+		if room.Y != before.Y+tt.more || !strings.HasPrefix(rowFrom(rows[room.Y], room.X), "first line") {
 			t.Errorf("form %d: workspace at %d: %q", tt.nav, room.Y, rows)
 		}
-		if !strings.HasPrefix(rows[tt.row], "> [bed-01") || !strings.HasPrefix(rows[tt.row+1], "---") {
+		rule := tt.row + 1
+		if tt.nav == NavSidebar {
+			rule = tt.row - 1
+		}
+		if !strings.HasPrefix(rowFrom(rows[tt.row], room.X), "> [bed-01") || !strings.HasPrefix(rows[rule], "---") {
 			t.Errorf("form %d: row %d is %q", tt.nav, tt.row, rows[tt.row])
 		}
-		if !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Item == docTabRef+"d1" && tg.Rect.Y == tt.row }) {
+		if !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Item == docTabRef+"d1" && tg.Rect.Y == tt.row && tg.Rect.X >= room.X }) {
 			t.Errorf("form %d: no target in row %d", tt.nav, tt.row)
 		}
 	}
