@@ -19,11 +19,11 @@ func TestViewsTextNumbersSearchAndRevealByKeyAndClick(t *testing.T) {
 	act(t, term, "\t\t", "line numbers off") // the sub-tab line, then the view
 	act(t, term, "#", "line numbers on")
 	expect(t, term, "  3 ")
-	act(t, term, "/not-a-sec", "/ not-a-sec")
+	act(t, term, "/not-a-sec", " not-a-sec")
 	expect(t, term, "no matches") // the masked section holds no match while hidden
 	send(t, term, "\x1b")
 	gone(t, term, "no matches")
-	act(t, term, "/east", "/ east")
+	act(t, term, "/east", " east ")
 	act(t, term, "\r", "match 1/1")
 	send(t, term, "\x1b")
 	gone(t, term, "match 1/1")
@@ -88,7 +88,7 @@ func TestViewsChatWritesLinesSendsAndAnswersByClick(t *testing.T) {
 	act(t, term, goArea("views"), "Sample configuration")
 	clickOn(t, term, "Chat", "Good morning")
 	act(t, term, "\t\t", "Write a message")
-	act(t, term, "\t", "later • back") // the messages first, whose buttons stand in the action bar
+	act(t, term, "\t", "later  back") // the messages first, whose buttons stand in the action bar
 	clickOn(t, term, "Write a message", "Write a message")
 	act(t, term, "first line\rsecond line", "second line")
 	expect(t, term, "first line")

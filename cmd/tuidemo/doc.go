@@ -5,13 +5,16 @@
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
 // version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
-// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, language,
+// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and a settings area for theme, appearance, language,
 // icons, pictures, mouse and the form of the navigation. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
 //
-// Optional flags set the start values of the settings: -theme, -language (english, deutsch or system), -icons
+// The demo starts in the flat look (tui.FieldsFlat, chosen with Keymap.SetLook): fields without frames, one search bar
+// and settings without boxes. The appearance field of the settings switches every page and window to the framed look and back.
+//
+// Optional flags set the start values of the settings: -flat=false for the framed look, -theme, -language (english, deutsch or system), -icons
 // (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header or choice) and -mouse=false; -tooltip sets how long
 // the pointer rests before a tooltip shows, 0 for none. The kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
@@ -136,11 +139,11 @@
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
 // command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The Settings area takes its
-// fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the usage side and the symbol set as fields of the
+// fields from uiprefs.Settings, with the Kit page (u) first. It is the settings page a tool gets, with the appearance, the usage side and the symbol set as fields of the
 // program between the common ones and the keys of save, help, commands and info in a section of their own. Each value
 // takes effect at once, in memory only, so nothing saves there, and a key that is taken is refused at its field while the
 // one before stays in force. The long form of the Forms area shows the other kind, a page that is saved: a changed field
-// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
+// is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops changed values. Look (theme, appearance, icons, pictures, symbol set, navigation, usage line and footer) and Input (language,
 // mouse and right click) show some of the same fields: enter, space or a click opens the list of
 // values. The form shows the value a command sets elsewhere; a change of the language keeps the field in focus and what
 // was refused. The Dialogs tab opens a question with a destroying answer (a), an input
@@ -172,7 +175,6 @@
 // discard in a bar at its foot while there are any; the one that adds a bed always shows it. ctrl+s or save checks the
 // values and reports what is missing; the reset button in the action bar starts the form again. The Long tab holds a form
 // larger than the screen with a section that closes once it is empty, and f6 opens a form in a window there.
-// The Flat tab shows the form that adds a bed once more, with flat fields (tui.FieldsFlat).
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
 // width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over

@@ -281,12 +281,12 @@ func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
 	act(t, term, "p", "Choose a bed")
 	expect(t, term, "F9 help") // "?" is filter text here, so the hint names its second key
 	expect(t, term, "F8 commands")
-	act(t, term, "po", "║ po")
+	act(t, term, "po", "║  po")
 	act(t, term, "\x1b[20~", "About the workbench") // f9
 	send(t, term, keyEsc)
 	gone(t, term, "About the workbench")
-	expect(t, term, "║ po") // the help stood over the list, which kept its filter
-	act(t, term, keyEsc, "Type to search")
+	expect(t, term, "║  po") // the help stood over the list, which kept its filter
+	act(t, term, keyEsc, "Search…")
 	act(t, term, keyEsc, pickBody)
 	act(t, term, "p", "Choose a bed")
 	act(t, term, "\x1b[19~", "go overview") // f8

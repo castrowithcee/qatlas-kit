@@ -1,0 +1,94 @@
+package main
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/castrowithcee/qatlas-kit/i18n"
+	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tuitest"
+	"github.com/castrowithcee/qatlas-kit/uiprefs"
+)
+
+// framed reports whether the picture draws the corner of a box, as framed fields and boxed sections do. Windows
+// have a double line.
+func framed(view string) bool { return strings.ContainsAny(view, "╭┌") }
+
+func TestEveryScreenIsFlat(t *testing.T) {
+	// These draw tiles, a detail panel or a toast, which keep their line. None of them holds a form.
+	lined := []string{"frame/panels", "lists/cards", "lists/notices", "pickers/files/selected", "window/repair"}
+	for _, width := range []int{45, 80, 100, 200} {
+		for _, s := range demoScreens() {
+			if slices.Contains(lined, s.ID) {
+				continue
+			}
+			env := tuitest.Env{Screen: s.ID, Language: i18n.English, Width: width, Height: 100, Environ: []string{"TERM=xterm-256color"}}
+			view := ansi.Strip(s.Open(t, env).View())
+			if framed(view) {
+				t.Errorf("%s at %d columns draws a box:\n%s", s.ID, width, view)
+			}
+			if width != 200 {
+				continue
+			}
+			first := map[string]string{"settings/page": "theme", "settings/look": "theme", "settings/input": "language "}[s.ID]
+			if first == "" {
+				continue
+			}
+			lines := strings.Split(view, "\n")
+			at := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, first) && strings.Contains(l, "▾") })
+			if at < 0 {
+				t.Fatalf("%s: no field %q:\n%s", s.ID, first, view)
+			}
+			for _, l := range lines[at:] {
+				if n := utf8.RuneCountInString(strings.TrimRight(l, " ")); n > 100 {
+					t.Errorf("%s: a line of the settings takes %d columns: %q", s.ID, n, l)
+				}
+			}
+		}
+	}
+}
+
+func TestLookSwitchesEveryPageBothWays(t *testing.T) {
+	m, _ := pageModel(t, fieldLook)
+	if m.keys.Look() != tui.FieldsFlat {
+		t.Fatal("the demo does not start flat")
+	}
+	page := func(area tui.AreaID, tab tui.TabID) string {
+		m.openArea(area)
+		m.tabs[area] = tab
+		m.toast = tui.Toast{} // it has a frame of its own
+		m.refresh()
+		return ansi.Strip(m.view)
+	}
+	for _, look := range []tui.ChoiceID{"framed", "flat"} {
+		page("settings", "page")
+		takeSetting(t, m, "page", fieldLook, look)
+		m.refresh()
+		for _, p := range [][2]string{{"settings", "page"}, {"settings", "look"}, {"forms", "fields"}} {
+			want := look == "framed"
+			if view := page(tui.AreaID(p[0]), tui.TabID(p[1])); framed(view) != want {
+				t.Errorf("%s: %s/%s draws boxes %v:\n%s", look, p[0], p[1], !want, view)
+			}
+		}
+	}
+}
+
+func TestEverySettingHasAHint(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	for _, language := range []string{uiprefs.LanguageEnglish, uiprefs.LanguageGerman} {
+		m.setLanguage(language)
+		fields, err := m.settingFields()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range fields {
+			if f.Hint == "" || m.text.Lookup(f.Hint) == string(f.Hint) {
+				t.Errorf("%s has no hint in %s", f.ID, language)
+			}
+		}
+	}
+}

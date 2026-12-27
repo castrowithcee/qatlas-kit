@@ -192,7 +192,7 @@
 // buttons look alike, without a kind: one with consequences asks in a Dialog, which is where warning and danger show.
 // The bar is one quiet fill over the whole width, the Surface of the palette, with the labels in the text colour and
 // between two buttons a point (GlyphBarSeparator) in the accent colour, moved towards the text colour as far as reading
-// it needs. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
+// it needs, except in the flat look of Keymap.SetLook, which leaves the points out. Where no fill can be told from the ground, without colour or where the surface is the ground as in 16
 // colours, the row is reversed; ProfileNone shows the text alone. A hint without a label takes the name of its action
 // (Action.Help), and one of an action the table does not know shows its placeholder. Each button is a click target with
 // its action over its whole width and no focus zone.

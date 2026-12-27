@@ -14,7 +14,7 @@ func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("lists"), "types a filter")
 	act(t, term, "\t\t", "> Basil") // tab twice: the sub-tab line, then the rows
-	act(t, term, "/sa", "/ sa")
+	act(t, term, "/sa", "      sa")
 	expect(t, term, "Sage")
 	gone(t, term, "Basil")
 	act(t, term, "\x1b", "Basil") // the first back clears the filter
@@ -25,7 +25,7 @@ func TestListsFilterByKeyAndOpenByClick(t *testing.T) {
 	gone(t, term, "Opened")
 	doubleClickOn(t, term, "Mint", "Opened Mint")
 	clickOn(t, term, "Thyme", "> Thyme")
-	clickOn(t, term, "open •", "Opened Thyme")
+	clickOn(t, term, "open  ", "Opened Thyme")
 	act(t, term, "\x1b", "(Filter)") // the next back leaves the rows
 }
 
@@ -33,7 +33,7 @@ func TestListsLettersTypeIntoTheFilterNotIntoTheFixedKeys(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("lists"), "types a filter")
 	send(t, term, "\t\t/")
-	act(t, term, "qm", "/ qm") // neither quits nor opens the menu
+	act(t, term, "qm", "      qm") // neither quits nor opens the menu
 	expect(t, term, "No entry matches")
 	expect(t, term, "[Lists]")
 	gone(t, term, "All areas")
@@ -42,7 +42,7 @@ func TestListsLettersTypeIntoTheFilterNotIntoTheFixedKeys(t *testing.T) {
 func TestListsFilterBarByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("lists"), "Group: none")
-	act(t, term, "f", ">  Group: none")
+	act(t, term, "f", "━  ─") // the line below the first field of the bar is heavy
 	act(t, term, "\x1b[C", "Group: by place")
 	expect(t, term, "East bed (2)")
 	clickOn(t, term, "Watered: any time", "recently")

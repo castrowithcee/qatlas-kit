@@ -16,11 +16,11 @@ func TestViewsDocumentsByKeyAndClick(t *testing.T) {
 	act(t, term, "y", "shed: /beds")
 	gone(t, term, "south")
 	// The choice of all tabs filters as typed and opens one the line hides.
-	act(t, term, "\x1bOR", "Type to search")
+	act(t, term, "\x1bOR", "Search…")
 	act(t, term, "week-07", "barn: journal")
 	act(t, term, "\r", "barn: /journal/week-07.txt")
 	// By click: the counter opens the choice, and a second click on a row opens its tab.
-	clickOn(t, term, "‹+", "Type to search")
+	clickOn(t, term, "‹+", "Search…")
 	act(t, term, "basil", "greenhouse: seeds")
 	act(t, term, "\r", "greenhouse: /seeds/basil.txt")
 }

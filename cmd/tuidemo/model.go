@@ -158,6 +158,10 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err != nil {
 		return nil, err
 	}
+	// The demo starts in the flat look; its settings switch back to the framed one to compare.
+	if err := keys.SetLook(tui.FieldsFlat); err != nil {
+		return nil, err
+	}
 	set, err := tui.NewIcons(tui.IconsSpec{Icons: icons.General(), Own: logopkg.All(), Environ: environ})
 	if err != nil {
 		return nil, err

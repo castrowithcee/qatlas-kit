@@ -47,9 +47,9 @@ func TestListsDragNeitherMarksNorOpens(t *testing.T) {
 func TestFormDragCopiesShownValueNeverTheMaskedInput(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("forms"), "A bed to add")
-	act(t, term, "\t\t", "> Name")
+	act(t, term, "\t\t", "focus:Name")
 	act(t, term, "Fern bed", "Fern bed")
-	act(t, term, "\t\t\t\t", "> Shed code")
+	act(t, term, "\t\t\t\t", "focus:Shed code")
 	act(t, term, "abc", "Shed code")
 	// While it is typed into, the field is no selection target; moved on, the name is a value to copy.
 	act(t, term, "\t", "Fern bed")

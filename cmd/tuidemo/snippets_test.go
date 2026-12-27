@@ -139,13 +139,13 @@ func TestSnippetsShellScrollsTheValues(t *testing.T) {
 
 func TestSnippetsShellCancelPrintsNoLine(t *testing.T) {
 	term := startProgram(t, "-icons none snippets", t.TempDir())
-	expect(t, term, "show-tail")
+	expect(t, term, "count-lines")
 	send(t, term, keyEsc)
 	expect(t, term, "Cancelled")
 	if code, err := term.Wait(wait); err != nil || code != 0 {
 		t.Fatalf("the program ended with %d, %v", code, err)
 	}
-	if onScreen(term.Output(), "Line:") || onScreen(term.Output(), "show-tail") {
+	if onScreen(term.Output(), "Line:") || onScreen(term.Output(), "count-lines") {
 		t.Fatal("the list or a line stays")
 	}
 }

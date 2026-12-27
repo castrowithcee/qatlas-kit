@@ -159,9 +159,9 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
-- **Input fields** are framed. A tool with much on a page can choose flat fields (`tui.FieldsFlat`, the
-  `FieldLook` of each spec that draws an input): a surface with a line below, the label above it, and on a settings
-  page the label at the left and the value at the right. Choose one look for the whole tool.
+- **Input fields** are framed. A tool with much on a page can choose the flat look for the whole tool with one call,
+  `Keymap.SetLook(tui.FieldsFlat)`: fields without frames on a surface with a line below, one search bar, forms and
+  settings without boxes, and on a settings page the label at the left and the value at the right.
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.

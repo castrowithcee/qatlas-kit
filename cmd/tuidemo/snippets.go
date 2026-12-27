@@ -164,9 +164,12 @@ func (m *model) openSnippets() {
 
 // runSnippetShell shows the other way of the picker: under the input line of a shell, with the words as the start
 // filter. It prints the line the person took, as a tool would hand it to the shell, and runs nothing.
-func runSnippetShell(prefs uiprefs.Prefs, words []string, in io.Reader, out io.Writer, environ []string) error {
+func runSnippetShell(prefs uiprefs.Prefs, look tui.FieldLook, words []string, in io.Reader, out io.Writer, environ []string) error {
 	keys, err := tui.NewKeymap(keyTable(), tui.DetectCharsetMode(environ))
 	if err != nil {
+		return err
+	}
+	if err := keys.SetLook(look); err != nil {
 		return err
 	}
 	keys = keys.Page(pageSnippets)

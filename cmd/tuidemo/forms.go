@@ -69,22 +69,18 @@ func formButtons() []tui.FormButton {
 }
 
 func formBlocks(m *model) (map[tui.TabID]block, error) {
-	// The same form in both looks: framed fields and flat ones.
-	bed := func(tab tui.TabID, look tui.FieldLook) func() (*tui.Form, error) {
-		return func() (*tui.Form, error) {
-			return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Creates: true, FieldLook: look, Fields: []tui.FormField{
-				{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
-				{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
-				{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
-					{ID: "east", Label: textFormPlaceEast}, {ID: "south", Label: textFormPlaceSouth}, {ID: "north", Label: textFormPlaceNorth}}},
-				{ID: fieldExtras, Kind: tui.FieldMultiple, Label: textFormExtras, Choices: []tui.Choice{
-					{ID: "mulch", Label: textFormExtraMulch}, {ID: "net", Label: textFormExtraNet}, {ID: "frame", Label: textFormExtraFrame}}},
-				{ID: fieldCode, Kind: tui.FieldMasked, Label: textFormCode, Hint: textFormCodeHint},
-			}}, m.tabKeys("forms", tab), m.text)
-		}
+	bed := func() (*tui.Form, error) {
+		return tui.NewForm(tui.FormSpec{Title: textFormBedTitle, Keys: formKeys(), Buttons: formButtons(), ClickFocuses: true, Creates: true, Fields: []tui.FormField{
+			{ID: fieldName, Kind: tui.FieldText, Label: textFormName, Hint: textFormNameHint, More: true},
+			{ID: fieldNote, Kind: tui.FieldText, Label: textFormNote},
+			{ID: fieldPlace, Kind: tui.FieldChoice, Label: textFormPlace, Value: tui.FormValue{Choice: "east"}, Choices: []tui.Choice{
+				{ID: "east", Label: textFormPlaceEast}, {ID: "south", Label: textFormPlaceSouth}, {ID: "north", Label: textFormPlaceNorth}}},
+			{ID: fieldExtras, Kind: tui.FieldMultiple, Label: textFormExtras, Choices: []tui.Choice{
+				{ID: "mulch", Label: textFormExtraMulch}, {ID: "net", Label: textFormExtraNet}, {ID: "frame", Label: textFormExtraFrame}}},
+			{ID: fieldCode, Kind: tui.FieldMasked, Label: textFormCode, Hint: textFormCodeHint},
+		}}, m.tabKeys("forms", "fields"), m.text)
 	}
-	fields := &formBlock{note: textNoteFormFields, leave: true, creates: true, check: checkBed, build: bed("fields", tui.FieldsFramed)}
-	flat := &formBlock{note: textNoteFormFlat, leave: true, creates: true, check: checkBed, build: bed("flat", tui.FieldsFlat)}
+	fields := &formBlock{note: textNoteFormFields, leave: true, creates: true, check: checkBed, build: bed}
 	dates := &formBlock{note: textNoteFormDates, leave: true, check: checkDates, build: func() (*tui.Form, error) {
 		today := m.now()
 		min, max := today.AddDate(-1, 0, 0), today.AddDate(1, 0, 0)
@@ -137,13 +133,13 @@ func formBlocks(m *model) (map[tui.TabID]block, error) {
 				Value: tui.FormValue{Tags: []string{"spring"}}},
 		}}, m.tabKeys("forms", "entries"), m.text)
 	}}
-	for _, b := range []*formBlock{fields, flat, dates, paths, codes, static, long, entries} {
+	for _, b := range []*formBlock{fields, dates, paths, codes, static, long, entries} {
 		var err error
 		if b.form, err = b.build(); err != nil {
 			return nil, err
 		}
 	}
-	return map[tui.TabID]block{"fields": fields, "flat": flat, "dates": dates, "paths": paths, "codes": codes, "static": static, "long": long, "entries": entries}, nil
+	return map[tui.TabID]block{"fields": fields, "dates": dates, "paths": paths, "codes": codes, "static": static, "long": long, "entries": entries}, nil
 }
 
 var codeLabels = [...]tui.TextID{textFormCode1, textFormCode2, textFormCode3, textFormCode4}
