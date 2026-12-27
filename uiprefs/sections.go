@@ -14,7 +14,7 @@ const (
 )
 
 // lookFields are the fields of SectionLook. A field that is neither one of them nor a key stands in SectionGeneral.
-var lookFields = []tui.FieldID{FieldTheme, FieldNavigation, FieldIcons, FieldPictures, FieldUsageLine, FieldFooter}
+var lookFields = []tui.FieldID{FieldTheme, FieldNavigation, FieldIcons, FieldPictures, FieldUsageLine, FieldStatusBar, FieldFooter}
 
 // Sections are the fields of Fields as sections of tui.Settings, whose values all take effect at once through apply:
 // what changes the appearance, the rest, and the keys. A section without a field is left out. The slice is the

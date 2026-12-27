@@ -63,6 +63,10 @@ type Schema struct {
 	// application does not offer the setting; Prefs.UsageLine is then false and the application decides
 	// itself whether the line shows.
 	UsageLine bool
+	// StatusBar offers the choice whether states, messages, usage values and the note on a newer release stand at
+	// the top, in the header, or at the bottom in the status bar of tui.FrameSpec.StatusBar. False means the
+	// application does not offer the setting; Prefs.StatusBar is then false.
+	StatusBar bool
 	// ReleaseCheck offers the setting that turns the check for a newer release on or off, for an application
 	// that updates itself. False means the application does not offer the setting; Prefs.ReleaseCheck is then
 	// false.
@@ -84,7 +88,7 @@ type Schema struct {
 }
 
 // reservedKeys are the keys of the file that this package owns.
-var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "release_check", "pictures", "right_click", "footer", "keys", "sidebar_width", "sidebar_collapsed"}
+var reservedKeys = []string{"theme", "start", "icons", "language", "mouse", "editor", "navigation", "usage", "status_bar", "release_check", "pictures", "right_click", "footer", "keys", "sidebar_width", "sidebar_collapsed"}
 
 func (s Schema) check() error {
 	var errs []error
@@ -144,6 +148,9 @@ type Prefs struct {
 	Navigation string
 	// UsageLine is whether the usage line shows; it is false where the schema does not offer it.
 	UsageLine bool
+	// StatusBar is whether the status bar stands at the bottom; it feeds tui.FrameSpec.StatusBar. False is the
+	// default, the header, and the value where the schema does not offer it.
+	StatusBar bool
 	// ReleaseCheck is whether the application checks for a newer release; it is false where the schema does
 	// not offer it.
 	ReleaseCheck bool
@@ -203,6 +210,8 @@ type fileForm struct {
 	Navigation string `yaml:"navigation,omitempty"`
 	// Usage is left out while the schema does not offer the usage line.
 	Usage *bool `yaml:"usage,omitempty"`
+	// StatusBar is left out while the schema does not offer the setting.
+	StatusBar *bool `yaml:"status_bar,omitempty"`
 	// ReleaseCheck is left out while the schema does not offer the setting.
 	ReleaseCheck *bool `yaml:"release_check,omitempty"`
 	// Pictures is left out while the schema does not offer the setting.
@@ -302,6 +311,7 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		Editor       *string           `yaml:"editor"`
 		Navigation   *string           `yaml:"navigation"`
 		Usage        *string           `yaml:"usage"`
+		StatusBar    *string           `yaml:"status_bar"`
 		ReleaseCheck *string           `yaml:"release_check"`
 		Pictures     *string           `yaml:"pictures"`
 		RightClick   *string           `yaml:"right_click"`
@@ -348,6 +358,15 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 			usage := "true"
 			choose("usage", raw.Usage, []string{"true", "false"}, &usage)
 			prefs.UsageLine = usage == "true"
+		}
+	}
+	if raw.StatusBar != nil {
+		if !schema.StatusBar {
+			warnings = append(warnings, Warning{ID: tui.TextPrefsStatusBarNotOffered})
+		} else {
+			bar := "false"
+			choose("status_bar", raw.StatusBar, []string{"true", "false"}, &bar)
+			prefs.StatusBar = bar == "true"
 		}
 	}
 	if raw.ReleaseCheck != nil {
@@ -475,6 +494,9 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.UsageLine && !schema.UsageLine {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
+	if prefs.StatusBar && !schema.StatusBar {
+		errs = append(errs, errors.New("status_bar: this application does not offer the setting"))
+	}
 	if prefs.ReleaseCheck && !schema.ReleaseCheck {
 		errs = append(errs, errors.New("release_check: this application does not offer the setting"))
 	}
@@ -517,6 +539,9 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 			encodeSidebar(&form, p, schema)
 			if schema.UsageLine {
 				form.Usage = &p.UsageLine
+			}
+			if schema.StatusBar {
+				form.StatusBar = &p.StatusBar
 			}
 			if schema.ReleaseCheck {
 				form.ReleaseCheck = &p.ReleaseCheck

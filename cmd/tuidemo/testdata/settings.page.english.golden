@@ -32,18 +32,18 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │  pictures or text symbols.                                                
                         │                                                                           
                         │  usage line                                on                          ▾  
-                        │  The load of this machine in a line under the header.                     
+                        │  The load of this machine.                                                
                         │                                                                           
                         │  usage side                                right                       ▾  
                         │  The side of the top line the usage values stand at.                      
                         │                                                                           
+                        │  status                                    at the top                  ▾  
+                        │  Where states, messages, usage and the note on a release stand. At the    
+                        │  bottom they form a status bar.                                           
+                        │                                                                           
                         │  footer                                    up to two lines             ▾  
-                        │  How many lines the text at the bottom may take.                          
-                        │                                                                           
-                        │                                                                           
-                        │                                                                           
-                        │                                                                           
-                        │                                                                           
+                        │  How many lines the text at the bottom may take. No effect with the       
+                        │  status at the bottom.                                                    
                         │                                                                           
                         │                                                                           
                         │                                                                           

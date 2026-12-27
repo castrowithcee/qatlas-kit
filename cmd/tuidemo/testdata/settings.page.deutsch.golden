@@ -34,18 +34,18 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │  Schriftzeichen zeigt.                                                
                             │                                                                       
                             │  Auslastungszeile               an                                 ▾  
-                            │  Die Auslastung dieses Rechners in einer Zeile unter dem Kopf.        
+                            │  Die Auslastung dieses Rechners.                                      
                             │                                                                       
                             │  Seite der Auslastungszeile     rechts                             ▾  
                             │  Die Seite der oberen Zeile, an der die Auslastungswerte stehen.      
                             │                                                                       
+                            │  Statusangaben                  oben                               ▾  
+                            │  Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release   
+                            │  stehen. Unten bilden sie eine Statusleiste.                          
+                            │                                                                       
                             │  Fußzeile                       bis zu zwei Zeilen                 ▾  
-                            │  Wie viele Zeilen der Text unten belegen darf.                        
-                            │                                                                       
-                            │                                                                       
-                            │                                                                       
-                            │                                                                       
-                            │                                                                       
+                            │  Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem    
+                            │  Status unten.                                                        
                             │                                                                       
                             │                                                                       
                             │                                                                       

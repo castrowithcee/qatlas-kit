@@ -492,7 +492,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textReleaseFound:     "Pretend check: %s is available",
 			textReleaseInstalled: "Pretend update: %s is running now",
 
-			textWorkBody:    "Start the work with {work.start} or its button: the header shows a busy mark with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
+			textWorkBody:    "Start the work with {work.start} or its button: a busy mark appears with a wait indicator that turns on the tick of this program, and a click on the mark stops the work ({work.stop}). Without work there is no tick and nothing is redrawn.",
 			textWorkStarted: "Work started",
 			textWorkStopped: "Work stopped",
 			textKeyWork:     "start work",
@@ -875,7 +875,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textReleaseFound:     "Gespielte Prüfung: %s ist verfügbar",
 			textReleaseInstalled: "Gespieltes Update: %s läuft jetzt",
 
-			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Der Kopf zeigt eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
+			textWorkBody:    "Starte die Arbeit mit {work.start} oder ihrer Schaltfläche: Es erscheint eine Busy-Marke mit Warteanzeige, die im Takt dieses Programms läuft, und ein Klick auf die Marke hält die Arbeit an ({work.stop}). Ohne Arbeit gibt es keinen Takt und nichts wird neu gezeichnet.",
 			textWorkStarted: "Arbeit gestartet",
 			textWorkStopped: "Arbeit angehalten",
 			textKeyWork:     "Arbeit starten",
