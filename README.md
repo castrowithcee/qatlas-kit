@@ -33,6 +33,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding after a confirmation, or at once where its repair is marked harmless, through an executor the application supplies.
 - [`doctor/syscheck`](doctor/syscheck): general checks of a system service for `doctor`: the installed unit, its state at systemd, the tmpfiles rule, owner, group and mode of paths, the channel directory, a running program that was replaced and the operator's group, with repairs where they are plain.
 - [`exteditor`](exteditor): hands a text to the user's editor on a private copy and returns the checked change, also as root for a target user.
+- [`extprogram`](extprogram): fetches a foreign program in a fixed version over https, checks it against its SHA-256 and lays it unpacked into a folder of the user.
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and that they cover every screen, and splits their text into blocks a user interface can draw.
