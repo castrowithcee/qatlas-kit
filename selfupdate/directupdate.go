@@ -28,12 +28,25 @@ func (e *DirectUpdateError) Error() string {
 	return "release " + e.Version + " updates directly only from " + e.OldestDirect + " or newer"
 }
 
-// checkDirectUpdate refuses an update from a version below the boundary that the signed checksums list
-// for the release. A file that checksums.txt does not list is not part of the release and is ignored.
-// It runs before the archive is downloaded, on verified checksums only.
+// checkDirectUpdate refuses an update from a version below the boundary of the release. It runs before the
+// archive is downloaded, on verified checksums only.
 func (c *Client) checkDirectUpdate(ctx context.Context, p policy, target Target, version semver, checksums []byte) error {
+	oldest, boundary, err := c.oldestDirect(ctx, p, target, version, checksums)
+	if err != nil {
+		return err
+	}
+	if oldest != "" && p.current.compare(boundary) < 0 {
+		return &DirectUpdateError{target.Version, oldest}
+	}
+	return nil
+}
+
+// oldestDirect returns the boundary that the verified checksums list for the release, or "" for a release
+// without one and for an older release, to which none applies. A file that checksums.txt does not list is not
+// part of the release and is ignored.
+func (c *Client) oldestDirect(ctx context.Context, p policy, target Target, version semver, checksums []byte) (string, semver, error) {
 	if !listsFile(checksums, releaseverify.DirectUpdateAsset) || version.compare(p.current) < 0 {
-		return nil
+		return "", semver{}, nil
 	}
 	ineligible := &TargetError{target.Version, TargetIneligible}
 	var rawURL string
@@ -45,31 +58,28 @@ func (c *Client) checkDirectUpdate(ctx context.Context, p policy, target Target,
 		}
 	}
 	if count != 1 || !validAssetURL(p.base, rawURL) {
-		return ineligible
+		return "", semver{}, ineligible
 	}
 	want, err := releaseverify.ChecksumFor(checksums, releaseverify.DirectUpdateAsset)
 	if err != nil {
-		return ineligible
+		return "", semver{}, ineligible
 	}
 	data, err := c.download(ctx, p, rawURL, maxDirectUpdateBytes, nil)
 	if err != nil {
-		return fmt.Errorf("download %s: %w", releaseverify.DirectUpdateAsset, err)
+		return "", semver{}, fmt.Errorf("download %s: %w", releaseverify.DirectUpdateAsset, err)
 	}
 	if got := sha256.Sum256(data); hex.EncodeToString(got[:]) != want {
-		return ineligible
+		return "", semver{}, ineligible
 	}
 	oldest, err := releaseverify.ParseDirectUpdate(data)
 	if err != nil {
-		return ineligible
+		return "", semver{}, ineligible
 	}
 	boundary, err := parseSemver(oldest)
 	if err != nil {
-		return ineligible
+		return "", semver{}, ineligible
 	}
-	if p.current.compare(boundary) < 0 {
-		return &DirectUpdateError{target.Version, oldest}
-	}
-	return nil
+	return oldest, boundary, nil
 }
 
 // listsFile reports whether any line of checksums.txt names file, however often and however malformed.
