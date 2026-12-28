@@ -283,8 +283,16 @@
 // version of the build. The build then writes release.DirectUpdateAsset, the fixed file direct-update.json
 // with the content {"format":1,"oldestDirect":"v1.2.0"} and a final newline, and lists it in checksums.txt,
 // so the signature covers it. The name is reserved: it must not be the signature asset or the previous
-// signature asset. Without the setting the build writes no such file and the assets are unchanged. The
-// file name and format are a permanent contract that selfupdate reads in installed programs across many
+// signature asset. Without the setting the build writes no such file and the assets are unchanged.
+//
+// An installed program that sets selfupdate.Client.ContinueArgs installs the named version first and has it
+// continue the update; any other one refuses the update and names that version. The named version must
+// therefore stay published with its signature, be reachable from older versions itself, directly or through
+// the version it names in turn, and be built with that continuation for the update to go on by itself. The
+// build does not check any of this. The setting is meant for releases that cannot take over older versions
+// themselves, for example after a migration.
+//
+// The file name and format are a permanent contract that selfupdate reads in installed programs across many
 // releases, and the format number changes only with an incompatible format. The installers do not read the
 // file.
 //
