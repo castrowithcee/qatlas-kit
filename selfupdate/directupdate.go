@@ -15,8 +15,9 @@ import (
 const maxDirectUpdateBytes = 4 << 10
 
 // DirectUpdateError reports a release that cannot be installed directly from the running version because
-// the running version is older than the oldest version from which the release updates directly. The
-// application words the next step and may offer OldestDirect through Target.
+// the running version is older than the oldest version from which the release updates directly. Route and
+// Update return it only without Client.ContinueArgs. The application words the next step and may offer
+// OldestDirect through Target.
 type DirectUpdateError struct {
 	// Version is the release that was refused.
 	Version string

@@ -152,7 +152,16 @@ type Client struct {
 	// after every installation; the version installed before is appended as the last argument. They are
 	// required.
 	TransitionArgs []string
-	// TransitionStdout and TransitionStderr receive the output of the transition step; nil discards it.
+	// ContinueArgs, when set, let an update pass through the intermediate versions its target requires: they
+	// are the arguments with which the program just installed as an intermediate version continues the
+	// update by calling Continue. Without them such an update is a *DirectUpdateError.
+	ContinueArgs []string
+	// TransitionPending reports whether the running program has a transition that is not complete, such as a
+	// step that failed or a migration that waits for the user. It is required with ContinueArgs and only
+	// allowed with them.
+	TransitionPending func(context.Context) (bool, error)
+	// TransitionStdout and TransitionStderr receive the output of the transition step and of the program that
+	// continues the update; nil discards it.
 	TransitionStdout, TransitionStderr io.Writer
 	// AfterReplace runs once the program is replaced and its transition step succeeded. The installation
 	// is complete by then.
@@ -162,8 +171,9 @@ type Client struct {
 	Progress func(done, total int64)
 
 	// Test seams; the zero values use the operating system.
-	ops     *fileOps
-	runStep func(*exec.Cmd) error
+	ops           *fileOps
+	runStep       func(*exec.Cmd) error
+	continueGrace time.Duration
 }
 
 // PreviousSignature describes the release set of the oldest releases after an application renamed its
@@ -201,7 +211,8 @@ type Companion struct {
 	Path string
 }
 
-// Result describes the newest eligible release of the channel or, from InstallPrepared, the installed release.
+// Result describes the newest eligible release of the channel or, from an installation, the release that is
+// installed last.
 type Result struct {
 	Current         string
 	Latest          string
@@ -261,6 +272,9 @@ func (c *Client) validate() (policy, error) {
 	}
 	if len(c.TransitionArgs) == 0 {
 		return policy{}, errors.New("transition step arguments are required")
+	}
+	if (len(c.ContinueArgs) != 0) != (c.TransitionPending != nil) {
+		return policy{}, errors.New("continuation arguments and the check for a pending transition need each other")
 	}
 	if c.Channel != ChannelStable && c.Channel != ChannelPrerelease {
 		return policy{}, fmt.Errorf("unknown channel %d", c.Channel)
@@ -332,13 +346,22 @@ func (c *Client) Check(ctx context.Context) (Result, error) {
 
 // Update installs the newest eligible release of Client.Channel when it is newer than the running version. It
 // never installs an older release, also not after a change of channel; a rollback goes through Target, Prepare
-// and InstallPrepared.
+// and InstallPrepared. With Client.ContinueArgs it takes the Route to the release and returns what
+// InstallRoute returns.
 func (c *Client) Update(ctx context.Context) (Result, error) {
 	result, best, err := c.newest(ctx)
 	if err != nil || !result.UpdateAvailable {
 		return result, err
 	}
-	prepared, err := c.Prepare(ctx, Target{Entry: Entry{Version: best.TagName, Prerelease: best.Prerelease}, rel: *best})
+	target := Target{Entry: Entry{Version: best.TagName, Prerelease: best.Prerelease}, rel: *best}
+	if len(c.ContinueArgs) != 0 {
+		route, err := c.Route(ctx, target)
+		if err != nil {
+			return result, err
+		}
+		return c.InstallRoute(ctx, route)
+	}
+	prepared, err := c.Prepare(ctx, target)
 	if err != nil {
 		return result, err
 	}
