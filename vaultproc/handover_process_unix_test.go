@@ -114,7 +114,9 @@ func TestHandoverProcessHelper(t *testing.T) {
 				return s.startSuccessor(ctx, program, state)
 			}
 		}}
+	noteRun(&opts)
 	err = Run(context.Background(), opts)
+	station("Run returned")
 	_ = os.WriteFile(at(fmt.Sprintf(helperRan, pid)), nil, 0o600)
 	for exists(at(fmt.Sprintf(helperHold, pid))) {
 		time.Sleep(5 * time.Millisecond)
