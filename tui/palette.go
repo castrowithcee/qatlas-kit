@@ -21,6 +21,10 @@ type Palette struct {
 	SyntaxKey, SyntaxString, SyntaxNumber, SyntaxComment, SyntaxKeyword, SyntaxType, SyntaxFunction Color
 	// Brand is a fixed row of category colours; CategoryColor picks one per name.
 	Brand [8]Color
+	// Elements are the named colours that tell kinds of elements apart. An empty shade is derived from the other
+	// colours of the theme, so a palette written before they existed stays valid. A filled one must read where
+	// ElementShades says it is drawn.
+	Elements ElementColors
 }
 
 // roles lists the roles of p with their names, for checks that treat every role alike.
@@ -39,6 +43,10 @@ func (p *Palette) roles() []namedColor {
 	}
 	for i := range p.Brand {
 		out = append(out, namedColor{"brand" + strconv.Itoa(i), &p.Brand[i], false})
+	}
+	for i := ElementPlain + 1; i < elementCount; i++ {
+		e, name := &p.Elements[i], elementNames[i]
+		out = append(out, namedColor{name, &e.Full, true}, namedColor{name + "Dim", &e.Dim, true}, namedColor{name + "Fill", &e.Fill, true})
 	}
 	return out
 }
@@ -82,8 +90,8 @@ const (
 )
 
 // contrastError reports the first role pair of p that is known on both sides and reads below its limit:
-// text on the ground and every fill, dimmed text on the ground and the panel, and each syntax role on the
-// ground and the panel.
+// text on the ground and every fill, dimmed text on the ground and the panel, each syntax role on the ground
+// and the panel, and each shade of an element colour where it is drawn.
 func contrastError(p Palette) error {
 	type contrastPair struct {
 		fg, bg   Color
@@ -101,6 +109,15 @@ func contrastError(p Palette) error {
 	for _, r := range p.syntaxRoles() {
 		pairs = append(pairs, contrastPair{*r.color, p.Base, r.name, "base", r.least},
 			contrastPair{*r.color, p.Panel, r.name, "panel", r.least})
+	}
+	for i, e := range p.Elements {
+		name := elementNames[i]
+		pairs = append(pairs, contrastPair{e.Full, p.Base, name, "base", textContrast},
+			contrastPair{e.Full, p.Panel, name, "panel", textContrast},
+			contrastPair{e.Full, p.Selection, name, "selection", iconContrast},
+			contrastPair{e.Full, e.Fill, name, "its fill", textContrast},
+			contrastPair{e.Dim, p.Base, name + "Dim", "base", dimContrast},
+			contrastPair{e.Dim, p.Panel, name + "Dim", "panel", dimContrast})
 	}
 	for _, pair := range pairs {
 		fg, okFg := rgbOfColor(pair.fg)
@@ -180,29 +197,29 @@ func mixPalette(fg, bg rgb, ansi *[16]rgb) (Palette, bool) {
 		}
 		return ansi[i].hex()
 	}
+	reads := func(v rgb) bool { return contrast(v, bg) >= textContrast && contrast(v, panel) >= textContrast }
+	// A signal colour of the scheme that does not read moves to black or white, which keeps its hue.
+	signal := func(i int) Color {
+		if ansi == nil {
+			return slot(i)
+		}
+		return nearestReading(ansi[i], poleOf(fg, bg), false, reads).hex()
+	}
 	p := Palette{
 		Base: bg.hex(), Surface: surface.hex(), Panel: panel.hex(),
-		Border: fill(shareBorder).hex(), BorderFocus: slot(slotAccent),
+		Border: fill(shareBorder).hex(), BorderFocus: signal(slotAccent),
 		TextDim: dim.hex(),
-		Accent:  slot(slotAccent), OK: slot(slotOK), Fail: slot(slotFail), Warn: slot(slotWarn),
+		Accent:  signal(slotAccent), OK: signal(slotOK), Fail: signal(slotFail), Warn: signal(slotWarn),
 		Selection: selection.hex(),
-		Info:      slot(slotAccent),
+		Info:      signal(slotAccent),
 	}
 	p.SyntaxComment = dim.hex()
 	green := fg
 	if ansi != nil {
 		p.Text = fg.hex()
 		green = ansi[slotOK]
-		// A scheme colour that does not read moves towards the text, which always does.
-		readable := func(slot int) Color {
-			for step := 0; step <= 20; step++ {
-				v := mix(ansi[slot], fg, float64(step)/20)
-				if contrast(v, bg) >= textContrast && contrast(v, panel) >= textContrast {
-					return v.hex()
-				}
-			}
-			return fg.hex()
-		}
+		// A syntax colour that does not read moves towards the text, which always does.
+		readable := func(i int) Color { return nearestReading(ansi[i], fg, false, reads).hex() }
 		p.SyntaxKey, p.SyntaxString = readable(slotAccent), readable(slotSyntaxString)
 		p.SyntaxNumber, p.SyntaxKeyword = readable(slotSyntaxNumber), readable(slotSyntaxKeyword)
 		p.SyntaxType, p.SyntaxFunction = readable(slotKnownType), readable(slotSyntaxFunction)
@@ -218,7 +235,9 @@ func mixPalette(fg, bg rgb, ansi *[16]rgb) (Palette, bool) {
 	for i, s := range brandSlots {
 		p.Brand[i] = slot(s)
 	}
-	return p, true
+	return p.withElementsFrom([elementCount]Color{
+		ElementYellow: slot(slotWarn), ElementGreen: slot(slotOK), ElementRed: slot(slotFail),
+	}), true
 }
 
 // plainPalette is the palette where colours are unknown or cannot be mixed: no ground and no fills, panels
@@ -236,16 +255,30 @@ func plainPalette() Palette {
 	for i, s := range brandSlots {
 		p.Brand[i] = slot(s)
 	}
-	return p
+	return p.withElements()
 }
 
 // steppedTo256 names every hex role of p, a palette of foreground fg on background bg, by its nearest index,
 // since a generic step-down may give a grey a coloured neighbour. It reports false where the steps lose
 // their contrast, on the fills and on bg itself, or can no longer be told apart.
 func steppedTo256(p Palette, fg, bg rgb) (Palette, bool) {
+	var elements [elementCount]Color
+	for i, e := range p.Elements {
+		elements[i] = e.Full
+	}
+	p.Elements = ElementColors{}
 	for _, r := range p.roles() {
 		if v, ok := rgbOfColor(*r.color); ok && r.color.isHex() {
 			*r.color = Color(strconv.Itoa(nearest256(v)))
+		}
+	}
+	// A signal colour that loses its contrast in the steps takes the closest index that keeps it.
+	if base, ok := rgbOfColor(p.Base); ok {
+		for _, c := range []*Color{&p.Accent, &p.BorderFocus, &p.OK, &p.Warn, &p.Fail, &p.Info} {
+			v, known := rgbOfColor(*c)
+			if i, ok := nearest256Where(v, func(v rgb) bool { return contrast(v, base) >= textContrast }); known && ok {
+				*c = Color(strconv.Itoa(i))
+			}
 		}
 	}
 	// A syntax role that loses its contrast in the steps takes the text colour.
@@ -268,48 +301,83 @@ func steppedTo256(p Palette, fg, bg rgb) (Palette, bool) {
 		p.Panel == p.Base || p.Surface == p.Panel || p.Selection == p.Surface {
 		return Palette{}, false
 	}
-	return p, true
+	return p.withElementsFrom(elements), true
 }
 
-// DarkTheme is the hand-picked dark theme of this package, with a palette for true colour, 256 and 16
-// colours, under the name the application gives it.
+// DarkTheme is the vivid dark theme of this package, with a palette for true colour, 256 and 16 colours, under
+// the name the application gives it.
 func DarkTheme(name string) Theme {
 	return Theme{Name: name, Profiles: map[ColorProfile]Palette{
 		ProfileTrueColor: {
-			Base: "#0b141d", Surface: "#1a2b3c", Panel: "#14212f",
-			Border: "#2a3d52", BorderFocus: "#3b82f6",
-			Text: "#d6e2ee", TextDim: "#7f93a8",
-			Accent: "#4c9aff", OK: "#3fb56b", Fail: "#f0525a", Warn: "#e7b84c", Info: "#4c9aff",
-			Selection: "#14336b",
-			SyntaxKey: "#7fb4ff", SyntaxString: "#8fd694", SyntaxNumber: "#f2b36b", SyntaxComment: "#7f93a8", SyntaxKeyword: "#c79bf0",
-			SyntaxType: "#5ecfc4", SyntaxFunction: "#e3cf6d",
-			Heat:  [5]Color{"#16222d", "#1f5a3a", "#2a8a50", "#35a95a", "#4fd47a"},
-			Brand: [8]Color{"#f08c3a", "#4c9aff", "#e7b84c", "#2fb5a8", "#a35cf0", "#5fd07f", "#e0629a", "#ef5b5b"},
+			Base: "#11151b", Surface: "#272c32", Panel: "#1b1f26",
+			Border: "#4a4f56", BorderFocus: "#25c5dc",
+			Text: "#dde5ee", TextDim: "#989ea6",
+			Accent: "#25c5dc", OK: "#3fd584", Fail: "#ff626d", Warn: "#ffc742", Info: "#549fff",
+			Selection: "#3c4147",
+			SyntaxKey: "#549fff", SyntaxString: "#3fd584", SyntaxNumber: "#ff9548", SyntaxComment: "#989ea6", SyntaxKeyword: "#ab84ff",
+			SyntaxType: "#25c5dc", SyntaxFunction: "#ffc742",
+			Heat:  [5]Color{"#2c3036", "#215840", "#2a7f55", "#35ab6d", "#3fd584"},
+			Brand: [8]Color{"#ff9548", "#549fff", "#ffc742", "#25c5dc", "#ab84ff", "#3fd584", "#ff74c0", "#ff626d"},
 		},
 		ProfileANSI256: {
-			Base: "233", Surface: "236", Panel: "235",
-			Border: "240", BorderFocus: "69",
-			Text: "253", TextDim: "246",
-			Accent: "75", OK: "71", Fail: "203", Warn: "179", Info: "75",
-			Selection: "24",
-			SyntaxKey: "111", SyntaxString: "114", SyntaxNumber: "215", SyntaxComment: "246", SyntaxKeyword: "183",
-			SyntaxType: "80", SyntaxFunction: "186",
-			Heat:  [5]Color{"236", "22", "29", "35", "41"},
-			Brand: [8]Color{"208", "75", "179", "37", "135", "78", "168", "203"},
+			Base: "233", Surface: "236", Panel: "234",
+			Border: "240", BorderFocus: "44",
+			Text: "254", TextDim: "247",
+			Accent: "44", OK: "78", Fail: "203", Warn: "221", Info: "75",
+			Selection: "238",
+			SyntaxKey: "75", SyntaxString: "78", SyntaxNumber: "208", SyntaxComment: "247", SyntaxKeyword: "141",
+			SyntaxType: "44", SyntaxFunction: "221",
+			Heat:  [5]Color{"236", "22", "29", "35", "78"},
+			Brand: [8]Color{"208", "75", "221", "44", "141", "78", "212", "203"},
 		},
-		// The 16-colour surfaces stay black: a dim grey slot would fall into the text colours.
-		ProfileANSI16: {
-			Base: "0", Surface: "0", Panel: "0",
-			Border: "8", BorderFocus: "12",
-			Text: "15", TextDim: "7",
-			Accent: "12", OK: "10", Fail: "9", Warn: "11", Info: "12",
-			Selection: "4",
-			SyntaxKey: "12", SyntaxString: "10", SyntaxNumber: "14", SyntaxComment: "7", SyntaxKeyword: "13",
-			SyntaxType: "6", SyntaxFunction: "11",
-			Heat:  [5]Color{"8", "2", "2", "10", "10"},
-			Brand: [8]Color{"3", "12", "11", "6", "5", "10", "13", "9"},
-		},
+		ProfileANSI16: darkANSI16(),
 	}}
+}
+
+// PastelTheme is the soft dark theme of this package, with a palette for true colour, 256 and 16 colours, under
+// the name the application gives it.
+func PastelTheme(name string) Theme {
+	return Theme{Name: name, Profiles: map[ColorProfile]Palette{
+		ProfileTrueColor: {
+			Base: "#1b1e29", Surface: "#30333e", Panel: "#252833",
+			Border: "#515460", BorderFocus: "#8fd6d9",
+			Text: "#dce0ec", TextDim: "#9a9eaa",
+			Accent: "#8fd6d9", OK: "#abdba6", Fail: "#f1a5ad", Warn: "#ecdaa2", Info: "#a6c5f4",
+			Selection: "#444752",
+			SyntaxKey: "#a6c5f4", SyntaxString: "#abdba6", SyntaxNumber: "#f2bf99", SyntaxComment: "#9a9eaa", SyntaxKeyword: "#c7b4f2",
+			SyntaxType: "#8fd6d9", SyntaxFunction: "#ecdaa2",
+			Heat:  [5]Color{"#343742", "#4d6055", "#6a866e", "#8bb18a", "#abdba6"},
+			Brand: [8]Color{"#f2bf99", "#a6c5f4", "#ecdaa2", "#8fd6d9", "#c7b4f2", "#abdba6", "#efb8d8", "#f1a5ad"},
+		},
+		ProfileANSI256: {
+			Base: "234", Surface: "237", Panel: "235",
+			Border: "241", BorderFocus: "116",
+			Text: "254", TextDim: "247",
+			Accent: "116", OK: "151", Fail: "217", Warn: "222", Info: "111",
+			Selection: "239",
+			SyntaxKey: "111", SyntaxString: "151", SyntaxNumber: "216", SyntaxComment: "247", SyntaxKeyword: "183",
+			SyntaxType: "116", SyntaxFunction: "222",
+			Heat:  [5]Color{"237", "59", "65", "108", "151"},
+			Brand: [8]Color{"216", "111", "222", "116", "183", "151", "218", "217"},
+		},
+		ProfileANSI16: darkANSI16(),
+	}}
+}
+
+// darkANSI16 is the 16-colour palette of the dark themes; the terminal defines how vivid its slots are. The surfaces
+// stay black, since a dim grey slot would fall into the text colours, and the selection is reverse video, since no
+// slot keeps every colour readable on it.
+func darkANSI16() Palette {
+	return Palette{
+		Base: "0", Surface: "0", Panel: "0",
+		Border: "8", BorderFocus: "14",
+		Text: "15", TextDim: "7",
+		Accent: "14", OK: "10", Fail: "9", Warn: "11", Info: "12",
+		SyntaxKey: "12", SyntaxString: "10", SyntaxNumber: "3", SyntaxComment: "7", SyntaxKeyword: "13",
+		SyntaxType: "14", SyntaxFunction: "11",
+		Heat:  [5]Color{"8", "2", "2", "10", "10"},
+		Brand: [8]Color{"3", "12", "11", "14", "5", "10", "13", "9"},
+	}
 }
 
 // LightTheme is the hand-picked light theme of this package, with a palette for true colour, 256 and 16
@@ -331,7 +399,7 @@ func LightTheme(name string) Theme {
 			Base: "255", Surface: "253", Panel: "254",
 			Border: "250", BorderFocus: "26",
 			Text: "234", TextDim: "241",
-			Accent: "26", OK: "28", Fail: "160", Warn: "130", Info: "26",
+			Accent: "26", OK: "22", Fail: "160", Warn: "94", Info: "26",
 			Selection: "153",
 			SyntaxKey: "25", SyntaxString: "22", SyntaxNumber: "94", SyntaxComment: "241", SyntaxKeyword: "90",
 			SyntaxType: "23", SyntaxFunction: "58",
@@ -348,6 +416,8 @@ func LightTheme(name string) Theme {
 			SyntaxType: "6", SyntaxFunction: "3",
 			Heat:  [5]Color{"7", "2", "2", "10", "10"},
 			Brand: [8]Color{"3", "4", "3", "6", "5", "2", "5", "1"},
+			// The bright magenta fades on a white ground.
+			Elements: ElementColors{ElementPink: {Full: "5"}},
 		},
 	}}
 }

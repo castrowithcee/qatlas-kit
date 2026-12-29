@@ -1,15 +1,15 @@
-  [1;38;2;231;184;76m⚠[m [1;38;2;214;226;238mUse deploy from Garden team (team)?[m                                         
+  [1;38;2;255;199;66m⚠[m [1;38;2;221;229;238mUse deploy from Garden team (team)?[m                                         
                                                                                 
-  [38;2;127;147;168mOthers wrote it, and you have not agreed to this content yet. You are asked[m   
-  [38;2;127;147;168magain once it changes.[m                                                        
-  [38;2;127;147;168m$ [m[38;2;127;147;168m'/srv/example/deploy.sh' 'v1'[m                                               
-  [38;2;214;226;238m[m[38;2;214;226;238m[m                                                                              
-  [38;2;127;147;168m[m[38;2;127;147;168mThe snippet as it is stored:[m                                                  
-  [38;2;214;226;238m1  [m[38;2;214;226;238m{{script:deploy.sh}} {{version}}[m                                           
-  [38;2;214;226;238m[m[38;2;214;226;238m[m                                                                              
-  [38;2;127;147;168m[m[38;2;127;147;168mThe script deploy.sh:[m                                                         
-  [38;2;214;226;238m1  [m[38;2;214;226;238m#!/bin/sh[m                                                                  
-  [38;2;214;226;238m2  [m[38;2;214;226;238mecho deploy "$1"[m                                                           
+  [38;2;152;158;166mOthers wrote it, and you have not agreed to this content yet. You are asked[m   
+  [38;2;152;158;166magain once it changes.[m                                                        
+  [38;2;152;158;166m$ [m[38;2;152;158;166m'/srv/example/deploy.sh' 'v1'[m                                               
+  [38;2;221;229;238m[m[38;2;221;229;238m[m                                                                              
+  [38;2;152;158;166m[m[38;2;152;158;166mThe snippet as it is stored:[m                                                  
+  [38;2;221;229;238m1  [m[38;2;221;229;238m{{script:deploy.sh}} {{version}}[m                                           
+  [38;2;221;229;238m[m[38;2;221;229;238m[m                                                                              
+  [38;2;152;158;166m[m[38;2;152;158;166mThe script deploy.sh:[m                                                         
+  [38;2;221;229;238m1  [m[38;2;221;229;238m#!/bin/sh[m                                                                  
+  [38;2;221;229;238m2  [m[38;2;221;229;238mecho deploy "$1"[m                                                           
                                                                                 
                                                                                 
                                                                                 

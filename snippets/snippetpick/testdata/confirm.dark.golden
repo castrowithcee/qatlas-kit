@@ -1,8 +1,8 @@
-  [1;38;2;231;184;76m⚠[m [1;38;2;214;226;238mUse remove?[m                                             
+  [1;38;2;255;199;66m⚠[m [1;38;2;221;229;238mUse remove?[m                                             
                                                             
-  [38;2;127;147;168mThis snippet asks first. After your answer the tool gets[m  
-  [38;2;127;147;168mit.[m                                                       
-  [38;2;127;147;168m$ [m[38;2;127;147;168mrm -- 'dir/c.tmp'[m                                       
+  [38;2;152;158;166mThis snippet asks first. After your answer the tool gets[m  
+  [38;2;152;158;166mit.[m                                                       
+  [38;2;152;158;166m$ [m[38;2;152;158;166mrm -- 'dir/c.tmp'[m                                       
                                                             
                                                             
                                                             

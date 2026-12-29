@@ -1316,8 +1316,9 @@
 // Colours come from themes. Screen code names roles, never colour values: a Palette assigns one colour per
 // role, Styles build text styles and widgets on it. A ThemeSet holds the terminal theme, the application's own
 // themes and the built-in schemes; each theme is data, either hand-picked palettes per colour profile
-// (DarkTheme and LightTheme are such palettes under a name the application chooses) or a scheme of foreground,
-// background and 16 ANSI colours. The terminal theme is the default: it paints no ground, names the ANSI slots
+// (DarkTheme with vivid colours, PastelTheme with soft ones and LightTheme are such palettes under a name the
+// application chooses) or a scheme of foreground, background and 16 ANSI colours. The terminal theme is the
+// default: it paints no ground, names the ANSI slots
 // for its accents and derives its surfaces from the foreground and background the terminal reports, plain
 // until it has; AsksTerminalColors says when to ask. Step names the theme a number of places before or after
 // another in the order of Names, wrapping at both ends. A derived palette that would fall below the contrast
@@ -1326,6 +1327,21 @@
 // Info takes the accent colour. Any other theme
 // with a ground colour paints every cell through Paint. An unknown theme name resolves to the terminal theme
 // and is reported, so the application can show TextThemeUnknown.
+//
+// Colour follows its purpose. The accent is focus and selection, Palette.OK, Warn and Fail are results and Info is
+// information without need to act, in every theme and part. A scheme colour in one of these roles that does not
+// read on the ground moves to black or white until it does. What tells kinds apart, such as the icon of a file type,
+// the number in a tile or a tag, takes an ElementColor: turquoise, blue, violet, pink, orange, yellow, green or red, and
+// ElementSecondary as the second emphasis beside the accent, violet unless the theme names another. Frames,
+// navigation, buttons and values in their normal range stay in one colour. An element colour repeats a word or a
+// glyph and never stands for it. Palette.Elements holds each in three strengths. Full, drawn with Styles.Element,
+// is for an icon or text on the ground, a panel or the selected row; Dim, with Styles.ElementDim, is quieter and only for
+// the ground and a panel; Fill is the weak area behind Full, as Styles.Tag draws it. All of them set colours only, so a
+// text takes the same cells in every profile, and a line with them goes into Styles.Row, which keeps its fill behind
+// them. A theme that leaves them empty derives them: green, yellow and red from OK, Warn and Fail, every
+// other one from the category colour of the closest hue, or mixed from its neighbours. In the terminal theme and
+// with 16 colours they are ANSI slots, whose contrast the terminal decides; there ElementDim is faint and a tag stands
+// on the neutral surface, or on none. With 256 colours two of them may share an index.
 //
 // DetectColorProfile and DetectCharsetMode read the terminal once at start. Widgets return lines of exactly the
 // requested width; messages are wrapped and never cut, table cells are shortened with the ellipsis glyph, and
@@ -1385,7 +1401,7 @@
 // from the accent through the warning colour (at 0.6) to the failure colour, and CategoryGradient is the
 // one-hue gradient of CategoryColor. Styles.DimFill is the dimmed colour of a segment that is not filled,
 // the colour of the quiet frame (StyleBorder is its style). The ready-made gradients reach 3:1 on the panel
-// (WCAG 1.4.11, a fill is no text) in the dark theme of this package and in the terminal theme of a dark scheme
+// (WCAG 1.4.11, a fill is no text) in the dark themes of this package and in the terminal theme of a dark scheme
 // whose own colours read so; a light theme is only resolved without error. Gradients hold no state.
 //
 // A heatmap shows a value per day on Styles. HeatLevels turns values into the levels 0 to 4: 0 for a value
@@ -1660,7 +1676,9 @@
 // without UTF-8. NewThemeSet rejects an invalid or repeated theme name, a theme with both or neither of
 // Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
 // reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
-// derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. The
+// derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. A filled
+// element colour must read 4.5:1 on the base, the panel and its Fill and 3:1 on the selection, its Dim 3:1 on the
+// base and the panel; a derived one does, wherever the values of the colours are known. The
 // mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection,
 // an Editor and a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
 // on the right button, a click with alt and a long press only where a target has a context menu (Target.Menu). A
@@ -1703,6 +1721,10 @@
 //   - NoticeSpec.Kind, Text, Button, Closed: the kind of a notice, its explanation, the label of its button and
 //     a long notice folded at first. Default: NoticeInfo, no text, no button, open.
 //   - Palette.Info: the colour of an information. Default: empty, the accent colour.
+//   - Palette.Elements: the element colours, each with Full, Dim and Fill. Default: empty, derived from the other
+//     colours of the theme.
+//   - Palette.Selection: the fill of the selected row; only with 16 colours it may stay empty. Default: empty, reverse
+//     video.
 //   - Action.Explain: the catalog text of one sentence that says what the action does; Action.Help stays the
 //     short name. Default: empty, the action overview shows the short name only.
 //   - Action.Group: the catalog text that names the group of the action in the action overview. Default: empty,

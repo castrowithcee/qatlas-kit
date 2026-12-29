@@ -142,7 +142,7 @@ func TestReadyGradientsAreOfTheirRoles(t *testing.T) {
 	}
 }
 
-// Fills are not text: every ready gradient reaches 3:1 against the panel (WCAG 1.4.11) in the dark theme at
+// Fills are not text: every ready gradient reaches 3:1 against the panel (WCAG 1.4.11) in the dark themes at
 // every position and profile with colour, and in the terminal theme derived from a dark scheme.
 func TestReadyGradientsReachFillContrastInDarkThemes(t *testing.T) {
 	gradients := map[string]Gradient{
@@ -151,7 +151,7 @@ func TestReadyGradientsReachFillContrastInDarkThemes(t *testing.T) {
 	for i := range (Palette{}).Brand {
 		gradients["category"+strconv.Itoa(i)] = NewGradient(GradientStop{0, RoleBrand(i)})
 	}
-	set := exampleSet(t)
+	set := exampleSet(t, DarkTheme(exampleDark), PastelTheme(examplePastel))
 	check := func(name string, st Styles, slots *TerminalColors) {
 		t.Helper()
 		panel, ok := rgbOfColor(st.Palette().Panel)
@@ -176,7 +176,9 @@ func TestReadyGradientsReachFillContrastInDarkThemes(t *testing.T) {
 		}
 	}
 	for _, profile := range []ColorProfile{ProfileTrueColor, ProfileANSI256} {
-		check("dark "+strconv.Itoa(int(profile)), resolve(t, set, exampleDark, profile, nil), nil)
+		for _, name := range []string{exampleDark, examplePastel} {
+			check(name+" "+strconv.Itoa(int(profile)), resolve(t, set, name, profile, nil), nil)
+		}
 	}
 	// 16 colours: the panel is black and the slots are the terminal's; the dark theme names bright ones.
 	dark16 := resolve(t, set, exampleDark, ProfileANSI16, nil)

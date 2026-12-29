@@ -54,7 +54,8 @@ var themeName = regexp.MustCompile(`^[a-z0-9]+(?:[ ._-][a-z0-9]+)*$`)
 // NewThemeSet builds the themes of an application from its own themes extra and the built-in ones. It
 // rejects an invalid or repeated name, a theme with both or neither of Profiles and Scheme, a colour that is
 // not of its profile's form, a hand-picked palette whose text does not reach 4.5:1 on its ground and fills or
-// whose dimmed text does not reach 3:1, and a scheme that cannot be derived. The themes are copied.
+// whose dimmed text does not reach 3:1, one with a syntax role or an element colour that does not read, and a scheme
+// that cannot be derived. The themes are copied.
 func NewThemeSet(extra []Theme) (*ThemeSet, error) {
 	set := &ThemeSet{themes: []themeEntry{{name: ThemeTerminal, terminal: true}}}
 	var errs []error
@@ -114,7 +115,11 @@ func newThemeEntry(t Theme) (themeEntry, error) {
 			return themeEntry{}, fmt.Errorf("theme %q: %w", t.Name, err)
 		}
 	}
-	return themeEntry{name: t.Name, profiles: maps.Clone(t.Profiles)}, nil
+	profiles := maps.Clone(t.Profiles)
+	for profile, p := range profiles {
+		profiles[profile] = p.withElements()
+	}
+	return themeEntry{name: t.Name, profiles: profiles}, nil
 }
 
 // checkPalette requires every role of a hand-picked palette in the form of its profile, distinct category
@@ -132,11 +137,19 @@ func checkPalette(p Palette, profile ColorProfile) error {
 		return fmt.Errorf("profile %d takes no palette", profile)
 	}
 	for _, r := range p.roles() {
-		if r.optional && *r.color == "" {
+		if *r.color == "" && (r.optional || profile == ProfileANSI16 && r.color == &p.Selection) {
 			continue
 		}
 		if !form(*r.color) {
 			return fmt.Errorf("profile %d: role %s = %q is not a colour of the profile", profile, r.name, *r.color)
+		}
+	}
+	if p.Elements[ElementPlain] != (ElementShades{}) {
+		return fmt.Errorf("profile %d: ElementPlain is the text colour and takes no shades", profile)
+	}
+	for i, e := range p.Elements {
+		if e.Full == "" && e != (ElementShades{}) {
+			return fmt.Errorf("profile %d: element colour %s has a shade without Full", profile, elementNames[i])
 		}
 	}
 	if profile != ProfileANSI16 {
