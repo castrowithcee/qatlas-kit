@@ -262,7 +262,7 @@ func TestRenameScriptRefusals(t *testing.T) {
 		"damaged snippet":    {with(map[string]string{"snippets/x.yaml": "name: a\ntext: b {{script:it\nos: [x]\n"}), "new.sh", nil, "x.yaml"},
 		"large snippet":      {with(map[string]string{"snippets/x.yaml": strings.Repeat("a", maxFileSize+1)}), "new.sh", nil, "x.yaml"},
 		"too large then":     {with(map[string]string{"snippets/x.yaml": large}), strings.Repeat("a", 160), nil, "x.yaml"},
-		"other reference":    {with(map[string]string{"snippets/x.yaml": "name: a\ntext: |-\n  echo '{{script:backup/db.sh}} \\{{script:b}}'\n"}), "it's.sh", nil, "x.yaml"},
+		"other reference":    {with(map[string]string{"snippets/x.yaml": "name: a\ntext: |-\n  echo `{{script:backup/db.sh}} '\\{{script:b}}'`\n"}), "it`s.sh", nil, "x.yaml"},
 	} {
 		before := tree(t, tc.s)
 		_, err := tc.s.RenameScript(from, script(t, tc.s, from).Revision, tc.to)

@@ -76,7 +76,7 @@ func TestPatternSelectsEntries(t *testing.T) {
 func TestSnippetsThatCannotBeUsedAreCountedNotOffered(t *testing.T) {
 	spec := Spec{Entries: sampleEntries, List: mine(t, append(sample(),
 		snippets.Snippet{Name: "badpattern", Command: "ls {}", Files: "[a"},
-		snippets.Snippet{Name: "quoted", Command: `echo "{{x}}"`})...)}
+		snippets.Snippet{Name: "quoted", Command: `echo "$({{x}})"`})...)}
 	p := newPicker(t, spec, i18n.English)
 	if got := shown(p); len(got) != 4 || slices.Contains(got, "badpattern") || slices.Contains(got, "quoted") {
 		t.Errorf("shown %v", got)

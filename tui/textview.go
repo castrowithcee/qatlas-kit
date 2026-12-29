@@ -42,6 +42,12 @@ const (
 	TextRoleKeyword
 	TextRoleType
 	TextRoleFunction
+	// TextRoleInfo, TextRoleOK, TextRoleWarn and TextRoleFail are states, such as the level of a log line. They
+	// are drawn in the colours of the states, not in syntax colours.
+	TextRoleInfo
+	TextRoleOK
+	TextRoleWarn
+	TextRoleFail
 )
 
 // TextSpan is a section of one line of text, from byte Start up to, not including, byte End of the line as
@@ -262,7 +268,7 @@ func normalizeSpans(line string, spans []TextSpan) []textRun {
 			masked[start]++
 			masked[end]--
 		}
-		if sp.Role != TextRolePlain && sp.Role <= TextRoleFunction {
+		if sp.Role != TextRolePlain && sp.Role <= TextRoleFail {
 			roles = append(roles, section{start, end, sp.Role})
 		}
 	}
@@ -872,6 +878,14 @@ func syntaxStyle(role TextRole) TextStyle {
 		return StyleSyntaxType
 	case TextRoleFunction:
 		return StyleSyntaxFunction
+	case TextRoleInfo:
+		return StyleInfo
+	case TextRoleOK:
+		return StyleOK
+	case TextRoleWarn:
+		return StyleWarn
+	case TextRoleFail:
+		return StyleFail
 	}
 	return StyleText
 }

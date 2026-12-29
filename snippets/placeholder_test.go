@@ -93,7 +93,7 @@ func TestNotAPlaceholder(t *testing.T) {
 }
 
 func TestQuotedRejected(t *testing.T) {
-	for _, cmd := range []string{`echo "{}"`, `echo '{}'`, `echo "{{a}}"`, `echo '{{a}}'`, "echo `{}`", `echo "x $(echo {})"`} {
+	for _, cmd := range []string{`echo "{}"`, `echo '{}'`, "echo `{}`", "echo `{{a}}`", `echo "x $(echo {})"`} {
 		if _, _, err := Placeholders(cmd); !errors.Is(err, ErrQuoted) {
 			t.Errorf("%s: %v", cmd, err)
 		}
@@ -146,7 +146,7 @@ func FuzzCommand(f *testing.F) {
 	for _, s := range []string{
 		"", "ls {}", "cp {{a}} {{b}}", `echo "{}"`, `echo '{{a}}'`, `\{}`, `\\{}`, `{{.Names}}`, "{{", "{{}}", "{{a}", "}}{{a}}",
 		"echo `{}`", `x \`, "a\\'{}'", `echo $(ls {})`, "{{a}}{{a}}{}{}", "'", "\"{",
-		"cat <<EOF\nEOF\n{{a}}", "$'", "$((", "${", "@'\n'@", "<#", "--%", "#", "\\\n",
+		"cat <<EOF\nEOF\n{{a}}", "'{{a}}' \"x{{b}}{{a}}y\"", "$$'", "$'", "$((", "${", "@'\n'@", "<#", "--%", "#", "\\\n",
 	} {
 		f.Add(s)
 	}

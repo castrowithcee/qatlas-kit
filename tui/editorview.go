@@ -10,7 +10,7 @@ import (
 )
 
 // editorCursor is the style of the cursor: reverse, underlined too where the selection is reverse as well.
-const editorCursor = StyleBusy + 1
+const editorCursor = StyleInfo + 1
 
 // editorMatch is the style of a match of the search: the accent, underlined.
 const editorMatch = editorCursor + 1

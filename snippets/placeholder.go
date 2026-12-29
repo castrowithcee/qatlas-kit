@@ -14,8 +14,10 @@ import (
 const ListMark = "{}"
 
 var (
-	// ErrQuoted means that a placeholder stands in quotes, where the shell would not keep the values apart.
-	ErrQuoted = errors.New("placeholder stands in quotes")
+	// ErrQuoted means that a placeholder stands in quotes where its value might not stay apart: {} in any quotes, any
+	// placeholder in backticks, a here-string, $' ', $" " or an expansion such as $( ) in double quotes, or in quotes
+	// that do not end or that PowerShell reads in another way as a part of a word.
+	ErrQuoted = errors.New("placeholder stands in quotes where its value would not stay apart")
 	// ErrPosition means that a placeholder stands in a comment, a here-document, an expansion or another place of a
 	// command where its value might not stay apart.
 	ErrPosition = errors.New("placeholder stands where its value would not stay apart")
@@ -38,6 +40,10 @@ type part struct {
 	kind byte // 't' text, 'l' list, 'n' named value, 's' script
 	text string
 	at   int // where the mark of a value or script begins
+	// quote is the kind of quotes a value or script stands in, or 0. The reader has ended double quotes of sh before it.
+	quote byte
+	// call replaces text in the call of a PowerShell command, where it is set.
+	call string
 }
 
 func nameByte(c byte) bool {
@@ -84,7 +90,7 @@ func parse(command string, ps bool) ([]part, error) {
 }
 
 func readCommand(command string, ps bool) *reader {
-	r := &reader{src: command}
+	r := &reader{src: command, powerShell: ps}
 	if ps {
 		r.ps(false)
 	} else {
@@ -95,8 +101,9 @@ func readCommand(command string, ps bool) *reader {
 }
 
 // Placeholders names the values a command asks for: each {{name}} once, in order of first use, and whether
-// it holds {}. A placeholder in quotes is an ErrQuoted, one in another place that does not keep its value apart an
-// ErrPosition. It cannot name a script the command refers to, which is an ErrNoScript: Snippet.Needs does.
+// it holds {}. A {{name}} may stand in single or double quotes. A placeholder in a place that does not keep its value
+// apart is an ErrQuoted or an ErrPosition. It cannot name a script the command refers to, which is an ErrNoScript:
+// Snippet.Needs does.
 func Placeholders(command string) (names []string, list bool, err error) {
 	return placeholders(command, false)
 }
@@ -210,7 +217,11 @@ func Script(command string, v Values) (script string, args []string, err error) 
 		case 'l':
 			b.WriteString(all)
 		case 'n', 's':
-			b.WriteString(`"$snippet_v` + strconv.Itoa(indexOf(items, p)) + `"`)
+			ref := `"$snippet_v` + strconv.Itoa(indexOf(items, p)) + `"`
+			if p.quote == '\'' {
+				ref = "'" + ref + "'"
+			}
+			b.WriteString(ref)
 		}
 	}
 	if list {
@@ -219,11 +230,15 @@ func Script(command string, v Values) (script string, args []string, err error) 
 	return b.String(), args, nil
 }
 
-func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+func shellQuote(s string) string { return "'" + shellEscape(s) + "'" }
+
+// shellEscape makes s a part of a text in single quotes.
+func shellEscape(s string) string { return strings.ReplaceAll(s, "'", `'\''`) }
 
 // Line returns the command to read or edit, with each value in single quotes for the shell and the list as quoted
-// entries split by spaces. It has as many lines as the command and the values. listAt is the byte position where the
-// first {} stands in it, or -1 if there is none.
+// entries split by spaces. Around a value in double quotes these end before it and begin again after it. It has as many
+// lines as the command and the values. listAt is the byte position where the first {} stands in it, or -1 if there is
+// none.
 func Line(command string, v Values) (line string, listAt int, err error) {
 	return lineIn(command, v, false)
 }
@@ -233,9 +248,9 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 	if err != nil {
 		return "", -1, err
 	}
-	quote := shellQuote
+	quote, inside := shellQuote, map[byte]func(string) string{'\'': shellEscape}
 	if ps {
-		quote = psQuote
+		quote, inside = psQuote, map[byte]func(string) string{'\'': psDouble.Replace, '"': psEscape.Replace}
 	}
 	items, _ := asked(parts)
 	values, err := v.arguments(items)
@@ -249,7 +264,11 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 		case 't':
 			b.WriteString(p.text)
 		case 'n', 's':
-			b.WriteString(quote(values[indexOf(items, p)]))
+			put := inside[p.quote]
+			if put == nil {
+				put = quote
+			}
+			b.WriteString(put(values[indexOf(items, p)]))
 		case 'l':
 			if listAt < 0 {
 				listAt = b.Len()

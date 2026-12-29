@@ -73,6 +73,8 @@ const (
 	// StyleBusy is work that runs: bold ground colour on the accent colour, bold reverse without that pair or
 	// with attributes only. Without colour the glyph and the word carry the state.
 	StyleBusy
+	// StyleInfo is an information in the text, in the colour of an information; plain without colour.
+	StyleInfo
 )
 
 // Style is the Lip Gloss style of t, for composing with styles of an application's own roles.
@@ -133,6 +135,11 @@ func (s Styles) Style(t TextStyle) lipgloss.Style {
 		return fg(plain, p.syntaxColor(p.SyntaxType))
 	case StyleSyntaxFunction:
 		return fg(plain, p.syntaxColor(p.SyntaxFunction))
+	case StyleInfo:
+		if p.Info == "" {
+			return fg(plain, p.Accent)
+		}
+		return fg(plain, p.Info)
 	case StyleBusy:
 		if p.Base == "" || p.Accent == "" {
 			return bold.Reverse(true)
