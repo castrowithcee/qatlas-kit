@@ -41,6 +41,10 @@
 // and the footer have no key: they are fields of the settings, and each also runs from the command line as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.
 //
+// The About tab has tiles with icons and numbers in element colours, the Colors tab of the Overview area a table of
+// every colour of the theme with what it stands for, the File types tab of the Lists area a file list with icons by
+// type and the Import tab the outcome of an invented import in green, yellow and red.
+//
 // The Snippets tab of the Pickers area opens the picker of package snippets/snippetpick over the screen, with
 // invented snippets and scripts of three sources, which the program writes into a temporary folder of its own and
 // removes at its end: typing searches, tab leads to the filters, enter takes an entry and asks for its values, and

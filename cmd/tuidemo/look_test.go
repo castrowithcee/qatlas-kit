@@ -40,7 +40,9 @@ func searchText(row []rune, x int) bool {
 
 func TestEveryScreenIsFlat(t *testing.T) {
 	// These draw tiles, a detail panel or a toast, which keep their line. None of them holds a form.
-	lined := []string{"frame/panels", "lists/cards", "lists/notices", "pickers/files/selected", "window/repair"}
+	lined := []string{"frame/panels", "lists/cards", "lists/notices", "pickers/files/selected", "window/repair",
+		// The tiles of the About tab, also behind the windows that open over it.
+		"overview/about", "window/explanation", "window/command-line", "window/menu", "window/help", "window/actions", "window/settings"}
 	for _, width := range []int{45, 80, 100, 200} {
 		for _, s := range demoScreens() {
 			if slices.Contains(lined, s.ID) {

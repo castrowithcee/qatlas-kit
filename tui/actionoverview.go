@@ -60,6 +60,10 @@ type ActionOverviewSpec struct {
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
+	// GroupColors are the element colours of the icons of a group, by its heading: TextHelpKeysScreen,
+	// TextHelpKeysAll or an Action.Group. A group without an entry is turquoise for "This screen", violet for
+	// "Everywhere" and blue otherwise; ElementPlain leaves its icons as Styles.Icon draws them.
+	GroupColors map[TextID]ElementColor
 }
 
 const (
@@ -94,6 +98,19 @@ type ActionOverview struct {
 	// spans are the rows of the last drawing and view its height in lines.
 	spans []keySpan
 	view  int
+}
+
+func (o *ActionOverview) groupColor(group TextID) ElementColor {
+	if c, ok := o.spec.GroupColors[group]; ok {
+		return c
+	}
+	switch group {
+	case TextHelpKeysScreen:
+		return ElementTurquoise
+	case TextHelpKeysAll:
+		return ElementViolet
+	}
+	return ElementBlue
 }
 
 // keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group, its

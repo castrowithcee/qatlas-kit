@@ -61,6 +61,17 @@ func sampleFiles() []sampleFile {
 		{"beds/east.txt", "East bed: basil and sage.\n"},
 		{"beds/south.txt", "South bed: tomato and parsley.\n"},
 		{"beds/pots/pot-1.txt", "Pot 1: chive.\n"},
+		// One invented file of every kind that has an icon of its own, for the list of file types.
+		{"papers/invoices/seeds-2031.pdf", "Invented invoice.\n"},
+		{"papers/seed-prices.pdf", "Invented price list.\n"},
+		{"papers/harvest.xlsx", "Invented table.\n"},
+		{"papers/letter-to-the-club.docx", "Invented letter.\n"},
+		{"papers/talk-garden-year.pptx", "Invented talk.\n"},
+		{"papers/east-bed.jpg", "Invented picture.\n"},
+		{"papers/birdsong.mp3", "Invented sound.\n"},
+		{"papers/backup.zip", "Invented archive.\n"},
+		{"papers/sensor.yaml", "interval: 30\n"},
+		{"papers/soil-probe.bin", "Invented readings.\n"},
 	}
 }
 

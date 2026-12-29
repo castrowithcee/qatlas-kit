@@ -28,7 +28,8 @@ func groups() []group {
 		{
 			area: tui.Area{ID: "overview", IconName: icons.Home, Key: "o", Title: textAreaOverview,
 				Tabs: []tui.Tab{{ID: "about", Title: textTabAbout}, {ID: "sample", Title: textTabSample, Short: textTabSampleShort}, {ID: "metrics", Title: textTabMetrics, Sections: metricSections()},
-					{ID: "icons", Title: textTabIcons, Sections: iconSections()}}},
+					{ID: "icons", Title: textTabIcons, Sections: iconSections()},
+					{ID: "colors", Title: textTabColors}}},
 			draw:   drawOverview,
 			blocks: overviewBlocks,
 		},
@@ -76,7 +77,8 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "lists", IconName: icons.List, Key: "l", Title: textAreaLists,
-				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}, {ID: "notices", Title: textTabNotices}, {ID: "cards", Title: textTabCards}}},
+				Tabs: []tui.Tab{{ID: "filter", Title: textTabListFilter}, {ID: "groups", Title: textTabListGroups}, {ID: "ticks", Title: textTabListTicks}, {ID: "folding", Title: textTabFolding}, {ID: "notices", Title: textTabNotices}, {ID: "cards", Title: textTabCards},
+					{ID: "files", Title: textTabFileTypes}, {ID: "import", Title: textTabImport}}},
 			draw:   drawLive,
 			blocks: listBlocks,
 		},
@@ -124,13 +126,16 @@ func drawOverview(m *model, tab tui.TabID, room tui.Rect) ([]string, []tui.Targe
 		return m.live().draw(m, room)
 	case "metrics":
 		return m.drawMetrics(room), nil
-	case "icons":
+	case "icons", "colors":
 		return m.live().draw(m, room)
 	}
 	lines := []string{m.title(textAboutHeading), ""}
 	lines = append(lines, m.paragraph(textAboutBody, room.Width)...)
 	lines = append(lines, "")
 	lines = append(lines, m.paragraph(textAboutKeys, room.Width)...)
+	if tiles := m.tiles(room.Width); len(lines)+1+len(tiles) <= room.Height {
+		lines = append(append(lines, ""), tiles...)
+	}
 	return lines, nil
 }
 

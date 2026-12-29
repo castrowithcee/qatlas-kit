@@ -24,6 +24,7 @@ type filesBlock struct {
 	root    string
 	chosen  string // the last file taken, as a "/" path below the root
 	note    tui.TextID
+	plain   bool
 	cancel  context.CancelFunc // the search that runs, nil for none
 	// stopLoad ends the parts of a folder that still come in, nil for none.
 	stopLoad context.CancelFunc
@@ -32,35 +33,46 @@ type filesBlock struct {
 // pickBlocks are the tabs that list the sample folder: one folder at a time and as a tree, which starts one
 // folder down so that ".." has somewhere to lead.
 func pickBlocks(m *model) (map[tui.TabID]block, error) {
-	files, err := newFilesBlock(m, "files", nil, textNotePickFiles, nil)
+	files, err := newFilesBlock(m, "pickers", "files", nil, textNotePickFiles, nil, false)
 	if err != nil {
 		return nil, err
 	}
-	tree, err := newFilesBlock(m, "tree", &tui.FileTree{}, textNotePickTree, []string{"beds"})
+	tree, err := newFilesBlock(m, "pickers", "tree", &tui.FileTree{}, textNotePickTree, []string{"beds"}, false)
 	if err != nil {
 		return nil, err
 	}
 	return map[tui.TabID]block{"files": files, "tree": tree}, nil
 }
 
-// newFilesBlock is the block of the tab, showing tree when that is not nil, with the folder dir listed.
-func newFilesBlock(m *model, tab tui.TabID, tree *tui.FileTree, note tui.TextID, dir []string) (*filesBlock, error) {
+// newFilesBlock is the block of the tab of area, showing tree when that is not nil, with the folder dir listed. A
+// plain one lists files only: no ticks, no marks of a state and no buttons.
+func newFilesBlock(m *model, area tui.AreaID, tab tui.TabID, tree *tui.FileTree, note tui.TextID, dir []string, plain bool) (*filesBlock, error) {
 	k := tui.FileBrowserKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Search: actSearch, Back: actBack,
 		Toggle: actToggle, Range: actFileRange, Unselect: actFileUnselect, Sort: actFileSort, Reverse: actFileReverse,
 		DirsFirst: actFileDirsFirst, Hidden: actFileHidden, Columns: actFileColumns}
-	br, err := tui.NewFileBrowser(tui.FileBrowserSpec{Keys: k, RootLabel: m.text.Lookup(textFileRoot),
+	spec := tui.FileBrowserSpec{Keys: k, RootLabel: m.text.Lookup(textFileRoot),
 		Actions: []tui.FormButton{{Action: actTake, Label: textFileTake, Primary: true},
 			{Action: actClear, Label: textFileClear}},
 		// The tree shows the other look of the marks.
 		Select: true, Marks: true, MarksRight: tree != nil, MarkNames: tree != nil, Hidden: tui.FileHiddenOff,
 		Sort:    tui.FileSort{By: tui.FileSortName, DirsFirst: true},
-		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}, Tree: tree}, m.tabKeys("pickers", tab), m.text)
+		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}, Tree: tree}
+	if plain {
+		spec.Actions, spec.Select, spec.Marks = nil, false, false
+		spec.Keys.Range, spec.Keys.Unselect, spec.Keys.Toggle, spec.Keys.Columns = "", "", "", ""
+		spec.Columns = nil
+		spec.RootLabel = papersDir
+	}
+	br, err := tui.NewFileBrowser(spec, m.tabKeys(area, tab), m.text)
 	if err != nil {
 		return nil, err
 	}
-	b := &filesBlock{browser: br, model: m, root: m.root, note: note}
+	b := &filesBlock{browser: br, model: m, root: m.root, note: note, plain: plain}
 	if b.root != "" {
+		if plain {
+			b.root = filepath.Join(b.root, papersDir) // esc leaves the tab instead of going up
+		}
 		b.run(m, br.Load(dir))
 	}
 	return b, nil
@@ -130,7 +142,7 @@ func (b *filesBlock) read(dir []string) ([]tui.FileEntry, error) {
 		sampleRights(&e)
 		entries = append(entries, e)
 	}
-	if len(dir) == 0 {
+	if len(dir) == 0 && !b.plain {
 		e := tui.FileEntry{Name: archiveDir, Kind: tui.FileDir, Modified: sampleToday()}
 		sampleRights(&e)
 		entries = append(entries, e)
@@ -265,11 +277,13 @@ func (b *filesBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 	if room.Height >= 16 {
 		lines = append(m.paragraph(b.note, room.Width), "")
 	}
-	chosen := m.text.Lookup(textNone)
-	if b.chosen != "" {
-		chosen = tui.Escape(b.chosen)
+	if !b.plain {
+		chosen := m.text.Lookup(textNone)
+		if b.chosen != "" {
+			chosen = tui.Escape(b.chosen)
+		}
+		lines = append(lines, m.text.Lookup(textFileChosen, chosen))
 	}
-	lines = append(lines, m.text.Lookup(textFileChosen, chosen))
 	view, ts := b.browser.View(m.styles, room.Width, max(room.Height-len(lines), 0))
 	return append(lines, strings.Split(view, "\n")...), tui.OffsetTargets(ts, 0, len(lines))
 }

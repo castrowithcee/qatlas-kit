@@ -27,6 +27,14 @@ type listBlock struct {
 // placeOf is the group key of a bed: its name without a trailing number, so the pots stand together.
 func placeOf(bed string) string { return strings.TrimRight(bed, " 0123456789") }
 
+// bedTag tells the pots from the beds in the ground.
+func bedTag(bed string) tui.ElementColor {
+	if placeOf(bed) == "Pot" {
+		return tui.ElementViolet
+	}
+	return tui.ElementTurquoise
+}
+
 // plantItems are the entries of the sample plants; withBed adds the bed as a column.
 func plantItems(withBed bool) []tui.ListItem {
 	var items []tui.ListItem
@@ -98,7 +106,16 @@ func listBlocks(m *model) (map[tui.TabID]block, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[tui.TabID]block{"filter": filter, "groups": groups, "ticks": ticks, "folding": folding, "notices": notices, "cards": cards}, nil
+	files, err := newFilesBlock(m, "lists", "files", nil, textNoteFileTypes, nil, true)
+	if err != nil {
+		return nil, err
+	}
+	imports, err := newImportBlock(m)
+	if err != nil {
+		return nil, err
+	}
+	return map[tui.TabID]block{"filter": filter, "groups": groups, "ticks": ticks, "folding": folding, "notices": notices, "cards": cards,
+		"files": files, "import": imports}, nil
 }
 
 // newListBlock builds a list with the bed column and a filter bar (bar), with tick boxes and filtering as
@@ -106,7 +123,7 @@ func listBlocks(m *model) (map[tui.TabID]block, error) {
 func newListBlock(m *model, tab tui.TabID, note tui.TextID, bar, ticks, grouped bool) (*listBlock, error) {
 	cols := []tui.Column{{Title: textSampleName}, {Title: textSampleDate, Dimmed: true}}
 	if bar {
-		cols = []tui.Column{{Title: textSampleName}, {Title: textSampleBed, Flex: true}, {Title: textSampleDate, Dimmed: true}}
+		cols = []tui.Column{{Title: textSampleName}, {Title: textSampleBed, Flex: true, Tag: bedTag}, {Title: textSampleDate, Dimmed: true}}
 	}
 	keys := tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 		Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch}

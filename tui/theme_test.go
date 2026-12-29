@@ -10,8 +10,9 @@ import (
 
 // Invented names stand in for the names an application gives its themes.
 const (
-	exampleDark  = "example dark"
-	exampleLight = "example light"
+	exampleDark   = "example dark"
+	exampleLight  = "example light"
+	examplePastel = "example pastel"
 )
 
 func exampleSet(t *testing.T, extra ...Theme) *ThemeSet {
@@ -182,7 +183,7 @@ func TestThemeSetCopiesItsInput(t *testing.T) {
 	p.Base = "#ffffff"
 	theme.Profiles[ProfileTrueColor] = p
 	delete(theme.Profiles, ProfileANSI256)
-	if got := resolve(t, set, exampleDark, ProfileTrueColor, nil).Palette().Base; got != "#0b141d" {
+	if got := resolve(t, set, exampleDark, ProfileTrueColor, nil).Palette().Base; got != "#11151b" {
 		t.Errorf("the set follows a change of its input: base %q", got)
 	}
 	if got := resolve(t, set, exampleDark, ProfileANSI256, nil).Palette().Base; got != "233" {
@@ -192,23 +193,23 @@ func TestThemeSetCopiesItsInput(t *testing.T) {
 
 // Every hand-picked palette draws its own values under its profile and paints the ground with them.
 func TestHandPickedThemesFollowTheProfile(t *testing.T) {
-	set := exampleSet(t)
-	for _, theme := range []Theme{DarkTheme(exampleDark), LightTheme(exampleLight)} {
+	set := exampleSet(t, DarkTheme(exampleDark), LightTheme(exampleLight), PastelTheme(examplePastel))
+	for _, theme := range []Theme{DarkTheme(exampleDark), LightTheme(exampleLight), PastelTheme(examplePastel)} {
 		for _, profile := range []ColorProfile{ProfileTrueColor, ProfileANSI256, ProfileANSI16} {
 			st := resolve(t, set, theme.Name, profile, nil)
-			if st.Palette() != theme.Profiles[profile] || !st.Paints() || st.Profile() != profile {
+			if st.Palette() != theme.Profiles[profile].withElements() || !st.Paints() || st.Profile() != profile {
 				t.Errorf("%s, profile %d: palette %+v, paints %v", theme.Name, profile, st.Palette(), st.Paints())
 			}
 		}
 	}
 	dark := resolve(t, set, exampleDark, ProfileTrueColor, nil)
-	if got := dark.Render(StyleActive, "x"); !strings.Contains(got, "38;2;76;154;255") {
+	if got := dark.Render(StyleActive, "x"); !strings.Contains(got, "38;2;37;197;220") {
 		t.Errorf("true colour accent = %q", got)
 	}
-	if got := resolve(t, set, exampleDark, ProfileANSI256, nil).Render(StyleActive, "x"); !strings.Contains(got, "38;5;75") {
+	if got := resolve(t, set, exampleDark, ProfileANSI256, nil).Render(StyleActive, "x"); !strings.Contains(got, "38;5;44") {
 		t.Errorf("256-colour accent = %q", got)
 	}
-	if got := resolve(t, set, exampleDark, ProfileANSI16, nil).Render(StyleActive, "x"); !strings.Contains(got, "94") {
+	if got := resolve(t, set, exampleDark, ProfileANSI16, nil).Render(StyleActive, "x"); !strings.Contains(got, "96") {
 		t.Errorf("16-colour accent = %q", got)
 	}
 }
@@ -221,6 +222,10 @@ func TestHandPickedThemeWithoutLowerProfiles(t *testing.T) {
 		return Theme{Name: name, Profiles: map[ColorProfile]Palette{ProfileTrueColor: theme.Profiles[ProfileTrueColor]}}
 	}
 	light, dark := only("only light", LightTheme("")), only("only dark", DarkTheme(""))
+	// Surfaces that lie closer together than the steps of the grey ramp.
+	flat := dark.Profiles[ProfileTrueColor]
+	flat.Base, flat.Panel, flat.Surface = "#11151b", "#13171d", "#15191f"
+	dark.Profiles[ProfileTrueColor] = flat
 	set := exampleSet(t, light, dark)
 	st := resolve(t, set, light.Name, ProfileANSI256, nil)
 	p := st.Palette()
@@ -232,7 +237,6 @@ func TestHandPickedThemeWithoutLowerProfiles(t *testing.T) {
 	if !st.Paints() || contrastError(p) != nil {
 		t.Errorf("stepped palette paints %v, contrast %v", st.Paints(), contrastError(p))
 	}
-	// The dark surfaces lie closer together than the steps of the grey ramp.
 	for _, profile := range []ColorProfile{ProfileANSI256, ProfileANSI16} {
 		for _, theme := range []Theme{light, dark} {
 			if profile == ProfileANSI256 && theme.Name == light.Name {
@@ -479,7 +483,7 @@ func TestSyntaxRolesKeepTheContrast(t *testing.T) {
 	}{
 		{"faint key", ProfileTrueColor, func(p *Palette) { p.SyntaxKey = "#26323e" }, "syntaxKey on base"},
 		{"faint string", ProfileTrueColor, func(p *Palette) { p.SyntaxString = "#3a4a5a" }, "syntaxString on base"},
-		{"faint number on the panel", ProfileTrueColor, func(p *Palette) { p.Base, p.Panel, p.SyntaxNumber = "#000000", "#3a3a3a", "#808080" }, "syntaxNumber on panel"},
+		{"faint number on the panel", ProfileTrueColor, func(p *Palette) { p.Base, p.Panel, p.SyntaxNumber = "#000000", "#303030", "#808080" }, "syntaxNumber on panel"},
 		{"faint comment", ProfileTrueColor, func(p *Palette) { p.SyntaxComment = "#26323e" }, "syntaxComment on base"},
 		{"faint keyword in 256", ProfileANSI256, func(p *Palette) { p.SyntaxKeyword = "236" }, "syntaxKeyword on base"},
 		{"faint type", ProfileTrueColor, func(p *Palette) { p.SyntaxType = "#26323e" }, "syntaxType on base"},
@@ -512,7 +516,7 @@ func TestSyntaxRolesKeepTheContrast(t *testing.T) {
 	}
 }
 
-// Every built-in theme and every derived palette fills the syntax roles, and what it fills reads: the two
+// Every built-in theme and every derived palette fills the syntax roles, and what it fills reads: the
 // hand-picked themes in all profiles, the schemes in true colour and 256 colours, and the fallbacks by ANSI
 // slot.
 func TestEverySyntaxRoleIsFilledAndReads(t *testing.T) {
@@ -530,7 +534,7 @@ func TestEverySyntaxRoleIsFilledAndReads(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	for _, theme := range []Theme{DarkTheme("a"), LightTheme("b")} {
+	for _, theme := range []Theme{DarkTheme("a"), LightTheme("b"), PastelTheme("c")} {
 		for profile, p := range theme.Profiles {
 			check(fmt.Sprintf("%s profile %d", theme.Name, profile), p)
 		}

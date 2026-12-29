@@ -64,9 +64,15 @@ func TestBuiltinThemesKeepTheContrast(t *testing.T) {
 			if p != want || !st.Paints() {
 				t.Errorf("the theme is not the painted mix of its scheme")
 			}
-			if p.Base != s.Scheme.Background || p.Text != s.Scheme.Foreground || p.Accent != s.Scheme.ANSI[slotAccent] ||
-				p.OK != s.Scheme.ANSI[slotOK] || p.Fail != s.Scheme.ANSI[slotFail] || p.Warn != s.Scheme.ANSI[slotWarn] {
+			if p.Base != s.Scheme.Background || p.Text != s.Scheme.Foreground {
 				t.Errorf("roles do not follow the scheme: %+v", p)
+			}
+			// A signal colour is that of the scheme where it reads, and else keeps its hue.
+			for slot, c := range map[int]Color{slotAccent: p.Accent, slotOK: p.OK, slotFail: p.Fail, slotWarn: p.Warn} {
+				own := sc.ansi[slot]
+				if reads := contrast(own, sc.bg) >= textContrast && contrast(own, hexRGB(t, p.Panel)) >= textContrast; reads && c != own.hex() || !sameHue(own, hexRGB(t, c)) {
+					t.Errorf("slot %d is %s, want the hue of %s", slot, c, own.hex())
+				}
 			}
 			if err := contrastError(p); err != nil {
 				t.Error(err)

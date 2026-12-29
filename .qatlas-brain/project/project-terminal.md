@@ -169,6 +169,12 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   function does not appear: "Hives", "Harvest" and "Treatments", not "Lists" and "Forms".
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
+- **Colour follows its purpose.** Frames, navigation, buttons and measures in their normal range stay calm, in one
+  colour. What tells kinds apart is coloured, such as file icons, tiles, the groups of the action overview and tags
+  (`tui.ElementColor`), and so is what needs attention. A plain file list has no column for a state, while the outcome
+  of an operation shows every row in green, yellow or red. A signal colour means the same everywhere, and no state is
+  told by colour alone. A tool may use colours of its own. The theme of the terminal stays the default; the kit brings a
+  vivid and a soft dark theme (`tui.DarkTheme`, `tui.PastelTheme`) and a light one.
 - **The header** is one line. At its left always stand logo and name of your own and the running version. The header
   holds no key hints, so the way back stands in the action bar, and paths belong on the overview.
 - **The status bar** in the last row is the default place (`tui.FrameSpec`) of the states, the messages and the note on a

@@ -250,16 +250,18 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageSnippets},
 		act(actSnipNew, tui.LevelGlobal, snippetpick.TextButtonNew, "f6"),
 		act(actSnipEdit, tui.LevelGlobal, snippetpick.TextButtonEdit, "f7"))...)
-	table = append(table, own([]string{pageOf("pickers", "files"), pageOf("pickers", "tree")},
+	filePages := []string{pageOf("pickers", "files"), pageOf("pickers", "tree")}
+	table = append(table, own(filePages,
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),
 		act(actFileRange, tui.LevelLetter, tui.TextFileRange, "v"),
 		act(actFileUnselect, tui.LevelLetter, tui.TextFileUnselect, "u"),
+		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
+	table = append(table, own(append(slices.Clone(filePages), pageOf("lists", "files")),
 		act(actFileSort, tui.LevelLetter, tui.TextFileSort, "O"),
 		act(actFileReverse, tui.LevelLetter, tui.TextFileReverse, "Z"),
 		act(actFileDirsFirst, tui.LevelLetter, tui.TextFileDirsFirst, "A"),
-		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."),
-		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
+		act(actFileHidden, tui.LevelLetter, tui.TextFileHidden, "."))...)
 	table = append(table, own([]string{pageOf("forms", "fields"), pageOf("forms", "dates"), pageOf("forms", "paths"), pageOf("forms", "static"),
 		pageOf("forms", "entries"), pageOf("views", "docs")}, act(actReset, tui.LevelGlobal, textKeyReset, "ctrl+r"))...)
 	table = append(table, own([]string{pageOf("forms", "long")}, act(actInWindow, tui.LevelGlobal, textKeyInWindow, "f6"))...)

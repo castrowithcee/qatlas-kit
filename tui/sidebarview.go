@@ -356,7 +356,7 @@ func (f *frameRun) nameRow(r sidebarRow, icons, width int, marked bool) (string,
 	}
 	lead := sidebarLead(marked) + " " + arrow + " "
 	if icons > 0 {
-		lead += Pad(f.styles.iconOr(r.area.IconName, r.area.Icon), icons) + " "
+		lead += Pad(quietIcon(f.styles.iconOr(r.area.IconName, r.area.Icon)), icons) + " "
 	}
 	line, targets := f.namedRow(r, lead, width, width-1, marked)
 	if r.parent {
@@ -383,7 +383,7 @@ func (f *frameRun) namedRow(r sidebarRow, lead string, width, limit int, marked 
 
 // stripRow is an area on the strip: its icon, else the first letter of its name.
 func (f *frameRun) stripRow(r sidebarRow, marked bool) (string, []Target) {
-	sign := f.styles.iconOr(r.area.IconName, r.area.Icon)
+	sign := quietIcon(f.styles.iconOr(r.area.IconName, r.area.Icon))
 	if sign == "" {
 		for _, letter := range r.name {
 			sign = string(unicode.ToUpper(letter))

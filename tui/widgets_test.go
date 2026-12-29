@@ -136,7 +136,7 @@ func TestStatusKeepsItsWordWithoutColor(t *testing.T) {
 			}
 		}
 	}
-	if got := looks(t)["dark"].Status(StatusFail, "x"); !strings.Contains(got, "38;2;240;82;90") {
+	if got := looks(t)["dark"].Status(StatusFail, "x"); !strings.Contains(got, "38;2;255;98;109") {
 		t.Errorf("a failed status does not take the fail colour: %q", got)
 	}
 }

@@ -806,7 +806,7 @@ func (f *frameRun) tabLine(spec FrameSpec, width int) (string, []Target) {
 		if a.Short != "" {
 			c.short = Escape(lookup(f.text, a.Short))
 		}
-		if icon := f.styles.iconOr(a.IconName, a.Icon); icon != "" {
+		if icon := quietIcon(f.styles.iconOr(a.IconName, a.Icon)); icon != "" {
 			c.icon = icon + " " + Escape(lookup(f.text, a.Title))
 		}
 		if a.ID == spec.ActiveArea && spec.ModeTab == "" {
@@ -841,7 +841,7 @@ func (f *frameRun) tabEnd(areas []Area, width int) (string, []Target) {
 	x, room := 0, width/(3*len(areas))
 	for _, a := range areas {
 		title := Escape(lookup(f.text, a.Title))
-		icon := f.styles.iconOr(a.IconName, a.Icon)
+		icon := quietIcon(f.styles.iconOr(a.IconName, a.Icon))
 		forms := []string{title}
 		if icon != "" {
 			forms = []string{icon + " " + title, title}

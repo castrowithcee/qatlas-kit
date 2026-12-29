@@ -190,13 +190,19 @@ func xterm256(i int) rgb {
 // nearest256 is the index of the cube or grey ramp closest to c. The 16 slots below are left out: the
 // terminal's scheme defines them.
 func nearest256(c rgb) int {
-	best, bestDistance := 16, math.MaxInt
+	i, _ := nearest256Where(c, func(rgb) bool { return true })
+	return i
+}
+
+// nearest256Where is nearest256 among the colours that accept takes; false where it takes none.
+func nearest256Where(c rgb, accept func(rgb) bool) (int, bool) {
+	best, bestDistance := 0, math.MaxInt
 	for i := 16; i < 256; i++ {
 		x := xterm256(i)
 		dr, dg, db := int(c.r)-int(x.r), int(c.g)-int(x.g), int(c.b)-int(x.b)
-		if d := dr*dr + dg*dg + db*db; d < bestDistance {
+		if d := dr*dr + dg*dg + db*db; d < bestDistance && accept(x) {
 			best, bestDistance = i, d
 		}
 	}
-	return best
+	return best, best != 0
 }

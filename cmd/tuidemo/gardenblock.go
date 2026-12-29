@@ -37,6 +37,9 @@ func overviewBlocks(m *model) (map[tui.TabID]block, error) {
 		return nil, err
 	}
 	blocks["sample"] = g
+	if blocks["colors"], err = newColorsBlock(m); err != nil {
+		return nil, err
+	}
 	return blocks, nil
 }
 

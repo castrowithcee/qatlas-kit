@@ -356,7 +356,7 @@ func (k *Keymap) iconName(id ActionID) IconName {
 // actionIcon is the icon drawn before the name of the action id of keys, the one place every part that names an
 // action asks; empty where no icon shows.
 func (s Styles) actionIcon(keys *Keymap, id ActionID) string {
-	return s.Icon(keys.iconName(id))
+	return quietIcon(s.Icon(keys.iconName(id)))
 }
 
 // ways are id and its second ways.

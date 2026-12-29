@@ -49,7 +49,7 @@ func searchRank(r keyRow, q string) int {
 // the name. The columns come from all, so they do not change with the filter. It returns the lines and the span of
 // every row.
 func (o *ActionOverview) build(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
-	icon := func(r keyRow) string { return styles.actionIcon(o.keys, r.action) }
+	icon := func(r keyRow) string { return styles.iconIn(o.groupColor(r.group), o.keys.iconName(r.action)) }
 	iconW, nameW, keyW := 0, 0, 0
 	for _, r := range all {
 		if r.keys == "" {
