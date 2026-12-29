@@ -60,8 +60,8 @@ func newFilesBlock(m *model, area tui.AreaID, tab tui.TabID, tree *tui.FileTree,
 		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}, Tree: tree}
 	if plain {
 		spec.Actions, spec.Select, spec.Marks = nil, false, false
-		spec.Keys.Range, spec.Keys.Unselect = "", ""
-		spec.Columns = &tui.FileColumns{Size: true, Modified: true}
+		spec.Keys.Range, spec.Keys.Unselect, spec.Keys.Toggle, spec.Keys.Columns = "", "", "", ""
+		spec.Columns = nil
 		spec.RootLabel = papersDir
 	}
 	br, err := tui.NewFileBrowser(spec, m.tabKeys(area, tab), m.text)

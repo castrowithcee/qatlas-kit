@@ -223,7 +223,6 @@ func TestScreens(t *testing.T) {
 	}
 	except("views/log", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
 	except("views/log/search", "both keys belong to the form in the window of the period", tui.ActionSave, actToggle)
-	except("lists/files", "the key belongs to the choice of columns", actToggle)
 	tuitest.Check(t, tuitest.App{Screens: demoScreens(), Languages: []i18n.Lang{i18n.English, i18n.German}, Width: minWidth, Height: minHeight,
 		Catalogs: catalog(), Exceptions: exceptions})
 }
