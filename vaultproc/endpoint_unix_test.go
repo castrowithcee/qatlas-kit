@@ -17,5 +17,6 @@ func testEndpoint(t *testing.T) localipc.Endpoint {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	t.Setenv("XDG_RUNTIME_DIR", dir)
+	diagnose(t)
 	return localipc.Endpoint{RuntimeDirName: "session", SocketBase: "vault", FallbackDir: dir, ErrorName: "example"}
 }

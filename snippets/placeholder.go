@@ -18,8 +18,8 @@ var (
 	// placeholder in backticks, a here-string, $' ', $" " or an expansion such as $( ) in double quotes, or in quotes
 	// that do not end or that PowerShell reads in another way as a part of a word.
 	ErrQuoted = errors.New("placeholder stands in quotes where its value would not stay apart")
-	// ErrPosition means that a placeholder stands in a comment, a here-document, an expansion or another place of a
-	// command where its value might not stay apart.
+	// ErrPosition means that a placeholder stands in a comment, a here-document, an expansion, a word of PowerShell such
+	// as :name or another place of a command where its value might not stay apart.
 	ErrPosition = errors.New("placeholder stands where its value would not stay apart")
 	// ErrMissing means that a value for a named placeholder was not given.
 	ErrMissing = errors.New("no value for placeholder")
@@ -42,7 +42,9 @@ type part struct {
 	at   int // where the mark of a value or script begins
 	// quote is the kind of quotes a value or script stands in, or 0. The reader has ended double quotes of sh before it.
 	quote byte
-	// call replaces text in the call of a PowerShell command, where it is set.
+	// double reports that the line needs double quotes around the value for PowerShell instead of single ones.
+	double bool
+	// call replaces text in the call of a PowerShell command, where it is set. For a value $ stands for its variable.
 	call string
 }
 
@@ -90,7 +92,7 @@ func parse(command string, ps bool) ([]part, error) {
 }
 
 func readCommand(command string, ps bool) *reader {
-	r := &reader{src: command, powerShell: ps}
+	r := &reader{src: command, powerShell: ps, fresh: true}
 	if ps {
 		r.ps(false)
 	} else {
@@ -260,14 +262,17 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 	var b strings.Builder
 	listAt = -1
 	for _, p := range parts {
+		put := inside[p.quote]
+		switch {
+		case p.double:
+			put = psDoubleQuote
+		case put == nil:
+			put = quote
+		}
 		switch p.kind {
 		case 't':
 			b.WriteString(p.text)
 		case 'n', 's':
-			put := inside[p.quote]
-			if put == nil {
-				put = quote
-			}
 			b.WriteString(put(values[indexOf(items, p)]))
 		case 'l':
 			if listAt < 0 {
@@ -277,7 +282,7 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 				if i > 0 {
 					b.WriteByte(' ')
 				}
-				b.WriteString(quote(e))
+				b.WriteString(put(e))
 			}
 		}
 	}

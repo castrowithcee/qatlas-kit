@@ -22,7 +22,9 @@ Das Programm bekommt immer genau den Wert, egal was er enthält. Führt das Prog
 
 `{}` steht für die Einträge, die das Werkzeug übergibt, etwa gewählte Dateien. Es steht ohne Anführungszeichen, denn jeder Eintrag bekommt eigene.
 
-Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen und ein `!` vor einem Wert in Anführungszeichen auf ihren Verlauf beziehen. Das Formular warnt in beiden Fällen. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
+Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen und ein `!` neben einem Wert auf ihren Verlauf beziehen. Das Formular warnt in beiden Fällen. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
+
+In PowerShell braucht ein Name direkt neben einem anderen, neben Anführungszeichen oder hinter einem Wort wie `:text` ein einziges Paar Anführungszeichen um alles zusammen, etwa `"{{Name}}{{Version}}"`. Dasselbe gilt in sh, bash und zsh für einen Namen direkt hinter `$$`. Ohne sie lässt sich das Snippet nicht speichern.
 
 ## Wo der Eintrag erscheint
 

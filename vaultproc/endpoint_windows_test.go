@@ -16,5 +16,6 @@ func testEndpoint(t *testing.T) localipc.Endpoint {
 	if _, err := rand.Read(nonce[:]); err != nil {
 		t.Fatal(err)
 	}
+	diagnose(t)
 	return localipc.Endpoint{PipePrefix: "example-", SocketBase: hex.EncodeToString(nonce[:]), ErrorName: "example"}
 }

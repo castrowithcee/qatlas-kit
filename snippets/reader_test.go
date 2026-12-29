@@ -52,6 +52,8 @@ var shPlaces = []place{
 	{"show() {\n  printf '%s' \"$1\"\n}\nshow {{v}}", "", ""},
 	{"if [ -n x ]; then\n\tv={{v}}\n\tprintf '%s' \"$v\"\nfi", "", ""},
 	{"printf '%s' \\${{v}}", "$", ""},
+	{`printf '%s' \$\${{v}}$x`, "$$", ""},
+	{`x=$$ y="$${{v}}"; printf '%s' "${y#"$x"}"`, "", ""},
 	{`printf '%s' "{{v}}"`, "", ""},
 	{`printf '%s' '{{v}}'`, "", ""},
 	{`printf '%s' "https://example.com/{{v}}/file"`, "https://example.com/", "/file"},
@@ -126,6 +128,12 @@ func TestUnsafePlacesAreRefused(t *testing.T) {
 		{ShellSh, "x=({{v}})", ErrPosition},
 		{ShellSh, "echo ${x:-{{v}}}", ErrPosition},
 		{ShellSh, "echo ${{v}}", ErrPosition},
+		{ShellSh, "echo $${{v}}", ErrPosition},
+		{ShellSh, "echo a$$$${{v}}b", ErrPosition},
+		{ShellSh, "echo $$${{v}}", ErrPosition},
+		{ShellSh, "echo $${}", ErrPosition},
+		{ShellSh, "echo $$\\\n{{v}}", ErrPosition},
+		{ShellSh, "echo $${{script:a}}", ErrPosition},
 		{ShellSh, "echo $'a\\\\' {{v}}", ErrPosition},
 		{ShellSh, "x=$(case a in a) echo 'b';; esac)\necho {{v}}", ErrPosition},
 		{ShellSh, "echo \"$(printf '%s' \"{{v}}\")\"", ErrQuoted},
@@ -198,7 +206,7 @@ func TestRandomCommandsKeepValuesApart(t *testing.T) {
 	pieces := []string{
 		"echo ", "a", "'", `"`, "`", "#", " #", " ", "\n", `\`, "\\\n", "$", "$(", ")", "(", "${x:-", "}", "{{v}}", " {{v}} ", "{{v}}", "{}", `"{{v}}"`, `'{{v}}'`, `"$x{{v}} a"`,
 		"cat <<EOF", "<<'EOF'", "<<-EOF", "EOF", "\nEOF\n", "\nEOF\n", "\t", ";", "case x in x) ", ";; esac", "$((", "))", "1",
-		"|cat", ">f", "<", "$'", "x=", "&&", " # don't\n", "it's", "'b c'", `"b $(echo c)"`, "$x", "${x#", "$#", "\n{ ", "\n}\n", "-", "!", "[", "]", "a[", "]=1", "[[ ", " -eq 1 ]]",
+		"|cat", ">f", "<", "$'", "x=", "&&", " # don't\n", "it's", "'b c'", `"b $(echo c)"`, "$x", "${x#", "$#", "\n{ ", "\n}\n", "-", "!", "[", "]", "$$", "a[", "]=1", "[[ ", " -eq 1 ]]",
 		"{{script:it's}}", " {{script:$(touch PWNED)}} ", "{{script:]]\"`}}", `\{{script:a'}}`,
 	}
 	if runtime.GOOS == "windows" {

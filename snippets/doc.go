@@ -267,22 +267,27 @@
 //
 // A command may have several lines. Placeholders follows quotes, comments, here-documents and here-strings over
 // them, so the apostrophe in a comment such as # don't opens no quote for the next line. A placeholder in a comment,
-// a here-document, ${ }, $(( )), an index as in a[{{i}}], "a[{{i}}]" or "$a[{{i}}]" or directly after $ is refused
-// with ErrPosition. So is
-// every placeholder that stands after something whose end depends on the shell, such as a case in $( ), an array or
-// a here-document with an unusual mark: what is not surely safe is refused. A command without a placeholder is never
-// refused.
+// a here-document, ${ }, $(( )), an index as in a[{{i}}], "a[{{i}}]" or "$a[{{i}}]" or directly after $ or, without
+// quotes, $$ is refused with ErrPosition. So is every placeholder that stands after something whose end depends on the
+// shell, such as a case in $( ), an array or a here-document with an unusual mark: what is not surely safe is refused.
+// A command without a placeholder is never refused.
 //
 // In a PowerShell command {} is also the empty script block, so \{} keeps it: the backslash is dropped, and {}
 // stays in the command. Elsewhere a backslash is a backslash, as in a path. The backtick keeps the next byte as
-// it is and is no quote. Typographic quotes are quotes too. A placeholder is refused in a comment, after --%, directly
+// it is and is no quote. In a parameter such as -name, though, PowerShell takes it for text, so every placeholder
+// after a backtick there, as in -name`'{{value}}, is refused with ErrPosition: put quotes around the whole word.
+// Typographic quotes are quotes too. A placeholder is refused in a comment, after --%, directly
 // after $ or @ and in a $( ) inside a word. An empty hash table is therefore written @\{}. In double quotes it is
 // refused directly after a variable, as in "$x{{name}}" or "$env:{{name}}", whose name the value would go on:
 // "${x}{{name}}" is accepted. In quotes that are a part of a word it is refused after :name, as in a:b"{{name}}", and
 // in single quotes also beside a variable or double quotes, as in $x/'{{name}}', where PowerShell reads the quotes or
 // {0} in another way: "$x/{{name}}" is accepted. A placeholder without quotes is a word of its own: written against
 // other text, as in {{name}}.txt, PowerShell reads it as a member access or as separate words, so put quotes around
-// all of it. PlaceholdersFor and LineFor take the shell.
+// all of it. It is refused after a :name that begins a word or follows a member, as in :a{{name}} or $x.y:a{{name}},
+// where quotes are text, and directly beside another placeholder or a string in the quotes the value gets, as in
+// {{a}}{{b}} or 'a'{{name}}, where two quotes side by side are one in the text: "{{a}}{{b}}" is accepted. In a word
+// with a variable, as in $x/{{name}}, the line has the value in double quotes: in single ones PowerShell reads {0} in
+// it in another way. PlaceholdersFor and LineFor take the shell.
 //
 // A text is read by no shell, so Text puts each value into it as it is, and {{name}} may stand anywhere, also in
 // quotes. {} is no placeholder there. \{{name}} is the text {{name}}, and \\{{name}} a backslash before the value.
@@ -326,9 +331,12 @@
 // pass. Known limit: such a shell still takes a comment that passes for the call of a command #, which it does not have.
 //
 // Such a shell also takes a ! before most characters for an entry of its history, even in double quotes. zsh drops the
-// !" of "Done!" and reads the rest of the line with quotes the other way round. So CheckTyped refuses a {{name}} in
-// quotes after such a ! with ErrHistory. A ! before a blank or =, after a backslash or in single quotes passes. It
-// is best to keep every ! of the command in single quotes.
+// !" of "Done!" and reads the rest of the line with quotes the other way round. Where the history has no such entry, the
+// shell drops the line, but reads the next one of a value with several lines. So CheckTyped refuses every placeholder
+// after such a ! with ErrHistory, in quotes or not, and a ! after a placeholder that may name an entry with its value,
+// such as !#:1:t or !!. A ^ at the beginning of a line counts as such a !. A ! before a blank or =, after a backslash or
+// in single quotes passes, but not in single quotes within double ones, as in "$(echo '!a')". It is best to keep every !
+// of the command in single quotes.
 //
 // PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
 // PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The
@@ -338,9 +346,10 @@
 // {{name}} becomes a variable, for which single quotes around it become double ones, and {} splats the list, so
 // every value and every entry stays one argument of the command and is never read as code or, with a leading -, as a
 // parameter. LineFor returns the line, with each value in single quotes, in which PowerShell reads nothing but the
-// quote, or escaped for the quotes it stands in. Known limit: when the command starts a program, Windows PowerShell
-// 5.1 hands an argument with double quotes on to it without escaping them, so the program may read it changed.
-// PowerShell 7 does not do that. Quotes in a value are no problem for cmdlets and functions.
+// quote, in double quotes in a word with a variable, or escaped for the quotes it stands in. Known limit: when the
+// command starts a program, Windows PowerShell 5.1 hands an argument with double quotes on to it without escaping them,
+// so the program may read it changed. PowerShell 7 does not do that. Quotes in a value are no problem for cmdlets and
+// functions.
 //
 // What the command itself does with its arguments is up to the person who wrote it. A program that runs an argument as
 // code, such as eval, let, sh -c or ssh, does so with a value in that argument too, whatever quotes it stands in. For
@@ -362,8 +371,8 @@
 // option. A script without a known interpreter, with damaged metadata or that is missing gives no call.
 //
 // Placeholders in places that would not keep a value apart, in quotes or not, are refused in a command, and values
-// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value, and a ! that
-// it may take for its history before a value in quotes.
+// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value, and a !
+// that it may take for its history before a value or for one with that value.
 //
 // # Options
 //

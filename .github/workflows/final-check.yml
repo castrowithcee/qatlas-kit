@@ -19,6 +19,8 @@ env:
   TEST_CPU: 0
   TEST_MEM: 0
   TEST_TIMEOUT: 0
+  # Factor for every deadline of the tests (internal/testwait).
+  TEST_TIME_SCALE: 4
 
 jobs:
   part:
