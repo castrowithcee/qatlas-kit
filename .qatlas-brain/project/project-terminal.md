@@ -96,6 +96,8 @@ These points are the same in every application, so that a person who knows one f
   no place for warnings or long explanations. A tool that offers it lets a person switch it off (`Tooltip.Off`).
   The key stands last, in the accent colour and without brackets. A tool that writes its own sentence gives the key
   apart from it (`Target.TipKey`), so all tooltips look the same. A text the target already shows gives no tooltip.
+  Over any usage value it is one card with all of them and their amounts (`UsageValue.Card`), so a tool shows these
+  values on a page as well.
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It shows the same icons, the key at the right, and a line

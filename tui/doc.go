@@ -236,6 +236,16 @@
 // application samples on its own tick. The product name stands bold in the accent colour, bold without
 // colour.
 //
+// A Tooltip over any usage value, in the usage line or the status bar, shows the card of all values of
+// FrameSpec.Usage, also of those without room there: a line each with the long name and UsageValue.Card, else Text,
+// the value under the pointer marked, in the colour of its level and without colour with its mark. The card stands
+// at the same place for every value, directly over the status bar at its left end, or directly under the usage line
+// at the side of UsageAlign. It follows the rules of a tooltip: the same delay, ended by a key, a click, the wheel
+// and by leaving the values, and only where the application keeps a Tooltip. It stays open from one value to the next,
+// and new numbers move and resize nothing; a longer line widens it. A screen too low for all lines shows no card.
+// No value has a tooltip of its own. Since the card needs a mouse, an application shows its values on a page as well;
+// a click on a value runs UsageAction, which on a phone is the way there.
+//
 // The action bar holds the actions of the page as buttons, in one fixed row directly below the rule in every form of the
 // navigation. An application names them in FrameSpec.Footer and needs nothing more; FrameSpec.Bar puts the most
 // important ones first. At the left stand the actions of Bar in their order, the answers of an open question, the other
@@ -272,9 +282,9 @@
 // the values of FrameSpec.Usage, always with their short labels, then the position and the hints without an action; at
 // the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0". The header keeps
 // the name, the running version and the current place where the form of the navigation puts it there, and there is no
-// usage line. Marks and note take clicks as in the header and a value runs UsageAction; the tooltip of a value names it in
-// full, such as "CPU 12%", also without an action. The hints with an action are no part of the bar: they stand in the
-// action bar and the action overview. With nothing to show there is no bar, and the workspace reaches the last row.
+// usage line. Marks and note take clicks as in the header and a value runs UsageAction. The hints with an action are
+// no part of the bar: they stand in the action bar and the action overview. With nothing to show there is no bar, and
+// the workspace reaches the last row.
 //
 // Where the width runs short, first the usage values go by Rank until one is left and the marks take their shorter
 // forms, the normal ones first. Then that value goes, the hints, the position, the word "Update" and the marks that need

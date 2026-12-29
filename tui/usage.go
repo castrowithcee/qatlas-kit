@@ -59,6 +59,9 @@ type UsageValue struct {
 	Label, Short string
 	// Text is the value, plain and escaped by the frame, such as "42%".
 	Text string
+	// Card is what the card of all values says after the name, plain and escaped by the frame, such as
+	// "52% · 8.3 of 16 GB". Empty says Text. A Tooltip shows the card.
+	Card string
 	// Width is the number of cells the text always occupies, so nothing moves when numbers change: shorter
 	// text is padded at its left, between label and text, so no blank stands between two values; longer text
 	// is cut with the ellipsis. Zero means 4.
@@ -173,11 +176,14 @@ func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
 			x += len(usageGap)
 		}
 		b.WriteString(c.text)
+		t := Target{Rect: Rect{X: x, Width: c.cells, Height: 1}, card: &usageCard{id: spec.Usage[c.index].ID}}
 		if spec.UsageAction != "" {
-			targets = append(targets, Target{Rect: Rect{X: x, Width: c.cells, Height: 1}, Action: spec.UsageAction, Item: spec.Usage[c.index].ID})
+			t.Action, t.Item = spec.UsageAction, spec.Usage[c.index].ID
 		}
+		targets = append(targets, t)
 		x += c.cells
 	}
+	addUsageCards(targets, spec.Usage, true, spec.UsageAlign == UsageRight)
 	return b.String(), targets, true
 }
 

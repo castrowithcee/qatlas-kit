@@ -63,8 +63,8 @@ type statusPart struct {
 	group statusGroup
 	text  string
 	gone  bool
-	// value and tip are the ID of a usage value and what its tooltip says.
-	value, tip string
+	// value is the ID of a usage value.
+	value string
 	// hint is the text of a hint without an action.
 	hint footerItem
 }
@@ -83,11 +83,7 @@ type statusCells struct {
 func (f *frameRun) statusCells(spec FrameSpec) *statusCells {
 	l := &statusCells{usage: spec.Usage, marks: slices.Clone(spec.Status)}
 	for _, v := range spec.Usage {
-		name := v.Label
-		if name == "" {
-			name = v.Short
-		}
-		l.parts = append(l.parts, statusPart{group: statusUsage, text: f.usageText(v, true), value: v.ID, tip: strings.TrimSpace(name + " " + v.Text)})
+		l.parts = append(l.parts, statusPart{group: statusUsage, text: f.usageText(v, true), value: v.ID})
 	}
 	for _, it := range f.footerItems(spec) {
 		p := statusPart{group: statusText, text: f.styles.Render(StyleHint, it.group.Label), hint: it}
@@ -185,6 +181,7 @@ func (f *frameRun) statusBar(spec FrameSpec, width int) (string, []Target) {
 		right = f.headerMarks(l.marks, l.forms, l.pick)
 	}
 	start := max(width-lipgloss.Width(right), 0)
+	addUsageCards(targets, spec.Usage, false, false)
 	// A mark the end of the line cuts takes clicks as far as it shows.
 	for _, t := range f.markTargets(l.marks, l.forms, l.pick, start, noCut) {
 		if r, ok := clipRect(t.Rect, width); ok {
@@ -218,7 +215,7 @@ func (f *frameRun) statusParts(parts []statusPart, action ActionID) (string, []T
 		b.WriteString(p.text)
 		width := lipgloss.Width(p.text)
 		if p.group == statusUsage {
-			t := Target{Rect: Rect{X: x, Width: width, Height: 1}, Tip: p.tip}
+			t := Target{Rect: Rect{X: x, Width: width, Height: 1}, card: &usageCard{id: p.value}}
 			if action != "" {
 				t.Action, t.Item = action, p.value
 			}
