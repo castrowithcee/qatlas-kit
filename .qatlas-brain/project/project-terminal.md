@@ -152,6 +152,13 @@ The kit brings the display, the search, the overview and the placeholders for ke
 - New screens and dialogs come together with their help. A test of the application checks that with one call of
   `helppages.CheckCoverage`; the package documentation says what gets an ID.
 
+## Logs
+
+A log or the run of an update is coloured, so that time, level and errors show at a glance: `tui.LogViewSpec.Colors` in
+the terminal interface and `cli.NewLogWriter` for the lines a command prints. Both colour a line alike and leave its
+text as it is. Put the level as a word in capitals, such as `WARN`, at the start of the message, because the colour
+never stands alone, and do not add colours to a log line yourself.
+
 ## The face of your application
 
 From here on the application chooses. Icons, animations, arrangement and charts of the kit are suggestions, too.
