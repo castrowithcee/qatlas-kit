@@ -6,6 +6,7 @@ import (
 	"io"
 	"os/exec"
 	"path"
+	"strings"
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
@@ -113,6 +114,14 @@ func from(h Host, dir, name string) string {
 		return name
 	}
 	return path.Join(dir, name)
+}
+
+// argPath is name, a path of h, as an argument of its git.
+func argPath(h Host, name string) string {
+	if h.Files().Can(fsys.WindowsNames) {
+		return strings.TrimPrefix(name, "/")
+	}
+	return name
 }
 
 // nothing is the path of the file on h that is always empty.

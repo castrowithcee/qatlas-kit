@@ -57,6 +57,8 @@ printf -- '-----BEGIN PGP SIGNATURE-----\n\nx\n-----END PGP SIGNATURE-----\n'`)
 	gitIn(t, root, "-c", "gpg.program="+sign, "commit", "-q", "--allow-empty", "-S", "-m", "signed")
 	put(t, root, "a.txt", "two\n")
 	commit(t, root, "second")
+	// A stash on the signed commit, so that listing it could check the signature.
+	gitIn(t, root, "update-ref", "--create-reflog", "-m", "kept", "refs/stash", "HEAD~1")
 	missing = strings.TrimSpace(gitIn(t, root, "rev-parse", "HEAD:lost"))
 	must(t, os.Chmod(filepath.Join(root, ".git", "objects", missing[:2], missing[2:]), 0o600))
 	must(t, os.Remove(filepath.Join(root, ".git", "objects", missing[:2], missing[2:])))
@@ -119,9 +121,25 @@ func readEverything(t *testing.T, h git.Host, root, missing string) {
 			}
 		}
 	}
+	head, err := git.Resolve(ctx, h, at, "HEAD")
+	must(t, err)
+	parent := all[0].Parent
 	counter := git.NewCounter(h, at)
 	defer counter.Close()
 	for name, call := range map[string]func() error{
+		"Blame":      func() error { _, err := git.Blame(ctx, h, at, "", "a.txt", 9); return err },
+		"Content":    func() error { _, _, err := git.Content(ctx, h, at, "", "a.txt", 9); return err },
+		"MergeBase":  func() error { _, err := git.MergeBase(ctx, h, at, head, parent); return err },
+		"CountLines": func() error { _, err := git.CountLines(ctx, h, at, head, parent); return err },
+		"Stashes": func() error {
+			list, err := git.Stashes(ctx, h, at)
+			if err == nil && len(list) != 1 {
+				t.Errorf("the stash is %+v", list)
+			}
+			return err
+		},
+		"Worktrees":    func() error { _, err := git.Worktrees(ctx, h, at); return err },
+		"Linked":       func() error { _, err := git.Linked(ctx, h, []string{at}); return err },
 		"FolderStatus": func() error { _, err := git.FolderStatus(ctx, h, at, at); return err },
 		"Branches":     func() error { _, err := git.Branches(ctx, h, at); return err },
 		"Head":         func() error { _, err := git.Head(ctx, h, at); return err },
@@ -141,7 +159,7 @@ func readEverything(t *testing.T, h git.Host, root, missing string) {
 		t.Errorf("MergeMessage: %v", err)
 	}
 	// No reading command runs a hook as long as git writes nothing, so this one asks for it.
-	_, err := h.Run(ctx, git.ReadCall(h, at, "hook", "run", "--ignore-missing", "pre-commit"))
+	_, err = h.Run(ctx, git.ReadCall(h, at, "hook", "run", "--ignore-missing", "pre-commit"))
 	must(t, err)
 	if code, err := h.Run(ctx, git.ReadCall(h, at, "cat-file", "-p", missing)); code == 0 || err != nil {
 		t.Errorf("the missing object: %d, %v", code, err)
