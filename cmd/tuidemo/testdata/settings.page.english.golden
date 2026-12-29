@@ -3,8 +3,9 @@ Kit workbench  v1.2.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  choose  search  menu  commands  info  back  quit                                     actions  help 
- Search…                                                                                            
-─────────────────────────────────────────────────────────────────────────────────────────────────── 
+╭─────────────────────────────────────────────────────────────────────────────────────────────────╮ 
+│ Search…                                                                                         │ 
+╰─────────────────────────────────────────────────────────────────────────────────────────────────╯ 
 > Appearance            │ Each change applies at once, without saving.                              
   General               │                                                                           
   Keys                  │  theme                                   > terminal                    ▾  
@@ -40,7 +41,6 @@ Kit workbench  v1.2.0
                         │  footer                                    up to two lines             ▾  
                         │  How many lines the text at the bottom may take. No effect with the       
                         │  status at the bottom.                                                    
-                        │                                                                           
                         │                                                                           
                         │                                                                           
                         │                                                                           

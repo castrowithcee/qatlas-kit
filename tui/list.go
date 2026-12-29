@@ -1062,31 +1062,41 @@ func (l *List) scrollTo(at int) {
 // View draws the list with styles in width by height cells: the search line where the list has one, the
 // bold column titles over a rule, and the rows that fit, the selection always among them; an empty list shows its
 // sentence, a filter without match names the text and the key that clears it. Where the height is short, the
-// rule gives way first, then the titles, then the note, then the bar of SetBar, then the line below the search, last the search, so that one line
+// frame of the search gives way first, then the rule, then the titles, then the note, then the bar of SetBar, then the line below the search, last the search, so that one line
 // stays for the rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
 // is kept for the scroll bar of a list that does not fit. It returns a target for the free area of the rows, one per
 // drawn row and one each for the search line and the scroll bar, counted from the top left of the list.
 func (l *List) View(styles Styles, width, height int) (string, []Target) {
-	return l.view(styles, width, height, false)
+	return l.view(styles, width, height, height, false)
 }
 
 // view is View; modal keeps the search line of a list that filters as typed also where the search field
-// stands in a bar, which the modal does not draw.
-func (l *List) view(styles Styles, width, height int, modal bool) (string, []Target) {
+// stands in a bar, which the modal does not draw. frame is the height that decides on the frame of the search.
+func (l *List) view(styles Styles, width, height, frame int, modal bool) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if height == 0 {
 		return "", nil
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows}}
 	search := l.searchLine() || modal && l.spec.Search == SearchAsTyped
+	if l.bar != nil {
+		l.bar.Fit(frame)
+	}
 	note := l.fixedNote(width, styles)
 	table := len(l.items) > 0
 	// With too little height the head gives way until one line is left for the rows or their sentence: first
 	// the rule, then the column titles, then the note, then the filter bar, then the line below the search, last the search.
 	showRule, showTitle, showNote, showSearch := table, table, len(note) > 0, search
-	showUnder := search
+	showUnder, showFrame := search, search && searchFramed(frame)
 	showBar := l.bar != nil
-	over := len(note) + 2*b2i(table) + fieldRows*b2i(search) + l.barHeight() - (height - 1)
+	over := len(note) + 2*b2i(table) + fieldRows*b2i(search) + b2i(showFrame) + l.barHeight() - (height - 1)
+	// The frames of the searches give way before anything else does.
+	if over > 0 && showFrame {
+		showFrame, over = false, over-1
+	}
+	if over > 0 && showBar && l.bar.framedSearch() {
+		l.bar.low, over = true, over-1
+	}
 	if over > 0 && showRule {
 		showRule, over = false, over-1
 	}
@@ -1107,14 +1117,14 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 	}
 	var lines []string
 	if showSearch {
+		rows := 1 + b2i(showUnder) + b2i(showFrame)
 		if l.spec.Keys.Search != "" {
-			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + b2i(showUnder)}, Zone: ZoneRows, Action: l.spec.Keys.Search})
+			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: rows}, Zone: ZoneRows, Action: l.spec.Keys.Search})
 		}
-		if t, ok := l.queryTarget(0, len(lines), width, styles); ok {
+		if t, ok := l.queryTarget(0, len(lines), width, rows, styles); ok {
 			targets = append(targets, t)
 		}
-		field := styles.searchBar(l.text, &l.query, width, l.searchFocused())
-		lines = append(lines, field[:1+b2i(showUnder)]...)
+		lines = append(lines, styles.searchBar(l.text, &l.query, width, l.searchFocused(), rows)...)
 	}
 	if l.barHidden = l.bar != nil && !showBar; l.barHidden {
 		l.bar.Blur()
@@ -1330,12 +1340,12 @@ func (l *List) searchRows() int {
 }
 
 // queryTarget marks the filter text in the search field drawn from column x of row y in width cells, where it
-// draws text.
-func (l *List) queryTarget(x, y, width int, styles Styles) (Target, bool) {
+// draws text. rows is the height of the field.
+func (l *List) queryTarget(x, y, width, rows int, styles Styles) (Target, bool) {
 	if len(l.query.runes) == 0 && !l.searching {
 		return Target{}, false
 	}
-	t := styles.searchTarget(&l.query, x, y, width)
+	t := styles.searchTarget(&l.query, x, y, width, rows)
 	return t, t.Rect.Width > 0
 }
 
@@ -2307,12 +2317,21 @@ func (l *List) Overlay(styles Styles, screen string, width, height int, room Rec
 		fixed += len(rows) + 1
 	}
 	avail := room.Height - 2 - fixed
+	framed, barFramed := 0, 0
+	if l.bar != nil {
+		l.bar.Fit(avail)
+		barFramed = b2i(l.bar.framedSearch())
+	}
+	if l.searchRows() == fieldRows {
+		framed = b2i(searchFramed(avail))
+	}
 	noteH := len(l.fixedNote(inner, styles)) + l.barHeight()
-	listH := min(l.wanted(inner, styles), avail)
-	if listH < 3+l.searchRows()+noteH {
+	listH := min(l.wanted(inner, styles)+framed, avail)
+	// The least height counts no frame, which gives way first.
+	if listH < 3+l.searchRows()+noteH-barFramed {
 		return "", nil, false
 	}
-	body, ts := l.view(styles, inner, listH, true)
+	body, ts := l.view(styles, inner, listH, avail, true)
 	lines := strings.Split(body, "\n")
 	if len(rows) > 0 {
 		lines = append(lines, "")

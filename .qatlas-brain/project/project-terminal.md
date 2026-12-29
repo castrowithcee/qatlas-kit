@@ -174,8 +174,9 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
-- **Input fields** are flat: a surface with a line below, without frames. Every search is the same search bar, forms and
-  settings have no boxes, and in the settings the label stands at the left and the value at the right.
+- **Input fields** are flat: a surface with a line below, without frames. A search is the one field with a frame with
+  rounded corners, so it catches the eye: every search is the same search bar, and only a very low view drops its
+  frame. Forms and settings have no boxes, and in the settings the label stands at the left and the value at the right.
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.

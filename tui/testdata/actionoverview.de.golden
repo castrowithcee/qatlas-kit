@@ -1,8 +1,9 @@
 Garden  ok                                                                                          
   1 Plants  2 Beds                                                                                  
   basil  r#= Aktionen =============================================================== x =#          
-  basil  r|  _Suchen…                                                                    |          
-  basil  r| ============================================================================ |          
+  basil  r| +==========================================================================+ |          
+  basil  r| | _Suchen…                                                                 | |          
+  basil  r| +==========================================================================+ |          
   basil  r|                                                                              |          
   basil  r| Dieser Bildschirm                                                           #|          
   basil  r|   gießen              Gibt der Pflanze ihr Wasser.                  w/ctrl+w#|          
@@ -27,14 +28,13 @@ Garden  ok
   basil  r|   Info                Zeigt Details und Hintergrund zum gewählten          i#|          
   basil  r|                       Eintrag.                                              #|          
   basil  r|   Menü                Zeigt alle Bereiche und ihre Seiten, um              m#|          
-  basil  r|                       dorthin zu wechseln.                                  #|          
-  basil  r|   Beenden             Beendet das Programm.                                q#|          
+  basil  r|                       dorthin zu wechseln.                                  ||          
+  basil  r|   Beenden             Beendet das Programm.                                q||          
   basil  r|   Kopieren            Kopiert den gewählten Eintrag oder seinen            c||          
   basil  r|                       Text.                                                 ||          
   basil  r|   Klonen              Legt eine Kopie des gewählten Eintrags an.           C||          
   basil  r|   Löschen             Löscht den gewählten Eintrag nach einer       delete/d||          
   basil  r|                       Rückfrage.                                            ||          
-  basil  r|   Neu                 Legt einen neuen Eintrag an.                         n||          
   basil  r|                                                                              |          
   basil  r| enter ausführen  esc/F4 Schließen                                            |          
   basil  r#==============================================================================#          

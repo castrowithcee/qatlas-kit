@@ -52,9 +52,10 @@ func (s *Settings) compose(styles Styles, width, height int) ([]string, []Target
 	roomy := height >= settingsRoomy
 	focused := s.focused && s.zone == settingsSearch
 	// The last column is that of the scroll bar.
-	lines := styles.searchBar(s.text, &s.query, max(width-1, 1), focused)[:1+b2i(roomy)]
+	rows := searchHeight(height, roomy)
+	lines := styles.searchBar(s.text, &s.query, max(width-1, 1), focused, rows)
 	targets := []Target{{Rect: Rect{Width: max(width-1, 1), Height: len(lines)}, Zone: ZoneForm, Action: s.spec.Keys.Search, noTip: true}}
-	if t := styles.searchTarget(&s.query, 0, 0, max(width-1, 1)); t.Rect.Width > 0 {
+	if t := styles.searchTarget(&s.query, 0, 0, max(width-1, 1), rows); t.Rect.Width > 0 {
 		targets = append(targets, t)
 	}
 	bar, barTargets := s.bar(styles, width)

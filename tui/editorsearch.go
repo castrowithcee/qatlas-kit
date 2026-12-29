@@ -585,13 +585,18 @@ func (e *Editor) searchInfo(styles Styles) (info string, bad bool) {
 }
 
 // searchRows draws the fields of the search in at most most rows, the one with the focus first of all. It draws
-// the line below each field as well where spare, the rows left beside the fields, holds them all.
-func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []string, targets []Target) {
+// the frame or the line below each field as well where spare, the rows left beside the fields, holds them all.
+// height is that of the editor.
+func (e *Editor) searchRows(styles Styles, width, height, most, spare int) (lines []string, targets []Target) {
 	fields := min(most, 2)
 	if e.readOnly {
 		fields = 1
 	}
-	under := spare >= fields
+	// A second field asks for three rows more before the fields have their frames.
+	rowsEach := 1 + b2i(spare >= fields)
+	if searchFramed(height-3*(fields-1)) && spare >= 2*fields {
+		rowsEach = 3
+	}
 	drawn, barW := 0, width
 	row := func(line *textLine, field editorField, item, info string, bad bool) {
 		drawn++
@@ -610,22 +615,22 @@ func (e *Editor) searchRows(styles Styles, width, most, spare int) (lines []stri
 		var bar []string
 		if field == editorInFind {
 			barW = max(room, 0)
-			bar = styles.searchBar(e.text, line, barW, focused)
+			bar = styles.searchBar(e.text, line, barW, focused, rowsEach)
 		} else {
 			_, col := styles.searchLead(barW)
-			bar = styles.searchLine(line, barW, focused, strings.Repeat(" ", col-1), e.text.Lookup(TextEditorReplaceBar))
+			bar = styles.searchLine(line, barW, focused, rowsEach, strings.Repeat(" ", col-1), e.text.Lookup(TextEditorReplaceBar))
 		}
-		text, rule := bar[0], bar[1:1+b2i(under)]
+		at := b2i(rowsEach == 3) // the row of the text
 		switch {
 		case info == "":
 		case bad:
-			text += " " + styles.Render(StyleWarn, info)
+			bar[at] += " " + styles.Render(StyleWarn, info)
 		default:
-			text += " " + styles.Render(StyleHint, info)
+			bar[at] += " " + styles.Render(StyleHint, info)
 		}
-		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 1 + len(rule)}, Zone: ZoneRows, Item: item},
-			styles.searchTarget(line, 0, len(lines), barW))
-		lines = append(append(lines, text), rule...)
+		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(bar)}, Zone: ZoneRows, Item: item},
+			styles.searchTarget(line, 0, len(lines), barW, rowsEach))
+		lines = append(lines, bar...)
 	}
 	if most >= 2 || e.field() != editorInReplace {
 		info, bad := e.searchInfo(styles)

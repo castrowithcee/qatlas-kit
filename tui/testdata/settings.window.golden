@@ -1,9 +1,10 @@
 example                                                                         
   #= Settings =========================================================== x =#  
-  |  Search…                                                                 |  
---| ------------------------------------------------------------------------ |--
- w|   Look             | Changes here take effect once you save them.        |p 
-pa|   Care             |                                                     |  
+  | +----------------------------------------------------------------------+ |  
+--| | Search…                                                              | |--
+ w| +----------------------------------------------------------------------+ |p 
+pa|   Look             | Changes here take effect once you save them.        |  
+  |   Care             |                                                     |  
   | > Backup        *  | *Folder                 > shelfx_       was: shelf  |  
   |   Tools            |  Where the copies of the journal go.                |  
   |                    |                                                     |  
@@ -11,7 +12,6 @@ pa|   Care             |                                                     |
   |                    |                                                     |  
   |                    |  Daily                    on                     v  |  
   |                    |  One copy at the first start of a day.              |  
-  |                    |                                                     |  
   |                    |                                                     |  
   |                    |                                                     |  
   |                    |                                                     |  

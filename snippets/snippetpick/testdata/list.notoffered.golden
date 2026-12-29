@@ -1,10 +1,10 @@
- _Search…                                                             
-======================================================================
++====================================================================+
+| _Search…                                                           |
++====================================================================+
  Tag: all v                                                           
 ------------                                                          
   ! 1 not offered: a pattern or a placeholder is invalid.             
   NAME    KIND     CONTENT                                TAGS        
   ------------------------------------------------------------------- 
 > copy    command  cp {} {{target}}                       files      #
-  greet   command  echo hello {{who}} and {{who}}, see ~  demo       #
-  remove  command  rm -- {}                               cleanup    |
+  greet   command  echo hello {{who}} and {{who}}, see ~  demo       |

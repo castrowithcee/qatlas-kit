@@ -1,8 +1,9 @@
 Garden  ok                                                                      
   1 Plants  2 Beds                                                              
   #= Aktionen =========================================================== x =#  
-  |  _Suchen…                                                                |  
-  | ======================================================================== |  
+  | +======================================================================+ |  
+  | | _Suchen…                                                             | |  
+  | +======================================================================+ |  
   |                                                                          |  
   | Dieser Bildschirm                                                       #|  
   | > gießen              Gibt der Pflanze ihr Wasser.              w/ctrl+w#|  
@@ -32,13 +33,12 @@ Garden  ok
   |   Beenden             Beendet das Programm.                            q#|  
   |   Kopieren            Kopiert den gewählten Eintrag oder               c#|  
   |                       seinen Text.                                      #|  
-  |   Klonen              Legt eine Kopie des gewählten Eintrags           C#|  
-  |                       an.                                               #|  
+  |   Klonen              Legt eine Kopie des gewählten Eintrags           C||  
+  |                       an.                                               ||  
   |   Löschen             Löscht den gewählten Eintrag nach einer   delete/d||  
   |                       Rückfrage.                                        ||  
   |   Neu                 Legt einen neuen Eintrag an.                     n||  
   |   Bearbeiten          Bearbeitet den gewählten Eintrag.                e||  
-  |   Umbenennen          Gibt dem gewählten Eintrag einen neuen        F2/r||  
   |                                                                          |  
   | enter ausführen  esc/F4 Schließen                                        |  
   #==========================================================================#  

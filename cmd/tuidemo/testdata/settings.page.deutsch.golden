@@ -3,8 +3,9 @@ Kit-Werkbank  v1.2.0
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Auswählen  Suchen  Menü  Befehle  Info  Zurück  Beenden                            Aktionen  Hilfe 
- Suchen…                                                                                            
-─────────────────────────────────────────────────────────────────────────────────────────────────── 
+╭─────────────────────────────────────────────────────────────────────────────────────────────────╮ 
+│ Suchen…                                                                                         │ 
+╰─────────────────────────────────────────────────────────────────────────────────────────────────╯ 
 > Aussehen                  │ Jede Änderung gilt sofort, ohne Speichern.                            
   Allgemein                 │                                                                       
   Tasten                    │  Theme                        > terminal                           ▾  
@@ -42,7 +43,6 @@ Kit-Werkbank  v1.2.0
                             │  Fußzeile                       bis zu zwei Zeilen                 ▾  
                             │  Wie viele Zeilen der Text unten belegen darf. Wirkt nicht mit dem    
                             │  Status unten.                                                        
-                            │                                                                       
                             │                                                                       
                             │                                                                       
                             │                                                                       

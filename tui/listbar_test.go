@@ -56,14 +56,14 @@ func TestListLeadsToItsBarAndBack(t *testing.T) {
 	l, b := barredList(t, nil)
 	st := looks(t)["noneascii"]
 	draw := func() string { out, _ := l.View(st, 70, 14); return ansi.Strip(out) }
-	if out := draw(); !strings.Contains(strings.Split(out, "\n")[2], ":") {
+	if out := draw(); !strings.Contains(strings.Split(out, "\n")[3], ":") {
 		t.Fatalf("the bar does not stand below the search:\n%s", out)
 	}
 	keysTo(l, "tab", "tab", "right")
 	if !b.Focused() || b.Value("state") != "on" {
 		t.Fatalf("focused %v, state %q", b.Focused(), b.Value("state"))
 	}
-	if out := draw(); strings.Contains(strings.Join(strings.Split(out, "\n")[4:], "\n"), "\n> ") {
+	if out := draw(); strings.Contains(strings.Join(strings.Split(out, "\n")[5:], "\n"), "\n> ") {
 		t.Errorf("a row is marked beside the field:\n%s", out)
 	}
 	// Past the last field the focus is back at the rows, as after back.

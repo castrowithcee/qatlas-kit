@@ -792,10 +792,11 @@ func (l *LogView) View(styles Styles, width, height int) (string, []Target) {
 	if height >= 2 {
 		l.body = height - 1
 	}
-	// The line below the search field takes a row of the text, while one is left beside it.
-	under := l.searching && height >= 3
-	if under {
-		l.body--
+	// The frame or the line of the search field takes rows of the text, while one is left beside it.
+	search := 1
+	if l.searching {
+		search = searchHeight(height, height >= 3)
+		l.body -= search - 1
 	}
 	l.layout = l.layout[:0]
 	g := l.geometry(l.width)
@@ -825,7 +826,7 @@ func (l *LogView) View(styles Styles, width, height int) (string, []Target) {
 		for len(lines) < l.body {
 			lines = append(lines, "")
 		}
-		status, st := l.status(styles, width, at, shown, under)
+		status, st := l.status(styles, width, at, shown, search)
 		targets = append(targets, OffsetTargets(st, 0, l.body)...)
 		lines = append(lines, status...)
 	}
@@ -1095,15 +1096,15 @@ func logQueryTail(q, mark string) string {
 // status is the last row: buttons from the left and the position at the right. Where the width runs short,
 // buttons go by rank, the period button before the follow and search buttons, and the
 // position gives way last: to a shorter form, and only below that is it cut. While the search text is typed
-// the row holds that field and the position; under adds the line below the field as a second row.
-func (l *LogView) status(styles Styles, width, at, shown int, under bool) ([]string, []Target) {
+// the row holds that field and the position; rows is the height of the field, as searchHeight tells it.
+func (l *LogView) status(styles Styles, width, at, shown, rows int) ([]string, []Target) {
 	var long, short string
 	if n := len(l.buf); n > 0 && shown > 0 {
 		long = l.text.Lookup(TextScrollPosition, at+1, at+shown, n)
 		short = l.text.Lookup(TextLogPositionShort, at+1, at+shown, n)
 	}
 	if l.searching {
-		return searchStatus(styles, width, l.text, l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, under)
+		return searchStatus(styles, width, l.text, l.spec.Keys.Search, &l.query, l.matchInfo(), long, short, rows)
 	}
 	items, pos := fitButtons(styles, width, l.logButtons(styles), long, short)
 	line, targets := statusLine(styles, width, items, pos)
@@ -1140,9 +1141,11 @@ func statusFits(items []statusItem, pos string, width int) bool {
 
 // searchStatus is the status while a search text is typed: the search bar in the room that the
 // match info and the position, both beside it, leave. The position takes a shorter form and then the match info goes
-// before the bar gets narrower than searchFieldMin. under adds the line below the bar as a second row.
-func searchStatus(styles Styles, width int, text Translator, action ActionID, query *textLine, info, long, short string, under bool) ([]string, []Target) {
+// before the bar gets narrower than searchFieldMin. rows is the height of the bar; the info and the position
+// stand beside its text.
+func searchStatus(styles Styles, width int, text Translator, action ActionID, query *textLine, info, long, short string, rows int) ([]string, []Target) {
 	const gap = len(buttonGap)
+	least := searchFieldMin + 2*b2i(rows == 3)
 	infoW := 0
 	if info != "" {
 		infoW = lipgloss.Width(Escape(info)) + 1
@@ -1153,30 +1156,35 @@ func searchStatus(styles Styles, width int, text Translator, action ActionID, qu
 		if p != "" {
 			room -= lipgloss.Width(p) + gap
 		}
-		if room-infoW >= searchFieldMin {
+		if room-infoW >= least {
 			break
 		}
 	}
-	if room-infoW >= searchFieldMin {
+	if room-infoW >= least {
 		room -= infoW
 	} else {
 		info = ""
 	}
 	room = max(room, 0)
-	bar := styles.searchBar(text, query, room, true)
-	field := bar[0]
+	bar := styles.searchBar(text, query, room, true, rows)
+	at := b2i(rows == 3) // the row of the text
+	field := bar[at]
 	if info != "" {
 		field += " " + styles.Render(StyleHint, Escape(info))
 	}
-	t := styles.searchTarget(query, 0, 0, room)
+	t := styles.searchTarget(query, 0, 0, room, rows)
 	line, targets := statusLine(styles, width, []statusItem{{text: field, action: action, line: query, lineX: t.Rect.X, lineWidth: t.Rect.Width}}, pos)
-	if !under {
-		return []string{line}, targets
-	}
 	for i := range targets {
-		targets[i].Rect.Height = 2
+		if targets[i].line != nil {
+			targets[i].Rect.Y = at
+		}
+		if rows > 1 && (rows == 2 || targets[i].line == nil) {
+			targets[i].Rect.Height = rows
+		}
 	}
-	return []string{line, bar[1]}, targets
+	lines := slices.Clone(bar)
+	lines[at] = line
+	return lines, targets
 }
 
 // fitButtons draws btns and the position in the least reduced form that fits width: the buttons go by rank, the

@@ -1,13 +1,13 @@
 Garden  ok                                    
   1 Plants  2 Beds                            
   #= Actions ========================== x =#  
-  |  _Search…                              |  
-  | ====================================== |  
+  | +====================================+ |  
+  | | _Search…                           | |  
+  | +====================================+ |  
   |                                        |  
-  | Data                                  ||  
-  |   export                             E#|  
+  |   export                             E||  
   |   Writes the garden to a file.        #|  
-  |                                       ||  
+  |                                       #|  
   | Reports                               ||  
   |   report                             O||  
   |   Shows the season report.            ||  

@@ -1,5 +1,6 @@
- _Suchen…                                                             
-======================================================================
++====================================================================+
+| _Suchen…                                                           |
++====================================================================+
  Tag: alle v                                                          
 -------------                                                         
   NAME    ART     INHALT                                  TAGS        
@@ -8,5 +9,4 @@
   greet   Befehl  echo hello {{who}} and {{who}}, see {~  demo        
   remove  Befehl  rm -- {}                                cleanup     
   tail    Befehl  tail -n 50 {}                           logs, files 
-                                                                      
 enter Öffnen  esc Zurück  tab Filter  up Hoch  down Runter

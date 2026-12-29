@@ -177,6 +177,7 @@ func TestFilterBarNarrows(t *testing.T) {
 	keys := sampleKeymap(t, st.Charset())
 	l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.SearchInBar = true })
 	b := sampleBar(t, keys, i18n.English, l)
+	b.Fit(8) // the frame of the search has its own test
 	plain := func(width int) string {
 		view, _ := b.View(st, width)
 		line, rule, _ := strings.Cut(view, "\n")
@@ -1089,7 +1090,7 @@ func TestFilterBarValueListOpensOnValueInForce(t *testing.T) {
 			t.Errorf("%s: %d values at once", look, len(values))
 		}
 		mark := st.Glyph(GlyphOK) + " Value 15"
-		if !strings.Contains(plain, mark) || strings.Count(plain, st.Glyph(GlyphOK)+" ") != 1 {
+		if !strings.Contains(plain, mark) || strings.Count(plain, st.Glyph(GlyphOK)+" Value") != 1 {
 			t.Errorf("%s: the value in force has no mark %q:\n%s", look, mark, plain)
 		}
 	}
@@ -1104,8 +1105,8 @@ func TestFilterBarValueListSearch(t *testing.T) {
 	view, targets := b.ValueList(st, 60, 24)
 	plain := ansi.Strip(view)
 	lines := strings.Split(plain, "\n")
-	if !strings.Contains(lines[1], "VALUE 1") {
-		t.Errorf("the search line is not the first row:\n%s", plain)
+	if !strings.Contains(lines[2], "VALUE 1") {
+		t.Errorf("the search line is not the first field:\n%s", plain)
 	}
 	if strings.Contains(plain, "/") || strings.Contains(plain, "total") || len(targets) != 1+1+8+1 { // the panel, the search text, the values and the bar
 		t.Errorf("a position, or %d targets:\n%s", len(targets), plain)

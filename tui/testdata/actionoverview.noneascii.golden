@@ -1,40 +1,40 @@
 Garden  ok                                                                                          
   1 Plants  2 Beds                                                                                  
   basil  r#= Actions ================================================================ x =#          
-  basil  r|  _Search…                                                                    |          
-  basil  r| ============================================================================ |          
+  basil  r| +==========================================================================+ |          
+  basil  r| | _Search…                                                                 | |          
+  basil  r| +==========================================================================+ |          
   basil  r|                                                                              |          
-  basil  r| This screen                                                                  |          
-  basil  r|   water           Gives the plant its water.                        w/ctrl+w |          
-  basil  r|   prune                                                                    P |          
-  basil  r| > bad\x1b[2Jname  worse\x1b]0;title\atext                                  X |          
-  basil  r|                                                                              |          
-  basil  r| Data                                                                         |          
-  basil  r|   export          Writes the garden to a file.                             E |          
-  basil  r|                                                                              |          
-  basil  r| Reports                                                                      |          
-  basil  r|   report          Shows the season report.                                 O |          
-  basil  r|                                                                              |          
-  basil  r| Everywhere                                                                   |          
-  basil  r|   save            Saves your changes.                                 ctrl+s |          
-  basil  r|   help            Opens the help with topics and the keys of this       ?/F9 |          
-  basil  r|                   screen.                                                    |          
-  basil  r|   commands        Goes to a page or runs an action by its name.            : |          
-  basil  r|   lock or unlock  Locks the screen, or unlocks it again.              ctrl+l |          
-  basil  r|   quit            Ends the program at once, without asking.           ctrl+c |          
-  basil  r|   info            Shows details and background of the selected             i |          
-  basil  r|                   item.                                                      |          
-  basil  r|   menu            Shows all areas and their pages to go to one.            m |          
-  basil  r|   quit            Quits the program.                                       q |          
-  basil  r|   copy            Copies the selected item or its text.                    c |          
-  basil  r|   clone           Creates a copy of the selected item.                     C |          
-  basil  r|   delete          Deletes the selected item, after asking.          delete/d |          
-  basil  r|   new             Creates a new item.                                      n |          
-  basil  r|   edit            Edits the selected item.                                 e |          
-  basil  r|   rename          Gives the selected item a new name.                   F2/r |          
-  basil  r|   filter          Shows only the entries that match what you type.         f |          
-  basil  r|   reload          Reads the data again from its source.                    R |          
-  basil  r|   update          Checks for a new version and installs it.                U |          
+  basil  r| This screen                                                                 #|          
+  basil  r|   water           Gives the plant its water.                        w/ctrl+w#|          
+  basil  r|   prune                                                                    P#|          
+  basil  r| > bad\x1b[2Jname  worse\x1b]0;title\atext                                  X#|          
+  basil  r|                                                                             #|          
+  basil  r| Data                                                                        #|          
+  basil  r|   export          Writes the garden to a file.                             E#|          
+  basil  r|                                                                             #|          
+  basil  r| Reports                                                                     #|          
+  basil  r|   report          Shows the season report.                                 O#|          
+  basil  r|                                                                             #|          
+  basil  r| Everywhere                                                                  #|          
+  basil  r|   save            Saves your changes.                                 ctrl+s#|          
+  basil  r|   help            Opens the help with topics and the keys of this       ?/F9#|          
+  basil  r|                   screen.                                                   #|          
+  basil  r|   commands        Goes to a page or runs an action by its name.            :#|          
+  basil  r|   lock or unlock  Locks the screen, or unlocks it again.              ctrl+l#|          
+  basil  r|   quit            Ends the program at once, without asking.           ctrl+c#|          
+  basil  r|   info            Shows details and background of the selected             i#|          
+  basil  r|                   item.                                                     #|          
+  basil  r|   menu            Shows all areas and their pages to go to one.            m#|          
+  basil  r|   quit            Quits the program.                                       q#|          
+  basil  r|   copy            Copies the selected item or its text.                    c#|          
+  basil  r|   clone           Creates a copy of the selected item.                     C#|          
+  basil  r|   delete          Deletes the selected item, after asking.          delete/d#|          
+  basil  r|   new             Creates a new item.                                      n#|          
+  basil  r|   edit            Edits the selected item.                                 e#|          
+  basil  r|   rename          Gives the selected item a new name.                   F2/r#|          
+  basil  r|   filter          Shows only the entries that match what you type.         f#|          
+  basil  r|   reload          Reads the data again from its source.                    R||          
   basil  r|                                                                              |          
   basil  r| enter run  esc/F4 close                                                      |          
   basil  r#==============================================================================#          

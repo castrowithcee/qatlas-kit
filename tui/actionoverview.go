@@ -514,14 +514,14 @@ func (o *ActionOverview) Hints() []Hint {
 
 func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle) }
 
-// filterLine is the search bar in width cells; under adds the line below it.
-func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []string {
-	return styles.searchBar(o.text, &o.query, width, true)[:1+b2i(under)]
+// filterLine is the search bar in width cells and rows rows.
+func (o *ActionOverview) filterLine(styles Styles, width, rows int) []string {
+	return styles.searchBar(o.text, &o.query, width, true, rows)
 }
 
 // filterTargets is the text of the filter line in row y of width cells, where a click sets the cursor.
-func (o *ActionOverview) filterTargets(styles Styles, y, width int) []Target {
-	if t := styles.searchTarget(&o.query, 0, y, width); t.Rect.Width > 0 {
+func (o *ActionOverview) filterTargets(styles Styles, y, width, rows int) []Target {
+	if t := styles.searchTarget(&o.query, 0, y, width, rows); t.Rect.Width > 0 {
 		return []Target{t}
 	}
 	return nil
@@ -627,15 +627,13 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	if inner < actionOverviewMinInner || avail < actionOverviewMinBody {
 		return "", nil, false
 	}
-	under := avail > actionOverviewMinBody
-	if under {
-		avail--
-	}
+	filterH := searchHeight(avail, avail > actionOverviewMinBody)
+	avail -= filterH - 1
 	bodyH := min(o.wanted(styles, inner), avail)
-	lines := append(o.filterLine(styles, inner, under), "")
+	lines := append(o.filterLine(styles, inner, filterH), "")
 	above := len(lines)
 	body, bt := o.body(styles, inner+1, bodyH)
-	ts := append(o.filterTargets(styles, 0, inner), OffsetTargets(bt, 0, len(lines))...)
+	ts := append(o.filterTargets(styles, 0, inner, filterH), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < above+bodyH {
 		lines = append(lines, "")
@@ -663,8 +661,9 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	var targets []Target
 	if height > len(lines) {
 		// The line needs room for itself beside the gap and a row of the list.
-		targets = append(targets, o.filterTargets(styles, len(lines), width)...)
-		lines = append(append(lines, o.filterLine(styles, width, height >= 6)...), "")
+		rows := searchHeight(height, height >= 6)
+		targets = append(targets, o.filterTargets(styles, len(lines), width, rows)...)
+		lines = append(append(lines, o.filterLine(styles, width, rows)...), "")
 	}
 	if room := height - len(lines); room > 0 {
 		body, bt := o.body(styles, width, room)

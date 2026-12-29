@@ -545,8 +545,9 @@
 // A List shows the entries an application hands it, each with a stable ItemID, its cells and a group key, as a
 // table under bold upper-case column titles with a rule below them, "─" or "-" in an ASCII terminal. The
 // selection follows the ID, never the position, when the entries, the filter or the grouping change; it is
-// always on screen, and where the height is short the rule, the titles, the note, the line below the search and the search give way
-// in this order; the scroll position stays while the selection is on the page. The filter reads the
+// always on screen, and where the height is short the frame of the search, the rule, the titles, the note, the line
+// below the search and the search give way in this order; the scroll position stays while the selection is on the
+// page. The filter reads the
 // cells and the search text of an entry, ignores case, and only decides what shows: it removes nothing and
 // keeps the order. A list whose letters are actions starts the filter with its search key; a pure choice list
 // filters with every typed character. The filter is a text line: the actions of the list move the rows, and
@@ -888,13 +889,18 @@
 // the selection mark before it (▌, without colour or in ASCII ">") shows the focus without colour, so no row moves with
 // the focus. A note with the text of the hint stands once. Settings take at most 100 columns with the sections at the
 // left and at most 80 without, from the left edge; the rest stays blank and takes no click. Every other part
-// draws its inputs the same way. A line takes one row and its click target covers it; where the
-// height is short the line goes first, never the input. A FilterBar takes two rows, which FilterBar.Height tells.
-// Every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the
-// choice of DocTabs), the list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and
-// CommandLine. It shows the icon "search" of the icon set, without a gap where no icon shows, then
-// the text or the hint "Search…", no key, and the line below; focused it shows the cursor. Equal width and state
-// draw equal rows. The match count stands beside the bar, and the replace field of an Editor is drawn like it.
+// draws its inputs the same way. A line takes one row and its click target covers it; where the height is short the
+// line goes first, never the input. A search is the one field with a frame, see below. A FilterBar takes two rows
+// and three where its search field has its frame, which FilterBar.Height tells.
+// Every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the choice of DocTabs), the
+// list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and CommandLine. It shows the icon
+// "search" of the icon set, without a gap where no icon shows, then the text or the hint "Search…", no key, in a
+// frame with rounded corners; focused it shows the cursor, and the lines of the frame are heavy ("=" in ASCII).
+// Equal width and state draw equal rows. The match count stands beside the text, and the replace field of an Editor
+// is drawn like it. The frame stands where the view has at least 10 rows, for an overlay the rows its room leaves,
+// and for two fields of an Editor 13. Below that the field has its line below, then none, and a List drops the frame
+// before anything else. The bar of a List drops it through FilterBar.Fit, which an application that draws a
+// FilterBar itself calls with the height of its view.
 // Rebuild changes the fields of an open form with a new FormSpec, checked as NewForm checks it; on an error the
 // form stays as it was. A field with the ID and kind it had before is kept: a masked or masked block field
 // keeps the text typed into it with its cursor, which Rebuild neither returns nor takes from the spec, and

@@ -476,8 +476,9 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Target) {
 	inner := max(width-1, 1)
 	matches := c.Matches()
-	// The line below the bar is the first to go: the input, the blank and one match stay.
-	lines := styles.searchBar(c.text, &c.line, inner, true)[:1+b2i(room >= 4)]
+	// The frame and the line of the bar are the first to go: the input, the blank and one match stay.
+	search := searchHeight(room, room >= 4)
+	lines := styles.searchBar(c.text, &c.line, inner, true, search)
 	lines = append(lines, "")
 	var msg []string
 	if c.msg != "" {
@@ -510,7 +511,7 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 	}
 	lines = append(lines, msg...)
 	var kept []Target
-	if t := styles.searchTarget(&c.line, 0, 0, inner); t.Rect.Width > 0 {
+	if t := styles.searchTarget(&c.line, 0, 0, inner, search); t.Rect.Width > 0 {
 		targets = append(targets, t)
 	}
 	for _, t := range targets {

@@ -229,8 +229,9 @@ func (s Styles) mark(text string) string {
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
 	s, barAt := h.search, width-1
 	width = max(width-1, 1)
-	input := styles.searchBar(h.text, &s.query, width, true)[:1+b2i(room >= 2)]
-	targets = append(targets, styles.searchTarget(&s.query, 0, len(lines), width))
+	rows := searchHeight(room, room >= 2)
+	input := styles.searchBar(h.text, &s.query, width, true, rows)
+	targets = append(targets, styles.searchTarget(&s.query, 0, len(lines), width, rows))
 	lines = append(lines, input...)
 	room -= len(input)
 	switch {
