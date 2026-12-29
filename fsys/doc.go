@@ -4,7 +4,8 @@
 // FS is the contract of every way; package fsystest checks it. Package local is the way to this device and
 // package memfs a host in memory for tests. Package sftp is the way over the SFTP service of OpenSSH, which it
 // starts on a host or is handed while it runs, also with the rights of root (Rooted). What a way cannot do, it
-// reports through Can. A way may also ask the person before a change (Asker) or lead into archives (Archiver).
+// reports through Can. A way may also ask the person before a change (Asker), lead into archives (Archiver) or compute
+// checksums on its host (Summer).
 // Every failed call of a way returns an *Error, whose kind errors.Is finds, except for io.EOF and what a reader
 // or writer of the caller returned. Security describes the rights of Windows, which package winacl reads and
 // changes.
