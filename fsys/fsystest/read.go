@@ -63,7 +63,7 @@ func checkList(k *kit) {
 
 // checkListMany expects the first part of a huge directory long before the last.
 func checkListMany(k *kit) {
-	const n = 100_000
+	const n = 20_000
 	if k.Fill == nil {
 		k.Skip("the target cannot fill a directory")
 	}

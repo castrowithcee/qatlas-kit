@@ -14,9 +14,17 @@ Press {save} or click Save to write it. Enter never saves. What is wrong stands 
 
 Type a name such as `who` in double braces, and the form shows a part for it at once. The comment or example stands below the field when the snippet is used, the default stands in it already, and the choices are offered beside any other value. Take the name out of the text and the part goes away. Type it again and your input is back, as long as the form is open. In a script the names stand in the arguments, not in the content.
 
-`{}` stands for the entries the tool hands over, such as selected files.
+The name may stand with or without quotes, and with text around it. If you copy a finished command, replace only the value and leave the quotes as they are. All of these work:
 
-A shell may read a comment in a typed line as code. The form warns if such a comment stands before a value. You can still save it, but it is not used in the input line of a shell.
+- `echo {{Version}}`
+- `echo "{{Version}}"`
+- `curl -O 'https://example.com/{{Version}}/file'`
+
+The program always gets exactly the value, whatever it holds. If the program itself runs its text as a command, as `sh -c`, `ssh` and `eval` do, it does so with a value in that text too. With `sh -c` give the value as an argument of its own: `sh -c 'rm -- "$1"' sh {{File}}`.
+
+`{}` stands for the entries the tool hands over, such as selected files. It stands without quotes, since each entry gets its own.
+
+A shell may read a comment in a typed line as code, and take a `!` before a value in quotes for an entry of its history. The form warns in both cases. You can still save it, but it is not used in the input line of a shell.
 
 ## Where it shows
 

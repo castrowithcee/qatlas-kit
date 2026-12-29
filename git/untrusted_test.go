@@ -183,13 +183,14 @@ func TestReadingRunsNothing(t *testing.T) {
 				t.Errorf("reading wrote:\n%q\nwas\n%q", after, before)
 			}
 			// The traps work: plain git springs them.
-			for _, args := range [][]string{{"status", "--", "a.txt"}, {"diff", "--", "a.txt"}, {"diff", "--", "b.md"}, {"cat-file", "-p", missing},
+			for _, args := range [][]string{{"status", "--", "a.txt"}, {"diff", "--", "a.txt"}, {"diff", "--", "b.md"},
+				{"-c", "filter.e.v:il.process=", "diff", "--", "b.md"}, {"cat-file", "-p", missing},
 				{"-c", "diff.external=", "-c", "diff.spy.command=", "show", "HEAD"}, {"log"}, {"-c", "filter.e.v:il.process=", "commit", "--allow-empty", "-m", "x"}} {
 				cmd := exec.Command("git", args...)
 				cmd.Dir = root
 				_ = cmd.Run() // some of the programs fail
 			}
-			if got, want := marked(t, marks), []string{"clean", "command", "fsmonitor", "hook", "process", "signature", "smudge", "ssh", "textconv"}; !slices.Equal(got, want) {
+			if got, want := marked(t, marks), []string{"clean", "command", "external", "fsmonitor", "hook", "process", "signature", "smudge", "ssh", "textconv"}; !slices.Equal(got, want) {
 				t.Errorf("control: plain git ran %q, want %q", got, want)
 			}
 		})

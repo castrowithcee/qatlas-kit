@@ -40,4 +40,6 @@ Auch hier stehen alle Werte auf einer Seite, jeder in einer Zeile. Reicht der Pl
 
 Manche Shells, etwa zsh, lesen einen Kommentar in einer getippten Zeile als Code. Ein Befehl mit einem Anführungszeichen, einer Klammer oder einem ähnlichen Zeichen in einem Kommentar vor einem Wert wird dort deshalb nicht verwendet, denn der Wert könnte als Befehl gelesen werden. Nimm das Zeichen aus dem Kommentar, oder setze den Kommentar hinter den letzten Wert.
 
+Dasselbe gilt für ein `!` vor einem Wert in Anführungszeichen, etwa in `"Fertig!"`, denn eine solche Shell bezieht es womöglich auf ihren Verlauf. Setze diesen Text in einfache Anführungszeichen.
+
 Danach steht die fertige Zeile zum Ändern da. Ist sie länger als der Platz, zeigt Enter zuerst die Zeilen außer Sicht. Enter gibt die Zeile an das Werkzeug, {back} endet ohne Zeile.

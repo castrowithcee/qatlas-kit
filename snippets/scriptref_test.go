@@ -29,7 +29,7 @@ func TestReferencesAreNamed(t *testing.T) {
 	}
 	// The same places are refused as for a value.
 	for command, want := range map[string]error{
-		`sh "{{script:a}}"`: ErrQuoted, `sh '{{script:it's}}'`: ErrQuoted, "echo `sh {{script:a}}`": ErrQuoted, "ls # {{script:a}}": ErrPosition,
+		`sh "$(sh {{script:a}})"`: ErrQuoted, `sh $'{{script:it's}}'`: ErrQuoted, "echo `sh {{script:a}}`": ErrQuoted, "ls # {{script:a}}": ErrPosition,
 		"cat <<E\n{{script:a}}\nE\n": ErrPosition, "echo $(( {{script:a}} ))": ErrPosition, "[[ {{script:x]]}} -eq 1 ]]": ErrPosition,
 	} {
 		if _, err := (Snippet{Command: command}).Needs(); !errors.Is(err, want) {
@@ -39,7 +39,7 @@ func TestReferencesAreNamed(t *testing.T) {
 			t.Errorf("%q: line %v", command, err)
 		}
 	}
-	for _, command := range []string{"& '{{script:a}}'", "\"{{script:a}}\""} {
+	for _, command := range []string{"& @'\n{{script:a}}\n'@", "\"$({{script:a}})\""} {
 		if _, err := (Snippet{Command: command, Shell: ShellPowerShell}).Needs(); !errors.Is(err, ErrQuoted) {
 			t.Errorf("%q: %v", command, err)
 		}
@@ -124,8 +124,8 @@ func TestMissingScripts(t *testing.T) {
 	if _, err := sn.WithScript("a.sh", "x}}.sh"); err == nil {
 		t.Error("a name that no reference can hold")
 	}
-	quoted := Snippet{Name: "x", Command: `echo '{{script:a.sh}} \{{script:b}}'`}
-	if got, err := quoted.WithScript("a.sh", "it's.sh"); err == nil {
+	quoted := Snippet{Name: "x", Command: "echo `{{script:a.sh}} '\\{{script:b}}'`"}
+	if got, err := quoted.WithScript("a.sh", "a`.sh"); err == nil {
 		t.Errorf("another reference changed: %q", got.Command)
 	}
 }

@@ -287,6 +287,9 @@ func TestShellRefusesACommentThatMovesTheQuotes(t *testing.T) {
 		}
 		contains(t, m.content(), want, "# don't")
 	}
+	m := newShell(t, Spec{List: mine(t, snippets.Snippet{Name: "done", Command: `echo "Done!" "{{x}}"`})}, i18n.English, 400, 12)
+	m.keysOf("enter")
+	contains(t, m.content(), "Not used: a shell may take a ! for its history", "{{x}}")
 	if p := values(t, i18n.English, bad); p.failure != "" {
 		t.Error(p.failure)
 	}
@@ -294,6 +297,7 @@ func TestShellRefusesACommentThatMovesTheQuotes(t *testing.T) {
 		{Name: "after", Command: "echo {{x}} # don't"},
 		{Name: "plain", Command: "# print it\necho {{x}}"},
 		{Name: "text", Command: "# don't\n{{x}}", Kind: snippets.KindText},
+		{Name: "quoted", Command: `echo "{{x}}!"`},
 	} {
 		m := newShell(t, Spec{List: mine(t, sn)}, i18n.English, 80, 12)
 		m.keysOf("enter")
@@ -304,7 +308,7 @@ func TestShellRefusesACommentThatMovesTheQuotes(t *testing.T) {
 	}
 	// One that changes to such a comment while it is open is refused too.
 	list, dir := folderOf(t, []snippets.Snippet{{Name: "tidy", Command: "echo {{x}}"}}, nil)
-	m := newShell(t, Spec{List: list, Runs: true}, i18n.English, 400, 12)
+	m = newShell(t, Spec{List: list, Runs: true}, i18n.English, 400, 12)
 	m.keysOf("enter")
 	put(t, dir+"/mine/snippets/tidy.yaml", "name: tidy\ntext: \"# don't\\necho {{x}}\"\n")
 	if m.keysOf("enter"); m.edit != nil || m.picker.stage != stageList {

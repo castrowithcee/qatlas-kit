@@ -77,8 +77,11 @@ func (f *SaveForm) typed(e entry) string {
 	if e.kind() != snippets.KindCommand {
 		return ""
 	}
-	if err := snippets.CheckTyped(e.Shell, e.Command); errors.Is(err, snippets.ErrComment) {
+	switch err := snippets.CheckTyped(e.Shell, e.Command); {
+	case errors.Is(err, snippets.ErrComment):
 		return f.text.Lookup(TextWarnComment)
+	case errors.Is(err, snippets.ErrHistory):
+		return f.text.Lookup(TextWarnHistory)
 	}
 	return ""
 }
