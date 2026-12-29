@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -24,8 +25,10 @@ func recycled(t *testing.T) (fsys.FS, *trash.Trash, string) {
 		t.Skip("it would use the Recycle Bin of this device")
 	}
 	f := device(t)
-	dir, err := fsys.RealPath(t.Context(), f, fsys.ParsePath(t.TempDir()))
+	// The folder for temporary files may have a short name, and the Explorer writes the long one.
+	long, err := filepath.EvalSymlinks(t.TempDir())
 	must(t, err)
+	dir := fsys.ParsePath(long)
 	bin := open(t, f)
 	t.Cleanup(func() {
 		for _, item := range below(t, bin, dir) {

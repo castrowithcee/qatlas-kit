@@ -20,7 +20,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`auditlog`](auditlog): appends entries to daily files linked by a signed hash chain and verifies, reads and aggregates them.
 - [`background`](background): starts a detached background process and waits for its report.
 - [`browser`](browser): opens a checked web address in the browser of the user without a shell and tells when no browser would be seen, such as over SSH.
-- [`cli`](cli): maps errors to exit codes and diagnostics and checks the confirmation of commands.
+- [`cli`](cli): maps errors to exit codes and diagnostics, checks the confirmation of commands and prints log lines in colour.
 - [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
 - [`cmd/previewdemo`](cmd/previewdemo): shows a local file and its folder in the browser to try the preview, in the normal or the safe view, started with `go run ./cmd/previewdemo <file>`.
 - [`cmd/releasebuild`](cmd/releasebuild): runs `release/releasebuild` for the module in the current directory.
@@ -54,6 +54,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`jobs`](jobs): runs long work in the background, at most two jobs on the same host, with progress, failures, stop and retry.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
+- [`logline`](logline): tells the parts of a log line apart, such as the time, the level and an address, for the colours of a log view and of printed lines.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.

@@ -108,6 +108,9 @@ type LogViewSpec struct {
 	Now func() time.Time
 	// FieldLook draws the search line and the fields of the choice of the period framed, the zero value, or flat.
 	FieldLook FieldLook
+	// Colors draws the parts of a line, as package logline tells them apart, the time column and the source
+	// column in colour. The text stays as it is, and a line that is not recognised stays plain.
+	Colors bool
 }
 
 type logLine struct {
@@ -845,6 +848,10 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 		mask = hitMask(foldRunes(ln.text), []rune(l.needle))
 	}
 	isCur := l.hasCur && seq == l.cur
+	var roles []TextRole
+	if l.spec.Colors {
+		roles = logRoles(ln.text)
+	}
 	lead := strings.Repeat(" ", g.gutter)
 	switch {
 	case g.gutter == 0:
@@ -863,7 +870,11 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 	}
 	if g.source > 0 {
 		src := Pad(styles.Truncate(ln.source, g.source-1), g.source-1)
-		lead += styles.Render(StyleHint, src) + " "
+		style := StyleHint
+		if l.spec.Colors {
+			style = StyleSyntaxKeyword
+		}
+		lead += styles.Render(style, src) + " "
 	}
 	indent := strings.Repeat(" ", g.gutter+g.stamp+g.source)
 	mark := []rune(nil)
@@ -880,7 +891,7 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 	}
 	x := g.gutter + g.stamp + g.source
 	if !l.wrap {
-		row, end := l.clipped(runes, mark, mask, isCur, sa, sb, g.text, styles)
+		row, end := l.clipped(runes, mark, mask, roles, isCur, sa, sb, g.text, styles)
 		l.layout = append(l.layout, selRow{line: seq, x: x, widths: widths(0, end), end: true, lineLen: len(runes)})
 		return []string{lead + row}
 	}
@@ -892,7 +903,7 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 		if i == 0 {
 			prefix = lead
 		}
-		out = append(out, prefix+segments(all, rg.from, rg.shown, len(runes), mask, isCur, sa, sb, styles))
+		out = append(out, prefix+segments(all, rg.from, rg.shown, len(runes), mask, roles, isCur, sa, sb, styles))
 		from, to := min(rg.from, len(runes)), min(rg.shown, len(runes))
 		l.layout = append(l.layout, selRow{line: seq, x: x, from: from, widths: widths(from, to),
 			end: i == len(ranges)-1 || rg.to >= len(runes), lineLen: len(runes)})
@@ -902,11 +913,11 @@ func (l *LogView) rows(ln logLine, seq uint64, g logGeometry, styles Styles) []s
 
 // clipped is the text of a line that does not wrap, cut to room cells with the ellipsis glyph, and how many
 // characters of it stand; the mark of a cut line stays at the end.
-func (l *LogView) clipped(runes, mark []rune, mask []bool, isCur bool, sa, sb, room int, styles Styles) (string, int) {
+func (l *LogView) clipped(runes, mark []rune, mask []bool, roles []TextRole, isCur bool, sa, sb, room int, styles Styles) (string, int) {
 	room -= cells(mark)
-	tail := segments(mark, 0, len(mark), 0, nil, false, 0, 0, styles)
+	tail := segments(mark, 0, len(mark), 0, nil, nil, false, 0, 0, styles)
 	if cells(runes) <= room {
-		return segments(runes, 0, len(runes), len(runes), mask, isCur, sa, sb, styles) + tail, len(runes)
+		return segments(runes, 0, len(runes), len(runes), mask, roles, isCur, sa, sb, styles) + tail, len(runes)
 	}
 	ellipsis := styles.Glyph(GlyphEllipsis)
 	room = max(room-lipgloss.Width(ellipsis), 0)
@@ -915,12 +926,12 @@ func (l *LogView) clipped(runes, mark []rune, mask []bool, isCur bool, sa, sb, r
 		used += runeCells(runes[end])
 		end++
 	}
-	return segments(runes, 0, end, len(runes), mask, isCur, sa, sb, styles) + styles.Render(StyleHint, ellipsis) + tail, end
+	return segments(runes, 0, end, len(runes), mask, roles, isCur, sa, sb, styles) + styles.Render(StyleHint, ellipsis) + tail, end
 }
 
 // segments draws runes[from:to]: text, matches, the selection [sa, sb) and, from bodyLen on, the mark of a cut
-// line.
-func segments(runes []rune, from, to, bodyLen int, mask []bool, isCur bool, sa, sb int, styles Styles) string {
+// line. roles, where given, colour the text that is none of these.
+func segments(runes []rune, from, to, bodyLen int, mask []bool, roles []TextRole, isCur bool, sa, sb int, styles Styles) string {
 	kind := func(i int) int {
 		switch {
 		case i >= bodyLen:
@@ -929,6 +940,9 @@ func segments(runes []rune, from, to, bodyLen int, mask []bool, isCur bool, sa, 
 			return 3
 		case i < len(mask) && mask[i]:
 			return 1
+		}
+		if i < len(roles) && roles[i] != TextRolePlain {
+			return 3 + int(roles[i])
 		}
 		return 0
 	}
@@ -949,6 +963,10 @@ func segments(runes []rune, from, to, bodyLen int, mask []bool, isCur bool, sa, 
 			style = StyleWarn
 		case 3:
 			style = StyleActiveRow
+		default:
+			if k := kind(i); k > 3 {
+				style = syntaxStyle(TextRole(k - 3))
+			}
 		}
 		b.WriteString(styles.Render(style, string(runes[i:j])))
 		i = j

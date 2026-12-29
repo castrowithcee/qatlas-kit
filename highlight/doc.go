@@ -8,7 +8,9 @@
 // the text view splits them, so a list fits the line of the same index.
 //
 // Package highlight/code adds programming languages to these formats. It is a package of its own, since its
-// lexers come from a large library that an application of these formats alone does not carry.
+// lexers come from a large library that an application of these formats alone does not carry. The lines of a
+// log are not a format here: package logline tells their parts apart, without a terminal, for tui.LogView and
+// cli.LogWriter.
 //
 // # Formats and roles
 //
