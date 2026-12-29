@@ -12,12 +12,12 @@ https://example.com/team/snippets.git, lesen und schreiben
 Dieses Gerät darf das Repository nicht öffnen. Gib Zugang mit einem   
 Token oder einem Deploy-Key.                                          
 git: authentication failed                                            
-[ * an ] [ Jetzt abgleichen ] [ Entfernen ]                           
+[ * An ] [ Jetzt abgleichen ] [ Entfernen ]                           
                                                                       
 Extra                                                                 
 https://example.org/extra.git                                         
 Aus.                                                                  
-[ - aus ]                                                             
+[ - Aus ]                                                             
                                                                       
 [ Repository hinzufügen ]                                             
                                                                       

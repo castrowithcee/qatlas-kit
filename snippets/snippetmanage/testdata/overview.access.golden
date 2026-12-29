@@ -11,12 +11,12 @@ Team
 https://example.com/team/snippets.git, read and write                           
 This device may not open the repository. Give it access with a token or a       
 deploy key.                                                                     
-[ * on ] [ Give access ] [ Sync now ]                                           
+[ * On ] [ Give access ] [ Sync now ]                                           
                                                                                 
 Extra                                                                           
 https://example.org/extra.git                                                   
 Off.                                                                            
-[ - off ]                                                                       
+[ - Off ]                                                                       
                                                                                 
 [ Add repository ]                                                              
                                                                                 

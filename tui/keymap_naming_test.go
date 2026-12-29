@@ -157,7 +157,7 @@ func TestSecondWayOfAnotherPageIsNotShownAsActing(t *testing.T) {
 		f := styledFrame{NewFrame(view, newTranslator(t, i18n.English, frameCatalogs(), view)), st}
 		spec := wrapFooterSpec(120)
 		spec.Input = InputText
-		if row := barRow(f, spec); strings.Contains(row, " actions ") != want {
+		if row := barRow(f, spec); strings.Contains(row, " Actions ") != want {
 			t.Errorf("page %s: bar %q, want the overview in it: %v", page, row, want)
 		}
 		h := newSampleHelp(t, view, i18n.English)

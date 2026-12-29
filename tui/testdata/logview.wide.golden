@@ -13,4 +13,4 @@
   09:27:11 api    GET /plants 200 11ms                                                                                  
 * 09:27:12 worker job 33 failed: Timeout after 30s                                                                      
                                                                                                                         
-[ paused ]  [ fail match 1/2 ]  [ period: all ]  [ previous match ]  [ next match ]                     lines 1-14 of 14
+[ Paused ]  [ Fail match 1/2 ]  [ Period: all ]  [ Previous match ]  [ Next match ]                     lines 1-14 of 14

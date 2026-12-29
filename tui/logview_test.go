@@ -116,7 +116,7 @@ func TestLogViewFollowsNewLines(t *testing.T) {
 	l := newLog(t, LogViewSpec{}, i18n.English)
 	l.Append(numbered(50)...)
 	rows := viewLines(t, l, 40, 6)
-	if !strings.Contains(rows[4], "line 050") || !strings.Contains(rows[5], "[ following ]") {
+	if !strings.Contains(rows[4], "line 050") || !strings.Contains(rows[5], "[ Following ]") {
 		t.Fatalf("a following view shows the newest line:\n%s", strings.Join(rows, "\n"))
 	}
 	l.Append(LogLine{Text: "line 051"})
@@ -130,13 +130,13 @@ func TestLogViewFollowsNewLines(t *testing.T) {
 	before := viewLines(t, l, 120, 6)[0]
 	l.Append(LogLine{Text: "line 052"}, LogLine{Text: "line 053"})
 	rows = viewLines(t, l, 120, 6)
-	if rows[0] != before || !strings.Contains(rows[5], "[ paused, 2 new ]") {
+	if rows[0] != before || !strings.Contains(rows[5], "[ Paused, 2 new ]") {
 		t.Errorf("a paused view moved or misses the count:\n%s", strings.Join(rows, "\n"))
 	}
 	// The end key resumes.
 	l.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
 	rows = viewLines(t, l, 40, 6)
-	if !l.Following() || !strings.Contains(rows[4], "line 053") || !strings.Contains(rows[5], "[ following ]") {
+	if !l.Following() || !strings.Contains(rows[4], "line 053") || !strings.Contains(rows[5], "[ Following ]") {
 		t.Errorf("end does not resume:\n%s", strings.Join(rows, "\n"))
 	}
 	// The follow action pauses and resumes.
@@ -669,7 +669,7 @@ func TestLogViewButtonsNameTheStateAndNoKey(t *testing.T) {
 	typeText(l, "hit")
 	l.Act("enter")
 	row, _ := statusTargets(t, l, 200, 8)
-	for _, want := range []string{"[ paused ]", "[ wrap lines off ]", "[ timestamps off ]", "[ period: all ]", "[ previous match ]", "[ next match ]"} {
+	for _, want := range []string{"[ Paused ]", "[ Wrap lines off ]", "[ Timestamps off ]", "[ Period: all ]", "[ Previous match ]", "[ Next match ]"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("%q missing in %q", want, row)
 		}
@@ -677,7 +677,7 @@ func TestLogViewButtonsNameTheStateAndNoKey(t *testing.T) {
 	l.Act(ActionLogWrap)
 	l.Act(ActionLogFollow)
 	row, _ = statusTargets(t, l, 200, 8)
-	for _, want := range []string{"[ following ]", "[ wrap lines on ]"} {
+	for _, want := range []string{"[ Following ]", "[ Wrap lines on ]"} {
 		if !strings.Contains(row, want) {
 			t.Errorf("%q missing in %q", want, row)
 		}

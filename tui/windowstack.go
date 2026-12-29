@@ -433,7 +433,7 @@ func (w *Window) draw(styles Styles, frame *Frame, spec, under FrameSpec, screen
 	targets = OffsetTargets(targets, room.X, room.Y)
 	bar, ok := run.barRow(spec)
 	for _, t := range all {
-		if ok && t.Rect.Y == bar && t.Zone != ZoneSidebar {
+		if ok && t.Rect.Y >= bar && t.Rect.Y < bar+run.barHeight(spec) && t.Zone != ZoneSidebar {
 			targets = append(targets, t)
 		}
 	}

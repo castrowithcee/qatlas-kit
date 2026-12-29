@@ -172,7 +172,7 @@ func TestFinishIsEnterInTheLastField(t *testing.T) {
 		t.Errorf("enter broke a line: %q", formText(f, "text"))
 	}
 	lines, _ := drawForm(t, f, 60, 30)
-	if !strings.Contains(lines[len(lines)-1], "> save") {
+	if !strings.Contains(lines[len(lines)-1], "> Save") {
 		t.Errorf("the button is not the answer to enter: %q", lines[len(lines)-1])
 	}
 	if act, ok := formKeys(f, "enter"); act != "reload" || !ok {

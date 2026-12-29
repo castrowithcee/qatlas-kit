@@ -5,8 +5,8 @@ Garden  ok
   basil  r| | copy_                                                                    | |          
   basil  r| +==========================================================================+ |          
   basil  r|                                                                              |          
-  basil  r| > copy            Copies the selected item or its text.                    c |          
-  basil  r|   clone           Creates a copy of the selected item.                     C |          
+  basil  r| > Copy            Copies the selected item or its text.                    c |          
+  basil  r|   Clone           Creates a copy of the selected item.                     C |          
   basil  r|                                                                              |          
   basil  r|                                                                              |          
   basil  r|                                                                              |          

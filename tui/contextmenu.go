@@ -95,7 +95,7 @@ func NewContextMenu(spec ContextMenuSpec, keys *Keymap, text Translator) (*Conte
 		}
 		seen[first] = true
 		if way, ok := keys.wayUnder(first, InputNavigation); ok {
-			c.rows = append(c.rows, menuRow{hint: h, key: Escape(keys.Label(way)), name: Escape(text.Lookup(h.Label)),
+			c.rows = append(c.rows, menuRow{hint: h, key: Escape(keys.Label(way)), name: capitalize(Escape(text.Lookup(h.Label))),
 				parted: parted && len(c.rows) > 0})
 			parted = false
 		}

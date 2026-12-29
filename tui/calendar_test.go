@@ -419,7 +419,7 @@ func TestEveryCalendarControlHasATargetAndClicksAsItsKey(t *testing.T) {
 				t.Errorf("%s %d: %d day targets, want 28", name, width, days)
 			}
 			// The drawn buttons are all there.
-			for _, text := range []string{" < ", " > ", " today "} {
+			for _, text := range []string{" < ", " > ", " Today "} {
 				if !strings.Contains(strings.Join(lines, "\n"), text) {
 					t.Errorf("%s %d: no button %q:\n%s", name, width, text, view)
 				}

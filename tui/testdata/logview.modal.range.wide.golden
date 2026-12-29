@@ -13,7 +13,7 @@
                   |  empty                                                  [#]  |                  
                   | ------------------------------------------------------------ |                  
                   |                                                              |                  
-                  |                                       [ discard ]  [ apply ] |                  
+                  |                                       [ Discard ]  [ Apply ] |                  
                   |                                                              |                  
                   | enter calendar                                               |                  
                   #==============================================================#                  
@@ -21,4 +21,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-[ following ]  [ search ]  [ period: all ]  [ wrap lines off ]  [ timestamps off ]    lines 1-6 of 6
+[ Following ]  [ Search ]  [ Period: all ]  [ Wrap lines off ]  [ Timestamps off ]    lines 1-6 of 6

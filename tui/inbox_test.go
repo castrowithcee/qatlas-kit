@@ -190,12 +190,12 @@ func TestInboxWindowByMouse(t *testing.T) {
 	if s, _ := v.Selected(); s.ID != "cert" {
 		t.Fatalf("click marked %q", s.ID)
 	}
-	a.clickText("remove")
+	a.clickText("Remove")
 	if got := inboxIDs(b); got != "backup note" {
 		t.Errorf("after the remove button: %q", got)
 	}
 	a.clickText("Backup failed")
-	a.clickText("[ open ]")
+	a.clickText("[ Open ]")
 	if !slices.Equal(a.log, []string{string(actPage)}) {
 		t.Errorf("open button: %v", a.log)
 	}
@@ -205,11 +205,11 @@ func TestInboxWindowByMouse(t *testing.T) {
 	}
 	a.press("esc")
 	openInbox(t, a, b)
-	a.clickText("remove all")
+	a.clickText("Remove all")
 	if len(b.Entries()) != 0 {
 		t.Errorf("after remove all: %q", inboxIDs(b))
 	}
-	a.clickText("[ close ]")
+	a.clickText("[ Close ]")
 	if a.stack.Active() {
 		t.Error("the close button left the window open")
 	}
@@ -260,7 +260,7 @@ func TestInboxWindowInEveryLook(t *testing.T) {
 		v := openInbox(t, a, sampleInbox(t))
 		view, targets := a.stack.Draw(st, a.frame, a.spec)
 		plain := ansi.Strip(view)
-		for _, want := range []string{st.Glyph(GlyphFail) + " Backup failed", st.Glyph(GlyphWarning) + " Certificate", "remove all"} {
+		for _, want := range []string{st.Glyph(GlyphFail) + " Backup failed", st.Glyph(GlyphWarning) + " Certificate", "Remove all"} {
 			if !strings.Contains(plain, want) {
 				t.Errorf("%s: lacks %q:\n%s", name, want, plain)
 			}

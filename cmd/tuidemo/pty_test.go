@@ -257,8 +257,8 @@ func TestQuestionAnsweredByKeyAndByClick(t *testing.T) {
 	act(t, term, "a", "Reset the counter?")
 	act(t, term, "\r", "Cancelled") // enter gives the default, which is no and never the destroying answer
 	gone(t, term, "Reset the counter?")
-	clickOn(t, term, "  ask question", "Reset the counter?")
-	clickOn(t, term, " yes  ", "Counter reset")
+	clickOn(t, term, "  Ask question", "Reset the counter?")
+	clickOn(t, term, " Yes  ", "Counter reset")
 	gone(t, term, "Reset the counter?")
 }
 
@@ -333,7 +333,8 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickKey(t, term, "help", "About the workbench")
+	column, row := find(t, term, "ons  Help") // the button, not the area of that name
+	act(t, term, click(column+6, row), "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -344,7 +345,7 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	act(t, term, "c", "Handed to the terminal")
 	send(t, term, "i")
 	gone(t, term, "Raised bed:")
-	clickKey(t, term, "info", "Raised bed:")
+	clickKey(t, term, "Info", "Raised bed:")
 	clickOnly(t, term, "invented journal")
 	gone(t, term, "Raised bed:")
 }
@@ -366,7 +367,7 @@ func TestCommandsRunByKeyAndByClick(t *testing.T) {
 	act(t, term, ":", "Everywhere")
 	act(t, term, "\x1b", "[Frame]")
 	gone(t, term, "Everywhere")
-	clickKey(t, term, "commands", "Everywhere")
+	clickKey(t, term, "Commands", "Everywhere")
 	clickOnly(t, term, "close")
 	gone(t, term, "Everywhere")
 }
@@ -414,18 +415,18 @@ func hintsOf(t *testing.T, term *ptytest.Terminal, want string, all ...string) {
 
 func TestActionBarShowsTheActionsOfTheOpenTabOnly(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	dialogs := []string{"ask question  ", "rename  ", "show notice  ", "count  "}
+	dialogs := []string{"Ask question  ", "Rename  ", "Show notice  ", "Count  "}
 	act(t, term, goArea("dialogs"), "A question over the screen")
-	hintsOf(t, term, "ask question  ", dialogs...)
+	hintsOf(t, term, "Ask question  ", dialogs...)
 	act(t, term, "\t", "(Question)")
 	act(t, term, "\x1b[C", "A short input")
-	hintsOf(t, term, "rename  ", dialogs...)
+	hintsOf(t, term, "Rename  ", dialogs...)
 	act(t, term, "\x1b[C", "A calm message")
-	hintsOf(t, term, "show notice  ", dialogs...)
+	hintsOf(t, term, "Show notice  ", dialogs...)
 	act(t, term, goArea("frame"), tabsBody)
-	hintsOf(t, term, "quit", dialogs...)
+	hintsOf(t, term, "Quit", dialogs...)
 	act(t, term, "\x1b[C", probeBody) // the focus stays on the sub-tab line
-	hintsOf(t, term, "count  ", dialogs...)
+	hintsOf(t, term, "Count  ", dialogs...)
 }
 
 func TestWorkAreaButtonByKeyboardOnly(t *testing.T) {
@@ -456,7 +457,7 @@ func TestBlocksAndOpenersByKeyboardOnly(t *testing.T) {
 	send(t, term, "\x1b[A")                // up: the tab line
 	act(t, term, "\x1b[C", "A bed to add") // right on the tab line opens the next tab, the Forms
 	act(t, term, "\x1b[C", pickBody)
-	act(t, term, "\x1b[B\x1b[B", "> choose bed") // the opener of the tab shows the focus
+	act(t, term, "\x1b[B\x1b[B", "> Choose bed") // the opener of the tab shows the focus
 	act(t, term, "\r", "Choose a bed")           // enter opens it as a click would
 }
 
@@ -485,7 +486,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	expect(t, term, "Overview ▾")
 	expect(t, term, "About")
 	gone(t, term, "[Overview]")
-	hintsOf(t, term, "menu  ")
+	hintsOf(t, term, "Menu  ")
 	act(t, term, "\r", "All areas") // enter on the field
 	act(t, term, "d", questionBody) // the key of an area chooses it at once
 	gone(t, term, "All areas")
@@ -503,7 +504,7 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	hintsOf(t, term, "menu  ")
+	hintsOf(t, term, "Menu  ")
 	act(t, term, "m", "Go to")
 	act(t, term, "go overview sample\r", "PLANT    BED")
 	gone(t, term, "Go to")
@@ -513,7 +514,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 	for _, form := range pathForms {
 		t.Run(form, func(t *testing.T) {
 			term := startDemo(t, "-icons none -navigation "+form)
-			hintsOf(t, term, "menu  ")
+			hintsOf(t, term, "Menu  ")
 			act(t, term, "\r", "PLACE") // enter opens the choice among the tabs of the area
 			gone(t, term, "All areas")
 			act(t, term, "\x1b[B\r", "Garden journal")
@@ -585,7 +586,7 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			clickOn(t, term, "close", inputBody)
 			gone(t, term, "Go to")
 			act(t, term, "m", "Go to")
-			column, row := find(t, term, "ons  help") // the help button stays in sight beside the window
+			column, row := find(t, term, "ons  Help") // the help button stays in sight beside the window
 			send(t, term, click(column+6, row))
 			gone(t, term, "Go to")
 			expect(t, term, section)

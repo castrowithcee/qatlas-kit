@@ -256,7 +256,7 @@ func TestAPartOverTheScreenDrawsAtEverySizeAndTakesAllClicks(t *testing.T) {
 					// The line to the action overview is part of the help: a click on it runs the action of the overview.
 					own := topOf(m) == topHelp || topOf(m) == topOverview || slices.ContainsFunc(m.windows.Top().(interface{ Hints() []tui.Hint }).Hints(), func(h tui.Hint) bool { return h.Action == res.Action })
 					// A part without room over the screen stands below the action bar, where help and overview act as their keys.
-					bar := y == m.frame.Workspace(m.frameSpec()).Y-1 && (res.Action == actHelp || res.Action == tui.ActionActions)
+					bar := y == m.frame.Workspace(m.styles, m.frameSpec()).Y-1 && (res.Action == actHelp || res.Action == tui.ActionActions)
 					if res.Area != "" || (slices.Contains(screenActions, res.Action) && !own && !bar) {
 						t.Fatalf("%s at %v: a click at %d,%d reaches the screen behind: %+v", name, size, x, y, res)
 					}

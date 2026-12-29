@@ -2,7 +2,7 @@ example
   #= Settings =========================================================== x =#  
   | +----------------------------------------------------------------------+ |  
 --| | Search…                                                              | |--
- w| +----------------------------------------------------------------------+ |p 
+ W| +----------------------------------------------------------------------+ |p 
 pa|   Look             | Changes here take effect once you save them.        |  
   |   Care             |                                                     |  
   | > Backup        *  | *Folder                 > shelfx_       was: shelf  |  
@@ -17,7 +17,7 @@ pa|   Look             | Changes here take effect once you save them.        |
   |                    |                                                     |  
   |                    |                                                     |  
   |                                                                          |  
-  | * 1 unsaved change                                 [ discard ]  [ save ] |  
+  | * 1 unsaved change                                 [ Discard ]  [ Save ] |  
   |                                                                          |  
   | esc close                                                                |  
   #==========================================================================#  

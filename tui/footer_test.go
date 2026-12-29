@@ -62,7 +62,7 @@ func TestFooterGoesWithNothingToShow(t *testing.T) {
 			if len(below) != tt.rows {
 				t.Errorf("%s, height %d: %d footer rows %q, want %d", name, height, len(below), below, tt.rows)
 			}
-			if text := strings.Join(below, ""); strings.Contains(text, "type to filter") != tt.text || strings.HasSuffix(text, "3/12") != (tt.position != "") || strings.Contains(text, "save") {
+			if text := strings.Join(below, ""); strings.Contains(text, "type to filter") != tt.text || strings.HasSuffix(text, "3/12") != (tt.position != "") || strings.Contains(strings.ToLower(text), "save") {
 				t.Errorf("%s, height %d: footer = %q", name, height, text)
 			}
 			if slices.ContainsFunc(targets, func(tg Target) bool { return tg.Rect.Y >= ws.Y+ws.Height }) {

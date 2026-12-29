@@ -33,7 +33,7 @@ func TestNoticesTabFoldsAndTheButtonRemovesTheWarning(t *testing.T) {
 		} else {
 			for y, line := range strings.Split(ansi.Strip(m.view), "\n") {
 				// The button in the card, below the action bar that names the action too.
-				if at := strings.Index(line, "refill the tank"); at >= 0 && y >= m.frame.Workspace(m.frameSpec()).Y {
+				if at := strings.Index(line, "[ Refill the tank"); at >= 0 && y >= m.frame.Workspace(m.styles, m.frameSpec()).Y {
 					m.Update(tea.MouseClickMsg{X: len([]rune(line[:at])) + 2, Y: y, Button: tea.MouseLeft})
 					break
 				}

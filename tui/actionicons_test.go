@@ -70,9 +70,9 @@ func TestActionIconsInTheBarAndTheContextMenu(t *testing.T) {
 				view, images := set.Place(st, view, width, spec.Height)
 				y := f.Workspace(spec).Y - 1
 				row := ansi.Strip(strings.Split(view, "\n")[y])
-				save := " save "
+				save := " Save "
 				if glyph != "" {
-					save = " " + glyph + " save "
+					save = " " + glyph + " Save "
 				}
 				if ansi.StringWidth(row) != width || !strings.Contains(row, save) || !strings.Contains(row, " Remove ") ||
 					strings.Contains(row, "   Remove") {
@@ -163,18 +163,18 @@ func TestAContextMenuScrollsOverItsLines(t *testing.T) {
 	}
 }
 
-// A bar that runs short drops buttons, and takes the icons off before a name gives way to one.
-func TestIconsGiveWayToNames(t *testing.T) {
+// A bar that runs short shows icons alone from the back before a button leaves, and never takes an icon off.
+func TestNamesGiveWayToIcons(t *testing.T) {
 	st := looks(t)["dark"].WithIcons(markIcons(t, IconChoice{NoPictures: true}, false))
 	icon := st.Icon("mark")
 	answer := barButton{label: "overwrite the file", class: barAnswer, icon: icon}
-	left, _ := st.fitBar([]barButton{answer}, nil, 20)
-	if len(left) != 1 || left[0].icon != "" || left[0].label != answer.label {
+	rows, _ := st.fitBar([]barButton{answer}, nil, 20, 1)
+	if left := rows[0]; len(left) != 1 || left[0].icon != icon || left[0].label != "" || left[0].name != answer.label {
 		t.Errorf("left %+v", left)
 	}
 	hint := barButton{label: "new", class: barHint, icon: icon}
-	left, _ = st.fitBar([]barButton{hint, hint}, nil, 7)
-	if len(left) != 1 || left[0].icon != icon {
+	rows, _ = st.fitBar([]barButton{hint, hint}, nil, 4, 1)
+	if left := rows[0]; len(left) != 1 || left[0].icon != icon {
 		t.Errorf("left %+v", left)
 	}
 }

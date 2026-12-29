@@ -12,9 +12,14 @@ import (
 )
 
 // barText is the text of the action bar, the row directly above the workspace.
+// barText is the text of every row of the action bar, the first one last, so it ends the text.
 func barText(m *model) string {
 	rows := strings.Split(ansi.Strip(m.view), "\n")
-	return rows[m.frame.Workspace(m.frameSpec()).Y-1]
+	bar := ""
+	for y := m.frame.Workspace(m.styles, m.frameSpec()).Y - 1; y >= 0 && !strings.Contains(rows[y], "────") && !strings.Contains(rows[y], "----"); y-- {
+		bar += rows[y]
+	}
+	return bar
 }
 
 // hasRow reports whether the action overview on top shows a row that runs action.
@@ -46,10 +51,10 @@ func TestEveryHintOfEveryTabIsInTheBarOrTheOverview(t *testing.T) {
 			m.tabs[g.area.ID], m.zone = tab.ID, m.top()
 			m.refresh()
 			where := string(g.area.ID) + "/" + string(tab.ID)
-			if ws := m.frame.Workspace(m.frameSpec()); ws.Y+ws.Height != m.height {
+			if ws := m.frame.Workspace(m.styles, m.frameSpec()); ws.Y+ws.Height != m.height {
 				t.Errorf("%s: %d rows below the workspace", where, m.height-ws.Y-ws.Height)
 			}
-			if bar := barText(m); !strings.HasSuffix(bar, "actions  help ") || strings.Contains(bar, "[") {
+			if bar := barText(m); !strings.HasSuffix(bar, "Actions  Help ") || strings.Contains(bar, "[") {
 				t.Errorf("%s: bar %q", where, bar)
 			}
 			var gone []tui.ActionID
@@ -81,8 +86,8 @@ func TestBarButtonsOfTheFilesPageRunLikeTheirKeys(t *testing.T) {
 	m.zone = tui.ZoneRows
 	m.refresh()
 	bar := barText(m)
-	if !strings.Contains(bar, "choose file") || !strings.Contains(bar, "clear chosen file") || strings.Contains(bar, "g choose") ||
-		strings.Count(m.view, "choose file") != 1 {
+	if !strings.Contains(bar, "Choose file") || !strings.Contains(bar, "Clear chosen file") || strings.Contains(bar, "g choose") ||
+		strings.Count(m.view, "Choose file") != 1 {
 		t.Fatalf("the actions do not stand once in the action bar:\n%s", m.view)
 	}
 	// The first row is a folder: the click warns as the key does.
@@ -111,7 +116,7 @@ func TestBarButtonOfTheDialogsPageRuns(t *testing.T) {
 	m.openArea("dialogs")
 	m.tabs["dialogs"] = "question"
 	m.refresh()
-	if !strings.Contains(barText(m), "ask question") {
+	if !strings.Contains(barText(m), "Ask question") {
 		t.Errorf("bar = %q", barText(m))
 	}
 	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actAsk }) || topOf(m) == "" {

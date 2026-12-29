@@ -5,15 +5,15 @@ Garden  ok
   | | _Search…                           | |  
   | +====================================+ |  
   |                                        |  
-  |   export                             E||  
+  |   Export                             E||  
   |   Writes the garden to a file.        #|  
   |                                       #|  
   | Reports                               ||  
-  |   report                             O||  
+  |   Report                             O||  
   |   Shows the season report.            ||  
   |                                       ||  
   | Everywhere                            ||  
-  | > save                          ctrl+s||  
+  | > Save                          ctrl+s||  
   | > Saves your changes.                 ||  
   |                                        |  
   | enter run  esc/ctrl+space close        |  

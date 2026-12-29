@@ -36,7 +36,7 @@ func TestPickerOpensChoosesAndClosesByKey(t *testing.T) {
 func TestPickerOpensAndChoosesByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	clickOn(t, term, "Pickers", pickBody)
-	clickOn(t, term, "  choose bed", "Choose a bed")
+	clickOn(t, term, "  Choose bed", "Choose a bed")
 	clickOn(t, term, "South bed", "> South bed") // a click marks the row, a double click takes it
 	doubleClickOn(t, term, "South bed", "Bed: South bed")
 	gone(t, term, "Choose a bed")
@@ -74,7 +74,7 @@ func TestFilesTakeButtonAndKey(t *testing.T) {
 	clickOn(t, term, "Files", "sample folder")
 	act(t, term, "g", "Mark a file, not a folder.") // the first row is a folder
 	clickOn(t, term, "notes.txt", "> [ ] M notes.txt")
-	clickOn(t, term, "choose file", "File: notes.txt")
+	clickOn(t, term, "Choose file", "File: notes.txt")
 }
 
 func TestSuggestionsTakenByKey(t *testing.T) {
@@ -94,7 +94,7 @@ func TestSuggestionsTakenByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	act(t, term, goArea("pickers"), pickBody)
 	clickOn(t, term, "Suggestions", "opens an input")
-	clickOn(t, term, "  enter path", "Path in the sample folder:")
+	clickOn(t, term, "  Enter path", "Path in the sample folder:")
 	act(t, term, "b", "beds/")
 	gone(t, term, "notes.txt") // the rows move once the filter has been drawn
 	clickOn(t, term, "beds/", "beds/")

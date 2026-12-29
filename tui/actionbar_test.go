@@ -71,26 +71,26 @@ func pageOverview(t *testing.T, f styledFrame, spec FrameSpec) *ActionOverview {
 func TestThePageHasItsActionsAtTheTop(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := topSpec(80, 12)
-	if got, want := barRow(f, spec), barOf(" open  save  quit  info ", " actions  help ", 80); got != want {
+	if got, want := barRow(f, spec), barOf(" Open  Save  Quit  Info ", " Actions  Help ", 80); got != want {
 		t.Errorf("bar\n got %q\nwant %q", got, want)
 	}
 	if foot := strings.TrimSpace(strings.ReplaceAll(footerOf(f, spec), "-", "")); foot != "3/12" {
 		t.Errorf("footer = %q", foot)
 	}
 	spec.Bar = []BarAction{{Action: "new", Label: "ex.new"}, {Action: "save", Label: "ex.save"}}
-	if got, want := barRow(f, spec), barOf(" New  save  open  quit  info ", " actions  help ", 80); got != want {
+	if got, want := barRow(f, spec), barOf(" New  Save  Open  Quit  Info ", " Actions  Help ", 80); got != want {
 		t.Errorf("with FrameSpec.Bar\n got %q\nwant %q", got, want)
 	}
 	// Answers stand before the other hints and a hint that stays behind them.
 	spec.Bar = nil
 	spec.Footer = append(spec.Footer, Hint{Action: "lock", Label: "ex.cmd", Kind: HintAlways}, Hint{Action: "yes", Label: "ex.yes", Kind: HintAnswer})
-	if got, want := barRow(f, spec), barOf(" yes, remove it  open  save  quit  info  cmd ", " actions  help ", 80); got != want {
+	if got, want := barRow(f, spec), barOf(" Yes, remove it  Open  Save  Quit  Info  Cmd ", " Actions  Help ", 80); got != want {
 		t.Errorf("by kind\n got %q\nwant %q", got, want)
 	}
 }
 
-// At every width, in every form of the navigation, in every look and in every input focus the bar is one row of the
-// width without a key, a click on any cell of a button does what the key of its action does, and every action of the
+// At every width, in every form of the navigation, in every look and in every input focus the bar fills its rows to
+// the width without a key, a click on any cell of a button does what the key of its action does, and every action of the
 // page stands in the bar or, with its key, in the action overview.
 func TestNoActionOfThePageIsLost(t *testing.T) {
 	for name, st := range looks(t) {
@@ -122,14 +122,20 @@ func TestNoActionOfThePageIsLost(t *testing.T) {
 								t.Fatalf("nav %d, %d columns: row %d of %d cells", nav, width, i, w)
 							}
 						}
-						row := rowFrom(plainRows(out)[at], f.Workspace(spec).X)
+						one := spec
+						one.Height = 12 // too low for a second row of the bar
+						first := f.Workspace(one).Y - 1
+						var row string
+						for _, r := range plainRows(out)[first : at+1] {
+							row += rowFrom(r, f.Workspace(spec).X)
+						}
 						if strings.ContainsAny(row, "?/[]") || strings.Contains(row, "ctrl+") || strings.Contains(row, "F4") || strings.Contains(row, "esc") {
 							t.Errorf("nav %d, %d columns: a key in %q", nav, width, row)
 						}
 						m := NewMouseMap(targets, true, nil)
 						shown := map[ActionID]bool{}
 						for _, tg := range targets {
-							if tg.Rect.Y != at || tg.Zone == ZoneSidebar {
+							if tg.Rect.Y < first || tg.Rect.Y > at || tg.Zone == ZoneSidebar {
 								continue
 							}
 							shown[f.keys.firstWay(tg.Action)] = true
@@ -137,7 +143,7 @@ func TestNoActionOfThePageIsLost(t *testing.T) {
 								t.Errorf("%d columns: %q has no key that acts", width, tg.Action)
 							}
 							for dx := range tg.Rect.Width {
-								if got := m.Handle(click(tg.Rect.X+dx, at)); got.Action != tg.Action || got.Zone != "" {
+								if got := m.Handle(click(tg.Rect.X+dx, tg.Rect.Y)); got.Action != tg.Action || got.Zone != "" {
 									t.Errorf("%d columns: click on %q = %+v", width, tg.Action, got)
 								}
 							}
@@ -165,7 +171,7 @@ func TestActionBarGivesWayInItsOrder(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.English)
 	spec := barSpec(0)
 	spec.Footer = append(spec.Footer, Hint{Action: "lock", Label: "ex.cmd", Kind: HintAlways})
-	order := []string{"info", "quit", "open", "Remove", "New", "save", "cmd", "help", "actions"}
+	order := []string{"Info", "Quit", "Open", "Remove", "New", "Save", "Cmd", "Help", "Actions"}
 	gone := 0
 	for width := 100; width >= 1; width-- {
 		spec.Width = width
@@ -183,8 +189,8 @@ func TestActionBarGivesWayInItsOrder(t *testing.T) {
 		t.Errorf("the narrowest bar keeps %q", order[gone:])
 	}
 	spec.Bar, spec.Footer = nil, []Hint{{Action: "save", Label: "ex.save"}}
-	spec.Width = len(" save  actions  help ")
-	if got := barRow(f, spec); got != " save  actions  help " {
+	spec.Width = len(" Save  Actions  Help ")
+	if got := barRow(f, spec); got != " Save  Actions  Help " {
 		t.Errorf("a full bar = %q", got)
 	}
 }
@@ -205,11 +211,11 @@ func TestActionBarKeepsTheAnswers(t *testing.T) {
 		}
 	}
 	spec.Width = 60
-	if got := barRow(f, spec); strings.Count(got, "yes") != 1 {
+	if got := barRow(f, spec); strings.Count(got, "Yes") != 1 {
 		t.Errorf("bar = %q", got)
 	}
 	spec.Width = 30
-	if got := barRow(f, spec); !strings.Contains(got, "~") || strings.Contains(got, "save") {
+	if got := barRow(f, spec); !strings.Contains(got, "~") || strings.Contains(got, "Save") {
 		t.Errorf("a short answer carries no cut mark: %q", got)
 	}
 }
@@ -243,7 +249,7 @@ func TestActionBarAddsTheOverviewAndTheHelp(t *testing.T) {
 	spec.Input = InputNavigation
 	spec.Bar = []BarAction{{Action: ActionActions, Label: "ex.tools"}}
 	spec.Footer = []Hint{{Action: "help", Label: "ex.info", Kind: HintAlways}}
-	if got := barRow(f, spec); got != barOf("", " Tools  info ", 100) {
+	if got := barRow(f, spec); got != barOf("", " Tools  Info ", 100) {
 		t.Errorf("own labels: %q", got)
 	}
 	plain, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
@@ -263,7 +269,7 @@ func TestActionBarLabels(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.German)
 	spec := sampleSpec(100, 12)
 	spec.Footer = []Hint{{Action: "down", Label: "ex.open"}, {Action: "area", Label: "ex.openarea"}, {Action: "nosuch", Label: "ex.save"}}
-	if got := barRow(f, spec); !strings.HasPrefix(got, " öffnen  {nosuch} speichern  ") {
+	if got := barRow(f, spec); !strings.HasPrefix(got, " Öffnen  {nosuch} speichern  ") {
 		t.Errorf("bar = %q", got)
 	}
 	if ids := rowActions(pageOverview(t, f, spec)); !slices.Contains(ids, "down") || !slices.Contains(ids, "area") {
@@ -275,7 +281,7 @@ func TestActionBarLabels(t *testing.T) {
 	}
 	named := styledFrame{NewFrame(keys, newTranslator(t, i18n.English, nil, keys)), f.styles}
 	spec = FrameSpec{Width: 60, Height: 10, Input: InputNavigation, Footer: []Hint{{Action: ActionReload}}}
-	if got := barRow(named, spec); !strings.HasPrefix(got, " "+named.text.Lookup(TextKeyReload)+" ") {
+	if got := barRow(named, spec); !strings.HasPrefix(got, " "+capitalize(named.text.Lookup(TextKeyReload))+" ") {
 		t.Errorf("without a label: %q", got)
 	}
 	f = barFrame(t, looks(t)["noneascii"], i18n.English)
@@ -312,14 +318,14 @@ func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 		spec.Nav = nav
 		ws := f.Workspace(spec)
 		rows := plainRows(first(f.Render(spec)))
-		if len(rows) != spec.Height || !strings.HasPrefix(rowFrom(rows[ws.Y-1], ws.X), " open  save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rowFrom(rows[ws.Y], ws.X), "first line") {
+		if len(rows) != spec.Height || !strings.HasPrefix(rowFrom(rows[ws.Y-1], ws.X), " Open  Save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rowFrom(rows[ws.Y], ws.X), "first line") {
 			t.Errorf("nav %d: bar and rule misplaced:\n%s", nav, strings.Join(rows, "\n"))
 		}
 		for spec.Height = 1; spec.Height < 12; spec.Height++ {
 			out, targets := f.Render(spec)
 			rows := plainRows(out)
 			x := f.Workspace(spec).X
-			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(rowFrom(r, x), " open  save ") })
+			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(rowFrom(r, x), " Open  Save ") })
 			if len(rows) != spec.Height || at < 0 {
 				t.Fatalf("nav %d, height %d: no bar in %d rows:\n%s", nav, spec.Height, len(rows), out)
 			}

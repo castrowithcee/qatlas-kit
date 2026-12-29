@@ -19,6 +19,6 @@ Garden  ok
   basil  resting|   [ ] plant09  resting      1  extra                            #|                
   basil  resting|   [ ] plant10  resting      1  extra                            ||                
   basil  resting|                                                                  |                
-  basil  resting| [ take ]  [ reload ]  [ drop ]                                   |                
+  basil  resting| [ Take ]  [ Reload ]  [ Drop ]                                   |                
   basil  resting#==================================================================#                
   basil  resting                                                                                    

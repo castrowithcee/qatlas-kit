@@ -12,12 +12,12 @@
   backgr| Team                                                        #|        
   backgr| https://example.com/team/snippets.git, read and write       #|        
   backgr| Changes wait to be sent.                                    #|        
-  backgr| [ * on ] [ Sync now ] [ Remove ]                            #|        
+  backgr| [ * On ] [ Sync now ] [ Remove ]                            #|        
   backgr|                                                             #|        
   backgr| Extra                                                       ||        
   backgr| https://example.org/extra.git                               ||        
   backgr| Off.                                                        ||        
-  backgr| [ - off ]                                                   ||        
+  backgr| [ - Off ]                                                   ||        
   backgr|                                                             ||        
   backgr|                                                              |        
   backgr| enter choose  esc back                                       |        

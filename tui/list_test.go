@@ -1609,7 +1609,7 @@ func TestListModalTargetsAreTheModalsAndOffset(t *testing.T) {
 	for _, tg := range targets {
 		if strings.HasPrefix(tg.Item, listButtonRef) {
 			text := ansi.Strip(rows[tg.Rect.Y])
-			if !strings.Contains(text[tg.Rect.X:], "take") && !strings.Contains(text[tg.Rect.X:], "drop") && !strings.Contains(text[tg.Rect.X:], "reload") {
+			if !strings.Contains(text[tg.Rect.X:], "Take") && !strings.Contains(text[tg.Rect.X:], "Drop") && !strings.Contains(text[tg.Rect.X:], "Reload") {
 				t.Errorf("target %+v is not on a button: %q", tg, text)
 			}
 		}
@@ -1623,7 +1623,7 @@ func TestListModalNamesNoActionTwice(t *testing.T) {
 	rows, top, bottom := frameRows(view)
 	frame := strings.Join(rows[top:bottom+1], "\n")
 	// The keys of the buttons stand once, in front of their labels; the key line holds the others.
-	for _, label := range []string{"take", "reload", "drop"} {
+	for _, label := range []string{"Take", "Reload", "Drop"} {
 		if n := strings.Count(frame, label); n != 1 {
 			t.Errorf("%q stands %d times:\n%s", label, n, frame)
 		}
@@ -1641,7 +1641,7 @@ func TestListModalNamesNoActionTwice(t *testing.T) {
 		}
 	}
 	// Without another key than the buttons and the moves there is no key line under the buttons.
-	if !strings.Contains(rows[bottom-1], "drop") {
+	if !strings.Contains(rows[bottom-1], "Drop") {
 		t.Errorf("the buttons do not end the frame: %q", rows[bottom-1])
 	}
 }

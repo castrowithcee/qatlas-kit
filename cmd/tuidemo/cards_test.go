@@ -22,7 +22,7 @@ func TestCardsTabClicksAfterScrolling(t *testing.T) {
 	}
 	var x, y, bed int
 	for row, line := range strings.Split(ansi.Strip(p.View()), "\n") {
-		if at := strings.Index(line, "[ water"); at >= 0 {
+		if at := strings.Index(line, "[ Water"); at >= 0 {
 			x, y = len([]rune(line[:at]))+2, row
 			break
 		}

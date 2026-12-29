@@ -75,13 +75,15 @@ These points are the same in every application, so that a person who knows one f
 - **`k` relieves the action bar.** Name the important actions of a page, the most important first, and do not squeeze
   in the rest: what does not fit stands in `k`. A key acts whether or not the bar names it.
 - **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. Name an icon on each action
-  (`Action.IconName`), which stands before the label, never in its place. All buttons
+  (`Action.IconName`), which stands before the label and stays where width runs short, when the button shows it alone
+  and the tooltip names it. The name of an action starts with a capital letter. All buttons
   look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
   are not shown; the help names them.
 - **One icon per meaning.** Before you name an icon, look up the meaning in `tui.StandardIcons`: places such as files or
   settings, and actions such as refresh or restart. A meaning the table lacks is added to the kit, not chosen in one
   application; only what exists in your application alone gets an icon of its own.
-- **The action bar is the one place for the buttons of a page**, one row that never wraps. The last row holds only state,
+- **The action bar is the one place for the buttons of a page.** It wraps into a further row while the workspace keeps
+  its height. Switch tooltips on, so a button that shows its icon alone is still named. The last row holds only state,
   such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
   `Chosen` on back, see the package documentation of `tui`.
 - **Answers stand at the bottom right**, after the content, in dialogs and forms alike: further ones, then cancel, and the

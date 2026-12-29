@@ -19,4 +19,4 @@
   09:27:06 api    GET /beds 200 9ms    |
   09:27:08 api    GET /beds/2 500 17ms |
                   error: bed not found |
-[ paused ]  [ fail match 1/2 ]   1-11/14
+[ Paused ]  [ Fail match 1/2 ]   1-11/14

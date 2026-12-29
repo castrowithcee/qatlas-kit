@@ -2,7 +2,7 @@ example
    Overview   Items  [Settings]              
   (General)  Advanced                        
 ---------------------------------------------
- close                         actions  help 
+ Close                         Actions  Help 
 Settings                                   x 
 +------------------------------------------+ 
 | Search…                                  | 
@@ -21,4 +21,4 @@ Settings                                   x
                                              
                                              
                                              
-* 1 unsaved change     [ discard ]  [ save ] 
+* 1 unsaved change     [ Discard ]  [ Save ] 

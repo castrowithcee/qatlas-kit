@@ -260,7 +260,7 @@ func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 		name = a.Help
 	}
 	r := keyRow{action: a.ID, ids: ids, group: a.Group, keys: strings.Join(labels, "/"),
-		name: Escape(o.text.Lookup(name))}
+		name: capitalize(Escape(o.text.Lookup(name)))}
 	if explain == "" {
 		explain = a.Explain
 	}
@@ -280,7 +280,7 @@ func (o *ActionOverview) rows() []keyRow {
 	}
 	out := o.withHints(rows())
 	for _, t := range o.spec.Targets {
-		r := keyRow{action: t.Action, ids: []ActionID{t.Action}, group: TextHelpKeysAll, name: Escape(o.text.Lookup(t.Name))}
+		r := keyRow{action: t.Action, ids: []ActionID{t.Action}, group: TextHelpKeysAll, name: capitalize(Escape(o.text.Lookup(t.Name)))}
 		if t.Explain != "" {
 			r.text = Escape(o.text.Lookup(t.Explain))
 		}

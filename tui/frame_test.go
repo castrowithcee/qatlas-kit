@@ -52,6 +52,8 @@ type styledFrame struct {
 
 func (f styledFrame) Render(spec FrameSpec) (string, []Target) { return f.Frame.Render(f.styles, spec) }
 
+func (f styledFrame) Workspace(spec FrameSpec) Rect { return f.Frame.Workspace(f.styles, spec) }
+
 func sampleFrame(t *testing.T, st Styles, lang i18n.Lang) (styledFrame, *Keymap) {
 	t.Helper()
 	keys := sampleKeymap(t, st.Charset())
@@ -126,7 +128,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 		t.Errorf("sub-tab line: %q", rows[2])
 	case !strings.HasPrefix(rows[3], "----"):
 		t.Errorf("rule: %q", rows[3])
-	case !strings.HasPrefix(rows[4], " open  save "):
+	case !strings.HasPrefix(rows[4], " Open  Save "):
 		t.Errorf("action bar: %q", rows[4])
 	case !strings.HasPrefix(rows[5], "first line") || !strings.HasPrefix(rows[6], "second line"):
 		t.Errorf("workspace: %q %q", rows[5], rows[6])
@@ -367,7 +369,7 @@ func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	spec := topSpec(100, 8)
 	spec.Input = InputText
 	spec.Footer = append(spec.Footer, Hint{Action: "back", Label: "ex.back", Priority: 2})
-	if row := barRow(f, spec); strings.TrimSpace(row) != "back  open  save" {
+	if row := barRow(f, spec); strings.TrimSpace(row) != "Back  Open  Save" {
 		t.Errorf("a text line offers %q", row)
 	}
 	spec.Input = InputNativeTerminal
@@ -485,7 +487,7 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 				}
 			case r.Y == ws.Y-1:
 				found["bar "+string(tg.Action)] = true
-				if cells != " "+labels[tg.Action]+" " {
+				if cells != " "+capitalize(labels[tg.Action])+" " {
 					t.Errorf("%d columns: the button of %s covers %q", width, tg.Action, cells)
 				}
 			default:
@@ -554,7 +556,7 @@ func TestGermanFrame(t *testing.T) {
 		{Action: "left", Label: "ex.move", Kind: HintNavigation},
 	}
 	rows := plainRows(first(f.Render(spec)))
-	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "session off") || barRow(f, spec) != " öffnen"+strings.Repeat(" ", 86)+" Hilfe " {
+	if !strings.Contains(rows[1], "Übersicht") || !strings.HasSuffix(rows[0], "session off") || barRow(f, spec) != " Öffnen"+strings.Repeat(" ", 86)+" Hilfe " {
 		t.Errorf("German frame:\n%s", strings.Join(rows, "\n"))
 	}
 }

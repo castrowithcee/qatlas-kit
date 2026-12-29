@@ -118,9 +118,9 @@ func TestSnippetsSettingsByKeyboard(t *testing.T) {
 	s.p.Press("ctrl+s")
 	s.sees("Connected.", addressMine, "Up to date.")
 
-	s.walk("○ off")
+	s.walk("○ Off")
 	s.p.Press("enter")
-	s.sees("● on", addressOrchard+", read and write")
+	s.sees("● On", addressOrchard+", read and write")
 	s.walk("Sync now")
 	s.p.Press("enter")
 	s.sees("Synced.")
@@ -168,10 +168,10 @@ func TestSnippetsSettingsByMouse(t *testing.T) {
 	s.click("Add", true)
 	s.sees("Connected.", addressHerbs+", read and write")
 
-	s.click("○ off", false)
+	s.click("○ Off", false)
 	s.sees(addressOrchard + ", read and write")
-	s.click("● on", true)
-	s.sees("○ off")
+	s.click("● On", true)
+	s.sees("○ Off")
 
 	s.click("Disconnect", false)
 	s.click("Disconnect", true)

@@ -390,7 +390,7 @@ func TestTextViewRevealsOnTheApplicationsCommand(t *testing.T) {
 	if !v.HasMasked() || v.Revealed() || strings.Contains(show(), "hunter2") {
 		t.Fatal("the text starts revealed")
 	}
-	if !strings.Contains(show(), "session = ******") || !strings.Contains(show(), "[ reveal ]") {
+	if !strings.Contains(show(), "session = ******") || !strings.Contains(show(), "[ Reveal ]") {
 		t.Errorf("hidden view:\n%s", show())
 	}
 	// The key only asks; the application decides.
@@ -398,7 +398,7 @@ func TestTextViewRevealsOnTheApplicationsCommand(t *testing.T) {
 		t.Fatal("the key must ask once and reveal nothing")
 	}
 	v.SetRevealed(true)
-	if out := show(); !strings.Contains(out, "session = hunter2-example-value") || !strings.Contains(out, "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=") || !strings.Contains(out, "[ hide ]") {
+	if out := show(); !strings.Contains(out, "session = hunter2-example-value") || !strings.Contains(out, "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=") || !strings.Contains(out, "[ Hide ]") {
 		t.Errorf("revealed view:\n%s", out)
 	}
 	// Hiding needs no permission.
