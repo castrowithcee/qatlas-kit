@@ -92,3 +92,29 @@ func TestPowerShellBacktickInWords(t *testing.T) {
 		}
 	}
 }
+
+// TestPowerShellCallInParameters fixes the quotes around a variable of a call in a parameter such as -name, which its
+// brace would end: V stands for the variable.
+func TestPowerShellCallInParameters(t *testing.T) {
+	v := Values{Named: map[string]string{"v": "1"}, Scripts: map[string]string{"s.ps1": "/s.ps1"}}
+	for command, want := range map[string]string{
+		`git log -n{{v}}`:             `git log -n"V"`,
+		`x -n/{{v}}b -f{{v}}$x`:       `x -n/"V"b -f"V"$x`,
+		"x \u2013n{{v}} \u2014n{{v}}": "x \u2013n\"V\" \u2014n\"V\"",
+		`x -f{{script:s.ps1}}`:        `x -f"V"`,
+		`x -n{{v}}"b" -n{{v}}c'b'`:    `x -n""V"b" -n"V"c'b'`,
+		"x -n{{v}}\u201cb\u201d":      "x -n\"\"V\u201cb\u201d",
+		`x -n:{{v}} -n'{{v}}'`:        `x -n:V -n"V"`,
+		`x a{{v}} a-n{{v}} --n{{v}}`:  `x aV a-nV --nV`,
+		`x {{v}} - {{v}} -1{{v}}`:     `x V - V -1V`,
+	} {
+		args, _, err := PowerShell(command, v)
+		if err != nil {
+			t.Errorf("%s: %v", command, err)
+			continue
+		}
+		if script, call := decodeScript(t, args), strings.ReplaceAll(want, "V", "${snippet_v0}"); !strings.HasSuffix(script, "; "+call) {
+			t.Errorf("%s:\ngot  %s\nwant %s", command, script, call)
+		}
+	}
+}

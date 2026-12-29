@@ -202,6 +202,16 @@ func TestPowerShellQuotesKeepValuesApart(t *testing.T) {
 		{`a:b%s`, "a:b", ""},
 		{`$x/a:b%s`, "X/a:b", ""},
 		{`($x+%s)`, "X", ""},
+		{`-n%s`, "-n", ""},
+		{`-Name%s`, "-Name", ""},
+		{`-n/%s`, "-n/", ""},
+		{`-n=%s/b`, "-n=", "/b"},
+		{"\u2013n%s", "\u2013n", ""},
+		{`-n%s"b"`, "-n", "b"},
+		{`-n%sc'b'`, "-n", "cb"},
+		{`-n%s$x`, "-n", "X"},
+		{`-n$x%s`, "-n$x", ""},
+		{`(@('','') -join%s)`, "", ""},
 	}
 	// A command for Windows has a limited length.
 	for some := range slices.Chunk(places, 4) {

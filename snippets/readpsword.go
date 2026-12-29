@@ -69,6 +69,18 @@ func (r *reader) psBare(mark string) (double bool) {
 	return double
 }
 
+// psInCall returns what stands for mark, a placeholder without quotes that begins here, in a call, with $ for its
+// variable, or an empty text for the variable alone. The brace of the variable would end a parameter such as -name.
+func (r *reader) psInCall(mark string) string {
+	if !r.psParameterAt() {
+		return ""
+	}
+	if kind, _ := quoteAt(r.rest()[len(mark):]); kind == '"' {
+		return `""$` // quotes around the variable would make a doubled one of the next
+	}
+	return `"$"`
+}
+
 // endToken begins a new token here if the one so far began at from.
 func (r *reader) endToken(from int) {
 	if r.token == from {
