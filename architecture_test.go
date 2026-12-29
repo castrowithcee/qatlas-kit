@@ -63,6 +63,16 @@ func TestProgramWithGeneralIconsCarriesNoLogo(t *testing.T) {
 	}
 }
 
+// Only the way over SFTP needs its library, so no other package of the module imports it.
+func TestOnlyTheWayOverSFTPImportsItsLibrary(t *testing.T) {
+	archtest.Check(t, os.DirFS("."), []archtest.Rule{{
+		Name:  "sftp",
+		Files: archtest.Files{Under: []string{"."}, Except: []string{"fsys/sftp"}, Tests: archtest.WithTests},
+		Check: archtest.ForbidImportPaths(archtest.Pattern(regexp.MustCompile(`^github\.com/(pkg/sftp|kr/fs)(/|$)`))),
+		Hint:  "reach a host through fsys; only its way over SFTP uses the library",
+	}}, nil)
+}
+
 func TestServersImportNoTerminalPackages(t *testing.T) {
 	archtest.Check(t, os.DirFS("."), []archtest.Rule{{
 		Name:  "web",
