@@ -1,8 +1,10 @@
 package git
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 )
@@ -61,4 +63,38 @@ func MergeMessage(ctx context.Context, h Host, root string) (string, error) {
 	// Git itself drops its comments when it opens an editor.
 	lines := slices.DeleteFunc(strings.Split(string(text), "\n"), func(l string) bool { return strings.HasPrefix(l, "#") })
 	return strings.TrimSpace(strings.Join(lines, "\n")), nil
+}
+
+// Commit commits what is staged and returns how git sums the commit up. It runs the hooks of the repository and signs
+// as in a shell, but nothing can ask a question of them. said, which may be nil, gets line by line what the hooks and
+// git say on their error output.
+func Commit(ctx context.Context, h Host, root, message string, said io.Writer) (string, error) {
+	return commit(ctx, h, root, message, said)
+}
+
+// Amend is Commit that replaces the last commit, with what is staged added to it.
+func Amend(ctx context.Context, h Host, root, message string, said io.Writer) (string, error) {
+	return commit(ctx, h, root, message, said, "--amend")
+}
+
+func commit(ctx context.Context, h Host, root, message string, said io.Writer, options ...string) (string, error) {
+	var out, errs bytes.Buffer
+	heard := &lines{take: func(line string) {
+		line = mask(line) + "\n"
+		errs.WriteString(line)
+		if said != nil {
+			_, _ = io.WriteString(said, line) // a commit does not end because nobody listens
+		}
+	}}
+	c := changing(root, nil, append([]string{"commit", "--file=-"}, options...)...)
+	c.Stdin, c.Stdout, c.Stderr = strings.NewReader(message), &out, heard
+	code, err := once(ctx, h, c)
+	heard.end()
+	switch {
+	case err != nil:
+		return "", err
+	case code != 0:
+		return "", ended{code, errs.String() + out.String()}.refusal()
+	}
+	return mask(out.String()), nil
 }

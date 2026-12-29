@@ -52,7 +52,7 @@ type ended struct {
 }
 
 func (e ended) refusal() *Error {
-	text := strings.Join(strings.Fields(e.said), " ")
+	text := mask(strings.Join(strings.Fields(e.said), " "))
 	if text == "" {
 		text = fmt.Sprintf("git ended with code %d", e.code)
 	}
