@@ -24,8 +24,13 @@ func hooksOff(ctx context.Context, h Host, root string) ([]string, error) {
 
 // alter starts such a git. Its paths are paths, not patterns, and its error is the refusal of git.
 func alter(ctx context.Context, h Host, root string, off []string, in io.Reader, args ...string) error {
+	return alterWith(ctx, h, root, []string{"GIT_LITERAL_PATHSPECS=1"}, off, in, args...)
+}
+
+// alterWith is alter with the variables env, for a command that must not take paths literally.
+func alterWith(ctx context.Context, h Host, root string, env, off []string, in io.Reader, args ...string) error {
 	var said bytes.Buffer
-	c := changing(root, []string{"GIT_LITERAL_PATHSPECS=1"}, slices.Concat(off, args)...)
+	c := changing(root, env, slices.Concat(off, args)...)
 	c.Stdin, c.Stderr = in, &said
 	code, err := once(ctx, h, c)
 	if err != nil {
