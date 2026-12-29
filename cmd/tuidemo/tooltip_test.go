@@ -10,7 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/castrowithcee/qatlas-kit/hostmetrics"
 	"github.com/castrowithcee/qatlas-kit/tui"
+	"github.com/castrowithcee/qatlas-kit/tui/hostusage"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
@@ -76,5 +78,19 @@ func TestTooltipsOfTheDemo(t *testing.T) {
 func TestTooltipFlag(t *testing.T) {
 	if err := run([]string{"-tooltip=-1s"}, io.Discard, os.Environ(), time.Now); err == nil {
 		t.Error("a negative delay passes")
+	}
+}
+
+func TestUsageValuesOfTheDemoOpenOneCard(t *testing.T) {
+	m := testModel(t, uiprefs.IconsNone)
+	m.usage, _ = hostusage.Values(hostmetrics.Snapshot{
+		CPU:    hostmetrics.Load{Percent: 12, Available: true},
+		Memory: hostmetrics.Usage{Used: 1 << 30, Total: 2 << 30, Percent: 50, Available: true},
+	}, hostusage.Options{Text: m.text})
+	for _, id := range []string{hostusage.CPU, hostusage.Memory} {
+		got := tipAt(t, m, func(r tui.MouseResult) bool { return r.Action == actUsageOpen && r.Item == id })
+		if !strings.Contains(got, "CPU") || !strings.Contains(got, "1.0 of 2 GB") {
+			t.Errorf("card over %s: %q", id, got)
+		}
 	}
 }

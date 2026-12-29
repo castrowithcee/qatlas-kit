@@ -199,7 +199,7 @@ func checkSidebarTarget(t *testing.T, at string, s *sidebarScreen, rows []string
 	if s.spec.Width < SidebarDefaultWidth {
 		return // the names are cut to nothing
 	}
-	text := ansi.Cut(rows[r.Y], r.X, r.X+r.Width)
+	text := ansi.Cut(rows[r.Y+(r.Height-1)/2], r.X, r.X+r.Width)
 	var want []string
 	glyph := s.f.styles.Glyph
 	switch {
@@ -364,6 +364,53 @@ func TestSidebarClickIsItsKey(t *testing.T) {
 	s = newSidebarScreen(t, "noneascii", 160, 24)
 	if s.click(onToggle); s.view != byKey {
 		t.Errorf("the button draws\n%s\nthe key\n%s", s.view, byKey)
+	}
+}
+
+// The button on the strip takes a click on every of its rows and gives them up before an area loses its own.
+func TestStripButtonHeight(t *testing.T) {
+	for _, window := range []bool{false, true} {
+		full := 0
+		for height := 30; height > 6; height-- {
+			s := newSidebarScreen(t, "dark", 160, height)
+			s.spec.Areas[3].Window = window
+			s.press("b")
+			button := findTarget(t, s.targets, onToggle).Rect
+			l := s.f.sidebar(s.spec)
+			need := len(s.spec.Areas)
+			if window {
+				need++
+			}
+			if want := min(max(l.rect.Height-need, 1), 3); button.Height != want || button.Width != sidebarStripWidth || button.Y+button.Height != l.rect.Y+l.rect.Height {
+				t.Fatalf("window %v, %d rows: button %+v in %+v, want %d rows at the end", window, height, button, l.rect, want)
+			}
+			if shown := l.main.page + l.main.foot; button.Height > 1 && shown < len(s.spec.Areas) {
+				t.Errorf("window %v, %d rows: %d of the areas in sight below a button of %d rows", window, height, shown, button.Height)
+			}
+			if window && l.main.foot == 1 {
+				if at := findTarget(t, s.targets, func(t Target) bool { return t.Area == s.spec.Areas[3].ID }).Rect; at.Y != button.Y-1 {
+					t.Errorf("%d rows: the pinned area at %+v, the button at %+v", height, at, button)
+				}
+			}
+			if button.Height == 3 {
+				full++
+			}
+			strip := s.view
+			for y := button.Y; y < button.Y+button.Height; y++ {
+				if s.clickAt(button.X+1, y); s.b.strips(160) {
+					t.Errorf("%d rows: a click on row %d of %+v does not expand", height, y, button)
+				}
+				if open := findTarget(t, s.targets, onToggle).Rect; open.Height != 1 {
+					t.Errorf("the button of the expanded sidebar is %+v", open)
+				}
+				if s.press("b"); s.view != strip {
+					t.Fatalf("%d rows: collapsed again, the strip differs", height)
+				}
+			}
+		}
+		if full == 0 {
+			t.Error("the button never has three rows")
+		}
 	}
 }
 

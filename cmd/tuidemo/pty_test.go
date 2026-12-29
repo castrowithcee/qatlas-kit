@@ -27,7 +27,7 @@ func TestHelperProcess(t *testing.T) {
 
 const wait = 15 * time.Second
 
-// startDemo runs the program at a pseudo-terminal of 100 by 31 cells and waits for its first screen.
+// startDemo runs the program with the tab lines at a pseudo-terminal of 100 by 31 cells and waits for its first screen.
 func startDemo(t *testing.T, args string) *ptytest.Terminal {
 	t.Helper()
 	return startDemoIn(t, args, t.TempDir())
@@ -36,7 +36,7 @@ func startDemo(t *testing.T, args string) *ptytest.Terminal {
 // startDemoIn is startDemo with tmp as the temporary directory of the program, so a test sees what it leaves.
 func startDemoIn(t *testing.T, args, tmp string) *ptytest.Terminal {
 	t.Helper()
-	term := startProgram(t, args+" -usage=false", tmp) // the real host's values change every tick, so the screens stay without the line
+	term := startProgram(t, "-navigation tabs "+args+" -usage=false", tmp) // the real host's values change every tick, so the screens stay without the line
 	expect(t, term, "Terminal building blocks at work")
 	return term
 }

@@ -43,7 +43,7 @@ func TestMain(m *testing.M) {
 func testModel(t *testing.T, icons string) *model {
 	t.Helper()
 	prefs := uiprefs.Default(schema())
-	prefs.Icons = icons
+	prefs.Icons, prefs.Navigation = icons, uiprefs.NavigationTabs // the tests of the sidebar choose it
 	root, err := newSampleRoot()
 	if err != nil {
 		t.Fatal(err)

@@ -17,6 +17,7 @@ const (
 
 // Tooltip shows a short text beside the target the pointer rests on: what the action of a button does with its key,
 // what a sign without a label does, or in full what the screen cut short. A text the target shows already gives none.
+// Over a usage value it shows the card of all values, over the status bar or under the usage line.
 // An application that wants tooltips keeps one for the screen, beside its Hover, whose MouseMode reports the motion
 // both read. The zero value is ready and on.
 type Tooltip struct {
@@ -35,6 +36,7 @@ type Tooltip struct {
 	gen   int // tells a tick of the current target from a late one
 	shown bool
 	place Rect // where Draw put it, empty for nowhere
+	wide  int  // the width of the open card of usage values
 }
 
 // TooltipSpec is what a tooltip needs of the screen it is drawn over.
@@ -93,8 +95,19 @@ func (t *Tooltip) Update(m *MouseMap, msg tea.Msg) (cmd tea.Cmd, changed bool) {
 			}
 			return nil, false
 		}
+		wide := 0
+		if stood {
+			shown, _, _ := m.tipped(t.x, t.y)
+			if c := shown.card; c != nil {
+				if target.card != nil {
+					wide = t.wide
+				} else if msg.Y == shown.Rect.Y && msg.X >= c.from && msg.X < c.to {
+					return nil, false // between two values the card stays
+				}
+			}
+		}
 		t.end()
-		t.on, t.x, t.y = spot, msg.X, msg.Y
+		t.on, t.x, t.y, t.wide = spot, msg.X, msg.Y, wide
 		switch {
 		case !ok || !target.hasTip():
 			return nil, stood
@@ -118,7 +131,7 @@ func (t *Tooltip) show() tea.Cmd {
 // end takes the tooltip away and drops the ticks on their way.
 func (t *Tooltip) end() {
 	t.gen++
-	t.shown, t.place = false, Rect{}
+	t.shown, t.place, t.wide = false, Rect{}, 0
 }
 
 func (t *Tooltip) tick(after, standard time.Duration, end bool) tea.Cmd {
@@ -147,6 +160,9 @@ func (t *Tooltip) Draw(styles Styles, view string, m *MouseMap, spec TooltipSpec
 		return view
 	}
 	rows := strings.Split(view, "\n")
+	if target.card != nil {
+		return t.drawCard(styles, rows, view, target, spec)
+	}
 	lines := target.tipLines(styles, spec, min(tooltipWidth, spec.Width-4), shownIn(rows, target.Rect))
 	if len(lines) == 0 {
 		return view
@@ -199,7 +215,7 @@ func (t Target) tipAction() ActionID {
 // tipped is the target whose tooltip the cell shows and what tells it from another one. A target with nothing but a Tip
 // takes no click, so its place tells it apart.
 func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
-	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && t.Tip != "" })
+	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && (t.Tip != "" || t.card != nil) })
 	if ok && !t.element() {
 		return t, clickSpot{owner: t.Rect}, true
 	}
@@ -208,7 +224,7 @@ func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
 }
 
 func (t Target) hasTip() bool {
-	return !t.noTip && t.Zone != ZoneOutside && (t.Tip != "" || t.tipName != "" || t.tipText != "" || t.tipAction() != "")
+	return !t.noTip && t.Zone != ZoneOutside && (t.card != nil || t.Tip != "" || t.tipName != "" || t.tipText != "" || t.tipAction() != "")
 }
 
 // shownIn is the text the rows of a screen show at r, its words apart by one space.

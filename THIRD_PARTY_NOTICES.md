@@ -69,8 +69,10 @@ the modules.
 ## Icon set of the TUI
 
 `tui/icons` embeds pictures made from SVG files of [Tabler Icons](https://github.com/tabler/tabler-icons) `v3.59.0`,
-variant `filled`, Copyright (c) 2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license
-are in `tui/icons/svg`; the PNG files in `tui/icons/png` are scaled from them and reduced to their opacity. The
+variant `filled`, and variant `outline` for `arrow-back-up`, `arrow-bar-to-right`, `arrow-forward-up`,
+`arrows-horizontal`, `braces`, `git-branch`, `maximize` and `refresh`, which have no filled variant, Copyright (c)
+2020-2026 Paweł Kuna, under the MIT License. The unchanged originals and the license are in `tui/icons/svg`; the PNG
+files in `tui/icons/png` are scaled from them and reduced to their opacity. The
 Nerd Font glyphs of the icons are code points of Nerd Fonts `v3.4.0` (`glyphnames.json`); no font data is included.
 
 ## Logos of services

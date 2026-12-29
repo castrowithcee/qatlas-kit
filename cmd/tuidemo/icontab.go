@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -28,6 +29,8 @@ const (
 	textMethodWaiting      tui.TextID = "demo.icons.waiting"
 	textMethodNone         tui.TextID = "demo.icons.nomethod"
 	textIconsKitName       tui.TextID = "demo.icons.kitname"
+	textIconsSymbol        tui.TextID = "demo.icons.symbol"
+	textIconsNerd          tui.TextID = "demo.icons.nerd"
 	textIconsEmpty         tui.TextID = "demo.icons.empty"
 	textGroupInterface     tui.TextID = "demo.icons.group.interface"
 	textGroupActions       tui.TextID = "demo.icons.group.actions"
@@ -74,23 +77,19 @@ type iconsBlock struct {
 }
 
 func iconBlocks(m *model) (map[tui.TabID]block, error) {
-	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textIconsKitName}}, Outline: true,
+	list, err := tui.NewList(tui.ListSpec{Columns: []tui.Column{{Title: textIconsKitName}, {Title: textIconsSymbol}, {Title: textIconsNerd}},
+		Outline: true,
 		Keys: tui.ListKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown, First: actFirst, Last: actLast,
 			Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, Search: actSearch},
 		Empty: textIconsEmpty}, m.tabKeys("overview", "icons"), m.text)
 	if err != nil {
 		return nil, err
 	}
-	var items []tui.ListItem
 	var groups []tui.ListGroup
 	for _, g := range icons.Groups() {
-		title := m.text.Lookup(iconGroupTexts[g.Name])
-		groups = append(groups, tui.ListGroup{Key: g.Name, Title: title})
-		for _, x := range g.Icons {
-			items = append(items, tui.ListItem{ID: tui.ItemID(x.Name), Cells: []string{string(x.Name)}, Group: g.Name, SearchText: title, IconName: x.Name})
-		}
+		groups = append(groups, tui.ListGroup{Key: g.Name, Title: m.text.Lookup(iconGroupTexts[g.Name])})
 	}
-	if err := list.SetItems(items); err != nil {
+	if err := list.SetItems(iconItems(m.text, m.symbols)); err != nil {
 		return nil, err
 	}
 	if err := list.SetGroups(groups); err != nil {
@@ -98,6 +97,38 @@ func iconBlocks(m *model) (map[tui.TabID]block, error) {
 	}
 	list.SetGrouped(true)
 	return map[tui.TabID]block{"icons": &iconsBlock{model: m, list: list}}, nil
+}
+
+// nerdCell is the first of the characters that stand in the list for the Nerd Font glyphs, one for each icon of the set:
+// a list shows a private use code point of a cell as its escape, so the glyph goes in after the list is drawn.
+const nerdCell = '\u2800'
+
+// withNerdGlyphs puts the Nerd Font glyphs of the set in the place of their stand-ins.
+func withNerdGlyphs(view string) string {
+	all := icons.General()
+	return strings.Map(func(r rune) rune {
+		if at := int(r - nerdCell); at >= 0 && at < len(all) {
+			return []rune(all[at].NerdFont)[0]
+		}
+		return r
+	}, view)
+}
+
+// iconItems are the rows of the list of icons: the icon in the form in force before the name, then its symbol in the set
+// and its Nerd Font glyph, so the three forms stand side by side.
+func iconItems(text tui.Translator, set tui.SymbolSet) []tui.ListItem {
+	var items []tui.ListItem
+	at := nerdCell
+	for _, g := range icons.Groups() {
+		title := text.Lookup(iconGroupTexts[g.Name])
+		for _, x := range g.Icons {
+			symbol := [...]string{tui.SymbolsOutline: x.Symbol, tui.SymbolsBoxes: x.Boxes, tui.SymbolsFilled: x.Filled}[set]
+			items = append(items, tui.ListItem{ID: tui.ItemID(x.Name), Group: g.Name, SearchText: title, IconName: x.Name,
+				Cells: []string{string(x.Name), cmp.Or(symbol, x.Symbol), string(at)}})
+			at++
+		}
+	}
+	return items
 }
 
 // iconGroupTexts titles the groups of the kit, by their English names.
@@ -262,6 +293,9 @@ var symbolSetNames = [...]tui.TextID{tui.SymbolsOutline: textSymbolsOutline, tui
 // setSymbols switches the symbol set of the whole program.
 func (m *model) setSymbols(set tui.SymbolSet) {
 	m.symbols = set
+	if b, ok := m.blocks[blockKey{"overview", "icons"}].(*iconsBlock); ok {
+		_ = b.list.SetItems(iconItems(m.text, set)) // the rows were accepted when the list was made
+	}
 	m.changed(textSettingSymbols, m.text.Lookup(symbolSetNames[set]))
 }
 
@@ -287,7 +321,7 @@ func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 	}
 	lines = append(lines, "")
 	view, targets := b.list.View(m.styles, room.Width, max(room.Height-len(lines), 0))
-	return append(lines, strings.Split(view, "\n")...), tui.OffsetTargets(targets, 0, len(lines))
+	return append(lines, strings.Split(withNerdGlyphs(view), "\n")...), tui.OffsetTargets(targets, 0, len(lines))
 }
 
 const (
@@ -351,6 +385,8 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textMethodWaiting:      "not answered yet",
 			textMethodNone:         "none",
 			textIconsKitName:       "Name in the kit",
+			textIconsSymbol:        "Symbol",
+			textIconsNerd:          "Nerd Font",
 			textIconsEmpty:         "No icon matches.",
 			textGroupInterface:     "Interface",
 			textGroupActions:       "Actions",
@@ -388,6 +424,8 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textMethodWaiting:      "noch keine Antwort",
 			textMethodNone:         "keines",
 			textIconsKitName:       "Name im Kit",
+			textIconsSymbol:        "Symbol",
+			textIconsNerd:          "Nerd Font",
 			textIconsEmpty:         "Kein Icon passt.",
 			textGroupInterface:     "Oberfläche",
 			textGroupActions:       "Aktionen",

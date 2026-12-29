@@ -98,6 +98,8 @@ These points are the same in every application, so that a person who knows one f
   no place for warnings or long explanations. A tool that offers it lets a person switch it off (`Tooltip.Off`).
   The key stands last, in the accent colour and without brackets. A tool that writes its own sentence gives the key
   apart from it (`Target.TipKey`), so all tooltips look the same. A text the target already shows gives no tooltip.
+  Over any usage value it is one card with all of them and their amounts (`UsageValue.Card`), so a tool shows these
+  values on a page as well.
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It shows the same icons, the key at the right, and a line
@@ -199,12 +201,15 @@ From here on the application chooses. Icons, animations, arrangement and charts 
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.
-- **The sidebar** is one of the forms of the navigation a tool can offer: it stands at the left below the header with
-  the areas and their pages, saves the lines of the tabs where height is scarce, and collapses to a strip of icons.
+- **The sidebar** is the standard for the navigation: it stands at the left below the header with the areas and their
+  pages and collapses to a strip of icons. Common terminals are short of height, not of width, and many areas fit below
+  each other better than into one line. The tabs at the top are a choice in the settings
+  (`uiprefs.Schema.Navigations`): in a program with a sidebar of its own, such as an editor, two of them would stand
+  side by side. A tool with two or three areas without pages may start with tabs (`uiprefs.Schema.DefaultNavigation`).
   The strip is the one place where an icon stands without its name: the name stays reachable through the current place
   in the header, the expanded sidebar and the menu `m`.
-- **Possibilities, not duties:** themes of your own, a form of the navigation the user can choose, a usage line,
-  a status bar, a third level of the navigation. The beekeeper's tool has three areas and needs none of them.
+- **Possibilities, not duties:** themes of your own, further forms of the navigation, a usage line, a status bar, a
+  third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 
 ## Calm pages and clear texts
 
@@ -239,7 +244,7 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    settings last.
 2. Which pages lie below the areas? Which form does the navigation have? Do digit keys open the areas? Better not:
    the digits shift with every new area.
-   *Default:* the tab line, no digit keys.
+   *Default:* the sidebar with tabs as a choice in the settings, no digit keys.
 3. What does the header show?
    *Default:* the header and status bar described above, with the note on a newer release where the application updates
    itself.

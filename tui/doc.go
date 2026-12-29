@@ -115,8 +115,9 @@
 // and no target, and the sub-tab line stays empty so the workspace keeps its height. FrameSpec.Icon stands
 // before the product name and Area.Icon before the title of its tab, each as "icon name"; no icon is drawn in an ASCII
 // terminal. The application chooses the icon set; the kit knows none. Nerd Font glyphs measure one cell, but a
-// font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation:
-// NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
+// font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation.
+// NavSidebar is the standard for an application; without a choice of its own package uiprefs starts with it where
+// the application offers it. NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
 // current place as "Area ▾ › Tab ▾ › Section ▾", the tab only where the area has more than one and the section
 // only where the active tab has sections, and gives the freed rows, the section line's included, to the
 // workspace. Each piece is a click target of ZonePath that carries the area, the tab piece also the tab and
@@ -167,7 +168,8 @@
 // that has the name of the area as its title, a tooltip gives the name, and the header names the current place behind
 // the version, such as "Settings › General". The icon of the current area is filled, also on one of its pages, and
 // stands in brackets without colour. The button at the lower end, « or », and the action SidebarKeys.Toggle collapse
-// and expand it; ActionSidebar of SuggestedActions has the key b.
+// and expand it; ActionSidebar of SuggestedActions has the key b. On the strip the button is three rows high and a click
+// target all over; where the height is scarce it shrinks to one row before an area loses its row.
 //
 // The expanded sidebar is SidebarDefaultWidth cells wide, and the left button drags the line beside it between
 // SidebarNarrowest and SidebarWidest. The line is highlighted under the pointer, where no fill shows with its colours
@@ -236,6 +238,16 @@
 // application samples on its own tick. The product name stands bold in the accent colour, bold without
 // colour.
 //
+// A Tooltip over any usage value, in the usage line or the status bar, shows the card of all values of
+// FrameSpec.Usage, also of those without room there: a line each with the long name and UsageValue.Card, else Text,
+// the value under the pointer marked, in the colour of its level and without colour with its mark. The card stands
+// at the same place for every value, directly over the status bar at its left end, or directly under the usage line
+// at the side of UsageAlign. It follows the rules of a tooltip: the same delay, ended by a key, a click, the wheel
+// and by leaving the values, and only where the application keeps a Tooltip. It stays open from one value to the next,
+// and new numbers move and resize nothing; a longer line widens it. A screen too low for all lines shows no card.
+// No value has a tooltip of its own. Since the card needs a mouse, an application shows its values on a page as well;
+// a click on a value runs UsageAction, which on a phone is the way there.
+//
 // The action bar holds the actions of the page as buttons, in a row directly below the rule in every form of the
 // navigation. An application names them in FrameSpec.Footer and needs nothing more; FrameSpec.Bar puts the most
 // important ones first. At the left stand the actions of Bar in their order, the answers of an open question, the other
@@ -278,9 +290,9 @@
 // the values of FrameSpec.Usage, always with their short labels, then the position and the hints without an action; at
 // the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0". The header keeps
 // the name, the running version and the current place where the form of the navigation puts it there, and there is no
-// usage line. Marks and note take clicks as in the header and a value runs UsageAction; the tooltip of a value names it in
-// full, such as "CPU 12%", also without an action. The hints with an action are no part of the bar: they stand in the
-// action bar and the action overview. With nothing to show there is no bar, and the workspace reaches the last row.
+// usage line. Marks and note take clicks as in the header and a value runs UsageAction. The hints with an action are
+// no part of the bar: they stand in the action bar and the action overview. With nothing to show there is no bar, and
+// the workspace reaches the last row.
 //
 // Where the width runs short, first the usage values go by Rank until one is left and the marks take their shorter
 // forms, the normal ones first. Then that value goes, the hints, the position, the word "Update" and the marks that need
@@ -1801,7 +1813,8 @@
 //     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
 //     click target.
 //   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice
-//     or NavSidebar. Default: NavTabs, the tab line with sub-tabs.
+//     or NavSidebar, the standard for an application. Default: NavTabs, the tab line with sub-tabs, since the
+//     sidebar needs FrameSpec.Sidebar.
 //   - FrameSpec.Sidebar: the state of the sidebar of NavSidebar, which CheckFrame asks for. Default: nil, no sidebar.
 //   - SidebarSpec.Width and Collapsed: the choice to start with. Default: 0 and false, SidebarDefaultWidth and
 //     expanded.

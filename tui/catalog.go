@@ -65,6 +65,8 @@ const (
 	TextInboxInfo      TextID = "tui.messages.info"
 
 	TextHeaderUpdate TextID = "tui.header.update"
+	// TextUsageOf is the used and the whole amount on the card of the usage values.
+	TextUsageOf TextID = "tui.usage.of"
 
 	TextKeyTest       TextID = "tui.key.test"
 	TextKeyStart      TextID = "tui.key.start"
@@ -564,6 +566,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainInbox:     "Shows the messages with their details.",
 			TextCommandInbox:     "Shows the messages with their details.",
 			TextHeaderUpdate:     "Update",
+			TextUsageOf:          "%s of %s",
 			TextExplainSave:      "Saves your changes.",
 			TextExplainHelp:      "Opens the help with topics and the keys of this screen.",
 			TextExplainCommands:  "Goes to a page or runs an action by its name.",
@@ -1042,6 +1045,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainInbox:     "Zeigt die Meldungen mit ihren Details.",
 			TextCommandInbox:     "Zeigt die Meldungen mit ihren Details.",
 			TextHeaderUpdate:     "Update",
+			TextUsageOf:          "%s von %s",
 			TextExplainSave:      "Speichert Ihre Änderungen.",
 			TextExplainHelp:      "Öffnet die Hilfe mit Themen und den Tasten dieses Bildschirms.",
 			TextExplainCommands:  "Öffnet eine Seite oder führt eine Aktion aus, jeweils über den Namen.",

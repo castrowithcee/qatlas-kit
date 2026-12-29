@@ -21,6 +21,30 @@ func sidebarDemo(t *testing.T, width int) *model {
 	return m
 }
 
+// Without a choice of its own the demo starts with the sidebar, on a narrow terminal with its strip, and the settings
+// lead to the tabs.
+func TestDemoStartsWithTheSidebar(t *testing.T) {
+	prefs := uiprefs.Default(schema())
+	if prefs.Navigation != uiprefs.NavigationSidebar {
+		t.Fatalf("the demo starts with %q", prefs.Navigation)
+	}
+	for width, names := range map[int]bool{130: true, 80: false} {
+		m, err := newModel(prefs, tui.ProfileNone, tui.CharsetUnicode, []string{}, t.TempDir(), sampleToday)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.Update(tea.WindowSizeMsg{Width: width, Height: 30})
+		if view := ansi.Strip(m.view); m.zone != tui.ZoneSidebar || strings.Contains(view, "« Collapse") != names || strings.Contains(view, "»") == names {
+			t.Errorf("%d columns, focus on %s:\n%s", width, m.zone, view)
+		}
+		m.applySetting(uiprefs.FieldNavigation, tui.FormValue{Choice: uiprefs.NavigationTabs})
+		m.Update(nil) // draws
+		if view := ansi.Strip(m.view); m.zone != tui.ZoneTabs || strings.ContainsAny(view, "«»") {
+			t.Errorf("%d columns with tabs, focus on %s:\n%s", width, m.zone, view)
+		}
+	}
+}
+
 func sidebarKeys(m *model, keys ...string) {
 	codes := map[string]tea.KeyPressMsg{"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown},
 		"left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight}, "enter": {Code: tea.KeyEnter},
