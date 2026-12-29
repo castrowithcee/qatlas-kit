@@ -528,7 +528,8 @@ func TestFileBrowserChoosesColumns(t *testing.T) {
 	clickText(t, b, 80, 16, "Owner", "[")     // the box
 	b.Update(press("enter"))                  // the marked row again: owner off
 	clickText(t, b, 80, 16, "Rights", "[")
-	b.Wheel(-5)
+	b.Update(keyPress("up"))
+	b.Update(keyPress("up"))
 	b.Act("toggle") // size off
 	clickText(t, b, 80, 16, "", "done")
 	if got := titles(160); got != "NAME ^ RIGHTS GROUP" || b.Columns() != (FileColumns{Rights: true, Group: true}) {

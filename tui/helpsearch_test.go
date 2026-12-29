@@ -516,7 +516,7 @@ func TestHelpSearchWindowAndTargetsCountTheBlankLine(t *testing.T) {
 	}
 	h.search.move(3)
 	plain := helpPlain(t, h, 60, 9)
-	if h.search.top != 2 || !strings.Contains(plain, "> Watering > Rain barrel") || strings.Contains(plain, "Tips") {
-		t.Errorf("top %d, the marked hit is not in view:\n%s", h.search.top, plain)
+	if h.search.view.offset != 2 || !strings.Contains(plain, "> Watering > Rain barrel") || strings.Contains(plain, "Tips") {
+		t.Errorf("top %d, the marked hit is not in view:\n%s", h.search.view.offset, plain)
 	}
 }

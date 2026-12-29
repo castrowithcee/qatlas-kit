@@ -157,7 +157,8 @@ func TestSettingsTargetsLieOnWhatIsDrawn(t *testing.T) {
 	}
 }
 
-// Keys and wheel bring every field into view with its value, read-only ones included, and the focus stays in sight.
+// Keys and wheel bring every field into view with its value, read-only ones included. The keys keep the focus in
+// sight, the wheel leaves it where it is and scrolls only the sections that stand on screen.
 func TestSettingsScrollToEveryField(t *testing.T) {
 	st := looks(t)["noneascii"]
 	for _, width := range []int{45, 80, 100, 200} {
@@ -189,7 +190,19 @@ func TestSettingsScrollToEveryField(t *testing.T) {
 					}
 					look()
 				}
-				if len(seen) != len(f.fields) || f.Focused() != "soil" {
+				want, focus := len(f.fields), FieldID("soil")
+				if wheel {
+					focus = "name"
+					if f.single {
+						want = 0
+						for _, field := range f.fields {
+							if field.Section == f.fields[f.focus].Section {
+								want++
+							}
+						}
+					}
+				}
+				if len(seen) != want || f.Focused() != focus {
 					t.Errorf("%dx%d, wheel %v: seen %v, focus %s", width, height, wheel, seen, f.Focused())
 				}
 			}

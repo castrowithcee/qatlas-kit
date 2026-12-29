@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -409,21 +408,23 @@ type Form struct {
 	warnOther []FormWarning
 	open      bool
 	pick      int
-	// listTop is the first value the open list showed, so the list moves only as far as the mark needs, and listRows
+	// values is the part of the open list in sight, which moves only as far as the mark needs, and listRows
 	// how many it showed.
-	listTop, listRows int
-	// away says that the form was scrolled from the focused field and shows the lines from scroll on; seen is what
-	// the last drawing showed.
-	away bool
-	seen formWindow
+	values   wheelView
+	listRows int
+	// away says that the form was scrolled from the focused field and shows the lines from scroll on, wheeled that
+	// the wheel or the scroll bar did it, which may start at any line; seen is what the last drawing showed.
+	away    bool
+	wheeled bool
+	seen    formWindow
 	// peek is a section without a field that takes input, shown while the focus stays in another one, and single
 	// says that the last drawing showed only one section.
 	peek   SectionID
 	single bool
-	// stops are the places the scroll bar leads to, line the first line shown and lastLine that at the end of the
-	// fields, as the last drawing found them.
-	stops          []formStop
-	line, lastLine int
+	// stops are, in a form in which no field takes input, the lines its scroll positions start on, and lastLine that
+	// of the scroll bar at the end of the fields, as the last drawing found them.
+	stops    []int
+	lastLine int
 	// hintGives lets the hint of the focused field give way to the height while a layout is drawn.
 	hintGives bool
 	// cal says that the calendar of the focused date field is open, on the day calDay.
@@ -1172,10 +1173,14 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 			return f.Act(b.Action)
 		}
 	}
-	if focus == InputText && f.fields[f.focus].Kind == FieldMaskedBlock {
-		return "", f.editBlock(msg)
+	if focus == InputText && f.hidden() && f.editsText(msg) {
+		f.reveal()
+		return "", true
 	}
-	if focus == InputText {
+	if focus == InputText && f.fields[f.focus].Kind == FieldMaskedBlock && f.editBlock(msg) {
+		return "", true
+	}
+	if focus == InputText && f.fields[f.focus].Kind != FieldMaskedBlock {
 		field := &f.fields[f.focus]
 		if field.Kind == FieldTags && f.removeLast(msg) {
 			return "", true
@@ -1189,9 +1194,27 @@ func (f *Form) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 			f.changed(f.focus)
 			f.splitTags()
 		}
-		return "", handled
+		if handled {
+			return "", true
+		}
+	}
+	// A key of the application on a field out of sight only brings it into sight.
+	if id, ok := f.table.Match(msg, focus); ok && f.table.actsOnEntry(id) && f.hidden() {
+		f.reveal()
+		return "", true
 	}
 	return "", false
+}
+
+// editsText reports whether msg changes, selects or copies in the focused text other than by typing or pasting.
+func (f *Form) editsText(msg tea.KeyPressMsg) bool {
+	name := KeyName(msg)
+	if _, _, selected := f.fields[f.focus].line.selection(); name == copyKey || name == cutKey {
+		return selected
+	}
+	_, selects := lineSelects[name]
+	_, edits := lineEditOf(msg)
+	return selects || edits || name == selectAllKey || name == undoKey || name == redoKey
 }
 
 // editBlock applies a key press to the focused block field: backspace and delete clear it, typed text is
@@ -1214,6 +1237,7 @@ func (f *Form) editBlock(msg tea.KeyPressMsg) bool {
 // whole, with the reason under the field, for a character other than line break and tab or a value over
 // the limit; the value then stays as it was. It reports whether the text changed the field.
 func (f *Form) addToBlock(text string, replace bool) bool {
+	f.away = false // the field comes into view, with the problem of a refused text
 	field := &f.fields[f.focus]
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
 	if !utf8.ValidString(text) || strings.IndexFunc(text, func(r rune) bool { return r != '\n' && r != '\t' && unicode.IsControl(r) }) >= 0 {
@@ -1279,6 +1303,16 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	if f.focus < 0 {
 		return f.actReadOnly(id)
 	}
+	if f.hidden() {
+		// A key that acts on a field out of sight only brings it into sight, a key that moves goes on from it.
+		switch marked := f.markedOffer(); {
+		case id == k.Enter || id == k.Toggle || id == k.Next && (f.canComplete() || marked != nil && !marked.offerHeld()):
+			f.reveal()
+			return "", true
+		case f.wheeled && slices.Contains([]ActionID{k.Up, k.Down, k.PageUp, k.PageDown, k.Next, k.Prev, k.Left, k.Right, k.First, k.Last}, id):
+			f.reveal()
+		}
+	}
 	field := &f.fields[f.focus]
 	switch id {
 	case k.Up, k.Down:
@@ -1306,11 +1340,15 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	if f.open {
 		switch id {
 		case k.Up:
+			f.values.follow()
 			f.pick = max(f.pick-1, 0)
 		case k.Down:
+			f.values.follow()
 			f.pick = min(f.pick+1, len(field.Choices)-1)
 		case k.Enter:
-			f.choose(f.pick)
+			if !f.values.reveal(f.pick, f.listRows) {
+				f.choose(f.pick)
+			}
 		case k.Back:
 			f.open = false
 		}
@@ -1350,7 +1388,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		}
 		switch kind {
 		case FieldChoice:
-			f.open, f.pick, f.listTop = true, field.choice, 0
+			f.open, f.pick, f.values = true, field.choice, wheelView{}
 		case FieldKey:
 			f.capture = true
 		case FieldList:
@@ -1513,6 +1551,7 @@ func (f *Form) choose(j int) {
 	// Apply may have changed or rebuilt the form.
 	if i := f.index(id); taken && i >= 0 && !f.saves(i) && i == f.focus && f.btn < 0 && f.fields[i].KeepOpen {
 		f.open, f.pick = true, min(j, len(f.fields[i].Choices)-1)
+		f.values.follow()
 	}
 }
 
@@ -1696,17 +1735,26 @@ func (f *Form) clickFocus(item string) bool {
 	return false
 }
 
-// Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
-// the ends.
+// Wheel scrolls the form by WheelTextLines lines a notch, stops at both ends and leaves the focus where it is; where
+// everything fits it does nothing. A form in which no field takes input scrolls by whole fields. An open list of values,
+// and the entries under a path or tag field while they can move, it scrolls instead and leaves the mark. In the open
+// calendar a notch moves by a week.
 func (f *Form) Wheel(steps int) {
 	defer f.report(false)
 	f.settle()
+	if f.capture {
+		return
+	}
 	if f.focus < 0 {
-		f.scrollBy(steps)
+		f.scroll = f.wheelBlock(steps)
 		return
 	}
 	if f.open {
-		f.pick = WheelStep(f.pick, len(f.fields[f.focus].Choices), steps)
+		f.values.wheel(len(f.fields[f.focus].Choices), f.listRows, steps)
+		return
+	}
+	if l := f.suggesting(); l != nil && l.canWheel(steps) {
+		l.wheel(steps)
 		return
 	}
 	if f.cal {
@@ -1720,87 +1768,94 @@ func (f *Form) Wheel(steps int) {
 		}
 		return
 	}
-	if f.btn >= 0 {
-		return
-	}
-	by := 1
-	if steps < 0 {
-		by, steps = -1, -steps
-	}
-	for range steps {
-		if f.scrollHidden(by) {
-			continue
-		}
-		// After a move the next drawing has to say what is out of sight, so no field is passed unseen.
-		unseen := f.seen.above != nil && slices.ContainsFunc(f.fields, func(field formField) bool { return field.Kind == FieldReadOnly })
-		peek := f.peek
-		if f.move(by) && unseen || f.peek != peek {
-			break
-		}
-	}
+	f.scrollLine(f.seen.wheelTop(steps))
 }
 
-// formStop is a field that may take the focus, or where none does a field that may stand first, and the first line
-// the form then shows. Beside a field with the focus, field -1 is a line the form shows without moving the focus.
-type formStop struct{ field, line int }
+// CanWheel reports whether Wheel(steps) would scroll or move a week in the calendar, so that the application may
+// scroll what surrounds a form that is at its end.
+func (f *Form) CanWheel(steps int) bool {
+	switch {
+	case f.capture:
+		return false
+	case f.focus < 0:
+		return f.wheelBlock(steps) != f.scroll
+	case f.open:
+		return f.values.can(len(f.fields[f.focus].Choices), f.listRows, steps)
+	case f.cal:
+		return steps != 0
+	}
+	if l := f.suggesting(); l != nil && l.canWheel(steps) {
+		return true
+	}
+	return f.seen.wheelTop(steps) != f.seen.top
+}
 
-// scrollTo gives the focus to the field that shows the form from about line at on. The focus moves no further than
-// that takes, so a form at one of its ends keeps it. Where a read-only field stands there, the form only scrolls.
+// wheelBlock is the first block steps notches lead to in a form in which no field takes input.
+func (f *Form) wheelBlock(steps int) int {
+	if len(f.stops) == 0 || steps == 0 {
+		return f.scroll
+	}
+	at := min(f.scroll, len(f.stops)-1)
+	i, found := slices.BinarySearch(f.stops, f.stops[at]+steps*WheelTextLines)
+	if steps < 0 && !found {
+		i--
+	}
+	return max(min(i, len(f.stops)-1), 0)
+}
+
+// scrollLine shows the form from line top on and leaves the focus.
+func (f *Form) scrollLine(top int) {
+	if f.seen.above == nil || top == f.seen.top {
+		return
+	}
+	f.away, f.wheeled, f.scroll = true, true, top
+	f.seen.top, f.seen.end = top, f.seen.cut(top)
+}
+
+// hidden reports whether the form was scrolled from the focused field so far that its value is out of sight.
+func (f *Form) hidden() bool {
+	w := f.seen
+	return f.away && f.focus >= 0 && !f.onButton() && w.above != nil && (w.row < w.top || w.row >= w.top+w.height)
+}
+
+// reveal lets the form follow the focus again.
+func (f *Form) reveal() {
+	f.unpeek()
+	f.away, f.seen = false, formWindow{}
+}
+
+// scrollTo shows the form from line at on, as the wheel does: the scroll bar leaves the focus.
 func (f *Form) scrollTo(at int) {
 	defer f.report(false)
-	if len(f.stops) == 0 || f.Unfolded() || f.capture {
+	if f.Unfolded() || f.capture {
 		return
 	}
-	at = max(min(at, f.lastLine), 0)
-	if at == f.line {
+	if f.focus >= 0 {
+		f.scrollLine(max(min(at, f.seen.maxTop()), 0))
 		return
 	}
-	now := f.focus
-	if now < 0 {
-		now = f.scroll
+	if len(f.stops) == 0 {
+		return
 	}
-	far := func(s formStop) int {
-		if s.field < 0 {
-			return 0
-		}
-		return max(s.field-now, now-s.field)
+	if at >= f.lastLine {
+		f.scroll = len(f.stops) - 1
+		return
 	}
-	stop := slices.MinFunc(f.stops, func(a, b formStop) int {
-		return cmp.Or(cmp.Compare(max(a.line-at, at-a.line), max(b.line-at, at-b.line)), cmp.Compare(far(a), far(b)))
-	})
-	// The hint of the field that takes the focus may push the end out of view, so only the outermost field is sure
-	// to show it.
-	switch at {
-	case 0:
-		stop = f.stops[0]
-	case f.lastLine:
-		stop = f.stops[len(f.stops)-1]
-		// The focused field may be the last stop while read-only fields stand below it.
-		if w := f.seen; w.tail {
-			stop = formStop{-1, w.last()}
-		}
+	i, _ := slices.BinarySearch(f.stops, at)
+	if i == len(f.stops) || i > 0 && at-f.stops[i-1] <= f.stops[i]-at {
+		i--
 	}
-	to := stop.field
-	if to < 0 {
-		f.away, f.scroll = true, stop.line
-	} else if f.focus < 0 {
-		f.scroll = to
-	} else {
-		f.setFocus(to)
-	}
+	f.scroll = max(i, 0)
 }
 
 // formValues is the scroll bar of the open list of values, apart from that of the form.
 type formValues struct{ *Form }
 
-// scrollTo makes value at the first one shown; the marked one keeps its place on the screen.
+// scrollTo makes value at the first one shown, as the wheel does.
 func (f formValues) scrollTo(at int) {
-	if !f.open {
-		return
+	if f.open {
+		f.values.to(at, len(f.fields[f.focus].Choices), f.listRows)
 	}
-	n := len(f.fields[f.focus].Choices)
-	at = max(min(at, n-f.listRows), 0)
-	f.pick, f.listTop = WheelStep(f.pick, n, at-f.listTop), at
 }
 
 // Hints are the keys of the focused field for FrameSpec.Footer: what enter does there, toggle on a multiple

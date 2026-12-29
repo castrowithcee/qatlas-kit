@@ -174,19 +174,19 @@ func TestAContextMenuScrollsOverItsLines(t *testing.T) {
 	draw()
 	menu.scrollTo(1)
 	draw()
-	if menu.offset != 1 || menu.cursor != 1 {
+	if menu.offset != 1 || menu.cursor != 0 {
 		t.Errorf("scrolled by one: offset %d, mark %d", menu.offset, menu.cursor)
 	}
 	menu.scrollTo(2)
 	draw()
-	if menu.offset != 2 || menu.cursor != 2 {
+	if menu.offset != 2 || menu.cursor != 0 {
 		t.Errorf("scrolled to the end: offset %d, mark %d", menu.offset, menu.cursor)
 	}
-	menu.Wheel(1)
+	menu.Wheel(-1)
 	draw()
 	menu.scrollTo(0)
 	draw()
-	if menu.offset != 0 || menu.cursor > 1 {
+	if menu.offset != 0 || menu.cursor != 0 {
 		t.Errorf("scrolled back: offset %d, mark %d", menu.offset, menu.cursor)
 	}
 }
