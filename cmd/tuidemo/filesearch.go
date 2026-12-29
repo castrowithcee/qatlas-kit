@@ -52,7 +52,7 @@ func (b *filesBlock) searchArchive(s tui.FileSearch) {
 			found.End, found.Limit = tui.FileSearchMatchLimit, projectpath.DefaultMaxMatches
 			break
 		}
-		found.Matches = append(found.Matches, tui.FileMatch{Path: []string{archiveDir, e.Name}})
+		found.Matches = append(found.Matches, tui.FileMatch{Path: []string{archiveDir, e.Name}, Mark: e.Mark})
 	}
 	b.browser.SetMatches(s, found)
 }
@@ -88,7 +88,8 @@ func (b *filesBlock) answer(d searchDone) {
 		case mt.Link:
 			kind = tui.FileLink
 		}
-		found.Matches = append(found.Matches, tui.FileMatch{Path: strings.Split(rel, string(filepath.Separator)), Kind: kind})
+		found.Matches = append(found.Matches, tui.FileMatch{Path: strings.Split(rel, string(filepath.Separator)), Kind: kind,
+			Mark: sampleMarks[filepath.ToSlash(rel)]})
 	}
 	switch d.res.End {
 	case projectpath.EntryLimit:
