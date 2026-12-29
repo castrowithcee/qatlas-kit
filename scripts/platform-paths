@@ -2,3 +2,4 @@ _(windows|darwin|linux|unix|other|nolinux)(_test)?\.go$
 ^(archive|background|browser|checksum|configfile|diskusage|docker|doctor/syscheck|exteditor|extprogram|filelock|fileretry|fsys|hostmetrics|localipc|projectpath|ptytest|release/installer|release/releasebuild|selfupdate|snippets/snippetlist|snippets/snippetsource|snippets/snippetsync|sqlite|sudosftp|sysservice|tcppeer|transition|trash|userservice|vault|vaultproc)/
 ^(auditlog/auditlog_test|cli/confirm|cmd/tuidemo/pty_test|snippets/(id|import|quoted|reader|readps|readsh|source|sourcewrite|placeholder|powershell|script|scriptcall|scriptref|scriptwrite|version)(_test)?|snippets/snippets_test|snippets/snippetpick/shell_pty_test|tui/keypty_test|uiprefs/language_test|uiprefs/uiprefs_test)\.go$
 ^(scripts/|\.gitattributes$|go\.mod$|go\.sum$|justfile$|\.github/workflows/(ci|final-check)\.yml$)
+^git/
