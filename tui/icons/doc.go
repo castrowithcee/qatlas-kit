@@ -8,21 +8,23 @@
 // The package stands apart from tui, so a program that does not import it carries none of the pictures. How an icon is
 // drawn, as a picture, a Nerd Font glyph or a symbol, is the contract of tui.Icons.
 //
-// Every icon has a picture in one colour, which takes the colour of its text, and a glyph of Nerd Fonts 3. The glyphs
-// are those of the release v3.4.0 (glyphnames.json), each used once.
+// Every icon has a picture in one colour, which takes the colour of its text, a glyph of Nerd Fonts 3 and a symbol. The
+// glyphs are those of the release v3.4.0 (glyphnames.json), each used once.
 //
-// Only an icon whose meaning a symbol carries has one, in each of the three symbol sets. A symbol is one cell wide in
-// every terminal and has no emoji form. An icon without a symbol shows nothing where a terminal draws neither picture
-// nor glyph, so an application shows its name next to it; a list keeps its columns aligned either way. Role is empty
-// for most icons, which keeps the colour of the text; an application sets one on the icons it wants coloured.
+// A symbol is one cell wide in every terminal, has no emoji form and is outside the APL block. It is the same in all
+// three symbol sets where the set has no drawing of its own. Two icons share a symbol only where they mean nearly the
+// same: Success and Check, and File, FileText, FileCode and FileSettings. Which symbols a terminal can draw depends on
+// its font and the fonts it falls back to, which the kit cannot tell. Role is empty for most icons, which keeps the
+// colour of the text; an application sets one on the icons it wants coloured.
 //
 // Groups returns the icons by subject, General all of them in the same order. The icons by their names:
 //
 //   - Interface: Home, Window, List, Search, Eye, Diamond, Menu, Apps, Dashboard, LayoutDashboard, LayoutGrid,
 //     LayoutList, LayoutKanban, LayoutSidebar, Filter, SortAscending, SortDescending, Link, ExternalLink, Pin,
-//     Bookmark, Star, Heart, Tag, Tags, Category, Stack, Browser
+//     Bookmark, Star, Heart, Tag, Tags, Category, Stack, Browser, ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
+//     Collapse, Expand, Split, SplitRows, SidebarRight, SidebarTop, SidebarBottom, FullScreen, Resize
 //   - Actions: Edit, Plus, Check, Cross, Trash, Copy, Pencil, Download, Send, Replace, Exchange, Archive, Share,
-//     ZoomIn, ZoomOut, Wand
+//     ZoomIn, ZoomOut, Wand, Undo, Redo, Refresh, Insert, Select, More, Clear
 //   - State: Help, Warning, Success, Info, Alert, CircleCross, CircleMinus, CirclePlus, CircleDot, Forbidden, Bell,
 //     BellRinging, Hourglass, Flag, Lightbulb, Bolt
 //   - Flow: Play, Pause, Stop, Record, SkipBack, SkipForward, Timeline, Automation
@@ -30,7 +32,8 @@
 //     FileDiff, FileDownload, FileUpload, FileSpreadsheet, FileSettings, Clipboard, ClipboardCheck, Notes, Book,
 //     Photo, Video
 //   - System: Settings, Server, Database, Desktop, Mobile, Tablet, Floppy, Usb, Terminal, Container, Package, Box,
-//     Cloud, CloudComputing, CloudConnection, Globe, Sitemap, Gauge, Temperature, Bug, Code, Puzzle, Tool, Versions
+//     Cloud, CloudComputing, CloudConnection, Globe, Sitemap, Gauge, Temperature, Bug, Code, Puzzle, Tool, Versions,
+//     GitBranch, Snippet, Mouse
 //   - Security: Lock, Key, Shield, ShieldCheck, ShieldLock, Vault, Badge
 //   - Communication: Message, User, Chat, Messages, Mail, MailOpened, Inbox, Phone, Microphone, Headset
 //   - Time and data: Calendar, CalendarEvent, Clock, Alarm, ChartPie, ChartDonut, ChartArea, ChartScatter, Report,
