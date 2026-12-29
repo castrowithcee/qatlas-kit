@@ -135,14 +135,16 @@ type pictureKey struct {
 
 // The text holds a placeholder where an icon stands, so whatever is drawn over it hides the icon too, and Place finds
 // the cell and the colours it ended up in. A placeholder two cells wide is an unassigned code point of plane 3, one of
-// a single cell a private one of plane 16; iconFaded marks one in the dimmed screen behind a window. None is printable,
-// so Escape masks them in foreign text.
+// a single cell a private one of plane 16; iconFaded marks one in the dimmed screen behind a window and iconTinted one
+// in an element colour, which its glyph keeps in place of that of its Role. None is printable, so Escape masks them in
+// foreign text.
 const (
-	iconWide   = 0x3E000
-	iconNarrow = 0x10E000
+	iconWide   = 0x3C000
+	iconNarrow = 0x10C000
 	iconFaded  = 0x800
+	iconTinted = 0x1000
 	maxIcons   = iconFaded
-	iconCodes  = 2 * maxIcons
+	iconCodes  = 4 * maxIcons
 )
 
 // isIconPlaceholder reports whether r stands for an icon in drawn text.
@@ -451,6 +453,17 @@ func (s Styles) Icon(name IconName) string {
 	return ""
 }
 
+// iconIn is Icon in the element colour c, which counts for a picture of one colour and for the glyph. Without c and
+// without colour it is Icon.
+func (s Styles) iconIn(c ElementColor, name IconName) string {
+	icon := s.Icon(name)
+	if _, ok := s.elementShades(c); !ok || icon == "" {
+		return icon
+	}
+	r, _ := utf8.DecodeRuneInString(icon)
+	return s.Element(c).Render(string(r | iconTinted))
+}
+
 // iconOr is the icon name where the styles hold one of that name, whether or not it shows, else glyph where it may
 // stand.
 func (s Styles) iconOr(name IconName, glyph string) string {
@@ -540,7 +553,7 @@ func (i *Icons) draw(styles Styles, r rune, around uv.Style) (string, image.Imag
 	if r >= iconNarrow {
 		base = iconNarrow
 	}
-	at, faded := int(r-base)&^iconFaded, (r-base)&iconFaded != 0
+	at, faded, tinted := int(r-base)&(maxIcons-1), (r-base)&iconFaded != 0, (r-base)&iconTinted != 0
 	if styles.icons.defs != i.defs || at >= len(i.defs.icons) {
 		return blankIcon(r), nil
 	}
@@ -551,7 +564,7 @@ func (i *Icons) draw(styles Styles, r rune, around uv.Style) (string, image.Imag
 	glyph := styles.icons.glyph(d)
 	// A fill, such as the open tab, and the dimmed background keep the colour of their text, which reads there.
 	p := styles.palette
-	if d.Role == nil || d.Role(p) == "" || styles.profile.Colorless() || faded || around.Attrs&uv.AttrReverse != 0 ||
+	if tinted || d.Role == nil || d.Role(p) == "" || styles.profile.Colorless() || faded || around.Attrs&uv.AttrReverse != 0 ||
 		around.Bg != nil && ColorOf(around.Bg) != ColorOf(lipgloss.Color(string(p.Base))) {
 		return glyph, nil
 	}

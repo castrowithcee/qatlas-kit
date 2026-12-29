@@ -12,7 +12,9 @@ import (
 // too, keeps the folders above a match and asks for nothing.
 type FileTree struct {
 	// Icon picks the icon of an entry, open for a folder that is open; "" shows none. Nil takes "folder-open",
-	// "folder" and "file", which show where Styles.WithIcons holds icons of these names. An open folder whose icon
+	// "folder" and by the type of a file "file-text", "file-spreadsheet", "file-settings", "photo", "video",
+	// "headset", "archive" or "file", only "file" with FileBrowserSpec.PlainIcons. They show where Styles.WithIcons
+	// holds icons of these names, and a file whose own one does not show takes "file". An open folder whose icon
 	// shows nothing keeps that of the closed one.
 	Icon func(e FileEntry, open bool) IconName
 }
@@ -67,10 +69,12 @@ func (b *FileBrowser) isOpen(dir []string) bool {
 
 func (b *FileBrowser) icon(e FileEntry, open bool) IconName {
 	switch {
-	case b.spec.Tree.Icon != nil:
+	case b.spec.Tree != nil && b.spec.Tree.Icon != nil:
 		return b.spec.Tree.Icon(e, open)
-	case !e.isFolder():
+	case !e.isFolder() && b.spec.PlainIcons:
 		return "file"
+	case !e.isFolder():
+		return fileType(e.Name).icon
 	case open:
 		return "folder-open"
 	}
@@ -153,7 +157,11 @@ func (b *FileBrowser) walk(items *[]ListItem, levels *[]int, l *fileListing, dir
 		}
 		open := br != nil && br.open
 		b.rows[id] = fileRow{dir: dir, entry: e, parent: parent, depth: depth, open: open}
-		*items = append(*items, ListItem{ID: id, Cells: l.rowCells[i], IconName: b.icon(e, false)})
+		item := ListItem{ID: id, Cells: l.rowCells[i], IconName: b.icon(e, false)}
+		if !b.spec.PlainIcons {
+			item.IconColor = b.iconColor(e)
+		}
+		*items = append(*items, item)
 		*levels = append(*levels, depth)
 		if br == nil || !open && (!b.filtering || len(br.entries) == 0) {
 			continue

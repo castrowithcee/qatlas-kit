@@ -32,19 +32,25 @@ type Column struct {
 	// Tone picks the style of a cell from its value, such as the colour of a state word; nil keeps the style
 	// of the column. The cell text carries the meaning, the style only adds to it.
 	Tone func(cell string) TextStyle
+	// Tag draws a cell as Styles.Tag in the element colour it picks from the value, with a blank on either side;
+	// Tone and Dimmed then do not count. Nil and ElementPlain keep the cell as it is. The cell text carries the
+	// meaning, the colour only adds to it.
+	Tag func(cell string) ElementColor
 }
 
 // ListItem is one entry of a list. Cells are plain text, one per column; Group is the key of the group the
 // entry belongs to in a grouped list, empty for none. SearchText holds further words the filter reads beside
-// the cells, such as the name of the group. IconName is an icon of Styles.WithIcons before the first column; once
-// an icon of any entry shows, every entry keeps its room, so the names stay aligned. The title of the column says
-// nothing of it and the filter does not read it.
+// the cells, such as the name of the group. IconName is an icon of Styles.WithIcons before the first column and
+// IconColor its element colour, ElementPlain for none of its own; once an icon of any entry shows, every entry
+// keeps its room, so the names stay aligned. The title of the column says nothing of the icon and the filter does
+// not read it.
 type ListItem struct {
 	ID         ItemID
 	Cells      []string
 	Group      string
 	SearchText string
 	IconName   IconName
+	IconColor  ElementColor
 }
 
 // ListGroup describes the group whose key is Key: the Title its row shows instead of the key and the Cells
@@ -316,6 +322,8 @@ type listPart struct {
 	signRight bool
 	// tone is the style of the first cell of an entry; nil keeps that of the column.
 	tone func(ItemID) TextStyle
+	// fallback is the icon of an entry whose own one does not show, folders aside; "" for none.
+	fallback IconName
 	// from is where a range starts that ends at the marked row; its boxes show "[+]".
 	from ItemID
 	// tree shapes the rows of a tree.
@@ -1243,7 +1251,10 @@ func (l *List) view(styles Styles, width, height int, modal bool) (string, []Tar
 			if (node.open || r.item < len(l.above) && l.above[r.item]) && styles.Icon(node.openIcon) != "" {
 				name = node.openIcon
 			}
-			text += Pad(styles.Icon(name), icon)
+			if l.part.fallback != "" && name != "" && !strings.HasPrefix(string(name), "folder") && styles.Icon(name) == "" {
+				name = l.part.fallback
+			}
+			text += Pad(styles.iconIn(it.IconColor, name), icon)
 			d.x = 2 + len(indent) + tick + sign + node.indent + icon
 			if node.note != "" {
 				note := styles.Truncate(Escape(node.note), max(rowWidth-d.x, 0))
@@ -1687,6 +1698,9 @@ func (l *List) index(from int) {
 		l.widths = make([][2]int, len(cols))
 		l.byGroup = map[string][]int{}
 		l.icons = map[IconName]bool{}
+		if l.part.fallback != "" {
+			l.icons[l.part.fallback] = true
+		}
 	}
 	items := l.items[from:]
 	// One buffer holds the search text of every entry, which saves an allocation per entry.
@@ -1717,6 +1731,9 @@ func (l *List) index(from int) {
 				short = cellWidth(s)
 			} else {
 				short = long
+			}
+			if l.tag(c, v) != ElementPlain {
+				long, short = long+2, short+2
 			}
 			if c == 0 && l.part.tree != nil {
 				node := l.part.tree(it.ID)
@@ -2185,7 +2202,18 @@ func (l *List) shown(cells []string, i int, lay tableLayout, styles Styles) stri
 	if i == 0 && l.part.signRight {
 		w -= signWidth
 	}
+	if i < len(cells) && l.tag(i, cells[i]) != ElementPlain {
+		return " " + styles.Truncate(l.cell(cells, i, lay.short[i]), max(w-2, 0)) + " "
+	}
 	return styles.Truncate(l.cell(cells, i, lay.short[i]), w)
+}
+
+// tag is the element colour of the tag that the value v of column i is drawn as, ElementPlain for no tag.
+func (l *List) tag(i int, v string) ElementColor {
+	if i >= len(l.spec.Columns) || l.spec.Columns[i].Tag == nil || v == "" {
+		return ElementPlain
+	}
+	return l.spec.Columns[i].Tag(v)
 }
 
 // cutCells are the values of a row that its columns in room cells do not show in full, one per line.
@@ -2198,7 +2226,11 @@ func (l *List) cutCells(cells []string, lay tableLayout, styles Styles, room int
 			continue
 		}
 		text := l.shown(cells, i, lay, styles)
-		if text != Escape(cells[i]) || x+lipgloss.Width(text) > room {
+		whole := Escape(cells[i])
+		if l.tag(i, cells[i]) != ElementPlain {
+			whole = " " + whole + " "
+		}
+		if text != whole || x+lipgloss.Width(text) > room {
 			cut = append(cut, cells[i])
 		}
 		x += w + len(columnGap)
@@ -2236,7 +2268,15 @@ func (l *List) columns(cells []string, from int, first TextStyle, lay tableLayou
 		}
 		if text != "" {
 			pad := w - lipgloss.Width(text)
-			text = styles.Render(style, text)
+			tag := ElementPlain
+			if i < len(cells) {
+				tag = l.tag(i, cells[i])
+			}
+			if tag != ElementPlain {
+				text = styles.tagStyle(tag).Render(text)
+			} else {
+				text = styles.Render(style, text)
+			}
 			if c.Right {
 				text = strings.Repeat(" ", pad) + text
 			} else {

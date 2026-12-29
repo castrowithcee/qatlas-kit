@@ -58,7 +58,7 @@ func searchRank(r keyRow, q string) int {
 // they do not change with the filter.
 func (o *ActionOverview) buildFlat(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
 	// Not actionIcon: the icons also show where the FieldLook of the overview alone is flat.
-	icon := func(r keyRow) string { return styles.Icon(o.keys.iconName(r.action)) }
+	icon := func(r keyRow) string { return styles.iconIn(o.groupColor(r.group), o.keys.iconName(r.action)) }
 	iconW, nameW, keyW := 0, 0, 0
 	for _, r := range all {
 		if r.keys == "" {

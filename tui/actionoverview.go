@@ -64,6 +64,11 @@ type ActionOverviewSpec struct {
 	CloseOutside bool
 	// FieldLook draws the filter line framed, the zero value, or flat, with a line below it.
 	FieldLook FieldLook
+	// GroupColors are the element colours of the icons of a group, by its heading: TextHelpKeysScreen,
+	// TextHelpKeysAll or an Action.Group. A group without an entry is turquoise for "This screen", violet for
+	// "Everywhere" and blue otherwise; ElementPlain leaves its icons as Styles.Icon draws them. The icons show in
+	// the flat look.
+	GroupColors map[TextID]ElementColor
 }
 
 const (
@@ -100,6 +105,19 @@ type ActionOverview struct {
 	// the scroll bar chose offset, which then stays as it is until the selection moves.
 	spans         []keySpan
 	drawn, placed [2]int
+}
+
+func (o *ActionOverview) groupColor(group TextID) ElementColor {
+	if c, ok := o.spec.GroupColors[group]; ok {
+		return c
+	}
+	switch group {
+	case TextHelpKeysScreen:
+		return ElementTurquoise
+	case TextHelpKeysAll:
+		return ElementViolet
+	}
+	return ElementBlue
 }
 
 // keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group, its

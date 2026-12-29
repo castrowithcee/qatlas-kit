@@ -133,6 +133,12 @@ type FileBrowserSpec struct {
 	// Tree shows the folders as a tree below a row ".." that asks for the folder above, see FileResult.Up. Nil,
 	// the default, lists one folder at a time.
 	Tree *FileTree
+	// IconColor picks the element colour of the icon of an entry or a match; nil takes FileTypeColor, which the
+	// application may call for the entries it does not colour itself.
+	IconColor func(e FileEntry) ElementColor
+	// PlainIcons turns the icons by file type off: the list and the matches show none, and the tree those of folders
+	// and files in no element colour.
+	PlainIcons bool
 	// FieldLook draws the search field framed, the zero value, or flat, with a line below it.
 	FieldLook FieldLook
 }
@@ -383,6 +389,9 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 	}
 	if spec.MarkNames {
 		list.part.tone = b.nameStyle
+	}
+	if !spec.PlainIcons && (spec.Tree == nil || spec.Tree.Icon == nil) {
+		list.part.fallback = "file"
 	}
 	if spec.Tree != nil {
 		tree := *spec.Tree
@@ -666,7 +675,9 @@ func (b *FileBrowser) listItems(from int) []ListItem {
 		if b.hides(e.Hidden, e.Name) {
 			continue
 		}
-		items = append(items, ListItem{ID: b.ids[from+i], Cells: b.cells(e)})
+		item := ListItem{ID: b.ids[from+i], Cells: b.cells(e)}
+		b.typeIcon(&item, e)
+		items = append(items, item)
 		if b.sort.By != FileSortNone {
 			b.sortKeys = append(b.sortKeys, b.sort.key(e))
 		}

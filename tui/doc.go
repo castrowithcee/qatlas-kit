@@ -720,7 +720,9 @@
 // text in the search. Typing finds, without regard to case, first the names whose word initials or start match,
 // then the other names, then the sentences, then the keys; equal matches keep their order, the groups lose their
 // headings and the mark goes to the first match. A row holds the icon, the name, the sentence and, at the right
-// end, the keys; where the sentence has too little room it stands under the name.
+// end, the keys; where the sentence has too little room it stands under the name. The colour of the icon tells the
+// group of a row: turquoise for "This screen", violet for "Everywhere" and blue for any other, unless
+// ActionOverviewSpec.GroupColors says otherwise; the heading still names the group.
 //
 // Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
@@ -1309,6 +1311,11 @@
 // above a match and asks for nothing; a range selects its matches only. The matches of a "*" search are a flat
 // list, and a jump to one shows its folder.
 //
+// Where Styles.WithIcons holds icons of these names, every entry and match shows an icon of its type, in the list and
+// in the tree, in the element colour of FileTypeColor: the type is the ending of the name, whatever its case. A name
+// never takes that colour. A file whose icon by type does not show takes "file". IconColor changes the colours;
+// PlainIcons turns the icons by type off.
+//
 // FileEntry.OpenLink lets a link open as a folder:
 // FileLoad.Dir then holds the name of the link, and joining it to the root no longer says where it leads, so the
 // application resolves the link and checks the result against its root for every load on such a path.
@@ -1332,7 +1339,9 @@
 // information without need to act, in every theme and part. A scheme colour in one of these roles that does not
 // read on the ground moves to black or white until it does. What tells kinds apart, such as the icon of a file type,
 // the number in a tile or a tag, takes an ElementColor: turquoise, blue, violet, pink, orange, yellow, green or red, and
-// ElementSecondary as the second emphasis beside the accent, violet unless the theme names another. Frames,
+// ElementSecondary as the second emphasis beside the accent, violet unless the theme names another. The application
+// picks it with ListItem.IconColor, CardLook, Column.Tag or ActionOverviewSpec.GroupColors, and the file browser
+// colours its icons by type. An icon in an element colour takes it in every form but a coloured picture. Frames,
 // navigation, buttons and values in their normal range stay in one colour. An element colour repeats a word or a
 // glyph and never stands for it. Palette.Elements holds each in three strengths. Full, drawn with Styles.Element,
 // is for an icon or text on the ground, a panel or the selected row; Dim, with Styles.ElementDim, is quieter and only for
@@ -1374,7 +1383,8 @@
 // chart of n lines has 4n heights; in ASCII one value per cell with whole cells, "#" for an area and "*" for
 // a line. It has no axes or labels, and its lines are exactly as wide and as many as asked, none for a height
 // of 0. Card draws a Panel with the title in the top edge, the value highlighted and centred and an optional
-// dimmed note below; CardWith adds a CardTrend, a sparkline between the value and the note. A selected card
+// dimmed note below; CardWith adds a CardTrend, a sparkline between the value and the note, and CardAs a CardLook,
+// an icon before the value and element colours for both. A selected card
 // leads its title with "> ". The displays hold values to their range, never panic on NaN, an empty series or
 // a width of zero, and always fill exactly the width they are given. They know no metric, threshold or text:
 // the application supplies values, ranges, levels and words, and places the click target of a card.
@@ -1463,7 +1473,8 @@
 // and in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In
 // the drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character,
 // and Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its
-// text on a fill and behind a window. A picture of one colour takes the colour of its text; a coloured one shows its
+// text on a fill and behind a window and in an element colour. A picture of one colour takes the colour of its text;
+// a coloured one shows its
 // form for the ground of its cell, faded behind a window. Update asks the terminal how it draws pictures when the
 // program starts and after each new size, as tmux may have another terminal then. Sixel counts in tmux only where
 // tmux names the feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture
@@ -1898,9 +1909,10 @@
 //   - List.SetTickRows: tick rows by a trait with exempt entries; needs Ticks. Default: none, no row shows.
 //   - ListSpec.Title, NoGroup, Buttons: the title of the modal, the title of the group without key and the
 //     buttons of the modal. Default: no title, TextListNoGroup, no buttons.
-//   - Column.Optional, Flex, Right, Dimmed, Short, Tone: leave out the column on a narrow terminal, mark the
-//     free text column, align right, dim, shorter labels, style of a cell by value. Default: false, false,
-//     false, false, nil, nil.
+//   - Column.Optional, Flex, Right, Dimmed, Short, Tone, Tag: leave out the column on a narrow terminal, mark the
+//     free text column, align right, dim, shorter labels, style of a cell by value, a tag in an element colour by
+//     value. Default: false, false, false, false, nil, nil, nil.
+//   - ListItem.IconColor: the element colour of the icon. Default: ElementPlain, none of its own.
 //   - List.SetNote: a note above the column titles, fixed, in View and Overlay. Default: no note; a note
 //     is dimmed unless warn is set.
 //   - ListSpec.ClickOpens: a click on any entry row opens it at once while the rows have the focus. Default:
@@ -1981,6 +1993,8 @@
 //     action of the application and a name. Default: nil, none.
 //   - ActionOverviewSpec.Hints: the actions of the action bar, each with a row where it has none. Default: nil, no
 //     further row; a WindowStack fills in those of the page it drew.
+//   - ActionOverviewSpec.GroupColors: the element colour of the icons of a group, by its heading. Default: turquoise
+//     for "This screen", violet for "Everywhere", blue for any other; ElementPlain adds none.
 //
 // Log, text and chat views, editor:
 //
@@ -2027,8 +2041,11 @@
 //     the text style.
 //   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
 //     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
-//     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and
-//     "file".
+//     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and the
+//     icon of the type of a file.
+//   - FileBrowserSpec.IconColor: the element colour of an icon by entry. Default: nil, FileTypeColor.
+//   - FileBrowserSpec.PlainIcons: no icons by type. Default: false; true shows none in the list and the matches and
+//     the folder and file icons in no element colour in the tree.
 //   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
@@ -2046,6 +2063,8 @@
 //     gradient, and the text drawn to the right. Default: BarNormal, the gradient of the level, no value.
 //   - BarSpec.Segments, Partial: the segment character and the half filled end segment. Default:
 //     SegmentsBlock (SegmentsDefault), whole segments.
+//   - CardLook Icon, IconColor, ValueColor of Styles.CardAs: an icon before the value and element colours. Default:
+//     no icon, no colour of its own, the value in the accent.
 //   - ChartOptions Fill, Color and Gradient, CardTrend: the look of a sparkline or chart. Default: ChartArea,
 //     ChartColorHeight, LoadGradient. CardTrend without values: no trend line.
 //   - Styles.Timeline entries, TimelineEntry.Level, Category, Text and End: the rows, the state or category

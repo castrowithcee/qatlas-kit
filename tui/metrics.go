@@ -35,6 +35,20 @@ type CardTrend struct {
 
 // CardWith draws a Card with a trend line between the value and the note, as wide as the card's content.
 func (s Styles) CardWith(title, value, note string, width, height int, selected bool, trend CardTrend) []string {
+	return s.CardAs(title, value, note, width, height, selected, trend, CardLook{})
+}
+
+// CardLook is what the application adds to a card to tell kinds of cards apart. The zero value adds nothing.
+type CardLook struct {
+	// Icon is an icon of Styles.WithIcons before the value, IconColor its element colour.
+	Icon      IconName
+	IconColor ElementColor
+	// ValueColor is the element colour of the value in place of the accent.
+	ValueColor ElementColor
+}
+
+// CardAs draws a CardWith in the look of look.
+func (s Styles) CardAs(title, value, note string, width, height int, selected bool, trend CardTrend, look CardLook) []string {
 	if selected {
 		title = "> " + title
 	}
@@ -43,7 +57,19 @@ func (s Styles) CardWith(title, value, note string, width, height int, selected 
 		text = s.Truncate(Escape(text), inner)
 		return strings.Repeat(" ", (inner-lipgloss.Width(text))/2) + s.Render(style, text)
 	}
-	content := []string{centred(StyleActive, value)}
+	icon := s.iconIn(look.IconColor, look.Icon)
+	room := inner
+	if icon != "" {
+		icon += " "
+		room = max(inner-lipgloss.Width(icon), 0)
+	}
+	style := s.Style(StyleActive)
+	if _, ok := s.elementShades(look.ValueColor); ok {
+		style = s.Element(look.ValueColor).Bold(true)
+	}
+	shown := s.Truncate(Escape(value), room)
+	shown = icon + style.Render(shown)
+	content := []string{strings.Repeat(" ", max(inner-lipgloss.Width(shown), 0)/2) + shown}
 	if len(trend.Values) > 0 {
 		content = append(content, s.SparklineWith(trend.Values, trend.Lo, trend.Hi, inner, trend.Chart))
 	}

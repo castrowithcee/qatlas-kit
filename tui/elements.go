@@ -331,6 +331,10 @@ func (s Styles) ElementDim(c ElementColor) lipgloss.Style {
 // Tag draws text as a tag: in the element colour c on its weak fill, with a blank on either side. Without a fill the
 // blanks stay, so a tag takes the same cells in every theme.
 func (s Styles) Tag(c ElementColor, text string) string {
+	return s.tagStyle(c).Render(" " + Escape(text) + " ")
+}
+
+func (s Styles) tagStyle(c ElementColor) lipgloss.Style {
 	e, ok := s.elementShades(c)
 	if !ok && !s.profile.Colorless() && s.palette.Surface != s.palette.Base {
 		e.Fill = s.palette.Surface
@@ -339,5 +343,5 @@ func (s Styles) Tag(c ElementColor, text string) string {
 	if e.Fill != "" {
 		st = st.Background(lipgloss.Color(string(e.Fill)))
 	}
-	return st.Render(" " + Escape(text) + " ")
+	return st
 }

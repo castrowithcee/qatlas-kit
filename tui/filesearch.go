@@ -72,7 +72,9 @@ func (b *FileBrowser) showMatches(none string) {
 			cells[0] += "/"
 		}
 		// The filter text is part of what the list matches, so the typed "*" does not hide a match.
-		items = append(items, ListItem{ID: id, Cells: cells, SearchText: query})
+		item := ListItem{ID: id, Cells: cells, SearchText: query}
+		b.typeIcon(&item, FileEntry{Name: below[len(below)-1], Kind: m.Kind})
+		items = append(items, item)
 	}
 	b.list.part.levels = nil
 	b.list.replaceItems(items, nil)
