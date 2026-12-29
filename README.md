@@ -36,6 +36,11 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`extprogram`](extprogram): fetches a foreign program in a fixed version over https, checks it against its SHA-256 and lays it unpacked into a folder of the user.
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
+- [`fsys`](fsys): the contract for the files and commands of a host, with one kind of error for every way, paths, locations and the rights of Windows.
+- [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
+- [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, and runs commands.
+- [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
+- [`fsys/winacl`](fsys/winacl): reads and changes access control lists, owners and attributes as Windows stores them, on every platform.
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and that they cover every screen, and splits their text into blocks a user interface can draw.
 - [`helptopics`](helptopics): shares plain-text help topics and terms between CLI, TUI and manpage.
 - [`highlight`](highlight): turns a text and its file name into the sections a text view draws in its syntax roles, for YAML, env files, JSON, INI, TOML, shell and Dockerfile.
