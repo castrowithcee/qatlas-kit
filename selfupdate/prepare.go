@@ -105,13 +105,16 @@ func (b trustBinding) matches(other trustBinding) bool {
 	return true
 }
 
-// Prepare downloads and verifies the selected release after caller confirmation. It verifies the
-// signature over checksums.txt before it downloads the archive, and the archive before it reads it.
-func (c *Client) Prepare(ctx context.Context, target Target) (*Prepared, error) {
-	policy, err := c.validate()
-	if err != nil {
-		return nil, err
-	}
+// signedMetadata is what a release says about itself before its archive is downloaded.
+type signedMetadata struct {
+	version               semver
+	trust                 trustBinding
+	checksums, signature  []byte
+	archiveURL, wantedSum string
+}
+
+// verifyMetadata checks everything about the selected release that needs no archive.
+func (c *Client) verifyMetadata(ctx context.Context, policy policy, target Target) (*signedMetadata, error) {
 	version, ok := c.eligible(target.rel, policy)
 	if !ok || target.Version != target.rel.TagName || version.compare(policy.minimum) < 0 {
 		return nil, &TargetError{target.Version, TargetIneligible}
@@ -143,10 +146,26 @@ func (c *Client) Prepare(ctx context.Context, target Target) (*Prepared, error) 
 	if err != nil {
 		return nil, fmt.Errorf("verify release: %w", err)
 	}
-	if err := c.checkDirectUpdate(ctx, policy, target, version, checksums); err != nil {
+	return &signedMetadata{version, trust, checksums, signature, urls[name], want}, nil
+}
+
+// Prepare downloads and verifies the selected release after caller confirmation. It verifies the
+// signature over checksums.txt before it downloads the archive, and the archive before it reads it.
+func (c *Client) Prepare(ctx context.Context, target Target) (*Prepared, error) {
+	policy, err := c.validate()
+	if err != nil {
 		return nil, err
 	}
-	archive, err := c.download(ctx, policy, urls[name], maxArchiveBytes, c.Progress)
+	m, err := c.verifyMetadata(ctx, policy, target)
+	if err != nil {
+		return nil, err
+	}
+	trust, checksums, signature := m.trust, m.checksums, m.signature
+	name, want := trust.archive, m.wantedSum
+	if err := c.checkDirectUpdate(ctx, policy, target, m.version, checksums); err != nil {
+		return nil, err
+	}
+	archive, err := c.download(ctx, policy, m.archiveURL, maxArchiveBytes, c.Progress)
 	if err != nil {
 		return nil, fmt.Errorf("download archive: %w", err)
 	}

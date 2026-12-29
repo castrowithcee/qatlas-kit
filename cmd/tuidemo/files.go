@@ -52,7 +52,9 @@ func newFilesBlock(m *model, tab tui.TabID, tree *tui.FileTree, note tui.TextID,
 	br, err := tui.NewFileBrowser(tui.FileBrowserSpec{Keys: k, RootLabel: m.text.Lookup(textFileRoot),
 		Actions: []tui.FormButton{{Action: actTake, Label: textFileTake, Primary: true},
 			{Action: actClear, Label: textFileClear}},
-		Select: true, Marks: true, Hidden: tui.FileHiddenOff, Sort: tui.FileSort{By: tui.FileSortName, DirsFirst: true},
+		// The tree shows the other look of the marks.
+		Select: true, Marks: true, MarksRight: tree != nil, MarkNames: tree != nil, Hidden: tui.FileHiddenOff,
+		Sort:    tui.FileSort{By: tui.FileSortName, DirsFirst: true},
 		Columns: &tui.FileColumns{Size: true, Modified: true, Rights: true}, Tree: tree}, m.tabKeys("pickers", tab), m.text)
 	if err != nil {
 		return nil, err

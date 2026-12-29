@@ -188,7 +188,6 @@ func TestFileBrowserVanishedEndsWithTheNextMove(t *testing.T) {
 		"key":           func(b *FileBrowser) { b.Update(press("up")) },
 		"key at an end": func(b *FileBrowser) { b.Update(press("down")) },
 		"action":        func(b *FileBrowser) { b.Act("first") },
-		"wheel":         func(b *FileBrowser) { b.Wheel(-1) },
 		"another folder": func(b *FileBrowser) {
 			_, _ = b.SetEntries(*b.Load([]string{"x"}).Load, named("a"))
 		},

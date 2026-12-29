@@ -74,10 +74,10 @@ type FilterBar struct {
 	focus  int
 	open   bool
 	choice int
-	// query is the search text of the open list of values, scroll the first value it shows among the matches
-	// and page the number of values it showed last, which a page key moves by.
+	// query is the search text of the open list of values, values the part of its matches in sight and page the
+	// number of values it showed last, which a page key moves by.
 	query  textLine
-	scroll int
+	values wheelView
 	page   int
 	// pending is the action of an action field pressed and not yet taken.
 	pending ActionID
@@ -87,7 +87,8 @@ type FilterBar struct {
 	modal   bool
 	draft   []int
 	mfocus  int
-	mshown  int // fields with room in the last ModalView
+	mshown  int       // fields with room in the last drawing of the modal
+	mview   wheelView // the fields in sight
 }
 
 // NewFilterBar checks spec and returns a bar without focus. It rejects a bar without fields, a field
@@ -442,7 +443,7 @@ func (b *FilterBar) Click(r MouseResult) (changed []FilterField, handled bool) {
 
 // openList opens the list of values of field i with an empty search and the cursor on the value in force.
 func (b *FilterBar) openList(i int) {
-	b.open, b.choice, b.scroll = true, b.selected(i), 0
+	b.open, b.choice, b.values = true, b.selected(i), wheelView{}
 	b.query.clear()
 }
 
@@ -460,18 +461,23 @@ func (b *FilterBar) matches() []int {
 	return out
 }
 
-// scrollTo makes at the first match in sight of the open list of values. The cursor moves with the matches.
+// scrollTo makes at the first match in sight of the open list of values, as the wheel does.
 func (b *FilterBar) scrollTo(at int) {
-	if !b.open {
-		return
+	if b.open {
+		b.values.to(at, len(b.matches()), b.page)
 	}
-	match := b.matches()
-	if len(match) == 0 {
-		return
-	}
-	at = max(min(at, len(match)-b.page), 0)
-	i := max(slices.Index(match, b.choice), 0) + at - b.scroll
-	b.choice, b.scroll = match[max(min(i, len(match)-1), 0)], at
+}
+
+func (b *FilterBar) wheelValues(steps int) { b.values.wheel(len(b.matches()), b.page, steps) }
+
+func (b *FilterBar) canWheelValues(steps int) bool {
+	return b.values.can(len(b.matches()), b.page, steps)
+}
+
+func (b *FilterBar) wheelFields(steps int) { b.mview.wheel(len(b.fields), b.mshown, steps) }
+
+func (b *FilterBar) canWheelFields(steps int) bool {
+	return b.mview.can(len(b.fields), b.mshown, steps)
 }
 
 // updateList handles a key while the list of values is open: the cursor keys move among the matches, enter
@@ -495,6 +501,7 @@ func (b *FilterBar) moveList(is func(ActionID) bool) (changed []FilterField, han
 		page = maxValueRows
 	}
 	move := func(to int) {
+		b.values.follow()
 		if len(match) > 0 {
 			b.choice = match[max(min(to, len(match)-1), 0)]
 		}
@@ -509,7 +516,7 @@ func (b *FilterBar) moveList(is func(ActionID) bool) (changed []FilterField, han
 	case is(b.nav.PageDown):
 		move(max(at, 0) + page)
 	case is(b.nav.Enter):
-		if at < 0 {
+		if at < 0 || b.values.reveal(at, page) {
 			return nil, true
 		}
 		return b.choose(b.focus, b.choice), true
@@ -526,6 +533,7 @@ func (b *FilterBar) queryChanged() {
 	if match := b.matches(); !slices.Contains(match, b.choice) && len(match) > 0 {
 		b.choice = match[0]
 	}
+	b.values.follow()
 }
 
 // Paste puts pasted text into the search of the open list of values at its cursor, cleaned as a text line
@@ -539,7 +547,7 @@ func (b *FilterBar) Paste(text string) bool {
 }
 
 func (b *FilterBar) openModal() {
-	b.open, b.modal, b.mfocus = false, true, 0
+	b.open, b.modal, b.mfocus, b.mview, b.mshown = false, true, 0, wheelView{}, 0
 	b.draft = make([]int, len(b.fields))
 	for i := range b.fields {
 		b.draft[i] = b.selected(i)
@@ -549,9 +557,12 @@ func (b *FilterBar) openModal() {
 // updateModal handles a key in the modal; it takes every key.
 func (b *FilterBar) updateModal(is func(ActionID) bool) []FilterField {
 	switch {
+	case (is(b.nav.Left) || is(b.nav.Right) || is(b.nav.Enter)) && b.mview.reveal(b.mfocus, b.mshown):
 	case is(b.nav.Up):
+		b.mview.follow()
 		b.mfocus = max(b.mfocus-1, 0)
 	case is(b.nav.Down):
+		b.mview.follow()
 		b.mfocus = min(b.mfocus+1, len(b.fields)-1)
 	case is(b.nav.Left), is(b.nav.Right):
 		if b.fields[b.mfocus].Action != "" {
@@ -580,20 +591,14 @@ func (b *FilterBar) step(i, by int) {
 // filterRows is the scroll bar of the fields in the modal, apart from that of the list of values.
 type filterRows struct{ *FilterBar }
 
-// scrollTo makes the field at the first one shown, by the field in focus, which ModalView keeps in view.
-func (b filterRows) scrollTo(at int) {
-	last := len(b.fields) - b.mshown
-	if at = max(min(at, last), 0); at == 0 {
-		b.mfocus = min(b.mfocus, b.mshown-1)
-	} else {
-		b.mfocus = at + b.mshown - 1
-	}
-}
+// scrollTo makes the field at the first one shown, as the wheel does.
+func (b filterRows) scrollTo(at int) { b.mview.to(at, len(b.fields), b.mshown) }
 
 func (b *FilterBar) clickModal(r MouseResult) ([]FilterField, bool) {
 	if id, ok := strings.CutPrefix(r.Item, modalFieldRef); ok {
 		if i := b.field(FieldID(id)); i >= 0 {
 			b.mfocus = i
+			b.mview.follow()
 			return nil, true
 		}
 		return nil, false
@@ -601,6 +606,7 @@ func (b *FilterBar) clickModal(r MouseResult) ([]FilterField, bool) {
 	if id, ok := strings.CutPrefix(r.Item, modalValueRef); ok {
 		if i := b.field(FieldID(id)); i >= 0 {
 			b.mfocus = i
+			b.mview.follow()
 			if b.fields[i].Action != "" {
 				return b.fire(i), true
 			}
@@ -910,10 +916,11 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 	rows = max(rows, 0)
 	b.page = max(rows, 1)
 	at := max(slices.Index(match, b.choice), 0)
-	b.scroll = max(min(b.scroll, at, len(match)-rows), 0)
-	if rows > 0 && at >= b.scroll+rows {
-		b.scroll = at - rows + 1
+	want := min(b.values.offset, at)
+	if rows > 0 && at >= want+rows {
+		want = at - rows + 1
 	}
+	first := b.values.place(len(match), rows, want)
 	var targets []Target
 	lines := styles.searchBar(b.text, &b.query, inner, true, head)
 	if t := styles.searchTarget(&b.query, 0, 0, inner, head); len(b.query.runes) > 0 && t.Rect.Width > 0 {
@@ -924,7 +931,7 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 			lines = append(lines, Pad("  "+styles.Render(StyleHint, sentence[k]), inner))
 			continue
 		}
-		j := match[b.scroll+k]
+		j := match[first+k]
 		lead := blank
 		if f.Options[j].ID == f.Selected {
 			lead = mark
@@ -933,7 +940,7 @@ func (b *FilterBar) ValueList(styles Styles, width, height int) (string, []Targe
 		targets = append(targets, Target{Rect: Rect{Y: head + k, Width: inner, Height: 1}, Zone: ZoneFilters,
 			Action: b.nav.Enter, Item: optionRef + string(f.ID) + "\x00" + string(f.Options[j].ID)})
 	}
-	if bar := (scrollbar{part: b, at: b.scroll, shown: rows, total: len(match)}); rows > 0 && bar.last() > 0 {
+	if bar := (scrollbar{part: b, at: first, shown: rows, total: len(match)}); rows > 0 && bar.last() > 0 {
 		t := bar.target(Rect{X: inner, Y: head, Width: 1, Height: rows}, ZoneFilters)
 		t.Item = panelRef // a click beside the panel closes it, and this one is none
 		targets = append(targets, t)
@@ -1021,6 +1028,7 @@ func (b *FilterBar) ModalOverlay(styles Styles, screen string, width, height int
 		return "", nil, false
 	}
 	lines, ts := b.modalRows(styles, inner)
+	b.mshown = len(b.fields)
 	keyLine, kt := styles.keyLines(b.keys.Hints(b.Hints(), InputNavigation, b.text), inner, true)
 	ts = append(ts, OffsetTargets(kt, 0, len(lines))...)
 	lines = append(lines, keyLine...)
@@ -1049,7 +1057,7 @@ func (b *FilterBar) ModalView(styles Styles, width, height int) (string, []Targe
 	rows, targets := b.modalRows(styles, max(width-3, 1))
 	// The modal scrolls by whole fields.
 	b.mshown = max(height/fieldRows, 1)
-	first := max(min(b.mfocus-b.mshown+1, len(b.fields)-b.mshown), 0)
+	first := b.mview.place(len(b.fields), b.mshown, b.mfocus-b.mshown+1)
 	start := first * fieldRows
 	out := make([]string, height)
 	for i := range out {

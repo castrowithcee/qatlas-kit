@@ -211,6 +211,9 @@ func (f *Form) complete() bool {
 	if !f.canComplete() {
 		return false
 	}
+	if f.suggesting().reveal() {
+		return true
+	}
 	f.takeSuggestion(f.suggesting().mark)
 	return true
 }

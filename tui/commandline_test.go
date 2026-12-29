@@ -982,8 +982,7 @@ func TestTheOverlayShowsTheScrollBarAndErrors(t *testing.T) {
 	}
 }
 
-// The wheel moves the choice and stops at both ends where the arrow keys wrap round; the window
-// follows, a standing message goes, and without a match the choice stays on the first place.
+// The wheel scrolls the matches, stops at both ends and leaves the choice, where the arrow keys wrap round.
 func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	var many []Command
 	for i := range 20 {
@@ -991,28 +990,31 @@ func TestCommandLineWheelStopsAtTheEnds(t *testing.T) {
 	}
 	st := looks(t)["noneascii"]
 	c, _ := sampleCommandLine(t, i18n.English, many)
-	c.Wheel(-1)
-	if c.cursor != 0 {
-		t.Fatalf("the wheel wrapped round at the top: %d", c.cursor)
+	draw := func() string {
+		view, _, _ := overlayIn(c, st, 100, 30, Context{})
+		return view
 	}
-	c.Wheel(3)
-	if c.cursor != 3 {
-		t.Fatalf("three notches moved to %d", c.cursor)
+	draw()
+	if c.CanWheel(-1) || !c.CanWheel(1) {
+		t.Fatal("at the top the wheel moves down only")
 	}
 	c.Wheel(1000)
-	view, _, _ := overlayIn(c, st, 100, 30, Context{})
-	if c.cursor != 19 || !strings.Contains(view, "entry 08") || !strings.Contains(view, "entry 19") {
+	view := draw()
+	if c.cursor != 0 || !strings.Contains(view, "entry 08") || !strings.Contains(view, "entry 19") || c.CanWheel(1) {
 		t.Fatalf("the wheel at the end: choice %d\n%s", c.cursor, view)
 	}
-	c.Wheel(1)
-	if c.cursor != 19 {
-		t.Fatalf("the wheel wrapped round at the bottom: %d", c.cursor)
+	if cmd, done := updateIn(c, enterKey, Context{}); done || cmd.Name != "" {
+		t.Fatalf("enter ran %q out of sight", cmd.Name)
 	}
-	c.Wheel(-1000)
-	view, _, _ = overlayIn(c, st, 100, 30, Context{})
-	if c.cursor != 0 || !strings.Contains(view, "entry 00") || !strings.Contains(view, "entry 11") {
-		t.Fatalf("the wheel at the top: choice %d\n%s", c.cursor, view)
+	if view = draw(); !strings.Contains(view, "entry 00") {
+		t.Fatalf("enter did not bring the choice into sight\n%s", view)
 	}
+	c.Wheel(1000)
+	updateIn(c, downKey, Context{})
+	if view = draw(); c.cursor != 1 || !strings.Contains(view, "entry 01") {
+		t.Fatalf("down from a choice out of sight: %d\n%s", c.cursor, view)
+	}
+	updateIn(c, upKey, Context{})
 	updateIn(c, upKey, Context{})
 	if c.cursor != 19 {
 		t.Fatalf("up no longer wraps round: %d", c.cursor)

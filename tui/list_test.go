@@ -410,7 +410,7 @@ func TestPositionCountsEntriesOnly(t *testing.T) {
 }
 
 // A list of records stops at its ends and leaves up from the first row to the application; a list to choose
-// from wraps. Page keys and the wheel always stop.
+// from wraps. Page keys always stop, and the wheel leaves the selection.
 func TestRecordsStopAndChoicesWrap(t *testing.T) {
 	l := filledList(t, nil)
 	if _, handled := keysTo(l, "up"); handled || selected(t, l) != "basil" {
@@ -429,7 +429,7 @@ func TestRecordsStopAndChoicesWrap(t *testing.T) {
 		t.Error("the wheel wrapped")
 	}
 	l.Wheel(3)
-	if selected(t, l) != "thyme" {
+	if selected(t, l) != "basil" {
 		t.Errorf("three notches down selected %s", selected(t, l))
 	}
 	c := filledList(t, func(s *ListSpec) { s.Wrap = true })

@@ -98,7 +98,8 @@ type CommandLine struct {
 
 	line   textLine
 	cursor int
-	shown  int // matches with room in the last drawing
+	shown  int       // matches with room in the last drawing
+	view   wheelView // the matches in sight
 	msg    string
 	ctx    Context
 }
@@ -232,7 +233,7 @@ func normalizeCommand(text string) string {
 // Reset empties the line, for a command line closed by other means than its keys.
 func (c *CommandLine) Reset() {
 	c.line.clear()
-	c.cursor, c.msg = 0, ""
+	c.cursor, c.msg, c.view = 0, "", wheelView{}
 }
 
 // SetContext sets the place the command line is opened from, which decides where a command acts. The
@@ -248,7 +249,7 @@ func (c *CommandLine) Paste(text string) bool {
 	if !c.line.insert(text) {
 		return false
 	}
-	c.cursor, c.msg = 0, ""
+	c.cursor, c.msg, c.view = 0, "", wheelView{}
 	return true
 }
 
@@ -325,15 +326,17 @@ func (c *CommandLine) Update(msg tea.KeyPressMsg) (cmd Command, done bool) {
 		return Command{}, true
 	case is(c.nav.Up) || is(c.nav.Prev):
 		c.cursor, c.msg = wrap(c.cursor-1, max(len(matches), 1)), ""
+		c.view.follow()
 		return Command{}, false
 	case is(c.nav.Down) || is(c.nav.Next):
 		c.cursor, c.msg = wrap(c.cursor+1, max(len(matches), 1)), ""
+		c.view.follow()
 		return Command{}, false
 	case is(c.nav.Enter):
 		return c.run(matches)
 	}
 	if _, changed := c.line.edit(msg, false, c.keys); changed {
-		c.cursor, c.msg = 0, ""
+		c.cursor, c.msg, c.view = 0, "", wheelView{}
 	}
 	return Command{}, false
 }
@@ -372,25 +375,18 @@ func (c *CommandLine) Click(r MouseResult) (cmd Command, done bool) {
 	return Command{}, false
 }
 
-// Wheel moves the choice by the notches of the wheel and stops at the first and the last match, where the
-// arrow keys wrap round.
+// Wheel scrolls the matches by the notches of the wheel, WheelTextLines a notch, stops at their ends and leaves
+// the choice where it is. A standing message goes.
 func (c *CommandLine) Wheel(steps int) {
-	c.cursor, c.msg = WheelStep(c.cursor, len(c.Matches()), steps), ""
+	c.msg = ""
+	c.view.wheel(len(c.Matches()), c.shown, steps)
 }
 
-// scrollTo makes the match at the first one shown, by the choice, which stands in the middle of the matches shown.
-func (c *CommandLine) scrollTo(at int) {
-	n := len(c.Matches())
-	last, half := max(n-c.shown, 0), c.shown/2
-	from, to := at+half, at+half
-	if at <= 0 {
-		from, to = 0, half
-	}
-	if at >= last {
-		from, to = last+half, n-1
-	}
-	c.cursor, c.msg = max(min(max(c.cursor, from), to), 0), ""
-}
+// CanWheel reports whether Wheel(steps) would scroll.
+func (c *CommandLine) CanWheel(steps int) bool { return c.view.can(len(c.Matches()), c.shown, steps) }
+
+// scrollTo makes the match at the first one shown, as the wheel does.
+func (c *CommandLine) scrollTo(at int) { c.view.to(at, len(c.Matches()), c.shown) }
 
 // Hints are the keys of the open command line for a key line, for the input focus InputText.
 func (c *CommandLine) Hints() []Hint {
@@ -403,6 +399,9 @@ func (c *CommandLine) Hints() []Hint {
 func (c *CommandLine) run(matches []Command) (Command, bool) {
 	if len(matches) == 0 {
 		c.msg = c.text.Lookup(TextCommandUnknown, normalizeCommand(c.line.String()))
+		return Command{}, false
+	}
+	if c.view.reveal(min(c.cursor, len(matches)-1), c.shown) {
 		return Command{}, false
 	}
 	cmd := matches[min(c.cursor, len(matches)-1)]
@@ -494,7 +493,7 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 		rows := min(avail, maxCommandRows, len(matches))
 		c.shown = rows
 		cursor := min(c.cursor, len(matches)-1)
-		start := max(min(cursor-rows/2, len(matches)-rows), 0)
+		start := c.view.place(len(matches), rows, cursor-rows/2)
 		end := min(start+rows, len(matches))
 		keyW, nameW, iconW, kindW := 0, 0, c.iconWidth(styles), c.kindWidth()
 		for _, m := range matches[start:end] {

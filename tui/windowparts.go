@@ -361,8 +361,8 @@ func (w *filterWindow) View(styles Styles, width, height int) (string, []Target)
 	return w.ModalView(styles, width, height)
 }
 
-// Wheel moves among the fields as up and down do.
-func (w *filterWindow) Wheel(steps int) { w.mfocus = WheelStep(w.mfocus, len(w.fields), steps) }
+// Wheel scrolls the fields; the focus stays.
+func (w *filterWindow) Wheel(steps int) { w.wheelFields(steps) }
 
 func (w *filterWindow) Update(msg tea.KeyPressMsg) (ActionID, bool) {
 	return w.applied(w.FilterBar.Update(msg))

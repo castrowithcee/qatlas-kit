@@ -57,7 +57,7 @@ type ContextMenu struct {
 	text   Translator
 	rows   []menuRow
 	cursor int
-	offset int
+	wheelView
 	// shown is how many rows the last drawing had room for.
 	shown int
 }
@@ -137,12 +137,17 @@ func (c *ContextMenu) act(id ActionID) (ActionID, bool) {
 	k := c.spec.Keys
 	switch c.keys.firstWay(id) {
 	case c.keys.firstWay(k.Up):
+		c.follow()
 		c.cursor = max(c.cursor-1, 0)
 	case c.keys.firstWay(k.Down):
+		c.follow()
 		c.cursor = min(c.cursor+1, max(len(c.rows)-1, 0))
 	case c.keys.firstWay(k.Back):
 		return k.Back, true
 	case c.keys.firstWay(k.Enter):
+		if c.reveal(slices.Index(c.lines(), c.cursor), c.shown) {
+			return "", true
+		}
 		return c.choose(c.cursor)
 	default:
 		return c.choose(c.row(id))
@@ -179,8 +184,12 @@ func (c *ContextMenu) Click(r MouseResult) (act ActionID, handled bool) {
 	return c.act(r.Action)
 }
 
-// Wheel moves the mark by the notches of the wheel and stops at the ends.
-func (c *ContextMenu) Wheel(steps int) { c.cursor = WheelStep(c.cursor, len(c.rows), steps) }
+// Wheel scrolls the menu by the notches of the wheel, WheelTextLines a notch, stops at its ends and leaves the mark
+// where it is.
+func (c *ContextMenu) Wheel(steps int) { c.wheel(len(c.lines()), c.shown, steps) }
+
+// CanWheel reports whether Wheel(steps) would scroll.
+func (c *ContextMenu) CanWheel(steps int) bool { return c.can(len(c.lines()), c.shown, steps) }
 
 // lines is what the menu shows from top to bottom: the index of a row, or -1 for the line between two groups.
 func (c *ContextMenu) lines() []int {
@@ -194,24 +203,8 @@ func (c *ContextMenu) lines() []int {
 	return lines
 }
 
-// scrollTo makes the line at the first one shown; the mark keeps its place on the screen, or takes the next row
-// past a line between two groups.
-func (c *ContextMenu) scrollTo(at int) {
-	lines := c.lines()
-	if len(lines) == 0 {
-		return
-	}
-	at = max(min(at, len(lines)-c.shown), 0)
-	step := 1
-	if at < c.offset {
-		step = -1
-	}
-	pos := WheelStep(slices.Index(lines, c.cursor), len(lines), at-c.offset)
-	for lines[pos] < 0 {
-		pos += step // a line stands between two rows, so there is one on either side
-	}
-	c.cursor, c.offset = lines[pos], at
-}
+// scrollTo makes the line at the first one shown, as the wheel does.
+func (c *ContextMenu) scrollTo(at int) { c.to(at, len(c.lines()), c.shown) }
 
 // Hints are the listed actions and the keys of the menu, for FrameSpec.Footer below View; the menu over the screen shows
 // its keys itself.
@@ -258,7 +251,7 @@ func (c *ContextMenu) body(styles Styles, width, room int) ([]string, []Target) 
 	view := min(len(all), room)
 	c.shown = view
 	at := max(slices.Index(all, c.cursor), 0)
-	c.offset = max(min(c.offset, at, len(all)-view), at-view+1, 0)
+	c.place(len(all), view, max(min(c.offset, at), at-view+1))
 	icons, column := c.icons(styles)
 	var lines []string
 	var targets []Target

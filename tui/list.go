@@ -188,7 +188,7 @@ const (
 // tickWidth is the room of a tick box and the space after it.
 const tickWidth = 4
 
-// signWidth is the room of listPart.sign and the space after it.
+// signWidth is the room of listPart.sign and the space between it and its neighbour.
 const signWidth = 2
 
 // listRow is one shown row: an entry by its index, the row of group with item -1, or the row of all.
@@ -269,10 +269,10 @@ type List struct {
 
 	rows []listRow
 	// hit says per entry whether it passes the filter, and boxes counts per scope, as rebuild found them.
-	hit       []bool
-	boxes     map[tickScope]tickCount
-	cursor    int
-	offset    int
+	hit    []bool
+	boxes  map[tickScope]tickCount
+	cursor int
+	wheelView
 	page      int
 	query     textLine
 	searching bool
@@ -307,8 +307,12 @@ type listPart struct {
 	hidden []bool
 	// ticked says which boxes are ticked, in place of the ticks of the list, so only one place holds them.
 	ticked func(ItemID) bool
-	// sign is the sign of one cell before the first column.
-	sign func(ItemID) (string, TextStyle)
+	// sign is the sign of one cell before the first column, or with signRight at the end of that column, which
+	// is then cut to the room there is.
+	sign      func(ItemID) (string, TextStyle)
+	signRight bool
+	// tone is the style of the first cell of an entry; nil keeps that of the column.
+	tone func(ItemID) TextStyle
 	// from is where a range starts that ends at the marked row; its boxes show "[+]".
 	from ItemID
 	// tree shapes the rows of a tree.
@@ -624,7 +628,7 @@ func (l *List) classify() {
 // and the ticks stay.
 func (l *List) Reset() {
 	l.query.clear()
-	l.searching, l.offset = false, 0
+	l.searching, l.wheelView = false, wheelView{}
 	l.rebuild(listMark{})
 	l.cursor = l.firstEntry()
 }
@@ -659,6 +663,7 @@ func (l *List) SetFilter(query string) {
 	prev := l.mark()
 	l.query.clear()
 	l.query = newTextLine(query)
+	l.follow()
 	l.rebuild(prev)
 }
 
@@ -674,6 +679,7 @@ func (l *List) Paste(text string) bool {
 	if l.Input() != InputText || !l.query.insert(text) {
 		return false
 	}
+	l.follow()
 	l.rebuild(l.mark())
 	return true
 }
@@ -795,7 +801,8 @@ func (l *List) SetTicked(ids []ItemID) error {
 	return nil
 }
 
-// Select marks the entry id, unfolding its group where it is folded, and reports whether it shows.
+// Select marks the entry id, unfolding its group where it is folded, and reports whether it is listed. An entry
+// that was not marked before comes into sight, also where the wheel scrolled away.
 func (l *List) Select(id ItemID) bool {
 	for _, it := range l.items {
 		if it.ID == id && l.grouped && l.folded[it.Group] && len(l.query.runes) == 0 {
@@ -803,7 +810,12 @@ func (l *List) Select(id ItemID) bool {
 			l.rebuild(l.mark())
 		}
 	}
-	return l.reselect(listMark{id: id, ok: true})
+	before, _ := l.Selected()
+	ok := l.reselect(listMark{id: id, ok: true})
+	if ok && id != before {
+		l.follow()
+	}
+	return ok
 }
 
 // Position says where the selection stands among the entries, group rows not counted: "pos/total", or with
@@ -860,10 +872,13 @@ func (l *List) Update(msg tea.KeyPressMsg) (open ItemID, handled bool) {
 		break
 	}
 	if focus != InputText {
-		return "", false
+		// A key of the application on an entry out of sight only brings it into sight.
+		id, ok := l.keys.Match(msg, focus)
+		return "", ok && l.keys.actsOnEntry(id) && l.revealMark()
 	}
 	handled, changed := l.query.edit(msg, false, l.keys)
 	if changed {
+		l.follow()
 		l.rebuild(l.mark())
 	}
 	return "", handled
@@ -878,6 +893,26 @@ func (l *List) Act(id ActionID) (open ItemID, handled bool) {
 	}
 	if l.barAct(id) {
 		return "", true
+	}
+	switch id {
+	case k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last:
+		l.follow()
+	case k.Enter:
+		if !l.searching && l.revealMark() {
+			return "", true
+		}
+	case k.Left, k.Right:
+		if l.folds() && l.revealMark() {
+			return "", true
+		}
+	case k.Toggle:
+		if l.spec.Ticks && l.revealMark() {
+			return "", true
+		}
+	default:
+		if l.keys.actsOnEntry(id) && l.revealMark() {
+			return "", true
+		}
 	}
 	switch id {
 	case k.Back:
@@ -996,6 +1031,9 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 		if r.Action != "" && r.Action == l.spec.Keys.Search {
 			return l.Act(r.Action)
 		}
+		if l.keys.actsOnEntry(r.Action) && l.revealMark() {
+			return "", true
+		}
 		return "", false
 	}
 	item, tick := strings.CutPrefix(r.Item, tickRef)
@@ -1013,6 +1051,7 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 	if !l.reselect(target) {
 		return "", false
 	}
+	l.follow()
 	switch {
 	case l.searching:
 		l.searching = false
@@ -1037,30 +1076,46 @@ func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
 		return "", false
 	}
 	l.searching = false
+	l.follow()
 	return id, true
 }
 
-// Wheel moves the selection by the notches of the wheel and stops at the ends.
+// Wheel scrolls the rows by the notches of the wheel, WheelTextLines a notch, stops at their ends and leaves the
+// selection where it is. The next key that moves the selection brings it back into sight; a key that acts on a
+// selection out of sight only brings it into sight.
 func (l *List) Wheel(steps int) {
 	switch {
 	case l.onBar() && l.bar.open:
-		l.bar.scrollTo(l.bar.scroll + steps)
+		l.bar.wheelValues(steps)
 	case l.onBar() && l.bar.modal:
-		l.bar.mfocus = WheelStep(l.bar.mfocus, len(l.bar.fields), steps)
+		l.bar.wheelFields(steps)
 	default:
-		l.cursor = WheelStep(l.cursor, len(l.rows), steps)
+		l.wheel(len(l.rows), l.page, steps)
 	}
 }
 
-// scrollTo makes at the first row in sight. The selection moves with the rows, as with the wheel.
-func (l *List) scrollTo(at int) {
-	at = max(min(at, len(l.rows)-l.page), 0)
-	l.cursor = max(min(l.cursor+at-l.offset, len(l.rows)-1), 0)
-	l.offset = at
+// CanWheel reports whether Wheel(steps) would scroll, so that the application may scroll what surrounds the list
+// where it would not.
+func (l *List) CanWheel(steps int) bool {
+	switch {
+	case l.onBar() && l.bar.open:
+		return l.bar.canWheelValues(steps)
+	case l.onBar() && l.bar.modal:
+		return l.bar.canWheelFields(steps)
+	}
+	return l.can(len(l.rows), l.page, steps)
 }
 
+// revealMark is reveal for the marked row.
+func (l *List) revealMark() bool {
+	return !l.onBar() && l.cursor < len(l.rows) && l.reveal(l.cursor, l.page)
+}
+
+// scrollTo makes at the first row in sight, as the wheel does.
+func (l *List) scrollTo(at int) { l.to(at, len(l.rows), l.page) }
+
 // View draws the list with styles in width by height cells: the search line where the list has one, the
-// bold column titles over a rule, and the rows that fit, the selection always among them; an empty list shows its
+// bold column titles over a rule, and the rows that fit, the selection among them unless the wheel scrolled away; an empty list shows its
 // sentence, a filter without match names the text and the key that clears it. Where the height is short, the
 // frame of the search gives way first, then the rule, then the titles, then the note, then the bar of SetBar, then the line below the search, last the search, so that one line
 // stays for the rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
@@ -1147,10 +1202,7 @@ func (l *List) view(styles Styles, width, height, frame int, modal bool) (string
 	if l.spec.Ticks {
 		tick = tickWidth
 	}
-	sign := 0
-	if l.part.sign != nil {
-		sign = signWidth
-	}
+	sign := l.signLead()
 	icon := l.iconWidth(styles)
 	// The scroll bar stands in the padding of the modal, and in the last column of the view. The rows leave that
 	// column free, also while there is no bar, so no text moves when it comes or goes.
@@ -1223,7 +1275,7 @@ func (l *List) view(styles Styles, width, height, frame int, modal bool) (string
 			default:
 				text += styles.TickBox(l.ticked[it.ID]) + " "
 			}
-			if l.part.sign != nil {
+			if sign > 0 {
 				mark, style := l.part.sign(it.ID)
 				text += Pad(styles.Render(style, mark), signWidth)
 			}
@@ -1917,8 +1969,9 @@ func (l *List) toggleScope(s tickScope) {
 	l.recount()
 }
 
-// window is the range of rows that fits into room rows. The scroll position stays while it shows the
-// selection; a selection outside it comes in at the nearest edge, and left-over room is filled from above.
+// window is the range of rows that fits into room rows. The scroll position stays while it shows the selection
+// or the wheel moved it; else a selection outside it comes in at the nearest edge. Left-over room is filled from
+// above.
 func (l *List) window(room int) (start, end int) {
 	n := len(l.rows)
 	if n == 0 || room <= 0 {
@@ -1931,7 +1984,7 @@ func (l *List) window(room int) (start, end int) {
 	case l.cursor >= start+room:
 		start = l.cursor - room + 1
 	}
-	l.offset = start
+	start = l.place(n, room, start)
 	return start, min(start+room, n)
 }
 
@@ -1958,9 +2011,9 @@ func (l *List) cell(cells []string, i int, short bool) string {
 // so the columns keep their width while a filter is typed. When a row does not fit, the free text gives way
 // first, down to flexFloor; then a column with short labels shows them; then the optional columns are left
 // out from the right; and only then are the remaining values cut, the widest first, never below the width
-// of their title. The first column is never cut. The free text gets whatever room is left. A described group
-// with entries counts like an entry: its cells in their columns and its head, beyond the room before the
-// first column, in the first.
+// of their title. The first column is never cut, except with listPart.signRight. The free text gets whatever
+// room is left. A described group with entries counts like an entry: its cells in their columns and its head,
+// beyond the room before the first column, in the first.
 func (l *List) layout(width int, styles Styles) tableLayout {
 	cols := l.spec.Columns
 	n := len(cols)
@@ -1973,6 +2026,9 @@ func (l *List) layout(width int, styles Styles) tableLayout {
 			w = max(w, l.widths[i][1])
 		} else {
 			w = max(w, l.widths[i][0])
+		}
+		if i == 0 && l.part.signRight {
+			w = max(w, l.widths[i][0]+signWidth)
 		}
 		for _, g := range described {
 			if i == 0 {
@@ -2019,6 +2075,9 @@ func (l *List) layout(width int, styles Styles) tableLayout {
 			break
 		}
 		lay.widths[widest]--
+	}
+	if l.part.signRight { // the sign stays in sight behind a cut name
+		lay.widths[0] = min(lay.widths[0], max(width, signWidth))
 	}
 	if flex >= 0 && lay.widths[flex] > 0 {
 		lay.widths[flex] = min(flexWidth, lay.widths[flex]+max(width-tableWidth(lay.widths), 0))
@@ -2085,10 +2144,15 @@ func (l *List) lead(styles Styles) int {
 	if l.spec.Ticks {
 		n += tickWidth
 	}
-	if l.part.sign != nil {
-		n += signWidth
+	return n + l.signLead() + l.iconWidth(styles)
+}
+
+// signLead is the room of the sign before the first column.
+func (l *List) signLead() int {
+	if l.part.sign == nil || l.part.signRight {
+		return 0
 	}
-	return n + l.iconWidth(styles)
+	return signWidth
 }
 
 // describedGroups are the groups with a description that have entries or are kept, in no order.
@@ -2107,7 +2171,19 @@ func (l *List) describedGroups() []ListGroup {
 
 // line draws the cells of an entry into the columns, each cut to its width and marked where it is cut.
 func (l *List) line(it ListItem, lay tableLayout, styles Styles) string {
-	return strings.TrimRight(strings.Join(l.columns(it.Cells, 0, lay, styles), columnGap), " ")
+	first := StyleText
+	if l.part.tone != nil {
+		first = l.part.tone(it.ID)
+	}
+	parts := l.columns(it.Cells, 0, first, lay, styles)
+	if l.part.signRight && lay.widths[0] > 0 {
+		mark, style := l.part.sign(it.ID)
+		if mark != " " {
+			mark = styles.Render(style, mark)
+		}
+		parts[0] += " " + mark
+	}
+	return strings.TrimRight(strings.Join(parts, columnGap), " ")
 }
 
 // groupLine draws a group row: the group head padded to the first column and, flush with the entries, the
@@ -2118,7 +2194,7 @@ func (l *List) groupLine(group string, lay tableLayout, styles Styles) string {
 	if !ok || len(g.Cells) == 0 {
 		return head
 	}
-	rest := l.columns(g.Cells, 1, lay, styles)
+	rest := l.columns(g.Cells, 1, StyleText, lay, styles)
 	if len(rest) == 0 {
 		return head
 	}
@@ -2128,7 +2204,11 @@ func (l *List) groupLine(group string, lay tableLayout, styles Styles) string {
 
 // shown is what column i shows of a row's cells: the escaped value cut to the width of the column.
 func (l *List) shown(cells []string, i int, lay tableLayout, styles Styles) string {
-	return styles.Truncate(l.cell(cells, i, lay.short[i]), lay.widths[i])
+	w := lay.widths[i]
+	if i == 0 && l.part.signRight {
+		w -= signWidth
+	}
+	return styles.Truncate(l.cell(cells, i, lay.short[i]), w)
 }
 
 // cutCells are the values of a row that its columns in room cells do not show in full, one per line.
@@ -2149,8 +2229,9 @@ func (l *List) cutCells(cells []string, lay tableLayout, styles Styles, room int
 	return strings.Join(cut, "\n")
 }
 
-// columns draws the cells of one row into the shown columns from column from on.
-func (l *List) columns(cells []string, from int, lay tableLayout, styles Styles) []string {
+// columns draws the cells of one row into the shown columns from column from on, the first column in the
+// style first. With listPart.signRight it leaves that column short by the room of the sign.
+func (l *List) columns(cells []string, from int, first TextStyle, lay tableLayout, styles Styles) []string {
 	var parts []string
 	for i := from; i < len(l.spec.Columns); i++ {
 		c := l.spec.Columns[i]
@@ -2160,6 +2241,12 @@ func (l *List) columns(cells []string, from int, lay tableLayout, styles Styles)
 		}
 		text := l.shown(cells, i, lay, styles)
 		style := StyleText
+		if i == 0 {
+			style = first
+			if l.part.signRight {
+				w = max(w-signWidth, 0)
+			}
+		}
 		switch {
 		case c.Tone != nil:
 			raw := ""

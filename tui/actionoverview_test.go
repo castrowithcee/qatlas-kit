@@ -294,18 +294,11 @@ func TestActionOverviewMovesAndHandsOverTheSelection(t *testing.T) {
 	o.page = 4
 	step("pgdown", 3)
 	step("pgup", 0)
-	o.Wheel(2)
-	if sel, _ := o.Selected(); sel != ids[2] {
-		t.Errorf("wheel down: %s", sel)
-	}
-	o.Wheel(-9)
-	if sel, _ := o.Selected(); sel != ids[0] {
-		t.Errorf("wheel up stops at the first: %s", sel)
-	}
 	o.Wheel(99)
-	if sel, _ := o.Selected(); sel != ids[len(ids)-1] {
-		t.Errorf("wheel down stops at the last: %s", sel)
+	if sel, _ := o.Selected(); sel != ids[0] {
+		t.Errorf("the wheel moved the selection to %s", sel)
 	}
+	step("end", len(ids)-1)
 	o.Update(keyPress("down"))
 	if act, ok := o.Update(keyPress("enter")); !ok || act != ids[len(ids)-1] {
 		t.Errorf("enter: %q, %v", act, ok)
