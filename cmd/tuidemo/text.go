@@ -414,7 +414,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textAboutHeading: "Terminal building blocks at work",
 			textAboutBody: "Every tab shows one group of blocks with invented data. Open the overview of all areas with {menu}, " +
-				"step with {left} and {right}, move the focus between the tab lines with {zone.next}. " +
+				"step with {left} and {right}, move the focus between navigation and content with {zone.next}. " +
 				"Everything also works by click while the mouse is on.",
 			textAboutKeys: "Theme, language, icons, pictures and mouse are values of the settings. {quit} quits.",
 
@@ -474,7 +474,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSampleDate:  "Watered",
 
 			textTabsHeading: "Tabs and sub-tabs",
-			textTabsBody: "The tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
+			textTabsBody: "With tabs as the form of the navigation, the tab line holds one tab per group of blocks, the line below it the sub-tabs of the open " +
 				"tab. Both can be clicked. A narrow terminal first gives the inactive tabs their short form, then shows a " +
 				"window around the open one. The counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
@@ -797,7 +797,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 
 			textAboutHeading: "Terminal-Bausteine im Betrieb",
 			textAboutBody: "Jeder Reiter zeigt eine Gruppe von Bausteinen mit erfundenen Daten. Öffne die Übersicht aller " +
-				"Bereiche mit {menu}, wechsle mit {left} und {right}, bewege den Fokus zwischen den Reiterzeilen mit {zone.next}. " +
+				"Bereiche mit {menu}, wechsle mit {left} und {right}, bewege den Fokus zwischen Navigation und Inhalt mit {zone.next}. " +
 				"Alles geht auch per Klick, solange die Maus an ist.",
 			textAboutKeys: "Theme, Sprache, Icons, Bilder und Maus sind Werte der Einstellungen. {quit} beendet.",
 
@@ -857,7 +857,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSampleDate:  "Gegossen",
 
 			textTabsHeading: "Reiter und Unterreiter",
-			textTabsBody: "Die Reiterzeile hält je Gruppe von Bausteinen einen Reiter, die Zeile darunter die Unterreiter " +
+			textTabsBody: "Mit Reitern als Form der Navigation hält die Reiterzeile je Gruppe von Bausteinen einen Reiter, die Zeile darunter die Unterreiter " +
 				"des offenen Reiters. Beide lassen sich anklicken. Ein schmales Terminal gibt den inaktiven Reitern zuerst ihre Kurzform und zeigt dann einen " +
 				"Ausschnitt um den offenen. Die Zähler an dessen Seiten (\u2039+n und +n\u203a) öffnen die Liste der übrigen.",
 			textTabsFocus: "Fokus: %s",

@@ -3,7 +3,7 @@
 // keys, header, footer and settings follow AGENTS.md in the root of the module, which to read before
 // building on the kit.
 //
-// The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
+// The demo has a frame with product name, a sidebar with the areas and their tabs, a header that shows the invented running
 // version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
 // overview and the help, a key table, mouse support, dialogs and questions, help, explanations, commands, and settings for theme, language,
 // icons, pictures, mouse and the form of the navigation, in a window or as a page. It is a workbench to try and compare variants of the blocks, not a program to install; start
@@ -12,7 +12,7 @@
 //	go run ./cmd/tuidemo
 //
 // Optional flags set the start values of the settings: -theme, -language (english, deutsch or system), -icons
-// (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header, choice or sidebar) and -mouse=false; -tooltip sets how long
+// (unicode, nerdfont or none), -pictures=false, -navigation (sidebar, the default, tabs, pathline, header or choice) and -mouse=false; -tooltip sets how long
 // the pointer rests before a tooltip shows, 0 for none. The kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
@@ -22,7 +22,7 @@
 // all of them.
 //
 // Operation: m opens the action overview with the areas first in every form of the navigation, and q quits, as ctrl+c does where
-// no text is typed or selected. The focus stands on the tab line, the sub-tab line or the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
+// no text is typed or selected. The focus stands on the sidebar, with the other forms on the tab line or the sub-tab line, or on the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
 // into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
 // terminal both lines shorten alike: Settings, Dialogs and the Sample data tab have a short form that the
@@ -221,7 +221,7 @@
 //
 // The form of the navigation switches at run time: the command navigation and the field in the
 // settings step through the tab lines, the path line (one line below the header, "Area ▾ › Tab ▾"), the path
-// in the header, the choice field in the header and the sidebar, and -navigation sets the start form. On both path forms the
+// in the header, the choice field in the header and the sidebar, the start form unless -navigation sets another. On both path forms the
 // path takes the place of the tab lines in the focus: left and right move the focus between its area and its tab
 // section, enter opens the overview of all areas for the area section and the choice among the tabs of the area
 // for the tab section, down and tab lead into the work area and up and esc lead back to the path as to the
