@@ -20,6 +20,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`auditlog`](auditlog): appends entries to daily files linked by a signed hash chain and verifies, reads and aggregates them.
 - [`background`](background): starts a detached background process and waits for its report.
 - [`browser`](browser): opens a checked web address in the browser of the user without a shell and tells when no browser would be seen, such as over SSH.
+- [`checksum`](checksum): computes the SHA-256 checksums of files on any host, by the way itself or a program of a remote host where one can, so that the files stay there, and else by reading them.
 - [`cli`](cli): maps errors to exit codes and diagnostics, checks the confirmation of commands and prints log lines in colour.
 - [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
 - [`cmd/previewdemo`](cmd/previewdemo): shows a local file and its folder in the browser to try the preview, in the normal or the safe view, started with `go run ./cmd/previewdemo <file>`.
@@ -85,6 +86,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
+- [`treediff`](treediff): compares two folders with everything below them, each on a host of its own, first by size and time and on demand by content, and never counts what it could not read as the same.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, a text editor with undo, selection, search and replace and syntax colours, help and explanations of a terminal user interface.
 - [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.
 - [`tui/icons`](tui/icons): brings the general icon set of `tui` with its pictures, which only an application that imports this package carries.
