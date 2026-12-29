@@ -12,9 +12,17 @@ Gib einen Namen ein, wähle die Art und schreibe den Text, der mehrere Zeilen ha
 
 Schreibe einen Namen wie `wer` in doppelten geschweiften Klammern, und das Formular zeigt sofort einen Teil dafür. Der Kommentar oder das Beispiel steht bei der Verwendung unter dem Feld, die Vorgabe steht schon darin, und die Auswahl wird neben jedem anderen Wert angeboten. Nimmst du den Namen aus dem Text, verschwindet der Teil. Schreibst du ihn wieder, sind deine Eingaben wieder da, solange das Formular offen ist. Bei einem Skript stehen die Namen in den Argumenten, nicht im Inhalt.
 
-`{}` steht für die Einträge, die das Werkzeug übergibt, etwa gewählte Dateien.
+Der Name darf mit und ohne Anführungszeichen stehen, auch mit Text davor und danach. Kopierst du einen fertigen Befehl, ersetze nur den Wert und lass die Anführungszeichen, wie sie sind. All das geht:
 
-Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen. Das Formular warnt, wenn ein solcher Kommentar vor einem Wert steht. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
+- `echo {{Version}}`
+- `echo "{{Version}}"`
+- `curl -O 'https://example.com/{{Version}}/file'`
+
+Das Programm bekommt immer genau den Wert, egal was er enthält. Führt das Programm seinen Text selbst als Befehl aus, wie `sh -c`, `ssh` und `eval`, dann auch einen Wert in diesem Text. Übergib den Wert bei `sh -c` als eigenes Argument: `sh -c 'rm -- "$1"' sh {{File}}`.
+
+`{}` steht für die Einträge, die das Werkzeug übergibt, etwa gewählte Dateien. Es steht ohne Anführungszeichen, denn jeder Eintrag bekommt eigene.
+
+Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen und ein `!` vor einem Wert in Anführungszeichen auf ihren Verlauf beziehen. Das Formular warnt in beiden Fällen. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
 
 ## Wo der Eintrag erscheint
 

@@ -1,6 +1,7 @@
 package snippets
 
 import (
+	"cmp"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -35,6 +36,9 @@ var psDouble = strings.NewReplacer("'", "''", "\u2018", "\u2018\u2018", "\u2019"
 // quotes count as quotes there, so they are doubled too.
 func psQuote(s string) string { return "'" + psDouble.Replace(s) + "'" }
 
+// psEscape makes a text a part of a string in double quotes, which the typographic ones end too.
+var psEscape = strings.NewReplacer("`", "``", "$", "`$", `"`, "`\"", "\u201c", "`\u201c", "\u201d", "`\u201d", "\u201e", "`\u201e")
+
 func isPS(shell string) (bool, error) {
 	switch shell {
 	case "", ShellSh:
@@ -55,7 +59,7 @@ func PlaceholdersFor(shell, command string) (names []string, list bool, err erro
 }
 
 // LineFor is Line for a command of the given shell. For powershell each value stands in single quotes, in
-// which PowerShell reads nothing but the quote itself.
+// which PowerShell reads nothing but the quote itself. A value that stands in quotes already is escaped for them.
 func LineFor(shell, command string, v Values) (line string, listAt int, err error) {
 	ps, err := isPS(shell)
 	if err != nil {
@@ -67,9 +71,10 @@ func LineFor(shell, command string, v Values) (line string, listAt int, err erro
 // PowerShell turns a command into a call for `powershell.exe args...` or `pwsh args...`: the arguments to
 // start it with and the environment entry to add to its environment. The script holds no value: it reads
 // each value from the entry, as base64 of its UTF-8 bytes, so neither the command line nor the PowerShell
-// parser ever sees one. Each {{name}} becomes a variable and {} splats the list as separate arguments, so
-// nothing a value holds is ever read as a command. The values are the named ones and the files of scripts in
-// order of first use, then the list. A value with a NUL byte is refused with ErrNUL.
+// parser ever sees one. Each {{name}} becomes a variable, for which single quotes around it become double ones, and
+// {} splats the list as separate arguments, so nothing a value holds is ever read as a command. The values are the
+// named ones and the files of scripts in order of first use, then the list. A value with a NUL byte is refused with
+// ErrNUL.
 func PowerShell(command string, v Values) (args, env []string, err error) {
 	parts, err := parse(command, true)
 	if err != nil {
@@ -98,7 +103,7 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 	for _, p := range parts {
 		switch p.kind {
 		case 't':
-			b.WriteString(p.text)
+			b.WriteString(cmp.Or(p.call, p.text))
 		case 'l':
 			b.WriteString("@snippet_list")
 		case 'n', 's':
