@@ -3,23 +3,41 @@ package snippets
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
 	hereHead = regexp.MustCompile(`^[ \t]*\n`)
 	// verbatim is the mark after which PowerShell hands the rest of the line on as it is.
 	verbatim = regexp.MustCompile("^[-\u2013\u2014\u2015]{2}%")
+	// variable is a variable in a string, whose name a value after it would go on.
+	variable = regexp.MustCompile(`^\$(?:\$|[\p{L}\p{N}_?:^])[\p{L}\p{N}_?:^]*`)
+	// openRune is what may follow `u before a value, which would go on the number of the character.
+	openRune = regexp.MustCompile(`^\{[0-9A-Fa-f]*`)
+	// label ends a word such as :a, also after a member as in $x::b:a, where PowerShell takes a quote or a
+	// backtick for text.
+	label = regexp.MustCompile(`:[\p{L}\p{N}_]+$`)
+	// beforeString is what may stand before a string that is no part of a word, though a word began before it.
+	beforeString = regexp.MustCompile(`^$|,$|^\$[\p{L}\p{N}_:.]*(?:\[[^$"\[\]]*\][\p{L}\p{N}_.]*)*(?:\[|\+?=)$`)
+	afterString  = regexp.MustCompile("^[^ \t\n;,)|&]*")
 )
 
 // ps reads commands up to the end or, where nested, up to the ) that ends the subexpression.
 func (r *reader) ps(nested bool) {
+	defer func(word int) { r.word = word }(r.word)
 	depth := 0
 	start := true // a token starts here for sure, so # begins a comment
 	for !r.done() {
 		rest, atStart := r.rest(), start
 		start = false
+		if atStart {
+			r.word = r.at
+		}
 		c := rest[0]
 		kind, size := quoteAt(rest)
+		if (kind != 0 || c == '`') && label.MatchString(r.src[r.word:r.at]) {
+			r.doubt = true
+		}
 		switch {
 		case isControl(c):
 			r.lose("a control character")
@@ -84,27 +102,80 @@ func (r *reader) ps(nested bool) {
 	}
 }
 
-// psSingleQuoted reads a string in single quotes of size bytes. A doubled quote reads as an end and a new start,
-// which comes to the same.
+// psSingleQuoted reads a string that a single quote of size bytes begins. A doubled quote does not end it.
 func (r *reader) psSingleQuoted(size int) {
+	defer r.quoted('\'')()
+	r.flush()
+	from, first := r.at, len(r.parts)
+	before := r.src[r.word:from]
+	last, _ := utf8.DecodeLastRuneInString(before)
 	r.take(size)
-	end := r.at
-	for end < len(r.src) {
-		if kind, n := quoteAt(r.src[end:]); kind == '\'' {
-			r.skip(end, inQuotes, false)
-			r.take(n)
-			return
+	for !r.done() {
+		kind, n := quoteAt(r.rest())
+		if kind != '\'' {
+			if !r.placeholder() {
+				r.take(1)
+			}
+			continue
 		}
-		end++
+		r.take(n)
+		if kind, n = quoteAt(r.rest()); kind == '\'' {
+			r.take(n)
+			continue
+		}
+		r.flush()
+		if len(r.parts) > first+1 {
+			asExpandable(r.parts[first:])
+		}
+		left, _ := quoteAt(string(last))
+		after := afterString.FindString(r.rest())
+		switch {
+		case left == '"' || kind == '"':
+			// The double quotes of the call would make a doubled one of it, which is text.
+			r.refuseFrom(from)
+		case !beforeString.MatchString(before) && strings.ContainsAny(before+after, "$\"\u201c\u201d\u201e"):
+			// In a word with a variable PowerShell takes {0} in a string in single quotes for that variable.
+			r.refuseFrom(from)
+		}
+		return
 	}
 	r.lose("an open quote")
-	r.skip(end, inQuotes, false)
+	r.refuseFrom(from)
+}
+
+// psDoubled is a quote in a string in single quotes, which stands for the second character.
+var psDoubled = regexp.MustCompile("['\u2018\u2019\u201a\u201b](['\u2018\u2019\u201a\u201b])")
+
+// asExpandable gives the text of a string in single quotes, which parts are, the form it has in double quotes: a call
+// puts variables into it.
+func asExpandable(parts []part) {
+	last := len(parts) - 1
+	_, open := quoteAt(parts[0].text)
+	_, end := utf8.DecodeLastRuneInString(parts[last].text)
+	for i := range parts {
+		p := &parts[i]
+		if p.kind != 't' {
+			continue
+		}
+		text, before, after := p.text, "", ""
+		if i == last {
+			text, after = text[:len(text)-end], `"`
+		}
+		if i == 0 {
+			text, before = text[open:], `"`
+		}
+		p.call = before + psEscape.Replace(psDoubled.ReplaceAllString(text, "$1")) + after
+	}
 }
 
 func (r *reader) psDoubleQuoted(size int) {
-	defer r.enter(inQuotes)()
+	defer r.quoted('"')()
+	from := r.at
 	r.take(size)
 	r.psExpanded(true)
+	if r.lost != "" {
+		r.refuseFrom(from)
+	}
 }
 
 // psExpanded reads text in which PowerShell replaces only $ and `, up to the closing quote where quoted, else to
@@ -113,13 +184,23 @@ func (r *reader) psExpanded(quoted bool) {
 	for !r.done() {
 		kind, size := quoteAt(r.rest())
 		switch c := r.src[r.at]; {
+		case r.has("`u"):
+			r.take(2)
+			r.refuse("the number of a character")
+			r.take(len(openRune.FindString(r.rest())))
+			r.refuse("the number of a character")
 		case c == '`':
 			r.takeEscaped()
 		case kind == '"' && quoted:
 			r.take(size)
 			return
+		case variable.MatchString(r.rest()):
+			r.take(len(variable.FindString(r.rest())))
+			r.refuse("the name of a variable")
 		case c == '$':
+			leave := r.enter(inQuotes)
 			r.psDollar(true)
+			leave()
 		case !r.placeholder():
 			r.take(1)
 		}

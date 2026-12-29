@@ -665,6 +665,8 @@ func TestCommentBeforeAValueIsSaidAndSaved(t *testing.T) {
 	contains(t, flowed(plain(t, f, 99, 60)), "it may read the comment before a value as code")
 	saves(t, f)
 	contains(t, files(t, dir)["mine/snippets/x.yaml"], "# don't wait\n  echo {{a}}")
+	write(t, f, FieldText, `echo "Done!" "{{a}}"`)
+	contains(t, flowed(plain(t, f, 99, 60)), "it may take the ! for its history")
 }
 
 func TestWhatTheFormatRefusesStaysInTheForm(t *testing.T) {
@@ -675,7 +677,7 @@ func TestWhatTheFormatRefusesStaysInTheForm(t *testing.T) {
 	}{
 		"no name":                  {FieldName, text(" "), "The name is empty."},
 		"no text":                  {FieldText, text(" \n"), "There is no text."},
-		"quoted placeholder":       {FieldText, text(`echo "{{a}}"`), "A placeholder stands in quotes"},
+		"quoted placeholder":       {FieldText, text(`echo "$({{a}})"`), "A placeholder stands in quotes"},
 		"placeholder in a comment": {FieldText, text("ls # {{a}}"), "A placeholder stands where its value would not stay apart"},
 		"invalid pattern":          {FieldFiles, text("[a"), "The pattern is invalid."},
 		"control character":        {FieldText, text("a\x1b[31mb"), "Nothing was saved"},
