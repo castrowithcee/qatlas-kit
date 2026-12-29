@@ -23,8 +23,20 @@ var (
 	// variable whose name it goes on, or a path that a variable begins.
 	psInToken = regexp.MustCompile(`^(?:[\p{L}\p{N}_/\\~]|[-!#%*+.:=?@[^\x{2013}-\x{2015}]` + psPlain + `|\$[\p{L}\p{N}_]+$|\$(?:\{[^}]*\}|[\p{L}\p{N}_:]+)[/\\])(?:` + psPlain + "|" + psMark + `|\$(?:\{[^}]*\})?)*$`)
 
+	// psParameter is a parameter such as -name that goes on up to here, in which a backtick is text. A quote in it makes
+	// the word an ordinary one, and more than one dash begins none.
+	psParameter = regexp.MustCompile("(?:^|[^-\u2013\u2014\u2015])([-\u2013\u2014\u2015][\\p{L}_?][^\\s\"'(){};,|&.:[\u2018\u2019\u201a\u201b\u201c\u201d\u201e]*)$")
+	// psInWord is what may stand before a dash so that it begins no parameter, with " for each string and escaped
+	// character: text that begins a word for sure, or a variable without a member or an index.
+	psInWord = regexp.MustCompile(`^(?:[\p{L}\p{N}_/\\~]|[-\x{2013}-\x{2015}]{2}|[!#%*+.?^][\p{L}\p{N}_/\\.*?-]|[-\x{2013}-\x{2015}][\p{N}/\\.*]|\$(?:\{[^}]*\}|[\p{L}\p{N}_]+(?::[\p{L}\p{N}_]+)?|[$?^])(?:[^\s'` + "`" + `(){},;|&<>.:[\p{L}\p{N}_]|$))(?:"|` + psPlain + "|" + psMark + `|\$(?:\{[^}]*\})?)*$`)
+
+	// psWideBlanks is text up to the last blank beyond ASCII, which splits words as a space does. Windows PowerShell also
+	// takes U+180E for one.
+	psWideBlanks = regexp.MustCompile(`^(?s:.*)[\x{85}\x{a0}\x{1680}\x{180e}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}]`)
+
 	psWordRest = regexp.MustCompile("^(?:" + psMark + "|" + psDoubleString + "|" + psSingleString + "|" + psEscapedRune + "|\\$[({]|[^ \t\n;,|&(){}])*")
 	psNoCode   = regexp.MustCompile("(" + psDoubleString + ")|" + psMark + "|" + psSingleString + "|" + psEscapedRune)
+	psKept     = regexp.MustCompile("(" + psMark + ")|" + psDoubleString + "|" + psSingleString + "|" + psEscapedRune)
 	psEscaped  = regexp.MustCompile(psEscapedRune)
 	psVariable = regexp.MustCompile(`\$[\p{L}\p{N}_?^$({:]`)
 )
@@ -78,6 +90,22 @@ func (r *reader) psLabelAt() bool {
 	before = before[strings.LastIndexByte(before, ',')+1:]
 	before = psParameters.ReplaceAllString(before, "")
 	return strings.HasSuffix(before, "=") || !psInToken.MatchString(before)
+}
+
+// psParameterAt reports whether a parameter such as -name that may begin a token goes on up to here.
+func (r *reader) psParameterAt() bool {
+	text := psKept.ReplaceAllString(r.src[r.token:r.at], `${1}"`)
+	text = psWideBlanks.ReplaceAllString(text, "")
+	dash := psParameter.FindStringSubmatchIndex(text)
+	if dash == nil {
+		return false
+	}
+	before := text[:dash[2]]
+	if strings.HasSuffix(r.src[:r.token], ">&") || r.token > r.word && before != "" && strings.IndexByte(".:[", before[0]) >= 0 {
+		return true // after a redirection such as 2>&1, or a member of the string before it
+	}
+	before = before[strings.LastIndexAny(before, ",=")+1:]
+	return !psInWord.MatchString(psParameters.ReplaceAllString(before, ""))
 }
 
 // close remembers that a string or a placeholder without quotes ends here, and the kind of its quotes in a line.
