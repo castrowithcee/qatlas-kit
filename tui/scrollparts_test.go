@@ -563,27 +563,27 @@ func TestEditorBarNamesItsRows(t *testing.T) {
 	}
 }
 
-// The focus of a form goes with the bar; the selection of an overview stays.
-func TestTheMarkGoesWithTheBar(t *testing.T) {
+// The focus of a form and the selection of an overview stay as the bar scrolls them.
+func TestTheMarkStaysWithTheBar(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f := newTallForm(t, fieldLabel)
 	s := newBarScreen(t, func() (string, []Target) { return f.View(st, 80, 12) })
 	b, _ := s.bar()
 	x, first, last := b.Rect.X, b.Rect.Y, b.Rect.Y+b.Rect.Height-1
 	s.press(x, last)
-	if at := f.focus; at < 12 || !slices.Contains(visibleFields(s.rows), 14) {
+	if at := f.focus; at != 0 || !slices.Contains(visibleFields(s.rows), 14) {
 		t.Errorf("at the end the focus is on %d:\n%s", at, strings.Join(s.rows, "\n"))
 	}
 	s.release(x, last)
 	s.press(x, first)
 	s.release(x, first)
-	if at := f.focus; at > 2 || !slices.Contains(visibleFields(s.rows), 0) {
+	if at := f.focus; at != 0 || !slices.Contains(visibleFields(s.rows), 0) {
 		t.Errorf("at the start the focus is on %d", at)
 	}
 	// Under an open list of values the form stands still.
-	at := f.focus
+	at := f.seen.top
 	f.open = true
-	if f.scrollTo(20); f.focus != at {
+	if f.scrollTo(20); f.seen.top != at {
 		t.Error("the form scrolls under its open list")
 	}
 

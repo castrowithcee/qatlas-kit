@@ -916,16 +916,8 @@ func TestGermanFormFits(t *testing.T) {
 	}
 }
 
-func TestWheelMovesTheFocusAndStops(t *testing.T) {
+func TestWheelLeavesTheMarkOfTheOpenValues(t *testing.T) {
 	f := newSampleForm(t, i18n.English, nil)
-	f.Wheel(-3)
-	if f.Focused() != "name" {
-		t.Errorf("the wheel up from the first field leads to %s", f.Focused())
-	}
-	f.Wheel(9)
-	if f.Focused() != "notes" {
-		t.Errorf("the wheel stops at %s, want the last field that takes input", f.Focused())
-	}
 	f.Focus("kind")
 	formKeys(f, "enter")
 	f.Wheel(5)

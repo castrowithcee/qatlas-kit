@@ -505,7 +505,7 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 		return start, end
 	}
 	start, end := 0, len(blocks)
-	f.stops, f.line, f.lastLine, f.seen = nil, 0, 0, formWindow{}
+	f.stops, f.lastLine, f.seen = nil, 0, formWindow{}
 	if f.focus < 0 {
 		// Nothing has the focus: the fields scroll, and the last position shows the end of the fields.
 		last := max(len(blocks)-1, 0)
@@ -530,7 +530,10 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 	top, bottom := above[start], above[end]
 	if total > whole && f.focus >= 0 && height > 0 {
 		takes := func(b formBlock) bool { return b.field >= 0 && f.takes(b.field) }
-		w := formWindow{above: above, height: height, whole: whole, hi: above[len(blocks)], tail: !takes(blocks[len(blocks)-1])}
+		w := formWindow{above: above, height: height, whole: whole, hi: above[len(blocks)], row: -1}
+		if blocks[at].field == f.focus {
+			w.row = above[at] + blocks[at].row
+		}
 		for i := at - 1; i >= 0; i-- {
 			if takes(blocks[i]) {
 				w.lo = above[i+1]
@@ -544,7 +547,14 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 			first := slices.IndexFunc(blocks, func(b formBlock) bool { return b.field >= 0 && f.fields[b.field].Section == f.peek })
 			f.scroll = above[max(first, 0)]
 		}
-		if f.away {
+		switch {
+		case f.away && f.wheeled:
+			top = min(f.scroll, w.maxTop())
+			if f.peek != "" {
+				f.scroll = top
+			}
+			bottom = w.cut(top)
+		case f.away:
 			top = min(f.scroll, w.last())
 			if f.peek != "" {
 				f.scroll = top
@@ -564,6 +574,14 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 			d.row, d.x, d.top = from+b.row, b.x, from+b.top
 		}
 		for _, t := range OffsetTargets(b.targets, 0, from) {
+			// The wheel cuts fields, and what is left of one still answers a click.
+			if f.away && f.wheeled && t.Item != scrollRef {
+				end := min(t.Rect.Y+t.Rect.Height, bottom-top, height)
+				t.Rect.Y = max(t.Rect.Y, 0)
+				if t.Rect.Height = end - t.Rect.Y; t.Rect.Height <= 0 {
+					continue
+				}
+			}
 			if t.Rect.Y >= 0 && t.Rect.Y+t.Rect.Height <= bottom-top {
 				d.targets = append(d.targets, t)
 			}
@@ -577,21 +595,11 @@ func (f *Form) fit(blocks []formBlock, height, barAt int, styles Styles) (formDr
 		}
 		return d, true
 	}
-	if f.seen.above != nil {
-		// They stand first, so that on the same line they win over a field that would take the focus.
-		f.stops = f.readOnlyStops(blocks)
+	if f.focus < 0 {
+		f.stops = slices.Clone(above[:f.maxScroll+1])
 	}
-	for i, b := range blocks {
-		if f.focus < 0 && i <= f.maxScroll {
-			f.stops = append(f.stops, formStop{i, above[i]})
-		} else if f.focus >= 0 && b.field >= 0 && f.takes(b.field) {
-			first, _ := around(i)
-			f.stops = append(f.stops, formStop{b.field, above[first]})
-		}
-	}
-	slices.SortStableFunc(f.stops, func(a, b formStop) int { return a.line - b.line })
 	bar := scrollbar{part: f, at: top, shown: bottom - top, total: above[len(blocks)]}
-	f.line, f.lastLine = bar.at, bar.last()
+	f.lastLine = bar.last()
 	d.lines, d.targets = styles.scrollBar(d.lines, d.targets, bar, barAt, 0, height, ZoneForm)
 	return d, true
 }

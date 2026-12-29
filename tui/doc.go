@@ -319,13 +319,19 @@
 //
 // The wheel scrolls what is in sight, WheelTextLines a notch, and stops at the ends; where everything fits it does
 // nothing. It moves neither a selection nor the focus, in a List, FileBrowser, PathNav, ActionOverview,
-// CommandLine, ContextMenu, filter window, the search of the Help and the lists of suggestions and values. The next
+// CommandLine, ContextMenu, filter window, Form, the search of the Help and the lists of suggestions and values. The next
 // key that moves the selection brings it back into sight and goes on from there. Enter, and every other key that acts
 // on a selection out of sight, only brings it into sight at the first press; that includes the actions of the
 // application on the level LevelLetter or LevelCtrl that the part is handed, except ActionNew, ActionReload,
 // ActionFilter, ActionSearch, ActionQuit and ActionUpdate. A click hits what is shown. CanWheel reports whether
 // Wheel would scroll, so an application may scroll the page around a part that is at its end. WheelStep is for what
 // the wheel steps through instead, such as tabs.
+//
+// A Form scrolls as a page, and its open calendar moves by weeks instead. The next key that moves the focus, tab,
+// the arrows and the page keys, brings a focused field out of sight back and goes on from there. Enter, the toggle key,
+// backspace, delete and the other keys that change or select in it only bring it into sight, as do the keys of the
+// application on the levels named above. Typed and pasted text brings it into sight and lands in it, and the save key
+// saves as ever.
 //
 // A click marks and a double click opens, wherever something else can be done with an element before it is opened,
 // such as a row of a List; where nothing else can, one click acts. The first click always acts at once. Clicks, one
@@ -383,8 +389,8 @@
 // an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
 // that leaves the bar, until the release or until a frame shows the bar no more. It leaves the
-// selection of a list where it is, as the wheel does, the focus of a Form
-// goes to the nearest field in sight, and a LogView stops and resumes to follow as with the wheel. MouseMap.Handle scrolls the
+// selection of a list and the focus of a Form where they are, as the wheel does, and a LogView stops and resumes to
+// follow as with the wheel. MouseMap.Handle scrolls the
 // part itself: the application hands it every mouse event, motion and release included, or hands them to
 // WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
 // to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
@@ -814,7 +820,7 @@
 // both: such a form marks no change, has no save bar, names no save in Hints, needs no FormKeys.Save, and ends its lead
 // in the sentence that each change applies at once. It calls Apply once for each confirmed change, with the field and
 // its value: a value taken from a list or a calendar, a box ticked, a key taken, and a text (text, masked, date, path)
-// at enter, except in a date or a masked block, or once its field is left by a key, a click, the wheel, an action, Focus
+// at enter, except in a date or a masked block, or once its field is left by a key, a click, an action, Focus
 // or SetFocused(false). Back in a list or a calendar, and a value that is in force already, report nothing. The
 // application checks, saves and puts the value in force within the call and returns nil. Or it returns problems: they
 // stand under the field, whatever field they name, the input stays beside the value still in force, and the focus stays
@@ -828,7 +834,7 @@
 // first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
-// focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
+// focus, typing, paste, left, right, up and down change nothing; a click on a field takes the
 // focus. A button with the focus is always in view: the fields get the height that is left, or none, and only
 // where not even the buttons fit does the form ask for a larger terminal. With a field focused, a form in a window
 // is drawn without the buttons where they do not fit beside it, and Hints names save.
@@ -874,14 +880,15 @@
 // An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus: whole fields stand around it, beside a
-// scroll bar. A read-only field takes no focus, so up, down and the wheel first scroll to those out of sight
-// between the focused field and the next one that takes input, or the end of the form, and move the focus only
-// after that; the scroll bar leads to them without moving it. The focused field may then be out of view until the
-// focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. Each section has its
+// scroll bar. The wheel and the scroll bar move the lines in sight and
+// leave the focus. A read-only field takes no focus, so up and down first scroll to those out of sight between the
+// focused field and the next one that takes input, or the end of the form, and move the focus only after that. The
+// focused field may then be out of view until the focus moves or a key or paste acts on it. Only the wheel, the scroll
+// bar or a part taller than the view show a field cut. Each section has its
 // own label column, in which a longer label wraps. Where the width holds the section of the focused field but not
 // another open one, only the focused section stands, under its heading, and another one follows when the
 // focus moves there. Where only one section shows, an open section without a field that takes input is shown
-// while the focus stays: up, down and the wheel pass it on the way to the next field that takes input, the
+// while the focus stays: up and down pass it on the way to the next field that takes input, the
 // keys between sections stop at it, and a click on it in the list shows it; the list marks the section shown.
 // Input into the focused field or a move of the focus shows the section of that field again. Where all
 // sections stand under their headings, the keys between sections and a click scroll to such a section.
@@ -892,7 +899,7 @@
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons on screen, so Focused is empty and no field or button is drawn as focused, and Input is
-// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, beside a scroll
+// InputNavigation. Up, down, page up, page down, the wheel and the scroll bar then scroll whole fields, beside a scroll
 // bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.

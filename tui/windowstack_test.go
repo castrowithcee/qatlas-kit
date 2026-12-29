@@ -234,7 +234,7 @@ func (a *windowApp) newForm(edit func(*FormSpec)) *Form {
 
 // formState is all a person could lose in a form.
 func formState(f *Form) string {
-	return fmt.Sprint(f.Values(), f.focus, f.btn, f.open, f.pick, f.fields[0].line.cursor)
+	return fmt.Sprint(f.Values(), f.focus, f.btn, f.open, f.pick, f.fields[0].line.cursor, f.seen.top)
 }
 
 // windowKind is one kind of window, what a test does to it and the state it must keep.
@@ -481,7 +481,7 @@ func TestEveryWindowTakesTheWheel(t *testing.T) {
 		a.send(tea.MouseWheelMsg{X: a.spec.Width / 2, Y: a.spec.Height / 2, Button: tea.MouseWheelDown})
 		// Where everything is in sight a notch changes nothing.
 		fits := []string{"input", "path", "command", "list", "documents", "log filter", "filter bar"}
-		if changed, want := state() != before, !slices.Contains(fits, k.name); changed != want {
+		if changed, want := state() != before, !slices.Contains(fits, k.name) && (k.name != "form" || a.spec.Width <= 50); changed != want {
 			t.Errorf("a notch changed the window: %v, want %v", changed, want)
 		}
 		a.wantLog(t)
