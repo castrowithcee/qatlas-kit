@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -17,6 +18,8 @@ const (
 	textTabIcons           tui.TextID = "demo.tab.icons"
 	textSecMotifs          tui.TextID = "demo.section.motifs"
 	textSecLogos           tui.TextID = "demo.section.logos"
+	textSecStandard        tui.TextID = "demo.section.standard"
+	textStandardBody       tui.TextID = "demo.standard.body"
 	textKeyPictures        tui.TextID = "demo.key.pictures"
 	textPicturesValue      tui.TextID = "demo.pictures.value"
 	textStageImage         tui.TextID = "demo.stage.image"
@@ -58,12 +61,14 @@ const (
 	sectionMotifs     tui.NavSectionID = "motifs"
 	sectionLogos      tui.NavSectionID = "logos"
 	sectionAnimations tui.NavSectionID = "animations"
+	sectionStandard   tui.NavSectionID = "standard"
 )
 
 // iconSections are the sections of the Icons tab: the icons of the kit with their names, the logos and the animations
 // side by side.
 func iconSections() []tui.NavSection {
 	return []tui.NavSection{{ID: sectionMotifs, Title: textSecMotifs, Key: "n"}, {ID: sectionLogos, Title: textSecLogos, Key: "g"},
+		{ID: sectionStandard, Title: textSecStandard, Key: "z"},
 		{ID: sectionAnimations, Title: textSecAnimations, Key: "y"}, {ID: sectionImage, Title: textSecImage, Key: "j"}}
 }
 
@@ -307,6 +312,10 @@ func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 		return b.drawCards(append(m.paragraph(textAnimationsBody, room.Width), ""), m.animationCards(), animationWidth, room)
 	}
 	lines := tui.Wrap(m.iconsState(), room.Width)
+	if m.section() == sectionStandard {
+		lines = append(append(lines, ""), m.paragraph(textStandardBody, room.Width)...)
+		return b.drawCards(append(lines, ""), m.standardCards(), standardWidth, room)
+	}
 	if b.cards() {
 		lines = append(lines, "")
 		lines = append(lines, m.paragraph(textLogosBody, room.Width)...)
@@ -322,6 +331,25 @@ func (b *iconsBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 	lines = append(lines, "")
 	view, targets := b.list.View(m.styles, room.Width, max(room.Height-len(lines), 0))
 	return append(lines, strings.Split(withNerdGlyphs(view), "\n")...), tui.OffsetTargets(targets, 0, len(lines))
+}
+
+const (
+	standardWidth = 36
+	standardRows  = 6
+)
+
+// standardCards are the table of the icon standard, a few meanings each, in the order of their names.
+func (m *model) standardCards() [][]string {
+	table := tui.StandardIcons()
+	var cards [][]string
+	for chunk := range slices.Chunk(slices.Sorted(maps.Keys(table)), standardRows) {
+		card := make([]string, standardRows+1) // the last line is the gap below
+		for i, meaning := range chunk {
+			card[i] = tui.Pad(m.styles.Icon(table[meaning]), 2) + " " + tui.Pad(string(meaning), 16) + string(table[meaning])
+		}
+		cards = append(cards, card)
+	}
+	return cards
 }
 
 const (
@@ -373,6 +401,8 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textTabIcons:           "Icons",
 			textSecMotifs:          "Kit icons",
 			textSecLogos:           "Logos",
+			textSecStandard:        "Icon standard",
+			textStandardBody:       "Each meaning has one icon in every program. A missing meaning is added to the table of the kit.",
 			textKeyPictures:        "switch pictures",
 			textPicturesValue:      "%s (%s)",
 			textStageImage:         "picture",
@@ -412,6 +442,8 @@ func iconsCatalog() i18n.Catalogs[tui.TextID] {
 			textTabIcons:           "Icons",
 			textSecMotifs:          "Icons des Kits",
 			textSecLogos:           "Logos",
+			textSecStandard:        "Icon-Standard",
+			textStandardBody:       "Jede Bedeutung hat in jedem Programm ein Icon. Eine fehlende Bedeutung wird in der Tabelle des Kits ergänzt.",
 			textKeyPictures:        "Bilder wechseln",
 			textPicturesValue:      "%s (%s)",
 			textStageImage:         "Bild",

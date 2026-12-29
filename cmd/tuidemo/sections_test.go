@@ -119,7 +119,7 @@ func TestPathFormsCarrySectionsInThePathAndTheOverlays(t *testing.T) {
 		}
 		wantView(t, m, form, "cards")
 		// The overview lists each section and its key chooses it.
-		m.run(actMenu, "")
+		m.openPath(m.pathnav.OpenOverview(m.frameSpec()))
 		if !m.pathnav.Open() {
 			t.Fatalf("%s: m opens no overview", form)
 		}
@@ -134,14 +134,14 @@ func TestPathFormsCarrySectionsInThePathAndTheOverlays(t *testing.T) {
 func TestOverviewAndCounterChooseSectionsOnTheTabForms(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	openMetrics(m)
-	m.run(actMenu, "")
+	m.openPath(m.pathnav.OpenOverview(m.frameSpec()))
 	if !m.pathnav.Open() {
 		t.Fatal("m opens no overview on the tab lines")
 	}
 	m.pathnav.Close()
 	m.setNavigation(uiprefs.NavigationHeaderChoice)
 	openMetrics(m)
-	m.run(actMenu, "")
+	m.openPath(m.pathnav.OpenOverview(m.frameSpec()))
 	m.Update(tea.KeyPressMsg{Code: 't', Text: "t"})
 	wantView(t, m, "choice", "trend")
 	if m.zone != tui.ZoneSections {

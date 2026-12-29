@@ -13,13 +13,45 @@ func (o *ActionOverview) needle() string { return strings.ToLower(strings.TrimSp
 
 // shown are the rows the filter lets through, the best matches first.
 func (o *ActionOverview) shown() []keyRow {
-	rows := o.rows()
 	q := o.needle()
 	if q == "" {
-		return rows
+		return o.initial()
 	}
-	rows = slices.DeleteFunc(rows, func(r keyRow) bool { return searchRank(r, q) == 0 })
-	slices.SortStableFunc(rows, func(a, b keyRow) int { return searchRank(a, q) - searchRank(b, q) })
+	type found struct {
+		row  keyRow
+		rank int
+	}
+	var hits []found
+	for _, r := range o.rows() {
+		if rank := searchRank(r, q); rank > 0 {
+			hits = append(hits, found{r, rank})
+		}
+	}
+	// A command ranks by name and alias as the command line ranks it, an exact one before every action, and else
+	// by its description.
+	ranks := map[int]int{}
+	if len(o.spec.Commands) > 0 {
+		for group, indexes := range rankCommands(o.spec.Commands, o.query.String()) {
+			for _, i := range indexes {
+				ranks[i] = []int{0, 1, 1, 2}[group]
+			}
+		}
+	}
+	for i := range o.spec.Commands {
+		r := o.commandRow(i)
+		rank, ok := ranks[i]
+		if !ok && strings.Contains(strings.ToLower(r.text), q) {
+			rank, ok = 3, true
+		}
+		if ok {
+			hits = append(hits, found{r, rank})
+		}
+	}
+	slices.SortStableFunc(hits, func(a, b found) int { return a.rank - b.rank })
+	rows := make([]keyRow, len(hits))
+	for i, h := range hits {
+		rows[i] = h.row
+	}
 	return rows
 }
 
@@ -49,16 +81,29 @@ func searchRank(r keyRow, q string) int {
 // the name. The columns come from all, so they do not change with the filter. It returns the lines and the span of
 // every row.
 func (o *ActionOverview) build(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
-	icon := func(r keyRow) string { return styles.iconIn(o.groupColor(r.group), o.keys.iconName(r.action)) }
+	icon := func(r keyRow) string {
+		if r.cmd == 0 {
+			return styles.iconIn(o.groupColor(r.group), o.keys.iconName(r.action))
+		}
+		c := o.spec.Commands[r.cmd-1]
+		if glyph := styles.iconOr(c.IconName, c.Icon); c.IconName == "" || glyph != styles.Icon(c.IconName) {
+			return glyph
+		}
+		return styles.iconIn(o.groupColor(r.group), c.IconName)
+	}
 	iconW, nameW, keyW := 0, 0, 0
 	for _, r := range all {
-		if r.keys == "" {
+		if r.keys == "" && r.cmd == 0 {
 			continue // a target has no sentence beside it, so its name takes that room too
 		}
 		if i := icon(r); i != "" {
 			iconW = max(iconW, lipgloss.Width(i)+1)
 		}
-		nameW = max(nameW, min(lipgloss.Width(r.name), actionOverviewNameW))
+		limit := actionOverviewNameW
+		if r.cmd > 0 {
+			limit = actionOverviewCommandW
+		}
+		nameW = max(nameW, min(lipgloss.Width(r.name), limit))
 		keyW = max(keyW, min(lipgloss.Width(r.keys), actionOverviewKeyW))
 	}
 	room := max(width-2, 1)
@@ -88,6 +133,13 @@ func (o *ActionOverview) build(styles Styles, width int, rows, all []keyRow, gro
 			head = Pad(icon(r), iconW) + styles.Truncate(r.name, max(room-iconW, 1))
 		}
 		keys := styles.Render(StyleFooterKey, styles.Truncate(r.keys, keyW))
+		if r.cmd > 0 {
+			// A command that does not act here is dimmed; choosing it says why.
+			if ok, _ := o.spec.Commands[r.cmd-1].Available(o.spec.Context); !ok {
+				head = Pad(icon(r), iconW) + styles.Render(StyleHint, Pad(styles.Truncate(r.name, nameW), nameW))
+				keys = styles.Render(StyleHint, styles.Truncate(r.keys, keyW))
+			}
+		}
 		var texts []string
 		if !stacked && (r.keys != "" || r.text != "") {
 			first := ""

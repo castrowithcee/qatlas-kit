@@ -210,14 +210,16 @@ func overviewKeys() tui.ActionOverviewKeys {
 		Last: actLast, Enter: actEnter, Search: actSearch, Back: actBack, Overview: tui.ActionActions}
 }
 
-// openActionOverview opens the overview of the open tab; the stack opens that of a window itself.
-func (m *model) openActionOverview() {
-	var targets []tui.ActionOverviewRow
-	for _, g := range goSettings {
-		targets = append(targets, tui.ActionOverviewRow{Action: g.action, Name: g.name})
-	}
-	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), Targets: targets, CloseOutside: true}, m.pageKeys(), m.text)
+// openActionOverview opens the overview of the open tab, which finds the commands as well; with areas it lists the areas
+// first, as the menu key asks. The stack opens that of a window itself.
+func (m *model) openActionOverview(areas bool) {
+	o, err := tui.NewActionOverview(tui.ActionOverviewSpec{Keys: overviewKeys(), Commands: m.commands, Areas: areas,
+		Context:      tui.Context{Area: m.area, Tab: m.tab(), Zone: m.zone, Focus: tui.InputNavigation},
+		CloseOutside: true}, m.pageKeys(), m.text)
 	m.open(o, err, func(act tui.ActionID) (tea.Cmd, bool) {
+		if cmd, ok := o.Command(); ok {
+			return m.command(cmd), true
+		}
 		// A chosen row of back is an action of the page; the back key only closes.
 		if (act == actBack || act == tui.ActionActions) && !o.Chosen() {
 			return nil, true
@@ -236,9 +238,9 @@ func (m *model) linkOpened() {
 	m.say(tui.MessageStatus, m.text.Lookup(textLinkOpened, explanationURL))
 }
 
-// commands are what the command line runs: every tab and sub-tab, and the actions that have a name of their own. A
-// command names the action a key triggers, so the line is no second way to operate. The sub-tabs are found by typing
-// and stay out of the empty line. The help is "help page", since "help" is the area of that name.
+// commands are what the action overview finds beside the actions: every tab and sub-tab, and the actions that have a
+// name of their own. A command names the action a key triggers, so it is no second way to operate. The sub-tabs are
+// hidden commands. The help is "help page", since "help" is the area of that name.
 func commands(groups []group, text tui.Translator) []tui.Command {
 	var cmds []tui.Command
 	for _, g := range groups {
@@ -294,13 +296,7 @@ func commands(groups []group, text tui.Translator) []tui.Command {
 	return append(cmds, doctorview.Command())
 }
 
-func (m *model) openCommandLine() {
-	m.cmdline.Reset()
-	m.cmdline.SetContext(tui.Context{Area: m.area, Tab: m.tab(), Zone: m.zone, Focus: tui.InputNavigation})
-	m.windows.OpenCommandLine(m.cmdline, m.command)
-}
-
-// command runs what the command line chose, as its key or its tab click would.
+// command runs a chosen command, as its key or its tab click would.
 func (m *model) command(cmd tui.Command) tea.Cmd {
 	if cmd.Area == "" {
 		return m.run(cmd.Action, "")

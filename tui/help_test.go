@@ -173,7 +173,7 @@ func TestFirstTopicEndsWithTheActionOverviewRef(t *testing.T) {
 	for _, tt := range []struct {
 		lang i18n.Lang
 		want string
-	}{{i18n.English, "All keys: F14/F6"}, {i18n.German, "Alle Tasten: F14/F6"}} {
+	}{{i18n.English, "All keys: ctrl+space/F14/F6"}, {i18n.German, "Alle Tasten: ctrl+space/F14/F6"}} {
 		h := newSampleHelp(t, keys, tt.lang)
 		rows, m := framed(t, h.View, "noneascii", 70, 40)
 		x, y := at(t, rows, tt.want)
@@ -297,7 +297,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Fatalf("%q is not drawn:\n%s", text, view)
 		return 0, 0
 	}
-	for _, text := range []string{"[start]", "watering", "harvest", "All keys: k/F4", "tab/shift+tab topic", "esc/? close"} {
+	for _, text := range []string{"[start]", "watering", "harvest", "All keys: ctrl+space/k/F4", "tab/shift+tab topic", "esc/? close"} {
 		x, y := find(text)
 		for i := range len(text) {
 			if text[i] != ' ' && text[i] != '/' && !covered(x+i, y) {
@@ -311,7 +311,7 @@ func TestEveryHelpControlHasATargetAndClicksAsItsKey(t *testing.T) {
 		t.Errorf("a click on the harvest tab: topic %q, act %q, handled %v", h.Topic(), act, handled)
 	}
 	h.SetTopic("start")
-	x, y = find("All keys: k/F4")
+	x, y = find("All keys: ctrl+space/k/F4")
 	if act, handled := h.Click(m.Handle(click(x, y))); !handled || act != ActionActions {
 		t.Errorf("a click on the action overview line yields %q, %v", act, handled)
 	}
@@ -366,7 +366,7 @@ func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	if !strings.Contains(view, all["dark"].Render(StyleTitle, "Beds:")) {
 		t.Errorf("the heading is not bold:\n%q", view)
 	}
-	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "k/F4/ctrl+space")) {
+	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "ctrl+space/k/F4")) {
 		t.Errorf("the key is not in the key colour:\n%q", view)
 	}
 	plain, _ := h.View(all["noneascii"], 70, 40)
@@ -460,7 +460,7 @@ func TestHelpNoteKeepsTheClickTargets(t *testing.T) {
 	}
 	lines := strings.Split(ansi.Strip(view), "\n")
 	m := NewMouseMap(targets, true, nil)
-	for _, text := range []string{"harvest", "All keys: k/F4"} {
+	for _, text := range []string{"harvest", "All keys: ctrl+space/k/F4"} {
 		y := lineIndex(ansi.Strip(view), text)
 		x := strings.Index(lines[y], text)
 		if y < 0 || x < 0 {

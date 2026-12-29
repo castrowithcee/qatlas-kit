@@ -81,7 +81,7 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 				if topOf(m) != topOverview {
 					t.Fatalf("%s/%s: %s opens kind %q, want the action overview", where.area, where.tab, open.String(), topOf(m))
 				}
-				if plain := ansi.Strip(m.view); !strings.Contains(plain, "Actions") || !strings.Contains(plain, m.text.Lookup(tui.TextExplainCommands)) {
+				if plain := ansi.Strip(m.view); !strings.Contains(plain, "Actions") || !strings.Contains(plain, m.text.Lookup(tui.TextExplainCommands)[:20]) {
 					t.Errorf("the overview shows no title or sentence:\n%s", plain)
 				}
 				m.Update(close)

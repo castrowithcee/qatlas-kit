@@ -42,7 +42,9 @@
 // overview from a text field where k types a character, and ActionActionsCtrlSpace a further one on ctrl+space,
 // which some terminals send as ctrl+@ and some systems keep for themselves. A user may move all three to another
 // key, unlike f9. NewKeymap drops the way on ctrl+space where the table has no ActionActions or another action
-// holds the key. A table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
+// holds the key. The kit names the keys of ActionActions by that way on ctrl+space, where it has a key, else by the
+// key that acts: a tooltip, a key line and a placeholder say ctrl+space, and the lists of all its ways, those of the
+// overview and of the help, put it first. A table without the help action leaves out ActionHelpF9, one without ActionActions ActionActionsF4. A Form or
 // Dialog does not handle f9, f4 or ctrl+space; a WindowStack opens the help and the overview over them, else the application does. No action may hold f1, as a default key, as a second way or on an overlay level, because IDEs and
 // terminal applications reserve it for their own help.
 //
@@ -787,6 +789,17 @@
 // group of a row: turquoise for "This screen", violet for "Everywhere" and blue for any other, unless
 // ActionOverviewSpec.GroupColors says otherwise; the heading still names the group.
 //
+// ActionOverviewSpec.Commands makes the overview the one search of a tool with a command line: it takes the Command
+// values of CommandLineSpec. Without typed text none shows; typing finds them by name, alias and description, with
+// the same go and do prefixes, an exact name or alias before every action, each with its description and key, and
+// their icons in the colour of the group they belong to, TextActionsGo for CommandGo and TextActionsCommands for the
+// others. Enter or a click on one returns Keys.Enter, and ActionOverview.Command then gives the command, which the
+// application runs as one of the command line; one that does not act in ActionOverviewSpec.Context stays dimmed,
+// does not run and names its reason. An application
+// that hands its commands over opens this overview for ActionCommand, and for ActionMenu with
+// ActionOverviewSpec.Areas, which lists the areas first. Without commands nothing changes, and CommandLine and the
+// PathNav stay blocks of their own.
+//
 // Update and Click return Keys.Back or Keys.Overview for a close. The overview stands over the dimmed
 // screen with Overlay, titled TextActionsTitle, in a frame as high as every row needs and
 // room allows, with the filter above the rows, a scroll bar beside them where they scroll and its own key line;
@@ -1149,7 +1162,7 @@
 // line that ends in a colon as a heading. An optional dimmed Note stands fixed between the tabs and the text
 // of every topic where three text rows remain below it, and is otherwise left out whole. The help lists no
 // keys: the first topic ends with one line, TextHelpKeysRef followed by the keys of ActionActions and its second
-// ways in the binding in force, "k/F4/ctrl+space" in the default table, that points to the action overview, and a click on
+// ways in the binding in force, "ctrl+space/k/F4" in the default table, that points to the action overview, and a click on
 // it yields ActionActions. A table without ActionActions, or
 // without a key for it, leaves the line out. In place of topics the Help can show the application's Markdown pages from an fs.FS, as package
 // helppages loads and splits them, in HelpSpec.Lang and in English where a page has no translation. A page
@@ -2061,6 +2074,12 @@
 //     list is set the overview shows only the rows of the lists and those of Hints.
 //   - ActionOverviewSpec.Targets: places the overview leads to without a key, behind "Everywhere", each with an
 //     action of the application and a name. Default: nil, none.
+//   - ActionOverviewSpec.Commands: the entries of the command line, found by typing and returned by
+//     ActionOverview.Command. Default: nil, none.
+//   - ActionOverviewSpec.Context: the place the overview is opened from, which decides where a command acts.
+//     Default: the zero Context.
+//   - ActionOverviewSpec.Areas: lists the commands that name an area first, or else the unhidden go commands, as
+//     the menu key asks. Default: false.
 //   - ActionOverviewSpec.Hints: the actions of the action bar, each with a row where it has none. Default: nil, no
 //     further row; a WindowStack fills in those of the page it drew.
 //   - ActionOverviewSpec.GroupColors: the element colour of the icons of a group, by its heading. Default: turquoise
