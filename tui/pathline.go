@@ -56,7 +56,7 @@ func (f *frameRun) pathSections(spec FrameSpec) []pathSection {
 		return nil
 	}
 	name := Escape(lookup(f.text, area.Title))
-	if icon := f.styles.iconOr(area.IconName, area.Icon); icon != "" && spec.Nav == NavHeaderChoice {
+	if icon := quietIcon(f.styles.iconOr(area.IconName, area.Icon)); icon != "" && spec.Nav == NavHeaderChoice {
 		name = icon + " " + name
 	}
 	out := []pathSection{{name: name, area: area.ID, target: true}}

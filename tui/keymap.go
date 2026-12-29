@@ -360,7 +360,7 @@ func (s Styles) actionIcon(keys *Keymap, id ActionID) string {
 	if !keys.flat() {
 		return ""
 	}
-	return s.Icon(keys.iconName(id))
+	return quietIcon(s.Icon(keys.iconName(id)))
 }
 
 // ways are id and its second ways.

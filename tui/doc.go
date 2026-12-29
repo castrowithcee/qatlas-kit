@@ -1473,9 +1473,10 @@
 // and in the choice field, the command and the first column; Styles.Icon gives one for text of the application. In
 // the drawn text an icon is a placeholder of its width, so it is clipped, shortened and covered like any character,
 // and Place puts the glyph or the picture where one is left. The symbol has the colour of Icon.Role, but that of its
-// text on a fill and behind a window and in an element colour. A picture of one colour takes the colour of its text;
-// a coloured one shows its
-// form for the ground of its cell, faded behind a window. Update asks the terminal how it draws pictures when the
+// text on a fill and behind a window, in an element colour and before the name of an area or an action in the sidebar,
+// on the tab line, in the path line and on a button of the action bar or the context menu, which stay in one colour.
+// A picture of one colour takes the colour of its text; a coloured one shows its form for the ground of its cell,
+// faded behind a window. Update asks the terminal how it draws pictures when the
 // program starts and after each new size, as tmux may have another terminal then. Sixel counts in tmux only where
 // tmux names the feature "sixel" for the terminal behind it, because tmux writes a text in place of the picture
 // otherwise.

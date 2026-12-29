@@ -239,3 +239,37 @@ func TestQuietPartsHoldNoElementColor(t *testing.T) {
 		}
 	}
 }
+
+// Icons with a Role before areas and actions take the colour of their cell in the sidebar, on the tab line and on
+// the buttons of the flat look.
+func TestQuietPartsHoldNoRoleColorInIcons(t *testing.T) {
+	themes := shippedSet(t)
+	for _, name := range []string{exampleDark, examplePastel} {
+		set := newIcons(t, IconsSpec{Own: []Icon{{Name: "mark", Symbol: "\u2302", Role: RoleFail}}, Environ: []string{}})
+		st := resolve(t, themes, name, ProfileTrueColor, nil).WithIcons(set)
+		keys := markedKeys(t, st, FieldsFlat)
+		f := styledFrame{NewFrame(keys, newTranslator(t, i18n.English, frameCatalogs(), keys)), st}
+		bar, err := NewSidebar(SidebarSpec{Keys: SidebarKeys{Up: "up", Down: "down", Left: "left", Right: "right",
+			Enter: "enter", Back: "back", Toggle: "new"}}, keys)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for part, nav := range map[string]NavForm{"tabs": NavTabs, "sidebar": NavSidebar} {
+			spec := barSpec(100)
+			spec.Nav, spec.Sidebar = nav, bar
+			spec.Areas = sampleAreas()
+			for i := range spec.Areas {
+				spec.Areas[i].IconName = "mark"
+			}
+			view, _ := f.Render(spec)
+			view, _ = set.Place(st, view, spec.Width, spec.Height)
+			if n := strings.Count(view, "\u2302"); n < 4 { // every area and a button
+				t.Fatalf("%s, %s: %d icons in\n%s", name, part, n, ansi.Strip(view))
+			}
+			fail := ansi.NewStyle().ForegroundColor(lipgloss.Color(string(st.Palette().Fail))).String()
+			if strings.Contains(view, fail+"\u2302") {
+				t.Errorf("%s, %s: an icon holds the colour of its role:\n%q", name, part, view)
+			}
+		}
+	}
+}

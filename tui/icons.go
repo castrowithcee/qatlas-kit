@@ -136,8 +136,8 @@ type pictureKey struct {
 // The text holds a placeholder where an icon stands, so whatever is drawn over it hides the icon too, and Place finds
 // the cell and the colours it ended up in. A placeholder two cells wide is an unassigned code point of plane 3, one of
 // a single cell a private one of plane 16; iconFaded marks one in the dimmed screen behind a window and iconTinted one
-// in an element colour, which its glyph keeps in place of that of its Role. None is printable, so Escape masks them in
-// foreign text.
+// whose glyph keeps the colour of its cell instead of that of its Role: in an element colour, or in a quiet part such
+// as the navigation. None is printable, so Escape masks them in foreign text.
 const (
 	iconWide   = 0x3C000
 	iconNarrow = 0x10C000
@@ -476,6 +476,16 @@ func (s Styles) iconOr(name IconName, glyph string) string {
 		return ""
 	}
 	return glyph
+}
+
+// quietIcon is icon in the colour of its cell, for navigation and buttons, which stay in one colour. A glyph given as
+// text and a coloured picture are unchanged.
+func quietIcon(icon string) string {
+	r, n := utf8.DecodeRuneInString(icon)
+	if n != len(icon) || !isIconPlaceholder(r) {
+		return icon
+	}
+	return string(r | iconTinted)
 }
 
 // Place finishes the drawn screen of width by height cells: every icon in it becomes its glyph, or leaves its cells
