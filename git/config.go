@@ -17,6 +17,8 @@ import (
 type config struct {
 	// noPrograms are the arguments that switch off every text filter and hook the configuration names.
 	noPrograms []string
+	// noHooks are those of them that switch off hooks.
+	noHooks []string
 	// files are those it was read from and those it includes, and lost says that one of these cannot be told.
 	files []string
 	lost  bool
@@ -66,6 +68,9 @@ func readConfig(ctx context.Context, h Host, dir string) (config, error) {
 		}
 		for _, setting := range off[kind] {
 			c.noPrograms = append(c.noPrograms, "-c", name+setting)
+			if kind == "hook" {
+				c.noHooks = append(c.noHooks, "-c", name+setting)
+			}
 		}
 	}
 	slices.Sort(c.files)

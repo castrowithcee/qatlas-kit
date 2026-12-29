@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -26,6 +27,7 @@ type localHost struct {
 	LocalOptions
 	files fsys.FS
 	held  time.Duration // heldDelay but in tests
+	tools atomic.Bool   // the developer tools of macOS are there
 }
 
 // Local is this device with the git in the PATH, which gets neither the terminal of this process nor, on Windows, a window.
@@ -51,7 +53,7 @@ func (l *localHost) Run(ctx context.Context, c Call) (int, error) {
 	}
 	within, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
-	program, err := findGit()
+	program, err := l.findGit(ctx)
 	if err != nil {
 		return 0, startError(ctx, l.files, c.Dir, err)
 	}

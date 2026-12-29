@@ -1,6 +1,7 @@
 package git
 
 import (
+	"context"
 	"os/exec"
 
 	"golang.org/x/sys/windows"
@@ -9,7 +10,7 @@ import (
 )
 
 // findGit passes over the present folder and scripts, whose arguments cmd.exe would read as a line of its own.
-func findGit() (string, error) { return local.LookPath("git") }
+func (l *localHost) findGit(context.Context) (string, error) { return local.LookPath("git") }
 
 // family is a git with everything it started.
 type family struct{ job *local.Job }
