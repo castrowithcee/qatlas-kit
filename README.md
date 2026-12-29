@@ -28,6 +28,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
+- [`diskusage`](diskusage): finds out what takes the room below a folder of any host of `fsys`, with interim results, hard links counted once and folders it could not read marked; on another host the `du` there counts.
 - [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, shows the details of a health check, reads their CPU and memory use, streams their logs and events, starts, stops and restarts them and waits until they are healthy.
 - [`doctor`](doctor): registers checks of a host, reports findings with cause and next step as text or JSON, and, with a Cobra command to attach, repairs them after a plan and one question or `--confirm`; only repairs marked harmless run at a terminal without asking.
 - [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding after a confirmation, or at once where its repair is marked harmless, through an executor the application supplies.
@@ -37,6 +38,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
 - [`fsys`](fsys): the contract for the files and commands of a host, with one kind of error for every way, paths, locations and the rights of Windows.
+- [`fsys/archivefs`](fsys/archivefs): shows what an archive holds as folders and files below its path, for reading only, over any way of `fsys`.
 - [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
 - [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, and runs commands.
 - [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
