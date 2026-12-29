@@ -94,14 +94,14 @@ func TestEveryIconNameIsOneOfTheKit(t *testing.T) {
 	}
 }
 
-// iconRow reports the name of the icon a line of the list shows at its end.
+// iconRow reports the name of the icon a line of the list shows.
 func iconRow(line string) (string, bool) {
-	line = strings.TrimRight(line, " ")
-	if strings.HasPrefix(line, " ⌕ ") { // the typed filter
+	if strings.Contains(line, "┃") { // the field of the typed filter
 		return "", false
 	}
+	fields := strings.Fields(line)
 	for _, x := range icons.General() {
-		if strings.HasSuffix(line, " "+string(x.Name)) {
+		if slices.Contains(fields, string(x.Name)) {
 			return string(x.Name), true
 		}
 	}
@@ -158,7 +158,7 @@ func TestIconsShowAsImagesInTheColourOfTheirText(t *testing.T) {
 				continue
 			}
 			rows[name] = true
-			x := ansi.StringWidth(line[:len(strings.TrimRight(line, " "))-len(name)])
+			x := ansi.StringWidth(line[:strings.Index(line, " "+name+" ")+1])
 			if !slices.ContainsFunc(images, func(im tea.Image) bool {
 				return im.X == x-3 && im.Y == y && im.Width == 2 && im.Height == 1
 			}) {
@@ -427,36 +427,32 @@ func TestSearchFindsIconsByNameAndByTopic(t *testing.T) {
 	}
 }
 
-// An icon without a symbol shows its name alone, and the names stand in one column.
-func TestIconWithoutSymbolShowsOnlyItsNameInTheColumn(t *testing.T) {
+// Every icon stands with its symbol and its Nerd Font glyph behind its name, and the names stand in one column.
+func TestEveryIconShowsItsFormsSideBySide(t *testing.T) {
 	m := symbolModel(t)
 	showIcons(m, sectionMotifs)
-	column, bare, marked := -1, 0, 0
+	column, seen := -1, map[string]bool{}
 	eachIconPage(m, func(plain []string) {
 		for _, line := range plain {
 			name, ok := iconRow(line)
 			if !ok {
 				continue
 			}
-			line = strings.TrimRight(line, " ")
-			at := ansi.StringWidth(strings.TrimSuffix(line, name))
+			x := icons.General()[slices.IndexFunc(icons.General(), func(x tui.Icon) bool { return string(x.Name) == name })]
+			seen[name] = true
+			before, after, _ := strings.Cut(line, name)
 			if column < 0 {
-				column = at
+				column = ansi.StringWidth(before)
 			}
-			if at != column {
+			if at := ansi.StringWidth(before); at != column {
 				t.Errorf("%s stands in column %d, want %d", name, at, column)
 			}
-			if icon := icons.General()[slices.IndexFunc(icons.General(), func(x tui.Icon) bool { return string(x.Name) == name })]; icon.Symbol == "" {
-				bare++
-				if strings.Trim(strings.TrimSuffix(line, name), "▌> ") != "" {
-					t.Errorf("%s shows more than its name: %q", name, line)
-				}
-			} else {
-				marked++
+			if !strings.Contains(before, x.Symbol) || !strings.Contains(after, x.Symbol) || !strings.Contains(after, x.NerdFont) {
+				t.Errorf("%s lacks a form: %q", name, line)
 			}
 		}
 	})
-	if bare == 0 || marked == 0 {
-		t.Errorf("%d icons without and %d with a symbol, want both", bare, marked)
+	if len(seen) != len(icons.General()) {
+		t.Errorf("%d icons shown, want %d", len(seen), len(icons.General()))
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"testing"
@@ -34,7 +35,7 @@ func TestSymbolsSwitchInTheColoursOfTheirRoles(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 150, Height: 40})
 	showIcons(m, sectionMotifs)
 	w := icons.General()[slices.IndexFunc(icons.General(), func(x tui.Icon) bool { return x.Name == icons.Warning })]
-	warning := []string{w.Symbol, w.Boxes, w.Filled}
+	warning := []string{w.Symbol, cmp.Or(w.Boxes, w.Symbol), cmp.Or(w.Filled, w.Symbol)}
 	for set := range symbolSetNames {
 		if int(m.symbols) != set {
 			t.Fatalf("set %d is in force, want %d", m.symbols, set)
@@ -49,8 +50,8 @@ func TestSymbolsSwitchInTheColoursOfTheirRoles(t *testing.T) {
 			warned = warned || strings.Contains(m.view, ansi.NewStyle().ForegroundColor(lipgloss.Color(string(m.styles.Palette().Warn))).String()+warning[set])
 		})
 		for _, x := range icons.General() {
-			symbol := []string{x.Symbol, x.Boxes, x.Filled}[set]
-			if symbol != "" && !slices.ContainsFunc(rows, func(l string) bool { return strings.HasSuffix(strings.TrimRight(l, " "), symbol+" "+string(x.Name)) }) {
+			symbol := cmp.Or([]string{x.Symbol, x.Boxes, x.Filled}[set], x.Symbol)
+			if !slices.ContainsFunc(rows, func(l string) bool { return strings.Contains(l, symbol+" "+string(x.Name)+" ") }) {
 				t.Errorf("set %d: no row with %s before %s", set, symbol, x.Name)
 			}
 		}

@@ -32,6 +32,19 @@ const (
 	Category        tui.IconName = "category"
 	Stack           tui.IconName = "stack"
 	Browser         tui.IconName = "browser"
+	ArrowUp         tui.IconName = "arrow-up"
+	ArrowDown       tui.IconName = "arrow-down"
+	ArrowLeft       tui.IconName = "arrow-left"
+	ArrowRight      tui.IconName = "arrow-right"
+	Collapse        tui.IconName = "collapse"
+	Expand          tui.IconName = "expand"
+	Split           tui.IconName = "split"
+	SplitRows       tui.IconName = "split-rows"
+	SidebarRight    tui.IconName = "sidebar-right"
+	SidebarTop      tui.IconName = "sidebar-top"
+	SidebarBottom   tui.IconName = "sidebar-bottom"
+	FullScreen      tui.IconName = "full-screen"
+	Resize          tui.IconName = "resize"
 )
 
 // The names of the actions icons.
@@ -52,6 +65,13 @@ const (
 	ZoomIn   tui.IconName = "zoom-in"
 	ZoomOut  tui.IconName = "zoom-out"
 	Wand     tui.IconName = "wand"
+	Undo     tui.IconName = "undo"
+	Redo     tui.IconName = "redo"
+	Refresh  tui.IconName = "refresh"
+	Insert   tui.IconName = "insert"
+	Select   tui.IconName = "select"
+	More     tui.IconName = "more"
+	Clear    tui.IconName = "clear"
 )
 
 // The names of the state icons.
@@ -137,6 +157,9 @@ const (
 	Puzzle          tui.IconName = "puzzle"
 	Tool            tui.IconName = "tool"
 	Versions        tui.IconName = "versions"
+	GitBranch       tui.IconName = "git-branch"
+	Snippet         tui.IconName = "snippet"
+	Mouse           tui.IconName = "mouse"
 )
 
 // The names of the security icons.

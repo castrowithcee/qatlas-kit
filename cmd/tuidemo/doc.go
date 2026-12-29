@@ -108,8 +108,9 @@
 // whole program.
 //
 // The Icons tab names the form in force, the method of the terminal and the size of a cell. Its section Kit icons (n)
-// lists every icon of the set under its topic, led by its name in the kit; the search (/ or a click on its button in the
-// action bar) finds an icon by name or topic, and an icon without a symbol shows its name alone. Logos (g) shows the logos
+// lists every icon of the set under its topic with its three forms side by side: before its name in the kit the form in
+// force, a picture where the terminal draws one, then its symbol in the set in force and its Nerd Font glyph, which only
+// a patched font draws. The search (/ or a click on its button in the action bar) finds an icon by name or topic. Logos (g) shows the logos
 // of services in the colours of their brand, in the height of a line and as tiles of 8 by 4 cells; Infomaniak has one
 // colour only and Make is black or white. Without pictures the name stands alone, with a Nerd Font behind its glyph
 // where the font has one. The logos are those of tui/logos. The small ones are shown by tui.Icons like the icons; the
