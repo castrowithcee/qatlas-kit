@@ -11,27 +11,29 @@ type fileKindLook struct {
 	color ElementColor
 }
 
+// fileTypes are the looks by the endings of a name, each between two blanks.
+var fileTypes = []struct {
+	endings string
+	look    fileKindLook
+}{
+	{" txt md markdown rst adoc tex rtf doc docx odt pages ", fileKindLook{"file-text", ElementBlue}},
+	{" pdf ", fileKindLook{"file-text", ElementRed}},
+	{" csv tsv xls xlsx xlsm ods numbers ", fileKindLook{"file-spreadsheet", ElementGreen}},
+	{" ppt pptx odp ", fileKindLook{"file", ElementOrange}},
+	{" png jpg jpeg gif webp svg bmp tif tiff heic avif ico ", fileKindLook{"photo", ElementViolet}},
+	{" mp3 wav flac ogg opus m4a aac ", fileKindLook{"headset", ElementPink}},
+	{" mp4 m4v mkv mov avi webm ", fileKindLook{"video", ElementPink}},
+	{" zip tar gz tgz bz2 xz zst 7z rar ", fileKindLook{"archive", ElementYellow}},
+	{" json yaml yml toml ini conf cfg env xml properties ", fileKindLook{"file-settings", ElementTurquoise}},
+}
+
 // fileType is the look of a file by the ending of its name, whatever its case.
 func fileType(name string) fileKindLook {
-	switch strings.TrimPrefix(strings.ToLower(path.Ext(name)), ".") {
-	case "txt", "md", "markdown", "rst", "adoc", "tex", "rtf", "doc", "docx", "odt", "pages":
-		return fileKindLook{"file-text", ElementBlue}
-	case "pdf":
-		return fileKindLook{"file-text", ElementRed}
-	case "csv", "tsv", "xls", "xlsx", "xlsm", "ods", "numbers":
-		return fileKindLook{"file-spreadsheet", ElementGreen}
-	case "ppt", "pptx", "odp":
-		return fileKindLook{"file", ElementOrange}
-	case "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "tif", "tiff", "heic", "avif", "ico":
-		return fileKindLook{"photo", ElementViolet}
-	case "mp3", "wav", "flac", "ogg", "opus", "m4a", "aac":
-		return fileKindLook{"headset", ElementPink}
-	case "mp4", "m4v", "mkv", "mov", "avi", "webm":
-		return fileKindLook{"video", ElementPink}
-	case "zip", "tar", "gz", "tgz", "bz2", "xz", "zst", "7z", "rar":
-		return fileKindLook{"archive", ElementYellow}
-	case "json", "yaml", "yml", "toml", "ini", "conf", "cfg", "env", "xml", "properties":
-		return fileKindLook{"file-settings", ElementTurquoise}
+	ending := " " + strings.TrimPrefix(strings.ToLower(path.Ext(name)), ".") + " "
+	for _, t := range fileTypes {
+		if strings.Contains(t.endings, ending) {
+			return t.look
+		}
 	}
 	return fileKindLook{"file", ElementPlain}
 }
