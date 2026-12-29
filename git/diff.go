@@ -70,7 +70,7 @@ func Compare(ctx context.Context, h Host, root string, c Change, staged bool) (D
 
 // compare runs args, which compare one file. Only with differ does git end with 1 to say that two files differ.
 func compare(ctx context.Context, h Host, root string, args []string, differ bool) (Diff, error) {
-	out := &limited{}
+	out := &limited{max: maxDiff}
 	end, err := look(ctx, h, root, out, args...)
 	switch {
 	case errors.Is(err, errFull):
@@ -84,16 +84,18 @@ func compare(ctx context.Context, h Host, root string, args []string, differ boo
 	return d, nil
 }
 
-var errFull = errors.New("the diff is too long")
+var errFull = errors.New("the output is too long")
 
-// limited keeps the first maxDiff bytes and then ends the command.
+// limited keeps the first max bytes and then ends the command.
 type limited struct {
 	buf  bytes.Buffer // not embedded: the promoted ReadFrom would bypass Write
+	max  int
 	full bool
 }
 
 func (l *limited) Write(p []byte) (int, error) {
-	if l.buf.Len()+len(p) > maxDiff {
+	if keep := l.max - l.buf.Len(); len(p) > keep {
+		l.buf.Write(p[:keep])
 		l.full = true
 		return 0, errFull
 	}
@@ -101,7 +103,7 @@ func (l *limited) Write(p []byte) (int, error) {
 }
 
 // Reset drops what was read.
-func (l *limited) Reset() { *l = limited{} }
+func (l *limited) Reset() { *l = limited{max: l.max} }
 
 var hunkHead = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$`)
 
