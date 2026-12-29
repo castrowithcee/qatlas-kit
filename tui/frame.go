@@ -101,11 +101,16 @@ type Target struct {
 	// Tip is the text a Tooltip shows for the target, such as a name the screen cuts short, plain text with one line
 	// per paragraph. Empty, it explains Action where the target is a button.
 	Tip string
+	// TipKey is the key the tooltip shows after Tip, in the accent colour as it shows the key of a button, such as
+	// "ctrl+k d". It is a label and triggers nothing. Without Tip it has no effect.
+	TipKey string
 	// tipText is a text of the kit in place of the sentence of the action, tipFor the action of a button whose Item
 	// tells it apart, and noTip leaves out a target that explains itself.
 	tipText TextID
 	tipFor  ActionID
 	noTip   bool
+	// card is the card of the usage values the target opens in a Tooltip.
+	card *usageCard
 	// cover says that the target belongs to what lies over the screen, whose other targets a MouseMap then drops.
 	cover bool
 	// selection is the part whose text a TextSelection selects under the target.

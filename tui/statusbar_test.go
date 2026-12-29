@@ -122,7 +122,7 @@ func TestStatusBarValuesKeepTheirPlace(t *testing.T) {
 				_, targets := f.Render(spec)
 				targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y != 23 })
 				for j := range targets {
-					targets[j].Tip = ""
+					targets[j].card = nil
 				}
 				if i == 0 {
 					want = targets
@@ -223,8 +223,8 @@ func TestStatusBarLowHeaderKeepsTheNameWithoutNeed(t *testing.T) {
 	}
 }
 
-// Every usage value takes a click over its cells and says its full name; without an action it only says it.
-func TestStatusBarUsageTargetsAndTooltips(t *testing.T) {
+// Every usage value takes a click over its cells; without an action none does.
+func TestStatusBarUsageTargets(t *testing.T) {
 	for _, look := range []string{"dark", "mono", "noneascii"} {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
 		for _, action := range []ActionID{"usage", ""} {
@@ -233,25 +233,10 @@ func TestStatusBarUsageTargetsAndTooltips(t *testing.T) {
 			view, targets := f.Render(spec)
 			row := plainRows(view)[23]
 			m := NewMouseMap(targets, true, nil)
-			for id, want := range map[string][2]string{"cpu": {"C  42%", "CPU 42%"}, "swap": {"S  97%", "Swap 97%"}} {
-				x := ansi.StringWidth(row[:strings.Index(row, want[0])])
+			for id, want := range map[string]string{"cpu": "C  42%", "swap": "S  97%"} {
+				x := ansi.StringWidth(row[:strings.Index(row, want)])
 				if got := m.Hit(x, 23); got.Action != action || action != "" && got.Item != id || action == "" && got.Handled {
 					t.Errorf("%s %q: click on %s: %+v", look, action, id, got)
-				}
-				var tip Tooltip
-				restAt(&tip, m, x, 23)
-				shown := tip.Draw(f.styles, view, m, TooltipSpec{Keys: f.keys, Input: InputNavigation, Text: f.text, Width: 160, Height: 24})
-				rows := plainRows(shown)
-				if !strings.Contains(rows[21], want[1]) || rows[23] != row {
-					t.Errorf("%s %q: tooltip of %s:\n%s", look, action, id, strings.Join(rows[19:], "\n"))
-				}
-			}
-			if action == "" { // the next value shows its own
-				var tip Tooltip
-				restAt(&tip, m, 0, 23)
-				tip.Update(m, tea.MouseMotionMsg{X: 10, Y: 23})
-				if rows := plainRows(tip.Draw(f.styles, view, m, TooltipSpec{Text: f.text, Width: 160, Height: 24})); !strings.Contains(rows[21], "RAM 7%") {
-					t.Errorf("%s: tooltip beside: %q", look, rows[21])
 				}
 			}
 		}

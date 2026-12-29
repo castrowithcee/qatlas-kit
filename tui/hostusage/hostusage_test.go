@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/castrowithcee/qatlas-kit/hostmetrics"
+	"github.com/castrowithcee/qatlas-kit/i18n"
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
@@ -111,5 +112,29 @@ func TestValuesPassCheckFrame(t *testing.T) {
 	vs, _ := Values(snapshot(), Options{Charset: tui.CharsetUnicode})
 	if err := tui.CheckFrame(tui.FrameSpec{Usage: vs}); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestCardSaysTheAmounts(t *testing.T) {
+	const gb = 1 << 30
+	s := snapshot()
+	s.Memory = hostmetrics.Usage{Used: 83 * gb / 10, Total: 16 * gb, Percent: 52, Available: true}
+	s.Filesystems = []hostmetrics.Filesystem{{Path: "/b", Usage: s.Memory}}
+	s.GPUs[1].Memory = s.Memory
+	text, err := tui.NewTranslator(i18n.German, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := byID(t, s, Options{Charset: tui.CharsetUnicode, Text: text})
+	for id, want := range map[string]string{
+		"cpu": "", "memory": " 52% ·  8.3 von 16 GB", "disk": " 52% ·  8.3 von 16 GB · /b", "gpu": " 70% ·  8.3 von 16 GB",
+		"network": "↓  1.2 MB/s ↑   80 KB/s",
+	} {
+		if got := m[id].Card; got != want {
+			t.Errorf("%s: %q, want %q", id, got, want)
+		}
+	}
+	if got := byID(t, s, Options{})["memory"].Card; got != " 52% -  8.3 of 16 GB" {
+		t.Errorf("default: %q", got)
 	}
 }
