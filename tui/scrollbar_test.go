@@ -324,11 +324,11 @@ func TestPressOnTheTrackJumpsAndTheThumbFollowsThePointer(t *testing.T) {
 	if l.offset != 0 || markOf(l) != "plant002" {
 		t.Fatalf("a press on the thumb scrolled to %d, mark %s", l.offset, markOf(l))
 	}
-	// A press on the track brings the thumb under the pointer, and the marked row keeps its line.
+	// A press on the track brings the thumb under the pointer, and the marked row stays marked.
 	if r := s.press(x, first+10); !r.Handled || r.Zone != ZoneRows || r.Action != "" {
 		t.Errorf("the press reports %+v", r)
 	}
-	if from, to := s.thumb(); from != first+8 || to != first+11 || l.offset != 40 || markOf(l) != "plant042" {
+	if from, to := s.thumb(); from != first+8 || to != first+11 || l.offset != 40 || markOf(l) != "plant002" {
 		t.Errorf("thumb %d-%d, first row %d, mark %s", from, to, l.offset, markOf(l))
 	}
 	// The thumb stays under the pointer at the same cell of it, also where the pointer leaves the bar sideways.
@@ -340,7 +340,7 @@ func TestPressOnTheTrackJumpsAndTheThumbFollowsThePointer(t *testing.T) {
 	}
 	// Beyond the ends it stops, and comes back to the pointer.
 	s.move(x, last+30)
-	if _, to := s.thumb(); to != last || l.offset != 80 || markOf(l) != "plant082" {
+	if _, to := s.thumb(); to != last || l.offset != 80 || markOf(l) != "plant002" {
 		t.Errorf("beyond the end: thumb to %d, first row %d, mark %s", to, l.offset, markOf(l))
 	}
 	s.move(200, -5)
