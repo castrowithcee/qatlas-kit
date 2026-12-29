@@ -5,7 +5,7 @@
 //
 // "/srv/a.zip/docs/x" is the entry docs/x of the archive /srv/a.zip. "/srv/a.zip/" is the top folder of the archive,
 // which List of "/srv/a.zip" gives as well; without the slash every other call means the file. Every other path goes to
-// the way below unchanged. It reads zip, and tar as it is or packed with gzip or with a Compression of the options, and
+// the way below unchanged, also for its checksums (fsys.Summer). It reads zip, and tar as it is or packed with gzip or with a Compression of the options, and
 // tells them by their content. Entries and Kind describe an archive as a whole, and WithProgress reports how far a long
 // read is. File, ToKit, FromKit, Translate and Named join fsys and package archive, for packing and unpacking over a
 // way.
