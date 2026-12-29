@@ -563,7 +563,7 @@ func TestEditorBarNamesItsRows(t *testing.T) {
 	}
 }
 
-// The mark goes with the rows: into the form under the bar, and in a list to the row at its old place.
+// The focus of a form goes with the bar; the selection of an overview stays.
 func TestTheMarkGoesWithTheBar(t *testing.T) {
 	st := looks(t)["noneascii"]
 	f := newTallForm(t, fieldLabel)
@@ -590,19 +590,13 @@ func TestTheMarkGoesWithTheBar(t *testing.T) {
 	o := newActionOverview(t, i18n.English, "plants")
 	s = newBarScreen(t, func() (string, []Target) { return o.View(st, 80, 12) })
 	b, _ = s.bar()
-	seen := map[int]bool{}
-	for y := b.Rect.Y; y < b.Rect.Y+b.Rect.Height; y++ {
-		s.press(b.Rect.X, y)
-		s.release(b.Rect.X, y)
-		if !slices.ContainsFunc(s.rows, func(r string) bool { return strings.HasPrefix(r, "> ") }) {
-			t.Errorf("row %d: no selected row in\n%s", y, strings.Join(s.rows, "\n"))
-		}
-		seen[o.cursor] = true
+	at = o.cursor
+	s.press(b.Rect.X, b.Rect.Y+b.Rect.Height-1)
+	s.release(b.Rect.X, b.Rect.Y+b.Rect.Height-1)
+	if o.cursor != at || o.offset == 0 {
+		t.Errorf("the bar moved the selection to %d, line %d", o.cursor, o.offset)
 	}
-	if len(seen) < 4 {
-		t.Errorf("the selection stays on %v", seen)
-	}
-	// The keys go on from there and bring their row into view whole.
+	// The keys bring the selection back into view and go on from there.
 	o.Act("down")
 	if s.show(); !slices.ContainsFunc(s.rows, func(r string) bool { return strings.HasPrefix(r, "> ") }) {
 		t.Errorf("after down:\n%s", strings.Join(s.rows, "\n"))
@@ -634,13 +628,13 @@ func TestDialogWithTwoBars(t *testing.T) {
 			t.Fatalf("view %v: bars %+v", view, bars)
 		}
 		for i, b := range bars {
-			before := [2]int{d.scroll.offset, d.input.top}
+			before := [2]int{d.scroll.offset, d.input.sight.offset}
 			y := b.Rect.Y + b.Rect.Height - 1
 			if act, _ := d.Click(NewMouseMap(draw(), true, clicks).Handle(click(b.Rect.X, y))); act != "" {
 				t.Errorf("view %v: the bar answers %q", view, act)
 			}
 			NewMouseMap(draw(), true, clicks).Handle(tea.MouseReleaseMsg{X: b.Rect.X, Y: y, Button: tea.MouseLeft})
-			after := [2]int{d.scroll.offset, d.input.top}
+			after := [2]int{d.scroll.offset, d.input.sight.offset}
 			if after[i] == before[i] || after[1-i] != before[1-i] {
 				t.Errorf("view %v, bar %d: from %v to %v", view, i, before, after)
 			}

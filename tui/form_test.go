@@ -929,8 +929,8 @@ func TestWheelMovesTheFocusAndStops(t *testing.T) {
 	f.Focus("kind")
 	formKeys(f, "enter")
 	f.Wheel(5)
-	if f.pick != 2 || !f.Open() {
-		t.Errorf("the wheel in the open values stops at %d", f.pick)
+	if f.pick != 0 || !f.Open() {
+		t.Errorf("the wheel moved the mark of the open values to %d", f.pick)
 	}
 }
 

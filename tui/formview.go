@@ -363,15 +363,15 @@ func (f *Form) valueList(styles Styles, width, rows int, framed bool) ([]string,
 	// The window moves just as far as the mark needs to stay in view, and never ends above the last value with room
 	// left below it.
 	f.listRows = min(max(rows, 1), len(labels))
-	f.listTop = max(min(f.listTop, f.pick, len(labels)-f.listRows), f.pick-f.listRows+1, 0)
+	first := f.values.place(len(labels), f.listRows, max(min(f.values.offset, f.pick), f.pick-f.listRows+1))
 	var lines []string
 	var targets []Target
-	for j := f.listTop; j < f.listTop+f.listRows; j++ {
+	for j := first; j < first+f.listRows; j++ {
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: inner, Height: 1}, Zone: ZoneForm,
 			Action: f.keys.Enter, Item: formOptionRef + string(field.ID) + "\x00" + string(field.Choices[j].ID)})
 		lines = append(lines, styles.Row(labels[j], inner, j == f.pick))
 	}
-	bar := scrollbar{part: formValues{f}, at: f.listTop, shown: f.listRows, total: len(labels)}
+	bar := scrollbar{part: formValues{f}, at: first, shown: f.listRows, total: len(labels)}
 	if lines, targets = styles.scrollBar(lines, targets, bar, inner, 0, f.listRows, ZoneForm); bar.last() > 0 {
 		targets[len(targets)-1].Item = formPanelRef // a click beside the list closes it, and this one is none
 	}

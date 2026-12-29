@@ -272,10 +272,10 @@ type List struct {
 
 	rows []listRow
 	// hit says per entry whether it passes the filter, and boxes counts per scope, as rebuild found them.
-	hit       []bool
-	boxes     map[tickScope]tickCount
-	cursor    int
-	offset    int
+	hit    []bool
+	boxes  map[tickScope]tickCount
+	cursor int
+	wheelView
 	page      int
 	query     textLine
 	searching bool
@@ -630,7 +630,7 @@ func (l *List) classify() {
 // and the ticks stay.
 func (l *List) Reset() {
 	l.query.clear()
-	l.searching, l.offset = false, 0
+	l.searching, l.wheelView = false, wheelView{}
 	l.rebuild(listMark{})
 	l.cursor = l.firstEntry()
 }
@@ -665,6 +665,7 @@ func (l *List) SetFilter(query string) {
 	prev := l.mark()
 	l.query.clear()
 	l.query = newTextLine(query)
+	l.follow()
 	l.rebuild(prev)
 }
 
@@ -680,6 +681,7 @@ func (l *List) Paste(text string) bool {
 	if l.Input() != InputText || !l.query.insert(text) {
 		return false
 	}
+	l.follow()
 	l.rebuild(l.mark())
 	return true
 }
@@ -801,7 +803,8 @@ func (l *List) SetTicked(ids []ItemID) error {
 	return nil
 }
 
-// Select marks the entry id, unfolding its group where it is folded, and reports whether it shows.
+// Select marks the entry id, unfolding its group where it is folded, and reports whether it is listed. An entry
+// that was not marked before comes into sight, also where the wheel scrolled away.
 func (l *List) Select(id ItemID) bool {
 	for _, it := range l.items {
 		if it.ID == id && l.grouped && l.folded[it.Group] && len(l.query.runes) == 0 {
@@ -809,7 +812,12 @@ func (l *List) Select(id ItemID) bool {
 			l.rebuild(l.mark())
 		}
 	}
-	return l.reselect(listMark{id: id, ok: true})
+	before, _ := l.Selected()
+	ok := l.reselect(listMark{id: id, ok: true})
+	if ok && id != before {
+		l.follow()
+	}
+	return ok
 }
 
 // Position says where the selection stands among the entries, group rows not counted: "pos/total", or with
@@ -866,10 +874,13 @@ func (l *List) Update(msg tea.KeyPressMsg) (open ItemID, handled bool) {
 		break
 	}
 	if focus != InputText {
-		return "", false
+		// A key of the application on an entry out of sight only brings it into sight.
+		id, ok := l.keys.Match(msg, focus)
+		return "", ok && l.keys.actsOnEntry(id) && l.revealMark()
 	}
 	handled, changed := l.query.edit(msg, false, l.keys)
 	if changed {
+		l.follow()
 		l.rebuild(l.mark())
 	}
 	return "", handled
@@ -884,6 +895,26 @@ func (l *List) Act(id ActionID) (open ItemID, handled bool) {
 	}
 	if l.barAct(id) {
 		return "", true
+	}
+	switch id {
+	case k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last:
+		l.follow()
+	case k.Enter:
+		if !l.searching && l.revealMark() {
+			return "", true
+		}
+	case k.Left, k.Right:
+		if l.folds() && l.revealMark() {
+			return "", true
+		}
+	case k.Toggle:
+		if l.spec.Ticks && l.revealMark() {
+			return "", true
+		}
+	default:
+		if l.keys.actsOnEntry(id) && l.revealMark() {
+			return "", true
+		}
 	}
 	switch id {
 	case k.Back:
@@ -1002,6 +1033,9 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 		if r.Action != "" && r.Action == l.spec.Keys.Search {
 			return l.Act(r.Action)
 		}
+		if l.keys.actsOnEntry(r.Action) && l.revealMark() {
+			return "", true
+		}
 		return "", false
 	}
 	item, tick := strings.CutPrefix(r.Item, tickRef)
@@ -1019,6 +1053,7 @@ func (l *List) Click(r MouseResult) (open ItemID, handled bool) {
 	if !l.reselect(target) {
 		return "", false
 	}
+	l.follow()
 	switch {
 	case l.searching:
 		l.searching = false
@@ -1043,30 +1078,46 @@ func (l *List) MenuEntry(r MouseResult) (id ItemID, ok bool) {
 		return "", false
 	}
 	l.searching = false
+	l.follow()
 	return id, true
 }
 
-// Wheel moves the selection by the notches of the wheel and stops at the ends.
+// Wheel scrolls the rows by the notches of the wheel, WheelTextLines a notch, stops at their ends and leaves the
+// selection where it is. The next key that moves the selection brings it back into sight; a key that acts on a
+// selection out of sight only brings it into sight.
 func (l *List) Wheel(steps int) {
 	switch {
 	case l.onBar() && l.bar.open:
-		l.bar.scrollTo(l.bar.scroll + steps)
+		l.bar.wheelValues(steps)
 	case l.onBar() && l.bar.modal:
-		l.bar.mfocus = WheelStep(l.bar.mfocus, len(l.bar.fields), steps)
+		l.bar.wheelFields(steps)
 	default:
-		l.cursor = WheelStep(l.cursor, len(l.rows), steps)
+		l.wheel(len(l.rows), l.page, steps)
 	}
 }
 
-// scrollTo makes at the first row in sight. The selection moves with the rows, as with the wheel.
-func (l *List) scrollTo(at int) {
-	at = max(min(at, len(l.rows)-l.page), 0)
-	l.cursor = max(min(l.cursor+at-l.offset, len(l.rows)-1), 0)
-	l.offset = at
+// CanWheel reports whether Wheel(steps) would scroll, so that the application may scroll what surrounds the list
+// where it would not.
+func (l *List) CanWheel(steps int) bool {
+	switch {
+	case l.onBar() && l.bar.open:
+		return l.bar.canWheelValues(steps)
+	case l.onBar() && l.bar.modal:
+		return l.bar.canWheelFields(steps)
+	}
+	return l.can(len(l.rows), l.page, steps)
 }
 
+// revealMark is reveal for the marked row.
+func (l *List) revealMark() bool {
+	return !l.onBar() && l.cursor < len(l.rows) && l.reveal(l.cursor, l.page)
+}
+
+// scrollTo makes at the first row in sight, as the wheel does.
+func (l *List) scrollTo(at int) { l.to(at, len(l.rows), l.page) }
+
 // View draws the list with styles in width by height cells: the search line where the list has one, the
-// bold column titles over a rule, and the rows that fit, the selection always among them; an empty list shows its
+// bold column titles over a rule, and the rows that fit, the selection among them unless the wheel scrolled away; an empty list shows its
 // sentence, a filter without match names the text and the key that clears it. Where the height is short, the
 // rule gives way first, then the titles, then the note, then the bar of SetBar, last the search line, so that one line
 // stays for the rows or the sentence. The scroll position stays while the selection is on the page. The last column of the rows
@@ -1946,8 +1997,9 @@ func (l *List) toggleScope(s tickScope) {
 	l.recount()
 }
 
-// window is the range of rows that fits into room rows. The scroll position stays while it shows the
-// selection; a selection outside it comes in at the nearest edge, and left-over room is filled from above.
+// window is the range of rows that fits into room rows. The scroll position stays while it shows the selection
+// or the wheel moved it; else a selection outside it comes in at the nearest edge. Left-over room is filled from
+// above.
 func (l *List) window(room int) (start, end int) {
 	n := len(l.rows)
 	if n == 0 || room <= 0 {
@@ -1960,7 +2012,7 @@ func (l *List) window(room int) (start, end int) {
 	case l.cursor >= start+room:
 		start = l.cursor - room + 1
 	}
-	l.offset = start
+	start = l.place(n, room, start)
 	return start, min(start+room, n)
 }
 

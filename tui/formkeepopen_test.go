@@ -86,11 +86,11 @@ func TestKeepOpenLeavesALongListWhereItWasScrolled(t *testing.T) {
 	f.View(st, 80, 14)
 	formValues{f}.scrollTo(20)
 	f.View(st, 80, 14)
-	top := f.listTop
+	top := f.values.offset
 	clickFormItem(f, fmt.Sprintf("%slook\x00v%d", formOptionRef, top+2))
 	view, _ := f.View(st, 80, 14)
-	if !f.Open() || top == 0 || f.listTop != top || f.pick != top+2 {
-		t.Fatalf("open %v, first value %d, want %d, mark %d:\n%s", f.Open(), f.listTop, top, f.pick, ansi.Strip(view))
+	if !f.Open() || top == 0 || f.values.offset != top || f.pick != top+2 {
+		t.Fatalf("open %v, first value %d, want %d, mark %d:\n%s", f.Open(), f.values.offset, top, f.pick, ansi.Strip(view))
 	}
 }
 

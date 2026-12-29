@@ -409,9 +409,10 @@ type Form struct {
 	warnOther []FormWarning
 	open      bool
 	pick      int
-	// listTop is the first value the open list showed, so the list moves only as far as the mark needs, and listRows
+	// values is the part of the open list in sight, which moves only as far as the mark needs, and listRows
 	// how many it showed.
-	listTop, listRows int
+	values   wheelView
+	listRows int
 	// away says that the form was scrolled from the focused field and shows the lines from scroll on; seen is what
 	// the last drawing showed.
 	away bool
@@ -1306,11 +1307,15 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 	if f.open {
 		switch id {
 		case k.Up:
+			f.values.follow()
 			f.pick = max(f.pick-1, 0)
 		case k.Down:
+			f.values.follow()
 			f.pick = min(f.pick+1, len(field.Choices)-1)
 		case k.Enter:
-			f.choose(f.pick)
+			if !f.values.reveal(f.pick, f.listRows) {
+				f.choose(f.pick)
+			}
 		case k.Back:
 			f.open = false
 		}
@@ -1350,7 +1355,7 @@ func (f *Form) Act(id ActionID) (act ActionID, handled bool) {
 		}
 		switch kind {
 		case FieldChoice:
-			f.open, f.pick, f.listTop = true, field.choice, 0
+			f.open, f.pick, f.values = true, field.choice, wheelView{}
 		case FieldKey:
 			f.capture = true
 		case FieldList:
@@ -1513,6 +1518,7 @@ func (f *Form) choose(j int) {
 	// Apply may have changed or rebuilt the form.
 	if i := f.index(id); taken && i >= 0 && !f.saves(i) && i == f.focus && f.btn < 0 && f.fields[i].KeepOpen {
 		f.open, f.pick = true, min(j, len(f.fields[i].Choices)-1)
+		f.values.follow()
 	}
 }
 
@@ -1696,8 +1702,8 @@ func (f *Form) clickFocus(item string) bool {
 	return false
 }
 
-// Wheel moves the focus, or the cursor of an open list of values, by the notches of the wheel and stops at
-// the ends.
+// Wheel moves the focus by the notches of the wheel and stops at the ends. An open list of values, and the entries
+// under a path or tag field while they can move, it scrolls instead and leaves the mark.
 func (f *Form) Wheel(steps int) {
 	defer f.report(false)
 	f.settle()
@@ -1706,7 +1712,11 @@ func (f *Form) Wheel(steps int) {
 		return
 	}
 	if f.open {
-		f.pick = WheelStep(f.pick, len(f.fields[f.focus].Choices), steps)
+		f.values.wheel(len(f.fields[f.focus].Choices), f.listRows, steps)
+		return
+	}
+	if l := f.suggesting(); l != nil && l.canWheel(steps) {
+		l.wheel(steps)
 		return
 	}
 	if f.cal {
@@ -1793,14 +1803,11 @@ func (f *Form) scrollTo(at int) {
 // formValues is the scroll bar of the open list of values, apart from that of the form.
 type formValues struct{ *Form }
 
-// scrollTo makes value at the first one shown; the marked one keeps its place on the screen.
+// scrollTo makes value at the first one shown, as the wheel does.
 func (f formValues) scrollTo(at int) {
-	if !f.open {
-		return
+	if f.open {
+		f.values.to(at, len(f.fields[f.focus].Choices), f.listRows)
 	}
-	n := len(f.fields[f.focus].Choices)
-	at = max(min(at, n-f.listRows), 0)
-	f.pick, f.listTop = WheelStep(f.pick, n, at-f.listTop), at
 }
 
 // Hints are the keys of the focused field for FrameSpec.Footer: what enter does there, toggle on a multiple

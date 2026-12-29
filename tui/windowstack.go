@@ -267,7 +267,8 @@ func (s *WindowStack) mouse(w *Window, r MouseResult) tea.Cmd {
 	case !r.Handled:
 		return nil
 	case r.WheelSteps != 0:
-		if zone := w.traits().wheel; zone == "" || zone == r.Zone {
+		// A dialog also takes a notch over the suggestions of its input, which report ZoneForm.
+		if zone := w.traits().wheel; zone == "" || zone == r.Zone || zone == ZoneDetail && r.Zone == ZoneForm {
 			w.part.Wheel(r.WheelSteps)
 		}
 		return nil

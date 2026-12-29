@@ -311,12 +311,21 @@
 // action, area, tab or item of the target it hit, which the application runs exactly as it runs the key or the
 // tab click, with every question and check of that way; the free area of a zone reports the zone to focus, and an
 // element inside a zone wins over it. A wheel notch reports the zone under the pointer, so a side pane scrolls
-// without taking the focus; WheelStep stops it at the ends, and WheelTextLines is its step in a text area. The
-// application disables the map where the mouse is switched off, while a key is captured and while the
-// terminal is too small; under a dialog it passes the targets of the dialog alone, so the background takes no
+// without taking the focus. The application disables the map where the mouse is switched off, while a key is
+// captured and while the terminal is too small; under a dialog it passes the targets of the dialog alone, so the background takes no
 // click, and it passes the targets of the action bar only where that holds the answers of a question. A notch
 // over a dialog whose details scroll reports ZoneDetail, which the application hands to Dialog.Wheel; beside
-// the dialog it reports no zone, so nothing scrolls.
+// the dialog it reports no zone, so nothing scrolls. Over the suggestions of an input it reports ZoneForm.
+//
+// The wheel scrolls what is in sight, WheelTextLines a notch, and stops at the ends; where everything fits it does
+// nothing. It moves neither a selection nor the focus, in a List, FileBrowser, PathNav, ActionOverview,
+// CommandLine, ContextMenu, filter window, the search of the Help and the lists of suggestions and values. The next
+// key that moves the selection brings it back into sight and goes on from there. Enter, and every other key that acts
+// on a selection out of sight, only brings it into sight at the first press; that includes the actions of the
+// application on the level LevelLetter or LevelCtrl that the part is handed, except ActionNew, ActionReload,
+// ActionFilter, ActionSearch, ActionQuit and ActionUpdate. A click hits what is shown. CanWheel reports whether
+// Wheel would scroll, so an application may scroll the page around a part that is at its end. WheelStep is for what
+// the wheel steps through instead, such as tabs.
 //
 // A click marks and a double click opens, wherever something else can be done with an element before it is opened,
 // such as a row of a List; where nothing else can, one click acts. The first click always acts at once. Clicks, one
@@ -373,8 +382,8 @@
 // Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
 // an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
-// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
-// list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
+// that leaves the bar, until the release or until a frame shows the bar no more. It leaves the
+// selection of a list where it is, as the wheel does, the focus of a Form
 // goes to the nearest field in sight, and a LogView stops and resumes to follow as with the wheel. MouseMap.Handle scrolls the
 // part itself: the application hands it every mouse event, motion and release included, or hands them to
 // WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
@@ -538,7 +547,7 @@
 // only where Available says its trigger acts, in the Context the application sets when it opens the line;
 // anywhere else the line stays open with the typed text and the reason. The line reads keys where text is
 // typed, so a letter is always text; it edits its text as a text line does and moves the choice with the
-// actions of CommandLineKeys and with the wheel, which stops at the first and the last match. View draws a
+// actions of CommandLineKeys, while the wheel scrolls the matches and leaves the choice. View draws a
 // panel with an optional icon before each name, in a Unicode terminal only, and the key in force beside it,
 // rows that scroll with the choice and one target per row. Overlay draws it at the top of the room it may
 // cover, centred across it, over the dimmed screen, with a key line of its own from Hints whose keys a click
@@ -548,8 +557,8 @@
 // A List shows the entries an application hands it, each with a stable ItemID, its cells and a group key, as a
 // table under bold upper-case column titles with a rule below them, "─" or "-" in an ASCII terminal. The
 // selection follows the ID, never the position, when the entries, the filter or the grouping change; it is
-// always on screen, and where the height is short the rule, the titles, the note and the search line give way
-// in this order; the scroll position stays while the selection is on the page. The filter reads the
+// on screen unless the wheel scrolled away from it, and where the height is short the rule, the titles, the note and
+// the search line give way in this order; the scroll position stays while the selection is on the page. The filter reads the
 // cells and the search text of an entry, ignores case, and only decides what shows: it removes nothing and
 // keeps the order. A list whose letters are actions starts the filter with its search key; a pure choice list
 // filters with every typed character. The filter is a text line: the actions of the list move the rows, and
@@ -628,7 +637,7 @@
 // table at its natural width and the group rows, the row of all and the tick rows, at least as wide as a
 // dialog and at most the room less its margin, where the columns give way as described above. The frame keeps
 // its width and its height while a filter is typed, note included, the list scrolls or a group folds, the
-// table scrolls with the marked row in view, and the targets are the modal's alone, over the whole width.
+// table scrolls with the marked row in view unless the wheel moved it, and the targets are the modal's alone, over the whole width.
 // Where the room is too small for the search line,
 // the note, the titles, one row, the buttons and the key line, ok is false; the application then draws View in the
 // workspace and Hints in the action bar. Hints lists the buttons first and the list keys after them, no action
@@ -706,7 +715,7 @@
 // button has its key there and none the bar had no room for is lost. A WindowStack sets them itself for the page it
 // drew; an application without one hands over FrameSpec.Footer. ActionOverview.Chosen tells a chosen row of back from
 // the back key, which closes with the same action. Up, down, page up and down, first and last move the selection and stop at the
-// ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
+// ends; the wheel scrolls the rows and leaves it. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
 // has closed the overview, and a second way hands over the action of its row. Framed, the search key starts a filter
 // over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the

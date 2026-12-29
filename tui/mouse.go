@@ -6,8 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// WheelTextLines is how many lines one notch of the wheel moves in a text area; in lists and forms a notch
-// is one step.
+// WheelTextLines is how many lines, or rows of a list, one notch of the wheel scrolls.
 const WheelTextLines = 3
 
 // MouseResult is what one mouse event asks for. A click names the target it hit: an action to run as its key

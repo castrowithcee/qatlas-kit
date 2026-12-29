@@ -36,9 +36,10 @@ type suggestLine struct {
 	notice string
 	got    []Suggestion
 	items  []Suggestion
-	// mark is the marked suggestion where marked is set, top the first one shown.
-	mark, top int
-	marked    bool
+	// mark is the marked suggestion where marked is set, sight the ones shown.
+	mark   int
+	sight  wheelView
+	marked bool
 }
 
 func newSuggestLine(text string, source func(typed string) []Suggestion) suggestLine {
@@ -48,7 +49,7 @@ func newSuggestLine(text string, source func(typed string) []Suggestion) suggest
 }
 
 func (s *suggestLine) refresh() {
-	s.items, s.mark, s.top, s.marked = nil, 0, 0, false
+	s.items, s.mark, s.sight, s.marked = nil, 0, wheelView{}, false
 	s.got, s.notice = nil, ""
 	switch {
 	case s.ask != nil:
@@ -143,26 +144,39 @@ func (s *suggestLine) step(step int) {
 // markAt marks suggestion i and moves the window as little as it takes to show it.
 func (s *suggestLine) markAt(i int) {
 	s.mark, s.marked = i, true
-	if i < s.top {
-		s.top = i
-	}
-	if i >= s.top+suggestionsShown {
-		s.top = i - suggestionsShown + 1
-	}
+	s.show(i)
 }
 
-// scrollTo makes suggestion at the first one shown; a marked one keeps its place on the screen.
-func (s *suggestLine) scrollTo(at int) {
-	at = max(min(at, len(s.items)-suggestionsShown), 0)
-	if s.marked {
-		s.mark = WheelStep(s.mark, len(s.items), at-s.top)
-	}
-	s.top = at
+// show moves the window as little as it takes to show suggestion i.
+func (s *suggestLine) show(i int) {
+	s.sight.follow()
+	s.sight.offset = max(min(s.sight.offset, i), i-suggestionsShown+1)
 }
+
+// reveal brings the suggestion a key would take, the marked one or else the first, into sight where the wheel
+// left it out of sight, and reports whether it did.
+func (s *suggestLine) reveal() bool {
+	if !s.shown() || !s.sight.hides(s.mark, suggestionsShown) {
+		return false
+	}
+	s.show(s.mark)
+	return true
+}
+
+// wheel scrolls the suggestions and leaves the mark where it is.
+func (s *suggestLine) wheel(steps int) { s.sight.wheel(len(s.items), suggestionsShown, steps) }
+
+func (s *suggestLine) canWheel(steps int) bool {
+	return s.sight.can(len(s.items), suggestionsShown, steps)
+}
+
+// scrollTo makes suggestion at the first one shown, as the wheel does.
+func (s *suggestLine) scrollTo(at int) { s.sight.to(at, len(s.items), suggestionsShown) }
 
 // window is the range of the suggestions shown.
 func (s *suggestLine) window() (start, end int) {
-	return s.top, min(len(s.items), s.top+suggestionsShown)
+	start = max(min(s.sight.offset, len(s.items)-suggestionsShown), 0)
+	return start, min(len(s.items), start+suggestionsShown)
 }
 
 // take puts suggestion i into the line the way pasted text arrives, so its text never brings a control
