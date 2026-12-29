@@ -41,6 +41,9 @@ func (r *reader) ps(nested bool) {
 				r.lose("quotes or a backtick in a word such as :name")
 			}
 		}
+		if c == '`' && r.psParameterAt() {
+			r.lose("a backtick in a word such as -name")
+		}
 		switch {
 		case isControl(c):
 			r.lose("a control character")

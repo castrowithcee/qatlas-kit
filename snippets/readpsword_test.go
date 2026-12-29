@@ -43,3 +43,40 @@ func TestPowerShellWordsWithValue(t *testing.T) {
 		}
 	}
 }
+
+// TestPowerShellBacktickInWords fixes where a backtick keeps the next character as it is, and where it is text of a
+// parameter, so that no placeholder may follow.
+func TestPowerShellBacktickInWords(t *testing.T) {
+	v := Values{Named: map[string]string{"v": "it's", "w": "W"}, List: []string{"a"}, Scripts: map[string]string{"s.ps1": "/s.ps1"}}
+	for _, command := range []string{
+		"echo -n`'{{v}}", "echo -n`' '{{v}}'", "echo -n`\"{{v}}", "echo -n`\" \"{{v}}\"", "echo -n`\u2019{{v}}", "echo -n`\u201c{{v}}",
+		"echo \u2013n`'{{v}}", "echo \u2014n`'{{v}}", "echo \u2015n`'{{v}}", "echo -_`'{{v}}", "echo -?`'{{v}}", "echo -größe`'{{v}}", "-n`'{{v}}",
+		"echo -n`'\necho {{v}}", "echo -n`' {}", "echo -n`' {{script:s.ps1}}", "echo {{w}} -n`' {{v}}", "echo $(echo -n`') {{v}}", "echo \"$(-n`\")\" {{v}}",
+		// Other characters after the backtick, which would end the word.
+		"echo -n`a {{v}}", "echo -n`; {{v}}", "echo -n`&{{v}}", "echo -n`|{{v}}", "echo -n`\n {{v}}", "echo -n` {{v}}", "echo -n`${{v}}",
+		// Characters in the name.
+		"echo -n-m`'{{v}}", "echo -n$x`'{{v}}", "echo -n]`'{{v}}", "echo -n=`'{{v}}", "echo -n/`'{{v}}", "echo -n>`'{{v}}",
+		// The places where one begins.
+		"echo a,-n`'{{v}}", "echo -a:-n`'{{v}}", "echo -a:-b:-n`'{{v}}", "echo 'a'-n`'{{v}}", "echo a,'b'-n`'{{v}}", "echo 'a'.b-n`'{{v}}",
+		"echo {{w}}-n`'{{v}}", "echo (1)-n`'{{v}}", "echo $(1)-n`'{{v}}", "echo $x.a-n`'{{v}}", "echo $item.name-n`'{{v}}", "echo $env:tmp.a-n`'{{v}}", "echo $x[0]-n`'{{v}}", "echo $x::a-n`'{{v}}",
+		"echo\u00a0-n`'{{v}}", "echo a\u3000-n`'{{v}}", "echo $x\u2003-n`'{{v}}", "echo 'a'\u0085-n`'{{v}}", "echo a\u180e-n`'{{v}}", "echo >-n`'{{v}}", "echo 2>&1-n`'{{v}}", "$x=-n`'{{v}}", "$x=-a:-n`'{{v}}", "$x=]-n`'{{v}}", "echo -a${x}-n`'{{v}}", "echo -a.'b'-n`'{{v}}", "@\\{a=-n`'{{v}}\n}", "echo @'\na\n'@-n`'{{v}}",
+	} {
+		if _, _, err := LineFor(ShellPowerShell, command, v); !errors.Is(err, ErrPosition) {
+			t.Errorf("%s: %v", command, err)
+		}
+	}
+	for _, tc := range []struct{ command, want string }{
+		{"echo -n:`'{{v}} -n:a`'{{v}} -n.a`'{{v}}", "echo -n:`'S -n:a`'S -n.a`'S"},
+		{"echo -n `\n  -m {{v}}", "echo -n `\n  -m S"},
+		{"echo -n'a'`'{{v}} -n{{w}}`'{{v}}", "echo -n'a'`'S -n'W'`'S"},
+		{"echo a-n`'{{v}} /a-n`'{{v}} a.b-n`'{{v}} a'b,c'-n`'{{v}} a`,-n`'{{v}}", "echo a-n`'S /a-n`'S a.b-n`'S a'b,c'-n`'S a`,-n`'S"},
+		{"echo --n`'{{v}} --a-n`'{{v}} -1`'{{v}} -1-n`'{{v}} -`'{{v}}", "echo --n`'S --a-n`'S -1`'S -1-n`'S -`'S"},
+		{"echo -n {{v}} \"-n`\"\" '-n`' {{v}}", "echo -n S \"-n`\"\" '-n`' S"},
+		{"echo $x-n`'{} $item/a-n`'{} ${x}-n`'{} $env:a-n`'{}", "echo $x-n`'\"a\" $item/a-n`'\"a\" ${x}-n`'\"a\" $env:a-n`'\"a\""},
+	} {
+		want := strings.ReplaceAll(tc.want, "S", "'it''s'")
+		if got, _, err := LineFor(ShellPowerShell, tc.command, v); err != nil || got != want {
+			t.Errorf("%s:\ngot  %s %v\nwant %s", tc.command, got, err, want)
+		}
+	}
+}

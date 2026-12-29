@@ -274,7 +274,9 @@
 //
 // In a PowerShell command {} is also the empty script block, so \{} keeps it: the backslash is dropped, and {}
 // stays in the command. Elsewhere a backslash is a backslash, as in a path. The backtick keeps the next byte as
-// it is and is no quote. Typographic quotes are quotes too. A placeholder is refused in a comment, after --%, directly
+// it is and is no quote. In a parameter such as -name, though, PowerShell takes it for text, so every placeholder
+// after a backtick there, as in -name`'{{value}}, is refused with ErrPosition: put quotes around the whole word.
+// Typographic quotes are quotes too. A placeholder is refused in a comment, after --%, directly
 // after $ or @ and in a $( ) inside a word. An empty hash table is therefore written @\{}. In double quotes it is
 // refused directly after a variable, as in "$x{{name}}" or "$env:{{name}}", whose name the value would go on:
 // "${x}{{name}}" is accepted. In quotes that are a part of a word it is refused after :name, as in a:b"{{name}}", and
