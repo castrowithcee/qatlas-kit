@@ -46,8 +46,13 @@ func tipAt(t *testing.T, m *model, match func(tui.MouseResult) bool) string {
 
 func TestTooltipsOfTheDemo(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	if got := tipAt(t, m, func(r tui.MouseResult) bool { return r.Action == actCommands }); !strings.Contains(got, "by its name.  [:]") {
+	if got := tipAt(t, m, func(r tui.MouseResult) bool { return r.Action == actCommands }); !strings.Contains(got, "by its name.  :") {
 		t.Errorf("button of the bar: %q", got)
+	}
+	m.openArea("frame")
+	m.tabs["frame"] = "mouse"
+	if got := tipAt(t, m, func(r tui.MouseResult) bool { return r.Item == itemCount }); !strings.Contains(got, "was used. │") || !strings.Contains(got, "│ +  ") {
+		t.Errorf("counter with its own text and key: %q", got)
 	}
 	m.openArea("views")
 	m.tabs["views"] = "docs"

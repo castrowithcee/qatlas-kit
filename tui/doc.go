@@ -367,10 +367,12 @@
 // the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
 // the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
 // field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. An
-// application gives its own targets a text with Target.Tip; one with nothing else shows it and takes no click. It is
-// optional: an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it needs, and hands
-// it every message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says everything already, such as a row in full, a line of the
-// command line or a row of a menu, has none.
+// application gives its own targets a text with Target.Tip and their key apart from it with Target.TipKey; one with
+// nothing else shows it and takes no click. The key stands last, bold and in the accent colour, without brackets. A
+// text the target already shows gives no tooltip. It is optional: an application that wants tooltips keeps a Tooltip
+// beside its Hover, whose mouse mode it needs, and hands it every message first. Nothing may stand in a tooltip
+// alone, since it needs a mouse. What says everything already, such as a row in full, a line of the command line or a
+// row of a menu, has none.
 //
 //	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
 //	...

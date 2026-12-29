@@ -580,12 +580,12 @@ func TestSidebarTooltips(t *testing.T) {
 	s := newSidebarScreen(t, "dark", 45, 14)
 	s.press("b")
 	tip := func(match func(Target) bool) string {
-		return strings.Join(findTarget(t, s.targets, match).tipLines(s.f.styles, TooltipSpec{Keys: s.f.keys, Input: InputNavigation, Text: s.f.text}, 60), " ")
+		return strings.Join(findTarget(t, s.targets, match).tipLines(s.f.styles, TooltipSpec{Keys: s.f.keys, Input: InputNavigation, Text: s.f.text}, 60, ""), " ")
 	}
 	if got := tip(onItem(sidebarFold, "tools")); got != "Shows or hides the pages of this area." {
 		t.Errorf("arrow: %q", got)
 	}
-	if got := ansi.Strip(tip(onToggle)); !strings.HasSuffix(got, "or expands it. [b]") {
+	if got := ansi.Strip(tip(onToggle)); !strings.HasSuffix(got, "or expands it.  b") {
 		t.Errorf("button: %q", got)
 	}
 	if got := tip(on(PathChoice{Area: "tools"})); got != "" {
