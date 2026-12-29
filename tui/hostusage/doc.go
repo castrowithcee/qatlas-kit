@@ -9,6 +9,10 @@
 // disk, GPU, network, RAM, so CPU stays longest. Each has a fixed width, so the line does not move as the
 // numbers change. The labels are the English abbreviations CPU, RAM, Swap, Disk, GPU and Net.
 //
+// For the card of all values, UsageValue.Card says more than the line: RAM, swap, the file system and the busiest
+// GPU add the used and the whole amount of their memory in units of 1024, the file system its path too, and the
+// network writes its units in full.
+//
 // The package keeps no state and starts no timer: the application samples and calls Values on its own tick.
 //
 // # Always enforced
@@ -20,5 +24,7 @@
 //
 //   - Options.Warn: the percentage from which a value is marked as a warning. Default: 80.
 //   - Options.Fail: the percentage from which a value is marked as a failure. Default: 95.
-//   - Options.Charset: the character set of the network arrows. Default: ASCII, the safe set.
+//   - Options.Charset: the character set of the network arrows and of the separator on the card. Default: ASCII,
+//     the safe set.
+//   - Options.Text: the translator of the words of the card. Default: nil, English.
 package hostusage

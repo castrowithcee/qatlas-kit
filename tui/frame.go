@@ -109,6 +109,8 @@ type Target struct {
 	tipText TextID
 	tipFor  ActionID
 	noTip   bool
+	// card is the card of the usage values the target opens in a Tooltip.
+	card *usageCard
 	// cover says that the target belongs to what lies over the screen, whose other targets a MouseMap then drops.
 	cover bool
 	// selection is the part whose text a TextSelection selects under the target.
