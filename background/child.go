@@ -68,7 +68,7 @@ func (c *Child) ReadHandover(limit int) ([]byte, error) {
 	head, err := c.request()
 	var data []byte
 	if err == nil {
-		data, err = io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(head), c.handover), int64(limit)+1))
+		data, err = io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(head), untilEnd(c.handover)), int64(limit)+1))
 		clear(head)
 	}
 	_ = c.handover.Close()

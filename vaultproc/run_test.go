@@ -54,6 +54,8 @@ func TestVaultProcessHelper(t *testing.T) {
 		opts.Earlier = &earlier
 	}
 	switch args[0] {
+	case "serve-halted":
+		opts.adjust = haltHelper
 	case "serve-stubborn":
 		// Neither operation ever returns, and the second one never leaves the vault either.
 		stubborn := func(context.Context, *LongSession, []byte) error { select {} }
@@ -92,7 +94,9 @@ func TestVaultProcessHelper(t *testing.T) {
 			return Config{}, nil, errors.New("example-secret settings failed")
 		}
 	}
+	noteRun(&opts)
 	err := Run(context.Background(), opts)
+	station("Run returned")
 	if gate := os.Getenv("VAULT_PROCESS_GATE"); gate != "" {
 		// Run is over; the process ends once the test says so.
 		_ = os.WriteFile(filepath.Join(gate, "served"), nil, 0o600)
