@@ -25,8 +25,8 @@
 // over for {}, such as the selected files. An entry with a files pattern is offered only if one of them matches it, and
 // {} then stands for the matching ones; the pattern is matched with path.Match against the part of each name after its
 // last slash or backslash. Without a pattern {} stands for all of them, also for none. An entry with an invalid pattern,
-// or with a placeholder that package snippets refuses, in quotes or in another place that would not keep its value
-// apart, is not offered, and the line above the rows counts it.
+// or with a placeholder that package snippets refuses, in a place that would not keep its value apart, is not
+// offered, and the line above the rows counts it.
 //
 // The result is a Result: the entry, the values, the call and the line, with the position of the first {} in it.
 //
@@ -111,9 +111,9 @@
 // place of the line. Only a line that leaves counts as a use.
 //
 // An interactive shell such as zsh may read a comment in the line as code, and with an apostrophe there a value would
-// stand outside of its quotes. So Shell gives no command for sh that snippets.CheckTyped refuses and says why when the
-// entry is chosen. A window gives it: an application that puts Result.Line into the input line of a shell calls
-// CheckTyped itself.
+// stand outside of its quotes. A ! that it takes for its history can do the same to a value in quotes. So Shell
+// gives no command for sh that snippets.CheckTyped refuses and says why when the entry is chosen. A window gives it:
+// an application that puts Result.Line into the input line of a shell calls CheckTyped itself.
 //
 // Shell returns the line and whether it was chosen. It never runs the line and does not know the name of a
 // command that calls it. The rows are drawn to the writer it is given, not to standard output, so a tool whose
@@ -158,10 +158,10 @@
 // a part is saved, and a further save goes on from there.
 //
 // A reference to a script the source does not hold has a warning and a choice of those there are, which changes every
-// such reference in the text. A comment that a shell may read as code has a warning too, since a window can still use
-// the command. Neither keeps the entry from being saved. Where a field looks like a password or a token to
-// snippetlist.LooksSecret, saving asks first and names {{token}} as the way to have it asked for. The answer counts for
-// exactly this content. Leaving with changes asks once.
+// such reference in the text. A comment that a shell may read as code, or a ! before a value in quotes, has a
+// warning too, since a window can still use the command. Neither keeps the entry from being saved. Where a field
+// looks like a password or a token to snippetlist.LooksSecret, saving asks first and names {{token}} as the way to
+// have it asked for. The answer counts for exactly this content. Leaving with changes asks once.
 //
 // # Texts and help
 //
@@ -172,19 +172,20 @@
 //
 // # Always enforced
 //
-// No value ever enters a script or a command: values are arguments, and the line shows each in single quotes, as
-// snippets.Script and snippets.Line do. A placeholder in quotes or in another place that would not keep its value apart
-// is never offered or saved. Entries, values and every text of a snippet pass through the escaping of tui.List,
-// tui.Dialog and tui.Form before they are drawn, so control characters never reach the terminal. That holds for the
-// names of sources, IDs, tags, comments, defaults, choices and errors too, and a byte that is no text shows as its two
-// digits. A source of others stands with the name it has on this device beside the one it gives itself. An entry that
-// asks first is given only after an answer to its question, and with Spec.Runs a content of others only after a person
-// had all of exactly this content on screen and agreed. In the shell no value stands after a comment that the shell may
-// read as code. No value is stored. The form writes nothing without the save key and never with enter, never over a
-// change it did not show, and never into a source of others that Spec.Writable does not name. A file with a newer
-// format or a defect is never written. New refuses a missing list and an unknown system. New and NewSaveForm refuse a
-// missing key table or translator, a translator without the texts of Catalog, a key that names no action of the key
-// table or that two keys share, and what tui.NewList, tui.NewDialog and tui.NewForm refuse.
+// No value ever enters a script or a command: values are arguments, and the line shows each quoted, as snippets.Script
+// and snippets.LineFor do. A placeholder in a place that would not keep its value apart is never offered or saved.
+// Entries, values and every text of a snippet pass through the escaping of tui.List, tui.Dialog and tui.Form before
+// they are drawn, so control characters never reach the terminal. That holds for the names of sources, IDs, tags,
+// comments, defaults, choices and errors too, and a byte that is no text shows as its two digits. A source of others
+// stands with the name it has on this device beside the one it gives itself. An entry that asks first is given only
+// after an answer to its question, and with Spec.Runs a content of others only after a person had all of exactly
+// this content on screen and agreed. In the shell no value stands after a comment that the shell may read as code,
+// and none in quotes after a ! that it may take for its history. No value is stored. The form writes nothing without
+// the save key and never with enter, never over a change it did not show, and never into a source of others that
+// Spec.Writable does not name. A file with a newer format or a defect is never written. New refuses a missing list
+// and an unknown system. New and NewSaveForm refuse a missing key table or translator, a translator without the
+// texts of Catalog, a key that names no action of the key table or that two keys share, and what tui.NewList,
+// tui.NewDialog and tui.NewForm refuse.
 //
 // # Options
 //

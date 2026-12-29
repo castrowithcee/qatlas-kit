@@ -100,7 +100,11 @@ func (p *Picker) again(cause error) error {
 func (p *Picker) unusable(o offer) string {
 	if sn := o.entry.Snippet; p.inShell && sn != nil && sn.KindOf() == snippets.KindCommand {
 		if err := snippets.CheckTyped(sn.Shell, sn.Command); err != nil {
-			return p.text.Lookup(TextComment, reason(err))
+			id := TextComment
+			if errors.Is(err, snippets.ErrHistory) {
+				id = TextHistory
+			}
+			return p.text.Lookup(id, reason(err))
 		}
 	}
 	switch {
