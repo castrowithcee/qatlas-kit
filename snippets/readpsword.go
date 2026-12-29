@@ -87,6 +87,15 @@ func (r *reader) psLabelAt() bool {
 	if r.token > r.word && before != "" && strings.IndexByte(".:[", before[0]) >= 0 {
 		return true // a member of the string before it
 	}
+	tail := psWideBlanks.ReplaceAllString(before, "")
+	if strings.HasSuffix(r.src[:r.token], ">&") && strings.IndexAny(tail, "12") == 0 {
+		tail = tail[1:] // a redirection such as 2>&1 ends there
+	}
+	return psTokenEnds(before) || psTokenEnds(tail)
+}
+
+// psTokenEnds reports whether a token may end with before, the text of a word, so that the next one begins after it.
+func psTokenEnds(before string) bool {
 	before = before[strings.LastIndexByte(before, ',')+1:]
 	before = psParameters.ReplaceAllString(before, "")
 	return strings.HasSuffix(before, "=") || !psInToken.MatchString(before)
