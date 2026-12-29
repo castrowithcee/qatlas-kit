@@ -167,7 +167,8 @@
 // that has the name of the area as its title, a tooltip gives the name, and the header names the current place behind
 // the version, such as "Settings › General". The icon of the current area is filled, also on one of its pages, and
 // stands in brackets without colour. The button at the lower end, « or », and the action SidebarKeys.Toggle collapse
-// and expand it; ActionSidebar of SuggestedActions has the key b.
+// and expand it; ActionSidebar of SuggestedActions has the key b. On the strip the button is three rows high and a click
+// target all over; where the height is scarce it shrinks to one row before an area loses its row.
 //
 // The expanded sidebar is SidebarDefaultWidth cells wide, and the left button drags the line beside it between
 // SidebarNarrowest and SidebarWidest. The line is highlighted under the pointer, where no fill shows with its colours
