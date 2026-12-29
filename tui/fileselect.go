@@ -204,14 +204,32 @@ func (b *FileBrowser) boxClick(item string) bool {
 	return true
 }
 
+// mark is the mark the application gave the entry or match id.
+func (b *FileBrowser) mark(id ItemID) FileMark {
+	switch {
+	case b.hits:
+		return b.matches[id].Mark
+	case b.spec.Tree != nil:
+		return b.rows[id].entry.Mark
+	}
+	if i, ok := b.byID[id]; ok {
+		return b.entries[i].Mark
+	}
+	return FileMark{}
+}
+
+// nameStyle is the style of the name of the entry id with FileBrowserSpec.MarkNames.
+func (b *FileBrowser) nameStyle(id ItemID) TextStyle {
+	if m := b.mark(id); m.Sign == "" {
+		return m.Style
+	}
+	_, style := b.sign(id)
+	return style
+}
+
 // sign is the mark of the entry id as it is drawn: exactly one cell.
 func (b *FileBrowser) sign(id ItemID) (string, TextStyle) {
-	var m FileMark
-	if b.spec.Tree != nil && !b.hits {
-		m = b.rows[id].entry.Mark
-	} else if i, ok := b.byID[id]; ok {
-		m = b.entries[i].Mark
-	}
+	m := b.mark(id)
 	if m.Sign == "" {
 		return " ", StyleText
 	}

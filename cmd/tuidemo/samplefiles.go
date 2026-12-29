@@ -28,12 +28,13 @@ func newSampleLinks(root string) {
 }
 
 // sampleMarks are invented signs by the "/" path below the sample folder: M for a file changed since the last
-// commit, A for a new one and ! for one that must not be written.
+// commit, A for a new one and ! for one that must not be written. A mark without a sign only dims the name.
 var sampleMarks = map[string]tui.FileMark{
 	"notes.txt":        {Sign: "M", Style: tui.StyleWarn},
 	"seeds/basil.txt":  {Sign: "A", Style: tui.StyleOK},
 	"seeds/tomato.txt": {Sign: "M", Style: tui.StyleWarn},
 	"beds/east.txt":    {Sign: "!", Style: tui.StyleFail},
+	"beds/pots":        {Style: tui.StyleHint},
 }
 
 // sampleRights gives an entry invented rights, owner and group, so they read the same on every system.
