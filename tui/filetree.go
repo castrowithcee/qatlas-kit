@@ -373,6 +373,7 @@ func (b *FileBrowser) treeActivate(id ItemID) FileResult {
 
 func (b *FileBrowser) retry(n fileNote) FileResult {
 	b.list.reselect(listMark{id: n.folder, ok: true})
+	b.list.follow()
 	b.vanished = nil
 	return b.fold(n.folder, true)
 }
@@ -392,6 +393,7 @@ func (b *FileBrowser) treeKey(id ActionID) (FileResult, bool) {
 	if n, ok := b.notes[at]; ok {
 		if id == k.Left {
 			b.list.reselect(listMark{id: n.folder, ok: true})
+			b.list.follow()
 		} else if n.failed {
 			return b.retry(n), true
 		}
@@ -413,6 +415,7 @@ func (b *FileBrowser) treeKey(id ActionID) (FileResult, bool) {
 			up = fileUpID
 		}
 		b.list.reselect(listMark{id: up, ok: true})
+		b.list.follow()
 	}
 	return FileResult{}, true
 }
@@ -440,6 +443,7 @@ func (b *FileBrowser) foldClick(item string) (FileResult, bool) {
 		return FileResult{}, true
 	}
 	b.list.searching, b.vanished = false, nil
+	b.list.follow()
 	return b.fold(ItemID(id), !b.isOpen(append(slices.Clone(r.dir), r.entry.Name))), true
 }
 

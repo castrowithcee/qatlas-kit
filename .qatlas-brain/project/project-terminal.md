@@ -85,6 +85,8 @@ These points are the same in every application, so that a person who knows one f
   row of a list or a table. A single click never opens it, not even when it is marked already. Where nothing but
   opening is possible, such as in a menu, one click is enough. `enter` opens as well, and "Open" always stands in the
   action bar.
+- **The wheel scrolls what is in sight** and moves neither the mark nor the focus, and no key acts on an entry out of
+  sight. A tool that stands a part in a page that scrolls asks `CanWheel` and scrolls the page at the part's end.
 - **What can be clicked shows it under the pointer** (`tui.Hover`): every target that names an element, never the free
   area of a zone or the ground of a window, lighter in a dark theme and darker in a light one. A tool that uses it sets
   its mouse mode and draws again only when another target is reached, so motion costs nothing over a slow connection.
