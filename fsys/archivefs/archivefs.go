@@ -63,6 +63,7 @@ var _ interface {
 	fsys.Asker
 	fsys.Archiver
 	fsys.Rooted
+	fsys.Summer
 } = (*FS)(nil)
 
 // New returns files with the content of archives below their paths. It refuses a negative limit and an incomplete
@@ -372,6 +373,21 @@ func (f *FS) Root() bool {
 
 // Allow implements fsys.Asker.
 func (f *FS) Allow(ctx context.Context, name string) error { return fsys.Allow(ctx, f.FS, name) }
+
+// Sums implements fsys.Summer where the way below does. An entry of an archive is fsys.ErrUnsupported, so it is read.
+func (f *FS) Sums(ctx context.Context, paths []string) ([]fsys.Sum, error) {
+	way, ok := f.FS.(fsys.Summer)
+	if !ok {
+		return nil, &fsys.Error{Op: fsys.OpRead, Kind: fsys.ErrUnsupported}
+	}
+	sums, err := way.Sums(ctx, paths)
+	for i, s := range sums {
+		if errors.Is(s.Err, fsys.ErrNotExist) && slices.Contains(paths, s.Path) && f.ArchiveOf(ctx, s.Path) != "" {
+			sums[i].Err = &fsys.Error{Op: fsys.OpRead, Path: s.Path, Kind: fsys.ErrUnsupported}
+		}
+	}
+	return sums, err
+}
 
 // refuse turns the error of a call that failed because one of names lies in an archive into fsys.ErrUnsupported.
 func (f *FS) refuse(ctx context.Context, op fsys.Op, err error, names ...string) error {

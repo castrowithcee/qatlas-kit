@@ -514,6 +514,31 @@ func TestRoot(t *testing.T) {
 }
 
 // TestTogether reads entries of one archive at the same time, which share its directory and its stream.
+type summer struct{ fsys.FS }
+
+func (s summer) Sums(ctx context.Context, paths []string) ([]fsys.Sum, error) {
+	var out []fsys.Sum
+	for _, name := range paths {
+		_, err := s.Stat(ctx, name)
+		out = append(out, fsys.Sum{Path: name, SHA256: "of " + name, Err: err})
+	}
+	return out, nil
+}
+
+// TestSums asks the way below for checksums and leaves the entries of an archive to be read.
+func TestSums(t *testing.T) {
+	h := newHost(t, "x.zip", zipOf(t, entry{name: "a", content: "1"}))
+	if _, err := open(t, h.mem, archivefs.Options{}).Sums(t.Context(), []string{h.path}); !errors.Is(err, fsys.ErrUnsupported) {
+		t.Errorf("a way without checksums gives %v", err)
+	}
+	missing := memfs.HomeDir + "/none"
+	got, err := open(t, summer{h.mem}, archivefs.Options{}).Sums(t.Context(), []string{h.path, h.path + "/a", missing})
+	must(t, err)
+	if len(got) != 3 || got[0].Err != nil || got[0].SHA256 != "of "+h.path || !errors.Is(got[1].Err, fsys.ErrUnsupported) || !errors.Is(got[2].Err, fsys.ErrNotExist) {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestTogether(t *testing.T) {
 	var entries []entry
 	for i := range 12 {
