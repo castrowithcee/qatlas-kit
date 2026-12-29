@@ -10,6 +10,8 @@ import (
 
 const (
 	sidebarStripWidth = 5
+	// sidebarStripButton is the height of the button on the strip, which is too narrow to hit in one row.
+	sidebarStripButton = 3
 	// sidebarMinContent is what the strip leaves the content at least; a narrower screen has no strip.
 	sidebarMinContent = 20
 )
@@ -40,7 +42,9 @@ type sidebarLayout struct {
 	rect Rect
 	// strip draws main as the strip, over puts the names over the content.
 	strip, over bool
-	main, list  sidebarPart
+	// button is the height of the button at the lower end, zero without one.
+	button     int
+	main, list sidebarPart
 }
 
 // top is the part that takes the keys and the wheel, with its marks in b.
@@ -133,10 +137,7 @@ func (f *frameRun) sidebar(spec FrameSpec) sidebarLayout {
 	}
 	l.strip = l.strip && !l.over
 	place := sidebarPlace(spec)
-	l.main = sidebarPart{at: sidebarAt{place: place, strip: l.strip}, page: l.rect.Height}
-	if b.spec.Keys.Toggle != "" {
-		l.main.page = max(l.main.page-1, 0)
-	}
+	l.main = sidebarPart{at: sidebarAt{place: place, strip: l.strip}}
 	var windows []sidebarRow
 	for _, a := range spec.Areas {
 		if a.Window {
@@ -165,6 +166,17 @@ func (f *frameRun) sidebar(spec FrameSpec) sidebarLayout {
 		l.main.rows = append(l.main.rows, sidebarRow{name: Escape(lookup(f.text, spec.ModeTab))})
 	}
 	l.main.rows = append(l.main.rows, windows...)
+	if b.spec.Keys.Toggle != "" {
+		l.button = 1
+		if l.strip {
+			need := len(l.main.rows)
+			if len(windows) > 0 {
+				need++
+			}
+			l.button = min(max(l.rect.Height-need, 1), sidebarStripButton)
+		}
+	}
+	l.main.page = max(l.rect.Height-l.button, 0)
 	// A rule parts the entries from the areas; a height without room for one area above them keeps them in the list.
 	if n := len(windows); n > 0 && l.main.page-n-1 >= 1 {
 		l.main.foot, l.main.page = n, l.main.page-n-1
@@ -253,7 +265,7 @@ func (f *frameRun) drawSidebar(spec FrameSpec, lines []string, targets []Target)
 	return lines, targets
 }
 
-// sidebarLines are the rows of the sidebar in width cells, the button that collapses or expands it as the last one.
+// sidebarLines are the rows of the sidebar in width cells, the button that collapses or expands it at the lower end.
 func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused bool) ([]string, []Target) {
 	icons := 0
 	for _, r := range l.main.rows {
@@ -268,10 +280,7 @@ func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused 
 	})
 	lines = padLines(lines, l.rect.Height)
 	if p := l.main; p.foot > 0 {
-		y := l.rect.Height - p.foot - 1
-		if b.spec.Keys.Toggle != "" {
-			y--
-		}
+		y := l.rect.Height - l.button - p.foot - 1
 		lines[y] = f.styles.Render(StyleBorder, strings.Repeat(f.ruleChar(), width))
 		for i, r := range p.rows[len(p.rows)-p.foot:] {
 			marked := len(p.rows)-p.foot+i == p.row && focused
@@ -285,15 +294,21 @@ func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused 
 			targets = append(targets, OffsetTargets(ts, 0, y+1+i)...)
 		}
 	}
-	if b.spec.Keys.Toggle != "" {
+	if l.button > 0 {
 		text := "  " + f.styles.Glyph(GlyphSidebarClose) + " " + Escape(lookup(f.text, TextSidebarCollapse))
 		if l.strip {
 			text = strings.Repeat(" ", 3-lipgloss.Width(f.styles.Glyph(GlyphSidebarOpen))) + f.styles.Glyph(GlyphSidebarOpen)
 		}
 		ground := f.styles.barStyle()
-		y := l.rect.Height - 1
-		lines[y] = ground.Render(Pad(f.styles.Truncate(text, width), width))
-		targets = append(targets, Target{Rect: Rect{Y: y, Width: width, Height: 1}, Zone: ZoneSidebar, Action: b.spec.Keys.Toggle})
+		y := l.rect.Height - l.button
+		for i := range l.button {
+			row := ""
+			if i == (l.button-1)/2 {
+				row = f.styles.Truncate(text, width)
+			}
+			lines[y+i] = ground.Render(Pad(row, width))
+		}
+		targets = append(targets, Target{Rect: Rect{Y: y, Width: width, Height: l.button}, Zone: ZoneSidebar, Action: b.spec.Keys.Toggle})
 	}
 	for i := range lines {
 		lines[i] = Pad(Clip(lines[i], width), width)

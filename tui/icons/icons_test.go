@@ -50,6 +50,13 @@ var unsteady = [][2]rune{
 	{0x2934, 0x2935}, {0x2B05, 0x2B07}, {0x2B1B, 0x2B1C}, {0x2B50, 0x2B50}, {0x2B55, 0x2B59},
 }
 
+// shared are the symbols that several icons carry on purpose: one mark for success and check, one page for the
+// kinds of a plain file.
+var shared = map[string][]tui.IconName{
+	"\u2713": {Check, Success},
+	"\u25af": {File, FileText, FileCode, FileSettings},
+}
+
 // checkSteady reports a symbol that some terminal may draw wider than one cell or as an emoji.
 func checkSteady(t *testing.T, name, symbol string) {
 	t.Helper()
@@ -58,6 +65,9 @@ func checkSteady(t *testing.T, name, symbol string) {
 		return
 	}
 	r := []rune(symbol)[0]
+	if r >= 0x2336 && r <= 0x237A || r == 0x2395 {
+		t.Errorf("%s: %s (U+%04X) is of the APL block, which many terminal fonts lack", name, symbol, r)
+	}
 	known := r > 0x20 && r < 0x7f && !strings.ContainsRune("#*0123456789", r) || r >= 0x2000 && r < 0x2C00
 	if !known || ansi.StringWidth(symbol) != 1 ||
 		slices.ContainsFunc(unsteady, func(span [2]rune) bool { return r >= span[0] && r <= span[1] }) {
@@ -85,13 +95,37 @@ var selected = []string{
 	"report-analytics", "table", "calculator", "target", "briefcase", "credit-card", "coin-euro", "receipt",
 	"shopping-cart", "truck", "ticket", "gift", "map", "map-pin", "compass", "trophy", "sun", "moon", "palette",
 	"camera", "sparkles", "flame", "droplet", "leaf", "car", "plane",
+	"arrow-big-up",
+	"arrow-big-down",
+	"arrow-big-left",
+	"arrow-big-right",
+	"caret-up",
+	"caret-down",
+	"layout-columns",
+	"layout-rows",
+	"layout-sidebar-right",
+	"layout-navbar",
+	"layout-bottombar",
+	"maximize",
+	"arrows-horizontal",
+	"arrow-back-up",
+	"arrow-forward-up",
+	"refresh",
+	"arrow-bar-to-right",
+	"square-check",
+	"dots",
+	"backspace",
+	"git-branch",
+	"braces",
+	"mouse",
 }
 
 // first are the files of the icons that were in the set first.
 var first = []string{"alert-triangle", "app-window", "circle-check", "clipboard-list", "diamond", "edit", "eye", "file", "folder",
 	"help-circle", "home", "list", "message", "search", "settings"}
 
-// Every icon has its name once, a picture of the required form, a Nerd Font glyph and steady symbols, and no file lies unused.
+// Every icon has its name once, a picture of the required form, a Nerd Font glyph and a steady symbol in every set, and
+// no file lies unused.
 func TestEveryIconHasEveryForm(t *testing.T) {
 	all := General()
 	if want := len(selected) + len(first); len(all) != want {
@@ -104,17 +138,11 @@ func TestEveryIconHasEveryForm(t *testing.T) {
 	symbols := [3]map[string]tui.IconName{{}, {}, {}}
 	for _, icon := range all {
 		for i, s := range [3]string{icon.Symbol, cmp.Or(icon.Boxes, icon.Symbol), cmp.Or(icon.Filled, icon.Symbol)} {
-			if s == "" {
-				continue
-			}
 			checkSteady(t, string(icon.Name), s)
-			if other, ok := symbols[i][s]; ok {
+			if other, ok := symbols[i][s]; ok && !(slices.Contains(shared[s], icon.Name) && slices.Contains(shared[s], other)) {
 				t.Errorf("%s and %s share the symbol %s in set %d", icon.Name, other, s, i)
 			}
 			symbols[i][s] = icon.Name
-		}
-		if icon.Symbol == "" && (icon.Boxes != "" || icon.Filled != "") {
-			t.Errorf("%s has a symbol in a set but not in the outline", icon.Name)
 		}
 		r := []rune(icon.NerdFont)
 		if err := tui.CheckIcon(icon.NerdFont); err != nil || !(r[0] >= 0xE000 && r[0] <= 0xF8FF || r[0] >= 0xF0000 && r[0] <= 0xFFFFD) {
@@ -235,23 +263,13 @@ func TestSelectionIsComplete(t *testing.T) {
 
 // An icon without a symbol shows nothing but leaves its place, so a list keeps its columns aligned.
 func TestIconWithoutSymbolKeepsListAligned(t *testing.T) {
-	var bare, marked tui.IconName
-	for _, icon := range General() {
-		switch {
-		case icon.Symbol == "" && bare == "":
-			bare = icon.Name
-		case icon.Symbol != "" && marked == "":
-			marked = icon.Name
-		}
-	}
-	if bare == "" || marked == "" {
-		t.Fatal("the set has no icon with and none without a symbol")
-	}
+	// Every icon of the set has a symbol, so the bare one is an icon of the application with a glyph of a patched font only.
+	const bare, marked = tui.IconName("bare"), Home
 	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("sample dark")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	set, err := tui.NewIcons(tui.IconsSpec{Icons: General(), Environ: []string{}})
+	set, err := tui.NewIcons(tui.IconsSpec{Icons: General(), Own: []tui.Icon{{Name: bare, NerdFont: "\uf005"}}, Environ: []string{}})
 	if err != nil {
 		t.Fatal(err)
 	}
