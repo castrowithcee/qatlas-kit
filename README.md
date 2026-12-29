@@ -42,6 +42,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
 - [`fsys/sftp`](fsys/sftp): the way of `fsys` through the SFTP service of OpenSSH, which it starts on a host or is handed while it runs, also with the rights of root.
 - [`fsys/winacl`](fsys/winacl): reads and changes access control lists, owners and attributes as Windows stores them, on every platform.
+- [`git`](git): asks the installed Git about repositories on this device or on a host behind `fsys`: status, changed files, diffs, history, branches, a summary in numbers and the repositories below a folder, without running anything a repository names.
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and that they cover every screen, and splits their text into blocks a user interface can draw.
 - [`helptopics`](helptopics): shares plain-text help topics and terms between CLI, TUI and manpage.
 - [`highlight`](highlight): turns a text and its file name into the sections a text view draws in its syntax roles, for YAML, env files, JSON, INI, TOML, shell and Dockerfile.
