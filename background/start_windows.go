@@ -138,3 +138,5 @@ func (c *Child) request() ([]byte, error) {
 	}
 	return head, nil
 }
+
+func untilEnd(file *os.File) io.Reader { return file }

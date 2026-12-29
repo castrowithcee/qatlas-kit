@@ -4,11 +4,14 @@ package background
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"os/exec"
 	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // The descriptors the started process inherits: the same socket twice, or the read end and the write end of
@@ -164,4 +167,26 @@ func (c *Child) request() ([]byte, error) {
 		return nil, err
 	}
 	return nil, c.ask()
+}
+
+// pollStep bounds one wait of endReader, so a wake-up the kernel loses costs no more than that.
+const pollStep = 100 * time.Millisecond
+
+// endReader reads from a socket or a pipe without ever blocking in read. On macOS a read that is about to block can miss
+// that the other end was shut down at that moment, and then never returns although the end is there to be read.
+type endReader struct{ file *os.File }
+
+func untilEnd(file *os.File) io.Reader { return endReader{file} }
+
+func (r endReader) Read(p []byte) (int, error) {
+	fds := []unix.PollFd{{Fd: int32(r.file.Fd()), Events: unix.POLLIN}}
+	for {
+		n, err := unix.Poll(fds, int(pollStep/time.Millisecond))
+		if n > 0 {
+			return r.file.Read(p)
+		}
+		if err != nil && err != unix.EINTR {
+			return 0, os.NewSyscallError("poll", err)
+		}
+	}
 }
