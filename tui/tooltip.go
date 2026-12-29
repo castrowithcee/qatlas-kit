@@ -101,7 +101,7 @@ func (t *Tooltip) Update(m *MouseMap, msg tea.Msg) (cmd tea.Cmd, changed bool) {
 			if c := shown.card; c != nil {
 				if target.card != nil {
 					wide = t.wide
-				} else if msg.Y == shown.Rect.Y && msg.X >= c.from && msg.X < c.to {
+				} else if run := msg.Y - shown.Rect.Y + c.row; run >= 0 && run < len(c.runs) && msg.X >= c.runs[run].from && msg.X < c.runs[run].to {
 					return nil, false // between two values the card stays
 				}
 			}
@@ -215,7 +215,9 @@ func (t Target) tipAction() ActionID {
 // tipped is the target whose tooltip the cell shows and what tells it from another one. A target with nothing but a Tip
 // takes no click, so its place tells it apart.
 func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
-	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && (t.Tip != "" || t.card != nil) })
+	t, ok := m.at(x, y, func(t Target) bool {
+		return t.element() || t.Zone == "" && (t.Tip != "" || t.tipName != "" || t.card != nil)
+	})
 	if ok && !t.element() {
 		return t, clickSpot{owner: t.Rect}, true
 	}
@@ -278,7 +280,7 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int, shown strin
 	if text == "" && t.tipText != "" {
 		text = spec.Text.Lookup(t.tipText)
 	}
-	name := capitalize(t.tipName)
+	name := t.tipName
 	if name != "" && strings.EqualFold(strings.TrimSuffix(text, "."), name) {
 		text = ""
 	}

@@ -73,7 +73,7 @@
 // header with the product name and the version at the left and the status marks at the right; the tab line
 // with one tab per Area as its title; the sub-tabs of the active area where it has more than one; a rule; the action
 // bar with the actions of the page; the workspace, cut or padded to its rows; and, where it has something to show, the
-// status bar in the last row, or with FrameSpec.StatusTop the footer in the last row or the last two that
+// status bar in the last row or the last two, or with FrameSpec.StatusTop the footer in the last row or the last two that
 // FrameSpec.FooterRows allows, either below a second rule like the one under the header. That rule stands only while the
 // workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does. A terminal lower than the
 // frame keeps the action bar and the last lines to the last.
@@ -242,13 +242,13 @@
 //
 // A Tooltip over any usage value, in the usage line or the status bar, shows the card of all values of
 // FrameSpec.Usage, also of those without room there: a line each with the long name and UsageValue.Card, else Text,
-// the value under the pointer marked, in the colour of its level and without colour with its mark. The card stands
-// at the same place for every value, directly over the status bar at its left end, or directly under the usage line
-// at the side of UsageAlign. It follows the rules of a tooltip: the same delay, ended by a key, a click, the wheel
-// and by leaving the values, and only where the application keeps a Tooltip. It stays open from one value to the next,
-// and new numbers move and resize nothing; a longer line widens it. A screen too low for all lines shows no card.
-// No value has a tooltip of its own. Since the card needs a mouse, an application shows its values on a page as well;
-// a click on a value runs UsageAction, which on a phone is the way there.
+// the value under the pointer marked, in the colour of its level and without colour with its mark. The card stands at
+// the same place for every value, directly over the first row of the status bar at the end the values stand at, or
+// directly under the usage line at the side of UsageAlign. It follows the rules of a tooltip: the same delay, ended
+// by a key, a click, the wheel and by leaving the values, and only where the application keeps a Tooltip. It stays
+// open from one value to the next, and new numbers move and resize nothing; a longer line widens it. A screen too low
+// for all lines shows no card. No value has a tooltip of its own. Since the card needs a mouse, an application shows
+// its values on a page as well; a click on a value runs UsageAction, which on a phone is the way there.
 //
 // The action bar holds the actions of the page as buttons, in a row directly below the rule in every form of the
 // navigation. An application names them in FrameSpec.Footer and needs nothing more; FrameSpec.Bar puts the most
@@ -288,21 +288,53 @@
 // no button and appears in no key line; the key acts all the same, and the help names it, as does the overview of a
 // window.
 //
-// By default a status bar stands in the last row, one row over the full width, also below a sidebar. At the left stand
-// the values of FrameSpec.Usage, always with their short labels, then the position and the hints without an action; at
-// the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0". The header keeps
-// the name, the running version and the current place where the form of the navigation puts it there, and there is no
-// usage line. Marks and note take clicks as in the header and a value runs UsageAction. The hints with an action are
-// no part of the bar: they stand in the action bar and the action overview. With nothing to show there is no bar, and
-// the workspace reaches the last row.
+// By default a status bar stands in the last row over the full width, also below a sidebar. At the left stand the
+// values of FrameSpec.Usage, always with their short labels, then the position and the hints without an action; at
+// the right end the marks of FrameSpec.Status and, last, the note on a newer release as "Update v1.5.0". The header
+// keeps the name, the running version and the current place where the form of the navigation puts it there, and there
+// is no usage line. Marks and note take clicks as in the header and a value runs UsageAction. The hints with an
+// action are no part of the bar: they stand in the action bar and the action overview. With nothing to show there is
+// no bar, and the workspace reaches the last row.
 //
-// Where the width runs short, first the usage values go by Rank until one is left and the marks take their shorter
-// forms, the normal ones first. Then that value goes, the hints, the position, the word "Update" and the marks that need
-// not stand, MarkNormal before MarkBeforeNormal. The marks of rank MarkAlways and the note stay; a line too narrow for
-// them is cut at its end. Where the workspace would keep fewer than UsageMinWorkspace rows, there is neither bar nor
-// footer, and marks and note stand in the header as with FrameSpec.StatusTop, except that the name and then the version
-// and the path leave before one of them would be cut; only a terminal of a single row has the action bar in its place.
+// FrameSpec.StatusBar gives the bar entries of the application and decides where the ready ones stand: Left and Right list
+// the entries of either side in their order, each a StatusItem with a StatusPart (the usage values, the position, the
+// hints, the states, the messages, the note on a newer release) or with a StatusMark of the application. A part without a
+// place is left out everywhere, and DefaultStatusBar is the usual bar to add to. An entry of the application has a text,
+// which names it, and optionally shorter forms, an icon (IconName), an element colour (Color), an action, a tooltip (Tip)
+// and a rank, or a Kind, which makes it a state: an icon then takes the place of the status glyph, in the colour of the
+// kind. It is no button and keeps its spelling. A number that changes goes into Value with a Width, the cells it always
+// takes. Two neighbouring marks stand two blanks apart, a line parts every other two.
+//
+//	spec.StatusBar = tui.DefaultStatusBar()
+//	spec.StatusBar.Left = append([]tui.StatusItem{{Mark: tui.StatusMark{Text: branch, IconName: "branch", Color: tui.ElementBlue,
+//		Action: actBranch}}}, spec.StatusBar.Left...)
+//
+// Where the width runs short, first the marks take their shorter forms, MarkNormal before MarkBeforeNormal before
+// MarkAlways. The last form of an entry with an icon is the icon alone, which its tooltip names; an icon never goes to
+// keep a text. A state and an entry of rank MarkAlways keep their word, and so does an entry whose icon does not show.
+// Then what matters less leaves: the usage values by Rank, the hints, the position, the marks of rank MarkNormal. In a bar
+// without an entry of the application the usage values but the last one leave before the marks take shorter forms, and the
+// note keeps the word "Update" until the position is gone.
+//
+// The bar takes a second row only where the marks of the ranks MarkBeforeNormal and MarkAlways and the note do not fit one
+// in their shortest forms, and only while the workspace keeps FooterMinWorkspace rows; a further row of the action bar
+// gives way before it. The entries then fill both rows in their order, each side at its end, and what fits returns. There
+// is no third row. Without the second row the marks of rank MarkBeforeNormal leave after those of MarkNormal, and those of
+// MarkAlways and the note stay; a line too narrow for them is cut at its end. The usage values, the position and a Value
+// with a Width never change the height, nor does the number of the messages from Inbox.Mark; a number an application writes
+// into Text can. Where the workspace would keep fewer than UsageMinWorkspace rows, there is neither bar nor footer, and
+// marks and note stand in the header as with FrameSpec.StatusTop, the entries of the application among them, except that
+// the name and then the version and the path leave before one of them would be cut; only a terminal of a single row has the
+// action bar in its place.
 // An application gives every state that needs a reaction the rank MarkAlways and a short form.
+//
+// Frame.StatusBar draws the same bar for a screen without a frame, with the same clicks, tooltips and card. The
+// application gives the styles, the width in FrameSpec.Width and at most one or two rows, puts the lines at the bottom
+// of its screen and moves the targets down with OffsetTargets; the lines start at the left edge and take the whole
+// width.
+//
+//	lines, targets := tui.NewFrame(nil, text).StatusBar(styles, tui.FrameSpec{Width: w, Status: marks}, 2)
+//	targets = tui.OffsetTargets(targets, 0, h-len(lines))
 //
 // FrameSpec.StatusTop keeps the marks and the note in the header and draws a footer instead of the bar. The footer holds
 // no button and takes no click. It shows the position in a list, dimmed at the right end, and the hints without an
@@ -389,14 +421,14 @@
 // A Tooltip says what the target under the pointer is, once the pointer rested on it for Tooltip.Delay: for a button
 // the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
 // the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
-// field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. A button of
-// the action bar that shows its icon alone, or only a part of its name, names it in the first line. An
-// application gives its own targets a text with Target.Tip and their key apart from it with Target.TipKey; one with
-// nothing else shows it and takes no click. The key stands last, bold and in the accent colour, without brackets. A
-// text the target already shows gives no tooltip. It is optional: an application that wants tooltips keeps a Tooltip
-// beside its Hover, whose mouse mode it needs, and hands it every message first. Nothing may stand in a tooltip
-// alone, since it needs a mouse. What says everything already, such as a row in full, a line of the command line or a
-// row of a menu, has none.
+// field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. A button
+// of the action bar that shows its icon alone, or only a part of its name, names it in the first line, and so does an
+// entry of the status bar that shows its icon alone. An application gives its own targets a text with Target.Tip and
+// their key apart from it with Target.TipKey; one with nothing else shows it and takes no click. The key stands last,
+// bold and in the accent colour, without brackets. A text the target already shows gives no tooltip. It is optional:
+// an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it needs, and hands it every
+// message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says everything already, such as
+// a row in full, a line of the command line or a row of a menu, has none.
 //
 //	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
 //	...
@@ -1853,13 +1885,20 @@
 //     it as the "footer" setting. Default: 0, up to two lines.
 //   - FrameSpec.StatusTop: the states and the note on a newer release in the header, the usage line below it and the
 //     footer. Default: false, a status bar in the last row that holds them with the position.
+//   - FrameSpec.StatusBar: the entries of the status bar from left to right, those of the application (StatusItem.Mark)
+//     and the ready ones (StatusItem.Part). Default: zero, DefaultStatusBar.
 //   - Area.Icon, Tab.GroupStart: an icon before the tab title and a separator before a sub-tab. Default: none.
 //   - FrameSpec.IconName, Area.IconName, Command.IconName and ListItem.IconName: an icon of Styles.WithIcons, in the
 //     first three in place of Icon. Default: empty, Icon or none.
 //   - Area.Short and Tab.Short: a shorter form of the title that inactive tabs take as room runs out. Default:
 //     none, the title.
-//   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header fills
-//     its room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
+//   - StatusMark.Short, Rank and NoGlyph: shorter forms of the text, the place in the order the header and the status
+//     bar fill their room, and the text without glyph. Default: no shorter form, MarkNormal, with the glyph.
+//   - StatusMark.IconName and Color: an icon before the text and, without Kind, its element colour. Default: empty and
+//     ElementPlain, no icon and dimmed text.
+//   - StatusMark.Value and Width: a changing number behind the text and the cells it always takes. Default: empty and 0,
+//     none, and the cells of Value.
+//   - StatusMark.Tip: the text of the tooltip. Default: empty, what Action does.
 //   - StatusMark.Spin and Step: the Spinner frame for Step in place of the glyph. Default: false, the glyph.
 //   - Styles.WithSpinner: the frames of the wait indicator, SpinnerStar, SpinnerArc, SpinnerBox, SpinnerFill or the
 //     application's own, or SpinnerGradient for a light over the word of a StatusMark. Default: SpinnerBraille.

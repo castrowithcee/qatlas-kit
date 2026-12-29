@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -87,7 +88,7 @@ func (b *Inbox) Mark(text Translator) (mark StatusMark, ok bool) {
 		}
 	}
 	mark = StatusMark{Kind: StatusInfo, Text: text.Lookup(TextInboxMany, n), Short: []string{text.Lookup(TextInboxShort, n)},
-		Rank: MarkAlways, Action: ActionInbox}
+		Rank: MarkAlways, Action: ActionInbox, spare: len(strconv.Itoa(InboxLimit)) - len(strconv.Itoa(n))}
 	switch worst {
 	case MessageError:
 		mark.Kind, mark.Glyph = StatusFail, GlyphFail

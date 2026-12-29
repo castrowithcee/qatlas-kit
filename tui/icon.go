@@ -12,8 +12,8 @@ import (
 // selectors, joiners, skin tone modifiers and regional indicators (flags), control characters, the placeholders
 // of Icons, and a glyph
 // whose width differs between grapheme and per-rune measurement. An application checks its icon table with
-// it in a test; an icon stands beside its name, never in its place but on the collapsed Sidebar, and is left out in an ASCII
-// terminal.
+// it in a test; an icon stands beside its name, never in its place but on the collapsed Sidebar and in a bar short of
+// room, and is left out in an ASCII terminal.
 func CheckIcon(glyph string) error {
 	if glyph == "" {
 		return errors.New("icon is empty")

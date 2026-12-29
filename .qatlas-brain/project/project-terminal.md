@@ -197,6 +197,11 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal. A tool can offer the user the top instead
   (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusTop`): then the states stand at the right of the header, and the note
   stands in place of the version, "Update v1.4.0 → v1.5.0".
+  A tool adds entries of its own at either side and moves ready ones or leaves them out (`tui.StatusBar`). A bar
+  short of width takes shorter forms, down to the icon alone, then drops by rank, and takes a second row only before
+  something of a higher rank would go. A changing number goes into `Value` with a `Width`, so it moves nothing, and what
+  matters takes a rank above `MarkNormal`. A tool with such entries enables tooltips, because an entry may show only its
+  icon.
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
   person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
@@ -213,8 +218,8 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   each other better than into one line. The tabs at the top are a choice in the settings
   (`uiprefs.Schema.Navigations`): in a program with a sidebar of its own, such as an editor, two of them would stand
   side by side. A tool with two or three areas without pages may start with tabs (`uiprefs.Schema.DefaultNavigation`).
-  The strip is the one place where an icon stands without its name: the name stays reachable through the current place
-  in the header, the expanded sidebar and the menu `m`.
+  On the strip an icon stands without its name, which stays reachable through the current place in the header, the
+  expanded sidebar and the menu `m`.
 - **Possibilities, not duties:** themes of your own, further forms of the navigation, a usage line, a status bar, a
   third level of the navigation. The beekeeper's tool has three areas and needs none of them.
 

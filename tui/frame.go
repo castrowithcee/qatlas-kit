@@ -133,15 +133,31 @@ type Target struct {
 	owner any
 }
 
-// StatusMark is a state in the header at its right end; the marks stand in the order of FrameSpec.Status.
-// Kind gives it the status glyph in its colour and leaves the word plain, except for StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed
-// alone.
+// StatusMark is a state in the status bar or the header, or an entry of the application in StatusItem.Mark; the states
+// stand in the order of FrameSpec.Status. Kind gives it the status glyph in its colour and leaves the word plain, except
+// for StatusBusy, whose glyph and word stand together on the busy fill; without a kind the text stands dimmed or in
+// Color, behind the icon where one shows.
 type StatusMark struct {
 	Kind StatusKind
 	Text string
-	// Short are the shorter forms of Text the header takes as room runs out, longest first; empty ones are
-	// skipped.
+	// Short are the shorter forms of Text for less room, longest first; empty ones are skipped. A mark without Kind
+	// that shows an icon and has another rank than MarkAlways takes the icon alone as its last form, and its tooltip
+	// then names it with Text.
 	Short []string
+	// Value is a number or word that changes, such as a count, drawn after every form of Text but the icon alone. Width
+	// is the number of cells it always takes, so nothing moves and no row comes or goes when it changes: a shorter one is
+	// padded at its left, a longer one cut with the ellipsis. Zero takes the cells of Value.
+	Value string
+	Width int
+	// IconName is an icon of Styles.WithIcons before the text, with a Kind in place of the status glyph and in its colour.
+	// Where none shows, as in an ASCII terminal, the glyph or the text alone stands, and with Spin the wait indicator
+	// takes its place. Default: empty.
+	IconName IconName
+	// Color is the element colour of icon and text for a mark without Kind; the colours of the kinds say the same
+	// everywhere. Default: ElementPlain, dimmed text.
+	Color ElementColor
+	// Tip is the text of the tooltip, see Target.Tip. Default: empty, what Action does.
+	Tip string
 	// Rank says what the mark gives way to; the zero value gives way first.
 	Rank MarkRank
 	// Glyph takes the place of the status glyph, such as GlyphWarning; the zero value is GlyphStatus.
@@ -157,6 +173,8 @@ type StatusMark struct {
 	// Action is what a click on the drawn mark triggers; the header returns a Target over the mark's cells
 	// for it. A mark without one is not a click target.
 	Action ActionID
+	// spare are the cells a number in the text can still grow by, which the height of the status bar counts.
+	spare int
 }
 
 // MarkRank is the place of a status mark in the order the header fills its room: the name, the version and
@@ -169,11 +187,12 @@ const (
 	// last first.
 	MarkNormal MarkRank = iota
 	// MarkBeforeNormal takes the longest of its forms that fits before the normal marks are placed, and goes
-	// only where none fits.
+	// only where none fits. The status bar takes a second row before one goes, where the height allows it.
 	MarkBeforeNormal
 	// MarkAlways stands at every width: where the name, the version and these marks do not fit, they take
 	// their shorter forms together, then the note on a newer release loses its word, and then the line is cut
-	// at its end with the ellipsis, so none goes unmarked.
+	// at its end with the ellipsis, so none goes unmarked. The status bar takes a second row before that, and such a
+	// mark never becomes an icon alone.
 	MarkAlways
 )
 
@@ -199,6 +218,10 @@ type FrameSpec struct {
 	// Version stands right after the product name, before a path or choice field of the navigation.
 	Version HeaderVersion
 	Status  []StatusMark
+	// StatusBar are the entries of the status bar where the application has some of its own or moves or leaves out ready
+	// ones. In the header, with StatusTop or where the bar gives way, its own entries stand among the states. Default:
+	// the zero value, DefaultStatusBar.
+	StatusBar StatusBar
 	// Usage is the usage line: values such as CPU and memory load in one fixed row directly below the header,
 	// in every form of the navigation, so the name never moves when the line comes or goes. Each value has a
 	// fixed width. Where the line is too narrow, every value takes its short label, then the values go by
@@ -274,7 +297,9 @@ type FrameSpec struct {
 	// the short labels, Position and the hints of text alone, at the right end Status and the note. The header keeps the
 	// name, the running version and the current place where Nav puts it there, and UsageAlign and FooterRows have no
 	// effect. With nothing to show there is no bar and no row for it. Where the workspace would keep fewer than
-	// UsageMinWorkspace rows there is no bar either, and Status and the note stand in the header.
+	// UsageMinWorkspace rows there is no bar either, and Status and the note stand in the header. StatusBar arranges the
+	// bar. It takes a second row where marks that must not leave do not fit one and the workspace keeps FooterMinWorkspace
+	// rows.
 	StatusTop bool
 }
 
@@ -302,8 +327,9 @@ type frameRun struct {
 // Workspace is the room the content of spec has when it is drawn with styles: the full width between the rule below the
 // header and the footer, less the sidebar of NavSidebar at the left. The action bar takes a row below the upper rule,
 // and a further one for buttons that do not fit while the workspace keeps FooterMinWorkspace rows. A footer takes one
-// row, or two where its text does not fit one and FooterRows does not keep it to one, and the rule above it one more
-// while the workspace keeps FooterMinWorkspace rows; without anything to show it takes none.
+// row, or two where its text does not fit one and FooterRows does not keep it to one, a status bar one row or two as
+// FrameSpec.StatusTop says, and the rule above it one more while the workspace keeps FooterMinWorkspace rows; without
+// anything to show it takes none.
 func (f *Frame) Workspace(styles Styles, spec FrameSpec) Rect {
 	return (&frameRun{styles: styles, text: f.text, keys: f.keys}).workspace(spec)
 }
@@ -344,20 +370,30 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 
 // footerItems are the hints of spec that are text alone, and the position.
 func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
-	text := slices.DeleteFunc(slices.Clone(spec.Footer), func(h Hint) bool { return h.Action != "" })
+	hints := spec.StatusBar.holds(StatusPartHints)
+	text := slices.DeleteFunc(slices.Clone(spec.Footer), func(h Hint) bool { return h.Action != "" || !hints })
+	if !spec.StatusBar.holds(StatusPartPosition) {
+		spec.Position = ""
+	}
 	return footerItems(f.keys.Hints(text, spec.Input, f.text), spec.Position)
 }
 
 // footerRows are the rows of the footer or status bar of spec, none where it has nothing to show.
 func (f *frameRun) footerRows(spec FrameSpec) int {
-	if !spec.StatusTop {
-		return btoi(f.statusBarStands(spec))
+	width, most := max(spec.Width, 0), 2
+	if spec.StatusTop {
+		most = spec.FooterRows
 	}
-	most := spec.FooterRows
 	if spec.Height-f.baseRows(spec)-2 < FooterMinWorkspace {
 		most = 1
 	}
-	return footerRows(f.footerItems(spec), max(spec.Width, 0), most)
+	if !spec.StatusTop {
+		if !f.statusBarStands(spec) {
+			return 0
+		}
+		return f.statusRows(spec, width, most)
+	}
+	return footerRows(f.footerItems(spec), width, most)
 }
 
 // footerRule reports whether the rule stands above a footer of rows lines. It gives way before the second
@@ -467,9 +503,8 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	var footTargets []Target
 	if footLines := f.footerRows(spec); footLines > 0 {
 		if !spec.StatusTop {
-			var line string
-			line, footTargets = f.statusBar(spec, width)
-			foot = []string{Pad(line, width)}
+			foot, footTargets = f.statusBar(spec, width, footLines)
+			footTargets = OffsetTargets(footTargets, 0, spec.Height-footLines)
 		} else {
 			foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click
 		}
@@ -494,7 +529,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 		targets = slices.DeleteFunc(targets, func(t Target) bool { return t.Rect.Y >= keep })
 	}
 	lines = append(lines, foot...)
-	targets = append(targets, OffsetTargets(footTargets, 0, spec.Height-1)...)
+	targets = append(targets, footTargets...)
 	if hasSidebar(spec) {
 		lines, targets = f.drawSidebar(spec, lines, targets)
 	}
@@ -532,7 +567,7 @@ func (f *frameRun) fitHeader(spec FrameSpec, width int) (line string, targets []
 	forms := make([][]string, len(marks))
 	var always, beforeNormal, normal []int
 	for i, m := range marks {
-		forms[i] = markForms(m)
+		forms[i] = f.markForms(m)
 		switch m.Rank {
 		case MarkAlways:
 			always = append(always, i)
@@ -687,17 +722,6 @@ func productName(icon, name string) string {
 	return name
 }
 
-// markForms are the forms of m, longest first.
-func markForms(m StatusMark) []string {
-	forms := []string{m.Text}
-	for _, s := range m.Short {
-		if s != "" {
-			forms = append(forms, s)
-		}
-	}
-	return forms
-}
-
 // formDepth is the number of forms of the mark among idx that has the most.
 func formDepth(forms [][]string, idx []int) int {
 	depth := 0
@@ -735,7 +759,7 @@ func (f *frameRun) headerLine(head, path string, marks []StatusMark, forms [][]s
 	return line
 }
 
-// markTargets are the click targets of the marks with an action that headerMarks draws entirely within
+// markTargets are the targets of the marks with an action or a tooltip that headerMarks draws entirely within
 // limit cells, when its first cell is start.
 func (f *frameRun) markTargets(marks []StatusMark, forms [][]string, pick []int, start, limit int) []Target {
 	var ts []Target
@@ -745,28 +769,12 @@ func (f *frameRun) markTargets(marks []StatusMark, forms [][]string, pick []int,
 			continue
 		}
 		w := lipgloss.Width(f.markText(m, forms[i][pick[i]]))
-		if m.Action != "" && w > 0 && x+w <= limit {
-			ts = append(ts, Target{Rect: Rect{X: x, Width: w, Height: 1}, Action: m.Action})
+		if t, ok := markTarget(m, forms[i][pick[i]], Rect{X: x, Width: w, Height: 1}); ok && x+w <= limit {
+			ts = append(ts, t)
 		}
 		x += w + len(headerGap)
 	}
 	return ts
-}
-
-func (f *frameRun) markText(m StatusMark, text string) string {
-	switch {
-	case m.Kind == "":
-		return f.styles.Render(StyleHint, Escape(text))
-	case m.NoGlyph:
-		return f.styles.Render(statusStyle(m.Kind), Escape(text))
-	}
-	if m.Spin && f.styles.runsWord() {
-		return f.styles.RunningText(text, m.Step)
-	}
-	if m.Spin {
-		return f.styles.statusGlyph(m.Kind, f.styles.Spinner(m.Step), text)
-	}
-	return f.styles.statusGlyph(m.Kind, f.styles.Glyph(m.Glyph), text)
 }
 
 // icon is glyph where it may stand: the terminal draws UTF-8 and glyph passes CheckIcon. The check runs again
@@ -774,11 +782,15 @@ func (f *frameRun) markText(m StatusMark, text string) string {
 func (f *frameRun) icon(glyph string) string { return f.styles.iconOr("", glyph) }
 
 // CheckFrame reports why spec cannot be drawn as it is asked: an icon of the frame or of an area that fails
-// CheckIcon, a navigation form the frame does not know, and NavSidebar without a Sidebar. With every form but the tab
-// line it also holds the areas to CheckAreas, as the names of the path come from them. Applications run it in their
-// tests or at start, with CheckAreas.
+// CheckIcon, a navigation form the frame does not know, NavSidebar without a Sidebar, a usage value without ID, an entry
+// of FrameSpec.StatusBar without a text or with an unknown or repeated part, and a mark the bar cannot show. With every
+// form but the tab line it also holds the areas to CheckAreas, as the names of the path come from them. Applications run
+// it in their tests or at start, with CheckAreas.
 func CheckFrame(spec FrameSpec) error {
-	errs := checkUsage(spec.Usage)
+	errs := append(checkUsage(spec.Usage), checkStatusBar(spec.StatusBar)...)
+	for _, m := range spec.Status {
+		errs = append(errs, checkMark(m)...)
+	}
 	switch spec.Nav {
 	case NavTabs:
 		errs = append(errs, checkAreaIcons(spec.Areas)...)

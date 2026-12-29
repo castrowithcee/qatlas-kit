@@ -11,22 +11,34 @@ import (
 type usageCard struct {
 	values []UsageValue
 	id     string // the value of the target
-	// from and to are the columns the drawn values take, so the gaps between them keep the card open.
-	from, to int
-	// below puts the card under its row, for the usage line; else it stands over it. right puts it at the right end.
+	// runs are the columns the drawn values take in each row of their bar, so the gaps between them keep the card open,
+	// and row is the row of the target among them.
+	runs []usageRun
+	row  int
+	// below puts the card under its row, for the usage line; else it stands over the whole status bar. right puts it at the right end.
 	below, right bool
 }
 
-// addUsageCards completes the cards of targets, the drawn values of one row from left to right.
+type usageRun struct{ from, to int }
+
+// addUsageCards completes the cards of targets, the drawn values of one bar in their order, whose Y counts from its first
+// row.
 func addUsageCards(targets []Target, values []UsageValue, below, right bool) {
 	if len(targets) == 0 {
 		return
 	}
 	values = slices.Clone(values)
-	last := targets[len(targets)-1].Rect
+	runs := make([]usageRun, targets[len(targets)-1].Rect.Y+1)
+	for _, t := range targets {
+		run := &runs[t.Rect.Y]
+		if run.to == 0 {
+			run.from = t.Rect.X
+		}
+		run.to = t.Rect.X + t.Rect.Width
+	}
 	for _, t := range targets {
 		c := t.card
-		c.values, c.from, c.to, c.below, c.right = values, targets[0].Rect.X, last.X+last.Width, below, right
+		c.values, c.runs, c.row, c.below, c.right = values, runs, t.Rect.Y, below, right
 	}
 }
 
@@ -48,7 +60,7 @@ func (t *Tooltip) drawCard(styles Styles, rows []string, view string, target Tar
 	// two cells of the selection mark and two of padding at each side of the panel
 	width := min(max(widest+6, t.wide), spec.Width)
 	height := len(lines) + 2
-	y := target.Rect.Y - height
+	y := target.Rect.Y - c.row - height
 	if c.below {
 		y = target.Rect.Y + 1
 	}

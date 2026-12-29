@@ -195,8 +195,8 @@ func (it footerItem) dropOrder() (class, rank int, droppable bool) {
 	return 0, 0, false
 }
 
-// FooterMinWorkspace is the least number of rows the workspace keeps with a footer of two lines: in a terminal so
-// low that it would keep fewer, the footer stays one line. The rows of the usage line and of a message are not
+// FooterMinWorkspace is the least number of rows the workspace keeps with a footer or status bar of two lines: in a
+// terminal so low that it would keep fewer, it stays one line. The rows of the usage line and of a message are not
 // counted.
 const FooterMinWorkspace = 8
 
