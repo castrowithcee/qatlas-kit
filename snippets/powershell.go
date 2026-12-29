@@ -111,7 +111,7 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 		case 'l':
 			b.WriteString("@snippet_list")
 		case 'n', 's':
-			b.WriteString("${snippet_v" + strconv.Itoa(indexOf(named, p)) + "}")
+			b.WriteString(strings.Replace(cmp.Or(p.call, "$"), "$", "${snippet_v"+strconv.Itoa(indexOf(named, p))+"}", 1))
 		}
 	}
 	u := utf16.Encode([]rune(b.String()))

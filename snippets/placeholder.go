@@ -44,7 +44,7 @@ type part struct {
 	quote byte
 	// double reports that the line needs double quotes around the value for PowerShell instead of single ones.
 	double bool
-	// call replaces text in the call of a PowerShell command, where it is set.
+	// call replaces text in the call of a PowerShell command, where it is set. For a value $ stands for its variable.
 	call string
 }
 

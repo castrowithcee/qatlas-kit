@@ -175,7 +175,7 @@ func (r *reader) placeholder() bool {
 	r.flush()
 	p := part{kind: 'n', text: strings.Trim(mark, "{}"), at: r.at, quote: r.quote}
 	if r.powerShell && r.quote == 0 {
-		p.double = r.psBare(mark)
+		p.double, p.call = r.psBare(mark), r.psInCall(mark)
 	}
 	if at, n := scriptAt(mark); n > 0 {
 		p.kind, p.text = 's', at
