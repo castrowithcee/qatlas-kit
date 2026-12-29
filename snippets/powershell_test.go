@@ -59,7 +59,7 @@ func TestPowerShellRefusals(t *testing.T) {
 	if _, _, err := PowerShell("echo {}", Values{List: []string{"a\x00b"}}); !errors.Is(err, ErrNUL) {
 		t.Errorf("NUL: %v", err)
 	}
-	for _, c := range []string{`echo '{}'`, `echo "{{a}}"`, "echo \u2018{}\u2019", "echo \u201c{{a}}\u201d", "echo \"`\" {}\""} {
+	for _, c := range []string{`echo '{}'`, `echo "$(echo {{a}})"`, "echo \u2018{}\u2019", "echo \u201c{}\u201d", "echo \"`\" {}\""} {
 		if _, _, err := PowerShell(c, Values{Named: map[string]string{"a": "x"}}); !errors.Is(err, ErrQuoted) {
 			t.Errorf("%q: %v", c, err)
 		}

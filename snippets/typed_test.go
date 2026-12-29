@@ -18,6 +18,10 @@ var besideValues = []string{
 	"echo 'a # b' \"c # d\" e#f >/dev/null\nprintf '%s\\0' {{v}}",
 	"cat <<'EOF' >/dev/null\n# don't\nEOF\nprintf '%s\\0' {{v}}",
 	"printf '%s\\0' {{v}}\n# don't\n# $(echo",
+	`printf '%s\0' "{{v}}"`,
+	`printf '%s\0' '{{v}}' "$HOME" "it's"`,
+	"# plain\nx=a\nprintf '%s\\0' \"$x\" \"\\$x\" \"{{v}}\" '$x' \"! \"",
+	`x=a; printf '%s\0%s\0' "$x:{{v}}" "$x${x}[0]" | cut -d: -f2-`,
 }
 
 func TestCheckTypedAccepts(t *testing.T) {
@@ -52,7 +56,7 @@ func TestCheckTypedRefuses(t *testing.T) {
 			t.Errorf("%q: %v", comment, err)
 		}
 	}
-	for command, want := range map[string]error{"echo '{{v}}'": ErrQuoted, "# {{v}}": ErrPosition} {
+	for command, want := range map[string]error{"echo '{}'": ErrQuoted, "# {{v}}": ErrPosition} {
 		if err := CheckTyped(ShellSh, command); !errors.Is(err, want) {
 			t.Errorf("%q: %v", command, err)
 		}
