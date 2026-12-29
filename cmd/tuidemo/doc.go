@@ -246,7 +246,8 @@
 // tick: every two seconds a command measures once, off the screen's thread, and the result starts the next tick;
 // the chain ends when the line is off and the Metrics tab is not open. The command usage and the
 // usage line field of the settings show or hide it, the field next to it puts the values at the left
-// or the right end, and -usage=false starts without it. A click on a value opens the Metrics tab. The choice is
+// or the right end, and -usage=false starts without it. The pointer on a value shows the card of all values with
+// their amounts, and a click opens the Metrics tab, which shows them without a mouse. The choice is
 // kept in memory only: the program writes no preferences file, so it is never saved. A platform without a
 // measurement source leaves the line empty, and the frame then draws none.
 //

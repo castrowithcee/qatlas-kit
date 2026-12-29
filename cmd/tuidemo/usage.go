@@ -82,7 +82,7 @@ func (m *model) takeUsage(s usageSampled) tea.Cmd {
 		if s.snap.CPU.Available {
 			m.cpuHist = append(m.cpuHist, s.snap.CPU.Percent)[max(len(m.cpuHist)+1-cpuHistMax, 0):]
 		}
-		m.usage, _ = hostusage.Values(s.snap, hostusage.Options{Charset: m.charset}) // zero options never fail
+		m.usage, _ = hostusage.Values(s.snap, hostusage.Options{Charset: m.charset, Text: m.text}) // zero options never fail
 	}
 	return tea.Tick(usageEvery, func(time.Time) tea.Msg { return usageTick{gen} })
 }

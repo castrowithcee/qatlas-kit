@@ -99,13 +99,14 @@ const (
 	textTabsBody    tui.TextID = "demo.tabs.body"
 	textTabsFocus   tui.TextID = "demo.tabs.focus"
 
-	textMouseHeading tui.TextID = "demo.mouse.heading"
-	textMouseBody    tui.TextID = "demo.mouse.body"
-	textMouseLast    tui.TextID = "demo.mouse.last"
-	textMouseNone    tui.TextID = "demo.mouse.none"
-	textMouseWheel   tui.TextID = "demo.mouse.wheel"
-	textMouseCount   tui.TextID = "demo.mouse.count"
-	textMouseButton  tui.TextID = "demo.mouse.button"
+	textMouseHeading  tui.TextID = "demo.mouse.heading"
+	textMouseBody     tui.TextID = "demo.mouse.body"
+	textMouseLast     tui.TextID = "demo.mouse.last"
+	textMouseNone     tui.TextID = "demo.mouse.none"
+	textMouseWheel    tui.TextID = "demo.mouse.wheel"
+	textMouseCount    tui.TextID = "demo.mouse.count"
+	textMouseCountTip tui.TextID = "demo.mouse.count.tip"
+	textMouseButton   tui.TextID = "demo.mouse.button"
 
 	textStatusWork tui.TextID = "demo.status.work"
 
@@ -479,13 +480,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"window around the open one. The counters at its sides (\u2039+n and +n\u203a) open the list of the rest.",
 			textTabsFocus: "Focus: %s",
 
-			textMouseHeading: "Mouse probe",
-			textMouseBody:    "Click anywhere and turn the wheel: the frame reports what the click hit. {count} or a click on the button counts. A right click on the card opens its menu.",
-			textMouseLast:    "Last click: column %d, row %d, hit: %s",
-			textMouseNone:    "nothing",
-			textMouseWheel:   "Wheel notches: %d",
-			textMouseCount:   "Count",
-			textMouseButton:  "Count",
+			textMouseHeading:  "Mouse probe",
+			textMouseBody:     "Click anywhere and turn the wheel: the frame reports what the click hit. {count} or a click on the button counts. A right click on the card opens its menu.",
+			textMouseLast:     "Last click: column %d, row %d, hit: %s",
+			textMouseNone:     "nothing",
+			textMouseWheel:    "Wheel notches: %d",
+			textMouseCount:    "Count",
+			textMouseCountTip: "Counts how often the button below or its key was used.",
+			textMouseButton:   "Count",
 
 			textStatusWork: "working",
 
@@ -862,13 +864,14 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 				"Ausschnitt um den offenen. Die Zähler an dessen Seiten (\u2039+n und +n\u203a) öffnen die Liste der übrigen.",
 			textTabsFocus: "Fokus: %s",
 
-			textMouseHeading: "Maus-Sonde",
-			textMouseBody:    "Klicke irgendwo und drehe das Rad: Der Rahmen meldet, was der Klick getroffen hat. {count} oder ein Klick auf die Schaltfläche zählt. Ein Rechtsklick auf die Karte öffnet ihr Menü.",
-			textMouseLast:    "Letzter Klick: Spalte %d, Zeile %d, getroffen: %s",
-			textMouseNone:    "nichts",
-			textMouseWheel:   "Radschritte: %d",
-			textMouseCount:   "Zähler",
-			textMouseButton:  "Zählen",
+			textMouseHeading:  "Maus-Sonde",
+			textMouseBody:     "Klicke irgendwo und drehe das Rad: Der Rahmen meldet, was der Klick getroffen hat. {count} oder ein Klick auf die Schaltfläche zählt. Ein Rechtsklick auf die Karte öffnet ihr Menü.",
+			textMouseLast:     "Letzter Klick: Spalte %d, Zeile %d, getroffen: %s",
+			textMouseNone:     "nichts",
+			textMouseWheel:    "Radschritte: %d",
+			textMouseCount:    "Zähler",
+			textMouseCountTip: "Zählt, wie oft die Schaltfläche darunter oder ihre Taste benutzt wurde.",
+			textMouseButton:   "Zählen",
 
 			textStatusWork: "arbeitet",
 

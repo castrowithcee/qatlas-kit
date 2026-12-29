@@ -16,8 +16,10 @@ const (
 )
 
 // Tooltip shows a short text beside the target the pointer rests on: what the action of a button does with its key,
-// what a sign without a label does, or in full what the screen cut short. An application that wants tooltips keeps
-// one for the screen, beside its Hover, whose MouseMode reports the motion both read. The zero value is ready and on.
+// what a sign without a label does, or in full what the screen cut short. A text the target shows already gives none.
+// Over a usage value it shows the card of all values, over the status bar or under the usage line.
+// An application that wants tooltips keeps one for the screen, beside its Hover, whose MouseMode reports the motion
+// both read. The zero value is ready and on.
 type Tooltip struct {
 	// Off shows no tooltips.
 	Off bool
@@ -34,6 +36,7 @@ type Tooltip struct {
 	gen   int // tells a tick of the current target from a late one
 	shown bool
 	place Rect // where Draw put it, empty for nowhere
+	wide  int  // the width of the open card of usage values
 }
 
 // TooltipSpec is what a tooltip needs of the screen it is drawn over.
@@ -92,8 +95,19 @@ func (t *Tooltip) Update(m *MouseMap, msg tea.Msg) (cmd tea.Cmd, changed bool) {
 			}
 			return nil, false
 		}
+		wide := 0
+		if stood {
+			shown, _, _ := m.tipped(t.x, t.y)
+			if c := shown.card; c != nil {
+				if target.card != nil {
+					wide = t.wide
+				} else if msg.Y == shown.Rect.Y && msg.X >= c.from && msg.X < c.to {
+					return nil, false // between two values the card stays
+				}
+			}
+		}
 		t.end()
-		t.on, t.x, t.y = spot, msg.X, msg.Y
+		t.on, t.x, t.y, t.wide = spot, msg.X, msg.Y, wide
 		switch {
 		case !ok || !target.hasTip():
 			return nil, stood
@@ -117,7 +131,7 @@ func (t *Tooltip) show() tea.Cmd {
 // end takes the tooltip away and drops the ticks on their way.
 func (t *Tooltip) end() {
 	t.gen++
-	t.shown, t.place = false, Rect{}
+	t.shown, t.place, t.wide = false, Rect{}, 0
 }
 
 func (t *Tooltip) tick(after, standard time.Duration, end bool) tea.Cmd {
@@ -145,7 +159,11 @@ func (t *Tooltip) Draw(styles Styles, view string, m *MouseMap, spec TooltipSpec
 		t.end()
 		return view
 	}
-	lines := target.tipLines(styles, spec, min(tooltipWidth, spec.Width-4))
+	rows := strings.Split(view, "\n")
+	if target.card != nil {
+		return t.drawCard(styles, rows, view, target, spec)
+	}
+	lines := target.tipLines(styles, spec, min(tooltipWidth, spec.Width-4), shownIn(rows, target.Rect))
 	if len(lines) == 0 {
 		return view
 	}
@@ -162,7 +180,6 @@ func (t *Tooltip) Draw(styles Styles, view string, m *MouseMap, spec TooltipSpec
 	if place.Y+place.Height > spec.Height {
 		place.Y = at.Y - place.Height
 	}
-	rows := strings.Split(view, "\n")
 	if place.Y < 0 || place.Y+place.Height > len(rows) {
 		return view
 	}
@@ -198,7 +215,7 @@ func (t Target) tipAction() ActionID {
 // tipped is the target whose tooltip the cell shows and what tells it from another one. A target with nothing but a Tip
 // takes no click, so its place tells it apart.
 func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
-	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && t.Tip != "" })
+	t, ok := m.at(x, y, func(t Target) bool { return t.element() || t.Zone == "" && (t.Tip != "" || t.card != nil) })
 	if ok && !t.element() {
 		return t, clickSpot{owner: t.Rect}, true
 	}
@@ -207,15 +224,39 @@ func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
 }
 
 func (t Target) hasTip() bool {
-	return !t.noTip && t.Zone != ZoneOutside && (t.Tip != "" || t.tipText != "" || t.tipAction() != "")
+	return !t.noTip && t.Zone != ZoneOutside && (t.card != nil || t.Tip != "" || t.tipText != "" || t.tipAction() != "")
 }
 
-// tipLines are the lines of the tooltip of t, at most width cells wide, none for no tooltip.
-func (t Target) tipLines(styles Styles, spec TooltipSpec, width int) []string {
+// shownIn is the text the rows of a screen show at r, its words apart by one space.
+func shownIn(rows []string, r Rect) string {
+	var words []string
+	for y := max(r.Y, 0); y < min(r.Y+r.Height, len(rows)); y++ {
+		words = append(words, strings.Fields(ansi.Strip(ansi.Cut(rows[y], r.X, r.X+r.Width)))...)
+	}
+	return strings.Join(words, " ")
+}
+
+// repeats reports whether shown holds every line of text as whole words, whatever their case and full stops.
+func repeats(shown, text string) bool {
+	words := func(s string) string {
+		return " " + strings.ReplaceAll(strings.Join(strings.Fields(strings.ToLower(s)), " ")+" ", ". ", " ")
+	}
+	shown = words(shown)
+	return !slices.ContainsFunc(strings.Split(text, "\n"), func(line string) bool {
+		return !strings.Contains(shown, words(Escape(line)))
+	})
+}
+
+// tipLines are the lines of the tooltip of t, at most width cells wide, none for no tooltip. shown is what the screen
+// shows at the target.
+func (t Target) tipLines(styles Styles, spec TooltipSpec, width int, shown string) []string {
 	if !t.hasTip() || width < 1 || spec.Text == nil {
 		return nil
 	}
-	text, key := t.Tip, ""
+	text, key := t.Tip, t.TipKey
+	if text == "" {
+		key = ""
+	}
 	if action := t.tipAction(); text == "" && action != "" && spec.Keys != nil {
 		// The action bar holds the way that acts here, such as f4; the overview is named by one key everywhere.
 		if spec.Keys.firstWay(action) == ActionActions {
@@ -237,7 +278,7 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int) []string {
 	if text == "" && t.tipText != "" {
 		text = spec.Text.Lookup(t.tipText)
 	}
-	if text == "" {
+	if text == "" || key == "" && repeats(shown, text) {
 		return nil
 	}
 	var lines []string
@@ -247,9 +288,8 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int) []string {
 	if key == "" {
 		return lines
 	}
-	// In brackets, since a key can be a punctuation mark, and below the sentence where its last line is full.
-	key = "[" + Escape(key) + "]"
-	last := len(lines) - 1
+	key = Escape(key)
+	last := len(lines) - 1 // the key stands below the sentence where its last line is full
 	if ansi.StringWidth(lines[last])+2+ansi.StringWidth(key) > width {
 		return append(lines, styles.Render(StyleFooterKey, styles.Truncate(key, width)))
 	}
