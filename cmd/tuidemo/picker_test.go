@@ -152,7 +152,7 @@ func TestSuggestPathsFollowTheTypedFolder(t *testing.T) {
 		}
 		return out
 	}
-	if got, want := texts(""), []string{"notes.txt", "seeds/", "beds/"}; !slices.Equal(got, want) {
+	if got, want := texts(""), []string{"notes.txt", "seeds/", "beds/", "papers/"}; !slices.Equal(got, want) {
 		t.Errorf("root: %v, want %v", got, want)
 	}
 	if got, want := texts("beds/"), []string{"beds/east.txt", "beds/south.txt", "beds/pots/"}; !slices.Equal(got, want) {

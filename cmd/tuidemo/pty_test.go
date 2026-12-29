@@ -525,7 +525,7 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				gone(t, term, "All areas")
 			}
 			act(t, term, "m", "All areas")                             // m opens the overview from anywhere
-			act(t, term, strings.Repeat("\x1b[B", 12)+"\r", probeBody) // the sections of Metrics and Icons are rows too
+			act(t, term, strings.Repeat("\x1b[B", 13)+"\r", probeBody) // the sections of Metrics and Icons are rows too
 			gone(t, term, "PLACE")
 			act(t, term, "m", "All areas")
 			act(t, term, "\x1b", probeBody)
@@ -564,12 +564,14 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			}
 			clickOn(t, term, open, "PLACE")
 			if form == "pathline" {
+				act(t, term, "\x1b[6~", "Input")     // the row lies below the first page
 				clickOn(t, term, "Input", inputBody) // the area section opened the overview
 			} else {
 				clickOn(t, term, "Sample data", "Garden journal") // the only section opened the choice
 				clickOn(t, term, "Sample data ▾", "PLACE")
 				clickOn(t, term, "About", aboutBody)
 				act(t, term, "m", "All areas")
+				act(t, term, "\x1b[6~", "Input")
 				clickOn(t, term, "Input", inputBody)
 			}
 			gone(t, term, "PLACE")

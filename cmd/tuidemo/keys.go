@@ -220,7 +220,7 @@ func keyTable() []tui.Action {
 		// The overview key of the help repeats the letter of actNotice, which an overlay level may.
 		act(actOutline, tui.LevelHelp, tui.TextHelpOutline, "o"),
 	)
-	table = append(table, own(append(slices.Clone(formPages), pageOf("lists", "ticks"), pageOf("pickers", "files"), pageOf("pickers", "tree"), pageSnippets), act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"))...)
+	table = append(table, own(append(slices.Clone(formPages), pageOf("lists", "ticks"), pageOf("lists", "files"), pageOf("pickers", "files"), pageOf("pickers", "tree"), pageSnippets), act(actToggle, tui.LevelLetter, tui.TextKeyToggle, "space"))...)
 	// The keys of the document tabs type no text, so they act in a document and in the choice as well.
 	table = append(table, own([]string{pageOf("views", "docs")},
 		act(actDocPrev, tui.LevelGlobal, tui.TextDocTabsPrev, "ctrl+pgup"),
@@ -250,11 +250,13 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageSnippets},
 		act(actSnipNew, tui.LevelGlobal, snippetpick.TextButtonNew, "f6"),
 		act(actSnipEdit, tui.LevelGlobal, snippetpick.TextButtonEdit, "f7"))...)
-	table = append(table, own([]string{pageOf("pickers", "files"), pageOf("pickers", "tree")},
+	filePages := []string{pageOf("pickers", "files"), pageOf("pickers", "tree")}
+	table = append(table, own(filePages,
 		act(actTake, tui.LevelLetter, textFileTake, "g"),
 		act(actClear, tui.LevelLetter, textFileClear, "x"),
 		act(actFileRange, tui.LevelLetter, tui.TextFileRange, "v"),
-		act(actFileUnselect, tui.LevelLetter, tui.TextFileUnselect, "u"),
+		act(actFileUnselect, tui.LevelLetter, tui.TextFileUnselect, "u"))...)
+	table = append(table, own(append(slices.Clone(filePages), pageOf("lists", "files")),
 		act(actFileSort, tui.LevelLetter, tui.TextFileSort, "O"),
 		act(actFileReverse, tui.LevelLetter, tui.TextFileReverse, "Z"),
 		act(actFileDirsFirst, tui.LevelLetter, tui.TextFileDirsFirst, "A"),

@@ -160,7 +160,7 @@ func newModel(prefs uiprefs.Prefs, profile tui.ColorProfile, charset tui.Charset
 	if err := tui.CheckAreas(areas); err != nil {
 		return nil, err
 	}
-	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("demo-dark"), tui.LightTheme("demo-light")})
+	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("demo-dark"), tui.PastelTheme("demo-pastel"), tui.LightTheme("demo-light")})
 	if err != nil {
 		return nil, err
 	}

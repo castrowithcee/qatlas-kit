@@ -177,7 +177,7 @@ func runSnippetShell(prefs uiprefs.Prefs, look tui.FieldLook, words []string, in
 	if err != nil {
 		return err
 	}
-	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("demo-dark"), tui.LightTheme("demo-light")})
+	themes, err := tui.NewThemeSet([]tui.Theme{tui.DarkTheme("demo-dark"), tui.PastelTheme("demo-pastel"), tui.LightTheme("demo-light")})
 	if err != nil {
 		return err
 	}
