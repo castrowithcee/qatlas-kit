@@ -17,6 +17,10 @@
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
 // memory only; the program reads and writes no configuration file.
 //
+// The status bar holds two entries of the program beside the ready ones: at the left the invented watering reminders,
+// which a click or the command reminders switches between on and off with another word, icon and colour, and at the
+// right before the states the temperature of an invented greenhouse. Both have a shorter form and a tooltip.
+//
 // A run of the sample list that fails shows a toast and stays in the messages: the header counts them, a click
 // on the count or N opens the window, where enter leads to the sample list, d takes the marked message out and D
 // all of them.

@@ -133,6 +133,8 @@ type model struct {
 	// working is the pretend work whose busy mark the header shows; spinStep counts its ticks and gen tells a
 	// tick of the current run from a late one of an earlier run.
 	working bool
+	// quiet switches the invented watering reminders off, see statusBar.
+	quiet bool
 	// quick makes the ticks come at once, for tests that wait for them.
 	quick         bool
 	spinStep, gen int
@@ -551,6 +553,8 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		m.count++
 	case actCountReset:
 		m.openQuestion()
+	case actReminders:
+		m.toggleReminders()
 	case actWork:
 		return m.startWork()
 	case actWorkStop:

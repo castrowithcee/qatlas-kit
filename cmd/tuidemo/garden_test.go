@@ -377,7 +377,7 @@ func TestHeaderShowsRunningAndFailedAndAClickLeadsThere(t *testing.T) {
 			m := gardenModel(t, language)
 			g := m.garden()
 			m.toasting = true // so every command here is one of the garden
-			if strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning, 1)) || len(m.gardenMarks()) != 0 {
+			if strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning)+"  1") || len(m.gardenMarks()) != 0 {
 				t.Fatal("the header shows a mark at the start")
 			}
 			markEntry(t, m, "fennel", stNone)
@@ -387,7 +387,7 @@ func TestHeaderShowsRunningAndFailedAndAClickLeadsThere(t *testing.T) {
 			markEntry(t, m, "mint", stNone)
 			m.Update(keyNamed(t, "s"))
 			m.refresh()
-			if !strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning, 2)) {
+			if !strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning)+"  2") {
 				t.Fatalf("no mark of the two runs:\n%s", ansi.Strip(m.view))
 			}
 			for range gardenTicks {
@@ -401,8 +401,8 @@ func TestHeaderShowsRunningAndFailedAndAClickLeadsThere(t *testing.T) {
 			if _, cmd := m.Update(gardenTick{g.gen}); cmd != nil {
 				t.Error("a late tick goes on")
 			}
-			failed := m.text.Lookup(textGardenMarkFailed, 1)
-			if !strings.Contains(ansi.Strip(m.view), failed) || strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning, 1)) {
+			failed := m.text.Lookup(textGardenMarkFailed) + "  1"
+			if !strings.Contains(ansi.Strip(m.view), failed) || strings.Contains(ansi.Strip(m.view), m.text.Lookup(textGardenMarkRunning)+"  1") {
 				t.Fatalf("the header does not show the failure alone:\n%s", ansi.Strip(m.view))
 			}
 			// Away from the tab, a click on the mark opens the list on the entry that failed.
