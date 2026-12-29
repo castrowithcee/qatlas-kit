@@ -243,23 +243,46 @@
 // {} stands for a list of entries, such as the selected files. {{name}} stands for a value the application asks for. A
 // name has letters, digits, - and _. {{script:path}} stands for the file of a script and is described below. Anything
 // else stays part of the command, so {{.Names}} is text. A backslash keeps the next byte as it is: \{} is the text {}.
-// A placeholder in single or double quotes or in backticks is refused with ErrQuoted, as the shell would not keep its
-// values apart there. Placeholders names what a command asks for, so an application can ask for it first.
+// Placeholders names what a command asks for, so an application can ask for it first.
+//
+// {{name}} and {{script:path}} may stand with or without quotes, alone or with text around them, and always give the
+// same value. So in a finished command only the value has to be replaced. With release/1 for version the lines are:
+//
+//	sh          echo {{version}}                      echo 'release/1'
+//	            echo '{{version}}'                    echo 'release/1'
+//	            echo "{{version}}"                    echo 'release/1'
+//	            curl "$host/{{version}}/file"         curl "$host/"'release/1'"/file"
+//	            curl 'https://a.test/{{version}}'     curl 'https://a.test/release/1'
+//	powershell  $env:VERSION = {{version}}            $env:VERSION = 'release/1'
+//	            $env:VERSION = "{{version}}"          $env:VERSION = "release/1"
+//	            irm "https://a.test/$x/{{version}}"   irm "https://a.test/$x/release/1"
+//
+// Double quotes of sh end before the value and begin again after it, so $, a backtick and ! in it stay text. In
+// single quotes, and in all quotes of PowerShell, the value is escaped for them. In double quotes of sh \{{name}} is
+// text, in single quotes and in PowerShell a backslash there is a backslash before the value.
+//
+// Where quotes would not keep the value apart, the placeholder is refused with ErrQuoted: {} in any quotes, as each
+// entry needs its own, every placeholder in backticks of sh, in $' ' and $" ", in a here-string, in $( ), ${ } or
+// $(( )) within double quotes, and in quotes that do not end.
 //
 // A command may have several lines. Placeholders follows quotes, comments, here-documents and here-strings over
 // them, so the apostrophe in a comment such as # don't opens no quote for the next line. A placeholder in a comment,
-// a here-document, ${ }, $(( )), an index as in a[{{i}}] or directly after $ is refused with ErrPosition. So is
+// a here-document, ${ }, $(( )), an index as in a[{{i}}], "a[{{i}}]" or "$a[{{i}}]" or directly after $ is refused
+// with ErrPosition. So is
 // every placeholder that stands after something whose end depends on the shell, such as a case in $( ), an array or
 // a here-document with an unusual mark: what is not surely safe is refused. A command without a placeholder is never
 // refused.
 //
 // In a PowerShell command {} is also the empty script block, so \{} keeps it: the backslash is dropped, and {}
 // stays in the command. Elsewhere a backslash is a backslash, as in a path. The backtick keeps the next byte as
-// it is and is no quote. A placeholder in single or double quotes, typographic quotes included, or in a
-// here-string is refused, and so is one in a comment, after --%, directly after $ or @ and in a $( ) inside a
-// word. An empty hash table is therefore written @\{}. A placeholder is a word of its own: written against
-// other text, as in {{name}}.txt, PowerShell reads it as a member access or as separate words. PlaceholdersFor
-// and LineFor take the shell.
+// it is and is no quote. Typographic quotes are quotes too. A placeholder is refused in a comment, after --%, directly
+// after $ or @ and in a $( ) inside a word. An empty hash table is therefore written @\{}. In double quotes it is
+// refused directly after a variable, as in "$x{{name}}" or "$env:{{name}}", whose name the value would go on:
+// "${x}{{name}}" is accepted. In quotes that are a part of a word it is refused after :name, as in a:b"{{name}}", and
+// in single quotes also beside a variable or double quotes, as in $x/'{{name}}', where PowerShell reads the quotes or
+// {0} in another way: "$x/{{name}}" is accepted. A placeholder without quotes is a word of its own: written against
+// other text, as in {{name}}.txt, PowerShell reads it as a member access or as separate words, so put quotes around
+// all of it. PlaceholdersFor and LineFor take the shell.
 //
 // A text is read by no shell, so Text puts each value into it as it is, and {{name}} may stand anywhere, also in
 // quotes. {} is no placeholder there. \{{name}} is the text {{name}}, and \\{{name}} a backslash before the value.
@@ -271,7 +294,7 @@
 //
 // {{script:backup/db.sh}} in the text of a snippet stands for the file of that script in the same source. The path
 // ends at the first }} of the line. In a command it stands where a {{name}} may stand, is refused where that is
-// refused, and becomes one quoted argument. A path that is not absolute gets ./ there, as in the call of a script. In
+// refused, and is quoted as its value. A path that is not absolute gets ./ there, as in the call of a script. In
 // a text it is the path as it is. \{{script:path}} is no reference, as for {{name}}. Known limit: Windows PowerShell
 // 5.1 may take [ ] in a path after & for a pattern.
 //
@@ -288,13 +311,13 @@
 // # Calls
 //
 // Script returns a script for `sh -c script sh args...` and the arguments. The script holds no value: each
-// {{name}} becomes a quoted reference to an argument and {} becomes "$@", or a reference to each entry where a
-// function, set or shift in the command may change "$@". The arguments are the named values and the files of scripts in
-// order of first use, then the list. Line returns the command to show or edit, with each value in single
-// quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of the command
-// and of its values, and is meant for sh. In both forms the shell never reads a value or an entry as a command, and a
-// value with a NUL byte is refused with ErrNUL. On Windows the arguments travel as one command line, which an
-// MSYS sh splits by its own rules, so a value with quotes or a line break may arrive changed there.
+// {{name}} becomes a quoted reference to an argument, also within quotes, and {} becomes "$@", or a reference to
+// each entry where a function, set or shift in the command may change "$@". The arguments are the named values and
+// the files of scripts in order of first use, then the list. Line returns the command to show or edit, with each
+// value in single quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of
+// the command and of its values, and is meant for sh. In both forms the shell never reads a value or an entry as a
+// command, and a value with a NUL byte is refused with ErrNUL. On Windows the arguments travel as one command line,
+// which an MSYS sh splits by its own rules, so a value with quotes or a line break may arrive changed there.
 //
 // Where a line goes to the input line of a shell, call CheckTyped before. An interactive zsh takes a comment there for
 // words. The apostrophe in # don't then opens a quote, the next one, which begins a value in a later line, ends it, and
@@ -302,19 +325,26 @@
 // or brace, < or a ! before a character with ErrComment. A comment after the last placeholder and one of plain words
 // pass. Known limit: such a shell still takes a comment that passes for the call of a command #, which it does not have.
 //
+// Such a shell also takes a ! before most characters for an entry of its history, even in double quotes. zsh drops the
+// !" of "Done!" and reads the rest of the line with quotes the other way round. So CheckTyped refuses a {{name}} in
+// quotes after such a ! with ErrHistory. A ! before a blank or =, after a backslash or in single quotes passes. It
+// is best to keep every ! of the command in single quotes.
+//
 // PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
 // PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The
 // arguments hold the script as -EncodedCommand, and the script holds no value. The values travel in the entry,
 // each as base64 of its UTF-8 bytes, and the script decodes them and removes the entry. So neither the command
 // line, whose quotes the two versions treat differently, nor the PowerShell parser ever sees a value. Each
-// {{name}} becomes a variable and {} splats the list, so every value and every entry stays one argument of
-// the command and is never read as code or, with a leading -, as a parameter. LineFor returns the line, with
-// each value in single quotes, in which PowerShell reads nothing but the quote. Known limit: when the command
-// starts a program, Windows PowerShell 5.1 hands an argument with double quotes on to it without escaping
-// them, so the program may read it changed. PowerShell 7 does not do that. Quotes in a value are no problem
-// for cmdlets and functions.
+// {{name}} becomes a variable, for which single quotes around it become double ones, and {} splats the list, so
+// every value and every entry stays one argument of the command and is never read as code or, with a leading -, as a
+// parameter. LineFor returns the line, with each value in single quotes, in which PowerShell reads nothing but the
+// quote, or escaped for the quotes it stands in. Known limit: when the command starts a program, Windows PowerShell
+// 5.1 hands an argument with double quotes on to it without escaping them, so the program may read it changed.
+// PowerShell 7 does not do that. Quotes in a value are no problem for cmdlets and functions.
 //
-// What the command itself does with its arguments, such as eval or let, is up to the person who wrote it.
+// What the command itself does with its arguments is up to the person who wrote it. A program that runs an argument as
+// code, such as eval, let, sh -c or ssh, does so with a value in that argument too, whatever quotes it stands in. For
+// sh -c the value can be an argument of its own: sh -c 'rm -- "$1"' sh {{file}}.
 //
 // # Always enforced
 //
@@ -331,8 +361,9 @@
 // The path of a script and its first line are foreign text. Neither is read as a command, and the path never as an
 // option. A script without a known interpreter, with damaged metadata or that is missing gives no call.
 //
-// Placeholders in quotes and in other places that would not keep a value apart are refused in a command, and values
-// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value.
+// Placeholders in places that would not keep a value apart, in quotes or not, are refused in a command, and values
+// never enter a script. CheckTyped refuses the comments that a shell may read as code before a value, and a ! that
+// it may take for its history before a value in quotes.
 //
 // # Options
 //

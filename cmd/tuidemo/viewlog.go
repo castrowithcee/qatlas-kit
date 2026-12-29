@@ -19,11 +19,11 @@ func newLogBlock(m *model) (*logBlock, error) {
 			Search: actSearch, Enter: actEnter, Back: actBack, Follow: tui.ActionLogFollow, NextMatch: tui.ActionLogNextMatch,
 			PrevMatch: tui.ActionLogPrevMatch, Wrap: tui.ActionLogWrap, Timestamps: tui.ActionLogTimestamps,
 			Filter: tui.ActionLogFilter, FilterForm: formKeys()},
-		Timestamps: true, Now: sampleToday}, m.tabKeys("views", "log"), m.text)
+		Timestamps: true, Colors: true, Now: sampleToday}, m.tabKeys("views", "log"), m.text)
 	if err != nil {
 		return nil, err
 	}
-	b := &logBlock{view: view, lines: sampleLog()}
+	b := &logBlock{view: view, lines: withProtocol(sampleLog())}
 	view.Append(b.lines...)
 	return b, nil
 }
