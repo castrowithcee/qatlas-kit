@@ -195,6 +195,7 @@ func (b *FileBrowser) boxClick(item string) bool {
 		return false
 	}
 	b.list.searching, b.vanished = false, nil
+	b.list.follow()
 	if b.ranging() {
 		b.endRange()
 	} else {

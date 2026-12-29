@@ -306,7 +306,7 @@ func TestFormScrollsToReadOnlyFields(t *testing.T) {
 			if got := slices.Compact(seen); !slices.Equal(got, want[1:]) {
 				t.Errorf("down shows %v at height %d", got, h)
 			}
-			if got := strings.Join(focus, " "); got != "- b -" {
+			if got := strings.Join(focus, " "); got != "- b -" && (name != "wheel" || got != "- - -") {
 				t.Errorf("down goes %q", got)
 			}
 			seen, focus = nil, nil
@@ -315,7 +315,7 @@ func TestFormScrollsToReadOnlyFields(t *testing.T) {
 			if got := slices.Compact(seen); !slices.Equal(got, want) {
 				t.Errorf("up shows %v", got)
 			}
-			if got := strings.Join(focus, " "); got != "- - a -" {
+			if got := strings.Join(focus, " "); got != "- - a -" && (name != "wheel" || got != "- - - -") {
 				t.Errorf("up goes %q", got)
 			}
 			if f.Changed() {
@@ -428,7 +428,6 @@ func TestFormShowsSectionsWithoutInput(t *testing.T) {
 	st := looks(t)["noneascii"]
 	moves := map[string]func(f *Form, by int){
 		"keys":  func(f *Form, by int) { f.Update(keyOf(map[int]string{-1: "up", 1: "down"}[by])) },
-		"wheel": func(f *Form, by int) { f.Wheel(by) },
 		"pages": func(f *Form, by int) { f.Update(keyOf(map[int]string{-1: "pgup", 1: "pgdown"}[by])) },
 	}
 	for _, w := range []int{100, 160} {
@@ -494,6 +493,11 @@ func TestFormMovesThroughSectionsWithoutInput(t *testing.T) {
 		}
 	}
 	shows(st, f, 120)
+	// The wheel scrolls what stands and leaves the section and the focus.
+	f.Wheel(1)
+	if got, _ := shows(st, f, 120); got != "" || f.Focused() != "a" {
+		t.Errorf("the wheel shows %q, focus %s", got, f.Focused())
+	}
 	step("down", "b", "a")
 	step("down", "", "c")
 	step("up", "b", "c")
@@ -532,7 +536,6 @@ func TestFormShowsASectionWithoutInputUnderItsHeading(t *testing.T) {
 	const w = 20
 	for name, move := range map[string]func(f *Form){
 		"keys":  func(f *Form) { f.Update(keyOf("down")) },
-		"wheel": func(f *Form) { f.Wheel(1) },
 		"pages": func(f *Form) { f.Update(keyOf("pgdown")) },
 		"click": func(f *Form) { clickSection(f, "b") },
 	} {

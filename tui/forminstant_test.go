@@ -217,7 +217,7 @@ func TestNothingIsReportedWithoutAConfirmedChange(t *testing.T) {
 	}
 }
 
-func TestLeavingATextByClickWheelSectionAndActionReportsIt(t *testing.T) {
+func TestLeavingATextByClickSectionAndActionReportsIt(t *testing.T) {
 	withSections := func(s *FormSpec) {
 		s.Sections = []FormSection{{ID: "general", Title: "sec.general"}, {ID: "care", Title: "sec.care"}}
 		for i := range s.Fields {
@@ -234,7 +234,7 @@ func TestLeavingATextByClickWheelSectionAndActionReportsIt(t *testing.T) {
 	}{
 		{"a click on a tick box", nil, func(f *Form) { clickFormItem(f, formTickRef+"water\x00mon") }, "name=basilx water=+mon"},
 		{"a click on a field", nil, func(f *Form) { clickFormItem(f, formFieldRef+"kind") }, "name=basilx"},
-		{"the wheel", nil, func(f *Form) { f.Wheel(1) }, "name=basilx"},
+		{"the wheel", nil, func(f *Form) { f.Wheel(1) }, ""},
 		{"a click on a section", withSections, func(f *Form) { clickFormItem(f, formSectionRef+"care") }, "name=basilx"},
 		{"the key of the next section", withSections, func(f *Form) { formKeys(f, "pgdown") }, "name=basilx"},
 		{"an action", withReload, func(f *Form) { f.Act("reload") }, "name=basilx"},
@@ -389,12 +389,12 @@ func TestAnAcceptedSecretIsStoredAndEmptied(t *testing.T) {
 	}
 }
 
-func TestLeavingATextByTheScrollBarReportsIt(t *testing.T) {
+func TestTheScrollBarKeepsATextTyped(t *testing.T) {
 	f, a := instantForm(t, nil)
 	f.View(looks(t)["noneascii"], 40, 12)
 	typeForm(f, "x")
 	f.scrollTo(f.lastLine)
-	if got := a.take(); f.Focused() == "name" || got != "name=basilx" {
+	if got := a.take(); f.Focused() != "name" || got != "" {
 		t.Errorf("focus %q, reported %q", f.Focused(), got)
 	}
 }

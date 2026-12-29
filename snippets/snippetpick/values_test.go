@@ -143,7 +143,7 @@ func screenOf(t *testing.T, p *Picker, look string, height int) (string, []tui.T
 	return out, targets
 }
 
-// The window scrolls with the focus, by the wheel too, and a click there hits what it shows.
+// The window scrolls with the focus, the wheel scrolls it and leaves the focus, and a click there hits what it shows.
 func TestValuesScrollInTheWindow(t *testing.T) {
 	p := values(t, i18n.English, release())
 	for i := range p.cur.names {
@@ -157,7 +157,7 @@ func TestValuesScrollInTheWindow(t *testing.T) {
 	p.form.Focus("version")
 	screenOf(t, p, "plain", 24)
 	p.Wheel(3)
-	if out, _ := screenOf(t, p, "plain", 24); p.form.Focused() != "note" || !strings.Contains(out, "> note") {
+	if out, _ := screenOf(t, p, "plain", 24); p.form.Focused() != "version" || !strings.Contains(out, "note") {
 		t.Errorf("focus %q after the wheel", p.form.Focused())
 	}
 	out, targets := screenOf(t, p, "plain", 24)
