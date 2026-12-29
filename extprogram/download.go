@@ -109,6 +109,10 @@ func download(ctx context.Context, s Source, file io.Writer, opts Options) (int6
 			}
 		}
 		if readErr == io.EOF {
+			// An abort can surface as a clean end of the body, which is no complete download.
+			if err := ctx.Err(); err != nil {
+				return 0, failed(err)
+			}
 			return done, nil
 		}
 		if readErr != nil {
