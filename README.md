@@ -48,6 +48,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`hostmetrics`](hostmetrics): measures CPU, memory, swap, file systems, network traffic and GPUs of the host, with every value marked available or not and without cgo. Linux and Windows deliver all of them, macOS all but the CPU.
 - [`httpx`](httpx): provides a client without redirects, bound cursors, status classes and bounded reading of answers.
 - [`i18n`](i18n): holds the language choice of an application and the lookup of its texts.
+- [`jobs`](jobs): runs long work in the background, at most two jobs on the same host, with progress, failures, stop and retry.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
