@@ -1212,6 +1212,13 @@
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
+// Editor.ReplaceRanges replaces several ranges as one undo step, such as the values an application fills in.
+// An EditorRange is in bytes of the text Snapshot returned, so it needs no conversion for line ends, tabs or
+// characters of several bytes, and the revision of that Snapshot says which text it means. The new texts are
+// foreign content and are taken as by Paste, within the same limit. A stale revision (ErrEditorStale), a range
+// that is outside the text, splits a character or meets another one (ErrEditorRange) and a result over the
+// limit (ErrEditorTooLarge) change nothing, and a read-only editor takes none.
+//
 // With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
 // without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
 // level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
