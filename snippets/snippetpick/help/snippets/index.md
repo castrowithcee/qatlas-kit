@@ -42,4 +42,6 @@ All values stand on one page there too, one row each. Where the rows run out, on
 
 Some shells, such as zsh, read a comment in a typed line as code. A command with a quote, a bracket or a similar sign in a comment before a value is therefore not used there, since the value could be read as a command. Take the sign out of the comment, or put the comment after the last value.
 
+The same holds for a `!` before a value in quotes, as in `"Done!"`, since such a shell may take it for an entry of its history. Put that text in single quotes.
+
 The finished line then stands there to edit. If it is longer than the room, enter first shows the rows still out of sight. Enter hands the line to the tool, {back} ends without any line.
