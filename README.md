@@ -21,7 +21,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`background`](background): starts a detached background process and waits for its report.
 - [`browser`](browser): opens a checked web address in the browser of the user without a shell and tells when no browser would be seen, such as over SSH.
 - [`checksum`](checksum): computes the SHA-256 checksums of files on any host, by the way itself or a program of a remote host where one can, so that the files stay there, and else by reading them.
-- [`cli`](cli): maps errors to exit codes and diagnostics and checks the confirmation of commands.
+- [`cli`](cli): maps errors to exit codes and diagnostics, checks the confirmation of commands and prints log lines in colour.
 - [`cmd/changedtests`](cmd/changedtests): prints the test functions that a diff against a base revision adds or changes, started in the root of a Go module with `go run github.com/castrowithcee/qatlas-kit/cmd/changedtests@<version> <base>`.
 - [`cmd/previewdemo`](cmd/previewdemo): shows a local file and its folder in the browser to try the preview, in the normal or the safe view, started with `go run ./cmd/previewdemo <file>`.
 - [`cmd/releasebuild`](cmd/releasebuild): runs `release/releasebuild` for the module in the current directory.
@@ -29,6 +29,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
+- [`diskusage`](diskusage): finds out what takes the room below a folder of any host of `fsys`, with interim results, hard links counted once and folders it could not read marked; on another host the `du` there counts.
 - [`docker`](docker): reads containers from a Docker Engine over its Unix socket, groups them by Compose project, finds those that use a path, shows the details of a health check, reads their CPU and memory use, streams their logs and events, starts, stops and restarts them and waits until they are healthy.
 - [`doctor`](doctor): registers checks of a host, reports findings with cause and next step as text or JSON, and, with a Cobra command to attach, repairs them after a plan and one question or `--confirm`; only repairs marked harmless run at a terminal without asking.
 - [`doctor/doctorview`](doctor/doctorview): shows the findings of `doctor` in the terminal user interface, sorted by severity with their details, runs the checks again and repairs a finding after a confirmation, or at once where its repair is marked harmless, through an executor the application supplies.
@@ -38,9 +39,11 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
 - [`fsys`](fsys): the contract for the files and commands of a host, with one kind of error for every way, paths, locations and the rights of Windows.
+- [`fsys/archivefs`](fsys/archivefs): shows what an archive holds as folders and files below its path, for reading only, over any way of `fsys`.
 - [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
 - [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, and runs commands.
 - [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
+- [`fsys/recyclebin`](fsys/recyclebin): finds and makes the Recycle Bins of Windows on this device.
 - [`fsys/sftp`](fsys/sftp): the way of `fsys` through the SFTP service of OpenSSH, which it starts on a host or is handed while it runs, also with the rights of root.
 - [`fsys/winacl`](fsys/winacl): reads and changes access control lists, owners and attributes as Windows stores them, on every platform.
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and that they cover every screen, and splits their text into blocks a user interface can draw.
@@ -53,6 +56,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`jobs`](jobs): runs long work in the background, at most two jobs on the same host, with progress, failures, stop and retry.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
+- [`logline`](logline): tells the parts of a log line apart, such as the time, the level and an address, for the colours of a log view and of printed lines.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
@@ -81,6 +85,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.
 - [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
+- [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
 - [`treediff`](treediff): compares two folders with everything below them, each on a host of its own, first by size and time and on demand by content, and never counts what it could not read as the same.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, a text editor with undo, selection, search and replace and syntax colours, help and explanations of a terminal user interface.
 - [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.

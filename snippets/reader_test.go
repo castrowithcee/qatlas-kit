@@ -52,6 +52,17 @@ var shPlaces = []place{
 	{"show() {\n  printf '%s' \"$1\"\n}\nshow {{v}}", "", ""},
 	{"if [ -n x ]; then\n\tv={{v}}\n\tprintf '%s' \"$v\"\nfi", "", ""},
 	{"printf '%s' \\${{v}}", "$", ""},
+	{`printf '%s' "{{v}}"`, "", ""},
+	{`printf '%s' '{{v}}'`, "", ""},
+	{`printf '%s' "https://example.com/{{v}}/file"`, "https://example.com/", "/file"},
+	{`printf '%s' 'https://example.com/{{v}}/file'`, "https://example.com/", "/file"},
+	{"x=a\nprintf '%s' \"$x{{v}}$x\\\"${x}{{v}}\" | cut -c 2- | tail -c 0\nprintf '%s' \"$x'{{v}}'$x\"", "a'", "'a"},
+	{"printf '%s' b'a \"$x `'\"\n{{v}}\n\"' $'", "ba \"$x `\n", "\n $"},
+	{`x="{{v}}"; printf '%s' "$x"`, "", ""},
+	{"x=$(printf '%s.' \"{{v}}\" | cat)\nprintf '%s' \"$x\"", "", "."},
+	{"cat <<EOF - \"{{v}}\" 2>/dev/null; printf '%s' \"{{v}}\"\nit's \"\nEOF", "it's \"\n", ""},
+	{`case "{{v}}" in '{{v}}') printf '%s' ''"{{v}}"'' ;; esac`, "", ""},
+	{`show() { printf '%s' "$1{{v}}"; }; show 'a'`, "a", ""},
 }
 
 // TestCommandsOfSeveralLines runs both forms of ordinary commands with each value; the shells take turns.
@@ -119,9 +130,9 @@ func TestUnsafePlacesAreRefused(t *testing.T) {
 		{ShellSh, "x=$(case a in a) echo 'b';; esac)\necho {{v}}", ErrPosition},
 		{ShellSh, "echo \"$(printf '%s' \"{{v}}\")\"", ErrQuoted},
 		{ShellSh, "echo \"$(printf '%s' {{v}})\"", ErrQuoted},
-		{ShellSh, "echo \"\n{{v}}\"", ErrQuoted},
-		{ShellSh, "echo 'a\"'\"\n'{{v}}\"", ErrQuoted},
-		{ShellSh, "echo \"`echo \"`{{v}}\"", ErrQuoted},
+		{ShellSh, "echo \"\n{}\"", ErrQuoted},
+		{ShellSh, "echo 'a\"'\"\n'{}\"", ErrQuoted},
+		{ShellSh, "echo \"`echo \"`{}\"", ErrQuoted},
 		{ShellPowerShell, "echo a # for {{v}}\n", ErrPosition},
 		{ShellPowerShell, "<#\n{{v}}\n#>", ErrPosition},
 		{ShellPowerShell, "echo --% {{v}}", ErrPosition},
@@ -135,7 +146,7 @@ func TestUnsafePlacesAreRefused(t *testing.T) {
 		{ShellPowerShell, "$x = @'\n{{v}}\n'@", ErrQuoted},
 		{ShellPowerShell, "$x = @\"\n'@ {{v}}\n\"@", ErrQuoted},
 		{ShellPowerShell, "echo \"$(echo \"{{v}}\")\"", ErrQuoted},
-		{ShellPowerShell, "echo \"a\"\"{{v}}\"", ErrQuoted},
+		{ShellPowerShell, "echo \"a\"\"{}\"", ErrQuoted},
 	} {
 		if _, _, err := PlaceholdersFor(tc.shell, tc.command); !errors.Is(err, tc.want) {
 			t.Errorf("%s %q: %v, want %v", tc.shell, tc.command, err, tc.want)
@@ -185,7 +196,7 @@ func TestMoreThanNineValues(t *testing.T) {
 func TestRandomCommandsKeepValuesApart(t *testing.T) {
 	const rounds = 3000
 	pieces := []string{
-		"echo ", "a", "'", `"`, "`", "#", " #", " ", "\n", `\`, "\\\n", "$", "$(", ")", "(", "${x:-", "}", "{{v}}", " {{v}} ", "{{v}}", "{}",
+		"echo ", "a", "'", `"`, "`", "#", " #", " ", "\n", `\`, "\\\n", "$", "$(", ")", "(", "${x:-", "}", "{{v}}", " {{v}} ", "{{v}}", "{}", `"{{v}}"`, `'{{v}}'`, `"$x{{v}} a"`,
 		"cat <<EOF", "<<'EOF'", "<<-EOF", "EOF", "\nEOF\n", "\nEOF\n", "\t", ";", "case x in x) ", ";; esac", "$((", "))", "1",
 		"|cat", ">f", "<", "$'", "x=", "&&", " # don't\n", "it's", "'b c'", `"b $(echo c)"`, "$x", "${x#", "$#", "\n{ ", "\n}\n", "-", "!", "[", "]", "a[", "]=1", "[[ ", " -eq 1 ]]",
 		"{{script:it's}}", " {{script:$(touch PWNED)}} ", "{{script:]]\"`}}", `\{{script:a'}}`,
