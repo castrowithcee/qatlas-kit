@@ -15,6 +15,7 @@ func TestPowerShellWordsWithValue(t *testing.T) {
 		{`echo a:b{{v}} C:{{v}} http://h/a:b{{v}} r/{{w}}:b{{v}}`, `echo a:bS C:S http://h/a:bS r/'W':bS`},
 		{`echo -Name:{{v}} -Name:a{{v}} a,b:c{{v}} :1{{v}} ./:a{{v}}`, `echo -Name:S -Name:aS a,b:cS :1S ./:aS`},
 		{`echo a"b"{{v}} "$x"{{v}} {{v}}$x $x,{{v}} a'$x'b{{v}}`, `echo a"b"S "$x"S S$x $x,S a'$x'bS`},
+		{"echo 2>&1 a:b{{v}} 2>&1c:b{{v}} a\u00a0b:c{{v}} :a\u00a0{{v}}", "echo 2>&1 a:bS 2>&1c:bS a\u00a0b:cS :a\u00a0S"},
 		{"echo a`$x{{v}} a$-{{v}} :a {{v}}; $x", "echo a`$xS a$-S :a S; $x"},
 		{`$x.y={{v}}; $h[{{v}}]={{v}}; f({{v}}+$x)`, `$x.y=S; $h[S]=S; f(S+$x)`},
 		{`echo $(echo {{v}}){{v}} {{script:$x.ps1}}`, `echo $(echo S)S '/s.ps1'`},
@@ -32,6 +33,12 @@ func TestPowerShellWordsWithValue(t *testing.T) {
 		`echo :a{{v}}`, `:a{{v}}`, `echo a,:a{{v}}`, `echo :größe_1{}`, `echo $x.b:a{{v}}`, `echo $x::b:a{{v}}`, `echo $x[0]:a{{v}}`,
 		`echo "a":a{{v}}`, `echo 'a'.b:a{{v}}`, `echo (1):a{{v}}`, `echo $(1):a{{v}}`, `echo {{w}}:a{{v}}`, `echo ]:a{{v}}`, `echo .{{w}}:a{{v}}`, `echo -Name::a{{v}}`, `echo -a:-b::a{{v}}`,
 		`$h=@\{a=:a{{v}}}`, `echo :a{{script:$x.ps1}}`, `echo -Name:$x.b:a{{v}}`, `echo a 2>:a{{v}}`,
+		// A redirection and a blank beyond ASCII end a token too.
+		`echo 2>&1:a{{v}}`, `echo >&1:a{{v}}`, `echo *>&1:a{{v}}`, `echo 1>&2:a{{v}}`, `echo a 2>&1:a{{v}}`, `2>&1:a{{v}}`, `echo 2>&1:a{}`, `echo 2>&1:a{{script:$x.ps1}}`,
+		"echo 2>&1:a`'{{v}}", `echo 2>&1:a'b' {{v}}`, "echo 2>&1:a`' {{v}}",
+		"echo a\u00a0:b{{v}}", "echo\u00a0:b{{v}}", "echo a\u00a0:b`'{{v}}", "echo a\u00a0:b'c' {{v}}", "echo a\u00a0:b`' {{v}}",
+		"echo a\u0085:b{{v}}", "echo a\u1680:b{{v}}", "echo a\u180e:b{{v}}", "echo a\u2003:b{{v}}", "echo a\u2028:b{{v}}", "echo a\u202f:b{{v}}", "echo a\u205f:b{{v}}", "echo a\u3000:b{{v}}",
+		"echo a\u00a0-n::b{{v}}", "echo 2>&1\u00a0:b{{v}}",
 		// The quotes or the backtick after :a are text, so that the next ones begin and end elsewhere.
 		`echo :a'b c' {{v}}`, `echo :a"b"{{v}}`, "echo :a`' {{v}}",
 		// Two quotes side by side are one in the text.
@@ -39,6 +46,11 @@ func TestPowerShellWordsWithValue(t *testing.T) {
 		"echo {{v}}\u2018a\u2019", `echo a"$x"{{v}}`, `echo $x{{v}}"a"`,
 	} {
 		if _, _, err := LineFor(ShellPowerShell, command, v); !errors.Is(err, ErrPosition) {
+			t.Errorf("%s: %v", command, err)
+		}
+	}
+	for _, command := range []string{`echo 2>&1:a'{{v}}'`, `echo 2>&1:a"{{v}}"`, "echo a\u00a0:b'{{v}}'", "echo a\u00a0:b\"{{v}}\""} {
+		if _, _, err := LineFor(ShellPowerShell, command, v); !errors.Is(err, ErrQuoted) {
 			t.Errorf("%s: %v", command, err)
 		}
 	}
