@@ -326,6 +326,14 @@
 // action bar in its place.
 // An application gives every state that needs a reaction the rank MarkAlways and a short form.
 //
+// Frame.StatusBar draws the same bar for a screen without a frame, with the same clicks, tooltips and card. The
+// application gives the styles, the width in FrameSpec.Width and at most one or two rows, puts the lines at the bottom
+// of its screen and moves the targets down with OffsetTargets; the lines start at the left edge and take the whole
+// width.
+//
+//	lines, targets := tui.NewFrame(nil, text).StatusBar(styles, tui.FrameSpec{Width: w, Status: marks}, 2)
+//	targets = tui.OffsetTargets(targets, 0, h-len(lines))
+//
 // FrameSpec.StatusTop keeps the marks and the note in the header and draws a footer instead of the bar. The footer holds
 // no button and takes no click. It shows the position in a list, dimmed at the right end, and the hints without an
 // action, which are text alone, dimmed at the left. Without either there is no footer, and the workspace reaches the last

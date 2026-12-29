@@ -16,6 +16,23 @@ func (f *frameRun) statusBarStands(spec FrameSpec) bool {
 	return len(f.statusCells(spec).cells) > 0
 }
 
+// StatusBar draws the status bar of spec without a frame, for a screen the application composes itself: at most rows
+// lines, 1 or any other value for two, of spec.Width cells, with the targets counted from the first line. It reads
+// Usage, UsageAction, Position, Footer, Input, Status, Version and StatusBar of spec alone; the key table of the frame
+// may be nil. With nothing to show there is no line. The bar starts at the left edge of the screen and is as wide as
+// it, which the card of the usage values counts on: an application moves the targets down only, with OffsetTargets.
+func (f *Frame) StatusBar(styles Styles, spec FrameSpec, rows int) ([]string, []Target) {
+	run := &frameRun{styles: styles, text: f.text, keys: f.keys}
+	if rows != 1 {
+		rows = 2
+	}
+	width := max(spec.Width, 0)
+	if width == 0 || len(run.statusCells(spec).cells) == 0 {
+		return nil, nil
+	}
+	return run.statusBar(spec, width, run.statusRows(spec, width, rows))
+}
+
 // updateMark is the note on a newer release as a mark; false where none is known. The header beside the bar holds the
 // running version, so the note names the newer one alone.
 func (f *frameRun) updateMark(v HeaderVersion) (StatusMark, bool) {
