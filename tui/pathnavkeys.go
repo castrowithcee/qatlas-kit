@@ -104,5 +104,6 @@ func (p *PathNav) byKey(k entryKey) (PathChoice, bool) {
 		return p.pick(k.item)
 	}
 	p.list.reselect(listMark{group: k.group, isGroup: true, ok: true})
+	p.list.follow()
 	return p.act(p.keys.Enter)
 }

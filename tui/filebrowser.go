@@ -50,7 +50,7 @@ type FileEntry struct {
 	// link whose target it lets the user open, and checks the target against its root again when it answers the
 	// load. Any other kind ignores it.
 	OpenLink bool
-	// Mark is the sign before the name, drawn only with FileBrowserSpec.Marks; empty for none.
+	// Mark is the sign of the entry, drawn only with FileBrowserSpec.Marks; the zero value is none.
 	Mark FileMark
 }
 
@@ -59,7 +59,9 @@ func (e FileEntry) isFolder() bool { return e.Kind == FileDir || e.Kind == FileL
 
 // FileMark is a sign the application gives an entry, such as a letter for the state in a version control
 // system or for a missing right to write. Sign is one printable character of one cell and carries the meaning;
-// anything else shows as "?" in StyleWarn, never as it is. Style only adds to the sign.
+// anything else shows as "?" in StyleWarn, never as it is. Style only adds to the sign, and with
+// FileBrowserSpec.MarkNames colours the name too. An empty Sign draws no sign, so Style then colours the name
+// alone, such as StyleHint for an ignored entry.
 type FileMark struct {
 	Sign  string
 	Style TextStyle
@@ -118,8 +120,13 @@ type FileBrowserSpec struct {
 	// Columns are the columns shown at the start, each of which the user can then switch. nil shows size, date,
 	// rights and owner and offers no choice.
 	Columns *FileColumns
-	// Marks keeps room for FileEntry.Mark before the name of every entry.
+	// Marks keeps room for FileEntry.Mark and FileMatch.Mark beside every name, before it unless MarksRight.
 	Marks bool
+	// MarksRight puts the sign at the end of the name column, where a long name is cut before it. It needs Marks.
+	MarksRight bool
+	// MarkNames draws the name of a file or folder in the style of its mark. It needs Marks, so a sign always
+	// stands beside its colour.
+	MarkNames bool
 	// Menu says that the entries of a folder have a context menu, see MenuEntry. The matches of a search have none,
 	// since enter is all they take. The default has no menu.
 	Menu bool
@@ -167,6 +174,8 @@ type FileSearch struct {
 type FileMatch struct {
 	Path []string
 	Kind FileKind
+	// Mark is the sign of the match, as FileEntry.Mark.
+	Mark FileMark
 	// Hidden marks a match as hidden beside those with a part below the searched folder that starts with ".",
 	// for FileBrowserSpec.Hidden.
 	Hidden bool
@@ -316,6 +325,9 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 	if spec.Sort.By > FileSortType || spec.Sort.By == FileSortNone && spec.Sort != (FileSort{}) {
 		errs = append(errs, fmt.Errorf("file browser: unknown order %+v", spec.Sort))
 	}
+	if !spec.Marks && (spec.MarksRight || spec.MarkNames) {
+		errs = append(errs, errors.New("file browser: MarksRight and MarkNames need Marks"))
+	}
 	if spec.Hidden > FileHiddenShown {
 		errs = append(errs, fmt.Errorf("file browser: unknown value %d for hidden entries", spec.Hidden))
 	}
@@ -367,7 +379,10 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 		list.part.ticked = b.isSelected
 	}
 	if spec.Marks {
-		list.part.sign = b.sign
+		list.part.sign, list.part.signRight = b.sign, spec.MarksRight
+	}
+	if spec.MarkNames {
+		list.part.tone = b.nameStyle
 	}
 	if spec.Tree != nil {
 		tree := *spec.Tree
@@ -678,7 +693,7 @@ func (b *FileBrowser) restoreMark() {
 	}
 	_, listed := b.byID[b.keep]
 	if listed && at == b.keepFrom {
-		b.list.Select(b.keep)
+		b.list.reselect(listMark{id: b.keep, ok: true})
 	}
 	if listed || at != b.keepFrom {
 		b.keep = ""
@@ -790,22 +805,33 @@ func (b *FileBrowser) SetFocused(on bool) {
 // Input is the input focus the browser reads keys in: text while a filter is typed.
 func (b *FileBrowser) Input() InputFocus { return b.list.Input() }
 
-// Wheel moves the mark by the notches of the wheel and stops at the ends.
+// Wheel scrolls the entries by the notches of the wheel as List.Wheel does; the mark stays where it is.
 func (b *FileBrowser) Wheel(steps int) {
 	if b.choosing {
 		b.chooser.Wheel(steps)
 		return
 	}
 	b.list.Wheel(steps)
-	if steps != 0 {
-		b.vanished = nil
+}
+
+// CanWheel reports whether Wheel(steps) would scroll, as List.CanWheel does.
+func (b *FileBrowser) CanWheel(steps int) bool {
+	if b.choosing {
+		return b.chooser.CanWheel(steps)
 	}
+	return b.list.CanWheel(steps)
 }
 
 // scrollTo is Wheel for the scroll bar of the entries.
-func (b *FileBrowser) scrollTo(at int) {
-	b.list.scrollTo(at)
-	b.vanished = nil
+func (b *FileBrowser) scrollTo(at int) { b.list.scrollTo(at) }
+
+// hiddenMark reports whether id acts on the marked entry while that is out of sight, and then brings it into sight.
+func (b *FileBrowser) hiddenMark(id ActionID) bool {
+	k := b.spec.Keys
+	acts := id == k.Enter && !b.list.searching || id == k.Toggle && b.spec.Select || id == k.Range ||
+		slices.ContainsFunc(b.spec.Actions, func(a FormButton) bool { return a.Action == id }) && !b.keys.entryFree(id) ||
+		b.spec.Tree != nil && (id == k.Left || id == k.Right)
+	return id != "" && acts && b.list.revealMark()
 }
 
 // backGoesUp reports whether Back shows the folder above. A tree leaves that to its row "..".
@@ -864,6 +890,11 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 		return FileResult{}, b.chooseKey(msg)
 	}
 	focus := b.list.Input()
+	for _, id := range []ActionID{b.spec.Keys.Enter, b.spec.Keys.Left, b.spec.Keys.Right} {
+		if (focus != InputText || id == b.spec.Keys.Enter) && b.keys.Is(msg, id, focus) && b.hiddenMark(id) {
+			return FileResult{}, true
+		}
+	}
 	for _, o := range b.spec.optionKeys() {
 		if b.keys.Is(msg, o.id, focus) {
 			return b.Act(o.id)
@@ -953,6 +984,8 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 		return FileResult{}, false
 	case b.choosing:
 		return FileResult{}, b.chooseAct(id)
+	case b.hiddenMark(id):
+		return FileResult{}, true
 	case b.rangeKey(id), b.optionKey(id):
 		return FileResult{}, true
 	case id == k.Reload:

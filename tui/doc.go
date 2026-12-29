@@ -311,12 +311,27 @@
 // action, area, tab or item of the target it hit, which the application runs exactly as it runs the key or the
 // tab click, with every question and check of that way; the free area of a zone reports the zone to focus, and an
 // element inside a zone wins over it. A wheel notch reports the zone under the pointer, so a side pane scrolls
-// without taking the focus; WheelStep stops it at the ends, and WheelTextLines is its step in a text area. The
-// application disables the map where the mouse is switched off, while a key is captured and while the
-// terminal is too small; under a dialog it passes the targets of the dialog alone, so the background takes no
+// without taking the focus. The application disables the map where the mouse is switched off, while a key is
+// captured and while the terminal is too small; under a dialog it passes the targets of the dialog alone, so the background takes no
 // click, and it passes the targets of the action bar only where that holds the answers of a question. A notch
 // over a dialog whose details scroll reports ZoneDetail, which the application hands to Dialog.Wheel; beside
-// the dialog it reports no zone, so nothing scrolls.
+// the dialog it reports no zone, so nothing scrolls. Over the suggestions of an input it reports ZoneForm.
+//
+// The wheel scrolls what is in sight, WheelTextLines a notch, and stops at the ends; where everything fits it does
+// nothing. It moves neither a selection nor the focus, in a List, FileBrowser, PathNav, ActionOverview,
+// CommandLine, ContextMenu, filter window, Form, the search of the Help and the lists of suggestions and values. The next
+// key that moves the selection brings it back into sight and goes on from there. Enter, and every other key that acts
+// on a selection out of sight, only brings it into sight at the first press; that includes the actions of the
+// application on the level LevelLetter or LevelCtrl that the part is handed, except ActionNew, ActionReload,
+// ActionFilter, ActionSearch, ActionQuit and ActionUpdate. A click hits what is shown. CanWheel reports whether
+// Wheel would scroll, so an application may scroll the page around a part that is at its end. WheelStep is for what
+// the wheel steps through instead, such as tabs.
+//
+// A Form scrolls as a page, and its open calendar moves by weeks instead. The next key that moves the focus, tab,
+// the arrows and the page keys, brings a focused field out of sight back and goes on from there. Enter, the toggle key,
+// backspace, delete and the other keys that change or select in it only bring it into sight, as do the keys of the
+// application on the levels named above. Typed and pasted text brings it into sight and lands in it, and the save key
+// saves as ever.
 //
 // A click marks and a double click opens, wherever something else can be done with an element before it is opened,
 // such as a row of a List; where nothing else can, one click acts. The first click always acts at once. Clicks, one
@@ -373,9 +388,9 @@
 // Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
 // an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
-// that leaves the bar, until the release or until a frame shows the bar no more. The mark of a
-// list and of a list of values keeps its line of the screen, so it moves along as with the wheel, the focus of a Form
-// goes to the nearest field in sight, and a LogView stops and resumes to follow as with the wheel. MouseMap.Handle scrolls the
+// that leaves the bar, until the release or until a frame shows the bar no more. It leaves the
+// selection of a list and the focus of a Form where they are, as the wheel does, and a LogView stops and resumes to
+// follow as with the wheel. MouseMap.Handle scrolls the
 // part itself: the application hands it every mouse event, motion and release included, or hands them to
 // WindowStack.Update, passes Clicks to every NewMouseMap, and draws again after each event. The press reports the zone
 // to focus and no action, motion and release report nothing. With the mouse switched off the bar only shows the place.
@@ -538,7 +553,7 @@
 // only where Available says its trigger acts, in the Context the application sets when it opens the line;
 // anywhere else the line stays open with the typed text and the reason. The line reads keys where text is
 // typed, so a letter is always text; it edits its text as a text line does and moves the choice with the
-// actions of CommandLineKeys and with the wheel, which stops at the first and the last match. View draws a
+// actions of CommandLineKeys, while the wheel scrolls the matches and leaves the choice. View draws a
 // panel with an optional icon before each name, in a Unicode terminal only, and the key in force beside it,
 // rows that scroll with the choice and one target per row. Overlay draws it at the top of the room it may
 // cover, centred across it, over the dimmed screen, with a key line of its own from Hints whose keys a click
@@ -548,8 +563,8 @@
 // A List shows the entries an application hands it, each with a stable ItemID, its cells and a group key, as a
 // table under bold upper-case column titles with a rule below them, "─" or "-" in an ASCII terminal. The
 // selection follows the ID, never the position, when the entries, the filter or the grouping change; it is
-// always on screen, and where the height is short the rule, the titles, the note and the search line give way
-// in this order; the scroll position stays while the selection is on the page. The filter reads the
+// on screen unless the wheel scrolled away from it, and where the height is short the rule, the titles, the note and
+// the search line give way in this order; the scroll position stays while the selection is on the page. The filter reads the
 // cells and the search text of an entry, ignores case, and only decides what shows: it removes nothing and
 // keeps the order. A list whose letters are actions starts the filter with its search key; a pure choice list
 // filters with every typed character. The filter is a text line: the actions of the list move the rows, and
@@ -628,7 +643,7 @@
 // table at its natural width and the group rows, the row of all and the tick rows, at least as wide as a
 // dialog and at most the room less its margin, where the columns give way as described above. The frame keeps
 // its width and its height while a filter is typed, note included, the list scrolls or a group folds, the
-// table scrolls with the marked row in view, and the targets are the modal's alone, over the whole width.
+// table scrolls with the marked row in view unless the wheel moved it, and the targets are the modal's alone, over the whole width.
 // Where the room is too small for the search line,
 // the note, the titles, one row, the buttons and the key line, ok is false; the application then draws View in the
 // workspace and Hints in the action bar. Hints lists the buttons first and the list keys after them, no action
@@ -706,7 +721,7 @@
 // button has its key there and none the bar had no room for is lost. A WindowStack sets them itself for the page it
 // drew; an application without one hands over FrameSpec.Footer. ActionOverview.Chosen tells a chosen row of back from
 // the back key, which closes with the same action. Up, down, page up and down, first and last move the selection and stop at the
-// ends, as does the wheel. Enter or a click on a row hands over its action, and so does the key of any listed
+// ends; the wheel scrolls the rows and leaves it. Enter or a click on a row hands over its action, and so does the key of any listed
 // action, at once and wherever it acts: Update and Click return the action, which the application runs after it
 // has closed the overview, and a second way hands over the action of its row. Framed, the search key starts a filter
 // over keys, names and sentences; while it is typed every key that types a character is text, enter keeps the
@@ -805,7 +820,7 @@
 // both: such a form marks no change, has no save bar, names no save in Hints, needs no FormKeys.Save, and ends its lead
 // in the sentence that each change applies at once. It calls Apply once for each confirmed change, with the field and
 // its value: a value taken from a list or a calendar, a box ticked, a key taken, and a text (text, masked, date, path)
-// at enter, except in a date or a masked block, or once its field is left by a key, a click, the wheel, an action, Focus
+// at enter, except in a date or a masked block, or once its field is left by a key, a click, an action, Focus
 // or SetFocused(false). Back in a list or a calendar, and a value that is in force already, report nothing. The
 // application checks, saves and puts the value in force within the call and returns nil. Or it returns problems: they
 // stand under the field, whatever field they name, the input stays beside the value still in force, and the focus stays
@@ -819,7 +834,7 @@
 // first field and back; the focused button takes the accent fill, a leading ">" without colour. Enter on a button, its click and
 // its key give its action and nothing more, as Update and Click report it; back is reported as the back key
 // with handled false, so the application still asks before it leaves a changed form. While a button has the
-// focus, typing, paste, left, right, up, down and the wheel change nothing; a click on a field takes the
+// focus, typing, paste, left, right, up and down change nothing; a click on a field takes the
 // focus. A button with the focus is always in view: the fields get the height that is left, or none, and only
 // where not even the buttons fit does the form ask for a larger terminal. With a field focused, a form in a window
 // is drawn without the buttons where they do not fit beside it, and Hints names save.
@@ -865,14 +880,15 @@
 // An advanced section stays closed and dimmed while it holds nothing. On a wide terminal the sections stand as a numbered list beside the fields of the focused one. The
 // fields lose their frames only where the width does not hold them, and then only the focused field stands on
 // a surface. Where the height is short, the form scrolls with the focus: whole fields stand around it, beside a
-// scroll bar. A read-only field takes no focus, so up, down and the wheel first scroll to those out of sight
-// between the focused field and the next one that takes input, or the end of the form, and move the focus only
-// after that; the scroll bar leads to them without moving it. The focused field may then be out of view until the
-// focus moves or a key or paste acts on it. Only a part taller than the view is shown cut. Each section has its
+// scroll bar. The wheel and the scroll bar move the lines in sight and
+// leave the focus. A read-only field takes no focus, so up and down first scroll to those out of sight between the
+// focused field and the next one that takes input, or the end of the form, and move the focus only after that. The
+// focused field may then be out of view until the focus moves or a key or paste acts on it. Only the wheel, the scroll
+// bar or a part taller than the view show a field cut. Each section has its
 // own label column, in which a longer label wraps. Where the width holds the section of the focused field but not
 // another open one, only the focused section stands, under its heading, and another one follows when the
 // focus moves there. Where only one section shows, an open section without a field that takes input is shown
-// while the focus stays: up, down and the wheel pass it on the way to the next field that takes input, the
+// while the focus stays: up and down pass it on the way to the next field that takes input, the
 // keys between sections stop at it, and a click on it in the list shows it; the list marks the section shown.
 // Input into the focused field or a move of the focus shows the section of that field again. Where all
 // sections stand under their headings, the keys between sections and a click scroll to such a section.
@@ -883,7 +899,7 @@
 // box the toggle key, on a section a jump to its first field. A form in which no field takes input, only
 // read-only rows with or without buttons, is accepted too: the focus lies on the first button, or nowhere
 // without buttons on screen, so Focused is empty and no field or button is drawn as focused, and Input is
-// InputNavigation. Up, down, page up, page down and the wheel then scroll whole fields, beside a scroll
+// InputNavigation. Up, down, page up, page down, the wheel and the scroll bar then scroll whole fields, beside a scroll
 // bar, and stop at the ends; up at the top is left to the application, as above the first field. It has no save
 // bar, Hints name no save key but the buttons that are not on screen, and the form asks for a larger terminal only
 // where not even one field fits.
@@ -1212,6 +1228,13 @@
 // wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
 // the same in a text of one line.
 //
+// Editor.ReplaceRanges replaces several ranges as one undo step, such as the values an application fills in.
+// An EditorRange is in bytes of the text Snapshot returned, so it needs no conversion for line ends, tabs or
+// characters of several bytes, and the revision of that Snapshot says which text it means. The new texts are
+// foreign content and are taken as by Paste, within the same limit. A stale revision (ErrEditorStale), a range
+// that is outside the text, splits a character or meets another one (ErrEditorRange) and a result over the
+// limit (ErrEditorTooLarge) change nothing, and a read-only editor takes none.
+//
 // With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
 // without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
 // level out and ends the list on the outermost. Indent and Outdent move an item with its marker, without the items
@@ -1271,8 +1294,10 @@
 // short they leave from the group to the size, and the name stays. With Hidden a switch keeps back the hidden
 // entries, among the matches of a search too. Matches can be selected like entries, by their own path: a move
 // of the mark there ends typing, so the keys of the options act, and the search key takes it up again. They
-// carry no size, date or mark, so they keep the order the application gave and offer no sorting. With Marks a
-// sign of one cell from the application stands before the name.
+// carry no size or date, so they keep the order the application gave and offer no sorting. With Marks a
+// sign of one cell from the application stands before the name of an entry or a match. MarksRight puts it at the
+// end of the name column instead, where a long name is cut and the sign stays. MarkNames draws the name in the
+// style of the mark, in the text only and never as a fill, and a mark without a sign colours the name alone.
 //
 // A large folder can come in parts: AddEntries shows each at once and EndEntries ends the answer, both with the
 // FileLoad they answer, so a part for a folder left in the meantime is ignored. Until the end Loading is true and
@@ -1988,8 +2013,12 @@
 //   - FileBrowserSpec.Hidden with FileBrowserKeys.Hidden; FileEntry.Hidden, FileMatch.Hidden: the switch for
 //     hidden entries and what is hidden beside names that start with ".". Default: FileHiddenAsGiven, every
 //     entry shows and there is no switch.
-//   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
-//     room for one.
+//   - FileBrowserSpec.Marks, FileEntry.Mark, FileMatch.Mark: a sign with a style before the name. Default: false,
+//     no sign and no room for one.
+//   - FileBrowserSpec.MarksRight: the sign at the end of the name column. It needs Marks. Default: false, before
+//     the name.
+//   - FileBrowserSpec.MarkNames: the name in the style of its mark. It needs Marks. Default: false, the name in
+//     the text style.
 //   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
 //     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
 //     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and

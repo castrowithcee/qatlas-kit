@@ -552,6 +552,7 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 	for _, height := range []int{3, 4, 7} {
 		c := sampleMenu(t, 5, 1, 9)
 		seen := map[string]bool{}
+		scrolled := false
 		draw := func() []Target {
 			view, targets, ok := c.Overlay(looks(t)["noneascii"], sampleScreen(40, height), 40, height, Rect{Width: 40, Height: height})
 			if !ok || len(plainRows(view)) != height {
@@ -564,7 +565,7 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 					marked = marked || tg.Item == menuRowRef+string(c.rows[c.cursor].hint.Action)
 				}
 			}
-			if !marked {
+			if !marked && !scrolled {
 				t.Fatalf("height %d: the marked row %d does not show", height, c.cursor)
 			}
 			if !hasBar(targets) {
@@ -580,8 +581,9 @@ func TestAMenuTooHighForTheScreenScrolls(t *testing.T) {
 			t.Errorf("height %d: %d of 9 rows seen, mark on %d", height, len(seen), c.cursor)
 		}
 		c.Wheel(-20)
-		if targets := draw(); c.cursor != 0 || !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Item == menuRowRef+string(c.rows[0].hint.Action) }) {
-			t.Errorf("height %d: the wheel leads to row %d", height, c.cursor)
+		scrolled = true
+		if targets := draw(); c.cursor != 8 || !slices.ContainsFunc(targets, func(tg Target) bool { return tg.Item == menuRowRef+string(c.rows[0].hint.Action) }) {
+			t.Errorf("height %d: the wheel moved the mark to row %d", height, c.cursor)
 		}
 	}
 	// Where not even that fits, the actions stand in the workspace and in the footer.

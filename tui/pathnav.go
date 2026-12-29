@@ -382,6 +382,9 @@ func (p *PathNav) act(id ActionID) (PathChoice, bool) {
 		p.Close()
 		return PathChoice{}, true
 	case id == p.keys.Enter:
+		if p.list.revealMark() {
+			return PathChoice{}, true
+		}
 		// The group row of an area without tabs is the place itself.
 		if g, ok := p.list.SelectedGroup(); ok {
 			if c, ok := p.bare[g]; ok {
@@ -405,12 +408,15 @@ func (p *PathNav) pick(id ItemID) (PathChoice, bool) {
 	return c, ok
 }
 
-// Wheel moves the marked row by the notches of the wheel.
+// Wheel scrolls the rows by the notches of the wheel as List.Wheel does.
 func (p *PathNav) Wheel(steps int) {
 	if p.list != nil {
 		p.list.Wheel(steps)
 	}
 }
+
+// CanWheel reports whether Wheel(steps) would scroll, as List.CanWheel does.
+func (p *PathNav) CanWheel(steps int) bool { return p.list != nil && p.list.CanWheel(steps) }
 
 // Overlay draws the open overlay over screen as List.Overlay does; ok is false where none is open or the room
 // is too small, and the application then draws View in the workspace and Hints in the action bar.

@@ -314,6 +314,10 @@ func (v *View) Update(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	if focus := v.list.Input(); focus != tui.InputText {
 		for _, id := range []tui.ActionID{v.spec.Keys.Repair, v.spec.Keys.Recheck} {
 			if id != "" && v.keys.Is(msg, id, focus) {
+				// The list takes the key while its mark is out of sight, which only brings it into sight.
+				if _, taken := v.list.Act(id); taken {
+					return nil, true
+				}
 				return v.Act(id)
 			}
 		}
@@ -354,13 +358,16 @@ func (v *View) Click(r tui.MouseResult) (tea.Cmd, bool) {
 		return nil, false
 	}
 	if r.Item == "" && r.Action != "" && (r.Action == v.spec.Keys.Repair || r.Action == v.spec.Keys.Recheck) {
+		if _, taken := v.list.Act(r.Action); taken {
+			return nil, true
+		}
 		return v.Act(r.Action)
 	}
 	_, handled := v.list.Click(r)
 	return nil, handled
 }
 
-// Wheel scrolls the details of the open question, or moves the marked finding, by the notches of the wheel.
+// Wheel scrolls the details of the open question, or the findings, by the notches of the wheel.
 func (v *View) Wheel(steps int) {
 	if v.dialog != nil {
 		v.dialog.Wheel(steps)

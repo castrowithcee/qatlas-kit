@@ -418,7 +418,7 @@ func (h *Help) Click(r MouseResult) (act ActionID, handled bool) {
 // Wheel scrolls the text by the notches of the wheel, WheelTextLines a notch, and stops at its ends.
 func (h *Help) Wheel(steps int) {
 	if h.search != nil {
-		h.search.move(steps)
+		h.search.view.wheel(len(h.search.hits), h.search.shown, steps)
 		return
 	}
 	if h.outline != nil {

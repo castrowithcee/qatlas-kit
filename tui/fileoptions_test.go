@@ -528,7 +528,8 @@ func TestFileBrowserChoosesColumns(t *testing.T) {
 	clickText(t, b, 80, 16, "Owner", "[")     // the box
 	b.Update(press("enter"))                  // the marked row again: owner off
 	clickText(t, b, 80, 16, "Rights", "[")
-	b.Wheel(-5)
+	b.Update(keyPress("up"))
+	b.Update(keyPress("up"))
 	b.Act("toggle") // size off
 	clickText(t, b, 80, 16, "", "done")
 	if got := titles(160); got != "NAME ^ RIGHTS GROUP" || b.Columns() != (FileColumns{Rights: true, Group: true}) {
@@ -862,6 +863,71 @@ func TestGoldenFileBrowserOptions(t *testing.T) {
 				out, _ := b.View(looks(t)[tt.look], tt.w, 16)
 				checkGolden(t, name, out+"\n")
 			})
+		}
+	}
+}
+
+func TestFileBrowserMarksRightAndNames(t *testing.T) {
+	long := "a-very-long-file-name-that-does-not-fit-any-narrow-row.txt"
+	entries := []FileEntry{{Name: long, Mark: FileMark{"M", StyleWarn}}, {Name: "old.txt", Mark: FileMark{Style: StyleHint}},
+		{Name: "beds", Kind: FileDir, Mark: FileMark{"A", StyleOK}}}
+	for _, tree := range []*FileTree{nil, {}} {
+		b := optionBrowser(t, i18n.English, func(s *FileBrowserSpec) { s.MarksRight, s.MarkNames, s.Tree = true, true, tree })
+		answerWith(t, b, nil, entries)
+		markName(t, b, long)
+		for look, st := range looks(t) {
+			for _, width := range []int{30, 80} {
+				out, _ := b.View(st, width, 16)
+				plain := ansi.Strip(out)
+				row := func(part string) string {
+					for _, l := range strings.Split(plain, "\n") {
+						if strings.Contains(l, part) {
+							return strings.TrimRight(l, " ")
+						}
+					}
+					t.Fatalf("%s %d: no %q in\n%s", look, width, part, plain)
+					return ""
+				}
+				if got := row("a-very"); !strings.Contains(got+" ", " M ") || strings.Contains(got, "[ ] M") {
+					t.Errorf("%s %d: sign of the cut name: %q", look, width, got)
+				}
+				if got := row("beds/"); !strings.Contains(got+" ", " A ") {
+					t.Errorf("%s %d: sign of the folder: %q", look, width, got)
+				}
+				for _, want := range []string{st.Render(StyleOK, "beds/"), st.Render(StyleHint, "old.txt")} {
+					if !strings.Contains(out, want) {
+						t.Errorf("%s %d: name not in its colour %q in\n%q", look, width, want, out)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestFileBrowserMarksOfMatches(t *testing.T) {
+	b := optionBrowser(t, i18n.English, func(s *FileBrowserSpec) { s.MarksRight, s.MarkNames = true, true })
+	answerWith(t, b, nil, []FileEntry{{Name: "rose"}})
+	r := typeFilter(t, b, "*rose")
+	b.SetMatches(*r.Search, FileFound{Matches: []FileMatch{{Path: []string{"rose"}, Mark: FileMark{"M", StyleWarn}}}})
+	st := looks(t)["dark"]
+	out, _ := b.View(st, 80, 16)
+	if !strings.Contains(out, st.Render(StyleWarn, "rose")) || !strings.Contains(ansi.Strip(out), "rose M") {
+		t.Errorf("match without its mark:\n%s", ansi.Strip(out))
+	}
+}
+
+func TestFileBrowserMarkOptionsNeedMarks(t *testing.T) {
+	keys, err := NewKeymap(optionActions(), CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, edit := range []func(*FileBrowserSpec){func(s *FileBrowserSpec) { s.MarksRight = true },
+		func(s *FileBrowserSpec) { s.MarkNames = true }} {
+		spec := optionSpec()
+		spec.Marks = false
+		edit(&spec)
+		if _, err := NewFileBrowser(spec, keys, newTranslator(t, i18n.English, fileCatalog(), keys)); err == nil {
+			t.Errorf("accepted without Marks: %+v", spec)
 		}
 	}
 }
