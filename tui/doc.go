@@ -1139,7 +1139,11 @@
 // highlighted and the lines that hold one carry a mark, so nothing depends on colour, and the next and
 // previous match key jump with wrap-around and stop the following. Wrapping and the time column are switches;
 // without wrapping a long line is shortened with the ellipsis glyph. LogViewActions gives the actions only
-// this part needs; scrolling, search, enter and back are the actions the table already holds.
+// this part needs; scrolling, search, enter and back are the actions the table already holds. With
+// LogViewSpec.Colors the parts of a line that package logline tells apart are drawn in colour: times and debug
+// lines dim, the level in the colour of its state, a failed line red to its end, addresses, quoted texts,
+// numbers and sources in syntax colours, and the time and source columns likewise. The text stays as it is,
+// matches and the selection stand above the colours, and cli.LogWriter colours a printed line the same way.
 //
 // A LogFilter is the period a LogView shows: all, the last count of minutes, hours, days or months, or a range
 // from one minute to another; LogViewSpec.Filter starts it, LogViewSpec.Units limits the units on offer and
@@ -1178,7 +1182,8 @@
 // with the position, from the text and optional TextSpan sections the application gives SetText. It is made for foreign
 // content, and the status row names a cut. A masked section is uncovered by the application with SetRevealed;
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
-// syntax roles of the Palette; a package that tells them apart builds the spans, TextView knows no language.
+// syntax roles of the Palette, those of a state, TextRoleInfo to TextRoleFail, in its colours of states; a package
+// that tells them apart builds the spans, TextView knows no language.
 //
 // A LogView, a TextView, an Editor, a text area and the draft of a Chat wrap alike, and only what is drawn changes,
 // never the text. A word moves to the next row whole, with the marks around it; one wider than a row is split between
@@ -1955,6 +1960,7 @@
 //
 //   - LogViewSpec.Lines: the size of the ring buffer. Default: LogViewDefaultLines.
 //   - LogViewSpec.Wrap, Timestamps: the start state of the two switches. Default: false each.
+//   - LogViewSpec.Colors: draws the parts of a line, the time and the source in colour. Default: false.
 //   - LogViewSpec.Filter, Units, Now: the start period, the units on offer and the clock. Default: every line,
 //     all four units, time.Now.
 //   - LogViewKeys.First and Filter: the jump to the oldest line and the choice of the period. Default: empty,
