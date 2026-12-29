@@ -104,8 +104,8 @@ func TestActionOverviewIsNamedByCtrlSpace(t *testing.T) {
 	// The key in a text field is the same, as is that of the F4 way the action bar holds there.
 	for _, id := range []ActionID{ActionActions, ActionActionsF4} {
 		fresh, _ := NewKeymap(StandardActions(), CharsetUnicode)
-		lines := Target{Action: id}.tipLines(looks(t)["noneascii"], TooltipSpec{Keys: fresh, Text: newTranslator(t, i18n.English, actionOverviewCatalogs(), fresh), Input: InputText}, 80)
-		if !strings.Contains(ansi.Strip(strings.Join(lines, " ")), "[ctrl+space]") {
+		lines := Target{Action: id}.tipLines(looks(t)["noneascii"], TooltipSpec{Keys: fresh, Text: newTranslator(t, i18n.English, actionOverviewCatalogs(), fresh), Input: InputText}, 80, "")
+		if !strings.Contains(ansi.Strip(strings.Join(lines, " ")), "ctrl+space") {
 			t.Errorf("%s: tooltip %q", id, lines)
 		}
 	}
