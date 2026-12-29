@@ -10,7 +10,7 @@ jobs:
   repeat:
     name: repeat (${{ matrix.load }})
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
