@@ -330,6 +330,9 @@ func (d *DocTabs) Act(id ActionID) (DocTabRequest, bool) {
 			at = d.index(d.ids[item])
 		}
 	}
+	if d.list != nil && (id == k.Close || id == k.MoveLeft || id == k.MoveRight) && d.list.revealMark() {
+		return none, true
+	}
 	switch id {
 	case k.Close:
 		if at >= 0 {

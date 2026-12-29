@@ -693,7 +693,7 @@ func (b *FileBrowser) restoreMark() {
 	}
 	_, listed := b.byID[b.keep]
 	if listed && at == b.keepFrom {
-		b.list.Select(b.keep)
+		b.list.reselect(listMark{id: b.keep, ok: true})
 	}
 	if listed || at != b.keepFrom {
 		b.keep = ""
@@ -805,22 +805,33 @@ func (b *FileBrowser) SetFocused(on bool) {
 // Input is the input focus the browser reads keys in: text while a filter is typed.
 func (b *FileBrowser) Input() InputFocus { return b.list.Input() }
 
-// Wheel moves the mark by the notches of the wheel and stops at the ends.
+// Wheel scrolls the entries by the notches of the wheel as List.Wheel does; the mark stays where it is.
 func (b *FileBrowser) Wheel(steps int) {
 	if b.choosing {
 		b.chooser.Wheel(steps)
 		return
 	}
 	b.list.Wheel(steps)
-	if steps != 0 {
-		b.vanished = nil
+}
+
+// CanWheel reports whether Wheel(steps) would scroll, as List.CanWheel does.
+func (b *FileBrowser) CanWheel(steps int) bool {
+	if b.choosing {
+		return b.chooser.CanWheel(steps)
 	}
+	return b.list.CanWheel(steps)
 }
 
 // scrollTo is Wheel for the scroll bar of the entries.
-func (b *FileBrowser) scrollTo(at int) {
-	b.list.scrollTo(at)
-	b.vanished = nil
+func (b *FileBrowser) scrollTo(at int) { b.list.scrollTo(at) }
+
+// hiddenMark reports whether id acts on the marked entry while that is out of sight, and then brings it into sight.
+func (b *FileBrowser) hiddenMark(id ActionID) bool {
+	k := b.spec.Keys
+	acts := id == k.Enter && !b.list.searching || id == k.Toggle && b.spec.Select || id == k.Range ||
+		slices.ContainsFunc(b.spec.Actions, func(a FormButton) bool { return a.Action == id }) && !b.keys.entryFree(id) ||
+		b.spec.Tree != nil && (id == k.Left || id == k.Right)
+	return id != "" && acts && b.list.revealMark()
 }
 
 // backGoesUp reports whether Back shows the folder above. A tree leaves that to its row "..".
@@ -879,6 +890,11 @@ func (b *FileBrowser) Update(msg tea.KeyPressMsg) (FileResult, bool) {
 		return FileResult{}, b.chooseKey(msg)
 	}
 	focus := b.list.Input()
+	for _, id := range []ActionID{b.spec.Keys.Enter, b.spec.Keys.Left, b.spec.Keys.Right} {
+		if (focus != InputText || id == b.spec.Keys.Enter) && b.keys.Is(msg, id, focus) && b.hiddenMark(id) {
+			return FileResult{}, true
+		}
+	}
 	for _, o := range b.spec.optionKeys() {
 		if b.keys.Is(msg, o.id, focus) {
 			return b.Act(o.id)
@@ -968,6 +984,8 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 		return FileResult{}, false
 	case b.choosing:
 		return FileResult{}, b.chooseAct(id)
+	case b.hiddenMark(id):
+		return FileResult{}, true
 	case b.rangeKey(id), b.optionKey(id):
 		return FileResult{}, true
 	case id == k.Reload:

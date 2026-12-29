@@ -3,7 +3,6 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 
@@ -87,19 +86,18 @@ const keyRowRef = "\x00K"
 // those without a page, one row each with its keys, short name and sentence, in groups, over the screen as a
 // Modal. It holds the selection and the filter.
 type ActionOverview struct {
-	spec      ActionOverviewSpec
-	keys      *Keymap
-	text      Translator
-	cursor    int
-	offset    int
+	spec   ActionOverviewSpec
+	keys   *Keymap
+	text   Translator
+	cursor int
+	wheelView
 	page      int
 	query     textLine
 	searching bool
 	chosen    bool
-	// spans are the rows of the last drawing and drawn its width and height in lines. placed is the drawn in which
-	// the scroll bar chose offset, which then stays as it is until the selection moves.
-	spans         []keySpan
-	drawn, placed [2]int
+	// spans are the rows of the last drawing and view its height in lines.
+	spans []keySpan
+	view  int
 }
 
 // keyRow is one listed action: the action it hands over and the ones whose keys trigger it, its group, its
@@ -384,7 +382,8 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	if o.typing() && (isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg)) {
 		if handled, changed := o.query.edit(msg, false, o.keys); handled {
 			if changed {
-				o.cursor, o.placed = 0, [2]int{}
+				o.cursor = 0
+				o.follow()
 			}
 			return "", true
 		}
@@ -405,7 +404,8 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	}
 	handled, changed := o.query.edit(msg, false, o.keys)
 	if changed {
-		o.cursor, o.placed = 0, [2]int{}
+		o.cursor = 0
+		o.follow()
 	}
 	return "", handled
 }
@@ -416,7 +416,8 @@ func (o *ActionOverview) Paste(text string) bool {
 	if !o.typing() || !o.query.insert(text) {
 		return false
 	}
-	o.cursor, o.placed = 0, [2]int{}
+	o.cursor = 0
+	o.follow()
 	return true
 }
 
@@ -433,7 +434,6 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 	if id == "" {
 		return "", false
 	}
-	o.placed = [2]int{}
 	switch id = o.keys.firstWay(id); id {
 	case k.Overview:
 		return id, true
@@ -444,9 +444,14 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 		o.searching = false
 		o.query.clear()
 		o.cursor = 0
+		o.follow()
 	case k.Enter:
 		if o.searching && !o.instant() {
 			o.searching = false
+			return "", true
+		}
+		if o.hidden() {
+			o.follow()
 			return "", true
 		}
 		if a, ok := o.Selected(); ok {
@@ -462,16 +467,22 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 		}
 		o.searching = true
 	case k.Up:
+		o.follow()
 		o.cursor = max(o.cursor-1, 0)
 	case k.Down:
+		o.follow()
 		o.cursor = min(o.cursor+1, max(n-1, 0))
 	case k.PageUp:
+		o.follow()
 		o.cursor = max(o.cursor-max(o.page-1, 1), 0)
 	case k.PageDown:
+		o.follow()
 		o.cursor = min(o.cursor+max(o.page-1, 1), max(n-1, 0))
 	case k.First:
+		o.follow()
 		o.cursor = 0
 	case k.Last:
+		o.follow()
 		o.cursor = max(n-1, 0)
 	default:
 		return "", false
@@ -505,28 +516,32 @@ func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 	return o.Act(r.Action)
 }
 
-// Wheel moves the selection by the notches of the wheel and stops at the ends.
-func (o *ActionOverview) Wheel(steps int) {
-	o.cursor, o.placed = WheelStep(o.cursor, len(o.shown()), steps), [2]int{}
+// Wheel scrolls the list by the notches of the wheel, WheelTextLines a notch, stops at its ends and leaves the
+// selection where it is.
+func (o *ActionOverview) Wheel(steps int) { o.wheel(o.height(), o.view, steps) }
+
+// CanWheel reports whether Wheel(steps) would scroll.
+func (o *ActionOverview) CanWheel(steps int) bool { return o.can(o.height(), o.view, steps) }
+
+// height is the number of lines of the last drawing.
+func (o *ActionOverview) height() int {
+	if len(o.spans) == 0 {
+		return 0
+	}
+	return o.spans[len(o.spans)-1].to
 }
 
-// scrollTo makes the line at the first one shown and selects the row nearest to where the selected one stood on the
-// screen, a whole one where there is any.
-func (o *ActionOverview) scrollTo(at int) {
-	view := o.drawn[1]
-	if len(o.spans) == 0 || o.cursor >= len(o.spans) {
-		return
+// hidden reports whether the wheel left the selected row out of sight.
+func (o *ActionOverview) hidden() bool {
+	if !o.free || o.cursor >= len(o.spans) {
+		return false
 	}
-	at = max(min(at, o.spans[len(o.spans)-1].to-view), 0)
-	want, best := o.spans[o.cursor].start+at-o.offset, [2]int{math.MaxInt, 0}
-	for i, sp := range o.spans {
-		hidden := max(at-sp.start, 0) + max(sp.to-at-view, 0)
-		if d := [2]int{hidden, max(sp.start-want, want-sp.start)}; slices.Compare(d[:], best[:]) < 0 {
-			o.cursor, best = i, d
-		}
-	}
-	o.offset, o.placed = at, o.drawn
+	sp := o.spans[o.cursor]
+	return sp.to <= o.offset || sp.start >= o.offset+o.view
 }
+
+// scrollTo makes the line at the first one shown, as the wheel does.
+func (o *ActionOverview) scrollTo(at int) { o.to(at, o.height(), o.view) }
 
 // Hints are the keys of the overview as hints of a key line. The overview drawn over the screen shows them
 // itself; in the workspace, the application puts them into FrameSpec.Footer.
@@ -720,16 +735,15 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 	}
 	lines, spans := o.draw(styles, width, rows, all, !o.instant() || o.needle() == "")
 	view := max(room, 1)
-	if at := spans[o.cursor]; o.placed != [2]int{width, view} {
-		if at.from < o.offset {
-			o.offset = at.from
-		}
-		if at.to > o.offset+view {
-			o.offset = at.to - view
+	want := o.offset
+	if at := spans[o.cursor]; !o.free {
+		want = min(want, at.from)
+		if at.to > want+view {
+			want = at.to - view
 		}
 	}
-	o.spans, o.drawn = spans, [2]int{width, view}
-	o.offset = max(min(o.offset, len(lines)-view), 0)
+	o.spans, o.view = spans, view
+	o.place(len(lines), view, want)
 	var targets []Target
 	first, last := -1, -1
 	for i, sp := range spans {

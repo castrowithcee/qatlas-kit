@@ -27,8 +27,9 @@ type helpSearch struct {
 	needle []rune
 	hits   []helpHit
 	cursor int
-	// top is the first hit drawn and shown the number of hits that fit, as the last drawing found them.
-	top, shown int
+	// view is the hits in sight and shown the number of hits that fit, as the last drawing found them.
+	view  wheelView
+	shown int
 }
 
 // helpHit is a page that matches: its index in Help.pages, its rank and the line the snippet is cut from, with
@@ -95,7 +96,7 @@ func (h *Help) searchKeys() []ActionID {
 // marks and with the keys as they are drawn.
 func (h *Help) research() {
 	s := h.search
-	s.hits, s.cursor, s.top = nil, 0, 0
+	s.hits, s.cursor, s.view = nil, 0, wheelView{}
 	s.needle = foldRunes(strings.Join(strings.Fields(s.query.String()), " "))
 	if len(s.needle) == 0 {
 		return
@@ -146,13 +147,13 @@ func (h *Help) research() {
 }
 
 // move marks the hit by steps from the one marked and stops at both ends.
-func (s *helpSearch) move(by int) { s.cursor = WheelStep(s.cursor, len(s.hits), by) }
-
-// scrollTo makes at the first hit shown; the one marked keeps its place on the screen.
-func (s *helpSearch) scrollTo(at int) {
-	at = max(min(at, len(s.hits)-s.shown), 0)
-	s.cursor, s.top = WheelStep(s.cursor, len(s.hits), at-s.top), at
+func (s *helpSearch) move(by int) {
+	s.view.follow()
+	s.cursor = WheelStep(s.cursor, len(s.hits), by)
 }
+
+// scrollTo makes at the first hit shown, as the wheel does.
+func (s *helpSearch) scrollTo(at int) { s.view.to(at, len(s.hits), s.shown) }
 
 // searchAct runs a help key while the search is open: back closes the search, the help key the whole help,
 // enter opens the hit marked, and up, down and the page keys move among the hits.
@@ -172,7 +173,9 @@ func (h *Help) searchAct(id ActionID) (ActionID, bool) {
 	case k.PageDown:
 		s.move(max(s.shown, 1))
 	case k.Enter:
-		h.openHit(s.cursor)
+		if !s.view.reveal(s.cursor, s.shown) {
+			h.openHit(s.cursor)
+		}
 	default:
 		return "", false
 	}
@@ -250,18 +253,17 @@ func (h *Help) placeSearch(lines []string, targets []Target, width, room int, st
 		lines = append(lines, "  "+styles.Render(StyleHint, styles.Truncate(Escape(h.text.Lookup(TextHelpSearchNone, s.query.String())), max(width-2, 0))))
 	default:
 		s.shown = max((room+1)/3, 1)
-		s.top = max(min(s.top, s.cursor), s.cursor-s.shown+1)
-		s.top = max(min(s.top, len(s.hits)-s.shown), 0)
+		top := s.view.place(len(s.hits), s.shown, max(min(s.view.offset, s.cursor), s.cursor-s.shown+1))
 		first := len(lines)
-		for i := s.top; i < min(len(s.hits), s.top+s.shown); i++ {
+		for i := top; i < min(len(s.hits), top+s.shown); i++ {
 			head, snippet := h.hitLines(s.hits[i], i == s.cursor, width, styles)
-			if i > s.top {
+			if i > top {
 				lines = append(lines, "")
 			}
 			targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: 2}, Item: searchRef + strconv.Itoa(i)})
 			lines = append(lines, head, snippet)
 		}
-		lines, targets = styles.scrollBar(lines, targets, scrollbar{part: s, at: s.top, shown: s.shown, total: len(s.hits)}, barAt, first, min(len(lines)-first, room), "")
+		lines, targets = styles.scrollBar(lines, targets, scrollbar{part: s, at: top, shown: s.shown, total: len(s.hits)}, barAt, first, min(len(lines)-first, room), "")
 	}
 	return lines, targets
 }

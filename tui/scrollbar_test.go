@@ -324,11 +324,11 @@ func TestPressOnTheTrackJumpsAndTheThumbFollowsThePointer(t *testing.T) {
 	if l.offset != 0 || markOf(l) != "plant002" {
 		t.Fatalf("a press on the thumb scrolled to %d, mark %s", l.offset, markOf(l))
 	}
-	// A press on the track brings the thumb under the pointer, and the marked row keeps its line.
+	// A press on the track brings the thumb under the pointer, and the marked row stays marked.
 	if r := s.press(x, first+10); !r.Handled || r.Zone != ZoneRows || r.Action != "" {
 		t.Errorf("the press reports %+v", r)
 	}
-	if from, to := s.thumb(); from != first+8 || to != first+11 || l.offset != 40 || markOf(l) != "plant042" {
+	if from, to := s.thumb(); from != first+8 || to != first+11 || l.offset != 40 || markOf(l) != "plant002" {
 		t.Errorf("thumb %d-%d, first row %d, mark %s", from, to, l.offset, markOf(l))
 	}
 	// The thumb stays under the pointer at the same cell of it, also where the pointer leaves the bar sideways.
@@ -340,7 +340,7 @@ func TestPressOnTheTrackJumpsAndTheThumbFollowsThePointer(t *testing.T) {
 	}
 	// Beyond the ends it stops, and comes back to the pointer.
 	s.move(x, last+30)
-	if _, to := s.thumb(); to != last || l.offset != 80 || markOf(l) != "plant082" {
+	if _, to := s.thumb(); to != last || l.offset != 80 || markOf(l) != "plant002" {
 		t.Errorf("beyond the end: thumb to %d, first row %d, mark %s", to, l.offset, markOf(l))
 	}
 	s.move(200, -5)
@@ -547,7 +547,7 @@ func TestTheBarOfAWindowActsAloneAndEndsWithIt(t *testing.T) {
 	}
 }
 
-func TestFileBrowserBarTakesTheMarkAsChosen(t *testing.T) {
+func TestFileBrowserBarLeavesTheMarkUnchosen(t *testing.T) {
 	var names []string
 	for i := range 40 {
 		names = append(names, fmt.Sprintf("bed%02d", i))
@@ -563,7 +563,7 @@ func TestFileBrowserBarTakesTheMarkAsChosen(t *testing.T) {
 	s := newBarScreen(t, func() (string, []Target) { return b.View(st, 60, 20) })
 	tg, _ := s.bar()
 	s.press(tg.Rect.X, tg.Rect.Y+tg.Rect.Height-1)
-	if _, gone := b.Vanished(); gone || b.list.offset == 0 {
+	if _, gone := b.Vanished(); !gone || b.list.offset == 0 {
 		t.Errorf("vanished %v, first row %d", gone, b.list.offset)
 	}
 }
@@ -577,15 +577,15 @@ func TestValueListBarScrollsAndKeepsTheListOpen(t *testing.T) {
 	if !ok || s.column() != "|||###||" {
 		t.Fatalf("bar %q in\n%s", s.column(), strings.Join(s.rows, "\n"))
 	}
-	if _, handled := b.Click(s.press(tg.Rect.X, tg.Rect.Y)); !handled || !b.Open() || b.scroll != 0 || b.Value("city") != "v15" {
-		t.Errorf("a click on the bar: open %v, first value %d, value %q", b.Open(), b.scroll, b.Value("city"))
+	if _, handled := b.Click(s.press(tg.Rect.X, tg.Rect.Y)); !handled || !b.Open() || b.values.offset != 0 || b.Value("city") != "v15" {
+		t.Errorf("a click on the bar: open %v, first value %d, value %q", b.Open(), b.values.offset, b.Value("city"))
 	}
-	if id := b.fields[0].Options[b.choice].ID; id != "v08" {
-		t.Errorf("the cursor stands on %s", id)
+	if id := b.fields[0].Options[b.choice].ID; id != "v15" {
+		t.Errorf("the bar moved the cursor to %s", id)
 	}
 	s.move(0, 50)
-	if id := b.fields[0].Options[b.choice].ID; b.scroll != 13 || id != "raw" || s.column() != "|||||###" {
-		t.Errorf("at the end: first value %d, cursor %s, bar %q", b.scroll, id, s.column())
+	if id := b.fields[0].Options[b.choice].ID; b.values.offset != 13 || id != "v15" || s.column() != "|||||###" {
+		t.Errorf("at the end: first value %d, cursor %s, bar %q", b.values.offset, id, s.column())
 	}
 	// A search with few matches needs no bar, and the panel keeps its width.
 	width := lipgloss.Width(s.rows[0])
