@@ -232,7 +232,7 @@ func modalOpeners() map[string]func(*model) {
 	return map[string]func(*model){
 		"question": (*model).openQuestion, "input": (*model).openInput, "notice": (*model).openNotice,
 		"help": (*model).openHelp, "explanation": (*model).openExplanation, "picker": (*model).openPicker, "suggest": (*model).openSuggest,
-		"keys": (*model).openActionOverview, "snippets": (*model).openSnippets,
+		"keys": func(m *model) { m.openActionOverview(false) }, "snippets": (*model).openSnippets,
 	}
 }
 
@@ -307,23 +307,6 @@ func TestBackClosesEveryPartAndCtrlCQuits(t *testing.T) {
 	}
 }
 
-func TestCommandLineStandsOverTheScreenAndTakesOnlyItsOwnClicks(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
-	m.run(actCommands, "")
-	m.refresh()
-	if !strings.Contains(m.view, "go overview") || !strings.Contains(m.view, "Kit workbench") {
-		t.Fatalf("the line does not stand over the screen:\n%s", m.view)
-	}
-	for y := range m.height {
-		for x := range m.width {
-			res := m.mouse.Hit(x, y)
-			if res.Area != "" && res.Zone != tui.ZoneRows || res.Handled && res.Zone != tui.ZoneRows && slices.Contains([]tui.ActionID{actTheme, actCommands, actHelp, actQuit}, res.Action) {
-				t.Fatalf("a click at %d,%d reaches the screen behind: %+v", x, y, res)
-			}
-		}
-	}
-}
-
 // clickWhere clicks the first cell that carries action and reports whether there was one.
 func clickWhere(m *model, match func(tui.MouseResult) bool) bool {
 	for y := range m.height {
@@ -337,84 +320,33 @@ func clickWhere(m *model, match func(tui.MouseResult) bool) bool {
 	return false
 }
 
-func TestCommandLineClicksRunAMatchAndCloseOnBack(t *testing.T) {
-	for _, size := range [][2]int{{100, 30}, {minWidth, minHeight}} {
-		m := testModel(t, uiprefs.IconsNone)
-		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
-		m.run(actCommands, "")
-		m.refresh()
-		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Zone == tui.ZoneRows && r.Action == actTheme }) && size[0] == 100 {
-			t.Fatal("no match to click at 100 by 30")
-		}
-		if size[0] == 100 && (topOf(m) == topCommands || m.prefs.Theme == tui.ThemeTerminal) {
-			t.Fatalf("a click on a match did not run it: open %v, theme %q", topOf(m) == topCommands, m.prefs.Theme)
-		}
-		m.run(actCommands, "")
-		m.refresh()
-		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actBack }) {
-			t.Fatalf("%v: no close key to click", size)
-		}
-		if topOf(m) == topCommands {
-			t.Fatalf("%v: a click on the close key left the line open", size)
-		}
-	}
-}
-
-// The wheel over the open command line, on it or beside it, moves its choice and leaves the screen behind as
-// it was.
-func TestCommandLineTakesTheWheel(t *testing.T) {
+func TestOverviewRunsAClickedCommand(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	m.run(actCommands, "")
-	m.refresh()
-	area, tab, zone, wheel := m.area, m.tabs[m.area], m.zone, m.wheel
-	wheelAt := func(x, y int, button tea.MouseButton) {
-		m.handle(tea.MouseWheelMsg{X: x, Y: y, Button: button})
-		m.refresh()
+	for _, r := range "do theme" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}
-	for range 40 {
-		wheelAt(m.width/2, 6, tea.MouseWheelDown)
+	if !clickWhere(m, func(r tui.MouseResult) bool { return r.Item != "" && strings.HasPrefix(r.Item, "\x00C") }) {
+		t.Fatalf("no command to click:\n%s", m.view)
 	}
-	if _, _, bar := scrollBar(t, m); !strings.HasSuffix(bar, "▐") || strings.HasPrefix(bar, "▐") {
-		t.Fatalf("the wheel did not move the choice to the end:\n%s", m.view)
-	}
-	for range 40 {
-		wheelAt(0, m.height-3, tea.MouseWheelUp)
-	}
-	if _, _, bar := scrollBar(t, m); !strings.HasPrefix(bar, "▐") || strings.HasSuffix(bar, "▐") {
-		t.Fatalf("the wheel beside the line did not move the choice to the top:\n%s", m.view)
-	}
-	if topOf(m) != topCommands || m.area != area || m.tabs[m.area] != tab || m.zone != zone || m.wheel != wheel {
-		t.Errorf("the screen behind moved: open %v, area %q, tab %q, zone %q, wheel %d", topOf(m) == topCommands, m.area, m.tabs[m.area], m.zone, m.wheel)
-	}
-}
-
-func TestCommandLineFillsTheWorkspaceInASmallTerminal(t *testing.T) {
-	m := testModel(t, uiprefs.IconsNone)
-	m.Update(tea.WindowSizeMsg{Width: minWidth, Height: minHeight})
-	m.run(actCommands, "")
-	m.refresh()
-	lines := strings.Split(m.view, "\n")
-	if len(lines) != minHeight || !strings.Contains(m.view, "go overview") {
-		t.Fatalf("%d lines:\n%s", len(lines), m.view)
-	}
-	if !strings.Contains(barText(m), "back") || !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actBack }) || topOf(m) != "" {
-		t.Errorf("the keys are not in the action bar:\n%s", m.view)
+	if topOf(m) == topOverview || m.prefs.Theme == tui.ThemeTerminal {
+		t.Fatalf("a click on a command did not run it: open %v, theme %q", topOf(m) == topOverview, m.prefs.Theme)
 	}
 }
 
 func TestEveryCommandRunsLikeItsKey(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
 	for _, c := range commands(m.groups, m.text) {
-		m.openCommandLine()
+		m.openActionOverview(false)
 		for _, r := range string(c.Kind) + " " + c.Name {
 			m.handle(tea.KeyPressMsg{Code: r, Text: string(r)})
 		}
-		if topOf(m) != topCommands {
-			t.Fatalf("typing %s closed the line", c.Name)
+		if topOf(m) != topOverview {
+			t.Fatalf("typing %s closed the overview", c.Name)
 		}
 		m.handle(tea.KeyPressMsg{Code: tea.KeyEnter})
-		if topOf(m) == topCommands {
-			t.Errorf("%s left the line open", c.Name)
+		if topOf(m) == topOverview {
+			t.Errorf("%s left the overview open", c.Name)
 		}
 		closeAll(m)
 	}
@@ -808,9 +740,9 @@ func TestChoiceFormFocusZonesAndKeys(t *testing.T) {
 		t.Error("a click on the field opens no list")
 	}
 	m.pathnav.Close()
-	// m opens the overview as on the path forms.
+	// m opens the action overview as on the path forms.
 	press(m, 'm')
-	if !m.pathnav.Open() {
+	if topOf(m) != topOverview {
 		t.Error("m opens no overview")
 	}
 }

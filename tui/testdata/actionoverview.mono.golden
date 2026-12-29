@@ -36,5 +36,5 @@
 [2m  basil  r[m║   filter          [2mShows only the entries that match what you type.[m         [1mf[m▐║[2m          [m
 [2m  basil  r[m║   reload          [2mReads the data again from its source.[m                    [1mR[m[2m▕[m║[2m          [m
 [2m  basil  r[m║                                                                              ║[2m          [m
-[2m  basil  r[m║ [1menter[m [2mrun[m  [1mesc[m[1m/[m[1mF4[m [2mclose[m                                                      ║[2m          [m
+[2m  basil  r[m║ [1menter[m [2mrun[m  [1mesc[m[1m/[m[1mctrl+space[m [2mclose[m                                              ║[2m          [m
 [2m  basil  r[m╚══════════════════════════════════════════════════════════════════════════════╝[2m          [m

@@ -211,8 +211,12 @@ const (
 	TextActionsRun     TextID = "tui.actions.run"
 	TextActionsNone    TextID = "tui.actions.none"
 	TextActionsNoMatch TextID = "tui.actions.nomatch"
-	TextInfoLink       TextID = "tui.info.link"
-	TextInfoOpenLink   TextID = "tui.info.openlink"
+	// TextActionsGo and TextActionsCommands head the commands in the action overview.
+	TextActionsGo       TextID = "tui.actions.go"
+	TextActionsCommands TextID = "tui.actions.commands"
+
+	TextInfoLink     TextID = "tui.info.link"
+	TextInfoOpenLink TextID = "tui.info.openlink"
 
 	TextLogFollow        TextID = "tui.log.follow"
 	TextLogNextMatch     TextID = "tui.log.nextmatch"
@@ -710,8 +714,12 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextActionsRun:     "run",
 			TextActionsNone:    "No actions to show.",
 			TextActionsNoMatch: "No action matches %q.",
-			TextInfoLink:       "Documentation:",
-			TextInfoOpenLink:   "open link",
+
+			TextActionsGo:       "Go to",
+			TextActionsCommands: "Commands",
+
+			TextInfoLink:     "Documentation:",
+			TextInfoOpenLink: "open link",
 
 			TextKeyCalendar:  "calendar",
 			TextCalTitle:     "%s %d",
@@ -1188,8 +1196,12 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextActionsRun:     "ausführen",
 			TextActionsNone:    "Keine Aktionen zu zeigen.",
 			TextActionsNoMatch: "Keine Aktion passt zu %q.",
-			TextInfoLink:       "Dokumentation:",
-			TextInfoOpenLink:   "Link öffnen",
+
+			TextActionsGo:       "Gehe zu",
+			TextActionsCommands: "Befehle",
+
+			TextInfoLink:     "Dokumentation:",
+			TextInfoOpenLink: "Link öffnen",
 
 			TextKeyCalendar:  "Kalender",
 			TextCalTitle:     "%s %d",

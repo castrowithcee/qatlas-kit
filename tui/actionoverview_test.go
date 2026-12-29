@@ -361,7 +361,7 @@ func TestActionOverviewFilter(t *testing.T) {
 	if got := rowActions(b); !slices.Equal(got, []ActionID{"mulch"}) {
 		t.Errorf("keys: %v", got)
 	}
-	// F4 closes while typing, where k is text. The close hint names it and ctrl+space then, and a click on it closes too.
+	// F4 closes while typing, where k is text. The close hint names ctrl+space then, and a click on a way closes too.
 	if act, ok := o.Update(f4Key); !ok || act != ActionActions {
 		t.Errorf("f4: %q, %v", act, ok)
 	}
@@ -371,7 +371,7 @@ func TestActionOverviewFilter(t *testing.T) {
 			closeKeys = append(closeKeys, g.keyText())
 		}
 	}
-	if !slices.Equal(closeKeys, []string{"esc/F4"}) {
+	if !slices.Equal(closeKeys, []string{"esc/ctrl+space"}) {
 		t.Errorf("the close hint names %q", closeKeys)
 	}
 	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionActionsF4}); !ok || act != ActionActions {

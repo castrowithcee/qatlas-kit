@@ -185,10 +185,13 @@ func TestIconsShowAsImagesInTheColourOfTheirText(t *testing.T) {
 	}
 }
 
-// The command line names each area with its icon, in full strength over the dimmed screen.
-func TestCommandLineShowsTheIconsOfTheAreas(t *testing.T) {
+// The overview names each area with its icon, in full strength over the dimmed screen.
+func TestOverviewShowsTheIconsOfTheAreas(t *testing.T) {
 	m := symbolModel(t)
-	m.openCommandLine()
+	m.openActionOverview(false)
+	for _, r := range "go " {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
 	m.refresh()
 	plain := ansi.Strip(m.view)
 	for _, x := range icons.General() {
@@ -304,10 +307,10 @@ func isLogo(x logo, pic *image.NRGBA) bool {
 // Whatever stands over the screen hides the images below it, also the covered part of a tile.
 func TestNothingOverTheScreenIsCoveredByAnImage(t *testing.T) {
 	for name, open := range map[string]func(m *model){
-		"dialog":       (*model).openQuestion,
-		"help":         (*model).openHelp,
-		"command line": (*model).openCommandLine,
-		"menu":         func(m *model) { m.setNavigation(uiprefs.NavigationPathLine); m.run(actMenu, "") },
+		"dialog":   (*model).openQuestion,
+		"help":     (*model).openHelp,
+		"overview": func(m *model) { m.openActionOverview(false) },
+		"menu":     func(m *model) { m.setNavigation(uiprefs.NavigationPathLine); m.run(actMenu, "") },
 	} {
 		for _, section := range []tui.NavSectionID{"motifs", sectionLogos} {
 			m := imageModel(t, tea.ImageProtocolKitty)

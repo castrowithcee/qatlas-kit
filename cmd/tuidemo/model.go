@@ -103,7 +103,8 @@ type model struct {
 	// edited is the text the editor saved last, nil before it was first opened.
 	edited *string
 
-	cmdline *tui.CommandLine
+	// commands are what the action overview finds by name, in the language in force.
+	commands []tui.Command
 
 	// blocks hold the live blocks of the tabs that show one, see block.
 	blocks map[blockKey]block
@@ -200,11 +201,6 @@ func (m *model) rebuildText() error {
 	if err != nil {
 		return err
 	}
-	line, err := tui.NewCommandLine(tui.CommandLineSpec{Keys: tui.CommandLineKeys{Up: actUp, Down: actDown, Next: actZoneNext,
-		Prev: actZonePrev, Enter: actEnter, Back: actBack}, Commands: commands(m.groups, text), CloseOutside: true}, m.keys, text)
-	if err != nil {
-		return err
-	}
 	nav, err := tui.NewPathNav(tui.PathNavKeys{Up: actUp, Down: actDown, PageUp: actPageUp, PageDown: actPageDown,
 		First: actFirst, Last: actLast, Left: actLeft, Right: actRight, Enter: actEnter, Back: actBack, CloseOutside: true}, m.keys, text)
 	if err != nil {
@@ -217,7 +213,7 @@ func (m *model) rebuildText() error {
 	if err := nav.CheckAreas(areas); err != nil {
 		return err
 	}
-	m.text, m.frame, m.cmdline, m.pathnav = text, tui.NewFrame(m.pageKeys(), text), line, nav
+	m.text, m.frame, m.commands, m.pathnav = text, tui.NewFrame(m.pageKeys(), text), commands(m.groups, text), nav
 	if m.windows, err = m.newWindows(); err != nil {
 		return err
 	}
@@ -507,7 +503,7 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 		forms := schema().Navigations
 		m.setNavigation(forms[(slices.Index(forms, m.prefs.Navigation)+1)%len(forms)])
 	case actMenu:
-		m.openPath(m.pathnav.OpenOverview(m.frameSpec()))
+		m.openActionOverview(true)
 	case actZoneNext:
 		m.zone = tui.CycleZone(m.zones(), m.zone, 1)
 	case actZonePrev:
@@ -561,11 +557,11 @@ func (m *model) run(action tui.ActionID, key string) tea.Cmd {
 	case actHelp, actHelpF9:
 		m.openHelp()
 	case tui.ActionActions, tui.ActionActionsF4, tui.ActionActionsCtrlSpace:
-		m.openActionOverview()
+		m.openActionOverview(false)
 	case actInfo:
 		m.openExplanation()
 	case actCommands, actCmdF8:
-		m.openCommandLine()
+		m.openActionOverview(false)
 	case doctorview.ActionOpen:
 		return m.openDoctor()
 	case tui.ActionInbox:

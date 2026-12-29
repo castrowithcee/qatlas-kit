@@ -516,7 +516,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "A calm message without a question, closed with {enter} or {back}.",
 			textBodyHelp:     "The help shows topics: {left} and {right} change the topic, {up} and {down} scroll, {help} or {back} closes it.",
 			textBodyExplain:  "The explanation of the focused element: {info} or {back} closes it, {copy} hands its text to the terminal for the clipboard.",
-			textBodyCommands: "The command line works by name: go opens a tab or a view, do runs an action such as a setting. Type to filter, {enter} runs, {back} closes.",
+			textBodyCommands: "Commands work by name in the action overview: go opens a tab or a view, do runs an action such as a setting. Type to find one, {enter} runs, {back} closes.",
 
 			textOK: "OK",
 
@@ -899,7 +899,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textBodyNotice:   "Eine ruhige Meldung ohne Frage, geschlossen mit {enter} oder {back}.",
 			textBodyHelp:     "Die Hilfe zeigt Themen: {left} und {right} wechseln das Thema, {up} und {down} scrollen, {help} oder {back} schließt sie.",
 			textBodyExplain:  "Die Erklärung des fokussierten Elements: {info} oder {back} schließt sie, {copy} reicht ihren Text für die Zwischenablage ans Terminal.",
-			textBodyCommands: "Die Befehlszeile arbeitet mit Namen: go öffnet einen Reiter oder eine Ansicht, do führt eine Aktion aus, etwa eine Einstellung. Tippen filtert, {enter} führt aus, {back} schließt.",
+			textBodyCommands: "Befehle arbeiten in der Aktionsübersicht mit Namen: go öffnet einen Reiter oder eine Ansicht, do führt eine Aktion aus, etwa eine Einstellung. Tippen findet sie, {enter} führt aus, {back} schließt.",
 
 			textOK: "OK",
 

@@ -89,22 +89,21 @@ func windowOpeners() map[string]func(t *testing.T, m *model) {
 		keys(m, "F")
 	}
 	return map[string]func(*testing.T, *model){
-		"question":     on("dialogs", "question", tui.ZoneTabs, "a"),
-		"input":        on("dialogs", "input", tui.ZoneTabs, "r"),
-		"notice":       on("dialogs", "notice", tui.ZoneTabs, "o"),
-		"explanation":  on("overview", "about", tui.ZoneTabs, "i"),
-		"command line": on("overview", "about", tui.ZoneTabs, ":"),
-		"menu":         on("overview", "about", tui.ZoneTabs, "m"),
-		"beds":         on("pickers", "choose", tui.ZoneTabs, "p"),
-		"suggestions":  on("pickers", "suggest", tui.ZoneTabs, "s"),
-		"sample name":  on("overview", "sample", tui.ZoneRows, "n"),
-		"sample log":   on("overview", "sample", tui.ZoneRows, "l"),
-		"documents":    on("views", "docs", tui.ZoneDocTabs, "enter"),
-		"unsaved":      on("views", "docs", tui.ZoneDocTabs, "right", "ctrl+]"),
-		"reveal":       on("views", "text", tui.ZoneRows, "V"),
-		"period":       on("views", "log", tui.ZoneRows, "T"),
-		"leave":        on("forms", "long", tui.ZoneForm, "x", "esc"),
-		"doctor":       doctorOn,
+		"question":    on("dialogs", "question", tui.ZoneTabs, "a"),
+		"input":       on("dialogs", "input", tui.ZoneTabs, "r"),
+		"notice":      on("dialogs", "notice", tui.ZoneTabs, "o"),
+		"explanation": on("overview", "about", tui.ZoneTabs, "i"),
+		"menu":        func(_ *testing.T, m *model) { m.openPath(m.pathnav.OpenOverview(m.frameSpec())) },
+		"beds":        on("pickers", "choose", tui.ZoneTabs, "p"),
+		"suggestions": on("pickers", "suggest", tui.ZoneTabs, "s"),
+		"sample name": on("overview", "sample", tui.ZoneRows, "n"),
+		"sample log":  on("overview", "sample", tui.ZoneRows, "l"),
+		"documents":   on("views", "docs", tui.ZoneDocTabs, "enter"),
+		"unsaved":     on("views", "docs", tui.ZoneDocTabs, "right", "ctrl+]"),
+		"reveal":      on("views", "text", tui.ZoneRows, "V"),
+		"period":      on("views", "log", tui.ZoneRows, "T"),
+		"leave":       on("forms", "long", tui.ZoneForm, "x", "esc"),
+		"doctor":      doctorOn,
 	}
 }
 
@@ -294,7 +293,7 @@ func TestNarrowFilterBarOpensAWindow(t *testing.T) {
 // A command that changes the language runs from a window and leaves the next ones in the new language.
 func TestWindowsFollowTheLanguage(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
-	m.openCommandLine()
+	m.openActionOverview(false)
 	for _, r := range "do language" {
 		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
 	}

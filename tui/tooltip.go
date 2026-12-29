@@ -217,7 +217,13 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int) []string {
 	}
 	text, key := t.Tip, ""
 	if action := t.tipAction(); text == "" && action != "" && spec.Keys != nil {
-		key, _ = spec.Keys.labelUnder(action, spec.Input)
+		// The action bar holds the way that acts here, such as f4; the overview is named by one key everywhere.
+		if spec.Keys.firstWay(action) == ActionActions {
+			key, _ = spec.Keys.labelUnder(ActionActions, spec.Input)
+		}
+		if key == "" {
+			key, _ = spec.Keys.labelUnder(action, spec.Input)
+		}
 		if i, ok := spec.Keys.index[action]; ok && t.tipText == "" {
 			a := spec.Keys.actions[i]
 			switch {

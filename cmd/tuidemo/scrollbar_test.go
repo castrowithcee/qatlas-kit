@@ -50,7 +50,7 @@ func TestAPartScrollsByItsBar(t *testing.T) {
 	for name, open := range map[string]func(*testing.T) *model{
 		"list": page("lists", "ticks"), "sections": page("lists", "folding"), "area": page("lists", "cards"), "form": page("forms", "long"), "settings": window(actGoKeys),
 		"text": page("views", "text"), "editor": page("views", "editor"),
-		"menu": window(actMenu), "help": window(actHelp), "action overview": window(tui.ActionActions), "command line": window(actCommands),
+		"menu": window(actMenu), "help": window(actHelp), "action overview": window(tui.ActionActions),
 	} {
 		m := open(t)
 		x, y, bar := scrollBar(t, m)
