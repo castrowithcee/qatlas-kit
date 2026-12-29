@@ -15,8 +15,34 @@ type formWindow struct {
 	// whole is the height that whole blocks may take: that of the window and the blank row below the last of them.
 	whole  int
 	lo, hi int
-	// tail says that no field that takes input ends the form.
-	tail bool
+	// row is the line of the value of the focused field, -1 where the section shown does not hold it.
+	row int
+}
+
+// maxTop is the last line the wheel may start the window on.
+func (w formWindow) maxTop() int {
+	if w.above == nil {
+		return 0
+	}
+	return max(w.above[len(w.above)-1]-w.whole, 0)
+}
+
+// wheelTop is the line steps notches of the wheel lead to. It never goes back from a window that shows the end.
+func (w formWindow) wheelTop(steps int) int {
+	to := w.top + steps*WheelTextLines
+	if steps > 0 {
+		return max(min(to, w.maxTop()), w.top)
+	}
+	return max(to, 0)
+}
+
+// cut is the first line after a window that the wheel starts on line top: it cuts fields at both ends.
+func (w formWindow) cut(top int) int {
+	if total := w.above[len(w.above)-1]; top < w.maxTop() {
+		return min(top+w.height, total)
+	} else {
+		return total
+	}
 }
 
 // block is the block that holds line y.
@@ -74,7 +100,7 @@ func (f *Form) scrollHidden(by int) bool {
 			top = max(top, w.top-w.height)
 		}
 	}
-	f.away, f.scroll = true, top
+	f.away, f.wheeled, f.scroll = true, false, top
 	w.top, w.end = top, w.bottom(top)
 	return true
 }
@@ -93,7 +119,7 @@ func (f *Form) sectionAt(id SectionID) int {
 
 // peekAt shows the section id from line at of the form on, from its start where at is negative.
 func (f *Form) peekAt(id SectionID, at int) {
-	f.peek, f.away, f.scroll, f.seen = id, true, at, formWindow{}
+	f.peek, f.away, f.wheeled, f.scroll, f.seen = id, true, false, at, formWindow{}
 }
 
 // unpeek shows the section of the focus again.
@@ -103,7 +129,7 @@ func (f *Form) unpeek() {
 	}
 }
 
-// move is step for up, down and the wheel: where only one section shows, the open ones without a field that takes
+// move is step for up and down: where only one section shows, the open ones without a field that takes
 // input are shown on the way, before the focus moves past them.
 func (f *Form) move(by int) bool {
 	if !f.single || len(f.sections) < 2 || f.shown != nil {
@@ -149,23 +175,4 @@ func (f *Form) move(by int) bool {
 		return true
 	}
 	return false
-}
-
-// readOnlyStops are the places the scroll bar leads to that show a part no field with the focus is sure to show.
-func (f *Form) readOnlyStops(blocks []formBlock) []formStop {
-	w := f.seen
-	var stops []formStop
-	for i, b := range blocks {
-		if b.field >= 0 && f.takes(b.field) {
-			continue
-		}
-		from, to := w.above[i], w.above[i+1]
-		for at := from; ; at += w.height {
-			stops = append(stops, formStop{-1, min(at, max(to-w.height, from), w.last())})
-			if at+w.whole >= to {
-				break
-			}
-		}
-	}
-	return stops
 }

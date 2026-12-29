@@ -522,6 +522,9 @@ func (d *Dialog) takeMarked() (answer ActionID, taken bool) {
 	if !d.input.marked || enter == "" {
 		return "", false
 	}
+	if d.input.reveal() {
+		return "", true
+	}
 	chosen := d.input.take(d.input.mark)
 	d.clearError()
 	if chosen.Continues {
@@ -558,6 +561,9 @@ func (d *Dialog) suggestBy(id ActionID) {
 	k := d.spec.Keys
 	switch id {
 	case k.Complete:
+		if d.input.reveal() {
+			return
+		}
 		d.input.complete()
 		d.clearError()
 	case k.Up, k.SuggestUp:
@@ -597,9 +603,24 @@ func (d *Dialog) scrollBy(id ActionID) {
 	}
 }
 
-// Wheel scrolls the details by the notches of the wheel, WheelTextLines a notch, and stops at their ends. The
-// application passes it a notch over the dialog, which reports ZoneDetail while the details scroll.
-func (d *Dialog) Wheel(steps int) { d.scroll.by(steps * WheelTextLines) }
+// Wheel scrolls the details by the notches of the wheel, WheelTextLines a notch, and stops at their ends. Where they
+// all fit it scrolls the suggestions of the input instead, and the mark stays. The application passes it a notch
+// over the dialog, which reports ZoneDetail while the details scroll and ZoneForm over the suggestions.
+func (d *Dialog) Wheel(steps int) {
+	if d.scroll.last > 0 {
+		d.scroll.by(steps * WheelTextLines)
+		return
+	}
+	d.input.wheel(steps)
+}
+
+// CanWheel reports whether Wheel(steps) would scroll.
+func (d *Dialog) CanWheel(steps int) bool {
+	if d.scroll.last > 0 {
+		return max(min(d.scroll.offset+steps*WheelTextLines, d.scroll.last), 0) != d.scroll.offset
+	}
+	return d.input.canWheel(steps)
+}
 
 // Paste puts pasted text into the input at its cursor, cleaned as a text line cleans it.
 func (d *Dialog) Paste(text string) bool {
