@@ -56,8 +56,8 @@ type Schema struct {
 	// Empty means the application does not offer the setting; Prefs.Navigation is then empty and the
 	// application chooses the form itself.
 	Navigations []string
-	// DefaultNavigation is the form that holds without a choice; it is one of Navigations, and empty where
-	// there are none.
+	// DefaultNavigation is the form that holds without a choice, one of Navigations. Empty is NavigationSidebar where
+	// Navigations offers it; it is an error where they offer other forms only.
 	DefaultNavigation string
 	// UsageLine offers the usage line under the header, which tui.FrameSpec.Usage fills. False means the
 	// application does not offer the setting; Prefs.UsageLine is then false and the application decides
@@ -109,7 +109,7 @@ func (s Schema) check() error {
 	if len(s.Navigations) == 0 && s.DefaultNavigation != "" {
 		errs = append(errs, fmt.Errorf("the default navigation %q is set but no navigation is offered", s.DefaultNavigation))
 	}
-	if len(s.Navigations) > 0 && !slices.Contains(s.Navigations, s.DefaultNavigation) {
+	if len(s.Navigations) > 0 && !slices.Contains(s.Navigations, s.defaultNavigation()) {
 		errs = append(errs, fmt.Errorf("the default navigation %q is none of the navigations", s.DefaultNavigation))
 	}
 	for name := range s.WriteKeys {
@@ -121,6 +121,14 @@ func (s Schema) check() error {
 		return fmt.Errorf("invalid preferences schema: %w", err)
 	}
 	return nil
+}
+
+// defaultNavigation is the form that holds without a choice.
+func (s Schema) defaultNavigation() string {
+	if s.DefaultNavigation == "" && s.sidebar() {
+		return NavigationSidebar
+	}
+	return s.DefaultNavigation
 }
 
 func namesError(kind string, names []string) error {
@@ -173,7 +181,7 @@ type Prefs struct {
 // Default returns the preferences of a device that has none.
 func Default(schema Schema) Prefs {
 	p := Prefs{Theme: tui.ThemeTerminal, Start: schema.DefaultArea, Icons: IconsUnicode,
-		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.DefaultNavigation,
+		Language: LanguageEnglish, MouseEnabled: true, Navigation: schema.defaultNavigation(),
 		UsageLine: schema.UsageLine, ReleaseCheck: schema.ReleaseCheck, Pictures: schema.Pictures,
 		RightClick: schema.RightClick, FooterRows: 2}
 	if schema.sidebar() {

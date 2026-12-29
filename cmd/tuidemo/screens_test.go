@@ -21,7 +21,7 @@ func startScreen(place func(*model), pressed ...string) func(testing.TB, tuitest
 	return func(t testing.TB, env tuitest.Env) *tuitest.Program {
 		t.Helper()
 		prefs := uiprefs.Default(schema())
-		prefs.Language = uiprefs.LanguageEnglish
+		prefs.Language, prefs.Navigation = uiprefs.LanguageEnglish, uiprefs.NavigationTabs // the sidebar has screens of its own
 		if env.Language == i18n.German {
 			prefs.Language = uiprefs.LanguageGerman
 		}
