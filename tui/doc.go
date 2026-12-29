@@ -114,8 +114,9 @@
 // and no target, and the sub-tab line stays empty so the workspace keeps its height. FrameSpec.Icon stands
 // before the product name and Area.Icon before the title of its tab, each as "icon name"; no icon is drawn in an ASCII
 // terminal. The application chooses the icon set; the kit knows none. Nerd Font glyphs measure one cell, but a
-// font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation:
-// NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
+// font that draws them wider is the application's risk. FrameSpec.Nav chooses the form of the navigation.
+// NavSidebar is the standard for an application; without a choice of its own package uiprefs starts with it where
+// the application offers it. NavTabs, the zero value, is the tab line with sub-tabs; NavPathLine replaces both by one line that names the
 // current place as "Area ▾ › Tab ▾ › Section ▾", the tab only where the area has more than one and the section
 // only where the active tab has sections, and gives the freed rows, the section line's included, to the
 // workspace. Each piece is a click target of ZonePath that carries the area, the tab piece also the tab and
@@ -1790,7 +1791,8 @@
 //     click on the note about it. Default: zero, no version; without Newer the version alone; without Action no
 //     click target.
 //   - FrameSpec.Nav: the form of the navigation, NavTabs, NavPathLine, NavPathHeader, NavHeaderChoice
-//     or NavSidebar. Default: NavTabs, the tab line with sub-tabs.
+//     or NavSidebar, the standard for an application. Default: NavTabs, the tab line with sub-tabs, since the
+//     sidebar needs FrameSpec.Sidebar.
 //   - FrameSpec.Sidebar: the state of the sidebar of NavSidebar, which CheckFrame asks for. Default: nil, no sidebar.
 //   - SidebarSpec.Width and Collapsed: the choice to start with. Default: 0 and false, SidebarDefaultWidth and
 //     expanded.

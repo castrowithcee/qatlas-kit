@@ -32,6 +32,27 @@ func TestNavigationRoundTripAndDefault(t *testing.T) {
 	}
 }
 
+// Without a default of the schema an offered sidebar holds, and a form the user saved goes before it.
+func TestNavigationSidebarIsTheDefaultWhereOffered(t *testing.T) {
+	s := navSchema(t)
+	s.Navigations, s.DefaultNavigation = append(s.Navigations, NavigationSidebar), ""
+	if err := Validate(Default(s), s); err != nil {
+		t.Fatal(err)
+	}
+	path := Path(t.TempDir())
+	if got, warnings := Load(path, s); got.Navigation != NavigationSidebar || len(warnings) != 0 {
+		t.Errorf("without a file: %q, %v", got.Navigation, warnings)
+	}
+	write(t, path, "theme: sample dark\nnavigation: tabs\n")
+	if got, warnings := Load(path, s); got.Navigation != NavigationTabs || len(warnings) != 0 {
+		t.Errorf("with tabs saved: %q, %v", got.Navigation, warnings)
+	}
+	s.DefaultNavigation = NavigationTabs
+	if got := Default(s).Navigation; got != NavigationTabs {
+		t.Errorf("the default of the schema gives way: %q", got)
+	}
+}
+
 // A file without the key loads with the default of the schema; an unknown value keeps it with a warning.
 func TestNavigationMissingOrInvalidInTheFile(t *testing.T) {
 	s := navSchema(t)
