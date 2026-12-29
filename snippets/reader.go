@@ -12,6 +12,8 @@ import (
 const inQuotes = "quotes"
 
 var (
+	// notInSet is a pattern such as [!a-z], in which bash takes the ! for text and zsh finds no entry of its history.
+	notInSet = regexp.MustCompile(`^\[![\p{L}_./][\w./-]*\]`)
 	// closedIndex is an index whose end is sure, and openIndex a name or a variable with an index that is open or whose
 	// end is not sure. Builtins such as unset read the first as arithmetic, which runs commands, and zsh the second one
 	// also where it goes on in other quotes.
@@ -33,6 +35,13 @@ type reader struct {
 	// holds them.
 	quote byte
 	word  int
+	// double reports double quotes around this place, however far out.
+	double bool
+	// token is where the part of a PowerShell word begins that is an argument of its own, as after a string at its start.
+	token int
+	// closed is where the last string or placeholder of a PowerShell word ended, and closedBy the kind of its quotes.
+	closed   int
+	closedBy byte
 	// inside names the place that allows no placeholder here, and lost what makes every later one unsafe.
 	inside, lost string
 	// doubt reports that zsh or PowerShell may take the quotes from here on in another way. It refuses only placeholders
@@ -42,9 +51,14 @@ type reader struct {
 	// comment is the first comment a shell that reads none may take for quotes or an expansion, and typed the error
 	// that a placeholder stands after it.
 	comment string
-	// history reports that an interactive shell may take a ! before this place for an entry of its history.
-	history bool
-	typed   error
+	// history reports that an interactive shell may take a ! or ^ before this place for an entry of its history, and
+	// fresh that only blanks and single quotes stand between the last line break, which may be one of a value, and this
+	// place: zsh takes a ^ there for the beginning of a line.
+	history, fresh bool
+	typed          error
+	// last is the last placeholder before this place, and repeated the error that a ! after it may name its value.
+	last     string
+	repeated error
 }
 
 func (r *reader) rest() string { return r.src[r.at:] }
@@ -56,16 +70,38 @@ func (r *reader) has(prefix string) bool { return strings.HasPrefix(r.rest(), pr
 // take copies the next n bytes into the text.
 func (r *reader) take(n int) {
 	end := min(r.at+n, len(r.src))
-	if i := r.at; i < end && r.src[i] != '\\' && r.quote != '\'' {
-		for ; i < end; i++ {
-			// A blank or = after it keeps it text. Where the text ends no placeholder follows.
-			if r.src[i] == '!' && i+1 < len(r.src) && !isBlank(r.src[i+1]) && r.src[i+1] != '=' {
-				r.history = true
-			}
+	// In double quotes a shell looks for its history in single quotes too.
+	seen := r.quote != '\'' || r.double
+	for i := r.at; i < end; i++ {
+		if seen && r.src[r.at] != '\\' {
+			r.bang(i)
 		}
+		r.fresh = r.src[i] == '\n' || r.fresh && (!seen || isBlank(r.src[i]))
 	}
 	r.text = append(r.text, r.src[r.at:end]...)
 	r.at = end
+}
+
+// bang looks at the character at i, which an interactive shell may take for its history if it is a !, or a ^ that
+// begins a line.
+func (r *reader) bang(i int) {
+	switch {
+	case r.powerShell, r.src[i] == '^' && !r.fresh:
+		return
+	case r.src[i] == '^':
+	// A blank or = after it keeps it text. Where the text ends no placeholder follows.
+	case r.src[i] != '!' || i+1 == len(r.src) || isBlank(r.src[i+1]) || r.src[i+1] == '=':
+		return
+	}
+	r.history = true
+	if r.last == "" || r.repeated != nil {
+		return
+	}
+	// These name no entry that could hold the value of a placeholder before them.
+	if r.src[i] == '!' && (strings.IndexByte("\";&|()<>", r.src[i+1]) >= 0 || notInSet.MatchString(r.src[i-1:])) {
+		return
+	}
+	r.repeated = fmt.Errorf("%w: %s", ErrHistory, r.last)
 }
 
 // takeEscaped copies an escape character and the character it stands before.
@@ -132,11 +168,15 @@ func (r *reader) placeholder() bool {
 	if r.comment != "" && r.typed == nil {
 		r.typed = fmt.Errorf("%w: %s stands after %q", ErrComment, mark, r.comment)
 	}
-	if r.quote != 0 && !r.powerShell && r.history && r.typed == nil {
+	if r.history && r.typed == nil {
 		r.typed = fmt.Errorf("%w: %s", ErrHistory, mark)
 	}
+	r.last = mark
 	r.flush()
 	p := part{kind: 'n', text: strings.Trim(mark, "{}"), at: r.at, quote: r.quote}
+	if r.powerShell && r.quote == 0 {
+		p.double = r.psBare(mark)
+	}
 	if at, n := scriptAt(mark); n > 0 {
 		p.kind, p.text = 's', at
 	} else if mark == ListMark {
@@ -144,14 +184,18 @@ func (r *reader) placeholder() bool {
 	}
 	r.parts = append(r.parts, p)
 	r.at += len(mark)
+	r.fresh = true
+	if r.quote == 0 {
+		r.close(p.double)
+	}
 	return true
 }
 
 // quoted marks quotes that allow a placeholder and returns what leaves them.
 func (r *reader) quoted(kind byte) (leave func()) {
-	outer := r.quote
-	r.quote = kind
-	return func() { r.quote = outer }
+	outer, double := r.quote, r.double
+	r.quote, r.double = kind, double || kind == '"'
+	return func() { r.quote, r.double = outer, double }
 }
 
 // refuse takes a placeholder that starts here, if there is one, as in a place that allows none.

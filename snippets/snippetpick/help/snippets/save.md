@@ -24,7 +24,9 @@ The program always gets exactly the value, whatever it holds. If the program its
 
 `{}` stands for the entries the tool hands over, such as selected files. It stands without quotes, since each entry gets its own.
 
-A shell may read a comment in a typed line as code, and take a `!` before a value in quotes for an entry of its history. The form warns in both cases. You can still save it, but it is not used in the input line of a shell.
+A shell may read a comment in a typed line as code, and take a `!` beside a value for an entry of its history. The form warns in both cases. You can still save it, but it is not used in the input line of a shell.
+
+In PowerShell a name directly beside another one, beside quotes or after a word such as `:text` needs one pair of quotes around all of it, as in `"{{Name}}{{Version}}"`. The same holds in sh, bash and zsh for a name directly after `$$`. Without them the snippet cannot be saved.
 
 ## Where it shows
 

@@ -289,7 +289,7 @@ func TestShellRefusesACommentThatMovesTheQuotes(t *testing.T) {
 	}
 	m := newShell(t, Spec{List: mine(t, snippets.Snippet{Name: "done", Command: `echo "Done!" "{{x}}"`})}, i18n.English, 400, 12)
 	m.keysOf("enter")
-	contains(t, m.content(), "Not used: a shell may take a ! for its history", "{{x}}")
+	contains(t, m.content(), "Not used: a shell may take a ! or ^ for its history", "{{x}}")
 	if p := values(t, i18n.English, bad); p.failure != "" {
 		t.Error(p.failure)
 	}

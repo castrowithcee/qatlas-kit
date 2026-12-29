@@ -224,7 +224,7 @@ func (r *reader) outside(opened int) bool {
 		r.text = append(r.text, '"')
 	}
 	r.placeholder()
-	r.text = append(r.text, '"')
+	r.text, r.fresh = append(r.text, '"'), false
 	return true
 }
 
@@ -242,6 +242,7 @@ func (r *reader) expanded(quoted bool) {
 			if again && len(r.text) == opened {
 				r.text = r.text[:opened-1]
 				r.at++
+				r.fresh = true
 			} else {
 				r.take(1)
 			}
@@ -288,6 +289,11 @@ func (r *reader) dollar(quoted bool) {
 		// $'...' would read escapes in the value, and ${ would begin an expansion.
 		defer r.enter("an expansion that $ begins")()
 		r.take(1)
+		r.placeholder()
+	case r.has("$$") && !quoted && markAt(rest[2:]) != "":
+		// zsh reads the second $ and the quotes of the value as $' '.
+		defer r.enter("an expansion that $ begins")()
+		r.take(2)
 		r.placeholder()
 	case r.has("$(("):
 		r.arithmetic()
