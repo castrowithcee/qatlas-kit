@@ -167,7 +167,8 @@ func (m *model) drawMouse(room tui.Rect) ([]string, []tui.Target) {
 	lines = append(lines, "", m.text.Lookup(textMouseLast, m.clickX+1, m.clickY+1, last),
 		m.text.Lookup(textMouseWheel, m.wheel), "")
 	const cardWidth, cardHeight = 24, 3
-	card := tui.Target{Rect: tui.Rect{Y: len(lines), Width: cardWidth, Height: cardHeight}, Item: itemCount, Menu: true, MenuHold: true}
+	card := tui.Target{Rect: tui.Rect{Y: len(lines), Width: cardWidth, Height: cardHeight}, Item: itemCount, Menu: true, MenuHold: true,
+		Tip: m.text.Lookup(textMouseCountTip), TipKey: m.pageKeys().Label(actCount)}
 	lines = append(lines, m.styles.Card(m.text.Lookup(textMouseCount), strconv.Itoa(m.count), "", cardWidth, cardHeight, true)...)
 	lines = append(lines, "")
 	label := m.text.Lookup(textMouseButton)

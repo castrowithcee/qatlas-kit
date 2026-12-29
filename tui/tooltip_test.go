@@ -67,12 +67,18 @@ func TestTooltipSaysWhatATargetDoes(t *testing.T) {
 		spec   TooltipSpec
 		want   string
 	}{
-		"button":              {Target{Rect: at, Action: ActionMenu}, spec, "Shows all areas and their pages to go to one. [m]"},
+		"button":              {Target{Rect: at, Action: ActionMenu}, spec, "Shows all areas and their pages to go to one. m"},
 		"key that is no key":  {Target{Rect: at, Action: ActionMenu}, typing, "Shows all areas and their pages to go to one."},
-		"button with an item": {Target{Rect: at, Action: ActionMenu, Item: "b0", tipFor: ActionMenu}, spec, "Shows all areas and their pages to go to one. [m]"},
+		"button with an item": {Target{Rect: at, Action: ActionMenu, Item: "b0", tipFor: ActionMenu}, spec, "Shows all areas and their pages to go to one. m"},
 		"row":                 {Target{Rect: at, Action: ActionMenu, Item: "row"}, spec, ""},
 		"row cut short":       {Target{Rect: at, Action: ActionMenu, Item: "row", Tip: "The whole\x1b[31m name\nSecond"}, spec, "The whole\\x1b[31m name Second"},
-		"close sign":          {Target{Rect: at, Action: ActionBack, tipText: TextTooltipClose}, spec, "Closes this window. [esc]"},
+		"close sign":          {Target{Rect: at, Action: ActionBack, tipText: TextTooltipClose}, spec, "Closes this window. esc"},
+		"own text and key":    {Target{Rect: at, Tip: "Splits it.", TipKey: "?"}, spec, "Splits it. ?"},
+		"key of two parts":    {Target{Rect: at, Tip: "Splits it.", TipKey: "ctrl+k d"}, spec, "Splits it. ctrl+k d"},
+		"key with a control":  {Target{Rect: at, Tip: "Splits it.", TipKey: "a\x1b[31m\n"}, spec, "Splits it. a\\x1b[31m\\n"},
+		"own key, own action": {Target{Rect: at, Action: ActionMenu, Tip: "Splits it.", TipKey: "d"}, spec, "Splits it. d"},
+		"own text, no key":    {Target{Rect: at, Action: ActionMenu, Tip: "Splits it."}, spec, "Splits it."},
+		"key without a text":  {Target{Rect: at, TipKey: "d"}, spec, ""},
 		"unknown action":      {Target{Rect: at, Action: "nobody"}, spec, ""},
 		"zone":                {Target{Rect: at, Zone: ZoneRows}, spec, ""},
 		"outside":             {Target{Rect: at, Zone: ZoneOutside, Action: ActionBack}, spec, ""},
@@ -84,6 +90,59 @@ func TestTooltipSaysWhatATargetDoes(t *testing.T) {
 			restAt(&tip, m, 3, 1)
 			if got := tipText(t, &tip, m, c.spec); got != c.want {
 				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestTooltipKeyStandsOutAtTheEnd(t *testing.T) {
+	spec := tipSpec(t)
+	for name, st := range map[string]Styles{"colour": hoverStyles(ProfileTrueColor), "no colour": hoverStyles(ProfileMono)} {
+		for _, key := range []string{"b", "?", "ctrl+s", "ctrl+k d"} {
+			target := Target{Tip: "Runs it now.", TipKey: key}
+			want := st.Render(StyleFooterKey, key)
+			if want == key {
+				t.Fatalf("%s: the key does not stand out", name)
+			}
+			if got := target.tipLines(st, spec, 30, ""); len(got) != 1 || got[0] != "Runs it now.  "+want {
+				t.Errorf("%s: %q", name, got)
+			}
+			if got := target.tipLines(st, spec, 12, ""); len(got) != 2 || got[1] != want {
+				t.Errorf("%s, full line: %q", name, got)
+			}
+		}
+	}
+}
+
+func TestTooltipRepeatsNothing(t *testing.T) {
+	spec := tipSpec(t)
+	const width = 20
+	for name, c := range map[string]struct {
+		shown, tip, key string
+		want            bool
+	}{
+		"same":             {"Backups", "Backups", "", false},
+		"case and stop":    {" ▤ Run now ", "run now.", "", false},
+		"stop on screen":   {"Backups daily.", "Backups daily.", "", false},
+		"blank line":       {"Backups", "Backups\n\ndaily", "", true},
+		"with a number":    {"Backups 3", "Backups", "", false},
+		"every line":       {"Backups daily", "Backups\ndaily", "", false},
+		"one line more":    {"Backups", "Backups\ndaily", "", true},
+		"cut short":        {"Backu…", "Backups", "", true},
+		"cut after a word": {"Backups…", "Backups daily", "", true},
+		"part of a word":   {"Backups", "Backup", "", true},
+		"only an icon":     {" ▤ ", "Backups", "", true},
+		"a key is new":     {"Backups", "Backups", "b", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var tip Tooltip
+			m := tipMap(Target{Rect: Rect{X: 2, Width: width, Height: 1}, Tip: c.tip, TipKey: c.key})
+			restAt(&tip, m, 3, 0)
+			rows := strings.Split(tipScreen(), "\n")
+			rows[0] = ".." + c.shown + strings.Repeat(" ", width-ansi.StringWidth(c.shown)) + rows[0][width+2:]
+			screen := strings.Join(rows, "\n")
+			if got := tip.Draw(hoverStyles(ProfileTrueColor), screen, m, spec) != screen; got != c.want {
+				t.Errorf("shows a tooltip: %v", got)
 			}
 		})
 	}
