@@ -5,7 +5,7 @@
 //
 // The demo has a frame with product name, a sidebar with the areas and their tabs, a header that shows the invented running
 // version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
-// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and settings for theme, language,
+// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, commands, and settings for theme, language,
 // icons, pictures, mouse and the form of the navigation, in a window or as a page. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
@@ -21,7 +21,7 @@
 // on the count or N opens the window, where enter leads to the sample list, d takes the marked message out and D
 // all of them.
 //
-// Operation: m opens the overview of all areas in every form of the navigation, and q quits, as ctrl+c does where
+// Operation: m opens the action overview with the areas first in every form of the navigation, and q quits, as ctrl+c does where
 // no text is typed or selected. The focus stands on the sidebar, with the other forms on the tab line or the sub-tab line, or on the work area of the open tab: its buttons, the focused one led by ">" without colour, or its live block. Tab and
 // shift+tab move it through these in turn; down and up step one line at a time, and enter on a tab line leads
 // into the work area. Left and right switch tabs only while the focus stands on a tab line. In a narrow
@@ -38,7 +38,7 @@
 // keys that only move or scroll are not shown. What does not fit leaves the bar, and at its right end the action
 // overview and the help always stay. The overview lists the actions of the open tab and those that work
 // everywhere, each with its key and sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
-// and the footer have no key: they are fields of the settings, and each also runs from the command line as
+// and the footer have no key: they are fields of the settings, and each also runs as a command of the action overview as
 // theme (theme-back for a step back), language, icons, pictures, symbols, mouse, right-click, navigation, usage and footer.
 //
 // The About tab has tiles with icons and numbers in element colours, the Colors tab of the Overview area a table of
@@ -97,7 +97,7 @@
 // click on the section piece opens the choice among the sections, and the overview lists each section as
 // "Tab > Section" with its key. The tab remembers its section while the program runs.
 //
-// The icons before the product name, in the tab line, in the command line and in the Icons tab of the Overview are
+// The icons before the product name, in the tab line, in the action overview and in the Icons tab of the Overview are
 // the general set of tui/icons, shown by tui.Icons in the best form the terminal has: as pictures, where the
 // pictures setting is automatic and the terminal draws real ones (Kitty, iTerm2 or Sixel), else in the icon set of
 // the icons setting, a Nerd Font glyph or a plain symbol. With the icon set none and in an ASCII terminal no icon
@@ -151,20 +151,18 @@
 // The Frame tab has a mouse probe whose button counts clicks (+), with the count on a card, and a Work tab: s or its button starts pretend
 // work, which puts a busy mark with a wait indicator into the header, turning on a 100 ms tick of the program that
 // runs only while the work does; a click on the mark, S or the stop button stops it. Both also run from the
-// command line as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The long form of the Forms area shows a page that is saved: a
+// action overview as work and work-stop. The Heatmap tab has a section per layout, weeks as columns (w) and weeks as rows (e), each drawn in both cell forms side by side where the width allows, with invented values. The long form of the Forms area shows a page that is saved: a
 // changed field is marked, and while one is, the save bar stands at the foot, and Esc or discard asks before it drops
 // changed values. The Dialogs tab opens a question with a destroying answer (a), an input
 // (r) and a notice (o), whose last line is an address that u or a click on it reports in a toast
 // (the demo opens nothing); the Help tab shows the help (? or F9, the Markdown pages in help/ in the language
-// of the language setting, the page of the open tab first), the explanation of the sample data (i) and the command
-// line (:), which opens tabs and sub-tabs (go) and runs actions such as theme (do) by name. The command line stands over the
-// dimmed screen, at the top and centred, with a key line of its own; where the terminal is too small for that
-// it fills the workspace and its keys stand in the action bar. Esc closes whatever stands over the screen, and
+// of the language setting, the page of the open tab first), the explanation of the sample data (i) and the action
+// overview (:), which finds tabs and sub-tabs (go) and actions such as theme (do) by name as they are typed. Esc closes whatever stands over the screen, and
 // nothing behind it takes a key or a click meanwhile. Everything over the screen opens on one tui.WindowStack: F9
 // opens the help over any of it, F4 the overview of what can be done there, and closing either leads back with
 // everything typed. The workbench turns on the CloseOutside option of the
 // kit, so a click beside the input and the notice of the Dialogs tab, the reveal question of the Views tab
-// (it answers no), the help, the explanation, the command line, the list of beds, the sample paths and the
+// (it answers no), the help, the explanation, the action overview, the list of beds, the sample paths and the
 // path overlays closes them as Esc does, without running what stands behind. The question with the
 // destroying answer ignores it and stays open.
 //
@@ -172,7 +170,7 @@
 // where k is text, as does a click on the line to the overview in the help; it stands over the dimmed screen or,
 // where it does not fit, in the workspace with its keys in the action bar. It lists every action of the key table
 // with its icon, short name, a sentence in English or German and its keys. Typing searches
-// at once, enter or a click runs a row and Esc, F4 and ctrl+space close it. It names the actions of the open tab, which carry its page, and those
+// at once, the commands among the rest, enter or a click runs a row and Esc, F4 and ctrl+space close it. It names the actions of the open tab, which carry its page, and those
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
@@ -185,7 +183,7 @@
 // The Pickers tab shows a list of beds with their plants and a long sentence as a modal over the screen, as
 // wide as its columns need and not wider than the screen (p or its button; typing filters and keeps the
 // width, enter or a double click takes a row, esc closes; its key line also offers the help on f9, over
-// the list, and the command line on f8, which closes the list first, by key or click), a file browser over a sample folder
+// the list, and the action overview on f8, which closes the list first, by key or click), a file browser over a sample folder
 // and an input that offers sample paths while it is typed (s or its button; up and down mark one, tab
 // completes it). The sample folder is a temporary directory the program creates at its start and removes when
 // it ends, on every way out but a kill; the browser reads and writes nothing outside it.
@@ -210,7 +208,7 @@
 // needed, and only the repair button or y runs the repair; the harmless one of the cached thumbnails runs at
 // once. Repairs run through an invented executor that sets a flag in memory and never touches the host; the
 // checks then run again for that finding. The repair of the control
-// socket is refused by the executor on purpose, to show a failure. The command doctor of the command line
+// socket is refused by the executor on purpose, to show a failure. The command doctor of the action overview
 // opens the tab from any area and starts the checks; its help page is the one package doctorview brings,
 // merged with the pages in help/ (helpfs.go). A switch of the language builds the tab again with its first
 // findings. Dragging with the left button held marks characters in the text
@@ -227,7 +225,7 @@
 // path takes the place of the tab lines in the focus: left and right move the focus between its area and its tab
 // section, enter opens the overview of all areas for the area section and the choice among the tabs of the area
 // for the tab section, down and tab lead into the work area and up and esc lead back to the path as to the
-// sub-tab line, and m opens the overview from anywhere nothing is typed, on the tab lines too. A
+// sub-tab line, and m opens the action overview with the areas from anywhere nothing is typed, on the tab lines too. A
 // click on a section opens the same, a click on a place of an overlay chooses it as a click on that tab would, a
 // click on an area with tabs folds it, and esc closes the overlay. Each area has a letter of its own in the
 // overlay (o, f, s, d, h, l, r, p, v), shown at its row, and the tabs of Dialogs have u, i and a: in the open
@@ -236,7 +234,7 @@
 // in the header, after the product name, with its icon, and keeps the sub-tab line below the header; it has the
 // focus zones of the tab lines: the field, the sub-tab line and the work area. Down and up walk them, left and
 // right step the areas on the field and the tabs on the sub-tab line, enter or a click on the field opens a list
-// of the areas (each with its letter, chosen at once, as in the overview), and m opens the overview and esc
+// of the areas (each with its letter, chosen at once, as in the overview), and m opens the action overview and esc
 // closes either. The sidebar stands at the left in place of the tab lines, with its own focus zone before the work
 // area, which tab reaches and esc leads back to: up and down move the mark, left and right fold, enter chooses, the
 // wheel scrolls. b, the button at its lower end and the action overview collapse it to a strip and expand it,
@@ -269,7 +267,7 @@
 // Every function can be clicked while the mouse is on: tabs, the busy mark and the note on a newer release in the header, the buttons of
 // the action bar (help, commands, info, quit and the action overview among them), the fields of the settings, the
 // buttons of a dialog and of the tabs, the topics of the help and its line to the action overview, the rows of the action overview,
-// and the commands of the command line and the keys of its key line. The mouse setting is one of them: a click
+// and the commands among them and the keys of its key line. The mouse setting is one of them: a click
 // on its field switches the mouse off, and only the keyboard (the field of the settings or the command
 // mouse) switches it on again, since a switched-off mouse takes no click. One tui.Clicks for the whole program
 // tells a double click from two single ones, on the clock the program was started with.

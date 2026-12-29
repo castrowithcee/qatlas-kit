@@ -36,5 +36,5 @@ Garden  ok
   basil  r|   Löschen             Löscht den gewählten Eintrag nach einer       delete/d||          
   basil  r|                       Rückfrage.                                            ||          
   basil  r|                                                                              |          
-  basil  r| enter ausführen  esc/F4 Schließen                                            |          
+  basil  r| enter ausführen  esc/ctrl+space Schließen                                    |          
   basil  r#==============================================================================#          

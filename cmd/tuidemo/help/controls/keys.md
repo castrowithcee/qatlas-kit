@@ -8,7 +8,7 @@ screens: [help/commands]
 
 The key table has one place for every key. The bar at the top holds the most important actions of the screen you see. The action overview ({keys}) names every action of this screen and those that work everywhere, each with a short name and a sentence. It does not list the keys of other screens.
 
-To move to another area, open the menu ({menu}) or the command line ({command}). In the command line `go` opens an area, a tab or a view, and `do` runs an action, such as `theme`, `language` and `mouse`, which have no key.
+The action overview is also the one search: type and it finds every area, page and command by name. `go` opens an area, a tab or a view, and `do` runs an action, such as `theme`, `language` and `mouse`, which have no key. {command} opens the same window, and {menu} opens it with the areas first.
 
 A changed field of a form carries a dot and its old value. While something is unsaved, a bar at the foot of the form holds save ({save}) and discard, and a click on its number of changes goes to the changed fields.
 

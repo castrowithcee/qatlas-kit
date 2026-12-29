@@ -362,6 +362,15 @@ func (s Styles) actionIcon(keys *Keymap, id ActionID) string {
 // ways are id and its second ways.
 func (k *Keymap) ways(id ActionID) []ActionID { return append([]ActionID{id}, k.SecondWays(id)...) }
 
+// namedWays are the ways of id in the order their keys are named: the action overview is named by ctrl+space first.
+func (k *Keymap) namedWays(id ActionID) []ActionID {
+	ids := k.ways(id)
+	if at := slices.Index(ids, ActionActionsCtrlSpace); id == ActionActions && at > 0 {
+		ids = slices.Insert(slices.Delete(ids, at, at+1), 0, ActionActionsCtrlSpace)
+	}
+	return ids
+}
+
 // wayUnder is the first of the ways of id with a key that acts under focus, such as f4 for the action overview in a
 // text field where k types a character; false where none has one. Only ways this view sees count, because the
 // result is shown as a key that acts.
@@ -373,7 +382,7 @@ func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 		if !k.known(w) {
 			continue
 		}
-		if label, ok := k.labelUnder(w, focus); ok && label != "" {
+		if label, ok := k.ownLabel(w, focus); ok && label != "" {
 			return w, true
 		}
 	}
@@ -524,8 +533,19 @@ type focusLabels struct {
 func (f focusLabels) KeyLabel(id ActionID) (string, bool) { return f.k.labelUnder(id, f.focus) }
 
 // labelUnder names the keys of id whatever page the view is on: an action is named by its ID, so a text, a help
-// page or a command can show the key of an action another page holds. Keys act per view; naming does not.
+// page or a command can show the key of an action another page holds. Keys act per view; naming does not. The action
+// overview is named by the key of its way on ctrl+space where that way has one.
 func (k *Keymap) labelUnder(id ActionID, focus InputFocus) (string, bool) {
+	if id == ActionActions && slices.Contains(k.SecondWays(id), ActionActionsCtrlSpace) && k.known(ActionActionsCtrlSpace) {
+		if label, ok := k.ownLabel(ActionActionsCtrlSpace, focus); ok && label != "" {
+			return label, true
+		}
+	}
+	return k.ownLabel(id, focus)
+}
+
+// ownLabel names the keys bound to id itself.
+func (k *Keymap) ownLabel(id ActionID, focus InputFocus) (string, bool) {
 	i, ok := k.index[id]
 	if !ok {
 		return "", false
