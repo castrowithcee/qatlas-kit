@@ -34,6 +34,7 @@ const (
 	TextMissing       tui.TextID = "snippetpick.missing"
 	TextDamaged       tui.TextID = "snippetpick.damaged"
 	TextComment       tui.TextID = "snippetpick.comment"
+	TextHistory       tui.TextID = "snippetpick.history"
 	TextGone          tui.TextID = "snippetpick.gone"
 
 	TextEmptyKey    tui.TextID = "snippetpick.empty.key"
@@ -119,6 +120,7 @@ const (
 	TextWarnMissing      tui.TextID = "snippetpick.save.warn.missing"
 	TextWarnMissingAll   tui.TextID = "snippetpick.save.warn.missingall"
 	TextWarnComment      tui.TextID = "snippetpick.save.warn.comment"
+	TextWarnHistory      tui.TextID = "snippetpick.save.warn.history"
 	TextChoiceYes        tui.TextID = "snippetpick.save.yes"
 	TextChoiceNo         tui.TextID = "snippetpick.save.no"
 	TextChoiceSh         tui.TextID = "snippetpick.save.sh"
@@ -191,6 +193,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextMissing:       "Not used: %s does not hold the script %s. Put it back, or let the snippet refer to another one.",
 			TextDamaged:       "Not used: the metadata of the script are damaged: %s.",
 			TextComment:       "Not used: a shell may read a comment before a value as code, and then the value too: %s. Take quotes, brackets, $ and other signs out of the comment, or put it after the last value.",
+			TextHistory:       "Not used: a shell may take a ! for its history and then read a value in quotes as code: %s. Put the text with the ! in single quotes.",
 			TextGone:          "it changed meanwhile and is no longer there",
 
 			TextEmptyKey:    "No snippets yet. Press %s to write the first one.",
@@ -276,6 +279,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextWarnMissing:      "The text refers to the script %s, which %s does not hold.",
 			TextWarnMissingAll:   "The text refers to the script %s, but %s holds no scripts yet.",
 			TextWarnComment:      "In the input line of a shell this is not used, as it may read the comment before a value as code. Take quotes, brackets, $ and other signs out of the comment, or put it after the last value.",
+			TextWarnHistory:      "In the input line of a shell this is not used, as it may take the ! for its history and then read a value in quotes as code. Put the text with the ! in single quotes.",
 			TextChoiceYes:        "yes",
 			TextChoiceNo:         "no",
 			TextChoiceSh:         "sh, bash, zsh",
@@ -297,8 +301,8 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextProblemPathNext:      "Choose another name such as backup/notes.sh.",
 			TextProblemArgs:          "The arguments cannot be read: %s",
 			TextProblemArgsNext:      "Close every quote, and let a list of entries stand alone.",
-			TextProblemQuoted:        "A placeholder stands in quotes: %s",
-			TextProblemQuotedNext:    "Move the placeholder out of the quotes, since the shell would not keep its values apart there.",
+			TextProblemQuoted:        "A placeholder stands in quotes where its value would not stay apart: %s",
+			TextProblemQuotedNext:    "Close the quotes. Move a list of entries, and what stands in $( ) or in backticks, out of them.",
 			TextProblemPosition:      "A placeholder stands where its value would not stay apart: %s",
 			TextProblemPositionNext:  "Move the placeholder to where it is an argument of its own, not in a comment, a here-document or an expansion.",
 			TextProblemOwnScript:     "The script %s lies in %s and not in your source.",
@@ -343,6 +347,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextMissing:       "Nicht verwendet: In %s fehlt das Skript %s. Lege es wieder an oder lass das Snippet auf ein anderes verweisen.",
 			TextDamaged:       "Nicht verwendet: Die Angaben zum Skript sind beschädigt: %s.",
 			TextComment:       "Nicht verwendet: Eine Shell liest einen Kommentar vor einem Wert womöglich als Code und dann auch den Wert: %s. Nimm Anführungszeichen, Klammern, $ und andere Zeichen aus dem Kommentar oder setze ihn hinter den letzten Wert.",
+			TextHistory:       "Nicht verwendet: Eine Shell bezieht ein ! womöglich auf ihren Verlauf und liest dann einen Wert in Anführungszeichen als Code: %s. Setze den Text mit dem ! in einfache Anführungszeichen.",
 			TextGone:          "Es hat sich inzwischen geändert und ist nicht mehr da",
 
 			TextEmptyKey:    "Noch keine Snippets. %s legt das erste an.",
@@ -428,6 +433,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextWarnMissing:      "Der Text verweist auf das Skript %s, das es in %s nicht gibt.",
 			TextWarnMissingAll:   "Der Text verweist auf das Skript %s, aber in %s gibt es noch keine Skripte.",
 			TextWarnComment:      "In der Eingabezeile einer Shell wird das nicht verwendet, weil sie den Kommentar vor einem Wert womöglich als Code liest. Nimm Anführungszeichen, Klammern, $ und andere Zeichen aus dem Kommentar oder setze ihn hinter den letzten Wert.",
+			TextWarnHistory:      "In der Eingabezeile einer Shell wird das nicht verwendet, weil sie das ! womöglich auf ihren Verlauf bezieht und dann einen Wert in Anführungszeichen als Code liest. Setze den Text mit dem ! in einfache Anführungszeichen.",
 			TextChoiceYes:        "ja",
 			TextChoiceNo:         "nein",
 			TextChoiceSh:         "sh, bash, zsh",
@@ -449,8 +455,8 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextProblemPathNext:      "Nimm einen anderen Namen wie backup/notizen.sh.",
 			TextProblemArgs:          "Die Argumente lassen sich nicht lesen: %s",
 			TextProblemArgsNext:      "Schließe jedes Anführungszeichen und lass die Liste der Einträge allein stehen.",
-			TextProblemQuoted:        "Ein Platzhalter steht in Anführungszeichen: %s",
-			TextProblemQuotedNext:    "Setze den Platzhalter außerhalb der Anführungszeichen, denn die Shell hielte seine Werte dort nicht auseinander.",
+			TextProblemQuoted:        "Ein Platzhalter steht in Anführungszeichen, in denen sein Wert nicht für sich bliebe: %s",
+			TextProblemQuotedNext:    "Schließe die Anführungszeichen. Setze eine Liste von Einträgen und was in $( ) oder in Backticks steht außerhalb von ihnen.",
 			TextProblemPosition:      "Ein Platzhalter steht dort, wo sein Wert nicht für sich bliebe: %s",
 			TextProblemPositionNext:  "Setze den Platzhalter dorthin, wo er ein eigenes Argument ist, nicht in einen Kommentar, ein Here-Dokument oder eine Expansion.",
 			TextProblemOwnScript:     "Das Skript %s liegt in %s und nicht in deiner Quelle.",

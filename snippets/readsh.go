@@ -27,10 +27,13 @@ func (r *reader) sh(nested bool) {
 	start := true // a word starts here, so # begins a comment
 	var docs []hereDoc
 	leaveIndex := func() {}
-	defer func() { leaveIndex() }()
+	defer func(word int) { leaveIndex(); r.word = word }(r.word)
 	for !r.done() {
 		rest, from, atStart := r.rest(), r.at, start
 		start = false
+		if atStart {
+			r.word = r.at
+		}
 		c := rest[0]
 		switch {
 		case isControl(c):
@@ -74,7 +77,7 @@ func (r *reader) sh(nested bool) {
 			r.take(3)
 		case r.has("<<"):
 			m := hereMark.FindStringSubmatch(rest)
-			if m == nil {
+			if m == nil || hasMark(rest, len(m[0])) {
 				r.lose("a here-document with an unusual mark")
 				r.take(2)
 				break
@@ -133,6 +136,7 @@ func (r *reader) sh(nested bool) {
 		}
 		if len(docs) > 0 && c != '\\' && strings.Contains(r.src[from:r.at], "\n") {
 			r.lose("a line break between a here-document and its text")
+			r.refuseFrom(from)
 		}
 	}
 	if nested {
@@ -163,6 +167,16 @@ func (r *reader) hereDocs(docs []hereDoc, nested bool) {
 	}
 }
 
+// hasMark reports whether a placeholder begins in the first n bytes of s.
+func hasMark(s string, n int) bool {
+	for i := range n {
+		if markAt(s[i:]) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // closedLine reports whether nothing in line of a here-document goes on in the next one, so that the next one can
 // hold the mark.
 func closedLine(line string) bool {
@@ -172,24 +186,51 @@ func closedLine(line string) bool {
 }
 
 func (r *reader) singleQuoted() {
+	defer r.quoted('\'')()
+	from := r.at
 	r.take(1)
-	n := strings.IndexByte(r.rest(), '\'')
-	if n < 0 {
-		r.lose("an open quote")
-		n = len(r.rest())
+	for !r.done() {
+		if r.src[r.at] == '\'' {
+			r.take(1)
+			return
+		}
+		if !r.placeholder() {
+			r.take(1)
+		}
 	}
-	r.skip(r.at+n, inQuotes, false)
-	r.take(1)
+	r.lose("an open quote")
+	r.refuseFrom(from)
 }
 
 func (r *reader) doubleQuoted() {
-	defer r.enter(inQuotes)()
+	defer r.quoted('"')()
+	from := r.at
 	r.take(1)
 	r.expanded(true)
+	if r.lost != "" {
+		r.refuseFrom(from)
+	}
+}
+
+// outside takes a placeholder in double quotes so that its value stands outside of them: they end before it and begin
+// again after it. A pair with nothing in it is left out. opened is the length of the text after the last opening quote.
+func (r *reader) outside(opened int) bool {
+	if markAt(r.rest()) == "" {
+		return false
+	}
+	if len(r.text) == opened {
+		r.text = r.text[:opened-1]
+	} else {
+		r.text = append(r.text, '"')
+	}
+	r.placeholder()
+	r.text = append(r.text, '"')
+	return true
 }
 
 // expanded reads text in which the shell replaces only $ and `, up to the closing " where quoted, else to the end.
 func (r *reader) expanded(quoted bool) {
+	opened, again := len(r.text), false // again: outside has opened the quotes
 	for !r.done() {
 		switch c := r.src[r.at]; {
 		case c == '\\':
@@ -198,12 +239,21 @@ func (r *reader) expanded(quoted bool) {
 			}
 			r.take(2)
 		case c == '"' && quoted:
-			r.take(1)
+			if again && len(r.text) == opened {
+				r.text = r.text[:opened-1]
+				r.at++
+			} else {
+				r.take(1)
+			}
 			return
 		case c == '$':
+			leave := r.enter(inQuotes)
 			r.dollar(true)
+			leave()
 		case c == '`':
 			r.backticks()
+		case quoted && r.outside(opened):
+			opened, again = 1, true
 		case !r.placeholder():
 			r.take(1)
 		}
@@ -246,6 +296,18 @@ func (r *reader) dollar(quoted bool) {
 		r.sh(true)
 	case r.has("${"):
 		r.parameter(quoted)
+	case (r.has("$$'") || r.has(`$$"`)) && !quoted:
+		// zsh reads $ and $' ', so \' does not end the quotes there.
+		if text, _, _ := strings.Cut(rest[3:], "'"); rest[2] == '\'' && strings.HasSuffix(text, `\`) {
+			r.doubt = true
+		}
+		defer r.enter(inQuotes)()
+		r.take(2)
+		if r.src[r.at] == '"' {
+			r.doubleQuoted()
+		} else {
+			r.singleQuoted()
+		}
 	case r.has("$["):
 		r.lose("$[")
 		r.take(2)
@@ -254,7 +316,14 @@ func (r *reader) dollar(quoted bool) {
 		if text, _, _ := strings.Cut(rest[2:], "'"); strings.HasSuffix(text, `\`) {
 			r.lose(`\' in $' '`)
 		}
+		defer r.enter(inQuotes)()
 		r.take(1)
+		r.singleQuoted()
+	case r.has(`$"`) && !quoted:
+		// bash looks up a translation of the whole string.
+		defer r.enter(inQuotes)()
+		r.take(1)
+		r.doubleQuoted()
 	case len(rest) > 1 && strings.IndexByte("$#?!@*-0123456789", rest[1]) >= 0:
 		r.take(2)
 	default:

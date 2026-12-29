@@ -1,11 +1,15 @@
-// Package cli maps errors to the exit codes and stderr diagnostics of a command-line program and checks
-// the confirmation of commands that ask or change data.
+// Package cli maps errors to the exit codes and stderr diagnostics of a command-line program, checks
+// the confirmation of commands that ask or change data and prints log lines.
 //
 // A Failure carries a validated code, a message and a next step for a person, optionally another one for
 // an agent. WriteError prints "<program>: <code>: <message>" and the next step of the route, adds an
 // optional detail as one JSON line, shows an external service's answer as a block of its own, and appends
 // usage text only for syntax errors. ExitCode maps any error to success, a runtime failure or a usage
 // problem.
+//
+// A LogWriter prints the lines of a log, each with an optional time and source, and in a terminal colours the
+// parts package logline tells apart, in the 16 colours of the terminal's own scheme, as tui.LogView does in the
+// theme of that scheme.
 //
 // # Always enforced
 //
@@ -20,6 +24,10 @@
 // without a terminal, an unconfirmed request becomes a failure that names the flag to repeat it with. A
 // data-changing request without a question always needs Confirm. Any answer but yes, and an aborted one,
 // refuses the request.
+//
+// A LogWriter shows every control character of a line and its source escaped, tabs as spaces, with and without
+// colour. It colours only a terminal, never a file or pipe, and neither with a non-empty NO_COLOR nor with
+// TERM=dumb. A Windows console is switched to take colour sequences; where that fails, the output stays plain.
 //
 // # Options
 //
