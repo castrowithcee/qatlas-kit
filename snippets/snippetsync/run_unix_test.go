@@ -62,11 +62,12 @@ func TestCancelReachesAProcessThatIsStarting(t *testing.T) {
 func TestCancelLetsAProgramTidyUp(t *testing.T) {
 	dir := t.TempDir()
 	started := filepath.Join(dir, "started")
-	_, err := cancelScript(t.Context(), `trap 'rm "$1"; exit 0' TERM; : >"$1"; while :; do sleep 0.01; done`, started, 0)
+	// The shell writes the file itself: a program for it would get the next request to end.
+	_, err := cancelScript(t.Context(), `trap ': >"$1.tidy"; exit 0' TERM; : >"$1"; while :; do sleep 0.01; done`, started, 0)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		t.Error(err)
 	}
-	if _, err := os.Lstat(started); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the program could not remove its file: %v", err)
+	if _, err := os.Lstat(started + ".tidy"); err != nil {
+		t.Errorf("the program could not tidy up: %v", err)
 	}
 }
