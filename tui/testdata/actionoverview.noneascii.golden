@@ -36,5 +36,5 @@ Garden  ok
   basil  r|   filter          Shows only the entries that match what you type.         f#|          
   basil  r|   reload          Reads the data again from its source.                    R||          
   basil  r|                                                                              |          
-  basil  r| enter run  esc/F4 close                                                      |          
+  basil  r| enter run  esc/ctrl+space close                                              |          
   basil  r#==============================================================================#          

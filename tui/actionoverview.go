@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -52,6 +53,16 @@ type ActionOverviewSpec struct {
 	// their order. Each needs Action, an ID of the application that the key table need not hold, and Name; Section is not
 	// read. The overview hands Action over as that of any row. Default: nil.
 	Targets []ActionOverviewRow
+	// Commands are the entries of the command line, so that one window finds actions, commands and places. They show
+	// only while text is typed, found by name, alias and description as CommandLine finds them. A chosen one is
+	// returned by ActionOverview.Command. NewActionOverview rejects what NewCommandLine rejects. Default: nil, no
+	// commands.
+	Commands []Command
+	// Context is the place the overview is opened from, which decides where a command acts.
+	Context Context
+	// Areas lists, before the rows and without typed text, the commands that name an area, hidden ones too, or
+	// where none does the unhidden go commands: the window of the menu key. Default: false.
+	Areas bool
 	// Hints are the actions the page shows in its action bar: those of FrameSpec.Bar and FrameSpec.Footer. One that has
 	// no row yet, such as enter, search and back, which the overview reads itself, gets one in "This screen" with the
 	// label of the hint, so every button of the bar has its key here, also one the bar has no room for. Moves get none.
@@ -76,12 +87,24 @@ const (
 	// narrowest sentence column before the sentence moves under the name.
 	actionOverviewKeyW        = 16
 	actionOverviewNameW       = 18
+	actionOverviewCommandW    = 22
 	actionOverviewMinSentence = 28
 )
 
 // keyRowRef starts the target item of a row of the overview, followed by the action of the row; filterRef is
-// the target item of the filter line.
-const keyRowRef = "\x00K"
+// the target item of the filter line. cmdRowRef starts that of a command, followed by its number.
+const (
+	keyRowRef = "\x00K"
+	cmdRowRef = "\x00C"
+)
+
+// ref is the target item of the row.
+func (r keyRow) ref() string {
+	if r.cmd > 0 {
+		return cmdRowRef + strconv.Itoa(r.cmd)
+	}
+	return keyRowRef + string(r.action)
+}
 
 // ActionOverview is the open action overview: the actions of the main levels that act on the active page and
 // those without a page, one row each with its keys, short name and sentence, in groups, over the screen as a
@@ -95,6 +118,9 @@ type ActionOverview struct {
 	page   int
 	query  textLine
 	chosen bool
+	// picked is the chosen command, counted from 1, and msg why the last one did not run.
+	picked int
+	msg    string
 	// spans are the rows of the last drawing and view its height in lines.
 	spans []keySpan
 	view  int
@@ -109,6 +135,10 @@ func (o *ActionOverview) groupColor(group TextID) ElementColor {
 		return ElementTurquoise
 	case TextHelpKeysAll:
 		return ElementViolet
+	case TextActionsGo:
+		return ElementGreen
+	case TextActionsCommands:
+		return ElementOrange
 	}
 	return ElementBlue
 }
@@ -124,6 +154,8 @@ type keyRow struct {
 	name   string
 	text   string
 	search string
+	// cmd is the command of the row, counted from 1; 0 for the row of an action.
+	cmd int
 }
 
 // NewActionOverview checks spec and returns the overview on its first row. keys is the view of the active page
@@ -150,6 +182,12 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 	for _, r := range spec.Targets {
 		if r.Action == "" || r.Name == "" {
 			return nil, fmt.Errorf("action overview: target %q needs Action and Name", r.Action)
+		}
+	}
+	if len(spec.Commands) > 0 {
+		var problems []error
+		if spec.Commands, problems = checkCommands(spec.Commands, keys); len(problems) > 0 {
+			return nil, errors.Join(problems...)
 		}
 	}
 	return &ActionOverview{spec: spec, keys: keys, text: text, page: 5}, nil
@@ -202,16 +240,16 @@ func (o *ActionOverview) modalKeys() []ActionID {
 // tool where name and explain are set. It reports false where no key is in force.
 func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 	k := o.keys
-	ids := []ActionID{a.ID}
-	for _, w := range k.SecondWays(a.ID) {
+	var ids []ActionID
+	for _, w := range k.namedWays(a.ID) {
 		// A listed action of another page names its own second ways; a row of this view shows only the ones it sees.
-		if k.known(w) || !k.known(a.ID) {
+		if w == a.ID || k.known(w) || !k.known(a.ID) {
 			ids = append(ids, w)
 		}
 	}
 	var labels []string
 	for _, id := range ids {
-		if label, _ := k.labelUnder(id, InputNavigation); label != "" {
+		if label, _ := k.ownLabel(id, InputNavigation); label != "" {
 			labels = append(labels, label)
 		}
 	}
@@ -250,6 +288,51 @@ func (o *ActionOverview) rows() []keyRow {
 		out = append(out, r)
 	}
 	return out
+}
+
+// commandRow is the row of the command at i.
+func (o *ActionOverview) commandRow(i int) keyRow {
+	c := o.spec.Commands[i]
+	group := TextActionsCommands
+	if c.Kind == CommandGo {
+		group = TextActionsGo
+	}
+	r := keyRow{action: c.Action, group: group, keys: commandKeyLabel(o.keys, c), name: Escape(c.fullName()),
+		text: Escape(o.text.Lookup(c.Description, c.DescriptionArgs...)), cmd: i + 1}
+	r.search = strings.ToLower(r.keys + " " + r.name + " " + r.text)
+	return r
+}
+
+// areaRows are the rows of ActionOverviewSpec.Areas.
+func (o *ActionOverview) areaRows() []keyRow {
+	if !o.spec.Areas {
+		return nil
+	}
+	var areas, goes []keyRow
+	for i, c := range o.spec.Commands {
+		switch {
+		case c.Area != "":
+			areas = append(areas, o.commandRow(i))
+		case c.Kind == CommandGo && !c.Hidden:
+			goes = append(goes, o.commandRow(i))
+		}
+	}
+	if len(areas) == 0 {
+		return goes
+	}
+	return areas
+}
+
+// initial are the rows without typed text.
+func (o *ActionOverview) initial() []keyRow { return append(o.areaRows(), o.rows()...) }
+
+// every are all rows typing can find, which set the columns.
+func (o *ActionOverview) every() []keyRow {
+	rows := o.rows()
+	for i := range o.spec.Commands {
+		rows = append(rows, o.commandRow(i))
+	}
+	return rows
 }
 
 // withHints adds the missing rows of the hints behind the rows of "This screen" without a subsection.
@@ -364,18 +447,20 @@ func (o *ActionOverview) clamp(n int) { o.cursor = max(min(o.cursor, n-1), 0) }
 func (o *ActionOverview) Selected() (ActionID, bool) {
 	rows := o.shown()
 	o.clamp(len(rows))
-	if len(rows) == 0 {
+	if len(rows) == 0 || rows[o.cursor].cmd > 0 {
 		return "", false
 	}
 	return rows[o.cursor].action, true
 }
 
 // Actions are the actions of the rows shown now, in their order. The second ways of an action stand in its row
-// and are not named.
+// and are not named, and the rows of commands not at all.
 func (o *ActionOverview) Actions() []ActionID {
 	var ids []ActionID
 	for _, r := range o.shown() {
-		ids = append(ids, r.action)
+		if r.cmd == 0 {
+			ids = append(ids, r.action)
+		}
 	}
 	return ids
 }
@@ -385,13 +470,12 @@ func (o *ActionOverview) Actions() []ActionID {
 // handled is false for every other key, which the application drops. A key that types a character is text for the
 // filter and acts on nothing.
 func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
-	o.chosen = false
+	o.chosen, o.picked = false, 0
 	// The keys of the filter come before the rows and the actions of an editor that share them.
 	if isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg) {
 		if handled, changed := o.query.edit(msg, false, o.keys); handled {
 			if changed {
-				o.cursor = 0
-				o.follow()
+				o.restart()
 			}
 			return "", true
 		}
@@ -409,10 +493,40 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 	}
 	handled, changed := o.query.edit(msg, false, o.keys)
 	if changed {
-		o.cursor = 0
-		o.follow()
+		o.restart()
 	}
 	return "", handled
+}
+
+// restart marks the first row, after the typed text changed.
+func (o *ActionOverview) restart() {
+	o.cursor, o.msg = 0, ""
+	o.follow()
+}
+
+// choose hands over the row r: the action of it, or for a command Keys.Enter, which Command then names. A command
+// that does not act keeps the overview open and says why.
+func (o *ActionOverview) choose(r keyRow) (ActionID, bool) {
+	if r.cmd == 0 {
+		o.chosen = true
+		return r.action, true
+	}
+	c := o.spec.Commands[r.cmd-1]
+	if ok, reason := c.Available(o.spec.Context); !ok {
+		o.msg = c.fullName() + ": " + reason
+		return "", true
+	}
+	o.chosen, o.picked, o.msg = true, r.cmd, ""
+	return o.spec.Keys.Enter, true
+}
+
+// Command is the command the last Update, Click or Act chose; false where it chose none. The application asks it
+// first and runs it as it runs one of the command line.
+func (o *ActionOverview) Command() (Command, bool) {
+	if o.picked == 0 {
+		return Command{}, false
+	}
+	return o.spec.Commands[o.picked-1].clone(), true
 }
 
 // Paste puts pasted text into the filter at its cursor, cleaned as a text line cleans it, and reports whether
@@ -421,8 +535,7 @@ func (o *ActionOverview) Paste(text string) bool {
 	if !o.query.insert(text) {
 		return false
 	}
-	o.cursor = 0
-	o.follow()
+	o.restart()
 	return true
 }
 
@@ -435,11 +548,14 @@ func (o *ActionOverview) Chosen() bool { return o.chosen }
 func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 	k := o.spec.Keys
 	n := len(o.shown())
-	o.chosen = false
+	o.chosen, o.picked = false, 0
 	if id == "" {
 		return "", false
 	}
-	switch id = o.keys.firstWay(id); id {
+	if id = o.keys.firstWay(id); id != k.Enter {
+		o.msg = ""
+	}
+	switch id {
 	case k.Overview, k.Back:
 		return id, true
 	case k.Enter:
@@ -447,9 +563,9 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 			o.follow()
 			return "", true
 		}
-		if a, ok := o.Selected(); ok {
-			o.chosen = true
-			return a, true
+		if rows := o.shown(); len(rows) > 0 {
+			o.clamp(len(rows))
+			return o.choose(rows[o.cursor])
 		}
 	case k.Search:
 	case k.Up:
@@ -480,7 +596,7 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 // on a row hands over its action, one on a key of the key line acts as its key does, and one
 // outside the frame closes the overview as Back does where CloseOutside is set.
 func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
-	o.chosen = false
+	o.chosen, o.picked = false, 0
 	switch {
 	case !r.Handled:
 		return "", false
@@ -490,11 +606,10 @@ func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 		}
 		return o.spec.Keys.Back, true
 	}
-	if id, ok := strings.CutPrefix(r.Item, keyRowRef); ok {
+	if strings.HasPrefix(r.Item, keyRowRef) || strings.HasPrefix(r.Item, cmdRowRef) {
 		for _, row := range o.shown() {
-			if row.action == ActionID(id) {
-				o.chosen = true
-				return row.action, true
+			if row.ref() == r.Item {
+				return o.choose(row)
 			}
 		}
 		return "", false
@@ -504,7 +619,10 @@ func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 
 // Wheel scrolls the list by the notches of the wheel, WheelTextLines a notch, stops at its ends and leaves the
 // selection where it is.
-func (o *ActionOverview) Wheel(steps int) { o.wheel(o.height(), o.view, steps) }
+func (o *ActionOverview) Wheel(steps int) {
+	o.msg = ""
+	o.wheel(o.height(), o.view, steps)
+}
 
 // CanWheel reports whether Wheel(steps) would scroll.
 func (o *ActionOverview) CanWheel(steps int) bool { return o.can(o.height(), o.view, steps) }
@@ -535,8 +653,11 @@ func (o *ActionOverview) Hints() []Hint {
 	k := o.spec.Keys
 	// The overview key may be text for the filter, so its second way names the close.
 	overview := k.Overview
-	if w, ok := o.keys.wayUnder(k.Overview, o.Input()); ok {
-		overview = w
+	for _, w := range o.keys.namedWays(k.Overview) {
+		if label, _ := o.keys.ownLabel(w, o.Input()); label != "" && o.keys.known(w) {
+			overview = w
+			break
+		}
 	}
 	return []Hint{{Action: k.Enter, Label: TextActionsRun},
 		{Action: k.Back, Label: TextHelpClose, Kind: HintAlways}, {Action: overview, Label: TextHelpClose, Kind: HintAlways},
@@ -586,7 +707,13 @@ func (o *ActionOverview) headings(styles Styles, width int, lines []string, firs
 func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Target) {
 	barAt := width - 1
 	width = max(width-1, 1)
-	all := o.rows()
+	var msg []string
+	if o.msg != "" {
+		msg = strings.Split(styles.Message(MessageError, o.text.Lookup(TextError, o.msg), width), "\n")
+		msg = msg[:min(len(msg), max(room-1, 0))]
+		room -= len(msg)
+	}
+	all := o.every()
 	rows := o.shown()
 	o.clamp(len(rows))
 	if len(rows) == 0 {
@@ -623,25 +750,27 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 		from, to := max(sp.start, o.offset), min(sp.to, o.offset+view)
 		if to > from {
 			targets = append(targets, Target{Rect: Rect{Y: from - o.offset, Width: width, Height: to - from},
-				Item: keyRowRef + string(rows[i].action)})
+				Item: rows[i].ref()})
 		}
 	}
 	out := slices.Clone(lines[o.offset:min(o.offset+view, len(lines))])
 	if first >= 0 {
 		o.page = last - first + 1
 	}
-	return styles.scrollBar(out, targets, scrollbar{part: o, at: o.offset, shown: len(out), total: len(lines)}, barAt, 0, len(out), "")
+	out, targets = styles.scrollBar(out, targets, scrollbar{part: o, at: o.offset, shown: len(out), total: len(lines)}, barAt, 0, len(out), "")
+	return append(out, msg...), targets
 }
 
 // wanted is the height the list asks for in the frame: every row of every group, so the frame keeps its size
 // while a filter is typed.
 func (o *ActionOverview) wanted(styles Styles, width int) int {
-	rows := o.rows()
-	if len(rows) == 0 {
-		return 2
+	rows, high := o.initial(), 2
+	if len(rows) > 0 {
+		lines, _ := o.build(styles, width, rows, o.every(), true)
+		high = len(lines)
 	}
-	lines, _ := o.build(styles, width, rows, rows, true)
-	return len(lines)
+	// With commands the frame leaves room for what typing finds.
+	return max(high, min(len(o.spec.Commands), maxCommandRows))
 }
 
 // Overlay draws the overview with styles over screen, the drawn screen of width by height cells: the screen

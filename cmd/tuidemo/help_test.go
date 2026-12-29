@@ -93,12 +93,14 @@ func TestHelpSearchTakesTextAndFindsPages(t *testing.T) {
 // The help lists no keys. Its line to the action overview closes it and a click on it opens the overview.
 func TestHelpPointsToTheActionOverviewAndAClickOpensIt(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	// Tall enough for the whole first page, whose last line leads to the overview.
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
 	m.Update(tea.KeyPressMsg{Code: '?', Text: "?"})
 	if topOf(m) != topHelp {
 		t.Fatalf("? opens kind %q, want the help", topOf(m))
 	}
 	plain := ansi.Strip(m.view)
-	if !strings.Contains(plain, "All keys: k/F4") || strings.Contains(plain, "This screen") || strings.Contains(plain, "Everywhere") {
+	if !strings.Contains(plain, "All keys: ctrl+space/k/F4") || strings.Contains(plain, "This screen") || strings.Contains(plain, "Everywhere") {
 		t.Errorf("the help has no line to the overview or still lists keys:\n%s", plain)
 	}
 	clickAction(t, m, tui.ActionActions)

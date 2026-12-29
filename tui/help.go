@@ -501,11 +501,11 @@ func (h *Help) rows(width int, styles Styles) []textRow {
 // table has no ActionActions with a key.
 func (h *Help) keysRef(width int, styles Styles) []textRow {
 	var labels []string
-	for _, id := range h.keys.ways(ActionActions) {
+	for _, id := range h.keys.namedWays(ActionActions) {
 		if !h.keys.known(id) {
 			continue
 		}
-		if label, ok := h.keys.labelUnder(id, InputNavigation); ok && label != "" {
+		if label, ok := h.keys.ownLabel(id, InputNavigation); ok && label != "" {
 			labels = append(labels, label)
 		}
 	}

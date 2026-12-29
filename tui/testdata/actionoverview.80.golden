@@ -40,5 +40,5 @@ Garden  ok
   |   reload          Reads the data again from its source.                R |  
   |   update          Checks for a new version and installs it.            U |  
   |                                                                          |  
-  | enter run  esc/F4 close                                                  |  
+  | enter run  esc/ctrl+space close                                          |  
   #==========================================================================#  

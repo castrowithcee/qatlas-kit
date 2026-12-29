@@ -289,12 +289,12 @@ func TestPickerExtraHintsOpenHelpAndCommandLineByKeyAndClick(t *testing.T) {
 	act(t, term, keyEsc, "Search…")
 	act(t, term, keyEsc, pickBody)
 	act(t, term, "p", "Choose a bed")
-	act(t, term, "\x1b[19~", "go overview") // f8
+	act(t, term, "\x1b[19~", "Everywhere") // f8
 	gone(t, term, "Choose a bed")
 	act(t, term, keyEsc, pickBody)
 	act(t, term, "p", "Choose a bed")
 	clickOn(t, term, "F9 help", "About the workbench")
 	act(t, term, keyEsc, "F9 help")
-	clickOn(t, term, "F8 commands", "go overview")
+	clickOn(t, term, "F8 commands", "Everywhere")
 	gone(t, term, "Choose a bed")
 }

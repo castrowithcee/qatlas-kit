@@ -20,11 +20,11 @@ These points are the same in every application, so that a person who knows one f
 | --- | --- | --- |
 | `?` | help | The help page of the current screen |
 | `f9` | help | The same from a text field, a dialog and a form |
-| `k` | actions | Action overview: a dialog over the screen with what can be done here |
+| `ctrl+space` | actions | Action overview: a dialog over the screen with what can be done here, and the search over everything |
+| `k` | actions | The same, where nothing is typed |
 | `f4` | actions | The same from a text field |
-| `ctrl+space` | actions | The same from anywhere |
-| `:` | commands | Command line: goes to an area or page, or runs an action, by name |
-| `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
+| `:` | commands | The same window with the cursor in its search |
+| `m` | menu | The same window with the areas and their pages first |
 | `esc` | back | One step back, or closes what is open |
 | `q` | quit | Quits |
 | `ctrl+c` | quit | Copies what is selected; else quits at once, without asking, but never while text is typed |
@@ -64,12 +64,14 @@ These points are the same in every application, so that a person who knows one f
 | Place | Answers | Holds |
 | --- | --- | --- |
 | Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label and their icon, and "actions" and "help" at the right end |
-| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere. Typing searches it at once |
-| Menu, `m` | Where can I go? | All areas and their pages, no actions |
-| Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
+| Action overview, `ctrl+space` | What can I do here, and where to? | Without typing, every action of the current page that acts right now, with its key and a sentence, then the few that work everywhere. Typing also finds every area, page and command |
 
-- **`k` is no reference of all keys.** It holds nothing of other pages, not even dimmed, and never becomes a way to
-  them. A list over all pages grows until nobody can use it.
+- **One window is the standard** for every tool with commands: hand them over as `ActionOverviewSpec.Commands` and
+  open the overview for the actions, `:` and `m`, the last with `Areas`. `tui.CommandLine` and `tui.PathNav` stay
+  blocks of their own for a tool that decides against it.
+- **"Everywhere" is a short list.** What a person reaches by name is a command and shows only while typing.
+- **`k` is no reference of all keys.** Without typing it holds nothing of other pages, not even dimmed. A list over
+  all pages grows until nobody can use it.
 - **`k` relieves the action bar.** Name the important actions of a page, the most important first, and do not squeeze
   in the rest: what does not fit stands in `k`. A key acts whether or not the bar names it.
 - **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. Name an icon on each action
@@ -104,7 +106,7 @@ These points are the same in every application, so that a person who knows one f
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
   nobody has to find it to find an action. It shows the same icons, the key at the right, and a line
-  between the groups the application sets (`Hint.GroupStart`). It is not the menu `m`, which leads to other pages.
+  between the groups the application sets (`Hint.GroupStart`). It does not lead to other pages.
 - **Every command has a kind**, a prefix before its name that is not translated. `go` leads to an area or a page, or
   only opens something, such as a view, a log or a form. `do` triggers or switches something: "go harvest" opens the
   area, "do weigh" weighs the selected hive. The kind is `Command.Kind`, never a part of the name.
@@ -116,9 +118,11 @@ These points are the same in every application, so that a person who knows one f
 Common actions sit on the same key in every application. The kit accepts any other key, but the suggestion holds until
 the person you build for has decided something else.
 
-`ctrl+space` opens the action overview in addition to `k` and `f4`. Terminals send it as NUL, also called `ctrl+@`, and
+`ctrl+space` is the key the kit names for the action overview. Terminals send it as NUL, also called `ctrl+@`, and
 tmux and GNU screen pass it on in their default setup. An input method, a desktop system or an editor terminal such as
-that of VS Code may take it first, so never offer it as the only way.
+that of VS Code may take it first, so never offer it as the only way: `k`, `f4` and `:` open the same window. Where a
+tool runs inside a program that uses `ctrl+space` itself, holding `ctrl` and pressing space twice opens the window of
+the tool, provided that program passes the second press on.
 
 | Key | Action | Meaning |
 | --- | --- | --- |
@@ -250,7 +254,7 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    *Default:* the header and status bar described above, with the note on a newer release where the application updates
    itself.
 4. Which actions does each page have, and on which keys? Which of them stand in the action bar, and which one is the most
-   important? Which commands does `:` offer?
+   important? Which commands does the overview find?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for
    every area and page, a `do` command for the actions that help by name.
 5. Which settings belong to the device, to the application and to a single object, and where does each live? Do they

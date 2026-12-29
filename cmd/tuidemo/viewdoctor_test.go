@@ -97,7 +97,7 @@ func clickAction(t *testing.T, m *model, action tui.ActionID) tea.Cmd {
 	return nil
 }
 
-// openByCommand opens the doctor view by the command line and runs its checks.
+// openByCommand opens the doctor view by the command of the overview and runs its checks.
 func openByCommand(m *model) {
 	m.Update(tea.KeyPressMsg{Code: ':', Text: ":"})
 	keys(m, "d", "o", "c", "t", "o", "r")
@@ -118,14 +118,14 @@ func mark(t *testing.T, m *model, check string) {
 	t.Fatalf("the finding of %q cannot be marked", check)
 }
 
-func TestDoctorOpensByTheCommandLineFromEveryArea(t *testing.T) {
+func TestDoctorOpensByItsCommandFromEveryArea(t *testing.T) {
 	for _, g := range groups() {
 		m := testModel(t, uiprefs.IconsNone)
 		m.settingsPage = true
 		m.openArea(g.area.ID)
 		openByCommand(m)
-		if m.area != "views" || m.tab() != "doctor" || m.zone != tui.ZoneRows || topOf(m) == topCommands {
-			t.Fatalf("from %s: area %q, tab %q, zone %q, command line open %v", g.area.ID, m.area, m.tab(), m.zone, topOf(m) == topCommands)
+		if m.area != "views" || m.tab() != "doctor" || m.zone != tui.ZoneRows || topOf(m) == topOverview {
+			t.Fatalf("from %s: area %q, tab %q, zone %q, overview open %v", g.area.ID, m.area, m.tab(), m.zone, topOf(m) == topOverview)
 		}
 		for _, want := range []string{"Garden service", "Free disk space", "Backup target", "Program version", "System clock"} {
 			if !strings.Contains(ansi.Strip(m.view), want) {

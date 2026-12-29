@@ -6,7 +6,7 @@ keywords: [Tasten, Tastentabelle]
 
 Die Tastentabelle hat für jede Taste einen Platz. Die Leiste oben enthält die wichtigsten Aktionen des sichtbaren Bildes. Die Aktionsübersicht ({keys}) nennt jede Aktion dieses Bildes und die überall gültigen, jede mit Kurzname und Satz. Die Tasten anderer Bilder führt sie nicht auf.
 
-In einen anderen Bereich wechselst du über das Menü ({menu}) oder die Befehlszeile ({command}). In der Befehlszeile öffnet `go` einen Bereich, einen Reiter oder eine Ansicht, und `do` führt eine Aktion aus, etwa `theme`, `language` und `mouse`, die keine Taste haben.
+Die Aktionsübersicht ist zugleich die eine Suche: Tippen findet jeden Bereich, jede Seite und jeden Befehl über den Namen. `go` öffnet einen Bereich, einen Reiter oder eine Ansicht, und `do` führt eine Aktion aus, etwa `theme`, `language` und `mouse`, die keine Taste haben. {command} öffnet dasselbe Fenster, {menu} zeigt darin zuerst die Bereiche.
 
 Ein geändertes Feld eines Formulars trägt einen Punkt und seinen alten Wert. Solange etwas nicht gespeichert ist, steht unten am Formular eine Leiste mit Speichern ({save}) und Verwerfen, und ein Klick auf die Zahl der Änderungen führt zu den geänderten Feldern.
 

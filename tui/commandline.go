@@ -125,6 +125,17 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 	if len(commands) == 0 {
 		errs = append(errs, errors.New("the command line holds no command"))
 	}
+	list, problems := checkCommands(commands, keys)
+	errs = append(errs, problems...)
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	return &CommandLine{commands: list, nav: nav, outside: spec.CloseOutside, keys: keys, text: text}, nil
+}
+
+// checkCommands copies commands and reports what NewCommandLine and NewActionOverview reject about them.
+func checkCommands(commands []Command, keys *Keymap) ([]Command, []error) {
+	var errs []error
 	// A name is taken per kind, because the prefix tells a go and a do command apart; a command without kind has
 	// no prefix, so its name clashes with every command.
 	type owner struct {
@@ -207,10 +218,7 @@ func NewCommandLine(spec CommandLineSpec, keys *Keymap, text Translator) (*Comma
 		}
 		effects[e] = c.Name
 	}
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
-	}
-	return &CommandLine{commands: list, nav: nav, outside: spec.CloseOutside, keys: keys, text: text}, nil
+	return list, errs
 }
 
 func commandName(n string) bool {
@@ -260,7 +268,19 @@ func (c *CommandLine) Paste(text string) bool {
 // commands of that kind, which match the rest of the text alike and list unhidden when it is empty; the
 // commands of the other kind drop out, and a command without kind still matches the whole text.
 func (c *CommandLine) Matches() []Command {
-	raw := c.line.String()
+	var matches []Command
+	for _, group := range rankCommands(c.commands, c.line.String()) {
+		for _, i := range group {
+			matches = append(matches, c.commands[i])
+		}
+	}
+	return matches
+}
+
+// rankCommands are the indexes of the commands that match raw, in the four groups and by the rules of
+// CommandLine.Matches: exact, begins with, a word begins with, holds inside a word. Empty text puts the unhidden
+// commands into the first group.
+func rankCommands(commands []Command, raw string) (groups [4][]int) {
 	query := normalizeCommand(raw)
 	var kind CommandKind
 	rest := query
@@ -268,17 +288,13 @@ func (c *CommandLine) Matches() []Command {
 	if word, tail, ok := strings.Cut(strings.ToLower(strings.TrimLeftFunc(raw, unicode.IsSpace)), " "); ok && (word == string(CommandGo) || word == string(CommandDo)) {
 		kind, rest = CommandKind(word), normalizeCommand(tail)
 	}
-	if query == "" {
-		var shown []Command
-		for _, cmd := range c.commands {
+	for i, cmd := range commands {
+		if query == "" {
 			if !cmd.Hidden {
-				shown = append(shown, cmd)
+				groups[0] = append(groups[0], i)
 			}
+			continue
 		}
-		return shown
-	}
-	var groups [4][]Command
-	for _, cmd := range c.commands {
 		q := query
 		if cmd.Kind != CommandKindNone && kind != CommandKindNone {
 			if cmd.Kind != kind {
@@ -290,7 +306,7 @@ func (c *CommandLine) Matches() []Command {
 		if q == "" {
 			// "go " alone lists the unhidden commands of the kind.
 			if !cmd.Hidden {
-				groups[0] = append(groups[0], cmd)
+				groups[0] = append(groups[0], i)
 			}
 			continue
 		}
@@ -307,10 +323,10 @@ func (c *CommandLine) Matches() []Command {
 			}
 		}
 		if rank < len(groups) {
-			groups[rank] = append(groups[rank], cmd)
+			groups[rank] = append(groups[rank], i)
 		}
 	}
-	return append(append(append(groups[0], groups[1]...), groups[2]...), groups[3]...)
+	return groups
 }
 
 // Update handles a key of the open command line. done reports that the line closes: with the zero Command for
@@ -406,17 +422,11 @@ func (c *CommandLine) run(matches []Command) (Command, bool) {
 	}
 	cmd := matches[min(c.cursor, len(matches)-1)]
 	if ok, reason := cmd.Available(c.ctx); !ok {
-		name := cmd.Name
-		if cmd.Kind != CommandKindNone {
-			name = string(cmd.Kind) + " " + name
-		}
-		c.msg = name + ": " + reason
+		c.msg = cmd.fullName() + ": " + reason
 		return Command{}, false
 	}
 	c.Reset()
-	cmd.Aliases = append([]string(nil), cmd.Aliases...)
-	cmd.DescriptionArgs = append([]any(nil), cmd.DescriptionArgs...)
-	return cmd, true
+	return cmd.clone(), true
 }
 
 // View draws the command line with styles as a panel of width by height cells: the input line, the matches
@@ -522,16 +532,32 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 }
 
 // keyLabel is the key column of a command: the keys of its action in force, or the one key it names.
-func (c *CommandLine) keyLabel(cmd Command) string {
+func (c *CommandLine) keyLabel(cmd Command) string { return commandKeyLabel(c.keys, cmd) }
+
+func commandKeyLabel(keys *Keymap, cmd Command) string {
 	if cmd.Key == 0 {
-		return Escape(c.keys.Label(cmd.Action))
+		return Escape(keys.Label(cmd.Action))
 	}
-	if !c.keys.named(cmd.Action) {
+	if !keys.named(cmd.Action) {
 		return ""
 	}
 	// A replaced key takes the place of the single default key, and an extra key goes after the defaults, so
 	// the position of a default key holds under every binding.
-	return Escape(c.keys.KeyNameLabel(c.keys.bound[c.keys.index[cmd.Action]][cmd.Key-1]))
+	return Escape(keys.KeyNameLabel(keys.bound[keys.index[cmd.Action]][cmd.Key-1]))
+}
+
+// fullName is the name of cmd with the word of its kind before it.
+func (cmd Command) fullName() string {
+	if cmd.Kind != CommandKindNone {
+		return string(cmd.Kind) + " " + cmd.Name
+	}
+	return cmd.Name
+}
+
+func (cmd Command) clone() Command {
+	cmd.Aliases = append([]string(nil), cmd.Aliases...)
+	cmd.DescriptionArgs = append([]any(nil), cmd.DescriptionArgs...)
+	return cmd
 }
 
 // iconWidth is the width of the icon column: the widest icon of any command, so the column does not change
