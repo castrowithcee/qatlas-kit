@@ -5,6 +5,9 @@
 //	set, err := tui.NewIcons(tui.IconsSpec{Icons: icons.General(), Own: own, Environ: os.Environ()})
 //	area := tui.Area{ID: "start", Title: titleStart, IconName: icons.Home}
 //
+// Which icon stands for a place or an action is not the choice of an application: tui.StandardIcons holds one icon for
+// each meaning, and tuitest.CheckIcons tests an application against it. A meaning the table lacks is added there.
+//
 // The package stands apart from tui, so a program that does not import it carries none of the pictures. How an icon is
 // drawn, as a picture, a Nerd Font glyph or a symbol, is the contract of tui.Icons.
 //
