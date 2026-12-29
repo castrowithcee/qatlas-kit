@@ -45,6 +45,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`i18n`](i18n): holds the language choice of an application and the lookup of its texts.
 - [`jsonschema`](jsonschema): checks JSON values against a strict subset of JSON Schema and names the first violation.
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
+- [`logline`](logline): tells the parts of a log line apart, such as the time, the level and an address, for the colours of a log view and of printed lines.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
