@@ -74,11 +74,9 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 			t.Errorf("%s/%s: a click on the button opens kind %q, want the overview", where.area, where.tab, topOf(m))
 		}
 		closeAll(m)
-		// Flat, k is text of the search, which TestCtrlSpaceOpensTheOverviewAndTypingFilters covers.
-		m.setLook(tui.FieldsFramed)
 		at()
 		for _, open := range opens {
-			for _, close := range []tea.KeyPressMsg{kKey, f4Key, {Code: tea.KeyEscape}} {
+			for _, close := range []tea.KeyPressMsg{f4Key, {Code: tea.KeyEscape}} {
 				m.Update(open)
 				if topOf(m) != topOverview {
 					t.Fatalf("%s/%s: %s opens kind %q, want the action overview", where.area, where.tab, open.String(), topOf(m))
@@ -95,29 +93,22 @@ func TestActionOverviewOpensByKOutsideATextFieldAndByF4Everywhere(t *testing.T) 
 	}
 }
 
-func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
+func TestActionOverviewRunsTheActionByEnterAndClick(t *testing.T) {
 	// The actions of the work tab, a page of its own, run from the overview; the overview names them for that page only.
 	open := func() *model {
 		m := testModel(t, uiprefs.IconsNone)
-		m.setLook(tui.FieldsFramed)
 		m.openArea("frame")
 		m.tabs["frame"] = "work"
 		m.Update(kKey)
 		return m
 	}
-	// By its key.
+	// By enter on the best match of the search.
 	m := open()
-	m.Update(tea.KeyPressMsg{Code: 's', Text: "s"})
-	if topOf(m) != "" || !m.working {
-		t.Errorf("the key did not close the overview and run the action: open %q, working %v", topOf(m), m.working)
-	}
-	// By enter on the selected row, found by the filter.
-	m = open()
-	for _, k := range []string{"/", "s", "t", "a", "r", "t", "enter"} {
+	for _, k := range []string{"s", "t", "a", "r", "t"} {
 		keys(m, k)
 	}
-	if topOf(m) != topOverview {
-		t.Fatal("enter ended the filter without keeping the overview open")
+	if topOf(m) != topOverview || m.working {
+		t.Fatalf("a letter in the search acted: open %q, working %v", topOf(m), m.working)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if topOf(m) != "" || !m.working {
@@ -125,7 +116,7 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	}
 	// By a click on its row.
 	m = open()
-	for _, k := range []string{"/", "s", "t", "a", "r", "t", "enter"} {
+	for _, k := range []string{"s", "t", "a", "r", "t"} {
 		keys(m, k)
 	}
 	for y, line := range strings.Split(ansi.Strip(m.view), "\n") {
@@ -137,18 +128,13 @@ func TestActionOverviewRunsTheActionByKeyEnterAndClick(t *testing.T) {
 	if topOf(m) != "" || !m.working {
 		t.Errorf("a click did not run the action: open %q, working %v", topOf(m), m.working)
 	}
-	// While the filter runs, letters are text.
-	m = open()
-	keys(m, "/", "q")
-	if topOf(m) != topOverview || m.windows.Top().(*tui.ActionOverview).Input() != tui.InputText {
-		t.Errorf("a letter in the filter acted: kind %q", topOf(m))
-	}
 }
 
 // There is no footer, the workspace reaches the last row; at 100 columns help, commands, info, quit, the menu and
 // the overview stand in the action bar as click targets, and a click on the last opens the overview.
 func TestCommonActionsStayReachableInTheBar(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.prefs.StatusTop = true // a footer, which this page has none of
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	for _, area := range []tui.AreaID{"overview", "frame", "lists", "forms"} {
 		m.openArea(area)

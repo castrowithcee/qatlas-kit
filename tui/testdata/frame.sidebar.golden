@@ -1,6 +1,6 @@
-[1mexample[m  [2mv1.4.0[m                                                            [1m●[m store open  [2msession off[m
+[1mexample[m  [2mv1.4.0[m                                                                                     
 [2m──────────────────────────┬─────────────────────────────────────────────────────────────────────────[m
-    ◆  Overview           [2m│[m[7m open [m[7m•[m[7m save [m[7m•[m[7m quit [m[7m•[m[7m info [m[7m                                        [m[7m help [m
+    ◆  Overview           [2m│[m[7m open [m[7m save [m[7m quit [m[7m info [m[7m                                           [m[7m help [m
     ▦  Items              [2m│[mfirst line                                                               
 [1m  ▾ 🏠 Settings           [m[2m│[msecond line                                                              
 [2m         General          [m[2m│[m                                                                         
@@ -11,4 +11,4 @@
                           [2m│[m                                                                         
 [7m  « Collapse              [m[2m│[m                                                                         
 [2m──────────────────────────┴─────────────────────────────────────────────────────────────────────────[m
-                                                                                                [2m3/12[m
+[2m3/12[m                                                                       [1m●[m store open  [2msession off[m

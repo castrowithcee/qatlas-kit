@@ -8,7 +8,7 @@ import (
 )
 
 func choiceSpec(width int) FrameSpec {
-	spec := sampleSpec(width, 6)
+	spec := topSpec(width, 6)
 	spec.Nav = NavHeaderChoice
 	spec.Workspace = "body"
 	return spec
@@ -166,7 +166,7 @@ func TestGoldenHeaderChoice(t *testing.T) {
 			spec := choiceSpec(tt.width)
 			if tt.icons {
 				spec = iconSpec(tt.width)
-				spec.Nav, spec.Height, spec.Workspace = NavHeaderChoice, 6, "body"
+				spec.Nav, spec.Height, spec.Workspace, spec.StatusTop = NavHeaderChoice, 6, "body", true
 			}
 			spec.ActiveArea, spec.Focus = tt.area, tt.focus
 			if tt.icons {

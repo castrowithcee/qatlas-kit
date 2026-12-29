@@ -36,10 +36,10 @@ func drawForm(t *testing.T, f *Form, width, height int) ([]string, []Target) {
 	return strings.Split(ansi.Strip(view), "\n"), ts
 }
 
-// boxRows counts the framed rows of the first field.
-func boxRows(lines []string) int {
-	from := slices.IndexFunc(lines, func(l string) bool { return strings.ContainsAny(l, "╭╔") })
-	to := slices.IndexFunc(lines, func(l string) bool { return strings.ContainsAny(l, "╰╚") })
+// fieldLines counts the rows of the first field between its label and its line.
+func fieldLines(lines []string) int {
+	from := 0
+	to := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "━━") })
 	if strings.Contains(lines[to-1], "was:") {
 		to--
 	}
@@ -49,7 +49,7 @@ func boxRows(lines []string) int {
 func TestTextAreaGrowsScrollsAndKeepsItsText(t *testing.T) {
 	f := areaForm(t, nil)
 	lines, _ := drawForm(t, f, 60, 30)
-	if got := boxRows(lines); got != 1 {
+	if got := fieldLines(lines); got != 1 {
 		t.Fatalf("empty area has %d rows", got)
 	}
 	for range 11 {
@@ -58,7 +58,7 @@ func TestTextAreaGrowsScrollsAndKeepsItsText(t *testing.T) {
 	}
 	typeForm(f, "end")
 	lines, ts := drawForm(t, f, 60, 30)
-	if got := boxRows(lines); got != 8 {
+	if got := fieldLines(lines); got != 8 {
 		t.Fatalf("full area has %d rows:\n%s\n%q", got, strings.Join(lines, "\n"), f.Values()["cmd"].Text)
 	}
 	if !strings.Contains(strings.Join(lines, "\n"), "end") || !slices.ContainsFunc(ts, func(t Target) bool { return t.bar.part != nil }) {
@@ -142,39 +142,37 @@ func TestTagsAddRemoveAndKeepTheTypedRest(t *testing.T) {
 
 func TestTagSuggestionsAndClicks(t *testing.T) {
 	for _, width := range []int{80, 20} {
-		for _, look := range []FieldLook{FieldsFramed, FieldsFlat} {
-			f := areaForm(t, func(s *FormSpec) { s.FieldLook = look })
-			if err := f.SetValue("tags", FormValue{Tags: []string{"漢字漢字漢字漢字漢字漢字漢字漢字漢字", "🌱 seedling", "x\ty"}}); err != nil {
-				t.Fatal(err)
+		f := areaForm(t, nil)
+		if err := f.SetValue("tags", FormValue{Tags: []string{"漢字漢字漢字漢字漢字漢字漢字漢字漢字", "🌱 seedling", "x\ty"}}); err != nil {
+			t.Fatal(err)
+		}
+		f.Focus("tags")
+		typeForm(f, "ba")
+		lines, ts := drawForm(t, f, width, 40)
+		formKeys(f, "down")
+		formKeys(f, "tab")
+		if got := f.Values()["tags"].Tags; len(got) != 4 || got[3] != "basil" || f.Focused() != "tags" {
+			t.Fatalf("suggestion gave %q", got)
+		}
+		lines, ts = drawForm(t, f, width, 40)
+		var signs []Target
+		for _, target := range ts {
+			if strings.HasPrefix(target.Item, formChipRef) {
+				signs = append(signs, target)
 			}
-			f.Focus("tags")
-			typeForm(f, "ba")
-			lines, ts := drawForm(t, f, width, 40)
-			formKeys(f, "down")
-			formKeys(f, "tab")
-			if got := f.Values()["tags"].Tags; len(got) != 4 || got[3] != "basil" || f.Focused() != "tags" {
-				t.Fatalf("suggestion gave %q", got)
+		}
+		if len(signs) != 4 {
+			t.Fatalf("width %d: %d signs:\n%s", width, len(signs), strings.Join(lines, "\n"))
+		}
+		for _, sign := range signs {
+			if got := ansi.Cut(lines[sign.Rect.Y], sign.Rect.X, sign.Rect.X+2); got != "×]" {
+				t.Fatalf("width %d: sign at %+v is %q:\n%s", width, sign.Rect, got, strings.Join(lines, "\n"))
 			}
-			lines, ts = drawForm(t, f, width, 40)
-			var signs []Target
-			for _, target := range ts {
-				if strings.HasPrefix(target.Item, formChipRef) {
-					signs = append(signs, target)
-				}
-			}
-			if len(signs) != 4 {
-				t.Fatalf("width %d look %d: %d signs:\n%s", width, look, len(signs), strings.Join(lines, "\n"))
-			}
-			for _, sign := range signs {
-				if got := ansi.Cut(lines[sign.Rect.Y], sign.Rect.X, sign.Rect.X+2); got != "×]" {
-					t.Fatalf("width %d look %d: sign at %+v is %q:\n%s", width, look, sign.Rect, got, strings.Join(lines, "\n"))
-				}
-			}
-			f.Focus("name")
-			f.Click(MouseResult{Handled: true, Item: signs[1].Item, Zone: ZoneForm})
-			if got := f.Values()["tags"].Tags; len(got) != 3 || slices.Contains(got, "🌱 seedling") {
-				t.Fatalf("click left %q", got)
-			}
+		}
+		f.Focus("name")
+		f.Click(MouseResult{Handled: true, Item: signs[1].Item, Zone: ZoneForm})
+		if got := f.Values()["tags"].Tags; len(got) != 3 || slices.Contains(got, "🌱 seedling") {
+			t.Fatalf("click left %q", got)
 		}
 	}
 }
@@ -205,18 +203,14 @@ func TestGoldenFormArea(t *testing.T) {
 	for _, tt := range []struct {
 		name, look string
 		w, h       int
-		flat       bool
 	}{
-		{"formarea.wide.golden", "noneascii", 72, 20, false},
-		{"formarea.wide.dark.golden", "dark", 72, 20, false},
-		{"formarea.narrow.golden", "noneascii", 26, 30, false},
-		{"formarea.flat.golden", "noneascii", 40, 26, true},
+		{"formarea.wide.golden", "noneascii", 72, 20},
+		{"formarea.wide.dark.golden", "dark", 72, 20},
+		{"formarea.narrow.golden", "noneascii", 26, 30},
+		{"formarea.flat.golden", "noneascii", 40, 26},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			f := areaForm(t, func(s *FormSpec) {
-				if tt.flat {
-					s.FieldLook = FieldsFlat
-				}
 				s.Fields[0].Rows = 4
 				s.Fields[0].Value = FormValue{Text: "cd /tmp\nfor f in *; do\n  echo 漢字 \"$f\"\ndone\nexit 0"}
 				s.Fields[1].Value = FormValue{Tags: []string{"shell", "a very long entry that wraps inside its chip", "x\ty"}}

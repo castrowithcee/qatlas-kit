@@ -6,15 +6,15 @@ $ just ship '0.3.0' --to '{{targ
   echo '0.3.0' '{{retries}}' '27  
   000' '{{until}}'                
                                   
-          #=====================#|
-> note    | _                   ||
-          #=====================#|
-          one sentence for the   |
-          people who read the log|
-          of the garden and want #
-          to know why            #
-          +---------------------+#
-  who     | leer                ||
-          +---------------------+|
+note                             |
+ _                               |
+=================================|
+one sentence for the people who  |
+read the log of the garden and   #
+want to know why                 #
+who                              #
+ leer                            |
+---------------------------------|
+                                 |
                                   
         [ Zurück ]  [ Verwenden ] 

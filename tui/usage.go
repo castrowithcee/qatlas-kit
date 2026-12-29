@@ -131,7 +131,7 @@ func usageDropOrder(values []UsageValue) []int {
 // than UsageMinWorkspace rows with it, or no value fits the width.
 func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
 	footer := f.footerRows(spec)
-	if spec.StatusBar || len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
+	if !spec.StatusTop || len(spec.Usage) == 0 || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
 		return "", nil, false
 	}
 	drop := usageDropOrder(spec.Usage)

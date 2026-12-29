@@ -25,6 +25,7 @@ func TestPathLineReplacesTheTabLines(t *testing.T) {
 		t.Fatal("the tab line is not the zero form")
 	}
 	path := pathSpec(80)
+	tabs.Height, path.Height = 20, 20 // room for the status bar in both forms
 	if got, want := f.Workspace(path).Height, f.Workspace(tabs).Height+1; got != want {
 		t.Errorf("workspace %d rows, want %d", got, want)
 	}

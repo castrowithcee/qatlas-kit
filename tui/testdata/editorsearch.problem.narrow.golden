@@ -1,10 +1,10 @@
-  1 # service settings                  
-  2 name: demo                          
-  3 port: 8080                          
-  4 backup port: 8081                   
-  5 notes: "a rather long note about t~ 
-  6                                     
-                                        
-search  (port_       ! a ( is not closed
-replace                                 
+  1 # service settings                 #
+  2 name: demo                         #
+  3 port: 8080                         #
+  4 backup port: 8081                  #
+  5 notes: "a rather long note about t~|
+ (port_              ! a ( is not closed
+====================                    
+ Replace with…                          
+--------------------                    
 [ next match ]  [ +13 > ]            1:1

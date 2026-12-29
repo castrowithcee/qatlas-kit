@@ -9,14 +9,34 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/castrowithcee/qatlas-kit/i18n"
-	"github.com/castrowithcee/qatlas-kit/tui"
 	"github.com/castrowithcee/qatlas-kit/tuitest"
 	"github.com/castrowithcee/qatlas-kit/uiprefs"
 )
 
 // framed reports whether the picture draws the corner of a box, as framed fields and boxed sections do. Windows
-// have a double line.
-func framed(view string) bool { return strings.ContainsAny(view, "╭┌") }
+// have a double line, and a search is the one field with a frame.
+func framed(view string) bool {
+	lines := strings.Split(view, "\n")
+	for y, l := range lines {
+		row := []rune(l)
+		for x, r := range row {
+			if r == '┌' || r == '╭' && (y+1 == len(lines) || !searchText([]rune(lines[y+1]), x+1)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// searchText reports whether the row in a frame, from column x on, is that of a search or of the field that replaces
+// what it finds.
+func searchText(row []rune, x int) bool {
+	if x >= len(row) {
+		return false
+	}
+	text := strings.TrimLeft(string(row[x:]), " ")
+	return strings.HasPrefix(text, "⌕") || strings.HasPrefix(text, "Replace")
+}
 
 func TestEveryScreenIsFlat(t *testing.T) {
 	// These draw tiles, a detail panel or a toast, which keep their line. None of them holds a form.
@@ -43,34 +63,11 @@ func TestEveryScreenIsFlat(t *testing.T) {
 			if at < 0 {
 				t.Fatalf("%s: no field %q:\n%s", s.ID, first, view)
 			}
-			for _, l := range lines[at:] {
+			for _, l := range lines[at : len(lines)-2] { // the status bar and its rule run over the full width
 				if n := utf8.RuneCountInString(strings.TrimRight(l, " ")); n > 100 {
 					t.Errorf("%s: a line of the settings takes %d columns: %q", s.ID, n, l)
 				}
 			}
-		}
-	}
-}
-
-func TestLookSwitchesEveryPageBothWays(t *testing.T) {
-	m := pageModel(t, fieldLook)
-	if m.keys.Look() != tui.FieldsFlat {
-		t.Fatal("the demo does not start flat")
-	}
-	page := func(area tui.AreaID, tab tui.TabID) string {
-		m.openArea(area)
-		m.tabs[area] = tab
-		m.toast = tui.Toast{} // it has a frame of its own
-		m.refresh()
-		return ansi.Strip(m.view)
-	}
-	// The settings themselves are flat in either look.
-	for _, look := range []tui.ChoiceID{"framed", "flat"} {
-		m.openArea(settingsArea)
-		takeSetting(t, m, fieldLook, look)
-		want := look == "framed"
-		if view := page("forms", "fields"); framed(view) != want {
-			t.Errorf("%s: forms/fields draws boxes %v:\n%s", look, !want, view)
 		}
 	}
 }

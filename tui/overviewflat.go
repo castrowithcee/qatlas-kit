@@ -8,24 +8,15 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// instant reports whether the overview draws and searches flat: its search has the focus from the start.
-func (o *ActionOverview) instant() bool { return o.keys.lookOf(o.spec.FieldLook) == FieldsFlat }
-
-// typing reports whether the overview reads typed text.
-func (o *ActionOverview) typing() bool { return o.searching || o.instant() }
-
 // needle is the text searched for, without the spaces around it and in lower case.
 func (o *ActionOverview) needle() string { return strings.ToLower(strings.TrimSpace(o.query.String())) }
 
-// shown are the rows the filter lets through: in their order, flat with the best matches first.
+// shown are the rows the filter lets through, the best matches first.
 func (o *ActionOverview) shown() []keyRow {
 	rows := o.rows()
 	q := o.needle()
 	if q == "" {
 		return rows
-	}
-	if !o.instant() {
-		return slices.DeleteFunc(rows, func(r keyRow) bool { return !strings.Contains(r.search, q) })
 	}
 	rows = slices.DeleteFunc(rows, func(r keyRow) bool { return searchRank(r, q) == 0 })
 	slices.SortStableFunc(rows, func(a, b keyRow) int { return searchRank(a, q) - searchRank(b, q) })
@@ -53,12 +44,12 @@ func searchRank(r keyRow, q string) int {
 	return 0
 }
 
-// buildFlat is build for the flat look: every row holds the icon, the name, the sentence and, at the right end, the
-// keys of its action. A sentence column too narrow moves the sentence under the name. The columns come from all, so
-// they do not change with the filter.
-func (o *ActionOverview) buildFlat(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
-	// Not actionIcon: the icons also show where the FieldLook of the overview alone is flat.
-	icon := func(r keyRow) string { return styles.Icon(o.keys.iconName(r.action)) }
+// build draws rows in width cells, where grouped with a heading above each group: every row holds the icon, the name,
+// the sentence and, at the right end, the keys of its action. A sentence column too narrow moves the sentence under
+// the name. The columns come from all, so they do not change with the filter. It returns the lines and the span of
+// every row.
+func (o *ActionOverview) build(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
+	icon := func(r keyRow) string { return styles.actionIcon(o.keys, r.action) }
 	iconW, nameW, keyW := 0, 0, 0
 	for _, r := range all {
 		if r.keys == "" {

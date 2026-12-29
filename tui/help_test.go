@@ -366,7 +366,7 @@ func TestHelpStylesHeadingsAndKeys(t *testing.T) {
 	if !strings.Contains(view, all["dark"].Render(StyleTitle, "Beds:")) {
 		t.Errorf("the heading is not bold:\n%q", view)
 	}
-	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "k/F4")) {
+	if !strings.Contains(view, all["dark"].Render(StyleFooterKey, "k/F4/ctrl+space")) {
 		t.Errorf("the key is not in the key colour:\n%q", view)
 	}
 	plain, _ := h.View(all["noneascii"], 70, 40)

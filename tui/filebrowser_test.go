@@ -354,7 +354,7 @@ func TestFileBrowserActionsStandFirstInTheBar(t *testing.T) {
 	b.Load([]string{"beds"})
 	spec, out, _ := fileScreen(f, b, 100, 14)
 	row := plainRows(out)[f.Workspace(spec).Y-1]
-	if !strings.HasPrefix(row, " new | delete | reload | ") || strings.Count(out, "delete") != 1 {
+	if !strings.HasPrefix(row, " new  delete  reload  ") || strings.Count(out, "delete") != 1 {
 		t.Errorf("bar = %q", row)
 	}
 	for _, h := range b.Hints() {

@@ -81,7 +81,7 @@ type Action struct {
 	// the group by page: TextHelpKeysScreen for an action with Pages, TextHelpKeysAll for one without. It
 	// must differ from Help and Explain.
 	Group TextID
-	// IconName is an icon of Styles.WithIcons that the flat look of SetLook draws before the name of the action in
+	// IconName is an icon of Styles.WithIcons drawn before the name of the action in
 	// the action bar and in a context menu; empty or unknown shows none. A second way without one takes that of its
 	// first.
 	IconName IconName
@@ -114,7 +114,6 @@ type keyState struct {
 	index       map[ActionID]int
 	bound       [][]string
 	charset     CharsetMode
-	look        FieldLook // see SetLook
 }
 
 // Page returns a view of the same table for page: Match, Is, Hints and every component that takes a *Keymap
@@ -355,11 +354,8 @@ func (k *Keymap) iconName(id ActionID) IconName {
 }
 
 // actionIcon is the icon drawn before the name of the action id of keys, the one place every part that names an
-// action asks; empty outside the flat look and where no icon shows.
+// action asks; empty where no icon shows.
 func (s Styles) actionIcon(keys *Keymap, id ActionID) string {
-	if !keys.flat() {
-		return ""
-	}
 	return s.Icon(keys.iconName(id))
 }
 
@@ -374,7 +370,7 @@ func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 		return "", false
 	}
 	for _, w := range k.ways(id) {
-		if !k.known(w) || !k.shows(w) {
+		if !k.known(w) {
 			continue
 		}
 		if label, ok := k.labelUnder(w, focus); ok && label != "" {
@@ -383,10 +379,6 @@ func (k *Keymap) wayUnder(id ActionID, focus InputFocus) (ActionID, bool) {
 	}
 	return "", false
 }
-
-// shows reports whether the key of id is named where the keys of an action stand: the way on ctrl+space only in the
-// flat look, so that the other look draws the same with it as without it.
-func (k *Keymap) shows(id ActionID) bool { return id != ActionActionsCtrlSpace || k.flat() }
 
 // Keys returns a copy of the key names bound to an action now, in binding order. An unknown action has none.
 func (k *Keymap) Keys(id ActionID) []string {

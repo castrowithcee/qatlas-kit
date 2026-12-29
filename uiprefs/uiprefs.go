@@ -64,8 +64,8 @@ type Schema struct {
 	// itself whether the line shows.
 	UsageLine bool
 	// StatusBar offers the choice whether states, messages, usage values and the note on a newer release stand at
-	// the top, in the header, or at the bottom in the status bar of tui.FrameSpec.StatusBar. False means the
-	// application does not offer the setting; Prefs.StatusBar is then false.
+	// the bottom, in the status bar, or at the top, in the header (tui.FrameSpec.StatusTop). False means the
+	// application does not offer the setting; Prefs.StatusTop is then false.
 	StatusBar bool
 	// ReleaseCheck offers the setting that turns the check for a newer release on or off, for an application
 	// that updates itself. False means the application does not offer the setting; Prefs.ReleaseCheck is then
@@ -148,9 +148,9 @@ type Prefs struct {
 	Navigation string
 	// UsageLine is whether the usage line shows; it is false where the schema does not offer it.
 	UsageLine bool
-	// StatusBar is whether the status bar stands at the bottom; it feeds tui.FrameSpec.StatusBar. False is the
-	// default, the header, and the value where the schema does not offer it.
-	StatusBar bool
+	// StatusTop is whether the states stand at the top instead of in the status bar; it feeds tui.FrameSpec.StatusTop.
+	// False is the default, the bottom, and the value where the schema does not offer it.
+	StatusTop bool
 	// ReleaseCheck is whether the application checks for a newer release; it is false where the schema does
 	// not offer it.
 	ReleaseCheck bool
@@ -210,7 +210,7 @@ type fileForm struct {
 	Navigation string `yaml:"navigation,omitempty"`
 	// Usage is left out while the schema does not offer the usage line.
 	Usage *bool `yaml:"usage,omitempty"`
-	// StatusBar is left out while the schema does not offer the setting.
+	// StatusBar is the opposite of Prefs.StatusTop, left out while the schema does not offer the setting.
 	StatusBar *bool `yaml:"status_bar,omitempty"`
 	// ReleaseCheck is left out while the schema does not offer the setting.
 	ReleaseCheck *bool `yaml:"release_check,omitempty"`
@@ -364,9 +364,9 @@ func parse(data []byte, schema Schema) (Prefs, []Warning, error) {
 		if !schema.StatusBar {
 			warnings = append(warnings, Warning{ID: tui.TextPrefsStatusBarNotOffered})
 		} else {
-			bar := "false"
+			bar := "true"
 			choose("status_bar", raw.StatusBar, []string{"true", "false"}, &bar)
-			prefs.StatusBar = bar == "true"
+			prefs.StatusTop = bar == "false"
 		}
 	}
 	if raw.ReleaseCheck != nil {
@@ -494,7 +494,7 @@ func validate(prefs Prefs, schema Schema) error {
 	if prefs.UsageLine && !schema.UsageLine {
 		errs = append(errs, errors.New("usage: this application does not offer the setting"))
 	}
-	if prefs.StatusBar && !schema.StatusBar {
+	if prefs.StatusTop && !schema.StatusBar {
 		errs = append(errs, errors.New("status_bar: this application does not offer the setting"))
 	}
 	if prefs.ReleaseCheck && !schema.ReleaseCheck {
@@ -541,7 +541,8 @@ func codec(schema Schema) configfile.Codec[Prefs] {
 				form.Usage = &p.UsageLine
 			}
 			if schema.StatusBar {
-				form.StatusBar = &p.StatusBar
+				bar := !p.StatusTop
+				form.StatusBar = &bar
 			}
 			if schema.ReleaseCheck {
 				form.ReleaseCheck = &p.ReleaseCheck

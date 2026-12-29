@@ -1,7 +1,9 @@
 Garden  ok                                    
   1 Plants  2 Beds                            
   #= Commands ========================= x =#  
-  | : search or run a command…             |  
+  | +====================================+ |  
+  | | _Search…                           | |  
+  | +====================================+ |  
   |                                        |  
   | > go overview    Open Overview       1 |  
   |   go items       Open Items          2 |  
@@ -14,7 +16,5 @@ Garden  ok
   |                                        |  
   | enter open or confirm  esc back        |  
   #========================================#  
-  basil  resting                              
-  basil  resting                              
   basil  resting                              
   basil  resting                              

@@ -22,14 +22,14 @@ type focusCase struct {
 func formFocusCases() []focusCase {
 	return []focusCase{
 		{"text field with hint", 80, 30, nil, func(f *Form) { f.Focus("name") },
-			[]string{"> name", "A short name of the plant."}},
-		{"section list", 120, 30, nil, func(f *Form) { f.Focus("token") }, []string{"> 2 Care", "> feeder token"}},
-		{"flat narrow", 30, 30, nil, func(f *Form) { f.Focus("name") }, []string{"> name"}},
-		{"tick cursor", 80, 30, nil, func(f *Form) { f.Focus("water") }, []string{"> watering", ">[ ] Monday"}},
+			[]string{"━━", "A short name of the plant."}},
+		{"section list", 120, 30, nil, func(f *Form) { f.Focus("token") }, []string{"Care", "━━"}},
+		{"narrow", 30, 30, nil, func(f *Form) { f.Focus("name") }, []string{"━━"}},
+		{"tick cursor", 80, 30, nil, func(f *Form) { f.Focus("water") }, []string{"━━", ">[ ] Monday"}},
 		{"key capture", 80, 30, nil, func(f *Form) {
 			f.Focus("key")
 			formKeys(f, "enter")
-		}, []string{"> shortcut", "press the new key"}},
+		}, []string{"━━", "press the new key"}},
 		{"button", 80, 20, withButtons, func(f *Form) {
 			f.Focus("notes")
 			formKeys(f, "tab")
@@ -44,7 +44,7 @@ func newFocusForm(t *testing.T, c focusCase) *Form {
 	return f
 }
 
-// Without the focus the form draws no marker, frame, accent, cursor or hint of the focus, in colour as
+// Without the focus the form draws no heavy line, accent, cursor or hint of the focus, in colour as
 // without, and with it again exactly what a form that never lost it draws.
 func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 	for _, c := range formFocusCases() {
@@ -70,14 +70,10 @@ func TestFormWithoutFocusDrawsNoFocus(t *testing.T) {
 			if strings.Contains(view, st.Button(ButtonNormal, "reload", true)) {
 				t.Errorf("%s: a button still shows the focus:\n%s", name, plain)
 			}
-			for _, s := range append([]string{"> ", ">[", "A short name of the plant.", "press the new key"}, c.signs...) {
+			for _, s := range []string{"━━", "==", ">[", "A short name of the plant.", "press the new key"} {
 				if strings.Contains(plain, s) {
 					t.Errorf("%s: %q without the focus:\n%s", name, s, plain)
 				}
-			}
-			// The focused frame without colour is double; the unfocused one is single.
-			if strings.ContainsAny(plain, "═║╔╗╚╝") {
-				t.Errorf("%s: a focused frame without the focus:\n%s", name, plain)
 			}
 			if look == "noneascii" && strings.Contains(plain, "basil_") {
 				t.Errorf("%s: the cursor without the focus:\n%s", name, plain)
@@ -105,7 +101,7 @@ func TestFormOverlayDrawsTheFocusWithoutIt(t *testing.T) {
 	f := newSampleForm(t, i18n.English, withButtons)
 	f.Focus("name")
 	want, wantTs, ok := f.Overlay(st, screen, 120, 40, room)
-	if !ok || !strings.Contains(ansi.Strip(want), "> name") {
+	if !ok || !focusShows(st, want, "name") {
 		t.Fatalf("the modal shows no focus:\n%s", ansi.Strip(want))
 	}
 	f.SetFocused(false)
@@ -113,7 +109,7 @@ func TestFormOverlayDrawsTheFocusWithoutIt(t *testing.T) {
 	if got != want || len(ts) != len(wantTs) {
 		t.Errorf("the modal without the focus differs:\n%s", ansi.Strip(got))
 	}
-	if view, _ := f.View(st, 80, 30); strings.Contains(ansi.Strip(view), "> name") {
+	if view, _ := f.View(st, 80, 30); focusShows(st, view, "name") {
 		t.Errorf("the modal gave the view its focus back:\n%s", ansi.Strip(view))
 	}
 }

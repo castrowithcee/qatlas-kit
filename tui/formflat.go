@@ -13,12 +13,12 @@ const (
 	// without it, so the fields are about as wide in both.
 	settingsMost  = formListMinWidth
 	settingsAlone = 80
-	// flatListWidth is the least width of the list of sections of a flat form.
-	flatListWidth = 18
+	// sectionListWidth is the least width of the list of sections.
+	sectionListWidth = 18
 )
 
-// settings reports whether the form draws its fields as settings: flat, with values that apply at once.
-func (f *Form) settings() bool { return f.apply != nil && f.look() == FieldsFlat }
+// settings reports whether the form draws its fields as settings, whose values apply at once.
+func (f *Form) settings() bool { return f.apply != nil && !f.compact }
 
 // gap is the number of blank rows that end each field.
 func (f *Form) gap() int { return boolInt(f.settings()) }
@@ -68,13 +68,13 @@ func (s Styles) settingRow(row string, width int, focused, last bool) string {
 	return s.Render(StyleSelectionMark, s.SelectionMark()) + surface
 }
 
-// drawBeside draws a flat form with its sections as a list at the left, a line, and the fields of the section shown.
+// drawBeside draws the form with its sections as a list at the left, a line, and the fields of the section shown.
 func (f *Form) drawBeside(problems []string, width, height int, styles Styles) (formDrawing, layoutResult) {
-	list, targets, listWidth := f.flatSections(styles, f.shownSection(), f.focused, f.closed)
+	list, targets, listWidth := f.sectionList(styles, f.shownSection(), f.focused, f.closed)
 	x0 := listWidth + 3
 	inner := width - x0 - 1
 	current := f.shownSection()
-	blocks, ok := f.blocks(inner, false, false, current, styles)
+	blocks, ok := f.blocks(inner, false, current, styles)
 	if !ok {
 		return formDrawing{}, layoutNarrow
 	}
@@ -111,9 +111,9 @@ func (f *Form) drawBeside(problems []string, width, height int, styles Styles) (
 	return d, layoutDrawn
 }
 
-// flatSections draws the sections one per row, the shown one behind the selection mark, filled where focused, and those
+// sectionList draws the sections one per row, the shown one behind the selection mark, filled where focused, and those
 // dim names dimmed. It returns them with a target per section and their width.
-func (f *Form) flatSections(styles Styles, shown SectionID, focused bool, dim func(SectionID) bool) ([]string, []Target, int) {
+func (f *Form) sectionList(styles Styles, shown SectionID, focused bool, dim func(SectionID) bool) ([]string, []Target, int) {
 	texts := make([]string, len(f.sections))
 	inner := 0
 	for i, s := range f.sections {
@@ -121,7 +121,7 @@ func (f *Form) flatSections(styles Styles, shown SectionID, focused bool, dim fu
 		inner = max(inner, lipgloss.Width(texts[i]))
 	}
 	mark := 2 * f.markWidth() // a blank and the mark, kept free so the list keeps its width
-	width := max(2+inner+mark+1, flatListWidth)
+	width := max(2+inner+mark+1, sectionListWidth)
 	lines := make([]string, len(texts))
 	targets := make([]Target, len(texts))
 	for i, s := range f.sections {

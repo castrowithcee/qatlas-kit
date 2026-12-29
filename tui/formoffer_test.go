@@ -225,7 +225,7 @@ func TestScrollsKeepsTheWindowInALowRoom(t *testing.T) {
 	f = offerForm(t, func(s *FormSpec) { s.Scrolls = true })
 	f.Focus("name")
 	view, ts, ok := f.Overlay(looks(t)["mono"], screen, 80, 16, room)
-	if !ok || !strings.Contains(ansi.Strip(view), "> name") || !slices.ContainsFunc(ts, func(t Target) bool { return t.bar.part == scroller(f) }) {
+	if !ok || !focusShows(looks(t)["mono"], view, "name") || !slices.ContainsFunc(ts, func(t Target) bool { return t.bar.part == scroller(f) }) {
 		t.Fatalf("ok %v:\n%s", ok, ansi.Strip(view))
 	}
 	if _, _, ok := f.Overlay(looks(t)["mono"], screen, 80, 16, Rect{Width: 80, Height: 6}); ok {
@@ -235,7 +235,7 @@ func TestScrollsKeepsTheWindowInALowRoom(t *testing.T) {
 
 // A compact form takes a row for a value, and where the rows run out only the focused field explains itself.
 func TestCompactShowsManyFields(t *testing.T) {
-	compact := func(s *FormSpec) { s.Compact, s.Buttons, s.FieldLook = true, nil, FieldsFlat }
+	compact := func(s *FormSpec) { s.Compact, s.Buttons = true, nil }
 	f := offerForm(t, compact)
 	lines, _ := drawForm(t, f, 60, 12)
 	if view := strings.Join(lines, "\n"); strings.ContainsAny(view, "╭━│") || !strings.Contains(view, "in\\x1b") || !strings.Contains(view, "( ) one") {

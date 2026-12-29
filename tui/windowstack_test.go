@@ -566,13 +566,9 @@ func TestForceQuitIsReportedOverEveryWindow(t *testing.T) {
 		if a.quits != want {
 			t.Fatalf("reported %d times over the window, want %d", a.quits, want)
 		}
-		a.press("f9", "ctrl+c", "esc", "f4", "ctrl+c", "/", "ctrl+c")
-		if a.quits != want+2 {
-			t.Errorf("reported %d times, want %d: not while the search is typed", a.quits, want+2)
-		}
-		a.press("esc", "ctrl+c")
-		if a.quits != want+3 {
-			t.Errorf("reported %d times, want %d once the search is left", a.quits, want+3)
+		a.press("f9", "ctrl+c", "esc", "f4", "ctrl+c")
+		if a.quits != want+1 {
+			t.Errorf("reported %d times, want %d: over the help, not while the search of the overview is typed", a.quits, want+1)
 		}
 		a.press("esc")
 		a.wantLog(t)
@@ -714,7 +710,7 @@ func TestTheOverviewAndHelpOfThePage(t *testing.T) {
 			a.stack.Open(o, a.answer("page"))
 			a.draw()
 		}
-		for key, want := range map[string]string{"f4": "page keys", "k": "page keys", "esc": "page back", "f9": "page help", "g": "page " + string(actPage)} {
+		for key, want := range map[string]string{"f4": "page keys", "esc": "page back", "f9": "page help"} {
 			page()
 			a.press(key)
 			a.wantLog(t, want)
@@ -723,7 +719,7 @@ func TestTheOverviewAndHelpOfThePage(t *testing.T) {
 			}
 		}
 		page()
-		a.press("/", "x")
+		a.press("x")
 		a.send(tea.PasteMsg{Content: "water"})
 		if o := a.part().(*ActionOverview); o.query.String() != "xwater" {
 			t.Errorf("the filter holds %q", o.query.String())

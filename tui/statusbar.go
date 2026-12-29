@@ -8,9 +8,13 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// statusBarStands reports whether the status bar of spec has its row.
+// statusBarStands reports whether the status bar of spec has its row. It takes none with nothing to show.
 func (f *frameRun) statusBarStands(spec FrameSpec) bool {
-	return spec.StatusBar && spec.Height-f.baseRows(spec)-1 >= UsageMinWorkspace
+	if spec.StatusTop || spec.Height-f.baseRows(spec)-1 < UsageMinWorkspace {
+		return false
+	}
+	return len(spec.Usage) > 0 || len(spec.Status) > 0 || spec.Version.Running != "" && spec.Version.Newer != "" ||
+		len(f.footerItems(spec)) > 0
 }
 
 // updateMark is the note on a newer release as a mark; false where none is known. The header beside the bar holds the
@@ -34,7 +38,7 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 		spec.Status, spec.Version.Newer = nil, ""
 	}
 	line, targets, whole := f.fitHeader(spec, width)
-	if whole || !spec.StatusBar {
+	if whole || spec.StatusTop {
 		return line, targets
 	}
 	short := spec

@@ -1,8 +1,8 @@
-Type to search              
-   Tag: all v               
+ _Search…                   
+============================
+ Tag: all v                 
+------------                
   NAME    CONTENT           
   ------------------------- 
-> copy    cp {} {{target}}  
-  greet   echo hello {{who~ 
-  remove  rm -- {}          
-  tail    tail -n 50 {}     
+> copy    cp {} {{target}} #
+  greet   echo hello {{who~|

@@ -1,9 +1,9 @@
-Kit workbench  Update v1.2.0 → v1.3.0                                                               
+Kit workbench  v1.2.0                                                                               
    Overview   Frame   Dialogs   Help   Lists   Forms   Pickers  [Views]                    Settings 
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- check again • search • back • menu • commands • info • quit                         actions • help 
+ check again  search  back  menu  commands  info  quit                                actions  help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    
@@ -18,13 +18,13 @@ The command doctor opens this tab from any area.
   i info       Program version  system                                                              
   ✓ ok         System clock     system                                                              
 > ✓ ok         Garden service   service                                                             
-                                                                                                    
 ╭─ Garden service ────────────────────────────────────────────────────────────────────────── ✓ ok ─╮
 │ ID: service                                                                                      │
 │ Area: service                                                                                    │
-│                                                                                                  │
 │                                                                                                  │
 │                                                                          ╭──────────────────────╮│
 │                                                                          │ ● language: english  ││
 │                                                                          │ ━━━━━━━━━━━━━━━━━━━━ ││
 ╰──────────────────────────────────────────────────────────────────────────╰──────────────────────╯╯
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

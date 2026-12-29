@@ -1,10 +1,10 @@
-Type to search                                                        
++====================================================================+
+| _Search…                                                           |
++====================================================================+
   ! This snippet cannot be used: value contains a NUL byte            
   NAME  KIND     CONTENT     TAGS                                     
   -------------------------------                                     
 > nul   command  echo {{x}}                                           
-                                                                      
-                                                                      
                                                                       
                                                                       
                                                                       

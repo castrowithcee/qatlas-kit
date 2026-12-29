@@ -5,17 +5,13 @@
 //
 // The demo has a frame with product name, tabs, sub-tabs, a header that shows the invented running
 // version or the step to a newer release beside the name and at its right what runs or failed, a bar at the top with the buttons of the page, the action
-// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and settings for theme, appearance, language,
+// overview and the help, a key table, mouse support, dialogs and questions, help, explanations, a command line, and settings for theme, language,
 // icons, pictures, mouse and the form of the navigation, in a window or as a page. It is a workbench to try and compare variants of the blocks, not a program to install; start
 // it from a checkout of the module:
 //
 //	go run ./cmd/tuidemo
 //
-// The demo starts in the flat look (tui.FieldsFlat, chosen with Keymap.SetLook): fields without frames, one search bar
-// and settings without boxes. The appearance field of the settings switches every other page and window to the framed look and
-// back; the settings themselves stay flat.
-//
-// Optional flags set the start values of the settings: -flat=false for the framed look, -theme, -language (english, deutsch or system), -icons
+// Optional flags set the start values of the settings: -theme, -language (english, deutsch or system), -icons
 // (unicode, nerdfont or none), -pictures=false, -navigation (tabs, pathline, header, choice or sidebar) and -mouse=false; -tooltip sets how long
 // the pointer rests before a tooltip shows, 0 for none. The kit checks the
 // values and an invalid one ends the program with an error that names it. The settings keep their values in
@@ -38,7 +34,7 @@
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
 // jumps there, and the thumb can be dragged. The action bar below the header shows the actions of the focused block, or else enter where it acts, and each
-// sub-tab adds those of its own actions only. Each is a button with its label, in the flat look after an icon, the most important one first;
+// sub-tab adds those of its own actions only. Each is a button with its label after an icon, the most important one first;
 // keys that only move or scroll are not shown. What does not fit leaves the bar, and at its right end the action
 // overview and the help always stay. The overview lists the actions of the open tab and those that work
 // everywhere, each with its key and sentence. Theme, language, icons, pictures, symbol set, mouse, the form of the navigation, the usage line
@@ -60,7 +56,7 @@
 // s of the overview, in the other forms. It opens them in a window over the page, which esc, the close sign or a click
 // beside it leaves as it was. Their field "settings form" turns the window into a page of the area and back, at the same
 // section; both show the sections Appearance, General, Keys, Snippet sources and Shared garden data. Appearance, General
-// and Keys hold the fields of uiprefs.Settings with the appearance, the form, the usage side and the symbol set of the
+// and Keys hold the fields of uiprefs.Settings with the form, the usage side and the symbol set of the
 // program: each value takes effect at once, in memory only, and a taken key is refused at its field while the one before
 // stays in force. Shared garden data holds invented values of a system: they wait for ctrl+s or the save button, and
 // leaving with a change asks first. / searches all sections. The commands settings appearance, settings general,
@@ -170,10 +166,8 @@
 // k opens the action overview wherever nothing is typed, F4 and ctrl+space from anywhere, a text field included,
 // where k is text, as does a click on the line to the overview in the help; it stands over the dimmed screen or,
 // where it does not fit, in the workspace with its keys in the action bar. It lists every action of the key table
-// with its icon, short name, a sentence in English or German and its keys. Flat, as the demo starts, typing searches
-// at once, enter or a click runs a row and Esc, F4 and ctrl+space close it; framed, it filters by "/", a row runs
-// also on the action's own key, and Esc, k, F4 and ctrl+space close it, the last two also while the filter is
-// typed. It names the actions of the open tab, which carry its page, and those
+// with its icon, short name, a sentence in English or German and its keys. Typing searches
+// at once, enter or a click runs a row and Esc, F4 and ctrl+space close it. It names the actions of the open tab, which carry its page, and those
 // that act everywhere; over a dialog or another window it names the actions of that window alone.
 //
 // The Lists tab shows a list with a filter bar, a grouped list that folds and opens an entry at one click (the
@@ -254,13 +248,13 @@
 // measurement source leaves the line empty, and the frame then draws none.
 //
 // The status field of the settings puts the states, the messages, the usage values and the note on a newer
-// release at the top or at the bottom; the top is the default and the choice is kept in memory only. At the bottom they
+// release at the bottom or at the top; the bottom is the default and the choice is kept in memory only. At the bottom they
 // stand in the status bar of package tui, which takes the place of the footer and holds the position and text too; the
 // header then keeps the name, the running version and the current place, the usage line under the header is gone, and the
 // fields for the usage side and the footer lines have no effect.
 //
-// The footer holds only the position in a list and text without an action, and there is none without either. The
-// command footer and the footer field of the settings keep it to one line; the choice is kept in memory
+// With the status at the top, the footer holds only the position in a list and text without an action, and there is
+// none without either. The command footer and the footer field of the settings keep it to one line; the choice is kept in memory
 // only.
 //
 // The version and the releases in the header are invented, and nothing is fetched or installed: U, the command update

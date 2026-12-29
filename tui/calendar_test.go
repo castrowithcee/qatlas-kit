@@ -463,7 +463,7 @@ func TestCalendarStaysBelowOrAboveTheField(t *testing.T) {
 	lines := strings.Split(view, "\n")
 	at, title := -1, -1
 	for i, l := range lines {
-		if strings.Contains(l, "> from") {
+		if ruleLine(st, l, true) && at < 0 {
 			at = i
 		}
 		if strings.Contains(l, "March 2026") {
@@ -487,14 +487,14 @@ func TestCalendarStaysBelowOrAboveTheField(t *testing.T) {
 	lines = strings.Split(view, "\n")
 	at, title = -1, -1
 	for i, l := range lines {
-		if strings.Contains(l, "> until") {
+		if strings.HasPrefix(l, " until") {
 			at = i
 		}
 		if strings.Contains(l, "March 2026") {
 			title = i
 		}
 	}
-	if at < 0 || title < 0 || title >= at || !strings.Contains(lines[at], "2026-03-01 09:05") {
+	if at < 0 || title < 0 || title >= at || !strings.Contains(lines[at+1], "2026-03-01 09:05") {
 		t.Errorf("the calendar does not stand above the field and leave it whole:\n%s", view)
 	}
 }

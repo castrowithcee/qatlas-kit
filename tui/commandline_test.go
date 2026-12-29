@@ -455,13 +455,13 @@ func TestTheLineKeepsItsSizeAndReadsWithoutColour(t *testing.T) {
 		}
 		view, _ := viewIn(c, looks(t)["noneascii"], 64, 18, Context{})
 		noColorSequence(t, "noneascii", view)
-		if plain := ansi.Strip(view); !strings.Contains(plain, "> ") || !strings.Contains(plain, ": ") {
-			t.Errorf("%s: choice or prompt lost:\n%s", lang, plain)
+		if plain := ansi.Strip(view); !strings.Contains(plain, "> ") || !strings.Contains(plain, "_") {
+			t.Errorf("%s: choice or cursor lost:\n%s", lang, plain)
 		}
 	}
 	c, _ := sampleCommandLine(t, i18n.German, sampleCommands())
 	view, _ := viewIn(c, looks(t)["noneascii"], 64, 18, Context{})
-	if plain := ansi.Strip(view); !strings.Contains(plain, "Befehle") || !strings.Contains(plain, "Befehl suchen oder ausführen") || !strings.Contains(plain, "Übersicht öffnen") {
+	if plain := ansi.Strip(view); !strings.Contains(plain, "Befehle") || !strings.Contains(plain, "Suchen…") || !strings.Contains(plain, "Übersicht öffnen") {
 		t.Errorf("German line:\n%s", plain)
 	}
 }

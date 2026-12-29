@@ -2,13 +2,12 @@ example
    Overview   Items  [Settings]              
   (General)  Advanced                        
 ---------------------------------------------
- close                        actions | help 
+ close                         actions  help 
 Settings                                   x 
- Search…                                     
--------------------------------------------- 
++------------------------------------------+ 
+| Search…                                  | 
++------------------------------------------+ 
    Look   Care  (Backup *)  Tools            
-                                             
-Changes here take effect once you save them. 
                                              
 *Folder          > shelfx_       was: shelf  
  Where the copies of the journal go.         
@@ -17,6 +16,7 @@ Changes here take effect once you save them.
                                              
  Daily             on                     v  
  One copy at the first start of a day.       
+                                             
                                              
                                              
                                              

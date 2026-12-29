@@ -76,6 +76,13 @@ func sampleSpec(width, height int) FrameSpec {
 	}
 }
 
+// topSpec is sampleSpec with the states in the header and a footer, for what tests those two.
+func topSpec(width, height int) FrameSpec {
+	spec := sampleSpec(width, height)
+	spec.StatusTop = true
+	return spec
+}
+
 func plainRows(out string) []string { return strings.Split(ansi.Strip(out), "\n") }
 
 // The frame reads from the top: header, tab line, sub-tabs where the area has them, rule, action bar, workspace, and
@@ -85,7 +92,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 		f, _ := sampleFrame(t, st, i18n.English)
 		for width := 0; width <= 90; width += 3 {
 			for height := 0; height <= 12; height++ {
-				out, _ := f.Render(sampleSpec(width, height))
+				out, _ := f.Render(topSpec(width, height))
 				if height == 0 {
 					if out != "" {
 						t.Fatalf("%s %dx0: %q", look, width, out)
@@ -109,7 +116,7 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 	}
 	st := looks(t)["noneascii"]
 	f, _ := sampleFrame(t, st, i18n.English)
-	rows := plainRows(first(f.Render(sampleSpec(80, 10))))
+	rows := plainRows(first(f.Render(topSpec(80, 10))))
 	switch {
 	case !strings.HasPrefix(rows[0], "example") || !strings.HasSuffix(rows[0], "session off"):
 		t.Errorf("header: %q", rows[0])
@@ -119,15 +126,15 @@ func TestFrameKeepsItsOrderAndSize(t *testing.T) {
 		t.Errorf("sub-tab line: %q", rows[2])
 	case !strings.HasPrefix(rows[3], "----"):
 		t.Errorf("rule: %q", rows[3])
-	case !strings.HasPrefix(rows[4], " open | save "):
+	case !strings.HasPrefix(rows[4], " open  save "):
 		t.Errorf("action bar: %q", rows[4])
 	case !strings.HasPrefix(rows[5], "first line") || !strings.HasPrefix(rows[6], "second line"):
 		t.Errorf("workspace: %q %q", rows[5], rows[6])
 	}
-	if r := f.Workspace(sampleSpec(80, 10)); r != (Rect{X: 0, Y: 5, Width: 80, Height: 4}) {
+	if r := f.Workspace(topSpec(80, 10)); r != (Rect{X: 0, Y: 5, Width: 80, Height: 4}) {
 		t.Errorf("Workspace = %+v", r)
 	}
-	spec := sampleSpec(80, 10)
+	spec := topSpec(80, 10)
 	spec.ActiveArea = "items"
 	if r := f.Workspace(spec); r.Y != 4 || r.Height != 5 {
 		t.Errorf("an area without sub-tabs has no sub-tab line: %+v", r)
@@ -149,7 +156,7 @@ func footerOf(f styledFrame, spec FrameSpec) string {
 // A bar with the focus has "> " in front; the bar without it has blanks, so nothing moves.
 func TestFocusedBarCarriesTheMarker(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(80, 10)
+	spec := topSpec(80, 10)
 	for zone, want := range map[FocusZone][2]string{ZoneTabs: {"> ", "  "}, ZoneSubtabs: {"  ", "> "}, ZoneRows: {"  ", "  "}} {
 		spec.Focus = zone
 		rows := plainRows(first(f.Render(spec)))
@@ -166,7 +173,7 @@ func TestHeaderGivesWayInItsOrder(t *testing.T) {
 		f, _ := sampleFrame(t, looks(t)["noneascii"], lang)
 		seenShort := false
 		for width := 90; width >= 1; width-- {
-			row := plainRows(first(f.Render(sampleSpec(width, 8))))[0]
+			row := plainRows(first(f.Render(topSpec(width, 8))))[0]
 			if strings.Contains(row, "session") && !strings.HasSuffix(row, "session off") {
 				t.Errorf("%s %d columns: the marks are not at the right end: %q", lang, width, row)
 			}
@@ -207,7 +214,7 @@ func rankStatus(name string) []StatusMark {
 }
 
 func rankSpec(width int, status string) FrameSpec {
-	spec := sampleSpec(width, 8)
+	spec := topSpec(width, 8)
 	spec.Product, spec.ProductShort = "Garden Console", "Garden"
 	spec.Status = rankStatus(status)
 	return spec
@@ -357,10 +364,10 @@ func TestRankedHeaderEscapesControlCharacters(t *testing.T) {
 // esc still leads back. A key the table does not know shows as its placeholder.
 func TestHintsShowOnlyKeysThatAct(t *testing.T) {
 	f, keys := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(100, 8)
+	spec := topSpec(100, 8)
 	spec.Input = InputText
 	spec.Footer = append(spec.Footer, Hint{Action: "back", Label: "ex.back", Priority: 2})
-	if row := barRow(f, spec); strings.TrimSpace(row) != "back | open | save" {
+	if row := barRow(f, spec); strings.TrimSpace(row) != "back  open  save" {
 		t.Errorf("a text line offers %q", row)
 	}
 	spec.Input = InputNativeTerminal
@@ -435,7 +442,7 @@ func TestFooterGivesWayByRank(t *testing.T) {
 // The position stands at the right end of the footer, its text at the left.
 func TestFooterPutsPositionRight(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(40, 8)
+	spec := topSpec(40, 8)
 	spec.Footer = append(spec.Footer, Hint{Label: "ex.type"})
 	if row := plainRows(first(f.Render(spec)))[7]; row != "type to filter"+strings.Repeat(" ", 22)+"3/12" {
 		t.Errorf("footer = %q", row)
@@ -451,7 +458,7 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
 	labels := map[ActionID]string{"help": "help", "enter": "open", "save": "save", "quit": "quit", "info": "info"}
 	for _, width := range []int{100, 60, 30, 12} {
-		spec := sampleSpec(width, 12)
+		spec := topSpec(width, 12)
 		spec.Version = HeaderVersion{Running: "v1.4.0", Newer: "v1.5.0", Action: ActionUpdate}
 		out, targets := f.Render(spec)
 		rows := plainRows(out)
@@ -500,14 +507,14 @@ func TestTargetsCoverWhatTheyName(t *testing.T) {
 func TestFrameWithoutColor(t *testing.T) {
 	for _, look := range []string{"mono", "noneascii"} {
 		f, _ := sampleFrame(t, looks(t)[look], i18n.English)
-		out, _ := f.Render(sampleSpec(80, 8))
+		out, _ := f.Render(topSpec(80, 8))
 		noColorSequence(t, look, out)
 		if !strings.Contains(plainRows(out)[1], "[Settings]") || !strings.Contains(plainRows(out)[2], "(General)") {
 			t.Errorf("%s: active tabs without brackets:\n%s", look, out)
 		}
 	}
 	f, _ := sampleFrame(t, looks(t)["dark"], i18n.English)
-	if row := plainRows(first(f.Render(sampleSpec(80, 8))))[1]; strings.Contains(row, "[") {
+	if row := plainRows(first(f.Render(topSpec(80, 8))))[1]; strings.Contains(row, "[") {
 		t.Errorf("brackets with colour: %q", row)
 	}
 }
@@ -520,7 +527,7 @@ func TestFrameEscapesControlCharacters(t *testing.T) {
 	cat := frameCatalogs()
 	cat[i18n.English]["ex.items"] = hostile
 	f := NewFrame(keys, newTranslator(t, i18n.English, cat, keys))
-	spec := sampleSpec(200, 10)
+	spec := topSpec(200, 10)
 	spec.ActiveArea = "items"
 	spec.Product, spec.Position = hostile, hostile
 	spec.Icon, spec.Areas[1].Icon = hostile, hostile
@@ -538,7 +545,7 @@ func TestFrameEscapesControlCharacters(t *testing.T) {
 // German texts fit the same widths, and a German bar folds the two ways of opening into one button.
 func TestGermanFrame(t *testing.T) {
 	f, _ := sampleFrame(t, looks(t)["noneascii"], i18n.German)
-	spec := sampleSpec(100, 8)
+	spec := topSpec(100, 8)
 	spec.Focus, spec.ActiveArea = ZoneTabs, "overview"
 	spec.Footer = []Hint{
 		{Action: "help", Label: "ex.help", Kind: HintAlways},
@@ -672,7 +679,7 @@ func TestCheckAreasAcceptsMoreThanNine(t *testing.T) {
 		if err := CheckAreas(many); err != nil {
 			t.Errorf("%d areas: %v", n, err)
 		}
-		spec := sampleSpec(80, 9)
+		spec := topSpec(80, 9)
 		spec.Areas, spec.ActiveArea, spec.ActiveTab = many, "aa", ""
 		for _, nav := range []NavForm{NavPathLine, NavPathHeader, NavHeaderChoice, NavSidebar} {
 			spec.Nav, spec.Sidebar = nav, &Sidebar{}

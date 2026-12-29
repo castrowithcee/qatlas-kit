@@ -37,6 +37,7 @@ func hasRow(m *model, action tui.ActionID) bool {
 // the bar has no room, and keys nowhere in the bar; there is no footer.
 func TestEveryHintOfEveryTabIsInTheBarOrTheOverview(t *testing.T) {
 	m := testModel(t, uiprefs.IconsNone)
+	m.prefs.StatusTop = true // a footer, which these tabs have none of
 	m.settingsPage = true
 	for _, g := range m.groups {
 		for _, tab := range g.area.Tabs {

@@ -70,21 +70,21 @@ func pageOverview(t *testing.T, f styledFrame, spec FrameSpec) *ActionOverview {
 // the help at the right end; the footer keeps the position.
 func TestThePageHasItsActionsAtTheTop(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.English)
-	spec := sampleSpec(80, 12)
-	if got, want := barRow(f, spec), barOf(" open | save | quit | info ", " actions | help ", 80); got != want {
+	spec := topSpec(80, 12)
+	if got, want := barRow(f, spec), barOf(" open  save  quit  info ", " actions  help ", 80); got != want {
 		t.Errorf("bar\n got %q\nwant %q", got, want)
 	}
 	if foot := strings.TrimSpace(strings.ReplaceAll(footerOf(f, spec), "-", "")); foot != "3/12" {
 		t.Errorf("footer = %q", foot)
 	}
 	spec.Bar = []BarAction{{Action: "new", Label: "ex.new"}, {Action: "save", Label: "ex.save"}}
-	if got, want := barRow(f, spec), barOf(" New | save | open | quit | info ", " actions | help ", 80); got != want {
+	if got, want := barRow(f, spec), barOf(" New  save  open  quit  info ", " actions  help ", 80); got != want {
 		t.Errorf("with FrameSpec.Bar\n got %q\nwant %q", got, want)
 	}
 	// Answers stand before the other hints and a hint that stays behind them.
 	spec.Bar = nil
 	spec.Footer = append(spec.Footer, Hint{Action: "lock", Label: "ex.cmd", Kind: HintAlways}, Hint{Action: "yes", Label: "ex.yes", Kind: HintAnswer})
-	if got, want := barRow(f, spec), barOf(" yes, remove it | open | save | quit | info | cmd ", " actions | help ", 80); got != want {
+	if got, want := barRow(f, spec), barOf(" yes, remove it  open  save  quit  info  cmd ", " actions  help ", 80); got != want {
 		t.Errorf("by kind\n got %q\nwant %q", got, want)
 	}
 }
@@ -182,10 +182,9 @@ func TestActionBarGivesWayInItsOrder(t *testing.T) {
 	if gone != len(order) {
 		t.Errorf("the narrowest bar keeps %q", order[gone:])
 	}
-	// The last cell before the right end is the point where nothing is left between both.
 	spec.Bar, spec.Footer = nil, []Hint{{Action: "save", Label: "ex.save"}}
-	spec.Width = len(" save | actions | help ")
-	if got := barRow(f, spec); got != " save | actions | help " {
+	spec.Width = len(" save  actions  help ")
+	if got := barRow(f, spec); got != " save  actions  help " {
 		t.Errorf("a full bar = %q", got)
 	}
 }
@@ -244,7 +243,7 @@ func TestActionBarAddsTheOverviewAndTheHelp(t *testing.T) {
 	spec.Input = InputNavigation
 	spec.Bar = []BarAction{{Action: ActionActions, Label: "ex.tools"}}
 	spec.Footer = []Hint{{Action: "help", Label: "ex.info", Kind: HintAlways}}
-	if got := barRow(f, spec); got != barOf("", " Tools | info ", 100) {
+	if got := barRow(f, spec); got != barOf("", " Tools  info ", 100) {
 		t.Errorf("own labels: %q", got)
 	}
 	plain, _ := sampleFrame(t, looks(t)["noneascii"], i18n.English)
@@ -253,7 +252,7 @@ func TestActionBarAddsTheOverviewAndTheHelp(t *testing.T) {
 		t.Errorf("a table without the overview gives %q", got)
 	}
 	german := barFrame(t, looks(t)["noneascii"], i18n.German)
-	if got := barRow(german, spec); got != barOf("", " Aktionen | Hilfe ", 100) {
+	if got := barRow(german, spec); got != barOf("", " Aktionen  Hilfe ", 100) {
 		t.Errorf("German bar = %q", got)
 	}
 }
@@ -264,7 +263,7 @@ func TestActionBarLabels(t *testing.T) {
 	f := barFrame(t, looks(t)["noneascii"], i18n.German)
 	spec := sampleSpec(100, 12)
 	spec.Footer = []Hint{{Action: "down", Label: "ex.open"}, {Action: "area", Label: "ex.openarea"}, {Action: "nosuch", Label: "ex.save"}}
-	if got := barRow(f, spec); !strings.HasPrefix(got, " öffnen | {nosuch} speichern  ") {
+	if got := barRow(f, spec); !strings.HasPrefix(got, " öffnen  {nosuch} speichern  ") {
 		t.Errorf("bar = %q", got)
 	}
 	if ids := rowActions(pageOverview(t, f, spec)); !slices.Contains(ids, "down") || !slices.Contains(ids, "area") {
@@ -313,14 +312,14 @@ func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 		spec.Nav = nav
 		ws := f.Workspace(spec)
 		rows := plainRows(first(f.Render(spec)))
-		if len(rows) != spec.Height || !strings.HasPrefix(rowFrom(rows[ws.Y-1], ws.X), " open | save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rowFrom(rows[ws.Y], ws.X), "first line") {
+		if len(rows) != spec.Height || !strings.HasPrefix(rowFrom(rows[ws.Y-1], ws.X), " open  save ") || !strings.HasPrefix(rows[ws.Y-2], "---") || !strings.HasPrefix(rowFrom(rows[ws.Y], ws.X), "first line") {
 			t.Errorf("nav %d: bar and rule misplaced:\n%s", nav, strings.Join(rows, "\n"))
 		}
 		for spec.Height = 1; spec.Height < 12; spec.Height++ {
 			out, targets := f.Render(spec)
 			rows := plainRows(out)
 			x := f.Workspace(spec).X
-			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(rowFrom(r, x), " open | save ") })
+			at := slices.IndexFunc(rows, func(r string) bool { return strings.HasPrefix(rowFrom(r, x), " open  save ") })
 			if len(rows) != spec.Height || at < 0 {
 				t.Fatalf("nav %d, height %d: no bar in %d rows:\n%s", nav, spec.Height, len(rows), out)
 			}
@@ -336,7 +335,7 @@ func TestActionBarTakesOneRowInEveryNavForm(t *testing.T) {
 	}
 }
 
-// With colour the bar is one fill over the whole width, the label in the text colour and the point in the accent; without
+// With colour the bar is one fill over the whole width, the label in the text colour; without
 // a fill it is reversed, and without any style it is text.
 func TestActionBarLooks(t *testing.T) {
 	l := looks(t)
@@ -347,12 +346,9 @@ func TestActionBarLooks(t *testing.T) {
 	}
 	p := l["dark"].Palette()
 	rgb := func(c Color) string { v := hexRGB(t, c); return fmt.Sprintf("%d;%d;%d", v.r, v.g, v.b) }
-	_, _, accent, _ := l["dark"].buttonColors()
 	out := bar("dark")
-	for _, want := range []string{"38;2;" + rgb(p.Text), "38;2;" + rgb(accent)} {
-		if !strings.Contains(out, want) {
-			t.Errorf("the bar lacks %q: %q", want, out)
-		}
+	if want := "38;2;" + rgb(p.Text); !strings.Contains(out, want) {
+		t.Errorf("the bar lacks %q: %q", want, out)
 	}
 	for _, part := range strings.SplitAfter(strings.TrimSuffix(out, "\x1b[m"), "\x1b[m") {
 		if !strings.Contains(part, "48;2;"+rgb(p.Surface)) {
@@ -397,8 +393,8 @@ func TestGoldenActionBar(t *testing.T) {
 	}
 }
 
-// The key and the label read on the fill of a button, in every theme the kit ships, light and dark, in true and
-// 256 colours, and that fill stands off the ground. The key colour moves towards the text only as far as needed.
+// The label reads on the fill of a button, in every theme the kit ships, light and dark, in true and
+// 256 colours, and that fill stands off the ground.
 func TestButtonContrast(t *testing.T) {
 	set := exampleSet(t)
 	terms := []*TerminalColors{
@@ -409,23 +405,56 @@ func TestButtonContrast(t *testing.T) {
 		for _, term := range terms {
 			for _, profile := range []ColorProfile{ProfileTrueColor, ProfileANSI256} {
 				st := resolve(t, set, name, profile, term)
-				fill, text, key, ok := st.buttonColors()
+				fill, text, ok := st.buttonColors()
 				if !ok {
 					continue
 				}
 				if fill == st.Palette().Base {
 					t.Errorf("%s on %s: the fill is the ground", name, term.Background)
 				}
-				for what, c := range map[string]Color{"label": text, "key": key} {
-					fg, okFg := rgbOfColor(c)
-					bg, okBg := rgbOfColor(fill)
-					if !okFg || !okBg {
-						continue
-					}
-					if got := contrast(fg, bg); got < textContrast {
-						t.Errorf("%s on %s, profile %d: the %s is %.2f:1", name, term.Background, profile, what, got)
-					}
+				fg, okFg := rgbOfColor(text)
+				bg, okBg := rgbOfColor(fill)
+				if !okFg || !okBg {
+					continue
 				}
+				if got := contrast(fg, bg); got < textContrast {
+					t.Errorf("%s on %s, profile %d: the label is %.2f:1", name, term.Background, profile, got)
+				}
+			}
+		}
+	}
+}
+
+// The buttons of the action bar stand side by side without a point, and every click target covers the cells of its own
+// button.
+func TestActionBarHasNoPoints(t *testing.T) {
+	all := looks(t)
+	for _, name := range []string{"dark", "asciidark", "noneascii"} {
+		for _, width := range []int{45, 80, 100, 200} {
+			f := barFrame(t, all[name], i18n.English)
+			spec := barSpec(width)
+			out, targets := f.Render(spec)
+			at := f.Workspace(spec).Y - 1
+			row := plainRows(out)[at]
+			if ansi.StringWidth(row) != width || strings.ContainsAny(row, "•|") {
+				t.Errorf("%s, %d: %q", name, width, row)
+			}
+			var buttons []string
+			end := 0
+			for _, tg := range targets {
+				if tg.Rect.Y != at || tg.Action == "" {
+					continue
+				}
+				cells := ansi.Cut(row, tg.Rect.X, tg.Rect.X+tg.Rect.Width)
+				label := strings.TrimSpace(cells)
+				if tg.Rect.X < end || label == "" || cells != " "+label+" " {
+					t.Errorf("%s, %d: target %+v covers %q", name, width, tg, cells)
+				}
+				end = tg.Rect.X + tg.Rect.Width
+				buttons = append(buttons, label)
+			}
+			if len(buttons) < 3 || strings.Join(strings.Fields(row), " ") != strings.Join(buttons, " ") {
+				t.Errorf("%s, %d: buttons %v in %q", name, width, buttons, row)
 			}
 		}
 	}

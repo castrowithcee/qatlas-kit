@@ -88,7 +88,8 @@ func ExampleDialog_suggestions() {
 	fmt.Printf("%s %s\n", answer, filepath.ToSlash(dialog.Value()))
 	// Output:
 	//   Type the path of the note.
-	//   beds/_
+	//    beds/_
+	//   =====================================
 	//     beds/east/
 	//   > beds/basil.txt
 	// enter beds/basil.txt

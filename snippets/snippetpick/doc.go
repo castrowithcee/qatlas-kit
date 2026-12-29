@@ -94,7 +94,7 @@
 // terminal, and once the program ends they are gone, so what stood above them stays as it was. A narrow terminal
 // and one without colour draw the same list as View does, since Shell hands it the width and the height it has.
 // Spec.Filter is the start of the search, the words of the call. A single hit is only marked, and enter takes
-// it. The page of the values takes one row for each there, whatever Spec.FieldLook says. Where the rows do not hold all
+// it. The page of the values takes one row for each there. Where the rows do not hold all
 // of them, only the field with the focus shows its choices and its comment and the page scrolls, with the finished line
 // and that field in sight as long as both fit. The last row holds the keys of Picker.Hints,
 // which View leaves to the application, and drops the hints with the highest priority number first where they
@@ -201,8 +201,6 @@
 //   - Spec.Writable, SaveSpec.Writable: which sources of others take changes. Default: nil, only own ones do.
 //   - Spec.Tool, SaveSpec.Tool: the tool the key field is for. Default: empty, the form has no key field.
 //   - Spec.Saved: hears of every entry the form wrote. Default: nil.
-//   - Spec.FieldLook, SaveSpec.FieldLook: draw the inputs flat, a surface with a line below. Default:
-//     tui.FieldsFramed.
 //   - SaveSpec.Entry: the entry to change. Default: nil, a new one.
 //   - Spec.Shell: the shell at the target. Default: empty, sh.
 //   - SaveSpec.Shell: the shell the form starts with. Default: empty, sh.

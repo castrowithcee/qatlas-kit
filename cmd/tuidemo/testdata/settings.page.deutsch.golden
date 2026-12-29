@@ -1,19 +1,16 @@
-Kit-Werkbank  Update v1.2.0 → v1.3.0                                                                
+Kit-Werkbank  v1.2.0                                                                                
    Übersicht   Rahmen  [Einstellungen]  Dialoge   Hilfe   Listen   Formulare   Picker   Ansichten   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- Auswählen • Suchen • Menü • Befehle • Info • Zurück • Beenden                     Aktionen • Hilfe 
- Suchen…                                                                                            
-─────────────────────────────────────────────────────────────────────────────────────────────────── 
+ Auswählen  Suchen  Menü  Befehle  Info  Zurück  Beenden                            Aktionen  Hilfe 
+╭─────────────────────────────────────────────────────────────────────────────────────────────────╮ 
+│ Suchen…                                                                                         │ 
+╰─────────────────────────────────────────────────────────────────────────────────────────────────╯ 
 > Aussehen                  │ Jede Änderung gilt sofort, ohne Speichern.                            
   Allgemein                 │                                                                       
   Tasten                    │  Theme                        > terminal                           ▾  
   Snippet-Quellen           │  Farben der Oberfläche. Der Wert terminal übernimmt die Ihres         
   Gemeinsame Gartendaten    │  Terminals.                                                           
-                            │                                                                       
-                            │  Aussehen                       umrahmt                            ▾  
-                            │  Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt 
-                            │  ist das bisherige Aussehen zum Vergleich.                            
                             │                                                                       
                             │  Form der Einstellungen         Seite                              ▾  
                             │  Einstellungen im Fenster über der Seite oder als eigene Seite.       
@@ -39,7 +36,7 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │  Seite der Auslastungszeile     rechts                             ▾  
                             │  Die Seite der oberen Zeile, an der die Auslastungswerte stehen.      
                             │                                                                       
-                            │  Statusangaben                  oben                               ▾  
+                            │  Statusangaben                  unten                              ▾  
                             │  Wo Zustände, Meldungen, Auslastung und der Hinweis auf ein Release   
                             │  stehen. Unten bilden sie eine Statusleiste.                          
                             │                                                                       
@@ -49,3 +46,6 @@ Kit-Werkbank  Update v1.2.0 → v1.3.0
                             │                                                                       
                             │                                                                       
                             │                                                                       
+                            │                                                                       
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

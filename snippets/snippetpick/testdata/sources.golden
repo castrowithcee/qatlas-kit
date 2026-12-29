@@ -1,14 +1,14 @@
-Type to search                                                                            
-   Source: all v      Tag: all v      System: Linux v                                     
++========================================================================================+
+| _Search…                                                                               |
++========================================================================================+
+ Source: all v    Tag: all v    System: Linux v                                           
+---------------  ------------  -----------------                                          
   Found by search only: 6. Hidden by filters: 1.                                          
       NAME              KIND     CONTENT                                   TAGS           
       ----------------------------------------------------------------------------------- 
   v mine                                                                                  
 >     greet             command  echo hello {{who}}                        demo           
       sweep             command  cd /tmp/example +2                        cleanup, files 
-                                                                                          
-                                                                                          
-                                                                                          
                                                                                           
                                                                                           
                                                                                           

@@ -77,7 +77,7 @@ func TestInboxMarkInTheHeader(t *testing.T) {
 		f, keys := sampleFrame(t, st, i18n.English)
 		text := newTranslator(t, i18n.English, frameCatalogs(), keys)
 		head := func(b *Inbox) (string, []Target) {
-			spec := sampleSpec(80, 20)
+			spec := topSpec(80, 20)
 			if m, ok := b.Mark(text); ok {
 				spec.Status = []StatusMark{m}
 			}

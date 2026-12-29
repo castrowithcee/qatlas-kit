@@ -87,9 +87,6 @@ type CommandLineSpec struct {
 // maxCommandRows is the most matches the command line shows at once; the list scrolls with the choice.
 const maxCommandRows = 12
 
-// commandPrompt leads the input line. It is a prompt, not the key that opens the line, which may be rebound.
-const commandPrompt = ": "
-
 // CommandLine finds and runs commands by name. It holds the typed text, the chosen match, the message of a
 // refusal and the place it was opened from; it reads keys where text is typed, so a letter is always text.
 type CommandLine struct {
@@ -478,14 +475,9 @@ func (c *CommandLine) Overlay(styles Styles, screen string, width, height int, r
 func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Target) {
 	inner := max(width-1, 1)
 	matches := c.Matches()
-	lines := []string{c.inputLine(styles, inner)}
-	col, inputW := len(commandPrompt), inner-len(commandPrompt)
-	if c.keys.flat() {
-		// The line below the bar is the first to go: the input, the blank and one match stay.
-		lines = styles.searchBar(c.text, &c.line, inner, true)[:1+b2i(room >= 4)]
-		t := styles.searchTarget(&c.line, 0, 0, inner)
-		col, inputW = t.Rect.X, t.Rect.Width
-	}
+	// The frame and the line of the bar are the first to go: the input, the blank and one match stay.
+	search := searchHeight(room, room >= 4)
+	lines := styles.searchBar(c.text, &c.line, inner, true, search)
 	lines = append(lines, "")
 	var msg []string
 	if c.msg != "" {
@@ -518,8 +510,8 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 	}
 	lines = append(lines, msg...)
 	var kept []Target
-	if inputW > 0 {
-		targets = append(targets, lineTarget(&c.line, col, 0, inputW))
+	if t := styles.searchTarget(&c.line, 0, 0, inner, search); t.Rect.Width > 0 {
+		targets = append(targets, t)
 	}
 	for _, t := range targets {
 		if t.Rect.Y < room {
@@ -527,16 +519,6 @@ func (c *CommandLine) content(styles Styles, width, room int) ([]string, []Targe
 		}
 	}
 	return lines, kept
-}
-
-// inputLine is the prompt and the typed text with its cursor, scrolled where it is long, or the dimmed
-// placeholder.
-func (c *CommandLine) inputLine(styles Styles, width int) string {
-	room := max(width-len(commandPrompt), 0)
-	if len(c.line.runes) == 0 {
-		return commandPrompt + styles.Render(StyleHint, styles.Truncate(Escape(c.text.Lookup(TextCommandPrompt)), room))
-	}
-	return commandPrompt + c.line.view(room, styles, true, "")
 }
 
 // keyLabel is the key column of a command: the keys of its action in force, or the one key it names.

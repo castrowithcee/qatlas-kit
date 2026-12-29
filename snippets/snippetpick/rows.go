@@ -242,7 +242,7 @@ func (p *Picker) setBar(sources []tui.ListGroup) error {
 		}
 	}
 	k := p.spec.Keys
-	bar, err := tui.NewFilterBar(tui.FilterBarSpec{Fields: fields, FieldLook: p.spec.FieldLook, Keys: tui.FilterBarKeys{
+	bar, err := tui.NewFilterBar(tui.FilterBarSpec{Fields: fields, Keys: tui.FilterBarKeys{
 		Left: k.List.Left, Right: k.List.Right, Next: k.Next, Prev: k.Prev, Up: k.List.Up, Down: k.List.Down,
 		PageUp: k.List.PageUp, PageDown: k.List.PageDown, Enter: k.List.Enter, Back: k.List.Back}}, p.keys, p.text)
 	if err != nil {

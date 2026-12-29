@@ -22,7 +22,7 @@ These points are the same in every application, so that a person who knows one f
 | `f9` | help | The same from a text field, a dialog and a form |
 | `k` | actions | Action overview: a dialog over the screen with what can be done here |
 | `f4` | actions | The same from a text field |
-| `ctrl+space` | actions | The same from anywhere, named in the flat look only |
+| `ctrl+space` | actions | The same from anywhere |
 | `:` | commands | Command line: goes to an area or page, or runs an action, by name |
 | `m` | menu | The list of all areas and their pages to go to one, in every form of the navigation |
 | `esc` | back | One step back, or closes what is open |
@@ -49,9 +49,9 @@ These points are the same in every application, so that a person who knows one f
 - `tui.StandardActions` defines these actions. Their keys are reserved for their meaning. Use those whose action
   your application has and leave out the others, but never put another action on their keys.
 - **The settings** are the only place to change theme, language, mouse, right click and icons: they have no key of
-  their own and no place in the header. Your tool chooses their form: a window over the current page (`tui.Settings` with
-  `WindowStack.OpenSettings`), for settings a person opens briefly, or a page of their own, for very many of them. A tool
-  that changes nothing keeps a page. An entry that opens the window sets `Area.Window`: it stands at the end of the tab
+  their own and no place in the header. Their form is a window over the current page (`tui.Settings` with
+  `WindowStack.OpenSettings`). A page of their own is the choice for very extensive settings, and a tool that changes
+  nothing keeps a page. An entry that opens the window sets `Area.Window`: it stands at the end of the tab
   line and at the bottom of the sidebar. Package `uiprefs` brings the fields, texts and sections and keeps the values.
   Offer the setting for the right click, since some terminals take that button themselves.
 - **A section applies at once or saves, never both.** Personal settings of the device apply at once. Everything that
@@ -63,8 +63,8 @@ These points are the same in every application, so that a person who knows one f
 
 | Place | Answers | Holds |
 | --- | --- | --- |
-| Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label and in the flat look their icon, and "actions" and "help" at the right end |
-| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere. In the flat look typing searches it at once |
+| Action bar, below the header | What do I use most here? | Actions of the current page, the most important first, by their label and their icon, and "actions" and "help" at the right end |
+| Action overview, `k` | What can I do here? | Every action of the current page that acts right now, with its key and a sentence, then the keys that work everywhere. Typing searches it at once |
 | Menu, `m` | Where can I go? | All areas and their pages, no actions |
 | Command line, `:` | Where to, or what to do, by name? | Areas and pages as `go`, actions as `do` |
 
@@ -73,10 +73,10 @@ These points are the same in every application, so that a person who knows one f
 - **`k` relieves the action bar.** Name the important actions of a page, the most important first, and do not squeeze
   in the rest: what does not fit stands in `k`. A key acts whether or not the bar names it.
 - **Every action in the bar is a button** without its key, which `k` shows: a click does what the key does. Name an icon on each action
-  (`Action.IconName`), which the flat look draws before the label, never in its place. All buttons
+  (`Action.IconName`), which stands before the label, never in its place. All buttons
   look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
   are not shown; the help names them.
-- **The action bar is the one place for the buttons of a page**, one row that never wraps. The footer holds only state,
+- **The action bar is the one place for the buttons of a page**, one row that never wraps. The last row holds only state,
   such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
   `Chosen` on back, see the package documentation of `tui`.
 - **Answers stand at the bottom right**, after the content, in dialogs and forms alike: further ones, then cancel, and the
@@ -96,7 +96,7 @@ These points are the same in every application, so that a person who knows one f
   no place for warnings or long explanations. A tool that offers it lets a person switch it off (`Tooltip.Off`).
 - **The context menu is a shortcut** (`ListSpec.Menu`): a right click, a click with `alt` or a long press on an element
   shows the actions that act on it now. Each of them also stands in `k` and asks the same questions as its key, so
-  nobody has to find it to find an action. In the flat look it shows the same icons, the key at the right, and a line
+  nobody has to find it to find an action. It shows the same icons, the key at the right, and a line
   between the groups the application sets (`Hint.GroupStart`). It is not the menu `m`, which leads to other pages.
 - **Every command has a kind**, a prefix before its name that is not translated. `go` leads to an area or a page, or
   only opens something, such as a view, a log or a form. `do` triggers or switches something: "go harvest" opens the
@@ -169,23 +169,23 @@ From here on the application chooses. Icons, animations, arrangement and charts 
   function does not appear: "Hives", "Harvest" and "Treatments", not "Lists" and "Forms".
 - **The start page** shows what matters now, and every line leads to its place. "2 hives due for inspection"
   opens the list of these two hives.
-- **The header** is one line. At its left always stand logo and name of your own and the running version. When a newer release
-  is out, a note stands in place of the version, "Update v1.4.0 → v1.5.0", and a click on it runs `update` (`U`). At
-  the right stand only states the user must react to, such as locked, running or failed, each with its next step:
-  "Scale offline" appears when the scale stops reporting and goes when it is back. The header holds no key hints, so
-  the way back stands in the action bar, and paths belong on the overview.
-- **The status bar** is an alternative a tool can offer for the states, the messages and the update note: the user
-  chooses the top, the default, or the bottom (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusBar`). At the bottom they
-  stand with the usage values and the position in one bar in place of the footer, and the header keeps name, version and
-  place. A state that needs a reaction takes `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal.
+- **The header** is one line. At its left always stand logo and name of your own and the running version. The header
+  holds no key hints, so the way back stands in the action bar, and paths belong on the overview.
+- **The status bar** in the last row is the default place (`tui.FrameSpec`) of the states, the messages and the note on a
+  newer release, with the usage values and the position. Only states the user must react to stand there, such as locked,
+  running or failed, each with its next step: "Scale offline" appears when the scale stops reporting and goes when it is
+  back. The note reads "Update v1.5.0", and a click on it runs `update` (`U`). A state that needs a reaction takes
+  `Rank: tui.MarkAlways` and a short form, so it stays in a narrow terminal. A tool can offer the user the top instead
+  (`uiprefs.Schema.StatusBar`, `tui.FrameSpec.StatusTop`): then the states stand at the right of the header, and the note
+  stands in place of the version, "Update v1.4.0 → v1.5.0".
 - **Feedback** on what just happened, such as saved or copied, is a toast (`tui.Toast`) that fades by itself, and a toast is only for that. What the
   person must not miss, such as a warning or an error that belongs to no single page, stands in the messages as well
   (`tui.Inbox`); a success never does. Running work is a status mark in the header.
 - **A notice in the content** (`tui.Notice`) stands only where it belongs to that page and is really needed, and
   goes once its cause is fixed. "Scale not calibrated" stands on the page "Harvest" until the scale is calibrated.
-- **Input fields** are framed. A tool with much on a page can choose the flat look for the whole tool with one call,
-  `Keymap.SetLook(tui.FieldsFlat)`: fields without frames on a surface with a line below, one search bar, forms and
-  settings without boxes, and in the settings the label at the left and the value at the right.
+- **Input fields** are flat: a surface with a line below, without frames. A search is the one field with a frame with
+  rounded corners, so it catches the eye: every search is the same search bar, and only a very low view drops its
+  frame. Forms and settings have no boxes, and in the settings the label stands at the left and the value at the right.
 - **Text of several lines** such as a command takes `tui.FieldTextArea`, **a list of short entries** such as tags
   takes `tui.FieldTags` with the entries the application suggests (`FormField.Suggest`). A secret of several lines
   stays `tui.FieldMaskedBlock`.
@@ -231,7 +231,8 @@ in [PROJECT.md](../PROJECT.md), "Settle with the person you build for".
    the digits shift with every new area.
    *Default:* the tab line, no digit keys.
 3. What does the header show?
-   *Default:* the header described above, with the note on a newer release where the application updates itself.
+   *Default:* the header and status bar described above, with the note on a newer release where the application updates
+   itself.
 4. Which actions does each page have, and on which keys? Which of them stand in the action bar, and which one is the most
    important? Which commands does `:` offer?
    *Default:* the fixed keys, then the suggested keys, then the order for an action of your own. A `go` command for

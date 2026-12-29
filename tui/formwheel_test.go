@@ -82,7 +82,7 @@ func TestFormKeysAfterTheWheel(t *testing.T) {
 		f.Wheel(100)
 		draw()
 		formKeys(f, key)
-		if view, _ := draw(); f.Focused() != "water" || f.away || !strings.Contains(view, "> ") {
+		if view, _ := draw(); f.Focused() != "water" || f.away || !strings.Contains(view, ">[") {
 			t.Errorf("%s leads to %s:\n%s", name, f.Focused(), view)
 		}
 	}

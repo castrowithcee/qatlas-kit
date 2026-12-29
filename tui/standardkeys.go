@@ -35,8 +35,7 @@ const (
 // but no other action may hold their keys, see NewKeymap. ActionHelpF9 is the second way of ActionHelp and
 // ActionActionsF4 and ActionActionsCtrlSpace those of ActionActions, so a table that leaves out the first way leaves
 // them out too; NewKeymap itself drops ActionActionsCtrlSpace where the first way is missing or another action of the
-// table holds ctrl+space. Outside the flat look of Keymap.SetLook the key acts but is named nowhere. Every call
-// returns a new copy.
+// table holds ctrl+space. Every call returns a new copy.
 func StandardActions() []Action {
 	return []Action{
 		{ID: ActionSave, Level: LevelGlobal, DefaultKeys: []string{"ctrl+s"}, Help: TextKeySave, Explain: TextExplainSave, Rebind: RebindReplace, IconName: "floppy"},

@@ -13,6 +13,7 @@ func pathSectionSpec(nav NavForm, width int) FrameSpec {
 	spec := sampleSpec(width, 10)
 	spec.Areas = sectionAreas()
 	spec.Nav, spec.Workspace = nav, "body"
+	spec.StatusTop = nav != NavPathLine // the path in the header shares its line with the states
 	spec.ActiveArea, spec.ActiveTab, spec.ActiveSection = "settings", "advanced", "s3"
 	spec.Focus = ZoneRows
 	return spec

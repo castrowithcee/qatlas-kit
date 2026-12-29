@@ -1,19 +1,16 @@
-Kit workbench  Update v1.2.0 → v1.3.0                                                               
+Kit workbench  v1.2.0                                                                               
    Overview   Frame  [Settings]  Dialogs   Help   Lists   Forms   Pickers   Views                   
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- choose • search • menu • commands • info • back • quit                              actions • help 
- Search…                                                                                            
-─────────────────────────────────────────────────────────────────────────────────────────────────── 
+ choose  search  menu  commands  info  back  quit                                     actions  help 
+╭─────────────────────────────────────────────────────────────────────────────────────────────────╮ 
+│ Search…                                                                                         │ 
+╰─────────────────────────────────────────────────────────────────────────────────────────────────╯ 
 > Appearance            │ Each change applies at once, without saving.                              
   General               │                                                                           
   Keys                  │  theme                                   > terminal                    ▾  
   Snippet sources       │  Interface colors. The value terminal uses those of your terminal.        
   Shared garden data    │                                                                           
-                        │  appearance                                framed                      ▾  
-                        │  Flat draws fields, settings and searches without frames. Framed is the   
-                        │  look before, to compare.                                                 
-                        │                                                                           
                         │  settings form                             page                        ▾  
                         │  Settings in a window over the page or as a page of their own.            
                         │                                                                           
@@ -37,7 +34,7 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │  usage side                                right                       ▾  
                         │  The side of the top line the usage values stand at.                      
                         │                                                                           
-                        │  status                                    at the top                  ▾  
+                        │  status                                    at the bottom               ▾  
                         │  Where states, messages, usage and the note on a release stand. At the    
                         │  bottom they form a status bar.                                           
                         │                                                                           
@@ -49,3 +46,6 @@ Kit workbench  Update v1.2.0 → v1.3.0
                         │                                                                           
                         │                                                                           
                         │                                                                           
+                        │                                                                           
+────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                       Update v1.3.0

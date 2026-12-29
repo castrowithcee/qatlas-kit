@@ -1,7 +1,7 @@
-Type to search              
-   Tag: all v               
+ _Search…                   
+============================
+ Tag: all v                 
+------------                
   NAME    CONTENT           
-  ------------------------- 
 > copy    cp {} {{target}} #
-  greet   echo hello {{who~|
 enter open  esc back

@@ -25,12 +25,13 @@ func statusForm(t *testing.T, edit func(*FormSpec)) *Form {
 	})
 }
 
-// rowOf is the plain line of the view that holds label.
-func rowOf(t *testing.T, view, label string) string {
+// valueRow is the plain line below the one that holds label.
+func valueRow(t *testing.T, view, label string) string {
 	t.Helper()
-	for _, l := range plainLines(view) {
+	lines := plainLines(view)
+	for i, l := range lines[:len(lines)-1] {
 		if strings.Contains(l, label) {
-			return l
+			return lines[i+1]
 		}
 	}
 	t.Fatalf("no line with %q:\n%s", label, view)
@@ -38,21 +39,21 @@ func rowOf(t *testing.T, view, label string) string {
 }
 
 func TestFormStatusStandsAtTheRightEndWithAndWithoutFocus(t *testing.T) {
-	for _, width := range []int{120, 50} { // framed and unframed
+	for _, width := range []int{120, 50} { // with and without the list of sections
 		for _, focus := range []FieldID{"name", "kind"} {
 			f := statusForm(t, nil)
 			f.Focus(focus)
 			view, _ := f.View(looks(t)["noneascii"], width, 40)
 			for label, status := range map[string]string{"name": "ok", "origin": "fixed"} {
-				row := strings.TrimRight(rowOf(t, view, label), " |")
+				row := strings.TrimRight(valueRow(t, view, label), " |")
 				if !strings.HasSuffix(row, " "+status) {
 					t.Errorf("%d cells, focus %s: status %q is not at the end of %q", width, focus, status, row)
 				}
 			}
-			if width == 50 && !strings.HasSuffix(strings.TrimRight(rowOf(t, view, "feeder"), " |"), " set") {
+			if width == 50 && !strings.HasSuffix(strings.TrimRight(valueRow(t, view, "feeder"), " |"), " set") {
 				t.Errorf("the status of a masked field is not at its end:\n%s", view)
 			}
-			if !strings.Contains(rowOf(t, view, "name"), "basil") {
+			if !strings.Contains(valueRow(t, view, "name"), "basil") {
 				t.Errorf("the value is gone beside the status")
 			}
 		}
@@ -65,7 +66,7 @@ func TestFormStatusDropsUnderTheValueWhenItIsNarrow(t *testing.T) {
 	})
 	for _, focus := range []FieldID{"name", "kind"} {
 		f.Focus(focus)
-		view, _ := f.View(looks(t)["noneascii"], 29, 40)
+		view, _ := f.View(looks(t)["noneascii"], 18, 40)
 		lines := plainLines(view)
 		for i, l := range lines {
 			if strings.Contains(l, "basil") {
@@ -87,7 +88,7 @@ func TestFormStatusIsCutOnlyWhereTheColumnIsTooNarrow(t *testing.T) {
 	f := statusForm(t, func(s *FormSpec) {
 		s.Fields[0].Status = FormStatus{Text: "a status much too long for the column", Style: StyleWarn}
 	})
-	view, _ := f.View(looks(t)["noneascii"], 26, 40)
+	view, _ := f.View(looks(t)["noneascii"], 14, 40)
 	if !strings.Contains(view, looks(t)["noneascii"].Glyph(GlyphEllipsis)) {
 		t.Errorf("a status wider than the column is not cut with an ellipsis:\n%s", view)
 	}
@@ -107,7 +108,7 @@ func TestFormStatusNeverCutsALongValue(t *testing.T) {
 	f.Focus("name")
 	formKeys(f, "end")
 	view, _ = f.View(looks(t)["noneascii"], 50, 40)
-	row := rowOf(t, view, "name")
+	row := valueRow(t, view, "name")
 	if !strings.Contains(row, "india") || !strings.Contains(strings.TrimRight(row, " |"), " ok") {
 		t.Errorf("the focused value does not scroll to its end beside the status: %q", row)
 	}
@@ -162,7 +163,7 @@ func TestSetStatusChangesTheStatusOnly(t *testing.T) {
 		}
 	}
 	view, _ := f.View(looks(t)["noneascii"], 120, 40)
-	if !strings.HasSuffix(strings.TrimRight(rowOf(t, view, "name"), " |"), " ok") {
+	if !strings.HasSuffix(strings.TrimRight(valueRow(t, view, "name"), " |"), " ok") {
 		t.Errorf("status not drawn:\n%s", view)
 	}
 	if err := f.SetStatus("name", FormStatus{}); err != nil {

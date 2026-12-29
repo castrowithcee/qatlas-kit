@@ -1,6 +1,6 @@
-example  v1.4.0                                                            * store open  session off
+example  v1.4.0                                                                                     
 --------------------------+-------------------------------------------------------------------------
-    Overview              | open | save | quit | info                                          help 
+    Overview              | open  save  quit  info                                             help 
     Items                 |first line                                                               
   v Settings              |second line                                                              
       General             |                                                                         
@@ -11,4 +11,4 @@ example  v1.4.0                                                            * sto
                           |                                                                         
   << Collapse             |                                                                         
 --------------------------+-------------------------------------------------------------------------
-                                                                                                3/12
+3/12                                                                       * store open  session off

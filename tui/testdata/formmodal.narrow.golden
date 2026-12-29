@@ -9,35 +9,35 @@ Garden  ok
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  
+  basil  resting                                  
+  basil  resting                                  
   #= Edit plant =========================== x =#  
   | General                                    |  
-  |           #==============================# |  
-  |  > name   | basil_                       | |  
-  |           #==============================# |  
-  |           A short name of the plant.       |  
-  |           +------------------------------+ |  
-  |    kind   | herb                       v | |  
-  |           +------------------------------+ |  
-  |           +------------------------------+ |  
-  |    origin | greenhouse (set by the       | |  
-  |           | nursery)                     | |  
-  |           +------------------------------+ |  
+  |  name                                      |  
+  |  basil_                                    |  
+  | ========================================== |  
+  |  A short name of the plant.                |  
+  |  kind                                      |  
+  |  herb                                   v  |  
+  | ------------------------------------------ |  
+  |  origin                                    |  
+  |  greenhouse (set by the nursery)           |  
+  | ------------------------------------------ |  
   | Care                                       |  
-  |                 +------------------------+ |  
-  |    watering     |  [ ] Monday            | |  
-  |                 |  [x] Wednesday         | |  
-  |                 |  [ ] Friday            | |  
-  |                 +------------------------+ |  
-  |                 +------------------------+ |  
-  |    feeder token | (stored, unchanged)    | |  
-  |                 +------------------------+ |  
-  |                 +------------------------+ |  
-  |    notes        | 2 notes                | |  
-  |                 +------------------------+ |  
+  |  watering                                  |  
+  |   [ ] Monday  [x] Wednesday  [ ] Friday    |  
+  | ------------------------------------------ |  
+  |  feeder token                              |  
+  |  (stored, unchanged)                       |  
+  | ------------------------------------------ |  
+  |  notes                                     |  
+  |  2 notes                                   |  
+  | ------------------------------------------ |  
   | Extra (closed)                             |  
   |                                            |  
   |           [ reload ]  [ cancel ]  [ save ] |  
   #============================================#  
+  basil  resting                                  
   basil  resting                                  
   basil  resting                                  
   basil  resting                                  

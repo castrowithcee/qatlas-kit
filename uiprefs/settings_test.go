@@ -360,8 +360,7 @@ func TestSettingsPageByKeyAndByClick(t *testing.T) {
 	}
 }
 
-// Every field of the kit says under it what it does, in both languages and without the focus once the flat look is
-// chosen; without it only the focused field does.
+// Every field of the kit says under it what it does, in both languages and without the focus.
 func TestEverySettingCarriesItsHint(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.German} {
 		s := fullSettings(t)
@@ -371,26 +370,21 @@ func TestEverySettingCarriesItsHint(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, look := range []tui.FieldLook{tui.FieldsFramed, tui.FieldsFlat} {
-			if err := s.Schema.Keys.SetLook(look); err != nil {
-				t.Fatal(err)
-			}
-			form, err := tui.NewForm(tui.FormSpec{Fields: fields,
-				Keys: tui.FormKeys{Up: "up", Down: "down", Next: "next", Prev: "prev", PageUp: "pgup", PageDown: "pgdown", Left: "left", Right: "right",
-					First: "first", Last: "last", Enter: "enter", Toggle: "toggle", Back: tui.ActionBack},
-				Apply: func(tui.FieldID, tui.FormValue) []tui.FormProblem { return nil }}, s.Schema.Keys, text)
-			if err != nil {
-				t.Fatal(err)
-			}
-			view, _ := form.View(plain(t), 80, 200)
-			drawn := strings.Join(strings.Fields(ansi.Strip(view)), " ")
-			for i, f := range fields {
-				hint := text.Lookup(f.Hint)
-				if f.Hint == "" || hint == "" || hint == string(f.Hint) {
-					t.Errorf("%s: %s has no hint", lang, f.ID)
-				} else if shown := strings.Contains(drawn, hint); shown != (look == tui.FieldsFlat || i == 0) {
-					t.Errorf("%s, look %d: the hint of %s shows: %v", lang, look, f.ID, shown)
-				}
+		form, err := tui.NewForm(tui.FormSpec{Fields: fields,
+			Keys: tui.FormKeys{Up: "up", Down: "down", Next: "next", Prev: "prev", PageUp: "pgup", PageDown: "pgdown", Left: "left", Right: "right",
+				First: "first", Last: "last", Enter: "enter", Toggle: "toggle", Back: tui.ActionBack},
+			Apply: func(tui.FieldID, tui.FormValue) []tui.FormProblem { return nil }}, s.Schema.Keys, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		view, _ := form.View(plain(t), 80, 200)
+		drawn := strings.Join(strings.Fields(ansi.Strip(view)), " ")
+		for _, f := range fields {
+			hint := text.Lookup(f.Hint)
+			if f.Hint == "" || hint == "" || hint == string(f.Hint) {
+				t.Errorf("%s: %s has no hint", lang, f.ID)
+			} else if !strings.Contains(drawn, hint) {
+				t.Errorf("%s: the hint of %s does not show", lang, f.ID)
 			}
 		}
 	}

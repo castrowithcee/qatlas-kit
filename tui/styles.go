@@ -203,7 +203,6 @@ const (
 	GlyphScrollTrack                // a row of a scroll bar
 	GlyphScrollThumb                // a row of a scroll bar where the part in sight stands
 	GlyphNotice                     // leads the title of an information
-	GlyphBarSeparator               // between two buttons of the action bar
 	GlyphSidebarClose               // collapses the sidebar
 	GlyphSidebarOpen                // expands the sidebar
 	glyphCount
@@ -232,7 +231,6 @@ var glyphs = [glyphCount][2]string{
 	GlyphScrollTrack:   {"▕", "|"},
 	GlyphScrollThumb:   {"▐", "#"},
 	GlyphNotice:        {"ⓘ", "i"},
-	GlyphBarSeparator:  {"•", "|"},
 	GlyphSidebarClose:  {"«", "<<"},
 	GlyphSidebarOpen:   {"»", ">>"},
 }
@@ -246,26 +244,6 @@ func (s Styles) Glyph(g Glyph) string {
 		return glyphs[g][0]
 	}
 	return glyphs[g][1]
-}
-
-// Field draws text, already padded to the width of a text field, as a field: on a tinted fill where there
-// is colour, underlined where there are attributes only, and as it is where there are neither. The fill
-// stays behind styled text inside it.
-func (s Styles) Field(text string) string {
-	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
-		return text
-	}
-	bg := s.palette.Panel
-	if bg == "" {
-		bg = s.palette.Surface
-	}
-	if s.profile.Colorless() || bg == "" {
-		// Written by hand: Lip Gloss underlines cell by cell and cuts into the sequences of styled text.
-		const underline = "\x1b[4m"
-		return underline + keepOpen(text, underline) + "\x1b[m"
-	}
-	fill := lipgloss.NewStyle().Foreground(lipgloss.Color(string(s.palette.Text))).Background(lipgloss.Color(string(bg)))
-	return fill.Render(keepOpen(text, openingOf(fill)))
 }
 
 // SelectionMark leads the selected row: a narrow bar where colour shows it on a selection fill, and ">"

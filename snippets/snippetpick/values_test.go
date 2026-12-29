@@ -57,10 +57,7 @@ func TestValuesStandOnOnePageWithTheFinishedLine(t *testing.T) {
 	out := plain(t, p, 80, 60)
 	at := -1
 	for _, name := range []string{"version", "target", "mode", "note", "who", "retries", "port", "until"} {
-		next := strings.Index(out, "\n  "+name)
-		if name == "version" {
-			next = strings.Index(out, "\n> version")
-		}
+		next := strings.Index(out, "\n"+name+" ")
 		if next < at || next < 0 {
 			t.Errorf("%s stands at %d after %d:\n%s", name, next, at, out)
 		}
@@ -118,7 +115,7 @@ func TestEnterInTheLastFieldTakesTheEntry(t *testing.T) {
 func TestValueOfSeveralLines(t *testing.T) {
 	p := values(t, i18n.English, snippets.Snippet{Name: "note", Kind: snippets.KindText, Command: "Dear {{who}},\n{{text}}\n",
 		Variables: map[string]snippets.Variable{"text": {Default: "one\ntwo", Choices: []string{"a\tb\nc"}}}})
-	contains(t, plain(t, p, 60, 24), "  Dear {{who}},", "| one", "| two")
+	contains(t, plain(t, p, 60, 24), "  Dear {{who}},", "\n one ", "\n two ")
 	typeText(p, "Ada")
 	keysTo(p, "enter", "down", "down", "enter")
 	if p.values["text"] != "a\tb\nc" {
@@ -148,16 +145,18 @@ func TestValuesScrollInTheWindow(t *testing.T) {
 	p := values(t, i18n.English, release())
 	for i := range p.cur.names {
 		out, targets := screenOf(t, p, "plain", 24)
-		contains(t, out, "$ just ship", "> "+p.cur.names[i], "[ Back ]")
-		if tg := fieldRow(t, targets, 7, "> "+p.cur.names[i], out); !strings.Contains(tg.Item, p.cur.names[i]) {
-			t.Errorf("target %q of %s", tg.Item, p.cur.names[i])
+		name := p.cur.names[i]
+		contains(t, out, "$ just ship", "| "+name+" ", "| =====", "[ Back ]")
+		at := slices.IndexFunc(strings.Split(out, "\n"), func(l string) bool { return strings.Contains(l, "| "+name+" ") })
+		if tg := fieldRow(t, targets, at, name, out); !strings.Contains(tg.Item, name) {
+			t.Errorf("target %q of %s", tg.Item, name)
 		}
 		keysTo(p, "tab")
 	}
 	p.form.Focus("version")
 	screenOf(t, p, "plain", 24)
 	p.Wheel(3)
-	if out, _ := screenOf(t, p, "plain", 24); p.form.Focused() != "version" || !strings.Contains(out, "note") {
+	if out, _ := screenOf(t, p, "plain", 24); p.form.Focused() != "version" || !strings.Contains(out, "| note ") {
 		t.Errorf("focus %q after the wheel", p.form.Focused())
 	}
 	out, targets := screenOf(t, p, "plain", 24)

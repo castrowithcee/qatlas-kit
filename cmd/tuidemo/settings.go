@@ -16,7 +16,6 @@ import (
 const (
 	fieldUsageAl tui.FieldID = "usage.align"
 	fieldSymbols tui.FieldID = "symbols"
-	fieldLook    tui.FieldID = "look"
 	fieldForm    tui.FieldID = "settings.form"
 
 	// The values of the section that is saved; they are invented and change nothing outside the program.
@@ -69,13 +68,9 @@ const (
 	textGoShared          tui.TextID = "demo.go.shared"
 	textSettingsLeave     tui.TextID = "demo.settings.leave"
 	textSettingUsageAlign tui.TextID = "demo.setting.usagealign"
-	textSettingLook       tui.TextID = "demo.setting.look"
-	textLookFlat          tui.TextID = "demo.look.flat"
-	textLookFramed        tui.TextID = "demo.look.framed"
 
 	textSettingUsageAlignHint tui.TextID = "demo.setting.usagealign.hint"
 	textSettingSymbolsHint    tui.TextID = "demo.setting.symbols.hint"
-	textSettingLookHint       tui.TextID = "demo.setting.look.hint"
 )
 
 func settingsCatalog() i18n.Catalogs[tui.TextID] {
@@ -101,13 +96,9 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 			textGoShared:          "Settings › Shared garden data",
 			textSettingsLeave:     "Leave without saving?",
 			textSettingUsageAlign: "usage side",
-			textSettingLook:       "appearance",
-			textLookFlat:          "flat",
-			textLookFramed:        "framed",
 
 			textSettingUsageAlignHint: "The side of the top line the usage values stand at.",
 			textSettingSymbolsHint:    "The drawings the icons come from, where the terminal shows them as pictures or text symbols.",
-			textSettingLookHint:       "Flat draws fields, settings and searches without frames. Framed is the look before, to compare.",
 		},
 		i18n.German: {
 			textSectionSources:    "Snippet-Quellen",
@@ -130,13 +121,9 @@ func settingsCatalog() i18n.Catalogs[tui.TextID] {
 			textGoShared:          "Einstellungen › Gemeinsame Gartendaten",
 			textSettingsLeave:     "Ohne Speichern verlassen?",
 			textSettingUsageAlign: "Seite der Auslastungszeile",
-			textSettingLook:       "Aussehen",
-			textLookFlat:          "flach",
-			textLookFramed:        "umrahmt",
 
 			textSettingUsageAlignHint: "Die Seite der oberen Zeile, an der die Auslastungswerte stehen.",
 			textSettingSymbolsHint:    "Die Zeichnungen der Icons, wo das Terminal sie als Bild oder Schriftzeichen zeigt.",
-			textSettingLookHint:       "Flach zeichnet Felder, Einstellungen und Suchen ohne Rahmen. Umrahmt ist das bisherige Aussehen zum Vergleich.",
 		},
 	}
 }
@@ -152,8 +139,8 @@ func (m *model) settings() uiprefs.Settings {
 	return s
 }
 
-// settingSections are the sections of uiprefs with the program's own fields among them: the look and the form of the
-// settings behind the theme, the usage side behind the usage line and the symbol set behind the pictures.
+// settingSections are the sections of uiprefs with the program's own fields among them: the form of the settings
+// behind the theme, the usage side behind the usage line and the symbol set behind the pictures.
 func (m *model) settingSections() ([]tui.SettingsSection, error) {
 	sections, err := m.settings().Sections(m.prefs, m.applySetting)
 	if err != nil {
@@ -181,16 +168,11 @@ func (m *model) settingSections() ([]tui.SettingsSection, error) {
 	}
 	insert(uiprefs.FieldPictures, choice(fieldSymbols, textSettingSymbols, textSettingSymbolsHint,
 		tui.ChoiceID(strconv.Itoa(int(m.symbols))), symbols...))
-	look := tui.ChoiceID("flat")
-	if m.keys.Look() == tui.FieldsFramed {
-		look = "framed"
-	}
 	form := tui.ChoiceID("window")
 	if m.settingsPage {
 		form = "page"
 	}
 	insert(uiprefs.FieldTheme,
-		choice(fieldLook, textSettingLook, textSettingLookHint, look, tui.Choice{ID: "flat", Label: textLookFlat}, tui.Choice{ID: "framed", Label: textLookFramed}),
 		choice(fieldForm, textSettingForm, textSettingFormHint, form, tui.Choice{ID: "window", Label: textFormWindow}, tui.Choice{ID: "page", Label: textFormPage}))
 	return sections, nil
 }
@@ -405,12 +387,6 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 	switch id {
 	case uiprefs.FieldTheme:
 		m.setTheme(next.Theme)
-	case fieldLook:
-		look := tui.FieldsFlat
-		if v.Choice == "framed" {
-			look = tui.FieldsFramed
-		}
-		m.setLook(look)
 	case uiprefs.FieldLanguage:
 		m.setLanguage(next.Language)
 	case uiprefs.FieldStart:
@@ -433,7 +409,7 @@ func (m *model) applySetting(id tui.FieldID, v tui.FormValue) []tui.FormProblem 
 	case fieldUsageAl:
 		m.setUsageAlign(usageSide(v))
 	case uiprefs.FieldStatusBar:
-		m.setStatusBar(next.StatusBar)
+		m.setStatusTop(next.StatusTop)
 	case uiprefs.FieldFooter:
 		m.setFooterRows(next.FooterRows)
 	default:
@@ -455,19 +431,6 @@ func (m *model) setKey(id tui.FieldID, next uiprefs.Prefs) []tui.FormProblem {
 		}
 	}
 	return nil
-}
-
-// setLook switches every part of the program between the flat and the framed look.
-func (m *model) setLook(look tui.FieldLook) {
-	if err := m.keys.SetLook(look); err != nil {
-		m.fail(err)
-		return
-	}
-	name := textLookFlat
-	if look == tui.FieldsFramed {
-		name = textLookFramed
-	}
-	m.changed(textSettingLook, m.text.Lookup(name))
 }
 
 func settingsFormText(page bool) tui.TextID {
@@ -516,12 +479,12 @@ func (m *model) onOff(on bool) string {
 	return m.text.Lookup(tui.TextValueOff)
 }
 
-// setStatusBar puts the states, messages, usage values and the note on a release at the bottom or back up.
-func (m *model) setStatusBar(bottom bool) {
-	m.prefs.StatusBar = bottom
-	label := tui.TextSettingStatusTop
-	if bottom {
-		label = tui.TextSettingStatusBottom
+// setStatusTop puts the states, messages, usage values and the note on a release at the top or back into the bar.
+func (m *model) setStatusTop(top bool) {
+	m.prefs.StatusTop = top
+	label := tui.TextSettingStatusBottom
+	if top {
+		label = tui.TextSettingStatusTop
 	}
 	m.changed(tui.TextSettingStatus, m.text.Lookup(label))
 }
