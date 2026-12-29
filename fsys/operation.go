@@ -46,7 +46,8 @@ func Quiet(ctx context.Context) context.Context { return context.WithValue(ctx, 
 func IsQuiet(ctx context.Context) bool { return ctx.Value(quietKey{}) != nil }
 
 // OwnRights keeps calls to the rights of the user, also while a way has more. It is for work that goes with commands
-// which never have more, such as a search.
+// which never have more, such as a search. A way that has only the rights of root, see Rooted, fails calls on files with
+// ErrUnsupported rather than making them with those.
 func OwnRights(ctx context.Context) context.Context {
 	return context.WithValue(ctx, rightsKey{}, own)
 }
@@ -55,8 +56,8 @@ func OwnRights(ctx context.Context) context.Context {
 func WithOwnRights(ctx context.Context) bool { return ctx.Value(rightsKey{}) == own }
 
 // AsRoot makes calls use the rights of root at once, where a way offers CanRoot. A way that could have them, but not for
-// this user or in this session, fails with the reason. Other ways take no notice. Of OwnRights and AsRoot the inner one
-// counts.
+// this user or in this session, fails with the reason. Other ways take no notice, also a Rooted one, which uses them
+// anyway. Of OwnRights and AsRoot the inner one counts.
 func AsRoot(ctx context.Context) context.Context { return context.WithValue(ctx, rightsKey{}, root) }
 
 // WithRoot reports whether ctx comes from AsRoot.

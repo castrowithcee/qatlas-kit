@@ -2,10 +2,12 @@
 // host and path and does not know which way leads there.
 //
 // FS is the contract of every way; package fsystest checks it. Package local is the way to this device and
-// package memfs a host in memory for tests. What a way cannot do, it reports through Can. A way may also ask the
-// person before a change (Asker) or lead into archives (Archiver). Every failed call of a way returns an *Error,
-// whose kind errors.Is finds, except for io.EOF and what a reader or writer of the caller returned. Security
-// describes the rights of Windows, which package winacl reads and changes.
+// package memfs a host in memory for tests. Package sftp is the way over the SFTP service of OpenSSH, which it
+// starts on a host or is handed while it runs, also with the rights of root (Rooted). What a way cannot do, it
+// reports through Can. A way may also ask the person before a change (Asker) or lead into archives (Archiver).
+// Every failed call of a way returns an *Error, whose kind errors.Is finds, except for io.EOF and what a reader
+// or writer of the caller returned. Security describes the rights of Windows, which package winacl reads and
+// changes.
 //
 // The package confines nothing: a way reaches whatever the user it acts as reaches, so the application decides
 // which paths and commands it passes on. Another process can change entries between two calls. Names and paths
@@ -28,7 +30,8 @@
 //     call on its own.
 //   - Quiet: marks calls nobody asked for; a way asks no question for them and fails with ErrUnasked where that
 //     leaves no way. Default: a way may ask.
-//   - OwnRights: keeps calls to the rights of the user. Default: a way decides.
+//   - OwnRights: keeps calls to the rights of the user; a way that has only those of root fails them. Default: a
+//     way decides.
 //   - AsRoot: makes calls use the rights of root at once, where a way offers CanRoot. Default: only where those
 //     of the user do not do, as the way decides.
 package fsys

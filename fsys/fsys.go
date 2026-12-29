@@ -24,6 +24,11 @@ type FS interface {
 	Runner
 }
 
+// Rooted is a way that can be handed a service with the rights of root. Root reports whether it was: then all calls on
+// files have those rights and none those of the user, so calls with OwnRights fail. The rights of commands are those of
+// whatever runs them. A way that reaches a host as a user who is root is not meant: those are the rights of its user.
+type Rooted interface{ Root() bool }
+
 // Capability is something not every way offers.
 type Capability int
 
@@ -35,7 +40,7 @@ const (
 	// CanSymlink is Writer.Symlink.
 	CanSymlink
 	// CanRoot means that the way can get the rights of root, or of an administrator on Windows, where those of the user
-	// do not do.
+	// do not do. A Rooted way has no rights of the user to go beyond and does not offer it.
 	CanRoot
 	// CanRights is Writer.Chmod and Writer.Chown. Without it the permissions in Info.Mode say only whether the entry
 	// may be changed at all and are what a copy on another host gets, and UID and GID are -1.

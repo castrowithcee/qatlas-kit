@@ -36,6 +36,16 @@ The `web` package links a WebSocket library. It keeps its own license; the licen
 | --- | --- | --- | --- |
 | [`github.com/coder/websocket`](https://pkg.go.dev/github.com/coder/websocket) | Copyright (c) 2025 Coder | ISC | WebSocket handshake and framing (RFC 6455) |
 
+## SFTP
+
+The `fsys/sftp` package links an SFTP client and the file walker it uses. Each keeps its own license; the license
+texts ship with the modules.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`github.com/pkg/sftp`](https://pkg.go.dev/github.com/pkg/sftp) | Copyright (c) 2013, Dave Cheney | BSD-2-Clause | SFTP client |
+| [`github.com/kr/fs`](https://pkg.go.dev/github.com/kr/fs) | Copyright (c) 2012 The Go Authors | BSD-3-Clause | File walker of the SFTP client |
+
 ## Directory walk
 
 The `projectpath` package links a parallel directory walker. It keeps its own license; the license text ships
