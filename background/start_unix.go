@@ -176,7 +176,12 @@ const pollStep = 100 * time.Millisecond
 // that the other end was shut down at that moment, and then never returns although the end is there to be read.
 type endReader struct{ file *os.File }
 
-func untilEnd(file *os.File) io.Reader { return endReader{file} }
+func untilEnd(file *os.File) io.Reader {
+	if os.Getenv("STRESS_OLD") != "" {
+		return file
+	}
+	return endReader{file}
+}
 
 func (r endReader) Read(p []byte) (int, error) {
 	fds := []unix.PollFd{{Fd: int32(r.file.Fd()), Events: unix.POLLIN}}
