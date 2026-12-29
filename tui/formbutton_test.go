@@ -128,13 +128,13 @@ func TestFormButtonFocusShowsWithoutColour(t *testing.T) {
 	f := newSampleForm(t, i18n.English, withButtons)
 	st := looks(t)["noneascii"]
 	view, _ := f.View(st, 80, 20)
-	if !strings.Contains(view, "[ reload ]  [ cancel ]  [ save ]") || strings.Contains(view, "> save") {
+	if !strings.Contains(view, "[ Reload ]  [ Cancel ]  [ Save ]") || strings.Contains(view, "> Save") {
 		t.Errorf("no button has the focus:\n%s", view)
 	}
 	f.Focus("notes")
 	f.Update(press("tab"))
 	view, _ = f.View(st, 80, 20)
-	if !strings.Contains(view, "> reload <  [ cancel ]") {
+	if !strings.Contains(view, "> Reload <  [ Cancel ]") {
 		t.Errorf("the focused button is not marked:\n%s", view)
 	}
 	if strings.Contains(view, "===") {
@@ -289,9 +289,9 @@ func TestFormFocusIsAlwaysInView(t *testing.T) {
 			if needSize.MatchString(view) || strings.Contains(view, "Resize") {
 				continue // the form asks for a larger terminal
 			}
-			want := "> reload"
+			want := "> Reload"
 			if w == 10 {
-				want = "> relo" // the button may be wider than the form
+				want = "> Relo" // the button may be wider than the form
 			}
 			if !strings.Contains(view, want) {
 				t.Errorf("%dx%d: the focused button is not in view:\n%s", w, h, view)
@@ -372,10 +372,10 @@ func TestFormOverlayStandsCentredWithTitleAndOwnTargets(t *testing.T) {
 	if !strings.HasPrefix(plain[0], "Garden") || strings.Contains(view, "\x1b[31m") {
 		t.Error("the screen behind is not dimmed and stripped")
 	}
-	if strings.Count(strings.Join(plain, "\n"), "  save  ") != 1 {
+	if strings.Count(strings.Join(plain, "\n"), "  Save  ") != 1 {
 		t.Errorf("save is not named exactly once:\n%s", ansi.Strip(view))
 	}
-	if !strings.HasSuffix(strings.TrimRight(plain[bottom-1][:strings.LastIndex(plain[bottom-1], "│")], " "), "save") || strings.Contains(plain[bottom-1], "tab") {
+	if !strings.HasSuffix(strings.TrimRight(plain[bottom-1][:strings.LastIndex(plain[bottom-1], "│")], " "), "Save") || strings.Contains(plain[bottom-1], "tab") {
 		t.Errorf("no button row above the frame: %q", plain[bottom-1])
 	}
 	if len(targets) == 0 {

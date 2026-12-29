@@ -12,12 +12,12 @@
   backgr| Team                                                        #|        
   backgr| https://example.com/team/snippets.git, lesen und schreiben  #|        
   backgr| Änderungen warten auf die Übertragung.                      #|        
-  backgr| [ * an ] [ Jetzt abgleichen ] [ Entfernen ]                 #|        
+  backgr| [ * An ] [ Jetzt abgleichen ] [ Entfernen ]                 #|        
   backgr|                                                             #|        
   backgr| Extra                                                       ||        
   backgr| https://example.org/extra.git                               ||        
   backgr| Aus.                                                        ||        
-  backgr| [ - aus ]                                                   ||        
+  backgr| [ - Aus ]                                                   ||        
   backgr|                                                             ||        
   backgr|                                                              |        
   backgr| enter Auswählen  esc Zurück                                  |        

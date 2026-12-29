@@ -75,9 +75,10 @@
 // FrameSpec.FooterRows allows, either below a second rule like the one under the header. That rule stands only while the
 // workspace keeps FooterMinWorkspace rows, so it gives way before the second footer line does. A terminal lower than the
 // frame keeps the action bar and the last lines to the last.
-// Workspace gives the room the content has, less the rows below it and their rule, and Render returns the click
-// targets of the drawn buttons and tabs for that frame only. The header stays one line within the width and draws
-// no key hint; the way back a level is a Hint in FrameSpec.Footer. FrameSpec.Version stands directly after the product
+// Workspace gives the room the content has when drawn with the styles of Render, less the rows below it and their
+// rule, and Render returns the click targets of the drawn buttons and tabs for that frame only. The header stays one
+// line within the width and draws no key hint; the way back a level is a Hint in FrameSpec.Footer. FrameSpec.Version
+// stands directly after the product
 // name, before a path or choice field: the running version dimmed, or with a newer release a highlighted
 // "Update v1.4.0 → v1.5.0" ("->" in ASCII) in its place, the whole of it a click target for
 // HeaderVersion.Action. Where the line runs short, the status marks give way first in the order of their
@@ -235,7 +236,7 @@
 // application samples on its own tick. The product name stands bold in the accent colour, bold without
 // colour.
 //
-// The action bar holds the actions of the page as buttons, in one fixed row directly below the rule in every form of the
+// The action bar holds the actions of the page as buttons, in a row directly below the rule in every form of the
 // navigation. An application names them in FrameSpec.Footer and needs nothing more; FrameSpec.Bar puts the most
 // important ones first. At the left stand the actions of Bar in their order, the answers of an open question, the other
 // hints by their priority and the ones that always stay; at the right end always stand the action overview and the help.
@@ -252,12 +253,18 @@
 // (Action.Help), and one of an action the table does not know shows its placeholder. Each button is a click target with
 // its action over its whole width and no focus zone.
 //
-// The bar never wraps. Where the width runs short the hints leave first, the one with the highest Priority before the others
-// and of equal ones the later, then the actions of Bar from the last one, then the hints that always stay. Only then
-// do the icons go, so that no name gives way to one; answers are shortened instead of leaving, and the help goes last, so the way to the overview stays. What leaves the bar stands in the action
-// overview, see ActionOverviewSpec.Hints; a key table without ActionActions has no such place. An action without a key
-// that acts in the input focus does not appear, so a click is never stronger than a key, but the row stands wherever the
-// page or the table has an action for it, so the workspace does not move while the person types.
+// Where the buttons do not fit one row, the bar wraps between them, never inside a name; the action overview and the
+// help stay at the right end of the first row. A further row stands only while the workspace keeps FooterMinWorkspace
+// rows, and counts the buttons that act where nothing is typed, so typing does not move the workspace. Where the rows
+// do not suffice, buttons show their icon alone from the back, and the tooltip names them: the hints first, the one
+// with the highest Priority before the others and of equal ones the later, then the actions of Bar from the last one,
+// the hints that always stay, the answers and the two at the right end. An icon never goes to keep a name. Only where
+// the icons alone do not fit, or a button has none, do buttons leave: the hints, the actions of Bar, then the hints
+// that always stay; answers are shortened instead of leaving, and the help goes last, so the way to the overview stays.
+// A tool enables tooltips (Tooltip) for the names to be at hand. What leaves the bar stands in the action overview, see
+// ActionOverviewSpec.Hints; a key table without ActionActions has no such place. An action without a key that acts in
+// the input focus does not appear, so a click is never stronger than a key, but the row stands wherever the page or the
+// table has an action for it, so the workspace does not move while the person types.
 //
 // Keymap.Hints resolves each hint to the keys of its action that act in the input focus of the screen, so nothing
 // names a key that does nothing, and folds hints whose labels read the same into one group; a language with longer words
@@ -292,10 +299,12 @@
 // of equal priority, the later one.
 //
 // Every button of the kit stands on the same fill, so what has a fill takes a click and plain text does not;
-// Styles.Button draws one with its label. Only the focused button and the one that answers enter take the
-// accent fill, and only the confirming answer of a destructive question the fail fill. Where colour cannot
-// show it, a ">" leads the focused button, and the answer to enter in a dialog or form, and a "!" the destroying
-// one; only ProfileNone draws brackets around a button outside the action bar.
+// Styles.Button draws one with its label. The name of an action begins with a capital letter on every button, in the
+// context menu and in the action overview, also a name the application gives; a first word that holds a capital
+// already, such as "iOS", keeps its spelling, and the command line keeps its names in lower case. Only the focused
+// button and the one that answers enter take the accent fill, and only the confirming answer of a destructive question
+// the fail fill. Where colour cannot show it, a ">" leads the focused button, and the answer to enter in a dialog or
+// form, and a "!" the destroying one; only ProfileNone draws brackets around a button outside the action bar.
 //
 // The answers of a dialog and the buttons of a form stand bottom right, after the content, in one order:
 // further ones, then cancel, and the main one last, also where they wrap; tab and shift+tab reach them in that
@@ -366,7 +375,8 @@
 // A Tooltip says what the target under the pointer is, once the pointer rested on it for Tooltip.Delay: for a button
 // the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
 // the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
-// field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. An
+// field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. A button of
+// the action bar that shows its icon alone, or only a part of its name, names it in the first line. An
 // application gives its own targets a text with Target.Tip and their key apart from it with Target.TipKey; one with
 // nothing else shows it and takes no click. The key stands last, bold and in the accent colour, without brackets. A
 // text the target already shows gives no tooltip. It is optional: an application that wants tooltips keeps a Tooltip

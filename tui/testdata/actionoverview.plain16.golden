@@ -6,35 +6,35 @@
 [90m  basil  r[m[34m│[m [1;34m╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯[m [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1mThis screen[m                                                                 ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   water           [90mGives the plant its water.[m                        [1;34mw/ctrl+w[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   prune           [90m[m                                                         [1;34mP[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Water           [90mGives the plant its water.[m                        [1;34mw/ctrl+w[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Prune           [90m[m                                                         [1;34mP[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1;7m>[m[1;7m bad\x1b[2Jname  [90mworse\x1b]0;title\atext[m[1;7m                                  [1;34mX[m[1;7m[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                             ▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1mData[m                                                                        ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   export          [90mWrites the garden to a file.[m                             [1;34mE[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Export          [90mWrites the garden to a file.[m                             [1;34mE[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                             ▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1mReports[m                                                                     ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   report          [90mShows the season report.[m                                 [1;34mO[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Report          [90mShows the season report.[m                                 [1;34mO[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                             ▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1mEverywhere[m                                                                  ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   save            [90mSaves your changes.[m                                 [1;34mctrl+s[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   help            [90mOpens the help with topics and the keys of this[m       [1;34m?/F9[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Save            [90mSaves your changes.[m                                 [1;34mctrl+s[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Help            [90mOpens the help with topics and the keys of this[m       [1;34m?/F9[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                   [90mscreen.[m                                                   ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   commands        [90mGoes to a page or runs an action by its name.[m            [1;34m:[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   lock or unlock  [90mLocks the screen, or unlocks it again.[m              [1;34mctrl+l[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   quit            [90mEnds the program at once, without asking.[m           [1;34mctrl+c[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   info            [90mShows details and background of the selected[m             [1;34mi[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Commands        [90mGoes to a page or runs an action by its name.[m            [1;34m:[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Lock or unlock  [90mLocks the screen, or unlocks it again.[m              [1;34mctrl+l[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Quit            [90mEnds the program at once, without asking.[m           [1;34mctrl+c[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Info            [90mShows details and background of the selected[m             [1;34mi[m▐[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                   [90mitem.[m                                                     ▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   menu            [90mShows all areas and their pages to go to one.[m            [1;34mm[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   quit            [90mQuits the program.[m                                       [1;34mq[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   copy            [90mCopies the selected item or its text.[m                    [1;34mc[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   clone           [90mCreates a copy of the selected item.[m                     [1;34mC[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   delete          [90mDeletes the selected item, after asking.[m          [1;34mdelete/d[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   new             [90mCreates a new item.[m                                      [1;34mn[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   edit            [90mEdits the selected item.[m                                 [1;34me[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   rename          [90mGives the selected item a new name.[m                   [1;34mF2/r[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   filter          [90mShows only the entries that match what you type.[m         [1;34mf[m▐[34m│[m[90m          [m
-[90m  basil  r[m[34m│[m   reload          [90mReads the data again from its source.[m                    [1;34mR[m[90m▕[m[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Menu            [90mShows all areas and their pages to go to one.[m            [1;34mm[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Quit            [90mQuits the program.[m                                       [1;34mq[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Copy            [90mCopies the selected item or its text.[m                    [1;34mc[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Clone           [90mCreates a copy of the selected item.[m                     [1;34mC[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Delete          [90mDeletes the selected item, after asking.[m          [1;34mdelete/d[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   New             [90mCreates a new item.[m                                      [1;34mn[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Edit            [90mEdits the selected item.[m                                 [1;34me[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Rename          [90mGives the selected item a new name.[m                   [1;34mF2/r[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Filter          [90mShows only the entries that match what you type.[m         [1;34mf[m▐[34m│[m[90m          [m
+[90m  basil  r[m[34m│[m   Reload          [90mReads the data again from its source.[m                    [1;34mR[m[90m▕[m[34m│[m[90m          [m
 [90m  basil  r[m[34m│[m                                                                              [34m│[m[90m          [m
 [90m  basil  r[m[34m│[m [1;34menter[m [90mrun[m  [1;34mesc[m[1;34m/[m[1;34mF4[m [90mclose[m                                                      [34m│[m[90m          [m
 [90m  basil  r[m[34m╰──────────────────────────────────────────────────────────────────────────────╯[m[90m          [m

@@ -6,12 +6,12 @@ Garden  ok
   | +======================================================================+ |  
   |                                                                          |  
   | Dieser Bildschirm                                                       #|  
-  | > gießen              Gibt der Pflanze ihr Wasser.              w/ctrl+w#|  
-  |   schneiden                                                            P#|  
-  |   böse                schlimm                                          X#|  
+  | > Gießen              Gibt der Pflanze ihr Wasser.              w/ctrl+w#|  
+  |   Schneiden                                                            P#|  
+  |   Böse                schlimm                                          X#|  
   |                                                                         #|  
   | Daten                                                                   #|  
-  |   exportieren         Schreibt den Garten in eine Datei.               E#|  
+  |   Exportieren         Schreibt den Garten in eine Datei.               E#|  
   |                                                                         #|  
   | Berichte                                                                #|  
   |   Bericht             Zeigt den Saisonbericht.                         O#|  

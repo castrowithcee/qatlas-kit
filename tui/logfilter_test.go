@@ -238,7 +238,7 @@ func TestLogViewFollowStopsForAnEndedRange(t *testing.T) {
 		t.Error("follows a range that has ended")
 	}
 	row, _ := statusTargets(t, l, 160, 8)
-	if !strings.Contains(row, "[ range ended ]") {
+	if !strings.Contains(row, "[ Range ended ]") {
 		t.Errorf("the follow button does not say so: %q", row)
 	}
 	for _, id := range []ActionID{ActionLogFollow, "last"} {
@@ -319,14 +319,14 @@ func TestLogViewFilterButton(t *testing.T) {
 		lang i18n.Lang
 		want string
 	}{
-		{LogFilter{}, i18n.English, "[ period: all ]"},
-		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.English, "[ period: last 30 min ]"},
-		{LogFilter{Kind: LogFilterLast, Count: 2, Unit: LogUnitMonths}, i18n.English, "[ period: last 2 mo ]"},
+		{LogFilter{}, i18n.English, "[ Period: all ]"},
+		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.English, "[ Period: last 30 min ]"},
+		{LogFilter{Kind: LogFilterLast, Count: 2, Unit: LogUnitMonths}, i18n.English, "[ Period: last 2 mo ]"},
 		{LogFilter{Kind: LogFilterLast, Count: 30, Unit: LogUnitMinutes}, i18n.German, "[ Zeitraum: letzte 30 Min. ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.English, "[ period: Nov 3 14:00–15:00 ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.English, "[ Period: Nov 3 14:00–15:00 ]"},
 		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 3, 14, 0, 0), Until: lt(2026, time.November, 3, 15, 0, 0)}, i18n.German, "[ Zeitraum: 03.11. 14:00–15:00 ]"},
 		{LogFilter{Kind: LogFilterRange, From: lt(2026, time.November, 2, 22, 0, 0), Until: lt(2026, time.November, 3, 1, 30, 0)}, i18n.German, "[ Zeitraum: 02.11. 22:00–03.11. 01:30 ]"},
-		{LogFilter{Kind: LogFilterRange, From: lt(2025, time.December, 31, 22, 0, 0), Until: lt(2026, time.January, 1, 1, 0, 0)}, i18n.English, "[ period: Dec 31 2025 22:00–Jan 1 2026 01:00 ]"},
+		{LogFilter{Kind: LogFilterRange, From: lt(2025, time.December, 31, 22, 0, 0), Until: lt(2026, time.January, 1, 1, 0, 0)}, i18n.English, "[ Period: Dec 31 2025 22:00–Jan 1 2026 01:00 ]"},
 	}
 	for _, tt := range cases {
 		v := clockLog(t, LogViewSpec{Filter: tt.f}, c, tt.lang)

@@ -346,7 +346,7 @@ func TestClicksDoWhatTheKeysDo(t *testing.T) {
 		keys := keymap(t, tui.CharsetASCII)
 		frame := tui.NewFrame(keys, translator(t, i18n.English, keys))
 		spec := tui.FrameSpec{Width: 120, Height: 30, Product: "example", Input: tui.InputNavigation, Bar: v.BarActions(), Footer: v.Hints()}
-		ws := frame.Workspace(spec)
+		ws := frame.Workspace(st, spec)
 		spec.Workspace, _ = v.View(st, ws.Width, ws.Height)
 		_, targets := frame.Render(st, spec)
 		for _, tg := range targets {

@@ -59,7 +59,7 @@ func fill(t *testing.T, l *List, ids ...string) {
 }
 
 func (a *menuApp) redraw() {
-	room := a.frame.Workspace(a.spec)
+	room := a.frame.Workspace(looks(a.t)["noneascii"], a.spec)
 	body, page := a.list.View(looks(a.t)["noneascii"], room.Width, room.Height)
 	a.spec.Workspace = body
 	view, targets := a.stack.Draw(looks(a.t)["noneascii"], a.frame, a.spec)

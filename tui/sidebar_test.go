@@ -237,12 +237,14 @@ func TestSidebarTakesItsRoom(t *testing.T) {
 		width   int
 		toggled bool
 		x       int
-	}{{160, false, 27}, {160, true, 6}, {100, false, 27}, {100, true, 6}, {99, false, 6}, {99, true, 6}, {45, false, 6}, {45, true, 6}, {26, false, 6}, {25, false, 0}} {
+		bar     int // its rows
+	}{{160, false, 27, 1}, {160, true, 6, 1}, {100, false, 27, 1}, {100, true, 6, 1}, {99, false, 6, 1}, {99, true, 6, 1}, {45, false, 6, 1},
+		{45, true, 6, 1}, {26, false, 6, 2}, {25, false, 0, 2}} {
 		s := newSidebarScreen(t, "mono", c.width, 14)
 		if c.toggled {
 			s.press("b")
 		}
-		if got, want := s.f.Workspace(s.spec), (Rect{X: c.x, Y: 3, Width: c.width - c.x, Height: 9}); got != want {
+		if got, want := s.f.Workspace(s.spec), (Rect{X: c.x, Y: 2 + c.bar, Width: c.width - c.x, Height: 10 - c.bar}); got != want {
 			t.Errorf("%d columns, toggled %v: %+v, want %+v", c.width, c.toggled, got, want)
 		}
 	}
@@ -619,7 +621,7 @@ func TestSidebarLeavesToastAndWindowsTheContent(t *testing.T) {
 	a.spec.Nav, a.spec.Sidebar = NavSidebar, b
 	a.stack.Open(a.newForm(nil), a.answer("form"))
 	a.draw()
-	room := a.frame.Workspace(a.spec)
+	room := a.frame.Workspace(looks(a.t)["noneascii"], a.spec)
 	for i, row := range plainRows(a.view)[room.Y-1 : room.Y+room.Height] {
 		if ansi.StringWidth(row) != 40 || !strings.HasPrefix(rowFrom(row, sidebarStripWidth), "|") {
 			t.Errorf("row %d has no strip: %q", i, row)

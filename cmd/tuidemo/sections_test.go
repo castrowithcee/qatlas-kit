@@ -156,7 +156,7 @@ func TestWorkspaceKeepsItsHeightBetweenTabsWithAndWithoutSections(t *testing.T) 
 	for _, at := range [][2]string{{"overview", "about"}, {"overview", "metrics"}, {"frame", "tabs"}} {
 		m.openArea(tui.AreaID(at[0]))
 		m.tabs[tui.AreaID(at[0])] = tui.TabID(at[1])
-		heights = append(heights, m.frame.Workspace(m.frameSpec()).Height)
+		heights = append(heights, m.frame.Workspace(m.styles, m.frameSpec()).Height)
 	}
 	if heights[0] != heights[1] || heights[0] != heights[2] {
 		t.Errorf("workspace heights of a tab without sections, with sections and in another area: %v", heights)

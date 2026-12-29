@@ -603,7 +603,7 @@ func TestSettingsApplyAtOnceBesideASave(t *testing.T) {
 	if got := a.applied.take(); got != "owner=adax" || a.settings.Changed() {
 		t.Errorf("applied %q, changed %v", got, a.settings.Changed())
 	}
-	if strings.Contains(a.screen(), "was:") || strings.Contains(a.screen(), "discard") {
+	if strings.Contains(a.screen(), "was:") || strings.Contains(strings.ToLower(a.screen()), "discard") {
 		t.Errorf("a value in force waits for a save\n%s", a.screen())
 	}
 	a.settings.Show("care")

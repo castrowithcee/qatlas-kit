@@ -109,6 +109,9 @@ type Target struct {
 	tipText TextID
 	tipFor  ActionID
 	noTip   bool
+	// tipName is the name of a target that does not show it in full, such as a button with its icon alone. The tooltip
+	// puts it first.
+	tipName string
 	// cover says that the target belongs to what lies over the screen, whose other targets a MouseMap then drops.
 	cover bool
 	// selection is the part whose text a TextSelection selects under the target.
@@ -246,8 +249,8 @@ type FrameSpec struct {
 	// ToastClearance keeps that many rows at the bottom of the workspace free below the toast, for what the
 	// application draws there. Default: 0.
 	ToastClearance int
-	// Footer are the hints of the page. Each with an action is a button of the action bar, one row directly below the
-	// rule: the bar holds the actions of Bar, then these by their priority, and at its right end the action overview and
+	// Footer are the hints of the page. Each with an action is a button of the action bar, the rows directly below the
+	// rule. The bar holds the actions of Bar, then these by their priority, and at its right end the action overview and
 	// the help, which the frame adds from the key table. A button shows its label alone. What does not fit leaves the
 	// bar and stands in the action overview, see ActionOverviewSpec.Hints. A hint without an action is dimmed text at
 	// the left of the footer. Default: none.
@@ -294,13 +297,13 @@ type frameRun struct {
 	over *WindowStackSpec
 }
 
-// Workspace is the room the content of spec has: the full width between the rule below the header and the footer,
-// less the sidebar of NavSidebar at the left. The action bar takes one row below the upper rule. A footer takes one
+// Workspace is the room the content of spec has when it is drawn with styles: the full width between the rule below the
+// header and the footer, less the sidebar of NavSidebar at the left. The action bar takes a row below the upper rule,
+// and a further one for buttons that do not fit while the workspace keeps FooterMinWorkspace rows. A footer takes one
 // row, or two where its text does not fit one and FooterRows does not keep it to one, and the rule above it one more
 // while the workspace keeps FooterMinWorkspace rows; without anything to show it takes none.
-func (f *Frame) Workspace(spec FrameSpec) Rect {
-	// The rows of the footer do not depend on the styles.
-	return (&frameRun{text: f.text, keys: f.keys}).workspace(spec)
+func (f *Frame) Workspace(styles Styles, spec FrameSpec) Rect {
+	return (&frameRun{styles: styles, text: f.text, keys: f.keys}).workspace(spec)
 }
 
 // Render draws spec with styles as exactly Height lines of exactly Width cells and returns the targets of the
@@ -315,12 +318,16 @@ func (f *Frame) Render(styles Styles, spec FrameSpec) (string, []Target) {
 
 func (f *frameRun) workspace(spec FrameSpec) Rect {
 	top, rows, _ := f.rows(spec)
+	more := f.barHeight(spec) - 1
+	if more > 0 {
+		top, rows = top+more, rows-more
+	}
 	column := f.sidebarColumn(spec)
 	return Rect{X: column, Y: top, Width: max(spec.Width, 0) - column, Height: rows}
 }
 
 // rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer with
-// the rule above it.
+// the rule above it, all with a bar of one row; barHeight tells how many it takes.
 func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	top = f.baseRows(spec)
 	if _, _, ok := f.usage(spec, max(spec.Width, 0)); ok {
@@ -437,9 +444,15 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	}
 	barRow, bar := f.barRow(spec)
 	if bar {
-		beside(f.barLine(spec, width-column))
+		lines, ts := f.barLines(spec, width-column, f.barHeight(spec))
+		for i := range lines {
+			beside(lines[i], ts[i])
+		}
 	}
 	top, rows, footerRows := f.rows(spec)
+	if bar {
+		rows -= f.barHeight(spec) - 1
+	}
 	body := strings.Split(spec.Workspace, "\n")
 	for i := range rows {
 		line := ""

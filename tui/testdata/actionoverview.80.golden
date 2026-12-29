@@ -6,39 +6,39 @@ Garden  ok
   | +======================================================================+ |  
   |                                                                          |  
   | This screen                                                              |  
-  | > water           Gives the plant its water.                    w/ctrl+w |  
-  |   prune                                                                P |  
+  | > Water           Gives the plant its water.                    w/ctrl+w |  
+  |   Prune                                                                P |  
   |   bad\x1b[2Jname  worse\x1b]0;title\atext                              X |  
   |                                                                          |  
   | Data                                                                     |  
-  |   export          Writes the garden to a file.                         E |  
+  |   Export          Writes the garden to a file.                         E |  
   |                                                                          |  
   | Reports                                                                  |  
-  |   report          Shows the season report.                             O |  
+  |   Report          Shows the season report.                             O |  
   |                                                                          |  
   | Everywhere                                                               |  
-  |   save            Saves your changes.                             ctrl+s |  
-  |   help            Opens the help with topics and the keys of        ?/F9 |  
+  |   Save            Saves your changes.                             ctrl+s |  
+  |   Help            Opens the help with topics and the keys of        ?/F9 |  
   |                   this screen.                                           |  
-  |   commands        Goes to a page or runs an action by its              : |  
+  |   Commands        Goes to a page or runs an action by its              : |  
   |                   name.                                                  |  
-  |   lock or unlock  Locks the screen, or unlocks it again.          ctrl+l |  
-  |   quit            Ends the program at once, without asking.       ctrl+c |  
-  |   info            Shows details and background of the selected         i |  
+  |   Lock or unlock  Locks the screen, or unlocks it again.          ctrl+l |  
+  |   Quit            Ends the program at once, without asking.       ctrl+c |  
+  |   Info            Shows details and background of the selected         i |  
   |                   item.                                                  |  
-  |   menu            Shows all areas and their pages to go to             m |  
+  |   Menu            Shows all areas and their pages to go to             m |  
   |                   one.                                                   |  
-  |   quit            Quits the program.                                   q |  
-  |   copy            Copies the selected item or its text.                c |  
-  |   clone           Creates a copy of the selected item.                 C |  
-  |   delete          Deletes the selected item, after asking.      delete/d |  
-  |   new             Creates a new item.                                  n |  
-  |   edit            Edits the selected item.                             e |  
-  |   rename          Gives the selected item a new name.               F2/r |  
-  |   filter          Shows only the entries that match what you           f |  
+  |   Quit            Quits the program.                                   q |  
+  |   Copy            Copies the selected item or its text.                c |  
+  |   Clone           Creates a copy of the selected item.                 C |  
+  |   Delete          Deletes the selected item, after asking.      delete/d |  
+  |   New             Creates a new item.                                  n |  
+  |   Edit            Edits the selected item.                             e |  
+  |   Rename          Gives the selected item a new name.               F2/r |  
+  |   Filter          Shows only the entries that match what you           f |  
   |                   type.                                                  |  
-  |   reload          Reads the data again from its source.                R |  
-  |   update          Checks for a new version and installs it.            U |  
+  |   Reload          Reads the data again from its source.                R |  
+  |   Update          Checks for a new version and installs it.            U |  
   |                                                                          |  
   | enter run  esc/F4 close                                                  |  
   #==========================================================================#  

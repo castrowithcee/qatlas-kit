@@ -6,12 +6,12 @@ Garden  ok
   basil  r| +==========================================================================+ |          
   basil  r|                                                                              |          
   basil  r| Dieser Bildschirm                                                           #|          
-  basil  r|   gießen              Gibt der Pflanze ihr Wasser.                  w/ctrl+w#|          
-  basil  r|   schneiden                                                                P#|          
-  basil  r| > böse                schlimm                                              X#|          
+  basil  r|   Gießen              Gibt der Pflanze ihr Wasser.                  w/ctrl+w#|          
+  basil  r|   Schneiden                                                                P#|          
+  basil  r| > Böse                schlimm                                              X#|          
   basil  r|                                                                             #|          
   basil  r| Daten                                                                       #|          
-  basil  r|   exportieren         Schreibt den Garten in eine Datei.                   E#|          
+  basil  r|   Exportieren         Schreibt den Garten in eine Datei.                   E#|          
   basil  r|                                                                             #|          
   basil  r| Berichte                                                                    #|          
   basil  r|   Bericht             Zeigt den Saisonbericht.                             O#|          

@@ -59,12 +59,12 @@ func TestActionOverviewShowsTheListsOfTheTool(t *testing.T) {
 		}
 		return i
 	}
-	if !(idx("This screen") < idx("mulch") && idx("mulch") < idx("Reports") && idx("Reports") < idx("weed") &&
-		idx("weed") < idx("export") && idx("export") < idx("Data") && idx("Data") < idx("sort") &&
-		idx("sort") < idx("Everywhere") && idx("Everywhere") < idx("report")) {
+	if !(idx("This screen") < idx("Mulch") && idx("Mulch") < idx("Reports") && idx("Reports") < idx("Weed") &&
+		idx("Weed") < idx("Export") && idx("Export") < idx("Data") && idx("Data") < idx("Sort") &&
+		idx("Sort") < idx("Everywhere") && idx("Everywhere") < idx("Report ")) {
 		t.Errorf("order of headings and rows is wrong: %q", lines)
 	}
-	if !strings.Contains(lines[idx("export")], "Orders the beds by name.") ||
+	if !strings.Contains(lines[idx("Export")], "Orders the beds by name.") ||
 		strings.Contains(strings.Join(lines, "\n"), "Writes the garden to a file.") {
 		t.Error("the sentence of the row does not stand instead of Action.Explain")
 	}

@@ -12,12 +12,12 @@ https://example.com/team/snippets.git, read and write
 This device may not open the repository. Give it access with a token  
 or a deploy key.                                                      
 git: authentication failed                                            
-[ * on ] [ Sync now ] [ Remove ]                                      
+[ * On ] [ Sync now ] [ Remove ]                                      
                                                                       
 Extra                                                                 
 https://example.org/extra.git                                         
 Off.                                                                  
-[ - off ]                                                             
+[ - Off ]                                                             
                                                                       
 [ Add repository ]                                                    
                                                                       

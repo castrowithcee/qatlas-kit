@@ -30,6 +30,7 @@ type barButton struct {
 	label  string
 	class  barClass
 	icon   string // before the label, see Styles.actionIcon
+	name   string // the label in full where the button shows none or a part of it
 }
 
 // cells is the width of the button as drawn.
@@ -37,8 +38,11 @@ func (b barButton) cells() int { return lipgloss.Width(b.text()) }
 
 // text is the button: its label with a blank on both sides, and its icon with a blank before the label.
 func (b barButton) text() string {
-	if b.icon == "" {
+	switch {
+	case b.icon == "":
 		return " " + b.label + " "
+	case b.label == "":
+		return " " + b.icon + " "
 	}
 	return " " + b.icon + " " + b.label + " "
 }
@@ -71,8 +75,8 @@ func (f *frameRun) barStands(spec FrameSpec) bool {
 		slices.ContainsFunc(ends[:], func(a BarAction) bool { return f.keys.known(a.Action) })
 }
 
-// barRow is the row of the bar in the drawn frame; false where there is none. A terminal lower than the frame keeps
-// the bar as the last row above its footer.
+// barRow is the first row of the bar in the drawn frame; false where there is none. A terminal lower than the frame
+// keeps the bar as the last row above its footer.
 func (f *frameRun) barRow(spec FrameSpec) (int, bool) {
 	if !f.barStands(spec) || spec.Height <= 0 {
 		return 0, false
@@ -98,7 +102,7 @@ func (f *frameRun) barButtons(spec FrameSpec) (left, right []barButton) {
 	}
 	given := map[ActionID]bool{}
 	for _, a := range spec.Bar {
-		label := Escape(lookup(f.text, a.Label))
+		label := capitalize(Escape(lookup(f.text, a.Label)))
 		if _, ok := f.keys.barKey(a.Action, spec.Input); ok && label != "" && !given[a.Action] {
 			given[a.Action] = true
 			place(barButton{action: a.Action, label: label, class: barGiven}, a.Action)
@@ -114,12 +118,12 @@ func (f *frameRun) barButtons(spec FrameSpec) (left, right []barButton) {
 		for _, k := range g.Keys {
 			ids = append(ids, k.Action)
 		}
-		place(barButton{action: ids[0], label: f.barLabel(g), class: barClassOf(g.Kind)}, ids...)
+		place(barButton{action: ids[0], label: capitalize(f.barLabel(g)), class: barClassOf(g.Kind)}, ids...)
 	}
 	for i, end := range ends {
 		if found[i].action == "" && (f.over == nil || f.over.opens(end.Action)) {
 			if id, ok := f.keys.wayUnder(end.Action, spec.Input); ok {
-				found[i] = barButton{action: id, label: Escape(lookup(f.text, end.Label)), class: barAlways}
+				found[i] = barButton{action: id, label: capitalize(Escape(lookup(f.text, end.Label))), class: barAlways}
 			}
 		}
 		if found[i].action != "" {
@@ -169,19 +173,53 @@ func (f *frameRun) barLabel(g HintGroup) string {
 	return g.Label
 }
 
-// fitBar drops buttons until the bar fits width: the hints from the last one, the actions of FrameSpec.Bar, the hints
-// that stay; then it takes the icons off what is left, so that no name gives way to one, shortens the answers, the
-// longest first, and drops the help. The action overview, which lists what is gone, stays to the end.
-func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barButton) {
+// wrapBar puts left into at most most rows of width cells, parted between buttons alone; the first row gives up the
+// cells of right, which stands at its end. ok is false where they do not fit.
+func wrapBar(left, right []barButton, width, most int) (rows [][]barButton, ok bool) {
+	room := width
+	for _, b := range right {
+		room -= b.cells()
+	}
+	rows = [][]barButton{nil}
+	if room < 0 {
+		return rows, false
+	}
+	for _, b := range left {
+		if b.cells() > room {
+			if len(rows) == most || b.cells() > width {
+				return rows, false
+			}
+			rows, room = append(rows, nil), width
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], b)
+		room -= b.cells()
+	}
+	return rows, true
+}
+
+// fitBar fits the buttons into at most most rows of width cells. From the back, buttons with an icon show that alone:
+// the hints, the actions of FrameSpec.Bar, the hints that stay, the answers and last the two at the right end. Then
+// buttons leave, the hints first, the actions of FrameSpec.Bar, the hints that stay; then the answers are shortened,
+// the longest first, and the help leaves. The action overview, which lists what is gone, stays to the end.
+func (s Styles) fitBar(left, right []barButton, width, most int) ([][]barButton, []barButton) {
 	fits := func() bool {
-		total := 0
-		for _, b := range left {
-			total += b.cells()
+		_, ok := wrapBar(left, right, width, most)
+		return ok
+	}
+	bare := func(b *barButton) {
+		if b.icon != "" && b.label != "" && !fits() {
+			b.name, b.label = b.label, ""
 		}
-		for _, b := range right {
-			total += b.cells()
+	}
+	for _, class := range []barClass{barHint, barGiven, barAlways, barAnswer} {
+		for i := len(left) - 1; i >= 0; i-- {
+			if left[i].class == class {
+				bare(&left[i])
+			}
 		}
-		return total <= width
+	}
+	for i := len(right) - 1; i >= 0; i-- {
+		bare(&right[i])
 	}
 	for _, class := range []barClass{barHint, barGiven, barAlways} {
 		for i := len(left) - 1; i >= 0 && !fits(); i-- {
@@ -190,65 +228,90 @@ func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barBu
 			}
 		}
 	}
-	if !fits() {
-		for _, buttons := range [][]barButton{left, right} {
-			for i := range buttons {
-				buttons[i].icon = ""
-			}
-		}
-	}
 	for !fits() && len(left) > 0 {
 		longest := slices.MaxFunc(left, func(a, b barButton) int { return cmp.Compare(a.cells(), b.cells()) })
 		w := longest.cells() - 2
-		if w <= minAnswerLabel {
+		if longest.label == "" || w <= minAnswerLabel {
 			break
 		}
 		i := slices.Index(left, longest)
-		left[i].label = s.Truncate(longest.label, w-1)
+		left[i].name, left[i].label = longest.label, s.Truncate(longest.label, w-1)
 	}
 	if len(right) > 1 && !fits() {
 		right = right[:1]
 	}
-	return left, right
+	rows, ok := wrapBar(left, right, width, most)
+	if !ok {
+		rows = [][]barButton{left} // cut at the end of the line
+	}
+	return rows, right
 }
 
-// barLine draws the bar as one line of width cells on one fill, the buttons parted by the blanks inside them, and
-// returns a click target over each button.
-func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
+// barLayout are the buttons of spec with their icons, fitted into at most most rows of width cells.
+func (f *frameRun) barLayout(spec FrameSpec, width, most int) ([][]barButton, []barButton) {
 	left, right := f.barButtons(spec)
-	ground := f.styles.barStyle()
 	for _, buttons := range [][]barButton{left, right} {
 		for i := range buttons {
 			buttons[i].icon = f.styles.actionIcon(f.keys, buttons[i].action)
 		}
 	}
-	left, right = f.styles.fitBar(left, right, width)
-	var b strings.Builder
-	var targets []Target
-	x := 0
-	draw := func(buttons []barButton) {
-		for _, btn := range buttons {
-			b.WriteString(ground.Render(btn.text()))
-			if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
-				targets = append(targets, Target{Rect: r, Action: btn.action})
+	return f.styles.fitBar(left, right, width, most)
+}
+
+// barHeight are the rows the bar of spec takes, 0 without one. A further row stands only while the workspace keeps
+// FooterMinWorkspace rows. It counts the buttons that act where nothing is typed, so the workspace does not move while
+// the person types.
+func (f *frameRun) barHeight(spec FrameSpec) int {
+	if !f.barStands(spec) {
+		return 0
+	}
+	_, rows, _ := f.rows(spec)
+	spec.Input = InputNavigation
+	left, _ := f.barLayout(spec, max(spec.Width, 0)-f.sidebarColumn(spec), 1+max(rows-FooterMinWorkspace, 0))
+	return len(left)
+}
+
+// barLines draws the bar as height lines of width cells on one fill, the buttons parted by the blanks inside them,
+// and returns the click targets over the buttons of each line.
+func (f *frameRun) barLines(spec FrameSpec, width, height int) (lines []string, targets [][]Target) {
+	rows, right := f.barLayout(spec, width, height)
+	ground := f.styles.barStyle()
+	for n := range height {
+		var b strings.Builder
+		var row []Target
+		x := 0
+		draw := func(buttons []barButton) {
+			for _, btn := range buttons {
+				b.WriteString(ground.Render(btn.text()))
+				if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
+					row = append(row, Target{Rect: r, Action: btn.action, tipName: btn.name})
+				}
+				x += btn.cells()
 			}
-			x += btn.cells()
 		}
+		if n < len(rows) {
+			draw(rows[n])
+		}
+		var end []barButton
+		if n == 0 {
+			end = right
+		}
+		cells := 0
+		for _, btn := range end {
+			cells += btn.cells()
+		}
+		if gap := width - x - cells; gap > 0 {
+			b.WriteString(ground.Render(strings.Repeat(" ", gap)))
+			x += gap
+		}
+		draw(end)
+		line := b.String()
+		if x > width {
+			line = f.styles.Truncate(line, width)
+		}
+		lines, targets = append(lines, line), append(targets, row)
 	}
-	draw(left)
-	end := 0
-	for _, btn := range right {
-		end += btn.cells()
-	}
-	if gap := width - x - end; gap > 0 {
-		b.WriteString(ground.Render(strings.Repeat(" ", gap)))
-		x += gap
-	}
-	draw(right)
-	if x <= width {
-		return b.String(), targets
-	}
-	return f.styles.Truncate(b.String(), width), targets
+	return lines, targets
 }
 
 // barStyle is the fill of the bar with the text on it: the quiet fill of a button. Where no fill can be told from the

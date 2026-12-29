@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -37,6 +38,21 @@ func Escape(text string) string {
 		}
 	}
 	return b.String()
+}
+
+// capitalize begins the name of an action with a capital letter, past a sign and a blank before it, such as the dot of
+// a switch. A first word that holds a capital already keeps its spelling, such as "iOS".
+func capitalize(name string) string {
+	at := 0
+	if r, n := utf8.DecodeRuneInString(name); !unicode.IsLetter(r) && !unicode.IsDigit(r) && strings.HasPrefix(name[n:], " ") {
+		at = n + 1
+	}
+	word, _, _ := strings.Cut(name[at:], " ")
+	r, n := utf8.DecodeRuneInString(word)
+	if !unicode.IsLower(r) || strings.ContainsFunc(word, unicode.IsUpper) {
+		return name
+	}
+	return name[:at] + string(unicode.ToTitle(r)) + name[at+n:]
 }
 
 // tabCells is the distance of the tab stops of a terminal.
@@ -240,7 +256,7 @@ const (
 // is bold. ProfileNone draws "[ label ]", "> label <" with the focus and "[!label ]" for danger. All forms
 // are equally wide.
 func (s Styles) Button(kind ButtonKind, label string, focused bool) string {
-	label = Escape(label)
+	label = capitalize(Escape(label))
 	danger := kind == ButtonDanger
 	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
 		lead, trail := "[ ", " ]"

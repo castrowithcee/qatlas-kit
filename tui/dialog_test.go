@@ -1262,7 +1262,7 @@ func TestDialogClickOnExtraHintGivesTheActionToTheApplication(t *testing.T) {
 	}
 	// No button comes from an extra hint.
 	rows, _ := d.buttons(40, st)
-	if text := ansi.Strip(strings.Join(rows, "\n")); strings.Contains(text, "help") || strings.Contains(text, "commands") {
+	if text := strings.ToLower(ansi.Strip(strings.Join(rows, "\n"))); strings.Contains(text, "help") || strings.Contains(text, "commands") {
 		t.Errorf("an extra hint became a button: %q", text)
 	}
 	// The key is left to the application.

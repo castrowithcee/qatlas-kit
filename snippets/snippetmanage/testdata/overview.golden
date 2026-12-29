@@ -10,12 +10,12 @@ From other repositories. What changes there arrives by itself.
 Team                                                                            
 https://example.com/team/snippets.git, read and write                           
 Changes wait to be sent.                                                        
-[ * on ] [ Sync now ] [ Remove ]                                                
+[ * On ] [ Sync now ] [ Remove ]                                                
                                                                                 
 Extra                                                                           
 https://example.org/extra.git                                                   
 Off.                                                                            
-[ - off ]                                                                       
+[ - Off ]                                                                       
                                                                                 
 [ Add repository ]                                                              
                                                                                 

@@ -14,7 +14,7 @@ Garden  ok
   basil  resting |   [ ] fern   resting     40  shade                             |                 
   basil  resting |                                                                |                 
   basil  resting |                                                                |                 
-  basil  resting | [ take ]  [ reload ]  [ drop ]                                 |                 
+  basil  resting | [ Take ]  [ Reload ]  [ Drop ]                                 |                 
   basil  resting |                                                                |                 
   basil  resting | space toggle  ? help  : commands                               |                 
   basil  resting #================================================================#                 

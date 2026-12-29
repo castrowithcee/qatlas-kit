@@ -237,7 +237,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 
 // workspace draws the open tab into the room spec leaves and puts it into spec.
 func (m *model) workspace(spec *tui.FrameSpec) []tui.Target {
-	room := m.frame.Workspace(*spec)
+	room := m.frame.Workspace(m.styles, *spec)
 	lines, targets := m.group().draw(m, m.tab(), room)
 	spec.Workspace = strings.Join(lines, "\n")
 	if b, ok := m.live().(*formBlock); ok {

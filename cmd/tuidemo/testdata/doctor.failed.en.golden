@@ -3,7 +3,7 @@ Kit workbench  v1.2.0
    Text   Editor   Log   Chat  (Doctor)  Documents                                                  
                                                                                                     
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- repair  check again  search  back  menu  commands  info  quit                        actions  help 
+ Repair  Check again  Search  Back  Menu  Commands  Info  Quit                        Actions  Help 
 Findings of invented checks. F repairs after a question, cached thumbnails at once, R runs every    
 check again, / filters. Repairs only set a flag in memory. The control socket one fails on purpose. 
 The command doctor opens this tab from any area.                                                    

@@ -208,7 +208,7 @@ func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
 }
 
 func (t Target) hasTip() bool {
-	return !t.noTip && t.Zone != ZoneOutside && (t.Tip != "" || t.tipText != "" || t.tipAction() != "")
+	return !t.noTip && t.Zone != ZoneOutside && (t.Tip != "" || t.tipName != "" || t.tipText != "" || t.tipAction() != "")
 }
 
 // shownIn is the text the rows of a screen show at r, its words apart by one space.
@@ -256,12 +256,21 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int, shown strin
 	if text == "" && t.tipText != "" {
 		text = spec.Text.Lookup(t.tipText)
 	}
-	if text == "" || key == "" && repeats(shown, text) {
+	name := capitalize(t.tipName)
+	if name != "" && strings.EqualFold(strings.TrimSuffix(text, "."), name) {
+		text = ""
+	}
+	if name == "" && (text == "" || key == "" && repeats(shown, text)) {
 		return nil
 	}
 	var lines []string
-	for _, part := range strings.Split(text, "\n") {
-		lines = append(lines, Wrap(Escape(part), width)...)
+	if name != "" {
+		lines = Wrap(Escape(name), width)
+	}
+	if text != "" {
+		for _, part := range strings.Split(text, "\n") {
+			lines = append(lines, Wrap(Escape(part), width)...)
+		}
 	}
 	if key == "" {
 		return lines
