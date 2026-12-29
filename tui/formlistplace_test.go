@@ -13,7 +13,7 @@ import (
 // field, and its targets lie on the values drawn.
 func TestFormListAboveLeavesItsFieldWhole(t *testing.T) {
 	st := looks(t)["mono"]
-	settings := func(s *FormSpec) { s.FieldLook, s.Keys.Save, s.Apply = FieldsFlat, "", (&applied{}).apply }
+	settings := func(s *FormSpec) { s.Keys.Save, s.Apply = "", (&applied{}).apply }
 	for _, c := range []struct {
 		name          string
 		edit          func(*FormSpec)
@@ -21,14 +21,12 @@ func TestFormListAboveLeavesItsFieldWhole(t *testing.T) {
 		width, height int
 		rows          int // the values shown
 	}{
-		{"framed", nil, 4, 60, 14, 4},
-		{"framed, long", nil, 40, 60, 14, 7},
-		{"flat", func(s *FormSpec) { s.FieldLook = FieldsFlat }, 4, 60, 14, 4},
-		{"flat, long", func(s *FormSpec) { s.FieldLook = FieldsFlat }, 40, 60, 14, 7},
-		{"flat settings", settings, 4, 60, 11, 4},
-		{"flat settings, long", settings, 40, 60, 11, 6},
-		{"narrow", nil, 4, 20, 10, 4},
-		{"narrow, long", nil, 40, 20, 10, 4},
+		{"form", nil, 4, 60, 14, 4},
+		{"form, long", nil, 40, 60, 14, 7},
+		{"settings", settings, 4, 60, 11, 4},
+		{"settings, long", settings, 40, 60, 11, 6},
+		{"narrow", nil, 4, 20, 14, 4},
+		{"narrow, long", nil, 40, 20, 14, 4},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var fields []FormField
@@ -77,9 +75,9 @@ func TestFormListAboveLeavesItsFieldWhole(t *testing.T) {
 func TestFormListWithoutRoomCoversTheForm(t *testing.T) {
 	f, _ := keepOpenForm(t, 9, nil)
 	formKeys(f, "enter")
-	view, targets := f.View(looks(t)["mono"], 60, 7)
+	view, targets := f.View(looks(t)["mono"], 60, 5)
 	at := slices.IndexFunc(targets, func(t Target) bool { return t.Item == formPanelRef })
-	if at < 0 || targets[at].Rect.Y != 2 || targets[at].Rect.Height != 5 || f.listRows != 3 {
+	if at < 0 || targets[at].Rect.Y != 2 || targets[at].Rect.Height != 3 || f.listRows != 1 {
 		t.Errorf("%d values shown:\n%s", f.listRows, ansi.Strip(view))
 	}
 }

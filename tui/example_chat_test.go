@@ -70,7 +70,7 @@ func ExampleChat() {
 	}
 	chat.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	chat.Paste("see you")
-	view, _ := chat.View(tui.Styles{}, 44, 10)
+	view, _ := chat.View(tui.Styles{}, 44, 11)
 	for _, line := range strings.Split(view, "\n") {
 		fmt.Println(strings.TrimRight(line, " "))
 	}
@@ -87,7 +87,8 @@ func ExampleChat() {
 	// > > details (1)
 	// > [ approve ]
 	// ============================================
-	//   Thanks                            [ send ]
-	//   see you_
+	//    Thanks                           [ send ]
+	//    see you_
+	//   =================================
 	// sent "Thanks\nsee you", draft now ""
 }

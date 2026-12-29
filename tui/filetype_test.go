@@ -197,7 +197,7 @@ func TestElementColorsOfCardsTagsAndGroups(t *testing.T) {
 	}
 
 	o := newActionOverview(t, i18n.English, "plants", func(s *ActionOverviewSpec) {
-		s.FieldLook, s.GroupColors = FieldsFlat, map[TextID]ElementColor{TextHelpKeysAll: ElementOrange}
+		s.GroupColors = map[TextID]ElementColor{TextHelpKeysAll: ElementOrange}
 	})
 	for group, want := range map[TextID]ElementColor{
 		TextHelpKeysScreen: ElementTurquoise, TextHelpKeysAll: ElementOrange, "k.gdata": ElementBlue,
@@ -241,13 +241,13 @@ func TestQuietPartsHoldNoElementColor(t *testing.T) {
 }
 
 // Icons with a Role before areas and actions take the colour of their cell in the sidebar, on the tab line and on
-// the buttons of the flat look.
+// the buttons.
 func TestQuietPartsHoldNoRoleColorInIcons(t *testing.T) {
 	themes := shippedSet(t)
 	for _, name := range []string{exampleDark, examplePastel} {
 		set := newIcons(t, IconsSpec{Own: []Icon{{Name: "mark", Symbol: "\u2302", Role: RoleFail}}, Environ: []string{}})
 		st := resolve(t, themes, name, ProfileTrueColor, nil).WithIcons(set)
-		keys := markedKeys(t, st, FieldsFlat)
+		keys := markedKeys(t, st)
 		f := styledFrame{NewFrame(keys, newTranslator(t, i18n.English, frameCatalogs(), keys)), st}
 		bar, err := NewSidebar(SidebarSpec{Keys: SidebarKeys{Up: "up", Down: "down", Left: "left", Right: "right",
 			Enter: "enter", Back: "back", Toggle: "new"}}, keys)

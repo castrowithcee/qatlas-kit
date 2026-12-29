@@ -232,19 +232,9 @@ func (s Styles) mark(text string) string {
 func (h *Help) placeSearch(lines []string, targets []Target, width, room int, styles Styles) ([]string, []Target) {
 	s, barAt := h.search, width-1
 	width = max(width-1, 1)
-	var input []string
-	if h.keys.lookOf(h.spec.FieldLook) == FieldsFlat {
-		input = styles.searchBar(h.text, &s.query, width, true)[:1+b2i(room >= 2)]
-		targets = append(targets, styles.searchTarget(&s.query, 0, len(lines), width))
-	} else {
-		field := s.query.view(width, styles, true, "")
-		if len(s.query.runes) == 0 {
-			hint := styles.placeholder(styles.Truncate(Escape(h.text.Lookup(TextSearchPrompt)), max(width-1, 0)))
-			field = Pad(s.query.view(1, styles, true, "")+hint, width)
-		}
-		input = []string{styles.Field(Pad(Clip(field, width), width))}
-		targets = append(targets, lineTarget(&s.query, 0, len(lines), width))
-	}
+	rows := searchHeight(room, room >= 2)
+	input := styles.searchBar(h.text, &s.query, width, true, rows)
+	targets = append(targets, styles.searchTarget(&s.query, 0, len(lines), width, rows))
 	lines = append(lines, input...)
 	room -= len(input)
 	switch {

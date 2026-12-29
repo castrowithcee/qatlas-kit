@@ -2,6 +2,7 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -242,8 +243,8 @@ func TestActionOverviewRowHasKeysNameAndSentence(t *testing.T) {
 		t.Errorf("row of help: %q", r)
 	}
 	// An action without a sentence shows its name only.
-	if r := find("prune"); strings.TrimSpace(strings.TrimRight(strings.SplitN(r, "prune", 2)[1], "|# ")) != "" {
-		t.Errorf("row of prune holds more than the name: %q", r)
+	if r := find("prune"); strings.TrimSpace(strings.TrimRight(strings.SplitN(r, "prune", 2)[1], "|# ")) != "P" {
+		t.Errorf("row of prune holds more than the name and the key: %q", r)
 	}
 }
 
@@ -252,16 +253,18 @@ func TestActionOverviewKeyOfAListedActionHandsItOver(t *testing.T) {
 		page, key string
 		want      ActionID
 	}{
-		{"plants", "w", "water"}, {"beds", "w", "weed"}, {"plants", "ctrl+w", "water"}, {"plants", "ctrl+s", ActionSave},
-		{"plants", "f9", ActionHelp}, {"plants", "?", ActionHelp}, {"beds", "ctrl+r", "mulch"}, {"plants", "E", "export"},
+		{"plants", "ctrl+w", "water"}, {"plants", "ctrl+s", ActionSave}, {"beds", "ctrl+r", "mulch"},
 	} {
 		o := newActionOverview(t, i18n.English, tt.page)
 		if act, ok := o.Update(press(tt.key)); !ok || act != tt.want {
 			t.Errorf("page %q key %q: %q, %v, want %q", tt.page, tt.key, act, ok, tt.want)
 		}
 	}
-	// The key of an action of another page, of a question and a key nothing holds do nothing.
-	for _, key := range []string{"ctrl+r", "o", "y", "f13", "z"} {
+	if act, ok := newActionOverview(t, i18n.English, "plants").Update(tea.KeyPressMsg{Code: tea.KeyF9}); !ok || act != ActionHelp {
+		t.Errorf("f9: %q, %v", act, ok)
+	}
+	// The key of an action of another page and a key nothing holds do nothing.
+	for _, key := range []string{"ctrl+r", "f14"} {
 		if act, ok := newActionOverview(t, i18n.English, "plants").Update(press(key)); ok || act != "" {
 			t.Errorf("key %q gave %q, %v", key, act, ok)
 		}
@@ -329,40 +332,25 @@ func TestActionOverviewClickOnARowHandsItOver(t *testing.T) {
 }
 
 func TestActionOverviewClosesOnEscAndItsOwnKey(t *testing.T) {
-	for _, key := range []string{"esc", "k", "f4"} {
+	for want, key := range map[ActionID]tea.KeyPressMsg{ActionBack: press("esc"), ActionActions: f4Key} {
 		o := newActionOverview(t, i18n.English, "plants")
-		want := ActionBack
-		if key != "esc" {
-			want = ActionActions
-		}
-		if act, ok := o.Update(press(key)); !ok || act != want {
-			t.Errorf("%s: %q, %v, want %q", key, act, ok, want)
+		if act, ok := o.Update(key); !ok || act != want {
+			t.Errorf("%s: %q, %v, want %q", KeyName(key), act, ok, want)
 		}
 	}
 }
 
 func TestActionOverviewFilter(t *testing.T) {
 	o := newActionOverview(t, i18n.English, "plants")
-	all := rowActions(o)
-	// A letter is an action before the filter starts.
-	if act, _ := o.Update(press("w")); act != "water" {
-		t.Fatalf("w before the filter: %q", act)
-	}
-	if act, ok := o.Update(press("/")); !ok || act != "" || o.Input() != InputText {
-		t.Fatalf("/: %q, %v, input %v", act, ok, o.Input())
-	}
-	// While it runs, letters are text, also those that are keys of listed actions.
+	// Letters are text, also those that are keys of listed actions.
 	for _, r := range "wat" {
 		if act, ok := o.Update(typed(r)); !ok || act != "" {
 			t.Fatalf("typing %q: %q, %v", r, act, ok)
 		}
 	}
-	if o.query.String() != "wat" {
-		t.Fatalf("query %q", o.query.String())
-	}
 	// It reads the sentence, the name and the keys.
-	if got := rowActions(o); !slices.Equal(got, []ActionID{"water"}) {
-		t.Errorf("wat: %v", got)
+	if got := rowActions(o); o.query.String() != "wat" || !slices.Equal(got, []ActionID{"water"}) {
+		t.Errorf("%q: %v", o.query.String(), got)
 	}
 	b := newActionOverview(t, i18n.English, "beds")
 	b.query = newTextLine("straw")
@@ -373,46 +361,18 @@ func TestActionOverviewFilter(t *testing.T) {
 	if got := rowActions(b); !slices.Equal(got, []ActionID{"mulch"}) {
 		t.Errorf("keys: %v", got)
 	}
-	// Enter ends the typing and keeps the filter; letters act again; esc clears it; the next esc closes.
-	if act, ok := o.Update(keyPress("enter")); !ok || act != "" || o.Input() != InputNavigation {
-		t.Fatalf("enter in the filter: %q, %v", act, ok)
-	}
-	if len(rowActions(o)) != 1 {
-		t.Error("enter dropped the filter")
-	}
-	if act, _ := o.Update(press("w")); act != "water" {
-		t.Errorf("w after the filter: %q", act)
-	}
-	if act, ok := o.Update(press("esc")); !ok || act != "" || o.query.String() != "" || !slices.Equal(rowActions(o), all) {
-		t.Errorf("esc with a filter: %q, %v, %q", act, ok, o.query.String())
-	}
-	if act, ok := o.Update(press("esc")); !ok || act != ActionBack {
-		t.Errorf("esc without: %q, %v", act, ok)
-	}
-	// esc while typing ends the filter and does not close.
-	o.Update(press("/"))
-	o.Update(typed('x'))
-	if act, _ := o.Update(press("esc")); act != "" || o.searching || o.query.String() != "" {
-		t.Errorf("esc while typing: %q", act)
-	}
-	// F4 closes, also while typing, where k is text.
-	o.Update(press("/"))
-	if act, ok := o.Update(typed('k')); !ok || act != "" || o.query.String() != "k" {
-		t.Errorf("k while typing: %q, %v, %q", act, ok, o.query.String())
-	}
+	// F4 closes while typing, where k is text. The close hint names it and ctrl+space then, and a click on it closes too.
 	if act, ok := o.Update(f4Key); !ok || act != ActionActions {
-		t.Errorf("f4 while typing: %q, %v", act, ok)
+		t.Errorf("f4: %q, %v", act, ok)
 	}
-	// The close hint names F4 then, and a click on it closes as F4 does.
-	o.Update(press("/"))
 	var closeKeys []string
 	for _, g := range o.keys.Hints(o.Hints(), o.Input(), nil) {
 		if g.Label == string(TextHelpClose) {
 			closeKeys = append(closeKeys, g.keyText())
 		}
 	}
-	if !slices.Equal(closeKeys, []string{"F4"}) {
-		t.Errorf("close hint while typing names %q, want F4", closeKeys)
+	if !slices.Equal(closeKeys, []string{"esc/F4"}) {
+		t.Errorf("the close hint names %q", closeKeys)
 	}
 	if act, ok := o.Click(MouseResult{Handled: true, Action: ActionActionsF4}); !ok || act != ActionActions {
 		t.Errorf("click on the F4 hint: %q, %v", act, ok)
@@ -420,7 +380,7 @@ func TestActionOverviewFilter(t *testing.T) {
 	// A filter without a hit names the text.
 	o.query = newTextLine("zzz")
 	out, _, _ := o.Overlay(looks(t)["noneascii"], sampleScreen(80, 30), 80, 30, Rect{Y: 2, Width: 80, Height: 28})
-	if !strings.Contains(out, `No entry matches "zzz"`) {
+	if !strings.Contains(out, `No action matches "zzz"`) {
 		t.Errorf("no hint for an empty result:\n%s", out)
 	}
 }
@@ -473,6 +433,8 @@ func TestActionOverviewEscapesEveryText(t *testing.T) {
 	}
 }
 
+var keyColumn = regexp.MustCompile(`  +\S+$`)
+
 // At 80 cells every sentence of the standard actions reads whole, in both languages.
 func TestActionOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
 	own := actionOverviewKeys()
@@ -486,7 +448,9 @@ func TestActionOverviewShowsEveryStandardSentenceAt80Cells(t *testing.T) {
 		}
 		var flat []string
 		for _, line := range strings.Split(ansi.Strip(out), "\n") {
-			flat = append(flat, strings.Fields(strings.Trim(strings.TrimSpace(line), "|"))...)
+			// The keys stand in a column of their own at the right.
+			line = keyColumn.ReplaceAllString(strings.TrimSpace(strings.Trim(strings.TrimSpace(line), "|")), "")
+			flat = append(flat, strings.Fields(line)...)
 		}
 		text := strings.Join(flat, " ")
 		for _, a := range StandardActions() {
@@ -623,7 +587,7 @@ func TestActionOverviewTellsARowFromItsKeys(t *testing.T) {
 		"key line":  {func() (ActionID, bool) { return o.Click(MouseResult{Handled: true, Action: ActionBack}) }, ActionBack, false},
 		"own key":   {func() (ActionID, bool) { return o.Update(f4Key) }, ActionActions, false},
 		"moved":     {func() (ActionID, bool) { return o.Act("up") }, "", false},
-		"other key": {func() (ActionID, bool) { return o.Update(press("w")) }, "water", true},
+		"other key": {func() (ActionID, bool) { return o.Update(press("ctrl+w")) }, "water", true},
 	} {
 		o = open()
 		o.Act("enter") // a choice before must not count

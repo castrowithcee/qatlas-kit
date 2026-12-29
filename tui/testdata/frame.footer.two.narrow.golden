@@ -2,7 +2,7 @@ example            * store open  session off
    Overview   Items  [Settings]             
   (General)  Advanced                       
 --------------------------------------------
- open | save | quit | info | actions | help 
+ open  save  quit  info       actions  help 
 first line                                  
 second line                                 
                                             

@@ -290,7 +290,7 @@ func (f *frameRun) sidebarLines(b *Sidebar, l sidebarLayout, width int, focused 
 		if l.strip {
 			text = strings.Repeat(" ", 3-lipgloss.Width(f.styles.Glyph(GlyphSidebarOpen))) + f.styles.Glyph(GlyphSidebarOpen)
 		}
-		ground, _ := f.styles.barStyles()
+		ground := f.styles.barStyle()
 		y := l.rect.Height - 1
 		lines[y] = ground.Render(Pad(f.styles.Truncate(text, width), width))
 		targets = append(targets, Target{Rect: Rect{Y: y, Width: width, Height: 1}, Zone: ZoneSidebar, Action: b.spec.Keys.Toggle})

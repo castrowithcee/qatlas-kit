@@ -225,7 +225,7 @@ func (m *model) frameSpec() tui.FrameSpec {
 	}
 	return tui.FrameSpec{
 		Width: m.width, Height: m.height,
-		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows, StatusBar: m.prefs.StatusBar,
+		Usage: usage, UsageAlign: m.usageAlign, UsageAction: actUsageOpen, FooterRows: m.prefs.FooterRows, StatusTop: m.prefs.StatusTop,
 		Product: m.text.Lookup(textProduct), IconName: icons.Diamond,
 		Version: m.headerVersion(), Status: marks,
 		Areas: m.areas(), ActiveArea: m.area, ActiveTab: m.tab(), ActiveSection: m.section(),

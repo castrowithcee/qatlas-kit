@@ -62,7 +62,7 @@ func (p *Picker) valuesForm(o offer) (*tui.Form, error) {
 		}
 		fields = append(fields, f)
 	}
-	spec := tui.FormSpec{Title: TextValuesTitle, Fields: fields, FieldLook: p.spec.FieldLook, Creates: true, ButtonsBelow: true,
+	spec := tui.FormSpec{Title: TextValuesTitle, Fields: fields, Creates: true, ButtonsBelow: true,
 		Finish: k.Confirm, Above: p.finished, Scrolls: true, Compact: p.inShell,
 		Keys: tui.FormKeys{Up: k.List.Up, Down: k.List.Down, Next: k.Next, Prev: k.Prev, PageUp: k.List.PageUp, PageDown: k.List.PageDown,
 			Left: k.List.Left, Right: k.List.Right, First: k.List.First, Last: k.List.Last, Enter: k.List.Enter, Back: k.List.Back, Save: k.Confirm}}

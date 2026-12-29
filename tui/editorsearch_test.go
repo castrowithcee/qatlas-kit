@@ -582,7 +582,7 @@ func TestEditorSearchesALargeTextBesideTyping(t *testing.T) {
 	msg := late()
 	e.press(t, "e enter")
 	rows := editorRows(t, e, looks(t)["noneascii"], 60, 8)
-	if !strings.HasPrefix(rows[0], "* ") || !strings.HasPrefix(rows[1], "  ") || !strings.Contains(rows[5], " ~") {
+	if !strings.HasPrefix(rows[0], "* ") || !strings.HasPrefix(rows[1], "  ") || !strings.Contains(rows[3], " ~") {
 		t.Errorf("before the result:\n%s", strings.Join(rows, "\n"))
 	}
 	if !e.Handle(msg) || e.matches() != nil {

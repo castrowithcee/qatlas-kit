@@ -251,7 +251,7 @@ func TestSmallTerminalsKeepTheFocusedField(t *testing.T) {
 				out, _ := p.View(looks(t)[look], size[0], size[1])
 				lines := strings.Split(out, "\n")
 				_, onButton := p.save.form.FocusedButton()
-				if len(lines) > size[1] || !onButton && !strings.Contains(out, ">") {
+				if len(lines) > size[1] || !onButton && !strings.Contains(out, "===") && !strings.Contains(out, "━━━") {
 					t.Fatalf("%s %v: %d lines\n%s", look, size, len(lines), out)
 				}
 				p.Update(press("tab"))

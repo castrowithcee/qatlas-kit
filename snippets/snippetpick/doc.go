@@ -94,7 +94,7 @@
 // terminal, and once the program ends they are gone, so what stood above them stays as it was. A narrow terminal
 // and one without colour draw the same list as View does, since Shell hands it the width and the height it has.
 // Spec.Filter is the start of the search, the words of the call. A single hit is only marked, and enter takes
-// it. The page of the values takes one row for each there, whatever Spec.FieldLook says. Where the rows do not hold all
+// it. The page of the values takes one row for each there. Where the rows do not hold all
 // of them, only the field with the focus shows its choices and its comment and the page scrolls, with the finished line
 // and that field in sight as long as both fit. The last row holds the keys of Picker.Hints,
 // which View leaves to the application, and drops the hints with the highest priority number first where they
@@ -111,7 +111,7 @@
 // place of the line. Only a line that leaves counts as a use.
 //
 // An interactive shell such as zsh may read a comment in the line as code, and with an apostrophe there a value would
-// stand outside of its quotes. A ! that it takes for its history can do the same to a value in quotes. So Shell
+// stand outside of its quotes. A ! or ^ that it takes for its history can do the same. So Shell
 // gives no command for sh that snippets.CheckTyped refuses and says why when the entry is chosen. A window gives it:
 // an application that puts Result.Line into the input line of a shell calls CheckTyped itself.
 //
@@ -158,7 +158,7 @@
 // a part is saved, and a further save goes on from there.
 //
 // A reference to a script the source does not hold has a warning and a choice of those there are, which changes every
-// such reference in the text. A comment that a shell may read as code, or a ! before a value in quotes, has a
+// such reference in the text. A comment that a shell may read as code, or a ! or ^ it may take for its history, has a
 // warning too, since a window can still use the command. Neither keeps the entry from being saved. Where a field
 // looks like a password or a token to snippetlist.LooksSecret, saving asks first and names {{token}} as the way to
 // have it asked for. The answer counts for exactly this content. Leaving with changes asks once.
@@ -180,7 +180,7 @@
 // stands with the name it has on this device beside the one it gives itself. An entry that asks first is given only
 // after an answer to its question, and with Spec.Runs a content of others only after a person had all of exactly
 // this content on screen and agreed. In the shell no value stands after a comment that the shell may read as code,
-// and none in quotes after a ! that it may take for its history. No value is stored. The form writes nothing without
+// and none with a ! or ^ that it may take for its history. No value is stored. The form writes nothing without
 // the save key and never with enter, never over a change it did not show, and never into a source of others that
 // Spec.Writable does not name. A file with a newer format or a defect is never written. New refuses a missing list
 // and an unknown system. New and NewSaveForm refuse a missing key table or translator, a translator without the
@@ -201,8 +201,6 @@
 //   - Spec.Writable, SaveSpec.Writable: which sources of others take changes. Default: nil, only own ones do.
 //   - Spec.Tool, SaveSpec.Tool: the tool the key field is for. Default: empty, the form has no key field.
 //   - Spec.Saved: hears of every entry the form wrote. Default: nil.
-//   - Spec.FieldLook, SaveSpec.FieldLook: draw the inputs flat, a surface with a line below. Default:
-//     tui.FieldsFramed.
 //   - SaveSpec.Entry: the entry to change. Default: nil, a new one.
 //   - Spec.Shell: the shell at the target. Default: empty, sh.
 //   - SaveSpec.Shell: the shell the form starts with. Default: empty, sh.

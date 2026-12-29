@@ -48,42 +48,15 @@ func barEnds() [2]BarAction {
 	return [2]BarAction{{ActionActions, TextKeyActions}, {ActionHelp, TextKeyHelp}}
 }
 
-// reachContrast is c moved towards the colour toward, in steps of a twentieth, until it reads against other
-// at textContrast; a colour that already does, or that is no hex value, stays. At toward itself it reads,
-// since the text does on every ground of the palette.
-func reachContrast(c, other, toward Color) Color {
-	a, okA := rgbOfColor(c)
-	o, okO := rgbOfColor(other)
-	t, okT := rgbOfColor(toward)
-	if !c.isHex() || !okA || !okO || !okT {
-		return c
-	}
-	for step := 0; step <= 20; step++ {
-		if v := mix(a, t, float64(step)/20); contrast(v, o) >= textContrast {
-			return v.hex()
-		}
-	}
-	return t.hex()
-}
-
-// buttonColors are the colours of a filled button: the quiet fill every one of them stands on, the text on
-// it and the accent of the point between two buttons of the bar, moved towards the text as far as it has to be
-// read on the fill. ok is false where no fill tells a button from the ground, as without colour or in a palette
-// of 16 colours whose surface is its ground.
-func (s Styles) buttonColors() (fill, text, key Color, ok bool) {
+// buttonColors are the colours of a filled button: the quiet fill every one of them stands on and the text on it. ok is
+// false where no fill tells a button from the ground, as without colour or in a palette of 16 colours whose surface is
+// its ground.
+func (s Styles) buttonColors() (fill, text Color, ok bool) {
 	p := s.palette
-	fill, text = p.Surface, p.Text
-	if s.profile.Colorless() || fill == "" || fill == p.Base || text == "" {
-		return "", "", "", false
+	if s.profile.Colorless() || p.Surface == "" || p.Surface == p.Base || p.Text == "" {
+		return "", "", false
 	}
-	key = reachContrast(p.Accent, fill, text)
-	// An indexed colour cannot be moved in steps, so one that does not read gives way to the text colour.
-	if k, okK := rgbOfColor(key); okK {
-		if f, okF := rgbOfColor(fill); okF && contrast(k, f) < textContrast {
-			key = text
-		}
-	}
-	return fill, text, key, true
+	return p.Surface, p.Text, true
 }
 
 // onBar reports whether h is a button of the action bar; a move is none, and text without an action stays in the
@@ -199,14 +172,14 @@ func (f *frameRun) barLabel(g HintGroup) string {
 // fitBar drops buttons until the bar fits width: the hints from the last one, the actions of FrameSpec.Bar, the hints
 // that stay; then it takes the icons off what is left, so that no name gives way to one, shortens the answers, the
 // longest first, and drops the help. The action overview, which lists what is gone, stays to the end.
-func (s Styles) fitBar(left, right []barButton, width, gap int) ([]barButton, []barButton) {
+func (s Styles) fitBar(left, right []barButton, width int) ([]barButton, []barButton) {
 	fits := func() bool {
-		total := -gap
+		total := 0
 		for _, b := range left {
-			total += b.cells() + gap
+			total += b.cells()
 		}
 		for _, b := range right {
-			total += b.cells() + gap
+			total += b.cells()
 		}
 		return total <= width
 	}
@@ -239,30 +212,22 @@ func (s Styles) fitBar(left, right []barButton, width, gap int) ([]barButton, []
 	return left, right
 }
 
-// barLine draws the bar as one line of width cells on one fill, the buttons parted by a point, and returns a click
-// target over each button. In the flat look there is no point: the blanks inside the buttons part them.
+// barLine draws the bar as one line of width cells on one fill, the buttons parted by the blanks inside them, and
+// returns a click target over each button.
 func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 	left, right := f.barButtons(spec)
-	ground, point := f.styles.barStyles()
-	sep, sepWidth := point.Render(f.styles.Glyph(GlyphBarSeparator)), 1
-	if f.keys.flat() {
-		sep, sepWidth = "", 0
-	}
+	ground := f.styles.barStyle()
 	for _, buttons := range [][]barButton{left, right} {
 		for i := range buttons {
 			buttons[i].icon = f.styles.actionIcon(f.keys, buttons[i].action)
 		}
 	}
-	left, right = f.styles.fitBar(left, right, width, sepWidth)
+	left, right = f.styles.fitBar(left, right, width)
 	var b strings.Builder
 	var targets []Target
 	x := 0
 	draw := func(buttons []barButton) {
-		for i, btn := range buttons {
-			if i > 0 {
-				b.WriteString(sep)
-				x += sepWidth
-			}
+		for _, btn := range buttons {
 			b.WriteString(ground.Render(btn.text()))
 			if r, ok := clipRect(Rect{X: x, Width: btn.cells(), Height: 1}, width); ok {
 				targets = append(targets, Target{Rect: r, Action: btn.action})
@@ -271,15 +236,11 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 		}
 	}
 	draw(left)
-	end := (len(right) - 1) * sepWidth
+	end := 0
 	for _, btn := range right {
 		end += btn.cells()
 	}
-	switch gap := width - x - max(end, 0); {
-	case len(left) > 0 && len(right) > 0 && gap <= sepWidth:
-		b.WriteString(sep)
-		x += sepWidth
-	case gap > 0:
+	if gap := width - x - end; gap > 0 {
 		b.WriteString(ground.Render(strings.Repeat(" ", gap)))
 		x += gap
 	}
@@ -290,18 +251,15 @@ func (f *frameRun) barLine(spec FrameSpec, width int) (string, []Target) {
 	return f.styles.Truncate(b.String(), width), targets
 }
 
-// barStyles are the fill of the bar with the text on it and the point between two buttons: the quiet fill of a button,
-// with the point in the accent colour as far as that reads there. Where no fill can be told from the ground the bar is
-// reversed, and without any style it is text.
-func (s Styles) barStyles() (ground, point lipgloss.Style) {
-	fill, text, accent, ok := s.buttonColors()
+// barStyle is the fill of the bar with the text on it: the quiet fill of a button. Where no fill can be told from the
+// ground the bar is reversed, and without any style it is text.
+func (s Styles) barStyle() lipgloss.Style {
+	fill, text, ok := s.buttonColors()
 	switch {
 	case ok:
-		ground = lipgloss.NewStyle().Background(lipgloss.Color(string(fill)))
-		return ground.Foreground(lipgloss.Color(string(text))), ground.Foreground(lipgloss.Color(string(accent)))
+		return lipgloss.NewStyle().Background(lipgloss.Color(string(fill))).Foreground(lipgloss.Color(string(text)))
 	case s.profile == ProfileNone || s.profile > ProfileTrueColor:
-		return ground, point
+		return lipgloss.NewStyle()
 	}
-	ground = lipgloss.NewStyle().Reverse(true)
-	return ground, ground
+	return lipgloss.NewStyle().Reverse(true)
 }

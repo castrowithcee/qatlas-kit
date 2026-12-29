@@ -261,13 +261,13 @@ type FrameSpec struct {
 	// other hints give way. The workspace gives up the second line only while
 	// it is used and while it keeps FooterMinWorkspace rows. Default: up to two lines.
 	FooterRows int
-	// StatusBar puts a status bar into the last row in place of the footer: at the left Usage, always with the short
-	// labels, Position and the hints of text alone, at the right end Status and the note on a newer release. The header
-	// keeps the name, the running version and the current place where Nav puts it there. The bar stands with nothing to
-	// show too, so the workspace keeps its height. Where the workspace would keep fewer than UsageMinWorkspace rows
-	// there is no bar, and Status and the note stand in the header. UsageAlign and FooterRows have no effect with it.
-	// Default: false, the footer.
-	StatusBar bool
+	// StatusTop keeps the states and the note on a newer release in the header, Usage in the line below it, and the footer
+	// in the last row. Default: false, a status bar in the last row in place of the footer: at the left Usage, always with
+	// the short labels, Position and the hints of text alone, at the right end Status and the note. The header keeps the
+	// name, the running version and the current place where Nav puts it there, and UsageAlign and FooterRows have no
+	// effect. With nothing to show there is no bar and no row for it. Where the workspace would keep fewer than
+	// UsageMinWorkspace rows there is no bar either, and Status and the note stand in the header.
+	StatusTop bool
 }
 
 // Frame draws the frame every screen of one TUI stands in: header, tab line, sub-tabs, rule, action bar, workspace
@@ -338,7 +338,7 @@ func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
 
 // footerRows are the rows of the footer or status bar of spec, none where it has nothing to show.
 func (f *frameRun) footerRows(spec FrameSpec) int {
-	if spec.StatusBar {
+	if !spec.StatusTop {
 		return btoi(f.statusBarStands(spec))
 	}
 	most := spec.FooterRows
@@ -448,7 +448,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	var foot []string
 	var footTargets []Target
 	if footLines := f.footerRows(spec); footLines > 0 {
-		if spec.StatusBar {
+		if !spec.StatusTop {
 			var line string
 			line, footTargets = f.statusBar(spec, width)
 			foot = []string{Pad(line, width)}

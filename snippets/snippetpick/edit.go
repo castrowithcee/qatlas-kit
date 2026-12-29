@@ -65,7 +65,7 @@ func (k Keys) checkForm(keys *tui.Keymap, text tui.Translator) error {
 // write opens the form for e, or for a new entry. Where there can be none, the reason stands above the list.
 func (p *Picker) write(e *snippetlist.Entry) {
 	form, err := NewSaveForm(SaveSpec{List: p.spec.List, Entry: e, Writable: p.spec.Writable, Shell: p.spec.Shell, Tool: p.spec.Tool,
-		FieldLook: p.spec.FieldLook, Confirm: p.spec.Keys.Confirm, Cancel: p.spec.Keys.Cancel, Keys: p.spec.Keys.form()}, p.keys, p.text)
+		Confirm: p.spec.Keys.Confirm, Cancel: p.spec.Keys.Cancel, Keys: p.spec.Keys.form()}, p.keys, p.text)
 	if err != nil {
 		p.failure = p.text.Lookup(TextEditFailed, err.Error())
 		return

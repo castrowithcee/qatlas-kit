@@ -13,7 +13,7 @@ import (
 func TestFlatFilterBarAndSearchFieldStandOnLines(t *testing.T) {
 	for look, st := range looks(t) {
 		keys := sampleKeymap(t, CharsetUnicode)
-		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields(), Keys: sampleFilterKeys, FieldLook: FieldsFlat}, keys,
+		b, err := NewFilterBar(FilterBarSpec{Fields: sampleFields(), Keys: sampleFilterKeys}, keys,
 			newTranslator(t, i18n.English, listCatalogs(), keys))
 		if err != nil {
 			t.Fatal(err)
@@ -40,11 +40,11 @@ func TestFlatFilterBarAndSearchFieldStandOnLines(t *testing.T) {
 		b.Update(keyOf("enter"))
 		panel, pt := b.ValueList(st, 60, 20)
 		rows := strings.Split(ansi.Strip(panel), "\n")
-		if !ruleLine(st, rows[2], true) {
-			t.Errorf("%s: no line below the search line\n%s", look, ansi.Strip(panel))
+		if !ruleLine(st, rows[3], true) {
+			t.Errorf("%s: no frame under the search line\n%s", look, ansi.Strip(panel))
 		}
 		for _, tg := range pt {
-			if strings.HasPrefix(tg.Item, optionRef) && tg.Rect.Y < 3 {
+			if strings.HasPrefix(tg.Item, optionRef) && tg.Rect.Y < 4 {
 				t.Errorf("%s: a value target lies on the search line: %+v", look, tg)
 			}
 		}
@@ -62,23 +62,23 @@ func TestFlatFilterBarAndSearchFieldStandOnLines(t *testing.T) {
 	}
 }
 
-func TestFlatListSearchFieldStandsOnALine(t *testing.T) {
+func TestListSearchFieldStandsInItsFrame(t *testing.T) {
 	for look, st := range looks(t) {
-		list, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.FieldLook, s.Search = FieldsFlat, SearchAsTyped })
+		list, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.Search = SearchAsTyped })
 		view, targets := list.View(st, 40, 12)
 		lines := strings.Split(view, "\n")
-		if len(lines) != 12 || !ruleLine(st, lines[1], true) || ansi.StringWidth(lines[0]) != 40 {
+		if len(lines) != 12 || !ruleLine(st, lines[2], true) || ansi.StringWidth(lines[0]) != 40 {
 			t.Errorf("%s: %q", look, ansi.Strip(view))
 		}
-		if i := slices.IndexFunc(targets, func(t Target) bool { return t.Action == list.spec.Keys.Search }); i >= 0 && targets[i].Rect.Height != 2 {
+		if i := slices.IndexFunc(targets, func(t Target) bool { return t.Action == list.spec.Keys.Search }); i >= 0 && targets[i].Rect.Height != 3 {
 			t.Errorf("%s: search target %+v", look, targets[i])
 		}
 		list.SetFocused(false)
 		view, _ = list.View(st, 40, 12)
-		if l := strings.Split(view, "\n")[1]; ruleLine(st, l, true) || !ruleLine(st, l, false) {
+		if l := strings.Split(view, "\n")[2]; ruleLine(st, l, true) || !ruleLine(st, l, false) {
 			t.Errorf("%s: without focus %q", look, ansi.Strip(l))
 		}
-		// The line gives way before the search field itself does.
+		// The frame and the line give way before the search field itself does.
 		view, _ = list.View(st, 40, 2)
 		if strings.Count(view, "\n") != 1 {
 			t.Errorf("%s: %q", look, view)
@@ -89,7 +89,6 @@ func TestFlatListSearchFieldStandsOnALine(t *testing.T) {
 func TestFlatChatDraftStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
 		c := newChat(t, i18n.English)
-		c.spec.FieldLook = FieldsFlat
 		c.active, c.at = true, chatAtField
 		view, _ := c.View(st, 60, 10)
 		lines := strings.Split(view, "\n")
@@ -101,23 +100,21 @@ func TestFlatChatDraftStandsOnALine(t *testing.T) {
 
 func TestFlatFileBrowserSearchFieldStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
-		b := optionLoaded(t, func(s *FileBrowserSpec) { s.FieldLook = FieldsFlat })
+		b := optionLoaded(t, nil)
 		b.Update(press("/"))
 		view, _ := b.View(st, 60, 14)
 		checkFlat(t, look, st, view, 60, 14, true)
 	}
 }
 
-func TestFlatListWithoutSearchKeepsItsModalHeight(t *testing.T) {
+// The modal of a list keeps two rows for its search and the one row it kept before for a list without.
+func TestListKeepsTheHeightOfItsSearch(t *testing.T) {
 	st := looks(t)["mono"]
-	height := func(look FieldLook, search ListSearch) int {
-		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.FieldLook, s.Search = look, search })
+	height := func(search ListSearch) int {
+		l, _ := newSampleList(t, st, i18n.English, func(s *ListSpec) { s.Search = search })
 		return l.wanted(40, st)
 	}
-	if framed, flat := height(FieldsFramed, SearchNone), height(FieldsFlat, SearchNone); flat != framed {
-		t.Errorf("without a search the flat list wants %d rows, the framed one %d", flat, framed)
-	}
-	if framed, flat := height(FieldsFramed, SearchAsTyped), height(FieldsFlat, SearchAsTyped); flat != framed+1 {
-		t.Errorf("with a search the flat list wants %d rows, the framed one %d", flat, framed)
+	if none, typed := height(SearchNone), height(SearchAsTyped); typed != none+1 {
+		t.Errorf("the list wants %d rows with a search, %d without", typed, none)
 	}
 }

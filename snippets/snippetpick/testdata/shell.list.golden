@@ -1,12 +1,12 @@
-Type to search                                                        
-   Tag: all v                                                         
++====================================================================+
+| _Search…                                                           |
++====================================================================+
+ Tag: all v                                                           
+------------                                                          
   NAME    KIND     CONTENT                                TAGS        
   ------------------------------------------------------------------- 
 > copy    command  cp {} {{target}}                       files       
   greet   command  echo hello {{who}} and {{who}}, see ~  demo        
   remove  command  rm -- {}                               cleanup     
   tail    command  tail -n 50 {}                          logs, files 
-                                                                      
-                                                                      
-                                                                      
 enter open  esc back  tab filter  up up  down down

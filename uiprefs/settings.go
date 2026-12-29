@@ -125,23 +125,18 @@ func (s Settings) Fields(prefs Prefs) ([]tui.FormField, error) {
 	if s.Schema.RightClick {
 		onOff(FieldRightClick, tui.TextSettingRightClick, tui.TextSettingRightClickHint, prefs.RightClick)
 	}
-	// With the status bar on offer, the hints name no place that the bar would make wrong.
-	usageHint, footerHint := tui.TextSettingUsageHint, tui.TextSettingFooterHint
-	if s.Schema.StatusBar {
-		usageHint, footerHint = tui.TextSettingUsageBarHint, tui.TextSettingFooterBarHint
-	}
 	if s.Schema.UsageLine {
-		onOff(FieldUsageLine, tui.TextKeyUsage, usageHint, prefs.UsageLine)
+		onOff(FieldUsageLine, tui.TextKeyUsage, tui.TextSettingUsageHint, prefs.UsageLine)
 	}
 	if s.Schema.StatusBar {
 		value := ChoiceOff
-		if prefs.StatusBar {
+		if prefs.StatusTop {
 			value = ChoiceOn
 		}
 		pick(FieldStatusBar, tui.TextSettingStatus, tui.TextSettingStatusHint, []tui.Choice{
-			{ID: ChoiceOff, Label: tui.TextSettingStatusTop}, {ID: ChoiceOn, Label: tui.TextSettingStatusBottom}}, string(value), "")
+			{ID: ChoiceOff, Label: tui.TextSettingStatusBottom}, {ID: ChoiceOn, Label: tui.TextSettingStatusTop}}, string(value), "")
 	}
-	pick(FieldFooter, tui.TextSettingFooter, footerHint, []tui.Choice{
+	pick(FieldFooter, tui.TextSettingFooter, tui.TextSettingFooterHint, []tui.Choice{
 		{ID: "1", Label: tui.TextSettingFooterOne}, {ID: "2", Label: tui.TextSettingFooterTwo}}, strconv.Itoa(prefs.FooterRows), "2")
 	if s.Editor {
 		editor := prefs.Editor
@@ -235,7 +230,7 @@ func (s Settings) Take(prefs Prefs, values map[tui.FieldID]tui.FormValue, text t
 	choice(FieldMouse, offered(true), onOff(&next.MouseEnabled))
 	choice(FieldRightClick, offered(s.Schema.RightClick), onOff(&next.RightClick))
 	choice(FieldUsageLine, offered(s.Schema.UsageLine), onOff(&next.UsageLine))
-	choice(FieldStatusBar, offered(s.Schema.StatusBar), onOff(&next.StatusBar))
+	choice(FieldStatusBar, offered(s.Schema.StatusBar), onOff(&next.StatusTop))
 	choice(FieldFooter, []string{"1", "2"}, func(v string) { next.FooterRows, _ = strconv.Atoi(v) })
 	if v, ok := values[FieldEditor]; ok {
 		next.Editor = strings.TrimSpace(v.Text)

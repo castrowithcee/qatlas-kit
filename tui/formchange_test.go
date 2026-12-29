@@ -125,11 +125,11 @@ func TestALongValueBeforeIsCutAndStandsBelowWhereTheWidthIsShort(t *testing.T) {
 	f := flatForm(t, nil, FormField{ID: "x", Kind: FieldText, Label: "f.soil", Value: FormValue{Text: strings.Repeat("loam and sand ", 20)}})
 	f.SetValue("x", FormValue{Text: "peat"})
 	view, _ := f.View(st, 100, 10)
-	if row := changeRow(t, view, "soil"); !strings.Contains(row, "peat") || !strings.Contains(row, "was: loam and sand") || !strings.Contains(row, "~") {
+	if row := changeRow(t, view, "peat"); !strings.HasPrefix(changeRow(t, view, "soil"), "*") || !strings.Contains(row, "was: loam and sand") || !strings.Contains(row, "~") {
 		t.Errorf("wide: %q", row)
 	}
 	f.SetValue("x", FormValue{Text: strings.Repeat("peat ", 14)})
-	if view, _ = f.View(st, 100, 10); strings.Contains(changeRow(t, view, "soil"), "was:") || !strings.Contains(changeRow(t, view, "was:"), "~") {
+	if view, _ = f.View(st, 100, 10); strings.Contains(changeRow(t, view, "peat"), "was:") || !strings.Contains(changeRow(t, view, "was:"), "~") {
 		t.Errorf("a long value shares its line:\n%s", view)
 	}
 	// The line gives way to the height before the form asks for a larger terminal, the mark never does.
@@ -158,10 +158,10 @@ func TestTheSaveBarStandsExactlyWhileSomethingIsUnsaved(t *testing.T) {
 		if row := lastRow(view); !strings.HasPrefix(row, one) || !strings.HasSuffix(row, "]") || !strings.HasSuffix(row, map[i18n.Lang]string{i18n.English: "[ discard ]  [ save ]", i18n.German: "[ Verwerfen ]  [ Speichern ]"}[lang]) {
 			t.Errorf("one change: %q", row)
 		}
-		// Nothing above the bar moves: every line but that of the field and the bar is as before.
+		// Nothing above the bar moves: every line but those of the field and the bar is as before.
 		was, is := strings.Split(clean, "\n"), strings.Split(view, "\n")
 		for i := range len(was) - 1 {
-			if was[i] != is[i] && !strings.Contains(is[i], "basilx") {
+			if was[i] != is[i] && !strings.Contains(is[i], "basilx") && strings.TrimLeft(is[i], "* ") != strings.TrimLeft(was[i], " ") {
 				t.Errorf("line %d moved: %q, was %q", i, is[i], was[i])
 			}
 		}
@@ -285,10 +285,10 @@ func TestTheSectionListShowsWhereAChangeIsWithoutMoving(t *testing.T) {
 	clean, _ := f.View(st, 120, 24)
 	f.SetValue("notes", FormValue{Text: "3 notes"})
 	view, _ := f.View(st, 120, 24)
-	if row := changeRow(t, view, "2 Care"); !strings.Contains(row[:strings.LastIndex(row[:30], "|")], "*") {
+	if row := changeRow(t, view, "  Care"); !strings.Contains(row[:strings.Index(row, "|")], "*") {
 		t.Errorf("the list hides the change: %q", row)
 	}
-	if strings.Index(changeRow(t, view, "> name"), ">") != strings.Index(changeRow(t, clean, "> name"), ">") {
+	if strings.Index(changeRow(t, view, " name"), "name") != strings.Index(changeRow(t, clean, " name"), "name") {
 		t.Errorf("the fields moved:\n%s", view)
 	}
 }
@@ -338,7 +338,7 @@ func TestAFormThatCreatesAlwaysHasTheBarAndNoMark(t *testing.T) {
 		if row := lastRow(view); !strings.HasPrefix(row, "* not saved yet") || !strings.Contains(row, "[ save ]") || targetsHold(targets, formChangesRef) {
 			t.Errorf("after %q: %q", text, row)
 		}
-		if strings.Contains(view, "was:") || !strings.HasPrefix(changeRow(t, view, "> name"), "> name") {
+		if strings.Contains(view, "was:") || !strings.HasPrefix(changeRow(t, view, "name"), "name") {
 			t.Errorf("after %q a field is marked:\n%s", text, view)
 		}
 	}
@@ -359,11 +359,11 @@ func TestAFormInAWindowKeepsItsButtonsAndMarksChanges(t *testing.T) {
 		}
 		return view
 	}
-	if view := draw(); strings.Contains(view, "* name") || strings.Contains(view, "unsaved") {
+	if view := draw(); strings.Contains(view, "*name") || strings.Contains(view, "unsaved") {
 		t.Errorf("a new form:\n%s", view)
 	}
 	typeForm(f, "x")
-	if view := draw(); !strings.Contains(view, "*> name") || !strings.Contains(view, "was: basil") || strings.Contains(view, "unsaved") {
+	if view := draw(); !strings.Contains(view, "*name") || !strings.Contains(view, "was: basil") || strings.Contains(view, "unsaved") {
 		t.Errorf("a changed form:\n%s", view)
 	}
 	f.Focus("notes")
@@ -382,7 +382,7 @@ func TestButtonsBelowStandWithoutAChange(t *testing.T) {
 			t.Errorf("after %q: %q", text, row)
 		}
 	}
-	if view, _ := f.View(st, 80, 14); !strings.Contains(view, "*> name") {
+	if view, _ := f.View(st, 80, 14); !strings.Contains(view, "*name") {
 		t.Errorf("the change has no mark:\n%s", view)
 	}
 }

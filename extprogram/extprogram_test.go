@@ -285,6 +285,61 @@ func TestStall(t *testing.T) {
 	refuse(t, p, opts, ErrNetwork)
 }
 
+type transportFunc func(*http.Request) (*http.Response, error)
+
+func (f transportFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// endOnAbort brings a few bytes and then, once ctx has ended, a clean end instead of an error.
+type endOnAbort struct {
+	ctx  context.Context
+	sent bool
+}
+
+func (b *endOnAbort) Read(p []byte) (int, error) {
+	if !b.sent {
+		b.sent = true
+		return copy(p, "some"), nil
+	}
+	<-b.ctx.Done()
+	return 0, io.EOF
+}
+
+func (b *endOnAbort) Close() error { return nil }
+
+func TestAbortEndsBody(t *testing.T) {
+	p, _, _ := serve(t, nil, nil)
+	opts := Options{HTTPClient: &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, ContentLength: -1, Body: &endOnAbort{ctx: r.Context()}, Request: r}, nil
+	})}}
+	t.Run("stall", func(t *testing.T) {
+		old := stallTimeout
+		stallTimeout = 20 * time.Millisecond
+		t.Cleanup(func() { stallTimeout = old })
+		refuse(t, p, opts, ErrNetwork)
+	})
+	stopped := func(t *testing.T, ctx context.Context, opts Options, want error) {
+		t.Helper()
+		dir := t.TempDir()
+		_, err := Ensure(ctx, dir, p, opts)
+		if !errors.Is(err, want) || errors.Is(err, ErrNetwork) || errors.Is(err, ErrChecksum) {
+			t.Errorf("error = %v, want %v", err, want)
+		}
+		wantNothing(t, dir)
+	}
+	t.Run("canceled", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		opts := opts
+		opts.Progress = func(int64, int64) { cancel() }
+		stopped(t, ctx, opts, context.Canceled)
+	})
+	t.Run("deadline", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+		defer cancel()
+		stopped(t, ctx, opts, context.DeadlineExceeded)
+	})
+}
+
 func TestArchiveRefused(t *testing.T) {
 	link := func(name, to string) entry { return entry{name: name, link: to, kind: tar.TypeSymlink} }
 	with := func(more ...entry) []entry { return append([]entry{tool}, more...) }

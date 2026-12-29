@@ -1,44 +1,44 @@
 Garden  ok                                                                      
   1 Plants  2 Beds                                                              
-  basil  resting                                                                
   #= Actions ============================================================ x =#  
-  | / search…                                                                |  
+  | +======================================================================+ |  
+  | | _Search…                                                             | |  
+  | +======================================================================+ |  
   |                                                                          |  
   | This screen                                                              |  
-  | > w/ctrl+w  water           Gives the plant its water.                   |  
-  |   P         prune                                                        |  
-  |   X         bad\x1b[2Jname  worse\x1b]0;title\atext                      |  
+  | > water           Gives the plant its water.                    w/ctrl+w |  
+  |   prune                                                                P |  
+  |   bad\x1b[2Jname  worse\x1b]0;title\atext                              X |  
   |                                                                          |  
   | Data                                                                     |  
-  |   E         export          Writes the garden to a file.                 |  
+  |   export          Writes the garden to a file.                         E |  
   |                                                                          |  
   | Reports                                                                  |  
-  |   O         report          Shows the season report.                     |  
+  |   report          Shows the season report.                             O |  
   |                                                                          |  
   | Everywhere                                                               |  
-  |   ctrl+s    save            Saves your changes.                          |  
-  |   ?/F9      help            Opens the help with topics and the keys of   |  
-  |                             this screen.                                 |  
-  |   :         commands        Goes to a page or runs an action by its      |  
-  |                             name.                                        |  
-  |   ctrl+l    lock or unlock  Locks the screen, or unlocks it again.       |  
-  |   ctrl+c    quit            Ends the program at once, without asking.    |  
-  |   i         info            Shows details and background of the selected |  
-  |                             item.                                        |  
-  |   m         menu            Shows all areas and their pages to go to     |  
-  |                             one.                                         |  
-  |   q         quit            Quits the program.                           |  
-  |   c         copy            Copies the selected item or its text.        |  
-  |   C         clone           Creates a copy of the selected item.         |  
-  |   delete/d  delete          Deletes the selected item, after asking.     |  
-  |   n         new             Creates a new item.                          |  
-  |   e         edit            Edits the selected item.                     |  
-  |   F2/r      rename          Gives the selected item a new name.          |  
-  |   f         filter          Shows only the entries that match what you   |  
-  |                             type.                                        |  
-  |   R         reload          Reads the data again from its source.        |  
-  |   U         update          Checks for a new version and installs it.    |  
+  |   save            Saves your changes.                             ctrl+s |  
+  |   help            Opens the help with topics and the keys of        ?/F9 |  
+  |                   this screen.                                           |  
+  |   commands        Goes to a page or runs an action by its              : |  
+  |                   name.                                                  |  
+  |   lock or unlock  Locks the screen, or unlocks it again.          ctrl+l |  
+  |   quit            Ends the program at once, without asking.       ctrl+c |  
+  |   info            Shows details and background of the selected         i |  
+  |                   item.                                                  |  
+  |   menu            Shows all areas and their pages to go to             m |  
+  |                   one.                                                   |  
+  |   quit            Quits the program.                                   q |  
+  |   copy            Copies the selected item or its text.                c |  
+  |   clone           Creates a copy of the selected item.                 C |  
+  |   delete          Deletes the selected item, after asking.      delete/d |  
+  |   new             Creates a new item.                                  n |  
+  |   edit            Edits the selected item.                             e |  
+  |   rename          Gives the selected item a new name.               F2/r |  
+  |   filter          Shows only the entries that match what you           f |  
+  |                   type.                                                  |  
+  |   reload          Reads the data again from its source.                R |  
+  |   update          Checks for a new version and installs it.            U |  
   |                                                                          |  
-  | enter run  / search  esc/k close                                         |  
+  | enter run  esc/F4 close                                                  |  
   #==========================================================================#  
-  basil  resting                                                                

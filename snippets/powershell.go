@@ -39,6 +39,9 @@ func psQuote(s string) string { return "'" + psDouble.Replace(s) + "'" }
 // psEscape makes a text a part of a string in double quotes, which the typographic ones end too.
 var psEscape = strings.NewReplacer("`", "``", "$", "`$", `"`, "`\"", "\u201c", "`\u201c", "\u201d", "`\u201d", "\u201e", "`\u201e")
 
+// psDoubleQuote quotes s as psQuote does, for a word in which PowerShell also puts a variable.
+func psDoubleQuote(s string) string { return `"` + psEscape.Replace(s) + `"` }
+
 func isPS(shell string) (bool, error) {
 	switch shell {
 	case "", ShellSh:
@@ -59,7 +62,8 @@ func PlaceholdersFor(shell, command string) (names []string, list bool, err erro
 }
 
 // LineFor is Line for a command of the given shell. For powershell each value stands in single quotes, in
-// which PowerShell reads nothing but the quote itself. A value that stands in quotes already is escaped for them.
+// which PowerShell reads nothing but the quote itself, or in double quotes where a variable is a part of the same word.
+// A value that stands in quotes already is escaped for them.
 func LineFor(shell, command string, v Values) (line string, listAt int, err error) {
 	ps, err := isPS(shell)
 	if err != nil {
@@ -107,7 +111,7 @@ func PowerShell(command string, v Values) (args, env []string, err error) {
 		case 'l':
 			b.WriteString("@snippet_list")
 		case 'n', 's':
-			b.WriteString("${snippet_v" + strconv.Itoa(indexOf(named, p)) + "}")
+			b.WriteString(strings.Replace(cmp.Or(p.call, "$"), "$", "${snippet_v"+strconv.Itoa(indexOf(named, p))+"}", 1))
 		}
 	}
 	u := utf16.Encode([]rune(b.String()))

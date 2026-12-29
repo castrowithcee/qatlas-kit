@@ -1,27 +1,27 @@
-         +--------------+ 
-   notes | cd /tmp    # | 
-         | for f in   # | 
-         | *; do      | | 
-         |   echo 漢  | | 
-         +--------------+ 
-         #==============# 
-*> kind  | [shell x]    | 
-         | [a very      | 
-         | long         | 
-         | entry        | 
-         | that         | 
-         | wraps        | 
-         | inside       | 
-         | its chip x]  | 
-         | [x\ty x]     | 
-         | ba_          | 
-         | was: shell,~ | 
-         #==============# 
-           basil          
-           bay            
-         +--------------+ 
-   name  | empty        | 
-         +--------------+ 
+ notes                    
+ cd /tmp               #  
+ for f in *; do        #  
+   echo 漢字 "$f"      #  
+ done                  |  
+------------------------- 
+*kind                     
+ [shell x]                
+ [a very long entry       
+ that wraps inside        
+ its chip x] [x\ty x]     
+ ba_                      
+ was: shell, a very lon~  
+========================= 
+   basil                  
+   bay                    
+ name                     
+ empty                    
+------------------------- 
+                          
+                          
+                          
+                          
+                          
                           
                           
                           

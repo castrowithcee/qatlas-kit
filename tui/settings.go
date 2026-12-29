@@ -76,7 +76,7 @@ const (
 	settingsPartField = "section:"
 )
 
-// Settings are the settings of an application in sections with one search over all of them, in the flat look. The same
+// Settings are the settings of an application in sections with one search over all of them. The same
 // Settings stand in a window of a WindowStack, see WindowStack.OpenSettings, or as a page through View.
 type Settings struct {
 	spec SettingsSpec
@@ -105,7 +105,7 @@ func NewSettings(spec SettingsSpec, keys *Keymap, text Translator) (*Settings, e
 		spec.Title = TextSettingsTitle
 	}
 	spec.Sections = slices.Clone(spec.Sections)
-	form := FormSpec{Keys: spec.Keys.Form, FieldLook: FieldsFlat}
+	form := FormSpec{Keys: spec.Keys.Form}
 	saving := map[SectionID]bool{}
 	apply := map[FieldID]func(FieldID, FormValue) []FormProblem{}
 	asks := false

@@ -123,7 +123,7 @@ func TestShellPtyKeepsTheScreenAboveAndCancelReturnsNothing(t *testing.T) {
 	term := startShell(t, "files")
 	expect(t, term, "enter open")
 	lines := screen(term.Output(), ptyColumns, ptyRows)
-	if lines[0] != "above one" || lines[1] != "above two" || !strings.HasPrefix(lines[2], "files") {
+	if lines[0] != "above one" || lines[1] != "above two" || !strings.Contains(lines[3], " files") {
 		t.Fatalf("the list is not under the rows:\n%s", strings.Join(lines, "\n"))
 	}
 	if onScreen(term.Output(), "greet") || !onScreen(term.Output(), "copy") {

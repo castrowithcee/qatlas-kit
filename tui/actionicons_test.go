@@ -24,8 +24,8 @@ var iconForms = []struct {
 	{"none", IconChoice{Form: IconNone}, false, ""},
 }
 
-// markedKeys is a table of the sample menu in the flat look whose action "new" has an icon and "remove" has none.
-func markedKeys(t *testing.T, st Styles, look FieldLook) *Keymap {
+// markedKeys is a table of the sample menu whose action "new" has an icon and "remove" has none.
+func markedKeys(t *testing.T, st Styles) *Keymap {
 	t.Helper()
 	actions := sampleActions()
 	for i := range actions {
@@ -35,9 +35,6 @@ func markedKeys(t *testing.T, st Styles, look FieldLook) *Keymap {
 	}
 	k, err := NewKeymap(append(actions, overviewWays()...), st.Charset())
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := k.SetLook(look); err != nil {
 		t.Fatal(err)
 	}
 	return k
@@ -65,7 +62,7 @@ func TestActionIconsInTheBarAndTheContextMenu(t *testing.T) {
 				if st.Charset() != CharsetUnicode {
 					glyph = ""
 				}
-				keys := markedKeys(t, st, FieldsFlat)
+				keys := markedKeys(t, st)
 				text := newTranslator(t, "en", frameCatalogs(), keys)
 				f := styledFrame{NewFrame(keys, text), st}
 				spec := barSpec(width)
@@ -134,35 +131,10 @@ func TestActionIconsInTheBarAndTheContextMenu(t *testing.T) {
 	}
 }
 
-func TestWithoutTheFlatLookIconsAndGroupsChangeNothing(t *testing.T) {
-	st := looks(t)["dark"].WithIcons(markIcons(t, IconChoice{NoPictures: true}, false))
-	draw := func(icon, parted bool) string {
-		keys := markedKeys(t, st, FieldsFramed)
-		if !icon {
-			var err error
-			if keys, err = NewKeymap(append(sampleActions(), overviewWays()...), st.Charset()); err != nil {
-				t.Fatal(err)
-			}
-		}
-		text := newTranslator(t, "en", frameCatalogs(), keys)
-		bar, _ := styledFrame{NewFrame(keys, text), st}.Render(barSpec(60))
-		menu, err := NewContextMenu(ContextMenuSpec{Keys: menuKeys(), Acts: func(ActionID) bool { return true },
-			Actions: []Hint{{Action: "new", Label: "ex.new"}, {Action: "remove", Label: "ex.remove", GroupStart: parted}}}, keys, text)
-		if err != nil {
-			t.Fatal(err)
-		}
-		view, _, _ := menu.Overlay(st, sampleScreen(60, 14), 60, 14, Rect{Width: 60, Height: 14})
-		return bar + view
-	}
-	if draw(true, true) != draw(false, false) {
-		t.Error("the framed look changed")
-	}
-}
-
 // A menu that scrolls counts the lines between groups and the mark passes over them.
 func TestAContextMenuScrollsOverItsLines(t *testing.T) {
 	st := looks(t)["noneascii"]
-	keys := markedKeys(t, st, FieldsFlat)
+	keys := markedKeys(t, st)
 	menu, err := NewContextMenu(ContextMenuSpec{Keys: menuKeys(), Acts: func(ActionID) bool { return true },
 		Actions: []Hint{{Action: "save", Label: "ex.save"}, {Action: "new", Label: "ex.new", GroupStart: true},
 			{Action: "remove", Label: "ex.remove", GroupStart: true}}}, keys, newTranslator(t, "en", frameCatalogs(), keys))
@@ -196,12 +168,12 @@ func TestIconsGiveWayToNames(t *testing.T) {
 	st := looks(t)["dark"].WithIcons(markIcons(t, IconChoice{NoPictures: true}, false))
 	icon := st.Icon("mark")
 	answer := barButton{label: "overwrite the file", class: barAnswer, icon: icon}
-	left, _ := st.fitBar([]barButton{answer}, nil, 20, 0)
+	left, _ := st.fitBar([]barButton{answer}, nil, 20)
 	if len(left) != 1 || left[0].icon != "" || left[0].label != answer.label {
 		t.Errorf("left %+v", left)
 	}
 	hint := barButton{label: "new", class: barHint, icon: icon}
-	left, _ = st.fitBar([]barButton{hint, hint}, nil, 7, 0)
+	left, _ = st.fitBar([]barButton{hint, hint}, nil, 7)
 	if len(left) != 1 || left[0].icon != icon {
 		t.Errorf("left %+v", left)
 	}

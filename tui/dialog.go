@@ -132,8 +132,6 @@ type DialogSpec struct {
 	// no enter or scroll action and listed once, and is a normal hint. An extra whose keys would be typed text
 	// in a dialog with an input is not shown.
 	Extra []Hint
-	// FieldLook draws the input framed, the zero value, or flat, with a line below it.
-	FieldLook FieldLook
 }
 
 // The smallest and the widest text of a dialog drawn over the screen.
@@ -205,9 +203,6 @@ func NewDialog(spec DialogSpec, keys *Keymap, text Translator) (*Dialog, error) 
 		} else {
 			fail("no question")
 		}
-	}
-	if err := spec.FieldLook.check(); err != nil {
-		fail("%w", err)
 	}
 	if spec.Input == nil && !spec.Notice && strings.TrimSpace(spec.Consequence) == "" {
 		fail("a question says what follows from its answer")
@@ -885,7 +880,7 @@ type dialogParts struct {
 // parts draws the content above the buttons in width cells.
 func (d *Dialog) parts(width int, styles Styles) dialogParts { return d.partsWith(width, styles, true) }
 
-// partsWith is parts, with the line below a flat input only where under is set.
+// partsWith is parts, with the line below the input only where under is set.
 func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 	var lines, details []string
 	var targets, detailTargets []Target
@@ -985,14 +980,9 @@ func (d *Dialog) partsWith(width int, styles Styles, under bool) dialogParts {
 			mask = styles.Glyph(GlyphMask)
 		}
 		lines = append(lines, "")
-		var input []string
-		if d.keys.lookOf(d.spec.FieldLook) == FieldsFlat {
-			input = styles.flatInput(d.input.view(max(width-2, 0), styles, true, mask), width, true, under)
-		} else {
-			input = []string{fieldStyle(styles, false).Render(d.input.view(width, styles, true, mask))}
-		}
+		input := styles.flatInput(d.input.view(max(width-2, 0), styles, true, mask), width, true, under)
 		targets = append(targets, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(input)}, Zone: ZoneForm, Item: dialogInputRef},
-			lineTarget(&d.input.textLine, d.keys.lookOf(d.spec.FieldLook).pad(), len(lines), max(width-2*d.keys.lookOf(d.spec.FieldLook).pad(), 0)))
+			lineTarget(&d.input.textLine, 1, len(lines), max(width-2, 0)))
 		lines = append(lines, input...)
 		rows, rt := d.input.rows(width+1, styles)
 		targets = append(targets, OffsetTargets(rt, 0, len(lines))...)
@@ -1203,14 +1193,14 @@ func (d *Dialog) content(width int, styles Styles, p dialogParts, room int) ([]s
 // fit. The suggestions under the input stay as the input does, so the box grows and
 // shrinks as they come and go.
 func (d *Dialog) Overlay(styles Styles, screen string, width, height int, room Rect) (view string, targets []Target, ok bool) {
-	// The line below a flat input gives way before the dialog gives way to View.
-	if view, targets, ok = d.boxed(styles, screen, width, height, room, true); !ok && d.spec.Input != nil && d.keys.lookOf(d.spec.FieldLook) == FieldsFlat {
+	// The line below the input gives way before the dialog gives way to View.
+	if view, targets, ok = d.boxed(styles, screen, width, height, room, true); !ok && d.spec.Input != nil {
 		view, targets, ok = d.boxed(styles, screen, width, height, room, false)
 	}
 	return view, targets, ok
 }
 
-// boxed is Overlay with the line below a flat input where under is set.
+// boxed is Overlay with the line below the input where under is set.
 func (d *Dialog) boxed(styles Styles, screen string, width, height int, room Rect, under bool) (view string, targets []Target, ok bool) {
 	inner := min(dialogMaxInner, room.Width-8)
 	if inner < dialogMinInner {

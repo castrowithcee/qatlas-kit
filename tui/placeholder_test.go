@@ -21,18 +21,19 @@ func TestSearchPlaceholderLook(t *testing.T) {
 	bar, _ := longBar(t, i18n.English, pagedKeys())
 	keysTo2(bar, "enter")
 	for name, st := range looks(t) {
-		want := st.placeholder("Type to search")
+		want := st.placeholder("Search…")
 		helpView, _ := help.View(st, 60, 14)
 		barView, _ := bar.ValueList(st, 60, 24)
-		fields := map[string]string{"list": list.searchField(40, FieldsFramed, st, false)[0], "help": helpView, "bar": barView}
+		listView, _ := list.View(st, 40, 14)
+		fields := map[string]string{"list": listView, "help": helpView, "bar": barView}
 		if strings.Contains(want, "\x1b[") {
-			if strings.Contains(want, st.Render(StyleHint, "Type to search")) || !italic.MatchString(want) {
+			if strings.Contains(want, st.Render(StyleHint, "Search…")) || !italic.MatchString(want) {
 				t.Errorf("%s: placeholder %q is dimmed or not italic", name, want)
 			}
-			if typed := st.Render(StyleText, "Type to search"); italic.MatchString(typed) {
+			if typed := st.Render(StyleText, "Search…"); italic.MatchString(typed) {
 				t.Errorf("%s: typed text is italic", name)
 			}
-		} else if want != "Type to search" {
+		} else if want != "Search…" {
 			t.Errorf("%s: plain placeholder %q", name, want)
 		}
 		for field, out := range fields {
@@ -45,7 +46,7 @@ func TestSearchPlaceholderLook(t *testing.T) {
 
 const raw = "Type\x1b[2J to\x07 search"
 
-// rawPlaceholders answers the two search placeholder texts with raw: the module texts cannot be replaced by a
+// rawPlaceholders answers the search placeholder text with raw: the module texts cannot be replaced by a
 // catalog.
 type rawPlaceholders struct {
 	Translator
@@ -53,7 +54,7 @@ type rawPlaceholders struct {
 }
 
 func (r rawPlaceholders) Lookup(id TextID, args ...any) string {
-	if id == TextSearchPrompt || id == TextSearchKey {
+	if id == TextSearchBar {
 		return r.text
 	}
 	return r.Translator.Lookup(id, args...)
@@ -68,14 +69,12 @@ func TestSearchPlaceholderEscapesControlCharacters(t *testing.T) {
 			return rawPlaceholders{newTranslator(t, i18n.English, cat, keys), raw}
 		}
 		views := map[string]string{}
-		for name, mode := range map[string]ListSearch{"list typed": SearchAsTyped, "list by key": SearchByKey} {
-			spec := ListSpec{Columns: sampleColumns(), Keys: sampleListKeys(), Empty: "list.empty", NoGroup: "list.nogroup", Search: mode}
-			l, err := NewList(spec, keys, tr(listCatalogs()))
-			if err != nil {
-				t.Fatal(err)
-			}
-			views[name] = l.searchField(60, FieldsFramed, st, false)[0]
+		l, err := NewList(ListSpec{Columns: sampleColumns(), Keys: sampleListKeys(), Empty: "list.empty", NoGroup: "list.nogroup", Search: SearchAsTyped},
+			keys, tr(listCatalogs()))
+		if err != nil {
+			t.Fatal(err)
 		}
+		views["list"], _ = l.View(st, 60, 14)
 		hkeys := f9Keymap(t)
 		h, err := NewHelp(searchSpec(i18n.English), hkeys, rawPlaceholders{newTranslator(t, i18n.English, helpCatalogs(), hkeys), raw})
 		if err != nil {

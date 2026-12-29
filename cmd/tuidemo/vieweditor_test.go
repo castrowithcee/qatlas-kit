@@ -62,8 +62,8 @@ func TestViewsEditorSearchesAndReplaces(t *testing.T) {
 	act(t, term, "\r", "address: 198.51.2.10")
 	expect(t, term, "match 1/2")
 	clickOn(t, term, "replace all", "2 replaced")
-	expect(t, term, "address: 198.51.2.12")
-	act(t, term, "\x1bz", "address: 192.0.2.12") // one undo takes both back; ctrl+z is the field's here
+	expect(t, term, "address: 198.51.2.11")
+	act(t, term, "\x1bz", "address: 192.0.2.11") // one undo takes both back; ctrl+z is the field's here
 	expect(t, term, "match 1/2")
 	send(t, term, "\x1b")
 	gone(t, term, "match 1/2")

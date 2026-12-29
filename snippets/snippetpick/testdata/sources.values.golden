@@ -1,16 +1,16 @@
-Type to search                                                                            
->  Source: all v      Tag: all v      System: Linux v                                     
++========================================================================================+
+| _Search…                                                                               |
++========================================================================================+
+ Source: all v    Tag: all v    System: Linux v                                           
+===============  ------------  -----------------                                          
 #= Source ===============# Hidden by filters: 1.                                          
-|   Type to search       |ND     CONTENT                                   TAGS           
-| > + all                |--------------------------------------------------------------- 
-|     mine               |                                                                
-|     Garden team (team) |mmand  echo hello {{who}}                        demo           
-|     web                |mmand  cd /tmp/example +2                        cleanup, files 
+| +====================+ |ND     CONTENT                                   TAGS           
+| | _Search…           | |--------------------------------------------------------------- 
+| +====================+ |                                                                
+| > + all                |mmand  echo hello {{who}}                        demo           
+|     mine               |mmand  cd /tmp/example +2                        cleanup, files 
+|     Garden team (team) |                                                                
+|     web                |                                                                
 #========================#                                                                
-                                                                                          
-                                                                                          
-                                                                                          
-                                                                                          
-                                                                                          
                                                                                           
                                                                                           

@@ -326,8 +326,9 @@ func (b *listBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 	}
 	rest := room.Height - y - foot
 	if b.bar != nil {
+		b.bar.Fit(room.Height)
 		add(b.bar.View(m.styles, room.Width))
-		rest--
+		rest -= b.bar.Height()
 		if view, ts := b.bar.ValueList(m.styles, room.Width, rest); view != "" {
 			add(view, ts)
 			return lines, targets

@@ -21,8 +21,8 @@ func TestSettingsSwitchTheStatusBarAndBack(t *testing.T) {
 			t.Fatal(problems)
 		}
 		m.refresh()
-		if m.prefs.StatusBar != c.want || m.frameSpec().StatusBar != c.want || m.settingsView.Values()[uiprefs.FieldStatusBar].Choice != c.choice {
-			t.Fatalf("choice %s: status bar %v", c.choice, m.prefs.StatusBar)
+		if m.prefs.StatusTop != c.want || m.frameSpec().StatusTop != c.want || m.settingsView.Values()[uiprefs.FieldStatusBar].Choice != c.choice {
+			t.Fatalf("choice %s: status top %v", c.choice, m.prefs.StatusTop)
 		}
 	}
 }
@@ -33,7 +33,7 @@ func TestStatusBarShowsStatesAtNarrowWidth(t *testing.T) {
 	for _, nav := range []string{uiprefs.NavigationTabs, uiprefs.NavigationSidebar} {
 		m := testModel(t, uiprefs.IconsNone)
 		m.Update(tea.WindowSizeMsg{Width: 45, Height: minHeight})
-		m.prefs.StatusBar, m.prefs.Navigation = true, nav
+		m.prefs.Navigation = nav
 		m.newer, m.working = true, true
 		if err := m.inbox.Put(tui.InboxEntry{ID: "lock", Kind: tui.MessageError, Title: "locked"}); err != nil {
 			t.Fatal(err)

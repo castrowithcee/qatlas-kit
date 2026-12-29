@@ -8,7 +8,7 @@ import (
 )
 
 func headerPathSpec(width int) FrameSpec {
-	spec := sampleSpec(width, 10)
+	spec := topSpec(width, 10)
 	spec.Nav = NavPathHeader
 	spec.Workspace = "body"
 	return spec

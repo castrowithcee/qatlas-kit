@@ -3,14 +3,14 @@ gespeichert und für jedes
 Repository dort verwendet, das  
 es öffnen darf.                 
                                 
-               #==============# 
-> Token für    | _            | 
-  example.com  |              | 
-               #==============# 
-               +--------------+ 
-  Benutzername | leer         | 
-  (freiwillig) |              | 
-               +--------------+ 
+Token für example.com           
+ _                              
+=============================== 
+Benutzername (freiwillig)       
+ leer                           
+------------------------------- 
+                                
+                                
                                 
                                 
                                 

@@ -270,7 +270,7 @@ func TestTheHelpOverTheDoctorQuestionShowsItsPage(t *testing.T) {
 func TestNarrowFilterBarOpensAWindow(t *testing.T) {
 	for _, width := range []int{minWidth + 4, minWidth} {
 		m := testModel(t, uiprefs.IconsNone)
-		m.setLook(tui.FieldsFramed) // the flat bar cuts its values short and opens no window at these widths
+		m.setLanguage(uiprefs.LanguageGerman) // its labels leave the least room
 		m.Update(tea.WindowSizeMsg{Width: width, Height: 20})
 		m.openArea("lists")
 		m.zone = tui.ZoneRows

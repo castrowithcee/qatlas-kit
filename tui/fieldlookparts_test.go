@@ -10,46 +10,9 @@ import (
 	"github.com/castrowithcee/qatlas-kit/i18n"
 )
 
-func TestUnknownFieldLookIsRefused(t *testing.T) {
-	keys := sampleKeymap(t, CharsetUnicode)
-	spec := sampleFormSpec()
-	spec.FieldLook = FieldsFlat + 1
-	if _, err := NewForm(spec, keys, newTranslator(t, i18n.English, formCatalogs(), keys)); err == nil {
-		t.Error("the form takes an unknown look")
-	}
-	if _, err := NewFilterBar(FilterBarSpec{Fields: sampleFields(), Keys: sampleFilterKeys, FieldLook: FieldsFlat + 1}, keys,
-		newTranslator(t, i18n.English, listCatalogs(), keys)); err == nil {
-		t.Error("the filter bar takes an unknown look")
-	}
-	bad := FieldsFlat + 1
-	hk, ek := f9Keymap(t), logKeymap(t)
-	help := searchSpec(i18n.English)
-	help.FieldLook = bad
-	_, helpErr := NewHelp(help, hk, newTranslator(t, i18n.English, helpCatalogs(), hk))
-	_, overviewErr := NewActionOverview(ActionOverviewSpec{Keys: actionOverviewKeys(), FieldLook: bad}, ek, newTranslator(t, i18n.English, nil, ek))
-	_, logErr := NewLogView(LogViewSpec{Keys: logKeys(), FieldLook: bad}, ek, newTranslator(t, i18n.English, nil, ek))
-	edKeys, edText := editorParts(t, i18n.English)
-	_, editorErr := NewEditor(EditorSpec{Keys: editorKeySet(), FieldLook: bad}, edKeys, edText)
-	dialog := unlockSpec()
-	dialog.FieldLook = bad
-	_, dialogErr := NewDialog(dialog, keys, newTranslator(t, i18n.English, formCatalogs(), keys))
-	tk, dk := textKeymap(t), docKeymap(t)
-	_, textErr := NewTextView(TextViewSpec{Keys: textKeys(), FieldLook: bad}, tk, newTranslator(t, i18n.English, nil, tk))
-	docs := sampleDocTabsKeys()
-	docs.FieldLook = bad
-	_, docsErr := NewDocTabs(docs, dk, newTranslator(t, i18n.English, frameCatalogs(), dk))
-	for part, err := range map[string]error{"text view": textErr, "document tabs": docsErr, "help": helpErr, "action overview": overviewErr, "log view": logErr,
-		"editor": editorErr, "dialog": dialogErr} {
-		if err == nil || !strings.Contains(err.Error(), "unknown field look") {
-			t.Errorf("%s takes an unknown look: %v", part, err)
-		}
-	}
-}
-
 func TestFlatHelpSearchStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
 		spec := searchSpec(i18n.English)
-		spec.FieldLook = FieldsFlat
 		keys := f9Keymap(t)
 		h, err := NewHelp(spec, keys, newTranslator(t, i18n.English, helpCatalogs(), keys))
 		if err != nil {
@@ -66,7 +29,7 @@ func TestFlatHelpSearchStandsOnALine(t *testing.T) {
 
 func TestFlatActionOverviewFilterStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
-		o := newActionOverview(t, i18n.English, "", func(s *ActionOverviewSpec) { s.FieldLook = FieldsFlat })
+		o := newActionOverview(t, i18n.English, "")
 		view, targets := o.View(st, 60, 20)
 		// The search has the focus from the start, so only its text takes a click.
 		checkFlat(t, look, st, view, 60, 20, true)
@@ -89,7 +52,7 @@ func TestFlatActionOverviewFilterStandsOnALine(t *testing.T) {
 
 func TestFlatLogViewSearchAndFilterStandOnLines(t *testing.T) {
 	for look, st := range looks(t) {
-		l := newLog(t, LogViewSpec{FieldLook: FieldsFlat}, i18n.English)
+		l := newLog(t, LogViewSpec{}, i18n.English)
 		l.Append(numbered(20)...)
 		l.searching = true
 		view, targets := l.View(st, 60, 8)
@@ -107,7 +70,7 @@ func TestFlatLogViewSearchAndFilterStandOnLines(t *testing.T) {
 
 func TestFlatEditorSearchFieldsStandOnLines(t *testing.T) {
 	for look, st := range looks(t) {
-		e := newEditor(t, EditorSpec{FieldLook: FieldsFlat}, "one\ntwo")
+		e := newEditor(t, EditorSpec{}, "one\ntwo")
 		e.openSearch()
 		view, targets := e.View(st, 60, 10)
 		lines := checkFlat(t, look, st, view, 60, 10, true)
@@ -128,7 +91,6 @@ func TestFlatEditorSearchFieldsStandOnLines(t *testing.T) {
 func TestFlatDialogInputStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
 		spec := unlockSpec()
-		spec.FieldLook = FieldsFlat
 		d := newSampleDialog(t, spec, i18n.English)
 		input := func(tg Target) bool { return tg.Item == dialogInputRef }
 		view, targets := d.View(st, 50, 12)
@@ -161,7 +123,7 @@ func TestFlatDialogInputStandsOnALine(t *testing.T) {
 
 func TestFlatTextViewSearchStandsOnALine(t *testing.T) {
 	for look, st := range looks(t) {
-		v := newText(t, TextViewSpec{FieldLook: FieldsFlat}, i18n.English)
+		v := newText(t, TextViewSpec{}, i18n.English)
 		v.searching = true
 		view, targets := v.View(st, 60, 8)
 		checkFlat(t, look, st, view, 60, 8, true)

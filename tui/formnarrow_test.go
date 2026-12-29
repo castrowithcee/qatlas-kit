@@ -17,11 +17,11 @@ func targetsHold(targets []Target, item string) bool {
 	return false
 }
 
-// In the sample form "general" fits in 17 columns and "care" needs 23, one for the mark of a change and one for the
+// In the compact sample form, whose labels stand beside the values, "general" fits in 17 columns and "care" needs 23, one for the mark of a change and one for the
 // scroll bar: below that, only the focused section stands, with its heading.
 func TestNarrowFormDrawsOnlyTheFocusedSection(t *testing.T) {
 	for width := 17; width <= 22; width++ {
-		f := newSampleForm(t, i18n.English, nil)
+		f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.Compact = true })
 		f.SetFocused(true)
 		f.Focus("name")
 		view, targets := f.View(Styles{}, width, 24)
@@ -35,7 +35,7 @@ func TestNarrowFormDrawsOnlyTheFocusedSection(t *testing.T) {
 			t.Errorf("width %d: another section is drawn", width)
 		}
 	}
-	f := newSampleForm(t, i18n.English, nil)
+	f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.Compact = true })
 	f.SetFocused(true)
 	f.Focus("water")
 	if w, _, asks := formNeed(f, 18, 24); !asks || w != 23 {
@@ -44,7 +44,7 @@ func TestNarrowFormDrawsOnlyTheFocusedSection(t *testing.T) {
 }
 
 func TestNarrowFormFollowsTheFocusAcrossSections(t *testing.T) {
-	f := newSampleForm(t, i18n.English, nil)
+	f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.Compact = true })
 	f.SetFocused(true)
 	f.Focus("name")
 	section := func() SectionID {
@@ -92,7 +92,7 @@ func TestNarrowFormFollowsTheFocusAcrossSections(t *testing.T) {
 }
 
 func TestGoldenFormNarrowSection(t *testing.T) {
-	f := newSampleForm(t, i18n.English, nil)
+	f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.Compact = true })
 	f.SetFocused(true)
 	f.Focus("name")
 	out, _ := f.View(looks(t)["noneascii"], 18, 14)

@@ -1,10 +1,10 @@
-Zum Suchen tippen                                                               
-   Tag: alle v                                                                  
++==============================================================================+
+| _Suchen…                                                                     |
++==============================================================================+
+ Tag: alle v                                                                    
+-------------                                                                   
   NAME    ART     INHALT                                         TAGS           
   --------------------------------------------------------------------------    
-> copy    Befehl  cp {} {{target}}                               files          
-  greet   Befehl  echo hello {{who}} and {{who}}, see {{where}}  demo           
-  remove  Befehl  rm -- {}                                       cleanup        
-  tail    Befehl  tail -n 50 {}                                  logs, files    
-                                                                                
-                                                                                
+> copy    Befehl  cp {} {{target}}                               files         #
+  greet   Befehl  echo hello {{who}} and {{who}}, see {{where}}  demo          #
+  remove  Befehl  rm -- {}                                       cleanup       |

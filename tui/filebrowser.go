@@ -139,8 +139,6 @@ type FileBrowserSpec struct {
 	// PlainIcons turns the icons by file type off: the list and the matches show none, and the tree those of folders
 	// and files in no element colour.
 	PlainIcons bool
-	// FieldLook draws the search field framed, the zero value, or flat, with a line below it.
-	FieldLook FieldLook
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -366,7 +364,7 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 		},
 		Keys:  listKeys,
 		Empty: TextFileEmpty,
-		Ticks: spec.Select, FieldLook: spec.FieldLook,
+		Ticks: spec.Select,
 	}, keys, text)
 	if err != nil {
 		return nil, err

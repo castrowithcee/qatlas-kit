@@ -28,7 +28,7 @@ func withSpinner(t *testing.T, st Styles, sp Spinner) Styles {
 func TestApplicationChoosesEverySpinner(t *testing.T) {
 	header := func(st Styles, step int) string {
 		f, _ := sampleFrame(t, st, i18n.English)
-		spec := sampleSpec(100, 12)
+		spec := topSpec(100, 12)
 		spec.Status = []StatusMark{{Kind: StatusBusy, Text: "works", Spin: true, Step: step}}
 		out, _ := f.Render(spec)
 		return plainRows(out)[0]
@@ -67,7 +67,7 @@ func TestGradientRunsOverTheWordOfABusyMark(t *testing.T) {
 		}
 		draw := func(st Styles, width, step int) (string, Target) {
 			f, _ := sampleFrame(t, st, i18n.English)
-			spec := sampleSpec(width, 12)
+			spec := topSpec(width, 12)
 			mark.Step = step
 			spec.Status = []StatusMark{mark}
 			out, targets := f.Render(spec)
@@ -112,7 +112,7 @@ func TestGradientRunsOverTheWordOfABusyMark(t *testing.T) {
 		// The other ways to draw a mark keep their look.
 		f, _ := sampleFrame(t, st, i18n.English)
 		g, _ := sampleFrame(t, chosen, i18n.English)
-		spec := sampleSpec(60, 12)
+		spec := topSpec(60, 12)
 		spec.Status = []StatusMark{{Kind: StatusBusy, Text: "a"}, {Kind: StatusOK, Text: "b", Spin: true, NoGlyph: true}, {Text: "c", Spin: true}}
 		plain, _ := f.Render(spec)
 		if got, _ := g.Render(spec); got != plain {

@@ -1,44 +1,44 @@
 Garden  ok                                                                      
   1 Plants  2 Beds                                                              
   #= Aktionen =========================================================== x =#  
-  | / suchen…                                                                |  
+  | +======================================================================+ |  
+  | | _Suchen…                                                             | |  
+  | +======================================================================+ |  
   |                                                                          |  
   | Dieser Bildschirm                                                       #|  
-  | > w/ctrl+w  gießen              Gibt der Pflanze ihr Wasser.            #|  
-  |   P         schneiden                                                   #|  
-  |   X         böse                schlimm                                 #|  
+  | > gießen              Gibt der Pflanze ihr Wasser.              w/ctrl+w#|  
+  |   schneiden                                                            P#|  
+  |   böse                schlimm                                          X#|  
   |                                                                         #|  
   | Daten                                                                   #|  
-  |   E         exportieren         Schreibt den Garten in eine Datei.      #|  
+  |   exportieren         Schreibt den Garten in eine Datei.               E#|  
   |                                                                         #|  
   | Berichte                                                                #|  
-  |   O         Bericht             Zeigt den Saisonbericht.                #|  
+  |   Bericht             Zeigt den Saisonbericht.                         O#|  
   |                                                                         #|  
   | Überall                                                                 #|  
-  |   ctrl+s    Speichern           Speichert Ihre Änderungen.              #|  
-  |   ?/F9      Hilfe               Öffnet die Hilfe mit Themen und den     #|  
-  |                                 Tasten dieses Bildschirms.              #|  
-  |   :         Befehle             Öffnet eine Seite oder führt eine Aktion#|  
-  |                                 aus, jeweils über den Namen.            #|  
-  |   ctrl+l    Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn#|  
-  |                                 wieder.                                 #|  
-  |   ctrl+c    Beenden             Beendet das Programm sofort, ohne       #|  
-  |                                 Rückfrage.                              #|  
-  |   i         Info                Zeigt Details und Hintergrund zum       #|  
-  |                                 gewählten Eintrag.                      #|  
-  |   m         Menü                Zeigt alle Bereiche und ihre Seiten, um #|  
-  |                                 dorthin zu wechseln.                    #|  
-  |   q         Beenden             Beendet das Programm.                   #|  
-  |   c         Kopieren            Kopiert den gewählten Eintrag oder      #|  
-  |                                 seinen Text.                            #|  
-  |   C         Klonen              Legt eine Kopie des gewählten Eintrags  #|  
-  |                                 an.                                     #|  
-  |   delete/d  Löschen             Löscht den gewählten Eintrag nach einer #|  
-  |                                 Rückfrage.                              #|  
-  |   n         Neu                 Legt einen neuen Eintrag an.            ||  
-  |   e         Bearbeiten          Bearbeitet den gewählten Eintrag.       ||  
-  |   F2/r      Umbenennen          Gibt dem gewählten Eintrag einen neuen  ||  
-  |                                 Namen.                                  ||  
+  |   Speichern           Speichert Ihre Änderungen.                  ctrl+s#|  
+  |   Hilfe               Öffnet die Hilfe mit Themen und den           ?/F9#|  
+  |                       Tasten dieses Bildschirms.                        #|  
+  |   Befehle             Öffnet eine Seite oder führt eine Aktion         :#|  
+  |                       aus, jeweils über den Namen.                      #|  
+  |   Sperren oder ents~  Sperrt den Bildschirm oder entsperrt ihn    ctrl+l#|  
+  |                       wieder.                                           #|  
+  |   Beenden             Beendet das Programm sofort, ohne           ctrl+c#|  
+  |                       Rückfrage.                                        #|  
+  |   Info                Zeigt Details und Hintergrund zum                i#|  
+  |                       gewählten Eintrag.                                #|  
+  |   Menü                Zeigt alle Bereiche und ihre Seiten, um          m#|  
+  |                       dorthin zu wechseln.                              #|  
+  |   Beenden             Beendet das Programm.                            q#|  
+  |   Kopieren            Kopiert den gewählten Eintrag oder               c#|  
+  |                       seinen Text.                                      #|  
+  |   Klonen              Legt eine Kopie des gewählten Eintrags           C||  
+  |                       an.                                               ||  
+  |   Löschen             Löscht den gewählten Eintrag nach einer   delete/d||  
+  |                       Rückfrage.                                        ||  
+  |   Neu                 Legt einen neuen Eintrag an.                     n||  
+  |   Bearbeiten          Bearbeitet den gewählten Eintrag.                e||  
   |                                                                          |  
-  | enter ausführen  / Suchen  esc/k Schließen                               |  
+  | enter ausführen  esc/F4 Schließen                                        |  
   #==========================================================================#  

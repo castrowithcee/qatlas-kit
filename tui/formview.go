@@ -15,8 +15,6 @@ const (
 	formListMinWidth = 100
 	// minLabelColumn is the narrowest the label column is cut to; a longer label wraps inside it.
 	minLabelColumn = 12
-	// minBoxInner is the narrowest value a framed field shows; below it the fields lose their frames.
-	minBoxInner = 8
 	// minFlatValue is the narrowest value a one-line field shows; below it the form asks for a larger terminal.
 	minFlatValue = 6
 )
@@ -24,10 +22,10 @@ const (
 // problemMark leads the line of a problem, so the line reads as an error without colour.
 const problemMark = "[!]"
 
-// formLayout is one way to draw a form: the sections as a list beside the fields, framed fields, the
-// headings of the sections between the fields, and only the section of the focused field.
+// formLayout is one way to draw a form: the sections as a list beside the fields, or else as headings between them,
+// and with focused only the section of the focused field.
 type formLayout struct {
-	list, boxed, headings, focused bool
+	list, focused bool
 }
 
 // layoutResult says why a layout was not drawn: the width does not hold it, or the focused field does not fit
@@ -47,7 +45,7 @@ type formBlock struct {
 	targets []Target
 	// row is the line a list of values below the field starts after, and x the column of the list.
 	row, x int
-	// top is the line the frame of the field starts on, which a calendar or list of values above it ends before.
+	// top is the line the field starts on, which a calendar or list of values above it ends before.
 	top int
 	// hint are the lines of the hint under the focused field as wrapped, plain, starting at line hintAt and
 	// drawn after indent in width cells, so the hint can give way to the height.
@@ -65,19 +63,14 @@ type formDrawing struct {
 }
 
 // View draws the form with styles in width by height cells. Where the sections stand as a list at the left,
-// the fields of the focused section stand beside it in a panel under the title and lead of the section;
-// otherwise each section is a heading above its fields. Each field is its label in a column per section and
-// its value in a frame, the focused one behind the marker ">" with the frame and label in the accent colour.
-// With FieldsFlat each value stands on a surface with a line below, see FieldLook, under its label, and the sections
-// at the left have no panel. With FormSpec.Apply too the value stands at the right of its label over its hint, and the
-// form takes at most 100 of the width.
-// A label longer than its column wraps inside it. The frames go only where the width does not hold them; then
-// a value stands on its own surface only in the focused field, so two fields never run together. Where the
-// height is short, the form scrolls: whole fields around the focus stand in the same layout beside a scroll bar, in
-// the last column or in the padding of the panel. Only scrolling to read-only fields may leave the focus out of
-// view. Where the focused field does not fit
-// with its hint, the hint is cut short or left out; where even the field does not fit, the form asks for a
-// larger terminal. It never drops the frames for the height. Problems stand under
+// the fields of the focused section stand beside it under the lead of the section; otherwise each section is a
+// heading above its fields. Each value stands under its label on a faint surface with a line below, which is heavy
+// and in the accent colour in the focused field. With FormSpec.Apply the value stands at the right of its label over
+// its hint, only the focused one has a line, within its own row, and a mark before it, and the form takes at most 100
+// of the width. A label longer than its column wraps inside it. Where the height is short, the form scrolls: whole
+// fields around the focus stand in the same layout beside a scroll bar, in the last column. Only scrolling to
+// read-only fields may leave the focus out of view. Where the focused field does not fit with its hint, the hint is
+// cut short or left out; where even the field does not fit, the form asks for a larger terminal. Problems stand under
 // their fields, those without a field above the form. It returns a target for the free area of the form, one
 // per visible field, tick box, section and value of the open list, and one per scroll bar.
 func (f *Form) View(styles Styles, width, height int) (string, []Target) {
@@ -234,34 +227,20 @@ func (f *Form) pickLayout(styles Styles, width, height int) (formDrawing, bool) 
 func (f *Form) layoutOnce(styles Styles, width, height int) (formDrawing, bool) {
 	try := func(lay formLayout) (formDrawing, layoutResult) { return f.draw(lay, width, height, styles) }
 	if f.listsSections(width) {
-		if d, res := try(formLayout{list: true, boxed: true}); res == layoutDrawn {
+		if d, res := try(formLayout{list: true}); res == layoutDrawn {
 			f.single = true
 			return d, true
-		} else if res == layoutNarrow {
-			if d, res := try(formLayout{list: true}); res == layoutDrawn {
-				f.single = true
-				return d, true
-			}
 		}
 	}
 	f.single = false
-	d, res := try(formLayout{boxed: !f.compact, headings: true})
+	d, res := try(formLayout{})
 	if res == layoutDrawn {
 		return d, true
-	}
-	// The frames and headings give way to the width alone; where the height is short, the form asks for more.
-	if res == layoutNarrow {
-		if d, res = try(formLayout{headings: true}); res == layoutDrawn {
-			return d, true
-		}
-		if d, res = try(formLayout{}); res == layoutDrawn {
-			return d, true
-		}
 	}
 	// Where another open section needs more width than the focused one, only the focused section stands with
 	// its heading; the others come when the focus moves there.
 	if res == layoutNarrow && f.focus >= 0 {
-		if d, res = try(formLayout{headings: true, focused: true}); res == layoutDrawn {
+		if d, res = try(formLayout{focused: true}); res == layoutDrawn {
 			f.single = true
 			return d, true
 		}
@@ -402,7 +381,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 		if lay.focused {
 			only = f.shownSection()
 		}
-		blocks, ok := f.blocks(max(width-1, 1), lay.boxed, lay.headings, only, styles)
+		blocks, ok := f.blocks(max(width-1, 1), true, only, styles)
 		if !ok {
 			return formDrawing{}, layoutNarrow
 		}
@@ -413,7 +392,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 			}
 			if rows > height {
 				f.brief = true
-				blocks, _ = f.blocks(max(width-1, 1), lay.boxed, lay.headings, only, styles)
+				blocks, _ = f.blocks(max(width-1, 1), true, only, styles)
 				f.brief = false
 			}
 		}
@@ -427,48 +406,7 @@ func (f *Form) drawBelow(lay formLayout, problems []string, width, height int, s
 		body.lines = append(append([]string(nil), problems...), body.lines...)
 		return body, layoutDrawn
 	}
-	if f.look() == FieldsFlat {
-		return f.drawBeside(problems, width, height, styles)
-	}
-	list, listTargets, listWidth := f.sectionList(styles)
-	inner := width - listWidth - 1 - 4
-	current := f.shownSection()
-	section, _ := f.section(current)
-	head := []string{styles.Render(StyleTitle, styles.Truncate(Escape(section.name(f.text)), inner))}
-	if section.Lead != "" {
-		head = append(head, styles.Render(StyleHint, styles.Truncate(Escape(f.text.Lookup(section.Lead)), inner)))
-	}
-	if lay.boxed {
-		head = append(head, "")
-	}
-	blocks, ok := f.blocks(inner, lay.boxed, false, current, styles)
-	if !ok {
-		return formDrawing{}, layoutNarrow
-	}
-	if len(list) > height {
-		return formDrawing{}, layoutShort
-	}
-	body, ok := f.fit(blocks, height-2-len(head), inner, styles)
-	if !ok {
-		return formDrawing{}, layoutShort
-	}
-	content := append(head, body.lines...)
-	x0 := listWidth + 1 + 2
-	d := formDrawing{lines: problems, row: top + 1 + len(head) + body.row, top: top + 1 + len(head) + body.top, x: x0 + body.x}
-	panel := styles.PanelWith(PanelSpec{Lines: content, Width: inner + 4, Height: len(content) + 2, Focused: f.focused, flush: true})
-	for i := range max(len(panel), len(list)) {
-		left := strings.Repeat(" ", listWidth)
-		if i < len(list) {
-			left = list[i]
-		}
-		right := ""
-		if i < len(panel) {
-			right = panel[i]
-		}
-		d.lines = append(d.lines, left+" "+right)
-	}
-	d.targets = append(OffsetTargets(listTargets, 0, top), OffsetTargets(body.targets, x0, top+1+len(head))...)
-	return d, layoutDrawn
+	return f.drawBeside(problems, width, height, styles)
 }
 
 // fit cuts blocks to height lines: all of them where they fit, otherwise whole fields around the focus beside a scroll
@@ -653,7 +591,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 		label = f.labelWidth(f.fields[f.focus].Section)
 	}
 	needW := f.markWidth() + 2 + min(label, minLabelColumn) + 1 + minFlatValue + 1
-	if f.look() == FieldsFlat && f.apply == nil {
+	if !f.compact && f.apply == nil {
 		needW = 2 + minFlatValue + 1
 	}
 	needH := 0
@@ -666,7 +604,7 @@ func (f *Form) sizeHintOver(width, height int, bar func(width int) int, styles S
 	if needH == 0 {
 		// No field has the focus, or a button has it: the height is that of the tallest field in question.
 		needH = 1
-		if blocks, ok := f.blocks(max(width-1, f.markWidth()+2+minLabelColumn+1+minFlatValue), false, false, "", styles); ok {
+		if blocks, ok := f.blocks(max(width-1, f.markWidth()+2+minLabelColumn+1+minFlatValue), false, "", styles); ok {
 			for _, b := range blocks {
 				if b.field == f.focus || f.focus < 0 {
 					needH = max(needH, len(b.lines))
@@ -829,53 +767,10 @@ func (f *Form) sectionTitle(s FormSection, styles Styles) (string, bool) {
 	return text, closed
 }
 
-// sectionList draws the numbered sections in a panel, the one of the focus behind ">" as a filled bar while
-// the form has the focus and a closed one dimmed, and returns it with a target per section and its width.
-func (f *Form) sectionList(styles Styles) ([]string, []Target, int) {
-	current := f.shownSection()
-	texts := make([]string, len(f.sections))
-	dim := make([]bool, len(f.sections))
-	inner := 0
-	for i, s := range f.sections {
-		title, closed := f.sectionTitle(s, styles)
-		texts[i], dim[i] = strconv.Itoa(i+1)+" "+title, closed
-		inner = max(inner, 2+lipgloss.Width(texts[i]))
-	}
-	mark := 0
-	if f.marks() {
-		mark = 2 // a blank and the mark, kept free so the list keeps its width
-	}
-	inner += mark
-	lines := make([]string, len(texts))
-	var targets []Target
-	for i, s := range f.sections {
-		text := Pad(texts[i], inner-2-mark)
-		changed := mark > 0 && f.marked(s.ID)
-		line := "  " + text
-		if dim[i] {
-			line = styles.Render(StyleHint, line)
-		}
-		switch {
-		case s.ID == current && f.focused && changed:
-			line = styles.Render(StyleActiveRow, "> "+text+" "+styles.Glyph(GlyphStatus))
-		case s.ID == current && f.focused:
-			line = styles.Render(StyleActiveRow, Pad("> "+text, inner))
-		case changed:
-			line += " " + f.changeMark(styles)
-		}
-		line = Pad(line, inner)
-		lines[i] = line
-		targets = append(targets, Target{Rect: Rect{X: 2, Y: 1 + i, Width: inner, Height: 1}, Zone: ZoneForm,
-			Item: formSectionRef + string(s.ID)})
-	}
-	return styles.Panel("", "", lines, inner+4, len(lines)+2, false), targets, inner + 4
-}
-
-// blocks lays out the fields in width cells, framed or on one line, with the headings of the sections where
-// headings is set, and only the fields of the section only where it is set. Each section has its own label
-// column. ok is false where the values do not fit beside the labels. A heading stands in the block of the
+// blocks lays out the fields in width cells, with the headings of the sections where headings is set, and only the
+// fields of the section only where it is set. In a compact form each section has its own label column. ok is false where the values do not fit beside the labels. A heading stands in the block of the
 // first field of its section, so it scrolls with it.
-func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles Styles) ([]formBlock, bool) {
+func (f *Form) blocks(width int, headings bool, only SectionID, styles Styles) ([]formBlock, bool) {
 	cols := map[SectionID]int{}
 	for i := range f.fields {
 		section := f.fields[i].Section
@@ -883,14 +778,13 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 			cols[section] = min(f.labelWidth(section), max(minLabelColumn, width/3))
 		}
 		valueW := width - (f.markWidth() + f.markerWidth() + cols[section] + 1)
-		if f.look() == FieldsFlat {
+		if !f.compact {
 			if f.apply == nil {
 				valueW = width // the label stands above
 			}
 			valueW -= 2 // the padding of the surface
 		}
-		if (only == "" || section == only) && !f.closed(section) && !f.hides(i) &&
-			(boxed && f.look() == FieldsFramed && valueW-4 < minBoxInner || valueW < minFlatValue) {
+		if (only == "" || section == only) && !f.closed(section) && !f.hides(i) && valueW < minFlatValue {
 			return nil, false
 		}
 	}
@@ -924,7 +818,7 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 		if f.closed(field.Section) {
 			continue
 		}
-		b := f.block(i, width, cols[field.Section], boxed, styles)
+		b := f.block(i, width, cols[field.Section], styles)
 		if head != nil {
 			n := len(head.lines)
 			b.lines, b.targets = append(head.lines, b.lines...), append(head.targets, OffsetTargets(b.targets, 0, n)...)
@@ -938,17 +832,15 @@ func (f *Form) blocks(width int, boxed, headings bool, only SectionID, styles St
 	return out, true
 }
 
-// block draws field i: the mark of a changed field, the marker and label in their column, the value framed or on
-// its surface, the hint under the focused field, in settings under every one, and the problems of the field. A label
-// longer than the column wraps inside it.
-func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBlock {
+// block draws field i: the mark of a changed field, the label, the value on its surface, the hint under the focused
+// field, in settings under every one, and the problems of the field. A label longer than the column wraps inside it.
+func (f *Form) block(i, width, labelCol int, styles Styles) formBlock {
 	field := &f.fields[i]
 	focused := f.showsFocus(i)
 	headW := f.markWidth() + f.markerWidth() + labelCol + 1
 	valueW := width - headW
-	flat := f.look() == FieldsFlat
 	settings := f.settings()
-	stacked := flat && !settings
+	stacked := !f.compact && !settings
 	if stacked {
 		headW, valueW, labelCol = 0, width, width-f.markWidth()-1
 	}
@@ -964,7 +856,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		if focused && j == 0 {
 			marker = "> "
 		}
-		if flat {
+		if !f.compact {
 			marker = ""
 		}
 		heads[j] = marker + Pad(l, labelCol) + " "
@@ -1007,21 +899,6 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		}
 		b.targets = append(b.targets, OffsetTargets(ticks, headW+1, 0)...)
 		b.row, b.x = len(b.lines)-1, headW
-	case boxed:
-		values, ticks := f.valueLines(i, valueW-4, styles)
-		for len(values) < len(heads) {
-			values = append(values, "")
-		}
-		box := styles.Panel("", "", values, valueW, len(values)+2, focused)
-		for j, line := range box {
-			if j == 0 || j == len(box)-1 {
-				b.lines = append(b.lines, blank+line)
-			} else {
-				b.lines = append(b.lines, head(j-1)+line)
-			}
-		}
-		b.targets = append(b.targets, OffsetTargets(ticks, headW+2, 1)...)
-		b.row, b.x = len(box)-1, headW
 	default:
 		values, ticks := f.valueLines(i, valueW, styles)
 		for len(values) < len(heads) {
@@ -1047,7 +924,7 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 		b.targets = append([]Target{row}, b.targets...)
 	}
 	indent := blank
-	if flat {
+	if !f.compact {
 		indent = strings.Repeat(" ", f.markWidth())
 	} else if valueW < 2*minFlatValue {
 		indent = "    "
@@ -1120,12 +997,9 @@ func (f *Form) block(i, width, labelCol int, boxed bool, styles Styles) formBloc
 	return b
 }
 
-// markerWidth is the width of the column of the marker ">", which a flat form leaves out.
+// markerWidth is the width of the column of the marker ">", which only a compact form has.
 func (f *Form) markerWidth() int {
-	if f.look() == FieldsFlat {
-		return 0
-	}
-	return 2
+	return 2 * boolInt(f.compact)
 }
 
 // valueRows draws the value of field i in width cells and returns the targets of its tick boxes, counted

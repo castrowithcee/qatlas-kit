@@ -17,11 +17,11 @@ func typeInOverview(o *ActionOverview, text string) {
 	}
 }
 
-// Flat, the search has the focus from the start: letters are text, enter runs the first match, esc closes at once
+// The search has the focus from the start: letters are text, enter runs the first match, esc closes at once
 // and the way on ctrl+space closes too.
-func TestFlatActionOverviewSearchesFromTheStart(t *testing.T) {
+func TestActionOverviewSearchesFromTheStart(t *testing.T) {
 	open := func() *ActionOverview {
-		return newActionOverview(t, i18n.German, "plants", func(s *ActionOverviewSpec) { s.FieldLook = FieldsFlat })
+		return newActionOverview(t, i18n.German, "plants")
 	}
 	o := open()
 	if o.Input() != InputText {

@@ -15,7 +15,7 @@ import (
 func settingsForm(t *testing.T, edit func(*FormSpec)) *Form {
 	t.Helper()
 	f := newSampleForm(t, i18n.English, func(s *FormSpec) {
-		s.FieldLook, s.Keys.Save, s.Apply = FieldsFlat, "", (&applied{}).apply
+		s.Keys.Save, s.Apply = "", (&applied{}).apply
 		s.Sections = []FormSection{{ID: "general", Title: "sec.general"}, {ID: "care", Title: "sec.care", Lead: "lead.care"}}
 		s.Fields = []FormField{
 			{ID: "name", Section: "general", Kind: FieldText, Label: "f.name", Value: FormValue{Text: "basil"}, Hint: "h.name"},
@@ -66,7 +66,7 @@ func TestSettingsShowEveryHintWithoutLines(t *testing.T) {
 				if width >= 100 {
 					body = nil
 					for _, l := range lines {
-						body = append(body, ansi.Cut(l, flatListWidth+3, 100))
+						body = append(body, ansi.Cut(l, sectionListWidth+3, 100))
 					}
 				}
 				for i := range f.fields {
@@ -304,12 +304,12 @@ func TestSettingsAskForRoomWithTheWholeWidth(t *testing.T) {
 	}
 }
 
-// A flat form that is saved shows its sections at the left over the whole width, without frame and number, with the
+// A form that is saved shows its sections at the left over the whole width, without a frame, with the
 // marks of a change, a problem, a warning and a closed section.
 func TestFlatFormListsItsSectionsWithoutBoxes(t *testing.T) {
 	for look, st := range looks(t) {
 		for _, width := range []int{45, 80, 100, 200} {
-			f := newSampleForm(t, i18n.English, func(s *FormSpec) { s.FieldLook = FieldsFlat })
+			f := newSampleForm(t, i18n.English, nil)
 			typeForm(f, "x")
 			f.SetWarnings([]FormWarning{{Field: "notes", Text: "careful"}})
 			view, targets := f.View(st, width, 60)
@@ -322,7 +322,7 @@ func TestFlatFormListsItsSectionsWithoutBoxes(t *testing.T) {
 			if width < 100 {
 				continue
 			}
-			if !strings.HasPrefix(lines[0], st.SelectionMark()+" General") || !strings.Contains(ansi.Cut(lines[0], 0, flatListWidth+3), st.Glyph(GlyphStatus)) {
+			if !strings.HasPrefix(lines[0], st.SelectionMark()+" General") || !strings.Contains(ansi.Cut(lines[0], 0, sectionListWidth+3), st.Glyph(GlyphStatus)) {
 				t.Errorf("%s %d: current section %q", look, width, lines[0])
 			}
 			if !strings.HasPrefix(lines[1], "  Care "+st.Glyph(GlyphWarning)) || !strings.HasPrefix(lines[2], "  Extra (") {

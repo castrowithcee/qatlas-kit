@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 )
 
 // ActionOverviewKeys are the actions of the key table the action overview reads. They act inside the overview and
@@ -16,12 +15,12 @@ type ActionOverviewKeys struct {
 	// Up and Down move the selection and stop at the ends. PageUp and PageDown, where the table has them,
 	// move by a page, and First and Last jump to the ends.
 	Up, Down, PageUp, PageDown, First, Last ActionID
-	// Enter hands over the action of the selected row, as its own key does; it also ends a typed filter.
+	// Enter hands over the action of the selected row, as its own key does.
 	Enter ActionID
-	// Search starts typing a filter over keys, short names and sentences. In the flat look the search has the
-	// focus from the start, so it is typed there as any character.
+	// Search is the search key of the page. The search of the overview over keys, short names and sentences has the
+	// focus from the start, so the key is typed there as any character and else does nothing.
 	Search ActionID
-	// Back ends the filter, and without one closes the overview; in the flat look it closes at once.
+	// Back closes the overview.
 	Back ActionID
 	// Overview is the action that opens the overview, ActionActions in the standard table; its key closes the
 	// overview again.
@@ -61,12 +60,9 @@ type ActionOverviewSpec struct {
 	// CloseOutside closes the overview drawn by Overlay on a click outside its frame, as Keys.Back does. The
 	// default leaves such a click without effect.
 	CloseOutside bool
-	// FieldLook draws the filter line framed, the zero value, or flat, with a line below it.
-	FieldLook FieldLook
 	// GroupColors are the element colours of the icons of a group, by its heading: TextHelpKeysScreen,
 	// TextHelpKeysAll or an Action.Group. A group without an entry is turquoise for "This screen", violet for
-	// "Everywhere" and blue otherwise; ElementPlain leaves its icons as Styles.Icon draws them. The icons show in
-	// the flat look.
+	// "Everywhere" and blue otherwise; ElementPlain leaves its icons as Styles.Icon draws them.
 	GroupColors map[TextID]ElementColor
 }
 
@@ -96,10 +92,9 @@ type ActionOverview struct {
 	text   Translator
 	cursor int
 	wheelView
-	page      int
-	query     textLine
-	searching bool
-	chosen    bool
+	page   int
+	query  textLine
+	chosen bool
 	// spans are the rows of the last drawing and view its height in lines.
 	spans []keySpan
 	view  int
@@ -146,7 +141,7 @@ func NewActionOverview(spec ActionOverviewSpec, keys *Keymap, text Translator) (
 		{"back", k.Back, true}, {"overview", k.Overview, true}, {"page up", k.PageUp, false},
 		{"page down", k.PageDown, false}, {"first", k.First, false}, {"last", k.Last, false},
 	})...)
-	if err = errors.Join(err, spec.FieldLook.check()); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	if err := checkOverviewLists(spec, keys); err != nil {
@@ -187,14 +182,9 @@ func checkOverviewLists(spec ActionOverviewSpec, keys *Keymap) error {
 	return errors.Join(errs...)
 }
 
-// Input is the input focus of the overview: InputText while a filter is typed, which in the flat look is always,
-// else InputNavigation. The application reads it for its footer and passes it on as for any screen.
-func (o *ActionOverview) Input() InputFocus {
-	if o.typing() {
-		return InputText
-	}
-	return InputNavigation
-}
+// Input is the input focus of the overview, InputText, because its search always has the focus. The application reads
+// it for its footer and passes it on as for any screen.
+func (o *ActionOverview) Input() InputFocus { return InputText }
 
 // modalKeys are the actions that act inside the overview.
 func (o *ActionOverview) modalKeys() []ActionID {
@@ -221,7 +211,7 @@ func (o *ActionOverview) row(a Action, name, explain TextID) (keyRow, bool) {
 	}
 	var labels []string
 	for _, id := range ids {
-		if label, _ := k.labelUnder(id, InputNavigation); label != "" && k.shows(id) {
+		if label, _ := k.labelUnder(id, InputNavigation); label != "" {
 			labels = append(labels, label)
 		}
 	}
@@ -391,13 +381,13 @@ func (o *ActionOverview) Actions() []ActionID {
 }
 
 // Update handles a key press. act is what the application runs, after it has closed the overview: the action
-// of a listed key, Keys.Back or Keys.Overview, which close without more. Moving, the filter and the end of
-// the filter are handled inside; handled is false for every other key, which the application drops. While a
-// filter is typed, which in the flat look is always, a key that types a character is text and acts on nothing.
+// of a listed key, Keys.Back or Keys.Overview, which close without more. Moving and the filter are handled inside;
+// handled is false for every other key, which the application drops. A key that types a character is text for the
+// filter and acts on nothing.
 func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool) {
 	o.chosen = false
 	// The keys of the filter come before the rows and the actions of an editor that share them.
-	if o.typing() && (isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg)) {
+	if isDesktopKey(KeyName(msg)) || o.query.takesEnd(msg) {
 		if handled, changed := o.query.edit(msg, false, o.keys); handled {
 			if changed {
 				o.cursor = 0
@@ -417,9 +407,6 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 			}
 		}
 	}
-	if !o.typing() {
-		return "", false
-	}
 	handled, changed := o.query.edit(msg, false, o.keys)
 	if changed {
 		o.cursor = 0
@@ -429,9 +416,9 @@ func (o *ActionOverview) Update(msg tea.KeyPressMsg) (act ActionID, handled bool
 }
 
 // Paste puts pasted text into the filter at its cursor, cleaned as a text line cleans it, and reports whether
-// the overview took it. Nothing is taken unless a filter is being typed.
+// the overview took it.
 func (o *ActionOverview) Paste(text string) bool {
-	if !o.typing() || !o.query.insert(text) {
+	if !o.query.insert(text) {
 		return false
 	}
 	o.cursor = 0
@@ -453,21 +440,9 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 		return "", false
 	}
 	switch id = o.keys.firstWay(id); id {
-	case k.Overview:
+	case k.Overview, k.Back:
 		return id, true
-	case k.Back:
-		if o.instant() || !o.searching && len(o.query.runes) == 0 {
-			return id, true
-		}
-		o.searching = false
-		o.query.clear()
-		o.cursor = 0
-		o.follow()
 	case k.Enter:
-		if o.searching && !o.instant() {
-			o.searching = false
-			return "", true
-		}
 		if o.hidden() {
 			o.follow()
 			return "", true
@@ -477,13 +452,6 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 			return a, true
 		}
 	case k.Search:
-		if o.instant() {
-			break
-		}
-		if !o.searching {
-			o.query.move(len(o.query.runes))
-		}
-		o.searching = true
 	case k.Up:
 		o.follow()
 		o.cursor = max(o.cursor-1, 0)
@@ -509,7 +477,7 @@ func (o *ActionOverview) Act(id ActionID) (act ActionID, handled bool) {
 }
 
 // Click handles a click on a target the overview drew, as the MouseMap of its targets reports it: a click
-// on a row hands over its action, one on a key of the key line or the filter acts as its key does, and one
+// on a row hands over its action, one on a key of the key line acts as its key does, and one
 // outside the frame closes the overview as Back does where CloseOutside is set.
 func (o *ActionOverview) Click(r MouseResult) (act ActionID, handled bool) {
 	o.chosen = false
@@ -565,149 +533,33 @@ func (o *ActionOverview) scrollTo(at int) { o.to(at, o.height(), o.view) }
 // itself; in the workspace, the application puts them into FrameSpec.Footer.
 func (o *ActionOverview) Hints() []Hint {
 	k := o.spec.Keys
-	back := TextHelpClose
-	if !o.instant() && (o.searching || len(o.query.runes) > 0) {
-		back = TextKeyBack
-	}
-	// While a filter is typed the overview key may be text, so its second way names the close.
+	// The overview key may be text for the filter, so its second way names the close.
 	overview := k.Overview
 	if w, ok := o.keys.wayUnder(k.Overview, o.Input()); ok {
 		overview = w
 	}
-	return []Hint{{Action: k.Enter, Label: TextActionsRun}, {Action: k.Search, Label: TextKeySearch},
-		{Action: k.Back, Label: back, Kind: HintAlways}, {Action: overview, Label: TextHelpClose, Kind: HintAlways},
+	return []Hint{{Action: k.Enter, Label: TextActionsRun},
+		{Action: k.Back, Label: TextHelpClose, Kind: HintAlways}, {Action: overview, Label: TextHelpClose, Kind: HintAlways},
 		{Action: k.Up, Label: TextKeyUp, Kind: HintNavigation}, {Action: k.Down, Label: TextKeyDown, Kind: HintNavigation}}
 }
 
 func (o *ActionOverview) title() string { return o.text.Lookup(TextActionsTitle) }
 
-// filterLine is the filter in width cells. Flat, it is the search bar, under adds the line below it. Else it is
-// the placeholder with the search key while it is empty, else the key and the text with its cursor while it is typed.
-func (o *ActionOverview) filterLine(styles Styles, width int, under bool) []string {
-	if o.instant() {
-		return styles.searchBar(o.text, &o.query, width, true)[:1+b2i(under)]
-	}
-	lead := Escape(o.keys.Label(o.spec.Keys.Search))
-	var text string
-	if len(o.query.runes) == 0 && !o.searching {
-		hint := Escape(o.text.Lookup(TextSearchKey, lead))
-		text = Pad(styles.placeholder(styles.Truncate(hint, width)), width)
-	} else {
-		room := max(width-lipgloss.Width(lead)-1, 0)
-		text = Pad(Clip(lead+" "+o.query.view(room, styles, o.searching, ""), width), width)
-	}
-	return []string{styles.Field(text)}
+// filterLine is the search bar in width cells and rows rows.
+func (o *ActionOverview) filterLine(styles Styles, width, rows int) []string {
+	return styles.searchBar(o.text, &o.query, width, true, rows)
 }
 
-// filterTargets are the target filter of the filter line in width cells and, where it draws text, that of the text.
-// Flat, the search has the focus already, so only the text takes a click, which sets the cursor.
-func (o *ActionOverview) filterTargets(styles Styles, filter Target, width int) []Target {
-	if o.instant() {
-		if t := styles.searchTarget(&o.query, filter.Rect.X, filter.Rect.Y, width); t.Rect.Width > 0 {
-			return []Target{t}
-		}
-		return nil
+// filterTargets is the text of the filter line in row y of width cells, where a click sets the cursor.
+func (o *ActionOverview) filterTargets(styles Styles, y, width, rows int) []Target {
+	if t := styles.searchTarget(&o.query, 0, y, width, rows); t.Rect.Width > 0 {
+		return []Target{t}
 	}
-	if len(o.query.runes) == 0 && !o.searching {
-		return []Target{filter}
-	}
-	lead := lipgloss.Width(Escape(o.keys.Label(o.spec.Keys.Search))) + 1
-	if width <= lead {
-		return []Target{filter}
-	}
-	return []Target{filter, lineTarget(&o.query, filter.Rect.X+lead, filter.Rect.Y, width-lead)}
-}
-
-// keyColumns are the widths of the columns, from every row so they do not change with the filter. A
-// sentence column too narrow moves the sentence under the name, stacked.
-type keyColumns struct {
-	key, name, sentence, indent int
-	stacked                     bool
-}
-
-func actionOverviewColumns(rows []keyRow, width int) keyColumns {
-	var c keyColumns
-	for _, r := range rows {
-		if r.keys == "" {
-			continue // a target has no sentence beside it, so its name takes that room too
-		}
-		c.key = max(c.key, min(lipgloss.Width(r.keys), actionOverviewKeyW))
-		c.name = max(c.name, min(lipgloss.Width(r.name), actionOverviewNameW))
-	}
-	room := width - 2
-	c.sentence = room - c.key - c.name - 4
-	c.indent = c.key + 2 + c.name + 2
-	if c.sentence < actionOverviewMinSentence {
-		c.stacked = true
-		c.indent = c.key + 2
-		c.sentence = room - c.indent
-		if c.sentence < 12 {
-			c.indent, c.sentence = 0, room
-		}
-	}
-	c.sentence = max(c.sentence, 1)
-	return c
+	return nil
 }
 
 // keySpan is the lines of one row in the drawn list, with the heading above the first row of a group.
 type keySpan struct{ from, start, to int }
-
-// draw draws rows in width cells with the columns of all, grouped under headings where grouped, in the layout of
-// the look in force.
-func (o *ActionOverview) draw(styles Styles, width int, rows, all []keyRow, grouped bool) ([]string, []keySpan) {
-	if o.instant() {
-		return o.buildFlat(styles, width, rows, all, grouped)
-	}
-	return o.build(styles, width, rows, actionOverviewColumns(all, width))
-}
-
-// build draws the shown rows in width cells: a heading above each group with a blank line between groups, the
-// selected row filled. It returns the lines and the span of every row.
-func (o *ActionOverview) build(styles Styles, width int, rows []keyRow, cols keyColumns) ([]string, []keySpan) {
-	var lines []string
-	spans := make([]keySpan, len(rows))
-	var group, sub TextID
-	for i, r := range rows {
-		from := len(lines)
-		lines, from = o.headings(styles, width, lines, i == 0, r, &group, &sub)
-		key := styles.Render(StyleFooterKey, Pad(styles.Truncate(Escape(r.keys), cols.key), cols.key))
-		room := cols.name
-		if r.keys == "" && r.text == "" {
-			room = max(width-cols.key-4, 1)
-		}
-		name := styles.Truncate(r.name, room)
-		sentence := wrapWords(r.text, cols.sentence)
-		if r.text == "" {
-			sentence = nil
-		}
-		var texts []string
-		if cols.stacked {
-			texts = append(texts, key+"  "+name)
-			for _, s := range sentence {
-				texts = append(texts, strings.Repeat(" ", cols.indent)+styles.Render(StyleHint, s))
-			}
-		} else {
-			head := key + "  " + Pad(name, cols.name) + "  "
-			for j := 0; j == 0 || j < len(sentence); j++ {
-				s := ""
-				if j < len(sentence) {
-					s = styles.Render(StyleHint, sentence[j])
-				}
-				lead := strings.Repeat(" ", cols.indent)
-				if j == 0 {
-					lead = head
-				}
-				texts = append(texts, lead+s)
-			}
-		}
-		spans[i] = keySpan{from: from, start: len(lines)}
-		for _, t := range texts {
-			lines = append(lines, styles.Row(t, width, i == o.cursor))
-		}
-		spans[i].to = len(lines)
-	}
-	return lines, spans
-}
 
 // headings appends the heading of the group and subsection of r where it starts one and returns where the lines of
 // r begin: at its group heading, else at its subsection or first line.
@@ -740,10 +592,7 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 	if len(rows) == 0 {
 		msg := o.text.Lookup(TextActionsNone)
 		if len(o.query.runes) > 0 {
-			msg = o.text.Lookup(TextListNoMatch, o.query.String(), o.keys.Label(o.spec.Keys.Back))
-			if o.instant() {
-				msg = o.text.Lookup(TextActionsNoMatch, o.query.String())
-			}
+			msg = o.text.Lookup(TextActionsNoMatch, o.query.String())
 		}
 		var lines []string
 		for _, l := range wrapWords(Escape(msg), max(width-2, 1)) {
@@ -751,7 +600,7 @@ func (o *ActionOverview) body(styles Styles, width, room int) ([]string, []Targe
 		}
 		return lines[:min(len(lines), max(room, 0))], nil
 	}
-	lines, spans := o.draw(styles, width, rows, all, !o.instant() || o.needle() == "")
+	lines, spans := o.build(styles, width, rows, all, o.needle() == "")
 	view := max(room, 1)
 	want := o.offset
 	if at := spans[o.cursor]; !o.free {
@@ -791,7 +640,7 @@ func (o *ActionOverview) wanted(styles Styles, width int) int {
 	if len(rows) == 0 {
 		return 2
 	}
-	lines, _ := o.draw(styles, width, rows, rows, true)
+	lines, _ := o.build(styles, width, rows, rows, true)
 	return len(lines)
 }
 
@@ -808,17 +657,13 @@ func (o *ActionOverview) Overlay(styles Styles, screen string, width, height int
 	if inner < actionOverviewMinInner || avail < actionOverviewMinBody {
 		return "", nil, false
 	}
-	under := o.instant() && avail > actionOverviewMinBody
-	if under {
-		avail--
-	}
+	filterH := searchHeight(avail, avail > actionOverviewMinBody)
+	avail -= filterH - 1
 	bodyH := min(o.wanted(styles, inner), avail)
-	lines := o.filterLine(styles, inner, under)
-	filter := Target{Rect: Rect{Width: inner, Height: len(lines)}, Action: o.spec.Keys.Search}
-	lines = append(lines, "")
+	lines := append(o.filterLine(styles, inner, filterH), "")
 	above := len(lines)
 	body, bt := o.body(styles, inner+1, bodyH)
-	ts := append(o.filterTargets(styles, filter, inner), OffsetTargets(bt, 0, len(lines))...)
+	ts := append(o.filterTargets(styles, 0, inner, filterH), OffsetTargets(bt, 0, len(lines))...)
 	lines = append(lines, body...)
 	for len(lines) < above+bodyH {
 		lines = append(lines, "")
@@ -846,9 +691,9 @@ func (o *ActionOverview) View(styles Styles, width, height int) (string, []Targe
 	var targets []Target
 	if height > len(lines) {
 		// The line needs room for itself beside the gap and a row of the list.
-		field := o.filterLine(styles, width, o.instant() && height >= 6)
-		targets = append(targets, o.filterTargets(styles, Target{Rect: Rect{Y: len(lines), Width: width, Height: len(field)}, Action: o.spec.Keys.Search}, width)...)
-		lines = append(append(lines, field...), "")
+		rows := searchHeight(height, height >= 6)
+		targets = append(targets, o.filterTargets(styles, len(lines), width, rows)...)
+		lines = append(append(lines, o.filterLine(styles, width, rows)...), "")
 	}
 	if room := height - len(lines); room > 0 {
 		body, bt := o.body(styles, width, room)

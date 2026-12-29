@@ -1,11 +1,11 @@
-          #===============================================#|
-> Command | # don't rush                                  ||
-          | echo {{bed}} >> notes.txt_                    |#
-          #===============================================##
-          ! In the input line of a shell this is not used, |
-          as it may read the comment before a value as     |
-          code. Take quotes, brackets, $ and other signs   |
-          out of the comment, or put it after the last     |
-          value.                                           |
+Command                                                    |
+ # don't rush                                              |
+ echo {{bed}} >> notes.txt_                                #
+===========================================================#
+! In the input line of a shell this is not used, as it may |
+read the comment before a value as code. Take quotes,      |
+brackets, $ and other signs out of the comment, or put it  |
+after the last value.                                      |
+                                                           |
                                                            |
                                        [ Cancel ]  [ Save ] 

@@ -1,5 +1,8 @@
-Type to search                                                                            
->  Source: Garden team (team) v      Tag: all v      System: Linux v                      
++========================================================================================+
+| _Search…                                                                               |
++========================================================================================+
+ Source: Garden team (team) v    Tag: all v    System: Linux v                            
+==============================  ------------  -----------------                           
   Hidden by filters: 4.                                                                   
       NAME              KIND     CONTENT                                   TAGS           
       ----------------------------------------------------------------------------------- 
@@ -9,8 +12,5 @@ Type to search
       handover          text     What is done, {{who}}? +1                                
       tidy              command  ! script missing: no/such.sh  {{script:~                 
       water the beds    script   water.sh {{bed}} --slow                                  
-                                                                                          
-                                                                                          
-                                                                                          
                                                                                           
                                                                                           

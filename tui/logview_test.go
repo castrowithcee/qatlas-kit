@@ -203,7 +203,7 @@ func TestLogViewSearch(t *testing.T) {
 	if l.Query() != "error" {
 		t.Fatalf("query = %q", l.Query())
 	}
-	rows := viewLines(t, l, 60, 8)
+	rows := viewLines(t, l, 60, 9)
 	if !strings.Contains(rows[7], "4 matches") {
 		t.Errorf("status line:\n%s", strings.Join(rows, "\n"))
 	}
@@ -254,7 +254,7 @@ func TestLogViewSearch(t *testing.T) {
 	// Back while typing cancels.
 	l.Update(typed('/'))
 	typeText(l, "zzz")
-	if rows = viewLines(t, l, 60, 8); !strings.Contains(rows[7], "no matches") {
+	if rows = viewLines(t, l, 60, 9); !strings.Contains(rows[7], "no matches") {
 		t.Errorf("no matches missing:\n%s", strings.Join(rows, "\n"))
 	}
 	l.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -300,7 +300,7 @@ func TestLogViewMatchCount(t *testing.T) {
 			}
 			// While typing, the search has hits but no current match.
 			for query, want := range map[string]string{"zeta": c.none, "alpha": c.one, "beta": c.many} {
-				got := viewLines(t, search(query), 120, 6)[5]
+				got := viewLines(t, search(query), 120, 6)[4]
 				if !strings.Contains(got, want) || strings.Contains(got, "1 matches") {
 					t.Errorf("%q: status %q, want %q", query, got, want)
 				}
