@@ -40,6 +40,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
 - [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, and runs commands.
 - [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
+- [`fsys/recyclebin`](fsys/recyclebin): finds and makes the Recycle Bins of Windows on this device.
 - [`fsys/sftp`](fsys/sftp): the way of `fsys` through the SFTP service of OpenSSH, which it starts on a host or is handed while it runs, also with the rights of root.
 - [`fsys/winacl`](fsys/winacl): reads and changes access control lists, owners and attributes as Windows stores them, on every platform.
 - [`helppages`](helppages): loads Markdown help pages from an `fs.FS`, checks them and that they cover every screen, and splits their text into blocks a user interface can draw.
@@ -80,6 +81,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.
 - [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
+- [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
 - [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, a text editor with undo, selection, search and replace and syntax colours, help and explanations of a terminal user interface.
 - [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.
 - [`tui/icons`](tui/icons): brings the general icon set of `tui` with its pictures, which only an application that imports this package carries.
