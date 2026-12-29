@@ -49,7 +49,7 @@ func StandardActions() []Action {
 		{ID: ActionActionsF4, Level: LevelGlobal, DefaultKeys: []string{"f4"}, Help: TextKeyActions, Explain: TextExplainActions, SecondWayOf: ActionActions, Rebind: RebindReplace},
 		// ctrl+space reaches it from a text field as well. Many terminals send it as NUL, which some call ctrl+@.
 		{ID: ActionActionsCtrlSpace, Level: LevelGlobal, DefaultKeys: []string{ctrlSpaceKey}, Help: TextKeyActions, Explain: TextExplainActions, SecondWayOf: ActionActions, Rebind: RebindReplace},
-		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace, IconName: "terminal"},
+		{ID: ActionCommand, Level: LevelGlobal, DefaultKeys: []string{":"}, Help: TextKeyCommands, Explain: TextExplainCommands, Rebind: RebindReplace, IconName: "code"},
 		{ID: ActionLock, Level: LevelGlobal, DefaultKeys: []string{"ctrl+l"}, Help: TextKeyLock, Explain: TextExplainLock, Rebind: RebindReplace, IconName: "lock"},
 		{ID: ActionBack, Level: LevelGlobal, DefaultKeys: []string{"esc"}, Help: TextKeyBack, Explain: TextExplainBack, IconName: "skip-back"},
 		{ID: ActionForceQuit, Level: LevelGlobal, DefaultKeys: []string{"ctrl+c"}, Help: TextKeyQuit, Explain: TextExplainForceQuit, IconName: "cross"},
@@ -61,11 +61,11 @@ func StandardActions() []Action {
 		{ID: ActionClone, Level: LevelLetter, DefaultKeys: []string{"C"}, Help: TextKeyClone, Explain: TextExplainClone, IconName: "files"},
 		{ID: ActionDelete, Level: LevelLetter, DefaultKeys: []string{"delete", "d"}, Help: TextKeyDelete, Explain: TextExplainDelete, IconName: "trash"},
 		{ID: ActionNew, Level: LevelLetter, DefaultKeys: []string{"n"}, Help: TextKeyNew, Explain: TextExplainNew, IconName: "plus"},
-		{ID: ActionEdit, Level: LevelLetter, DefaultKeys: []string{"e"}, Help: TextKeyEdit, Explain: TextExplainEdit, IconName: "pencil"},
-		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"f2", "r"}, Help: TextKeyRename, Explain: TextExplainRename, IconName: "edit"},
+		{ID: ActionEdit, Level: LevelLetter, DefaultKeys: []string{"e"}, Help: TextKeyEdit, Explain: TextExplainEdit, IconName: "edit"},
+		{ID: ActionRename, Level: LevelLetter, DefaultKeys: []string{"f2", "r"}, Help: TextKeyRename, Explain: TextExplainRename, IconName: "pencil"},
 		{ID: ActionFilter, Level: LevelLetter, DefaultKeys: []string{"f"}, Help: TextKeyFilter, Explain: TextExplainFilter, IconName: "filter"},
-		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload, Explain: TextExplainReload, IconName: "exchange"},
-		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate, Explain: TextExplainUpdate, IconName: "download"},
+		{ID: ActionReload, Level: LevelLetter, DefaultKeys: []string{"R"}, Help: TextKeyReload, Explain: TextExplainReload, IconName: "refresh"},
+		{ID: ActionUpdate, Level: LevelLetter, DefaultKeys: []string{"U"}, Help: TextKeyUpdate, Explain: TextExplainUpdate, IconName: "sparkles"},
 	}
 }
 

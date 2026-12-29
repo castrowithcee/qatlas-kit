@@ -79,6 +79,9 @@ These points are the same in every application, so that a person who knows one f
   and the tooltip names it. The name of an action starts with a capital letter. All buttons
   look alike. An action that deletes is marked in the question it asks, not in the bar. Keys that only move or scroll
   are not shown; the help names them.
+- **One icon per meaning.** Before you name an icon, look up the meaning in `tui.StandardIcons`: places such as files or
+  settings, and actions such as refresh or restart. A meaning the table lacks is added to the kit, not chosen in one
+  application; only what exists in your application alone gets an icon of its own.
 - **The action bar is the one place for the buttons of a page.** It wraps into a further row while the workspace keeps
   its height. Switch tooltips on, so a button that shows its icon alone is still named. The last row holds only state,
   such as the position in a list. An application without `tui.WindowStack` sets `ActionOverviewSpec.Hints` and asks
@@ -273,6 +276,8 @@ Before the first code, the project records the keys as one table per page.
   takes no click, an action without its texts and a screen that does not fit. Every project may deviate from the fixed
   keys: the check reports a deviation until the project confirms it with a short reason. It never mentions the suggested
   keys.
+- A test calls `tuitest.CheckIcons` with the key table and the areas. An icon other than that of the table is reported
+  until the project confirms it with a short reason.
 - Theme, language, mouse, right click and icons change in the settings only.
 - `k` names only actions of the current page and those that work everywhere, and every command is a `go` or a `do`.
 - Every screen has its help page.

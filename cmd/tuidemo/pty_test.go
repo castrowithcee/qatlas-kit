@@ -567,8 +567,8 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 			}
 			clickOn(t, term, open, "PLACE")
 			if form == "pathline" {
-				act(t, term, "\x1b[6~", "Input")     // the row lies below the first page
-				clickOn(t, term, "Input", inputBody) // the area section opened the overview
+				act(t, term, "\x1b[6~\x1b[B", "Input") // the row lies below the first page
+				clickOn(t, term, "Input", inputBody)   // the area section opened the overview
 			} else {
 				clickOn(t, term, "Sample data", "Garden journal") // the only section opened the choice
 				clickOn(t, term, "Sample data ▾", "PLACE")

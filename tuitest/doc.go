@@ -52,6 +52,20 @@
 // reason; from then on that key is the standard of this application and is checked like any other. The keys of
 // tui.SuggestedActions are suggestions only: whatever an application does with them is never reported.
 //
+// # The icon standard
+//
+// CheckIcons reads the key table and the places of an application and reports each icon that is not the one of
+// tui.StandardIcons for its meaning, until IconApp.Deviations confirms it with the icon used instead and a short reason.
+// It draws nothing and needs no screen:
+//
+//	func TestIcons(t *testing.T) {
+//		tuitest.CheckIcons(t, tuitest.IconApp{
+//			Actions:  keyTable(),
+//			Meanings: map[tui.ActionID]tui.Meaning{"stack.start": tui.MeaningStart},
+//			Places:   []tuitest.IconPlace{{Name: "area/files", Meaning: tui.MeaningFiles, Icon: icons.Folder}},
+//		})
+//	}
+//
 // # Always enforced
 //
 // RuleSize: no line is wider than the terminal and the picture has exactly its height. RuleAnswer: every hint of
@@ -84,7 +98,7 @@
 // time fails, since a key and a click could not be compared.
 //
 // Exceptions and deviations can only shrink: one without a reason, listed twice, for an unknown screen or action or
-// without a violation fails. With -run only the exceptions of the screens that ran are compared, and a key another
+// without a violation fails. The deviations of CheckIcons follow the same rule. With -run only the exceptions of the screens that ran are compared, and a key another
 // screen could still prove is only logged.
 //
 // A program that quits gets no further message. Commands that need a terminal, such as running another program or
@@ -95,6 +109,9 @@
 //   - Screen.Window: the screen is a dialog, a form or another part over a page, where the keys of a page need not act.
 //     Default: it is a page.
 //   - Screen.Settings: the page where theme and language are changed, which RuleLook leaves out. Default: not set.
+//   - IconApp.Actions and IconApp.Places: what CheckIcons compares. Default: nothing.
+//   - IconApp.Meanings: the meanings of actions of the application. Default: only IDs tui.MeaningOf knows.
+//   - IconApp.Deviations: icons the application decided against, each with a reason. Default: none.
 //   - App.Catalogs: the texts of the application for RuleAction. Default: only the texts of the kit are known.
 //   - App.Deviations: standard keys the application decided against, each with a reason. Default: none.
 //   - App.Exceptions: violations that exist today, each with its reason. Default: none is excused.

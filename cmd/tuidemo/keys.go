@@ -158,7 +158,7 @@ var actionIcons = map[tui.ActionID]tui.IconName{
 	actAsk: icons.Help, actNotice: icons.Bell, actReset: icons.Exchange, actRemoveAll: icons.Trash,
 	actAddCode: icons.Plus, actDropCode: icons.Trash, actInWindow: icons.Window, actSymbols: icons.Palette,
 	actPick: icons.List, actSuggest: icons.Lightbulb, actSnippets: icons.Clipboard, actSnipNew: icons.Plus,
-	actSnipEdit: icons.Pencil, actTake: icons.Check, actClear: icons.Cross,
+	actSnipEdit: icons.Edit, actTake: icons.Check, actClear: icons.Cross,
 	actDocClose: icons.Cross, actDocChoose: icons.Files,
 	actFileRange: icons.List, actFileUnselect: icons.CircleMinus, actFileSort: icons.SortAscending,
 	actFileReverse: icons.SortDescending, actFileDirsFirst: icons.Folder, actFileHidden: icons.Eye,
