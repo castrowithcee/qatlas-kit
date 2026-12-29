@@ -138,9 +138,13 @@ func TestUnsafeQuotesAreRefused(t *testing.T) {
 	}
 }
 
-func TestCheckTypedRefusesHistoryBeforeQuotes(t *testing.T) {
+func TestCheckTypedRefusesHistory(t *testing.T) {
 	for _, command := range []string{
 		`echo "hi!{{v}}"`, `echo "hi!" "{{v}}"`, `echo hey!you '{{v}}'`, "echo !!\necho \"{{v}}\"", `echo "$!" "{{v}}"`, `ls !(a) "{{v}}"`,
+		`echo "hi!" {{v}}`, "echo \"hi!\"\necho {{v}}", `echo hey!you {{v}}`, `cd !$:h {{v}}`, `ls [!a]* {{v}}`, `echo hi\\!a {{v}}`, `echo $!; echo {{v}}`,
+		`echo "$(awk '!a[$0]++' b)" "{{v}}"`, `echo "$(echo '!a')" {{v}}`, "echo `echo '!a'` {{v}}", "echo a\n^a^b {{v}}", "echo 'a\n'^b {{v}}",
+		// The value would stand in the line once more.
+		`echo {{v}} !#:1:t`, `echo {{v}}!#`, `echo "{{v}}" "!!"`, "echo {{v}}\necho !$:t", "echo '{{v}}'\n ^a^b", `echo {{v}}^a^b`, `echo {{v}} [!!]`,
 	} {
 		if err := CheckTyped(ShellSh, command); !errors.Is(err, ErrHistory) || !strings.Contains(err.Error(), "{{v}}") {
 			t.Errorf("%q: %v", command, err)
@@ -151,7 +155,8 @@ func TestCheckTypedRefusesHistoryBeforeQuotes(t *testing.T) {
 	}
 	for _, command := range []string{
 		`if ! grep "{{v}}" a; then [ "$a" != "{{v}}" ]; fi`, `awk '!seen[$0]++' "{{v}}"`, `echo hi\! "\!{{v}}! a" "! {{v}}"`,
-		`echo "{{v}}" hey!you`, "!\t\"{{v}}\"", `echo "hi!" {{v}}`,
+		"!\t\"{{v}}\"", `if ! [ {{v}} != a ]; then echo '!a' '^b'^c {{v}}; fi`, "awk '\n!a[$0]++' {{v}}", `echo hi! hi\! {{v}}`, `echo a^b "^a" {{v}}`,
+		"echo \"{{v}}\"\necho \"Done!\" # Done!\n", "ls {{v}}/[!.]* '!!' $!; (echo !) >a!", `git log {{v}} HEAD^`,
 	} {
 		if err := CheckTyped(ShellSh, command); err != nil {
 			t.Errorf("%q: %v", command, err)
@@ -189,6 +194,14 @@ func TestPowerShellQuotesKeepValuesApart(t *testing.T) {
 		{`$( $y='%s';$y )`, "", ""},
 		{`("$x"+(-join @('%s',$x)))`, "X", "X"},
 		{`@{'%s'=1}.Keys[0]`, "", ""},
+		{`a$x%s`, "aX", ""},
+		{`$x/%s`, "X/", ""},
+		{`a%sb$x`, "a", "bX"},
+		{`a%sc"b $x"`, "a", "cb X"},
+		{`a$(1)/%s/`, "a1/", "/"},
+		{`a:b%s`, "a:b", ""},
+		{`$x/a:b%s`, "X/a:b", ""},
+		{`($x+%s)`, "X", ""},
 	}
 	// A command for Windows has a limited length.
 	for some := range slices.Chunk(places, 4) {

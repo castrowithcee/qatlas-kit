@@ -666,7 +666,7 @@ func TestCommentBeforeAValueIsSaidAndSaved(t *testing.T) {
 	saves(t, f)
 	contains(t, files(t, dir)["mine/snippets/x.yaml"], "# don't wait\n  echo {{a}}")
 	write(t, f, FieldText, `echo "Done!" "{{a}}"`)
-	contains(t, flowed(plain(t, f, 99, 60)), "it may take the ! for its history")
+	contains(t, flowed(plain(t, f, 99, 60)), "it may take a ! or ^ for its history")
 }
 
 func TestWhatTheFormatRefusesStaysInTheForm(t *testing.T) {

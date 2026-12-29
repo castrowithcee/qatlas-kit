@@ -24,19 +24,22 @@ var (
 
 // ps reads commands up to the end or, where nested, up to the ) that ends the subexpression.
 func (r *reader) ps(nested bool) {
-	defer func(word int) { r.word = word }(r.word)
+	defer func(word, token int) { r.word, r.token = word, token }(r.word, r.token)
 	depth := 0
 	start := true // a token starts here for sure, so # begins a comment
 	for !r.done() {
 		rest, atStart := r.rest(), start
 		start = false
 		if atStart {
-			r.word = r.at
+			r.word, r.token = r.at, r.at
 		}
-		c := rest[0]
+		c, from := rest[0], r.at
 		kind, size := quoteAt(rest)
 		if (kind != 0 || c == '`') && label.MatchString(r.src[r.word:r.at]) {
 			r.doubt = true
+			if r.psLabelAt() {
+				r.lose("quotes or a backtick in a word such as :name")
+			}
 		}
 		switch {
 		case isControl(c):
@@ -44,8 +47,10 @@ func (r *reader) ps(nested bool) {
 			r.take(1)
 		case kind == '\'':
 			r.psSingleQuoted(size)
+			r.endToken(from)
 		case kind == '"':
 			r.psDoubleQuoted(size)
+			r.endToken(from)
 		case r.has("`\n"):
 			start = atStart
 			r.joinLines()
@@ -76,6 +81,9 @@ func (r *reader) ps(nested bool) {
 			r.psAt(atStart)
 		case c == '$':
 			r.psDollar(!atStart)
+			if r.src[r.at-1] == ')' {
+				r.endToken(from)
+			}
 		case verbatim.MatchString(rest):
 			end := r.lineEnd()
 			if nested || !atStart || strings.ContainsAny(rest[:end-r.at], "'\"`|&@#<>(){}\u2018\u2019\u201a\u201b\u201c\u201d\u201e") {
@@ -124,6 +132,7 @@ func (r *reader) psSingleQuoted(size int) {
 			continue
 		}
 		r.flush()
+		r.close(false)
 		if len(r.parts) > first+1 {
 			asExpandable(r.parts[first:])
 		}
@@ -173,6 +182,7 @@ func (r *reader) psDoubleQuoted(size int) {
 	from := r.at
 	r.take(size)
 	r.psExpanded(true)
+	r.close(true)
 	if r.lost != "" {
 		r.refuseFrom(from)
 	}
