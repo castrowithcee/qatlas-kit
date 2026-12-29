@@ -361,7 +361,7 @@ func TestCommandsRunByKeyAndByClick(t *testing.T) {
 	gone(t, term, "Everywhere")
 	act(t, term, ":", "Everywhere")
 	send(t, term, "go frame")
-	clickOn(t, term, "go frame", "Tabs and sub-tabs")
+	clickOn(t, term, "Open the tab Frame", "Tabs and sub-tabs") // the typed text stands in the field too
 	gone(t, term, "Everywhere")
 	act(t, term, ":", "Everywhere")
 	act(t, term, "\x1b", "[Frame]")
