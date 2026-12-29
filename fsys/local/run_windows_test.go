@@ -189,6 +189,9 @@ func TestShell(t *testing.T) {
 	_, dir := place(t)
 	dir += "/it's [a] $folder"
 	must(t, os.Mkdir(fsys.Native("", dir), 0o700))
+	// The folder for temporary files may have a short name, and PowerShell says the long one.
+	long, err := filepath.EvalSymlinks(fsys.Native("", dir))
+	must(t, err)
 	shell, err := Shell(dir)
 	must(t, err)
 	if want, err := PowerShell(); err != nil || shell.cmd.Path != want {
@@ -201,7 +204,7 @@ func TestShell(t *testing.T) {
 		one := NewTerminal(slices.Insert(shellCall(program, shell.cmd.Dir), 1, "-NoProfile"), shell.cmd.Dir)
 		one.SetStdin(strings.NewReader("'<' + (Get-Location).Path + '>'\nexit\n"))
 		one.SetStdout(&out)
-		if err := one.Run(); err != nil || !strings.Contains(out.String(), "<"+fsys.Native("", dir)+">") {
+		if err := one.Run(); err != nil || !strings.Contains(out.String(), "<"+long+">") {
 			t.Errorf("%s says %q, %v", program, out.String(), err)
 		}
 	}
