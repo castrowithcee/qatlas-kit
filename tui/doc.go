@@ -1278,8 +1278,10 @@
 // short they leave from the group to the size, and the name stays. With Hidden a switch keeps back the hidden
 // entries, among the matches of a search too. Matches can be selected like entries, by their own path: a move
 // of the mark there ends typing, so the keys of the options act, and the search key takes it up again. They
-// carry no size, date or mark, so they keep the order the application gave and offer no sorting. With Marks a
-// sign of one cell from the application stands before the name.
+// carry no size or date, so they keep the order the application gave and offer no sorting. With Marks a
+// sign of one cell from the application stands before the name of an entry or a match. MarksRight puts it at the
+// end of the name column instead, where a long name is cut and the sign stays. MarkNames draws the name in the
+// style of the mark, in the text only and never as a fill, and a mark without a sign colours the name alone.
 //
 // A large folder can come in parts: AddEntries shows each at once and EndEntries ends the answer, both with the
 // FileLoad they answer, so a part for a folder left in the meantime is ignored. Until the end Loading is true and
@@ -1995,8 +1997,12 @@
 //   - FileBrowserSpec.Hidden with FileBrowserKeys.Hidden; FileEntry.Hidden, FileMatch.Hidden: the switch for
 //     hidden entries and what is hidden beside names that start with ".". Default: FileHiddenAsGiven, every
 //     entry shows and there is no switch.
-//   - FileBrowserSpec.Marks, FileEntry.Mark: a sign with a style before the name. Default: false, no sign and no
-//     room for one.
+//   - FileBrowserSpec.Marks, FileEntry.Mark, FileMatch.Mark: a sign with a style before the name. Default: false,
+//     no sign and no room for one.
+//   - FileBrowserSpec.MarksRight: the sign at the end of the name column. It needs Marks. Default: false, before
+//     the name.
+//   - FileBrowserSpec.MarkNames: the name in the style of its mark. It needs Marks. Default: false, the name in
+//     the text style.
 //   - FileBrowserSpec.Tree, FileTree.Icon: the folders as a tree below a row ".." and the icon of each entry. The
 //     application answers FileResult.Up and More and reads the folder of an entry from FileAction.Dir or
 //     FileBrowser.SelectedDir. Default: nil, one folder at a time; a nil Icon takes "folder-open", "folder" and
