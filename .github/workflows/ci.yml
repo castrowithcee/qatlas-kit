@@ -8,14 +8,14 @@ permissions:
 
 jobs:
   repeat:
-    name: repeat (${{ matrix.load }}, ${{ matrix.round }})
+    name: repeat (${{ matrix.load }}, ${{ matrix.harden && 'hardened' || 'plain' }})
     runs-on: macos-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         load: [alone, loaded]
-        round: [1, 2]
+        harden: ['', '1']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,13 +31,4 @@ jobs:
             ( while :; do go test -count=1 $(go list ./... | grep -v /vaultproc) >/dev/null 2>&1; done ) &
             ( while :; do go build -a ./... >/dev/null 2>&1; done ) &
           fi
-          status=0
-          end=$(( $(date +%s) + 2400 ))
-          runs=0
-          # Each round builds and starts a fresh test program, as a run of the package does.
-          while [ "$(date +%s)" -lt "$end" ]; do
-            runs=$((runs + 1))
-            go test -count=3 -timeout 10m -ldflags "-X main.round=$runs" -run '^(TestLockReturnsOnlyAfterTheProcessEnded|TestStartHoldsAVaultUnlockedWithItsMachineKey)$' ./vaultproc || { status=1; echo "FAILED in round $runs"; }
-          done
-          echo "rounds: $runs, starts: $((runs * 12))"
-          exit "$status"
+          STRESS_HARDEN='${{ matrix.harden }}' STRESS_SPAN=12m go test -count=1 -timeout 30m -v -run '^TestStressStart$' ./background

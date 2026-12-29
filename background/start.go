@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 )
@@ -33,6 +34,8 @@ func Start(ctx context.Context, cmd Command, handover []byte, opts Options) (Res
 	return startProcess(ctx, cmd, handover, opts.Link)
 }
 
+type traceKey struct{}
+
 // converse sends handover to the process once it asked for it, never before, and returns its report or why
 // there is none. closeOut ends what the process reads from out. The caller ends in and out when ctx ends.
 func converse(ctx context.Context, in io.Reader, out io.Writer, closeOut func() error, handover []byte) (string, error) {
@@ -41,16 +44,25 @@ func converse(ctx context.Context, in io.Reader, out io.Writer, closeOut func() 
 	if taken {
 		_ = closeOut()
 	}
+	note, _ := ctx.Value(traceKey{}).(func(string))
+	if note == nil {
+		note = func(string) {}
+	}
 	report, err := lines.ReadString('\n')
+	note(fmt.Sprintf("starter: first line %d bytes, ask %v, %v", len(report), report == askLine, err))
 	if report == askLine {
 		report = ""
 		if !taken {
-			_, err = out.Write(handover)
-			_ = closeOut()
+			var n int
+			n, err = out.Write(handover)
+			note(fmt.Sprintf("starter: wrote %d, %v", n, err))
+			closed := closeOut()
+			note(fmt.Sprintf("starter: closed, %v", closed))
 			taken = err == nil
 		}
 		if taken {
 			report, err = lines.ReadString('\n')
+			note(fmt.Sprintf("starter: report %d bytes, %v", len(report), err))
 		}
 	} else if word := trimReport(report); word != "" && word != ReportReady {
 		taken = true // a failure or another running instance needs no handover
