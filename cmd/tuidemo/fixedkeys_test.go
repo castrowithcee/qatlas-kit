@@ -244,23 +244,23 @@ func TestFixedKeysActInEveryAreaAndEveryFormOfTheNavigation(t *testing.T) {
 			}
 			m := fresh()
 			m.Update(keyNamed(t, ":"))
-			if topOf(m) != topCommands {
-				t.Errorf("%s: : opens no command line", name)
+			if topOf(m) != topOverview {
+				t.Errorf("%s: : opens no overview", name)
 			}
 			m.Update(keyNamed(t, "esc"))
-			if topOf(m) == topCommands {
-				t.Errorf("%s: esc leaves the command line open", name)
+			if topOf(m) == topOverview {
+				t.Errorf("%s: esc leaves the overview open", name)
 			}
 			m = fresh()
 			if !slices.ContainsFunc(m.footerHints(), func(h tui.Hint) bool { return h.Action == actMenu }) {
 				t.Errorf("%s: the hints do not name m", name)
 			}
 			m.Update(keyNamed(t, "m"))
-			if !m.pathnav.Open() {
+			if topOf(m) != topOverview {
 				t.Errorf("%s: m opens no overview of the areas", name)
 			}
 			m.Update(keyNamed(t, "esc"))
-			if m.pathnav.Open() {
+			if topOf(m) == topOverview {
 				t.Errorf("%s: esc leaves the overview open", name)
 			}
 			m = fresh()

@@ -103,8 +103,8 @@ func TestListsTakeTheFocusByTabAndKeepLettersAsKeysOutsideTyping(t *testing.T) {
 	}
 	// Outside the filter a letter is still a key of the workbench.
 	press(tea.KeyPressMsg{Code: 'm', Text: "m"})
-	if !m.pathnav.Open() {
-		t.Fatal("m did not open the menu while the rows only navigate")
+	if topOf(m) != topOverview {
+		t.Fatal("m did not open the areas while the rows only navigate")
 	}
 	press(tea.KeyPressMsg{Code: tea.KeyEscape})
 	prefs := m.prefs

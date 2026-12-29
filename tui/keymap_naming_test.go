@@ -162,8 +162,8 @@ func TestSecondWayOfAnotherPageIsNotShownAsActing(t *testing.T) {
 		}
 		h := newSampleHelp(t, view, i18n.English)
 		helpRows, _ := framed(t, h.View, "noneascii", 70, 40)
-		if got := strings.Contains(strings.Join(helpRows, "\n"), "All keys: k/F4"); got != want {
-			t.Errorf("page %s: help ref shows k/F4 = %v, want %v:\n%s", page, got, want, strings.Join(helpRows, "\n"))
+		if got := strings.Contains(strings.Join(helpRows, "\n"), "All keys: ctrl+space/k/F4"); got != want {
+			t.Errorf("page %s: help ref shows the keys = %v, want %v:\n%s", page, got, want, strings.Join(helpRows, "\n"))
 		}
 	}
 }

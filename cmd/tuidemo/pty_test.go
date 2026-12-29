@@ -333,7 +333,8 @@ func TestHelpOpensAndClosesByKeyAndByClick(t *testing.T) {
 
 func TestHelpClosesByClickOnItsKeyLine(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	clickKey(t, term, "help", "About the workbench")
+	column, row := find(t, term, "ons  Help") // the button, not the area of that name
+	act(t, term, click(column+6, row), "About the workbench")
 	clickOnly(t, term, "close")
 	gone(t, term, "About the workbench")
 }
@@ -349,25 +350,26 @@ func TestExplanationOpensCopiesAndCloses(t *testing.T) {
 	gone(t, term, "Raised bed:")
 }
 
-func TestCommandLineRunsByKeyAndByClick(t *testing.T) {
+func TestCommandsRunByKeyAndByClick(t *testing.T) {
 	term := startDemo(t, "-icons none")
-	act(t, term, ":", "go overview")
-	// The line stands over the dimmed screen: the text of the screen shows beside its frame.
+	act(t, term, ":", "Everywhere")
+	// The overview stands over the dimmed screen: the text of the screen shows beside its frame.
 	if row := screenRow(term, "Kit workbench"); row == "" {
-		t.Error("the command line does not stand over the screen: the header is gone")
+		t.Error("the overview does not stand over the screen: the header is gone")
 	}
-	act(t, term, "theme", "Open the tab") // typing filters; the theme command stays
+	act(t, term, "do theme", "switch theme") // typing finds the command
 	act(t, term, "\r", "theme: demo-dark")
-	gone(t, term, "search or run a command")
-	act(t, term, ":", "go overview")
-	clickOn(t, term, "go frame", "Tabs and sub-tabs")
-	gone(t, term, "search or run a command")
-	act(t, term, ":", "go overview")
+	gone(t, term, "Everywhere")
+	act(t, term, ":", "Everywhere")
+	send(t, term, "go frame")
+	clickOn(t, term, "Open the tab Frame", "Tabs and sub-tabs") // the typed text stands in the field too
+	gone(t, term, "Everywhere")
+	act(t, term, ":", "Everywhere")
 	act(t, term, "\x1b", "[Frame]")
-	gone(t, term, "search or run a command")
-	clickKey(t, term, "Commands", "go overview")
-	clickOnly(t, term, "esc back")
-	gone(t, term, "search or run a command")
+	gone(t, term, "Everywhere")
+	clickKey(t, term, "Commands", "Everywhere")
+	clickOnly(t, term, "close")
+	gone(t, term, "Everywhere")
 }
 
 // screenRow returns the line of the screen that holds text.
@@ -380,16 +382,16 @@ func screenRow(term *ptytest.Terminal, text string) string {
 	return ""
 }
 
-// command runs a command of the command line by its name.
+// command runs a command by its name in the overview.
 func command(t *testing.T, term *ptytest.Terminal, name, want string) {
 	t.Helper()
-	act(t, term, ":", "go overview")
-	send(t, term, name)
+	act(t, term, ":", "Everywhere")
+	send(t, term, "do "+name)
 	act(t, term, "\r", want)
-	gone(t, term, "search or run a command")
+	gone(t, term, "Everywhere")
 }
 
-func TestSwitchesRunFromTheCommandLine(t *testing.T) {
+func TestSwitchesRunByCommand(t *testing.T) {
 	term := startDemo(t, "")
 	command(t, term, "theme", "theme: demo-dark")
 	command(t, term, "icons", "icons: nerdfont")
@@ -495,17 +497,17 @@ func TestChoiceFieldOpensTheListOfAreas(t *testing.T) {
 	gone(t, term, "All areas")
 	act(t, term, "\x1b[B\x1b[C", probeBody)    // down to the sub-tab line, right steps the tab
 	act(t, term, "\x1b[A\x1b[C", questionBody) // up to the field, right opens the next area
-	act(t, term, "m", "All areas")
+	act(t, term, "m", "Go to")                 // the menu key opens the action overview with the areas
 	act(t, term, "\x1b", questionBody)
-	gone(t, term, "All areas")
+	gone(t, term, "Go to")
 }
 
 func TestMenuKeyOpensTheAreasOnTheTabForm(t *testing.T) {
 	term := startDemo(t, "-icons none")
 	hintsOf(t, term, "Menu  ")
-	act(t, term, "m", "All areas")
-	act(t, term, "\x1b[B\r", "PLANT    BED")
-	gone(t, term, "All areas")
+	act(t, term, "m", "Go to")
+	act(t, term, "go overview sample\r", "PLANT    BED")
+	gone(t, term, "Go to")
 }
 
 func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
@@ -524,34 +526,35 @@ func TestPathOverlaysOpenChooseAndCloseByKey(t *testing.T) {
 				act(t, term, "\x1b", "Garden journal")
 				gone(t, term, "All areas")
 			}
-			act(t, term, "m", "All areas")                             // m opens the overview from anywhere
-			act(t, term, strings.Repeat("\x1b[B", 13)+"\r", probeBody) // the sections of Metrics and Icons are rows too
-			gone(t, term, "PLACE")
-			act(t, term, "m", "All areas")
+			act(t, term, "m", "Go to") // m opens the action overview with the areas from anywhere
+			act(t, term, "go frame mouse\r", probeBody)
+			gone(t, term, "Go to")
+			act(t, term, "m", "Go to")
 			act(t, term, "\x1b", probeBody)
-			gone(t, term, "PLACE")
+			gone(t, term, "Go to")
 		})
 	}
 }
 
 func TestOverviewKeysChooseAndFold(t *testing.T) {
-	for _, form := range pathForms {
-		t.Run(form, func(t *testing.T) {
-			term := startDemo(t, "-icons none -navigation "+form)
-			act(t, term, "m", "All areas")
-			expect(t, term, "Settings")  // the key of an area stands at its row
-			act(t, term, "i", inputBody) // the key of a tab chooses at once
-			gone(t, term, "All areas")
-			act(t, term, "m", "All areas")
-			act(t, term, "a", "A calm message")
-			gone(t, term, "All areas")
-			act(t, term, "m", "All areas")
-			act(t, term, "d", "All areas") // an area with tabs folds, as enter does
-			act(t, term, "i", "All areas") // the key of a tab of a folded area does nothing
-			act(t, term, "x", "All areas") // a letter without a key does nothing
-			act(t, term, "\x1b", "A calm message")
-		})
+	term := startDemo(t, "-icons none -navigation pathline")
+	open := func() {
+		t.Helper()
+		act(t, term, "\x1b[D", "▾]") // the focus moves to the area section
+		act(t, term, "\r", "All areas")
 	}
+	open()
+	expect(t, term, "Settings")  // the key of an area stands at its row
+	act(t, term, "i", inputBody) // the key of a tab chooses at once
+	gone(t, term, "All areas")
+	open()
+	act(t, term, "a", "A calm message")
+	gone(t, term, "All areas")
+	open()
+	act(t, term, "d", "All areas") // an area with tabs folds, as enter does
+	act(t, term, "i", "All areas") // the key of a tab of a folded area does nothing
+	act(t, term, "x", "All areas") // a letter without a key does nothing
+	act(t, term, "\x1b", "A calm message")
 }
 
 func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
@@ -570,21 +573,22 @@ func TestPathOverlaysOpenAndChooseByClick(t *testing.T) {
 				clickOn(t, term, "Sample data", "Garden journal") // the only section opened the choice
 				clickOn(t, term, "Sample data ▾", "PLACE")
 				clickOn(t, term, "About", aboutBody)
-				act(t, term, "m", "All areas")
-				act(t, term, "\x1b[6~", "Input")
-				clickOn(t, term, "Input", inputBody)
+				act(t, term, "m", "Go to")
+				act(t, term, "go dialogs input", "┃ go dialogs input")
+				gone(t, term, "go overview") // the list is filtered before the click
+				clickOn(t, term, "Open the sub-tab Input", inputBody)
 			}
 			gone(t, term, "PLACE")
 			expect(t, term, section)
 			// A click on the overlay's key line closes it, and so does one beside it, without running what stands
-			// behind: here the menu button of the action bar.
-			act(t, term, "m", "All areas")
-			clickOn(t, term, "esc back", inputBody)
-			gone(t, term, "PLACE")
-			act(t, term, "m", "All areas")
-			column, row := find(t, term, "Menu  ")
-			send(t, term, click(column, row))
-			gone(t, term, "PLACE")
+			// behind: here the help button of the action bar.
+			act(t, term, "m", "Go to")
+			clickOn(t, term, "close", inputBody)
+			gone(t, term, "Go to")
+			act(t, term, "m", "Go to")
+			column, row := find(t, term, "ons  Help") // the help button stays in sight beside the window
+			send(t, term, click(column+6, row))
+			gone(t, term, "Go to")
 			expect(t, term, section)
 		})
 	}
@@ -612,7 +616,7 @@ func TestPathLeadsDownIntoTheWorkAreaAndBackByKeyboardOnly(t *testing.T) {
 			act(t, term, "\t", "> Basil") // tab leads in as well
 			send(t, term, "\x1b")         // esc leads out
 			gone(t, term, "> Basil")
-			act(t, term, "m", "All areas")
+			act(t, term, "m", "Go to")
 		})
 	}
 }
