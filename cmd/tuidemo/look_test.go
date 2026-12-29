@@ -14,8 +14,29 @@ import (
 )
 
 // framed reports whether the picture draws the corner of a box, as framed fields and boxed sections do. Windows
-// have a double line.
-func framed(view string) bool { return strings.ContainsAny(view, "╭┌") }
+// have a double line, and a search is the one field with a frame.
+func framed(view string) bool {
+	lines := strings.Split(view, "\n")
+	for y, l := range lines {
+		row := []rune(l)
+		for x, r := range row {
+			if r == '┌' || r == '╭' && (y+1 == len(lines) || !searchText([]rune(lines[y+1]), x+1)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// searchText reports whether the row in a frame, from column x on, is that of a search or of the field that replaces
+// what it finds.
+func searchText(row []rune, x int) bool {
+	if x >= len(row) {
+		return false
+	}
+	text := strings.TrimLeft(string(row[x:]), " ")
+	return strings.HasPrefix(text, "⌕") || strings.HasPrefix(text, "Replace")
+}
 
 func TestEveryScreenIsFlat(t *testing.T) {
 	// These draw tiles, a detail panel or a toast, which keep their line. None of them holds a form.
