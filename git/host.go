@@ -34,6 +34,9 @@ type Call struct {
 	Args []string
 	// Unset names variables git does not inherit, and Env holds NAME=value for those it gets instead of the inherited ones.
 	Unset, Env []string
+	// Secret holds NAME=value like Env, for a password: a Host passes it on so that no list of processes shows it, and
+	// returns errors.ErrUnsupported where it cannot. No value holds a line break.
+	Secret []string
 	// Stdin is the input; nil means none. An error of it is returned, but git may take it for the end of the input.
 	Stdin io.Reader
 	// Stdout and Stderr take the output as it comes, each on a goroutine of its own; nil discards it.

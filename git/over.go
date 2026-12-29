@@ -5,9 +5,11 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -29,6 +31,9 @@ func (o *overHost) Files() fsys.FS { return o.files }
 // until the output is closed, so nothing else tells that git has ended while another process holds it.
 const endScript = `"$@"; code=$?; printf '\000%s %d\000' "$0" "$code" >&2; exit "$code"`
 
+// secretScript exports the settings it reads from the input up to an empty line, and then runs its arguments.
+const secretScript = `while :; do IFS= read -r line || exit 1; [ -n "$line" ] || break; export "$line"; done; exec "$@"`
+
 // heldRounds bounds the wait for an output that still moves, as it does behind a slow connection or from a process that never
 // stops talking.
 const heldRounds = 12
@@ -41,9 +46,16 @@ func (o *overHost) Run(ctx context.Context, c Call) (int, error) {
 	for _, name := range c.Unset {
 		line = append(line, "-u", name)
 	}
+	if slices.ContainsFunc(c.Secret, func(s string) bool { return strings.ContainsAny(s, "\r\n") }) {
+		return 0, &fsys.Error{Op: fsys.OpRun, Path: c.Dir, Kind: fsys.ErrInvalid}
+	}
 	line = slices.Concat(line, c.Env, []string{"git"}, c.Args)
 	cmd := fsys.Command{Args: line, Dir: c.Dir, Stdin: c.Stdin, Stdout: c.Stdout, Stderr: c.Stderr}
 	if o.files.Can(fsys.WindowsNames) {
+		if len(c.Secret) > 0 {
+			// There is no sh, and nothing tells how the way hands the settings of env over.
+			return 0, fmt.Errorf("the way to this host cannot hand over a password without showing it: %w", errors.ErrUnsupported)
+		}
 		// shortcut: without sh nothing tells of a held output, which ends with ctx only. Local covers this device.
 		code, err := o.files.Run(fsys.OwnRights(ctx), cmd)
 		return code, o.explain(ctx, c.Dir, err)
@@ -56,6 +68,14 @@ func (o *overHost) Run(ctx context.Context, c Call) (int, error) {
 	cmd.Stderr = counted{end, &moved}
 	if c.Stdout != nil {
 		cmd.Stdout = counted{c.Stdout, &moved}
+	}
+	if len(c.Secret) > 0 {
+		// env would take them as arguments, so they go through the input.
+		cmd.Args = append([]string{"sh", "-c", secretScript, "sh"}, cmd.Args...)
+		cmd.Stdin = strings.NewReader(strings.Join(c.Secret, "\n") + "\n\n")
+		if c.Stdin != nil {
+			cmd.Stdin = io.MultiReader(cmd.Stdin, c.Stdin)
+		}
 	}
 	type result struct {
 		code int

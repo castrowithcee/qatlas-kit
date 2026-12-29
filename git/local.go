@@ -125,7 +125,7 @@ func environment(c Call) []string {
 		name, _, _ := strings.Cut(kv, "=")
 		return slices.ContainsFunc(c.Unset, func(u string) bool { return strings.EqualFold(u, name) })
 	})
-	return append(env, c.Env...)
+	return append(append(env, c.Env...), c.Secret...)
 }
 
 // pipes carry the output of a git to the writers of the caller.
