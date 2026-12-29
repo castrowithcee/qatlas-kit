@@ -66,7 +66,7 @@ func TestStatusBarGivesWayInItsOrder(t *testing.T) {
 		marks := map[string]string{"swap": "S  97%", "network": "N ", "memory": "R   7%", "store open": "store open", "session locked": "session locked",
 			"messages": "3 messages", "cpu": "C  42%", "text": "type to filter", "position": "3/12", "update": "Update", "open": "open"}
 		seen, gone := map[string]bool{}, []string{}
-		for width := 160; width >= 22; width-- {
+		for width := 160; width >= 24; width-- { // below, a second row holds them
 			line := f.bar(statusBarSpec(width, 24))
 			now := []string{}
 			for name, text := range marks {
@@ -83,9 +83,7 @@ func TestStatusBarGivesWayInItsOrder(t *testing.T) {
 			slices.Sort(now)
 			gone = append(gone, now...)
 			if !strings.Contains(line, "locked") || !strings.Contains(line, f.styles.Glyph(GlyphWarning)+" 3") || !strings.Contains(line, " v1.5.0") {
-				if width >= 24 {
-					t.Fatalf("%s %d: a state, the messages or the note is gone: %q", look, width, line)
-				}
+				t.Fatalf("%s %d: a state, the messages or the note is gone: %q", look, width, line)
 			}
 		}
 		want := []string{"swap", "network", "memory", "store open", "messages", "session locked", "cpu", "text", "position", "update", "open"}
