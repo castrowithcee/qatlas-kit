@@ -65,7 +65,7 @@
 // An invalid Schema is refused by Load, Validate and Save: the themes must include tui.ThemeTerminal, theme and
 // area names are not empty or listed twice, DefaultArea is one of the areas, every navigation is one of
 // NavigationTabs, NavigationPathLine, NavigationPathHeader, NavigationHeaderChoice and NavigationSidebar, and DefaultNavigation is
-// one of the offered navigations and empty where there are none. A name in WriteKeys is not empty and none of
+// one of the offered navigations, empty only where they include NavigationSidebar or there are none. A name in WriteKeys is not empty and none of
 // the keys of this package.
 //
 // Load never fails. A missing file yields the defaults. An unreadable or malformed file yields the defaults and a
@@ -116,7 +116,8 @@
 //     exist: Prefs.Navigation stays empty, Validate and Save refuse a value, and Load ignores a value in the
 //     file with a warning.
 //   - Schema.DefaultNavigation: the form that holds without a choice, one of Schema.Navigations. Default:
-//     empty, which is valid only where no navigation is offered.
+//     empty, the sidebar where Schema.Navigations offers it. Without the sidebar an offer needs a value here.
+//     A form the user saved stays in force.
 //   - Schema.UsageLine: whether the application offers the usage line under the header. Default: false, the
 //     setting does not exist: Prefs.UsageLine stays false, Validate and Save refuse true, and Load ignores
 //     a "usage" key in the file with a warning. Offered, the default is true and Save writes "usage: true"
