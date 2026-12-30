@@ -316,14 +316,23 @@ func NewFrame(keys *Keymap, text Translator) *Frame {
 	return &Frame{text: text, keys: keys}
 }
 
-// frameRun is one drawing of a frame with the styles of that drawing.
+// frameRun is one drawing of a frame with the styles of that drawing. It serves one FrameSpec, of which only Workspace
+// and Toast may change between two calls, since it keeps what it has counted.
 type frameRun struct {
 	styles Styles
 	text   Translator
 	keys   *Keymap
 	// over is the stack of the window the frame is drawn for, nil for the page.
 	over *WindowStackSpec
+
+	counted *frameHeights
+	foot    *int
+	status  *statusCells // set with foot where the status bar stands
+	bar     *barRows
 }
+
+// frameHeights is what rows returns.
+type frameHeights struct{ top, workspace, footer int }
 
 // Workspace is the room the content of spec has when it is drawn with styles: the full width between the rule below the
 // header and the footer, less the sidebar of NavSidebar at the left. The action bar takes a row below the upper rule,
@@ -358,6 +367,9 @@ func (f *frameRun) workspace(spec FrameSpec) Rect {
 // rows are the number of rows above the workspace, the rows of the workspace and the rows of the footer with
 // the rule above it, all with a bar of one row; barHeight tells how many it takes.
 func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
+	if c := f.counted; c != nil {
+		return c.top, c.workspace, c.footer
+	}
 	top = f.baseRows(spec)
 	if _, _, ok := f.usage(spec, max(spec.Width, 0)); ok {
 		top++ // the usage line stands below the header
@@ -366,7 +378,8 @@ func (f *frameRun) rows(spec FrameSpec) (top, workspace, footer int) {
 	if f.footerRule(spec, footer) {
 		footer++
 	}
-	return top, max(spec.Height-top-footer, 0), footer
+	f.counted = &frameHeights{top, max(spec.Height-top-footer, 0), footer}
+	return top, f.counted.workspace, footer
 }
 
 // footerItems are the hints of spec that are text alone, and the position.
@@ -381,6 +394,14 @@ func (f *frameRun) footerItems(spec FrameSpec) []footerItem {
 
 // footerRows are the rows of the footer or status bar of spec, none where it has nothing to show.
 func (f *frameRun) footerRows(spec FrameSpec) int {
+	if f.foot == nil {
+		rows := f.countFooterRows(spec)
+		f.foot = &rows
+	}
+	return *f.foot
+}
+
+func (f *frameRun) countFooterRows(spec FrameSpec) int {
 	width, most := max(spec.Width, 0), 2
 	if spec.StatusTop {
 		most = spec.FooterRows
@@ -389,10 +410,14 @@ func (f *frameRun) footerRows(spec FrameSpec) int {
 		most = 1
 	}
 	if !spec.StatusTop {
-		if !f.statusBarStands(spec) {
+		if spec.Height-f.baseRows(spec)-1 < UsageMinWorkspace {
 			return 0
 		}
-		return f.statusRows(spec, width, most)
+		f.status = f.statusCells(spec)
+		if len(f.status.cells) == 0 {
+			return 0
+		}
+		return f.statusRows(f.status.cells, width, most)
 	}
 	return footerRows(f.footerItems(spec), width, most)
 }
@@ -483,7 +508,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	}
 	barRow, bar := f.barRow(spec)
 	if bar {
-		lines, ts := f.barLines(spec, width-column, f.barHeight(spec))
+		lines, ts := f.barLines(spec, width-column)
 		for i := range lines {
 			beside(lines[i], ts[i])
 		}
@@ -504,7 +529,7 @@ func (f *frameRun) render(spec FrameSpec) (string, []Target) {
 	var footTargets []Target
 	if footLines := f.footerRows(spec); footLines > 0 {
 		if !spec.StatusTop {
-			foot, footTargets = f.statusBar(spec, width, footLines)
+			foot, footTargets = f.statusBar(spec, f.status, width, footLines)
 			footTargets = OffsetTargets(footTargets, 0, spec.Height-footLines)
 		} else {
 			foot, _ = f.styles.footerLines(f.footerItems(spec), width, footLines) // text takes no click

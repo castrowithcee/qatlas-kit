@@ -133,8 +133,8 @@ func usageDropOrder(values []UsageValue) []int {
 // usage is the usage line with its targets; false where the spec has none or a status bar, the workspace would keep fewer
 // than UsageMinWorkspace rows with it, or no value fits the width.
 func (f *frameRun) usage(spec FrameSpec, width int) (string, []Target, bool) {
-	footer := f.footerRows(spec)
-	if !spec.StatusTop || len(spec.Usage) == 0 || !spec.StatusBar.holds(StatusPartUsage) || spec.Height-f.baseRows(spec)-1-footer < UsageMinWorkspace {
+	if !spec.StatusTop || len(spec.Usage) == 0 || !spec.StatusBar.holds(StatusPartUsage) ||
+		spec.Height-f.baseRows(spec)-1-f.footerRows(spec) < UsageMinWorkspace {
 		return "", nil, false
 	}
 	drop := usageDropOrder(spec.Usage)
