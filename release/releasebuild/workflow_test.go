@@ -689,7 +689,7 @@ func TestVerifyStepSkipsOnlyProvedTests(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const checks, tests = "gofmt -l .\ngo vet ./...\n", "go test -count=1 ./...\n"
+	const checks, tests = "gofmt -l .\ngo vet ./...\n", "go test -count=1 -timeout 25m ./...\n"
 	for name, tc := range map[string]struct{ verified, want string }{
 		"no commit":      {"", checks + tests},
 		"this commit":    {second, checks},
