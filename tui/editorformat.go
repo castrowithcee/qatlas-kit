@@ -207,8 +207,10 @@ func (f *editorFormat) window(t *chunkText) (from, to int) {
 	return from, to
 }
 
-// take puts the blocks of m in place of those it was split anew for.
+// take puts the blocks of m in place of those it was split anew for. The rows kept go too: they would hold the document
+// of the last split in memory.
 func (f *editorFormat) take(m editorFormatted, size int) {
+	f.forget()
 	f.definitions = m.definitions
 	switch {
 	case m.whole:

@@ -315,3 +315,31 @@ func TestEditorFormattedSplitsAPart(t *testing.T) {
 		t.Errorf("only %d parts beside %d whole texts were split", parts, wholes)
 	}
 }
+
+// Every split makes a document of the whole part it splits, so rows kept of an old one hold all of it in memory.
+func TestEditorFormattedDropsTheRowsOfAnOldSplit(t *testing.T) {
+	for name, text := range map[string]string{"whole": "- a ^fern\n- moss\n- ivy", "part": strings.Repeat("moss\n\n", 40) + "fern ^\n\n" + strings.Repeat("ivy\n\n", 40)} {
+		e := formattedAt(t, EditorSpec{Wrap: true}, text, 30, 10)
+		for range 5 {
+			e.Update(editKey("x"))
+			e.split()
+			e.View(formatLook(), 30, 10)
+		}
+		live := map[*markdownPiece]bool{}
+		for _, b := range e.format.blocks {
+			if b.doc != nil {
+				for k := range b.n {
+					live[&b.doc.pieces[b.first+k]] = true
+				}
+			}
+		}
+		if len(e.format.kept) == 0 {
+			t.Fatalf("%s: no rows are kept", name)
+		}
+		for p := range e.format.kept {
+			if !live[p] {
+				t.Fatalf("%s: rows of a split that is gone are kept", name)
+			}
+		}
+	}
+}
