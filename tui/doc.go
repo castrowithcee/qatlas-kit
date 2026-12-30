@@ -1339,16 +1339,18 @@
 // Enter or a double click jumps to the folder of the marked match with the match marked; back leaves the matches, then clears the
 // filter, then goes up a folder.
 //
-// The options of a FileBrowser add what a file manager needs; each has a key and, in a status line under the
-// list, a control to click. With Select a box stands before every entry: its click or the toggle key selects the
-// entry and never opens it, and the mark stays apart from the selection. A click with shift belongs to the terminal, so
-// a range is a mode: the range key or its control starts it at the marked entry, and the key again, enter, or a
-// click on a row or its box ends it there; a range selected already is unselected, and back drops it. The
-// selection holds paths of name parts and survives a change of folder, order, filter and a reload; Selection
-// returns it. It says what the user selected, not what exists: an entry a folder read to its end no longer lists
-// leaves it, with everything below that entry, but a folder not shown since may have changed, and one that could
-// not be read keeps its entries. The application therefore checks every path against its root and for existence
-// before it acts, and names how many entries an action takes, since hidden and filtered ones count too.
+// The options of a FileBrowser add what a file manager needs; each has a key and, in the options bar under the list, a
+// control to click. OptionsPlace puts the bar above the list instead, or draws none; an application that draws its own
+// takes its parts from Options, which holds what the bar would show, and hands a click to ActOption. With Select a box
+// stands before every entry: its click or the toggle key selects the entry and never opens it, and the mark stays
+// apart from the selection. A click with shift belongs to the terminal, so a range is a mode: the range key or its
+// control starts it at the marked entry, and the key again, enter, or a click on a row or its box ends it there; a
+// range selected already is unselected, and back drops it. The selection holds paths of name parts and survives a
+// change of folder, order, filter and a reload; Selection returns it. It says what the user selected, not what exists:
+// an entry a folder read to its end no longer lists leaves it, with everything below that entry, but a folder not
+// shown since may have changed, and one that could not be read keeps its entries. The application therefore checks
+// every path against its root and for existence before it acts, and names how many entries an action takes, since
+// hidden and filtered ones count too.
 //
 // With Sort the browser orders the entries by name, size, date or type from their values and by name where those
 // are equal; a click on the title of a column sorts by it, and again turns the direction. With Columns the
@@ -2137,6 +2139,8 @@
 //   - FileBrowserSpec.PlainIcons: no icons by type. Default: false; true shows none in the list and the matches and
 //     the folder and file icons in no element colour in the tree.
 //   - FileBrowserSpec.Menu: the entries of a folder have a context menu, see FileBrowser.MenuEntry. Default: false, none.
+//   - FileBrowserSpec.OptionsPlace, FileBrowser.SetOptionsPlace: the options bar below the entries, above them or
+//     not drawn, see Options and ActOption. Default: FileOptionsBelow.
 //   - FileEntry.OpenLink: enter opens this link as a folder. Default: false, a link is reported like a file.
 //   - FileBrowser.AddEntries, EndEntries: hand over a folder in parts. Default: SetEntries, in one piece.
 //   - FileFound.End, Limit: why a search stopped and the limit it hit, for the line under the matches. Default:

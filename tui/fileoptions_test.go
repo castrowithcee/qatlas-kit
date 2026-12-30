@@ -819,6 +819,42 @@ func TestFileBrowserOptionsViewKeepsItsSize(t *testing.T) {
 	}
 }
 
+// inOptionState loads an option browser in parts and brings it into state.
+func inOptionState(t *testing.T, state string, lang i18n.Lang, edit func(*FileBrowserSpec)) *FileBrowser {
+	t.Helper()
+	b := optionBrowser(t, lang, func(s *FileBrowserSpec) {
+		s.Columns = &FileColumns{true, true, true, true, true}
+		if edit != nil {
+			edit(s)
+		}
+	})
+	load := *b.Load([]string{"yard"}).Load
+	b.AddEntries(load, optionEntries())
+	for _, n := range []string{"compost", "notes.txt"} {
+		markName(t, b, n)
+		b.Act("toggle")
+	}
+	if state != "parts" {
+		b.EndEntries(load)
+	}
+	switch state {
+	case "range":
+		markName(t, b, "compost")
+		b.Act("range")
+		b.Act("down")
+		b.Act("down")
+	case "columns":
+		b.Act("columns")
+	case "hits":
+		r := typeFilter(t, b, "*rose")
+		b.SetMatches(*r.Search, FileFound{Matches: []FileMatch{{Path: []string{"yard", "Beds", "rose"}, Kind: FileDir},
+			{Path: []string{"yard", "rose.txt"}}}, End: FileSearchTimeLimit, Limit: 3})
+		b.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+		b.Act("toggle")
+	}
+	return b
+}
+
 func TestGoldenFileBrowserOptions(t *testing.T) {
 	for _, state := range []string{"selected", "range", "columns", "parts", "hits"} {
 		for _, tt := range []struct {
@@ -835,31 +871,7 @@ func TestGoldenFileBrowserOptions(t *testing.T) {
 		} {
 			name := "filebrowser.options." + state + "." + tt.variant + ".golden"
 			t.Run(name, func(t *testing.T) {
-				b := optionBrowser(t, tt.lang, func(s *FileBrowserSpec) { s.Columns = &FileColumns{true, true, true, true, true} })
-				load := *b.Load([]string{"yard"}).Load
-				b.AddEntries(load, optionEntries())
-				for _, n := range []string{"compost", "notes.txt"} {
-					markName(t, b, n)
-					b.Act("toggle")
-				}
-				if state != "parts" {
-					b.EndEntries(load)
-				}
-				switch state {
-				case "range":
-					markName(t, b, "compost")
-					b.Act("range")
-					b.Act("down")
-					b.Act("down")
-				case "columns":
-					b.Act("columns")
-				case "hits":
-					r := typeFilter(t, b, "*rose")
-					b.SetMatches(*r.Search, FileFound{Matches: []FileMatch{{Path: []string{"yard", "Beds", "rose"}, Kind: FileDir},
-						{Path: []string{"yard", "rose.txt"}}}, End: FileSearchTimeLimit, Limit: 3})
-					b.Update(tea.KeyPressMsg{Code: tea.KeyDown})
-					b.Act("toggle")
-				}
+				b := inOptionState(t, state, tt.lang, nil)
 				out, _ := b.View(looks(t)[tt.look], tt.w, 16)
 				checkGolden(t, name, out+"\n")
 			})
