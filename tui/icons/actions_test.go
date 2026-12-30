@@ -14,6 +14,7 @@ func TestActionsOfTheKitNameIconsOfTheSet(t *testing.T) {
 	}
 	actions := append(tui.StandardActions(), tui.SuggestedActions(nil)...)
 	actions = append(append(append(actions, tui.EditorActions()...), tui.LogViewActions()...), tui.TextViewActions()...)
+	actions = append(actions, tui.MarkdownViewActions()...)
 	actions = append(actions, tui.InboxAction(tui.LevelLetter, "N"), tui.UsageAction(tui.LevelLetter, "g"))
 	for _, a := range actions {
 		if a.IconName == "" {

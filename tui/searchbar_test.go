@@ -90,6 +90,11 @@ var searchSites = map[string]searchSite{
 		v.searching, v.query = true, newTextLine(query)
 		return v.View(st, width, height)
 	}},
+	"MarkdownView": {states: focusedOnly, draw: func(t *testing.T, st Styles, width, height int, query string, _ bool) (string, []Target) {
+		v := newMarkdown(t, MarkdownViewSpec{}, i18n.English, "")
+		v.searching, v.query = true, newTextLine(query)
+		return v.View(st, width, height)
+	}},
 	"LogView": {states: focusedOnly, draw: func(t *testing.T, st Styles, width, height int, query string, _ bool) (string, []Target) {
 		l := newLog(t, LogViewSpec{}, i18n.English)
 		l.searching, l.query = true, newTextLine(query)
