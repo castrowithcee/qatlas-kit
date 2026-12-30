@@ -105,6 +105,8 @@ type splitter struct {
 	take    func(number, off int64, line []byte) error
 	longest int
 	long    int
+	// dropping, if set, runs for each line that is only counted.
+	dropping func()
 
 	rest []byte
 	// number and off are those of the line that rest begins, and dropped what its beginning without rest takes.
@@ -148,6 +150,9 @@ func (l *splitter) give(line []byte, end int64) error {
 	l.rest, l.dropped = l.rest[:0], 0
 	if !whole {
 		l.long++
+		if l.dropping != nil {
+			l.dropping()
+		}
 		return nil
 	}
 	return l.take(number, off, bytes.TrimSuffix(line, []byte{'\r'}))

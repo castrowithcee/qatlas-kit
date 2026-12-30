@@ -31,10 +31,10 @@
 // A regular expression is always one of Go. Every way gives the same matches, in another order of the files; the
 // package checks each line a program finds. It reads the files itself although a program is allowed
 //
-//   - where the host lacks the program or the program refuses the search;
+//   - where the host lacks the program or xargs, or the program refuses the search;
 //   - for an expression with more than letters, signs, groups, choices, repetitions, classes of ASCII letters and
 //     digits and the ends of a line, for example with ".", a negated class or \b, which programs read differently;
-//   - for a text with control characters other than the tab;
+//   - for a text with characters that do not show, other than the tab, or that is no UTF-8;
 //   - where grep fails a short trial, as that of macOS does, which misses lines that are no UTF-8.
 //
 // That is slower for a host that is another device, since every file then comes over the connection. Status.Tool tells

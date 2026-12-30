@@ -33,31 +33,34 @@ func choose(ctx context.Context, t Tree, q Query) (tool, error) {
 	if !t.Files.Can(fsys.CanRun) || t.Files.Can(fsys.WindowsNames) || strings.ContainsAny(q.Text, "\r\n\x00") {
 		return tool{}, nil
 	}
+	expr, ok := portable(q)
+	if !ok || !t.UseRg && !t.UseGrep {
+		return tool{}, nil
+	}
+	if ok, err := succeeds(ctx, t, 0, "xargs", "-0", "true"); !ok || err != nil {
+		return tool{}, err
+	}
 	if t.UseRg {
-		if expr, ok := portable(q, "$"); ok {
-			w := tool{name: "rg", args: rgArgs(q, expr), output: rgOutput}
-			if ok, err := w.try(ctx, t); ok || err != nil {
-				return w, err
-			}
+		w := tool{name: "rg", args: rgArgs(q, expr), output: rgOutput}
+		if ok, err := w.try(ctx, t); ok || err != nil {
+			return w, err
 		}
 	}
 	if t.UseGrep {
-		if expr, ok := portable(q, "(\r$|$)"); ok {
-			w := tool{name: "grep", args: grepArgs(q, expr), output: grepOutput}
-			ok, err := w.try(ctx, t)
-			if ok && err == nil {
-				ok, err = findsAll(ctx, t)
-			}
-			if ok || err != nil {
-				return w, err
-			}
+		w := tool{name: "grep", args: grepArgs(q, expr), output: grepOutput}
+		ok, err := w.try(ctx, t)
+		if ok && err == nil {
+			ok, err = findsAll(ctx, t)
+		}
+		if ok || err != nil {
+			return w, err
 		}
 	}
 	return tool{}, nil
 }
 
 // portable returns q as an expression for a program, and false where no program should have it.
-func portable(q Query, end string) (string, bool) {
+func portable(q Query) (string, bool) {
 	text, flags := q.Text, syntax.Perl
 	if !q.Regexp {
 		text = regexp.QuoteMeta(text)
@@ -69,7 +72,7 @@ func portable(q Query, end string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	s := shared{exact: q.Case, end: end}
+	s := shared{exact: q.Case}
 	ok := s.write(re)
 	return s.String(), ok
 }
@@ -100,7 +103,7 @@ func (h *hits) bad() error {
 
 func rgArgs(q Query, expr string) []string {
 	// Without mmap rg sees a zero byte wherever it is, and no encoding is guessed, as the package does neither.
-	return common([]string{"rg", "--no-config", "--json", "--no-mmap", "--encoding", "none", "--crlf"}, q, expr)
+	return common([]string{"rg", "--no-config", "--json", "--no-mmap", "--encoding", "none"}, q, expr)
 }
 
 func grepArgs(q Query, expr string) []string {
@@ -124,12 +127,16 @@ const utf8Locale = "LC_ALL=C.UTF-8"
 
 // try searches an empty file. It returns false where the host lacks the program or the program refuses the expression.
 func (w tool) try(ctx context.Context, t Tree) (bool, error) {
-	args := append(append([]string{}, locale...), append(w.args, "/dev/null")...)
+	return succeeds(ctx, t, 1, append(append([]string{}, locale...), append(w.args, "/dev/null")...)...)
+}
+
+// succeeds says whether the host has a program and it ends with a code up to most.
+func succeeds(ctx context.Context, t Tree, most int, args ...string) (bool, error) {
 	code, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Args: args})
 	if errors.Is(err, fsys.ErrNotExist) || errors.Is(err, fsys.ErrPermission) || errors.Is(err, fsys.ErrUnsupported) {
 		return false, nil
 	}
-	return err == nil && code <= 1, err
+	return err == nil && code <= most, err
 }
 
 // limited keeps the beginning of what is written.
@@ -211,6 +218,7 @@ const flushAt = 1000
 func grepOutput(ctx context.Context, s *Search, t Tree) (io.Writer, func() error) {
 	l := &splitter{longest: maxName + s.maxLine}
 	var begun []byte
+	l.dropping = func() { begun = nil }
 	var found []Match
 	last, ofLast := "", 0
 	flush := func() error {
@@ -262,7 +270,6 @@ func grepOutput(ctx context.Context, s *Search, t Tree) (io.Writer, func() error
 			}
 			last, ofLast = file, 0
 		}
-		text = bytes.TrimSuffix(text, []byte{'\r'})
 		if len(text) > s.maxLine {
 			s.long(1)
 		} else if ofLast <= s.maxMatches && s.hits.first(text, 0) != nil {

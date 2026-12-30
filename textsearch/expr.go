@@ -9,12 +9,10 @@ import (
 )
 
 // shared writes expressions so that rg and every grep -E find at least the lines Go finds: from letters, signs, small
-// classes, groups, choices, repetitions and the ends of a line. Which of these lines count, the package judges itself.
+// classes, groups, choices, repetitions and the ends of a line. More lines are fine. Which of these lines count, the package judges itself.
 type shared struct {
 	strings.Builder
 	exact bool
-	// end is what stands for the end of a line.
-	end string
 }
 
 // write returns false for an expression that a program might read differently.
@@ -36,7 +34,8 @@ func (s *shared) write(re *syntax.Regexp) bool {
 		s.WriteString("^")
 		return true
 	case syntax.OpEndText, syntax.OpEndLine:
-		s.WriteString(s.end)
+		// Programs differ on the carriage return of CRLF, so the end stands for nothing here.
+		s.WriteString("()")
 		return true
 	case syntax.OpCapture:
 		return s.group(re.Sub[0])

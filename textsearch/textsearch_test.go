@@ -265,6 +265,10 @@ func TestWithoutThePrograms(t *testing.T) {
 	}
 	root := fsys.ParsePath(t.TempDir())
 	write(t, root, map[string]string{"f": "needle"})
+	tree = Tree{Files: without{device(t), "xargs"}, Root: root, UseRg: true, UseGrep: true}
+	if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil || st.Tool != "" {
+		t.Errorf("without xargs: %q, %+v", short(found), st)
+	}
 	tree = Tree{Files: without{device(t), "rg"}, Root: root, UseRg: true, UseGrep: true}
 	if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil || !usedAs(st, "grep") {
 		t.Errorf("without rg: %q, %+v", short(found), st)
@@ -322,6 +326,22 @@ func TestSameTextInEveryWay(t *testing.T) {
 	}
 }
 
+// TestLongLineBelowOddName has a name with a line break before a line that is too long for the output of grep.
+func TestLongLineBelowOddName(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows takes no such names")
+	}
+	root := fsys.ParsePath(t.TempDir())
+	write(t, root, map[string]string{"a\nb": strings.Repeat("y", maxName+1000) + "needle", "a:1": "needle\r\r\n"})
+	for name, tree := range ways(t, root) {
+		tree.MaxLine = 100
+		found, st := lookFor(t, tree, Query{Text: "needle"})
+		if got := short(found); !slices.Equal(got, []string{"a:1:1:[needle]\r"}) || st.LongLines != 1 || st.Err != nil {
+			t.Errorf("%q: %q, %+v", name, got, st)
+		}
+	}
+}
+
 func TestLimits(t *testing.T) {
 	root := fsys.ParsePath(t.TempDir())
 	write(t, root, map[string]string{"big": "needle\n" + strings.Repeat("x", 100), "small": "needle\nneedle\n"})
@@ -358,7 +378,7 @@ func TestExpressionsInEveryWay(t *testing.T) {
 	}
 	write(t, root, map[string]string{
 		"signs": signs.String(),
-		"text":  "a1\r\nab\xff2\n\u0663\nTASK \u212a \u017f\nfoofoo bar\nx\ry\nneedles\nGrün 12\n",
+		"text":  "a1\r\nab\xff2\n\u0663\nTASK \u212a \u017f\nfoofoo bar\nx\ry\nneedles\nGrün 12\n\r\nb abc\r\r\n",
 	})
 	for _, c := range []struct {
 		text string
@@ -366,7 +386,7 @@ func TestExpressionsInEveryWay(t *testing.T) {
 		tool bool
 	}{
 		{`^a[0-9]$`, true}, {`\d+$`, true}, {`(foo){2} bar`, true}, {`(foo|needle)s?$`, true}, {`[a-z]+k`, true}, {`[k-s]`, true},
-		{`^\w+$`, true}, {`grün \d{1,}`, true}, {`^x$|^y`, true}, {`a*?b`, true}, {`needle`, true},
+		{`^\w+$`, true}, {`grün \d{1,}`, true}, {`^x$|^y`, true}, {`a*?b`, true}, {`needle`, true}, {`$^`, true}, {`abc$|b`, true},
 		{`b.2`, false}, {`[^a-z]2`, false}, {`\bfoo`, false}, {`\s`, false}, {`\pN`, false}, {`(?i)TASK`, false}, {`foo|`, false},
 		{`[[:punct:]]`, false}, {`\Qa.\E.`, false},
 	} {
