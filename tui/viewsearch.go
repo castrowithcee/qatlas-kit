@@ -112,6 +112,7 @@ func (s *viewSearch) info(text Translator) string {
 func (s *viewSearch) button(id ActionID, text Translator, info string, styles Styles) logButton {
 	b := logButton{action: id, full: text.Lookup(TextKeySearch)}
 	if s.needle != "" {
+		b.verbatim = true
 		b.full = logQueryTail(s.query.String(), styles.Glyph(GlyphEllipsis))
 		if info != "" {
 			b.full += " " + info
