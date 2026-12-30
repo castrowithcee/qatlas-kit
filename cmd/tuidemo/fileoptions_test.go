@@ -243,3 +243,27 @@ func TestSampleFolderWorksWithoutLinks(t *testing.T) {
 		t.Errorf("view:\n%s", m.view)
 	}
 }
+
+// The switch moves the options below, above and into a bar of the block, where a click acts as below.
+func TestFilesMoveTheOptionsBar(t *testing.T) {
+	m, b := filesPage(t)
+	row := func(text string) int {
+		return slices.IndexFunc(strings.Split(m.view, "\n"), func(l string) bool { return strings.Contains(l, text) })
+	}
+	for _, want := range []struct {
+		place  tui.FileOptionsPlace
+		option string
+		above  bool
+	}{{tui.FileOptionsBelow, "hidden entries", false}, {tui.FileOptionsAbove, "hidden entries", true},
+		{tui.FileOptionsNone, "<hidden entries>", true}, {tui.FileOptionsBelow, "hidden entries", false}} {
+		m.refresh()
+		if b.options != want.place || (row(want.option) < row("notes.txt")) != want.above || row(want.option) < 0 {
+			t.Fatalf("place %d, want %d:\n%s", b.options, want.place, m.view)
+		}
+		shown := b.browser.ShowsHidden()
+		if !clickWhere(m, func(r tui.MouseResult) bool { return r.Action == actFileHidden && r.Item != "" }) || b.browser.ShowsHidden() == shown {
+			t.Errorf("place %d: the click does not switch", want.place)
+		}
+		pressKey(m, "B")
+	}
+}

@@ -139,6 +139,8 @@ type FileBrowserSpec struct {
 	// PlainIcons turns the icons by file type off: the list and the matches show none, and the tree those of folders
 	// and files in no element colour.
 	PlainIcons bool
+	// OptionsPlace is where the bar with the controls of the options stands, below the entries by default.
+	OptionsPlace FileOptionsPlace
 }
 
 // FileLoad asks the application for the entries of one folder. Dir is the folder as the names of its parts
@@ -301,7 +303,7 @@ type fileListing struct {
 const (
 	fileCrumbRef = "\x00p"
 	fileHeadRef  = "\x00h" // followed by the FileSortBy of a column title
-	fileCtlRef   = "\x00c" // a control of the status line, which carries its action
+	fileCtlRef   = "\x00c" // a control of the options bar, which carries its action
 )
 
 // NewFileBrowser checks spec and returns a browser at the root with nothing loaded; Load asks for the first
@@ -334,6 +336,9 @@ func NewFileBrowser(spec FileBrowserSpec, keys *Keymap, text Translator) (*FileB
 	}
 	if spec.Hidden > FileHiddenShown {
 		errs = append(errs, fmt.Errorf("file browser: unknown value %d for hidden entries", spec.Hidden))
+	}
+	if spec.OptionsPlace > FileOptionsNone {
+		errs = append(errs, fmt.Errorf("file browser: unknown place %d for the options", spec.OptionsPlace))
 	}
 	for i, b := range spec.Actions {
 		switch {
@@ -1028,7 +1033,7 @@ func (b *FileBrowser) Act(id ActionID) (FileResult, bool) {
 
 // Click handles a click on a target the browser drew, as the MouseMap of its targets reports it: a part of
 // the path line goes to that folder, a click on a row marks it and a double click opens it, a box selects or unselects its entry and
-// never opens it, a column title sorts by the column or turns the direction, and a control of the status line
+// never opens it, a column title sorts by the column or turns the direction, and a control of the options bar
 // acts as its key. While a range is chosen a click on a row or its box ends the range there. A button of the action bar is no target
 // of the browser: its click comes as MouseResult.Action, which the application runs with Act.
 func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
@@ -1046,11 +1051,7 @@ func (b *FileBrowser) Click(r MouseResult) (FileResult, bool) {
 		return b.request(slices.Clone(b.dir[:depth]), ""), true
 	}
 	if r.Item == fileCtlRef {
-		if b.ranging() {
-			b.list.part.from = "" // also while a filter is typed, where the back key belongs to the filter
-			return FileResult{}, true
-		}
-		return b.Act(r.Action)
+		return b.ActOption(r.Action)
 	}
 	if b.choosing {
 		return FileResult{}, b.chooseClick(r)
@@ -1191,9 +1192,10 @@ func (b *FileBrowser) pathLine(styles Styles, width int) (string, []Target) {
 }
 
 // View draws the browser with styles in width by height cells: the path line, the table and, with
-// FileBrowserSpec.Select, Sort, Hidden or Columns, the status line with a control for each, which wraps where the
-// width is short and gives way where the height is. It returns a target for every part of the path, every row,
-// every box, every column title that sorts and every control, counted from the top left.
+// FileBrowserSpec.Select, Sort, Hidden or Columns, the options bar with a control for each, which wraps where the
+// width is short and gives way where the height is. OptionsPlace puts that bar below or above the table, or nowhere.
+// It returns a target for every part of the path, every row, every box, every column title that sorts and every
+// control, counted from the top left.
 func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) {
 	width, height = max(width, 0), max(height, 0)
 	if width == 0 || height == 0 {
@@ -1210,7 +1212,11 @@ func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) 
 	if failed := b.failedNote(); failed != "" {
 		note = b.list.note(failed, width, styles)
 	}
-	controls, cts := b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
+	var controls []string
+	var cts []Target
+	if b.spec.OptionsPlace != FileOptionsNone {
+		controls, cts = b.statusLine(styles, width, height-1-len(note)-fileRowsFloor)
+	}
 	b.drawTitles(styles)
 	b.list.spec.Menu = b.spec.Menu && !b.hits
 	body, ts := b.list.View(styles, width, max(height-1-len(note)-len(controls), 1))
@@ -1219,10 +1225,17 @@ func (b *FileBrowser) View(styles Styles, width, height int) (string, []Target) 
 			ts[i].bar.part = b
 		}
 	}
-	lines := append([]string{path}, strings.Split(body, "\n")...)
+	lines := []string{path}
+	if b.spec.OptionsPlace == FileOptionsAbove {
+		targets = append(targets, OffsetTargets(cts, 0, len(lines))...)
+		lines = append(lines, controls...)
+	}
+	targets = append(targets, OffsetTargets(ts, 0, len(lines))...)
+	lines = append(lines, strings.Split(body, "\n")...)
 	lines = append(lines, note...)
-	targets = append(targets, OffsetTargets(ts, 0, 1)...)
-	targets = append(targets, OffsetTargets(cts, 0, len(lines))...)
-	lines = append(lines, controls...)
+	if b.spec.OptionsPlace == FileOptionsBelow {
+		targets = append(targets, OffsetTargets(cts, 0, len(lines))...)
+		lines = append(lines, controls...)
+	}
 	return finishPage(lines, targets, width, height)
 }

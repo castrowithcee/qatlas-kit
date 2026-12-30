@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -50,7 +51,7 @@ type fileOptionKey struct {
 	label TextID
 }
 
-// optionKeys are the keys of the options in the order of the status line.
+// optionKeys are the keys of the options in the order of their bar.
 func (s FileBrowserSpec) optionKeys() []fileOptionKey {
 	k := s.Keys
 	sorts, hidden, columns := s.Sort.By != FileSortNone, s.Hidden != FileHiddenAsGiven, s.Columns != nil
@@ -104,29 +105,80 @@ func (b *FileBrowser) optionKey(id ActionID) bool {
 	return true
 }
 
-// fileRowsFloor is the height the table keeps before the status line gives way: the titles, the rule and three
-// rows.
-const fileRowsFloor = 5
+// FileOptionsPlace says where a file browser draws the bar with the controls of its options.
+type FileOptionsPlace uint8
 
-// fileChip is one part of the status line, a control where it has an action.
-type fileChip struct {
-	text   string
-	action ActionID
+const (
+	// FileOptionsBelow draws the bar under the entries.
+	FileOptionsBelow FileOptionsPlace = iota
+	// FileOptionsAbove draws the bar between the path line and the entries.
+	FileOptionsAbove
+	// FileOptionsNone draws no bar, so the application can draw one from FileBrowser.Options. The keys of the
+	// options work all the same.
+	FileOptionsNone
+)
+
+// SetOptionsPlace moves the bar of the options, as FileBrowserSpec.OptionsPlace does at the start. An unknown
+// place changes nothing.
+func (b *FileBrowser) SetOptionsPlace(p FileOptionsPlace) error {
+	if p > FileOptionsNone {
+		return fmt.Errorf("file browser: unknown place %d for the options", p)
+	}
+	b.spec.OptionsPlace = p
+	return nil
 }
 
-// chips are the parts of the status line: the state of every option that is on, each the control that changes
-// it.
-func (b *FileBrowser) chips(styles Styles) []fileChip {
+// FileOption is one part of the bar of the options: a control where Action is set, else a text that informs.
+type FileOption struct {
+	// Action is what ActOption takes for this control: the key of the option, or FileBrowserKeys.Back for the
+	// control that drops a range.
+	Action ActionID
+	// Text is the text in the language of the browser, escaped for drawing, without a box or an arrow.
+	Text string
+	// Switch marks a control with two states, of which On is the one in force.
+	Switch, On bool
+
+	styled bool
+	style  TextStyle
+}
+
+// Options are the parts of the bar of the options as the browser draws it now, wherever it stands and also with
+// FileOptionsNone: the number of selected entries, a control for every option that is on, while a range is chosen
+// the way to drop it and the text that says how to end it, and while the columns are chosen the control that ends
+// that. The direction of the order is in Sort.
+func (b *FileBrowser) Options() []FileOption {
+	switch {
+	case b.choosing:
+		return []FileOption{b.doneOption()}
+	case b.ranging():
+		return b.rangeOptions(func(name string) string { return name })
+	}
+	return b.options()
+}
+
+// ActOption does what a click on the control of the bar with this action does, for a bar the application draws:
+// the action of the key, except that while a range is chosen every control drops the range.
+func (b *FileBrowser) ActOption(id ActionID) (FileResult, bool) {
+	if b.ranging() {
+		b.list.part.from = "" // also while a filter is typed, where the back key belongs to the filter
+		return FileResult{}, true
+	}
+	return b.Act(id)
+}
+
+// options are the parts of the bar outside a range and the choice of columns.
+func (b *FileBrowser) options() []FileOption {
 	k := b.spec.Keys
 	label := func(id TextID, args ...any) string { return Escape(b.text.Lookup(id, args...)) }
-	var out []fileChip
+	var out []FileOption
 	if b.spec.Select {
 		style := StyleHint
 		if b.selected.count > 0 {
 			style = StyleActive
 		}
-		out = append(out, fileChip{styles.Render(style, label(TextFileSelected, b.selected.count)), ""},
-			fileChip{label(TextFileRange), k.Range}, fileChip{label(TextFileUnselect), k.Unselect})
+		out = append(out, FileOption{Text: label(TextFileSelected, b.selected.count), styled: true, style: style},
+			FileOption{Action: k.Range, Text: label(TextFileRange)},
+			FileOption{Action: k.Unselect, Text: label(TextFileUnselect)})
 	}
 	if b.sort.By != FileSortNone && !b.hits {
 		by := []TextID{TextFileByName, TextFileBySize, TextFileByModified, TextFileByType}[b.sort.By-FileSortName]
@@ -134,31 +186,71 @@ func (b *FileBrowser) chips(styles Styles) []fileChip {
 		if b.sort.Descending {
 			way = TextFileDescending
 		}
-		out = append(out, fileChip{label(TextFileSortedBy, b.text.Lookup(by)), k.Sort},
-			fileChip{styles.Glyph(b.sort.glyph()) + " " + label(way), k.Reverse},
-			fileChip{styles.TickBox(b.sort.DirsFirst) + " " + label(TextFileDirsFirst), k.DirsFirst})
+		out = append(out, FileOption{Action: k.Sort, Text: label(TextFileSortedBy, b.text.Lookup(by))},
+			FileOption{Action: k.Reverse, Text: label(way)},
+			FileOption{Action: k.DirsFirst, Text: label(TextFileDirsFirst), Switch: true, On: b.sort.DirsFirst})
 	}
 	if b.spec.Hidden != FileHiddenAsGiven {
-		out = append(out, fileChip{styles.TickBox(b.showHidden) + " " + label(TextFileHidden), k.Hidden})
+		out = append(out, FileOption{Action: k.Hidden, Text: label(TextFileHidden), Switch: true, On: b.showHidden})
 	}
 	if b.chooser != nil {
-		out = append(out, fileChip{label(TextFileColumns), k.Columns})
+		out = append(out, FileOption{Action: k.Columns, Text: label(TextFileColumns)})
 	}
 	return out
 }
 
-// statusLine is the status line in at most rows lines. While a range is chosen it says how to end it, in as many
-// lines as before, so no row moves away under the pointer.
+// rangeOptions are the parts while a range is chosen, with the name of its start as cut leaves it.
+func (b *FileBrowser) rangeOptions(cut func(string) string) []FileOption {
+	k := b.spec.Keys
+	_, name, _ := b.place(b.list.part.from)
+	return []FileOption{
+		{Action: k.Back, Text: Escape(b.text.Lookup(TextFileRangeCancel)), styled: true, style: StyleActive},
+		{Text: Escape(b.text.Lookup(TextFileRangeFrom, cut(Escape(name)), b.keys.Label(k.Range))), styled: true, style: StyleWarn},
+	}
+}
+
+func (b *FileBrowser) doneOption() FileOption {
+	return FileOption{Action: b.spec.Keys.Columns, Text: Escape(b.text.Lookup(TextFileDone))}
+}
+
+// fileRowsFloor is the height the table keeps before the bar of the options gives way: the titles, the rule and
+// three rows.
+const fileRowsFloor = 5
+
+// fileChip is one part of the bar as drawn, a control where it has an action.
+type fileChip struct {
+	text   string
+	action ActionID
+}
+
+// chips draws the parts of the bar with their boxes, arrow and styles.
+func (b *FileBrowser) chips(styles Styles, options []FileOption) []fileChip {
+	out := make([]fileChip, len(options))
+	for i, o := range options {
+		text := o.Text
+		switch {
+		case o.Switch:
+			text = styles.TickBox(o.On) + " " + text
+		case o.Action != "" && o.Action == b.spec.Keys.Reverse:
+			text = styles.Glyph(b.sort.glyph()) + " " + text
+		}
+		if o.styled {
+			text = styles.Render(o.style, text)
+		}
+		out[i] = fileChip{text, o.Action}
+	}
+	return out
+}
+
+// statusLine is the bar of the options in at most rows lines. While a range is chosen it says how to end it, in as
+// many lines as before, so no row moves away under the pointer.
 func (b *FileBrowser) statusLine(styles Styles, width, rows int) ([]string, []Target) {
-	lines, targets := styles.chipLines(b.chips(styles), width, rows)
+	lines, targets := styles.chipLines(b.chips(styles, b.options()), width, rows)
 	if !b.ranging() || len(lines) == 0 {
 		return lines, targets
 	}
-	k := b.spec.Keys
-	_, name, _ := b.place(b.list.part.from)
-	name = styles.Truncate(Escape(name), 24)
-	say, targets := styles.chipLines([]fileChip{{styles.Render(StyleActive, Escape(b.text.Lookup(TextFileRangeCancel))), k.Back},
-		{styles.Render(StyleWarn, Escape(b.text.Lookup(TextFileRangeFrom, name, b.keys.Label(k.Range)))), ""}}, width, len(lines))
+	cut := func(name string) string { return styles.Truncate(name, 24) }
+	say, targets := styles.chipLines(b.chips(styles, b.rangeOptions(cut)), width, len(lines))
 	return append(say, make([]string, len(lines)-len(say))...), targets
 }
 
@@ -276,12 +368,25 @@ func (b *FileBrowser) chosen(open ItemID, handled bool) bool {
 	return handled
 }
 
-// chooserView draws the choice of columns under the path line in place of the entries.
+// chooserView draws the choice of columns under the path line in place of the entries, with the control that ends
+// it where the bar of the options stands.
 func (b *FileBrowser) chooserView(path string, targets []Target, styles Styles, width, height int) (string, []Target) {
-	done, dts := styles.chipLines([]fileChip{{Escape(b.text.Lookup(TextFileDone)), b.spec.Keys.Columns}}, width, height-1-fileRowsFloor)
+	var done []string
+	var dts []Target
+	if b.spec.OptionsPlace != FileOptionsNone {
+		done, dts = styles.chipLines(b.chips(styles, []FileOption{b.doneOption()}), width, height-1-fileRowsFloor)
+	}
 	body, ts := b.chooser.View(styles, width, max(height-1-len(done), 1))
-	lines := append([]string{path}, strings.Split(body, "\n")...)
-	targets = append(targets, OffsetTargets(ts, 0, 1)...)
-	targets = append(targets, OffsetTargets(dts, 0, len(lines))...)
-	return finishPage(append(lines, done...), targets, width, height)
+	lines := []string{path}
+	if b.spec.OptionsPlace == FileOptionsAbove {
+		targets = append(targets, OffsetTargets(dts, 0, len(lines))...)
+		lines = append(lines, done...)
+	}
+	targets = append(targets, OffsetTargets(ts, 0, len(lines))...)
+	lines = append(lines, strings.Split(body, "\n")...)
+	if b.spec.OptionsPlace == FileOptionsBelow {
+		targets = append(targets, OffsetTargets(dts, 0, len(lines))...)
+		lines = append(lines, done...)
+	}
+	return finishPage(lines, targets, width, height)
 }
