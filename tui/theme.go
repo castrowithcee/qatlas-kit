@@ -20,14 +20,16 @@ type TerminalColors struct {
 	ANSI                   [16]Color
 }
 
-// Theme is one theme as data. A hand-picked theme sets Profiles, which must hold a true-colour palette and
-// may hold a 256- and a 16-colour one; a missing 256-colour palette is stepped down from the true-colour one,
-// a missing 16-colour palette falls back to the plain palette. A scheme theme sets Scheme instead and is
+// Theme is one theme as data. A hand-picked theme sets Profiles, which must hold a true-colour palette and may hold
+// a 256- and a 16-colour one; a missing 256-colour palette is stepped down from the true-colour one, a missing
+// 16-colour palette falls back to the plain palette. Its Terminal, which may stay nil, holds the colours for the
+// output of programs shown inside the application and changes no palette. A scheme theme sets Scheme instead and is
 // derived from it as the terminal theme is derived from the terminal. Every theme paints its ground.
 type Theme struct {
 	Name     string
 	Profiles map[ColorProfile]Palette
 	Scheme   *TerminalColors
+	Terminal *TerminalColors
 }
 
 // ThemeSet holds the themes an application offers: the terminal theme first, then the application's own,
@@ -41,6 +43,7 @@ type themeEntry struct {
 	terminal bool
 	profiles map[ColorProfile]Palette
 	scheme   *schemeColors
+	colors   *TerminalColors // nil for a theme without colours of its own
 }
 
 type schemeColors struct {
@@ -51,11 +54,11 @@ type schemeColors struct {
 // themeName is the form of a theme name: it is stored in preferences and shown untranslated.
 var themeName = regexp.MustCompile(`^[a-z0-9]+(?:[ ._-][a-z0-9]+)*$`)
 
-// NewThemeSet builds the themes of an application from its own themes extra and the built-in ones. It
-// rejects an invalid or repeated name, a theme with both or neither of Profiles and Scheme, a colour that is
-// not of its profile's form, a hand-picked palette whose text does not reach 4.5:1 on its ground and fills or
-// whose dimmed text does not reach 3:1, one with a syntax role or an element colour that does not read, and a scheme
-// that cannot be derived. The themes are copied.
+// NewThemeSet builds the themes of an application from its own themes extra and the built-in ones. It rejects an
+// invalid or repeated name, a theme with both or neither of Profiles and Scheme or with both Scheme and Terminal, a
+// colour that is not of its profile's form, a hand-picked palette whose text does not reach 4.5:1 on its ground and
+// fills or whose dimmed text does not reach 3:1, one with a syntax role or an element colour that does not read,
+// and a scheme that cannot be derived. The themes are copied.
 func NewThemeSet(extra []Theme) (*ThemeSet, error) {
 	set := &ThemeSet{themes: []themeEntry{{name: ThemeTerminal, terminal: true}}}
 	var errs []error
@@ -97,6 +100,8 @@ func newThemeEntry(t Theme) (themeEntry, error) {
 	switch {
 	case t.Scheme != nil && t.Profiles != nil:
 		return themeEntry{}, fmt.Errorf("theme %q has both palettes and a scheme", t.Name)
+	case t.Scheme != nil && t.Terminal != nil:
+		return themeEntry{}, fmt.Errorf("theme %q has both a scheme and terminal colours", t.Name)
 	case t.Scheme != nil:
 		s, err := schemeOf(*t.Scheme)
 		if err != nil {
@@ -105,7 +110,8 @@ func newThemeEntry(t Theme) (themeEntry, error) {
 		if _, ok := mixPalette(s.fg, s.bg, &s.ansi); !ok {
 			return themeEntry{}, fmt.Errorf("theme %q: the scheme's text reads below %.1f:1 on its background or its fills", t.Name, textContrast)
 		}
-		return themeEntry{name: t.Name, scheme: &s}, nil
+		colors := *t.Scheme
+		return themeEntry{name: t.Name, scheme: &s, colors: &colors}, nil
 	}
 	if _, ok := t.Profiles[ProfileTrueColor]; !ok {
 		return themeEntry{}, fmt.Errorf("theme %q has no true-colour palette", t.Name)
@@ -119,7 +125,15 @@ func newThemeEntry(t Theme) (themeEntry, error) {
 	for profile, p := range profiles {
 		profiles[profile] = p.withElements()
 	}
-	return themeEntry{name: t.Name, profiles: profiles}, nil
+	e := themeEntry{name: t.Name, profiles: profiles}
+	if t.Terminal != nil {
+		if _, err := schemeOf(*t.Terminal); err != nil {
+			return themeEntry{}, fmt.Errorf("theme %q: terminal colours: %w", t.Name, err)
+		}
+		colors := *t.Terminal
+		e.colors = &colors
+	}
+	return e, nil
 }
 
 // checkPalette requires every role of a hand-picked palette in the form of its profile, distinct category
@@ -230,6 +244,18 @@ func (s *ThemeSet) Resolve(name string, profile ColorProfile, charset CharsetMod
 	st.palette = t.palette(profile, terminal)
 	st.paints = !t.terminal && st.palette.Base != ""
 	return st, known
+}
+
+// TerminalColors returns the foreground, background and all 16 ANSI colours of the theme name, for an application
+// that shows the output of other programs in the colours of its theme. It reports false for a theme without colours
+// of its own: the terminal theme, whose colours are those of the outer terminal, a hand-picked theme without
+// Terminal, and a name the set does not hold.
+func (s *ThemeSet) TerminalColors(name string) (TerminalColors, bool) {
+	t, known := s.named(name)
+	if !known || t.colors == nil {
+		return TerminalColors{}, false
+	}
+	return *t.colors, true
 }
 
 // AsksTerminalColors reports whether the theme name derives its colours from the terminal under profile, so
