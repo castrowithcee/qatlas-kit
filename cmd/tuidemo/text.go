@@ -316,6 +316,7 @@ const (
 	textFileRoot      tui.TextID = "demo.file.root"
 	textFileTake      tui.TextID = "demo.file.take"
 	textFileClear     tui.TextID = "demo.file.clear"
+	textFileBar       tui.TextID = "demo.file.optionsbar"
 	textFileChosen    tui.TextID = "demo.file.chosen"
 	textFileChosenMsg tui.TextID = "demo.file.chosen.msg"
 	textFileNeedFile  tui.TextID = "demo.file.need"
@@ -709,6 +710,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFileRoot:      "sample folder",
 			textFileTake:      "choose file",
 			textFileClear:     "clear chosen file",
+			textFileBar:       "move options",
 			textFileChosen:    "File: %s",
 			textFileChosenMsg: "File %s chosen",
 			textFileNeedFile:  "Mark a file, not a folder.",
@@ -1097,6 +1099,7 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textFileRoot:      "Beispielordner",
 			textFileTake:      "Datei wählen",
 			textFileClear:     "Datei vergessen",
+			textFileBar:       "Optionen versetzen",
 			textFileChosen:    "Datei: %s",
 			textFileChosenMsg: "Datei %s gewählt",
 			textFileNeedFile:  "Markiere eine Datei, keinen Ordner.",

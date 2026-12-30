@@ -1,0 +1,39 @@
+// Package filesearch finds files and folders below a folder of any host of fsys by a part of their path, up to the
+// whole host, and gives matches while the tree is still read.
+//
+// Read starts to read a Tree and returns an Index, which fills until the reading ends or its context does.
+// Index.Status says how far it is and whether a limit was reached (Status.Cut); Index.Wait returns once it has
+// ended. A Finder matches the index against a query at any time, also while it fills, and Marks tells which bytes
+// of a path the query matches. A folder that cannot be read is counted in Status.Unreadable and is no failure;
+// a root that cannot be read and a lost connection end the reading with Status.Err.
+//
+// The package only reads. Names come from the host as bytes and may hold a line break or terminal escape codes, so
+// quote them before showing them.
+//
+// # Always enforced
+//
+// No program is started unless Tree.UseFind or Tree.UseGit asks for it. Programs get their arguments without a
+// shell, and no name from the host becomes an option; Git runs with core.fsmonitor off, so that a repository
+// names no program to start.
+//
+// Links are entries and are never followed below the root. A root that is itself a link to a folder is read
+// through it. A search from above leaves out the folders of System, also with All and UseFind. They are
+// recognised by their path: a root that is one of them or lies below one is read as asked, and a link as root is
+// judged by its own path, not by its target.
+//
+// The reading keeps to the rights of the user (fsys.OwnRights). Names that would lead out of the tree are
+// skipped. Git may say up to 16 MiB about one repository, beyond which nothing of it is left out, and a name from
+// find may have up to 64 KiB, beyond which the reading fails.
+//
+// # Options
+//
+//   - Tree.UseFind: the find of the host reads the tree, for a host that is another device. Default: the folders
+//     are listed. They are listed as well without find and on a host with fsys.WindowsNames.
+//   - Tree.UseGit: Git says what it ignores, which is left out. Default: nothing is left out for Git.
+//   - Tree.Hidden: also entries whose name begins with a dot or that the system hides. Default: left out.
+//   - Tree.All: also the folders of Excluded and, with UseGit, what Git ignores. Default: left out.
+//   - Tree.Regular: only folders and regular files. Default: every entry.
+//   - Tree.MaxEntries: how many entries the index takes. Default: 1,000,000.
+//   - Tree.MaxBytes: how long all paths together may be. Default: 200 MiB.
+//   - NewFinder's limit: how many of the best matches a Finder keeps. There is no default.
+package filesearch

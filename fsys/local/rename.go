@@ -2,7 +2,6 @@ package local
 
 import (
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -46,15 +45,5 @@ func sameEntry(from, to string) bool {
 		return false
 	}
 	defer dir.Close()
-	for {
-		names, err := dir.Readdirnames(partSize)
-		for _, name := range names {
-			if name == filepath.Base(to) {
-				return false
-			}
-		}
-		if err != nil {
-			return err == io.EOF
-		}
-	}
+	return unlisted(dir, filepath.Base(to))
 }

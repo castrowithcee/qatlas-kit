@@ -213,10 +213,10 @@ func (t Target) tipAction() ActionID {
 }
 
 // tipped is the target whose tooltip the cell shows and what tells it from another one. A target with nothing but a Tip
-// takes no click, so its place tells it apart.
+// or a TipKey takes no click, so its place tells it apart.
 func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
 	t, ok := m.at(x, y, func(t Target) bool {
-		return t.element() || t.Zone == "" && (t.Tip != "" || t.tipName != "" || t.card != nil)
+		return t.element() || t.Zone == "" && (t.Tip != "" || t.TipKey != "" || t.tipName != "" || t.card != nil)
 	})
 	if ok && !t.element() {
 		return t, clickSpot{owner: t.Rect}, true
@@ -226,7 +226,7 @@ func (m *MouseMap) tipped(x, y int) (Target, clickSpot, bool) {
 }
 
 func (t Target) hasTip() bool {
-	return !t.noTip && t.Zone != ZoneOutside && (t.card != nil || t.Tip != "" || t.tipName != "" || t.tipText != "" || t.tipAction() != "")
+	return !t.noTip && t.Zone != ZoneOutside && (t.card != nil || t.Tip != "" || t.TipKey != "" || t.tipName != "" || t.tipText != "" || t.tipAction() != "")
 }
 
 // shownIn is the text the rows of a screen show at r, its words apart by one space.
@@ -256,8 +256,8 @@ func (t Target) tipLines(styles Styles, spec TooltipSpec, width int, shown strin
 		return nil
 	}
 	text, key := t.Tip, t.TipKey
-	if text == "" {
-		key = ""
+	if text == "" && key != "" {
+		return []string{styles.Render(StyleFooterKey, styles.Truncate(Escape(key), width))}
 	}
 	if action := t.tipAction(); text == "" && action != "" && spec.Keys != nil {
 		// The action bar holds the way that acts here, such as f4; the overview is named by one key everywhere.

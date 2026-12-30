@@ -98,6 +98,7 @@ const (
 	actFileDirsFirst tui.ActionID = "file.dirsfirst"
 	actFileHidden    tui.ActionID = "file.hidden"
 	actFileColumns   tui.ActionID = "file.columns"
+	actFileBar       tui.ActionID = "file.bar"
 
 	// The quick replies of the chat; the other actions of the views are the kit's own, see tui.LogViewActions.
 	actChatThanks tui.ActionID = "chat.thanks"
@@ -162,7 +163,7 @@ var actionIcons = map[tui.ActionID]tui.IconName{
 	actDocClose: icons.Cross, actDocChoose: icons.Files,
 	actFileRange: icons.List, actFileUnselect: icons.CircleMinus, actFileSort: icons.SortAscending,
 	actFileReverse: icons.SortDescending, actFileDirsFirst: icons.Folder, actFileHidden: icons.Eye,
-	actFileColumns: icons.LayoutList, actChatThanks: icons.Heart, actChatLater: icons.Clock,
+	actFileColumns: icons.LayoutList, actFileBar: icons.Exchange, actChatThanks: icons.Heart, actChatLater: icons.Clock,
 	panelActions[0]: icons.LayoutList, panelActions[1]: icons.LayoutGrid, panelActions[2]: icons.LayoutDashboard,
 }
 
@@ -256,7 +257,8 @@ func keyTable() []tui.Action {
 		act(actClear, tui.LevelLetter, textFileClear, "x"),
 		act(actFileRange, tui.LevelLetter, tui.TextFileRange, "v"),
 		act(actFileUnselect, tui.LevelLetter, tui.TextFileUnselect, "u"),
-		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"))...)
+		act(actFileColumns, tui.LevelLetter, tui.TextFileColumns, "K"),
+		act(actFileBar, tui.LevelLetter, textFileBar, "B"))...)
 	table = append(table, own(append(slices.Clone(filePages), pageOf("lists", "files")),
 		act(actFileSort, tui.LevelLetter, tui.TextFileSort, "O"),
 		act(actFileReverse, tui.LevelLetter, tui.TextFileReverse, "Z"),

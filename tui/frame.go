@@ -99,10 +99,11 @@ type Target struct {
 	// element without menu, where the right button does nothing and alt changes nothing.
 	Menu, MenuHold bool
 	// Tip is the text a Tooltip shows for the target, such as a name the screen cuts short, plain text with one line
-	// per paragraph. Empty, it explains Action where the target is a button.
+	// per paragraph. Empty, and TipKey too, it explains Action where the target is a button.
 	Tip string
 	// TipKey is the key the tooltip shows after Tip, in the accent colour as it shows the key of a button, such as
-	// "ctrl+k d". It is a label and triggers nothing. Without Tip it has no effect.
+	// "ctrl+k d". It is a label and triggers nothing. Without Tip the tooltip shows the key alone, also on a
+	// button, such as one whose label says enough.
 	TipKey string
 	// tipText is a text of the kit in place of the sentence of the action, tipFor the action of a button whose Item
 	// tells it apart, and noTip leaves out a target that explains itself.
