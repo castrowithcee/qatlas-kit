@@ -39,6 +39,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileops`](fileops): creates, renames, copies, moves, deletes to the trash, restores and changes rights, owner and attributes of files over `fsys`, with conflicts, progress, stop and undo, and also with the rights of root.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
+- [`filesearch`](filesearch): finds files and folders below a folder of any host of `fsys` by a part of their path, with matches while the tree is still read, without system folders such as `/proc`, and with the `find` and Git of the host only where asked.
 - [`fsys`](fsys): the contract for the files and commands of a host, with one kind of error for every way, paths, locations and the rights of Windows.
 - [`fsys/archivefs`](fsys/archivefs): shows what an archive holds as folders and files below its path, for reading only, over any way of `fsys`.
 - [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
