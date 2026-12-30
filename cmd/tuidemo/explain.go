@@ -70,6 +70,8 @@ var explained = []struct {
 	{actChatThanks, "Sends the quick reply thanks.", "Sendet die Schnellantwort danke."},
 	{actChatLater, "Sends the quick reply later.", "Sendet die Schnellantwort später."},
 	{tui.ActionTextNumbers, "Shows or hides the line numbers.", "Zeigt oder verbirgt die Zeilennummern."},
+	{tui.ActionMarkdownNextLink, "Marks the next link of the Markdown text.", "Markiert den nächsten Link des Markdown-Textes."},
+	{tui.ActionMarkdownPrevLink, "Marks the previous link of the Markdown text.", "Markiert den vorigen Link des Markdown-Textes."},
 	{tui.ActionTextReveal, "Reveals or masks the hidden values.", "Deckt die verborgenen Werte auf oder maskiert sie."},
 	{doctorview.ActionRepair, "Repairs the failed check, after asking.", "Behebt die fehlgeschlagene Prüfung, nach Rückfrage."},
 	{tui.ActionLogFollow, "Keeps the view on the newest line as new ones arrive.", "Hält die Ansicht auf der neuesten Zeile, wenn neue eintreffen."},

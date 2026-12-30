@@ -23,14 +23,15 @@ func TestCtrlCDoesNothingWhileTypingAndEscLeadsOut(t *testing.T) {
 		}
 	}
 	for name, open := range map[string]func(*model){
-		"editor":      page("views", "editor", tui.ZoneRows),
-		"chat":        page("views", "chat", tui.ZoneForm),
-		"log search":  page("views", "log", tui.ZoneRows, "/"),
-		"text search": page("views", "text", tui.ZoneRows, "/"),
-		"list filter": page("lists", "filter", tui.ZoneRows, "/"),
-		"form":        page("forms", "fields", tui.ZoneForm),
-		"help search": func(m *model) { m.openHelp(); m.Update(tea.KeyPressMsg{Code: '/', Text: "/"}) },
-		"overview":    func(m *model) { m.openActionOverview(false) },
+		"editor":          page("views", "editor", tui.ZoneRows),
+		"markdown search": page("views", "markdown", tui.ZoneRows, "/"),
+		"chat":            page("views", "chat", tui.ZoneForm),
+		"log search":      page("views", "log", tui.ZoneRows, "/"),
+		"text search":     page("views", "text", tui.ZoneRows, "/"),
+		"list filter":     page("lists", "filter", tui.ZoneRows, "/"),
+		"form":            page("forms", "fields", tui.ZoneForm),
+		"help search":     func(m *model) { m.openHelp(); m.Update(tea.KeyPressMsg{Code: '/', Text: "/"}) },
+		"overview":        func(m *model) { m.openActionOverview(false) },
 	} {
 		m := testModel(t, uiprefs.IconsNone)
 		m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})

@@ -327,16 +327,19 @@ const (
 	textSuggestDone     tui.TextID = "demo.suggest.done"
 	textSuggestPath     tui.TextID = "demo.suggest.path"
 
-	textAreaViews      tui.TextID = "demo.area.views"
-	textTabViewText    tui.TextID = "demo.tab.view.text"
-	textTabViewEditor  tui.TextID = "demo.tab.view.editor"
-	textNoteViewEditor tui.TextID = "demo.note.view.editor"
-	textEditorSaved    tui.TextID = "demo.editor.saved"
-	textTabViewLog     tui.TextID = "demo.tab.view.log"
-	textTabViewChat    tui.TextID = "demo.tab.view.chat"
-	textNoteViewText   tui.TextID = "demo.note.view.text"
-	textNoteViewLog    tui.TextID = "demo.note.view.log"
-	textNoteViewChat   tui.TextID = "demo.note.view.chat"
+	textAreaViews        tui.TextID = "demo.area.views"
+	textTabViewText      tui.TextID = "demo.tab.view.text"
+	textTabViewEditor    tui.TextID = "demo.tab.view.editor"
+	textTabViewMarkdown  tui.TextID = "demo.tab.view.markdown"
+	textNoteViewMarkdown tui.TextID = "demo.note.view.markdown"
+	textMarkdownLink     tui.TextID = "demo.markdown.link"
+	textNoteViewEditor   tui.TextID = "demo.note.view.editor"
+	textEditorSaved      tui.TextID = "demo.editor.saved"
+	textTabViewLog       tui.TextID = "demo.tab.view.log"
+	textTabViewChat      tui.TextID = "demo.tab.view.chat"
+	textNoteViewText     tui.TextID = "demo.note.view.text"
+	textNoteViewLog      tui.TextID = "demo.note.view.log"
+	textNoteViewChat     tui.TextID = "demo.note.view.chat"
 
 	textTabViewDocs         tui.TextID = "demo.tab.view.docs"
 	textNoteViewDocs        tui.TextID = "demo.note.view.docs"
@@ -717,11 +720,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Path %s taken",
 			textSuggestPath:     "Path: %s",
 
-			textAreaViews:     "Views",
-			textTabViewText:   "Text",
-			textTabViewEditor: "Editor",
-			textTabViewLog:    "Log",
-			textTabViewChat:   "Chat",
+			textAreaViews:       "Views",
+			textTabViewText:     "Text",
+			textTabViewEditor:   "Editor",
+			textTabViewMarkdown: "Markdown",
+			textNoteViewMarkdown: "A Markdown text shown formatted and read-only. {search} searches, {log.next} and {log.prev} jump between matches, " +
+				"{markdown.nextlink} and {markdown.prevlink} mark a link, {enter} or a click opens it. The program only reports its address and opens nothing.",
+			textMarkdownLink: "Link not opened: %s",
+			textTabViewLog:   "Log",
+			textTabViewChat:  "Chat",
 
 			textNoteViewText: "A read-only text with syntax colours. {search} searches, {log.next} and {log.prev} jump between matches, " +
 				"{text.numbers} switches the line numbers, {log.wrap} the wrapping. The secret is masked: {text.reveal} asks before it shows it, " +
@@ -1101,11 +1108,15 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Pfad %s übernommen",
 			textSuggestPath:     "Pfad: %s",
 
-			textAreaViews:     "Ansichten",
-			textTabViewText:   "Text",
-			textTabViewEditor: "Editor",
-			textTabViewLog:    "Protokoll",
-			textTabViewChat:   "Chat",
+			textAreaViews:       "Ansichten",
+			textTabViewText:     "Text",
+			textTabViewEditor:   "Editor",
+			textTabViewMarkdown: "Markdown",
+			textNoteViewMarkdown: "Ein Markdown-Text, gestaltet und nur zum Lesen. {search} sucht, {log.next} und {log.prev} springen zwischen Treffern, " +
+				"{markdown.nextlink} und {markdown.prevlink} markieren einen Link, {enter} oder ein Klick öffnet ihn. Das Programm meldet nur seine Adresse und öffnet nichts.",
+			textMarkdownLink: "Link nicht geöffnet: %s",
+			textTabViewLog:   "Protokoll",
+			textTabViewChat:  "Chat",
 
 			textNoteViewText: "Ein Text zum Lesen mit Syntaxfarben. {search} sucht, {log.next} und {log.prev} springen zwischen Treffern, " +
 				"{text.numbers} schaltet die Zeilennummern um, {log.wrap} den Umbruch. Das Geheimnis ist maskiert: {text.reveal} fragt, bevor es zeigt, " +

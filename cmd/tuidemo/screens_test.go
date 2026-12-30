@@ -136,6 +136,8 @@ func demoScreens() []tuitest.Screen {
 		screens = append(screens, tuitest.Screen{ID: string(area) + "/" + string(tab) + "/" + id, Open: startScreen(onTab(area, tab, "", zone), pressed...)})
 	}
 	state("search", "views", "text", tui.ZoneRows, "/", "e", "enter")
+	state("search", "views", "markdown", tui.ZoneRows, "/", "e", "enter")
+	state("link", "views", "markdown", tui.ZoneRows, ">")
 	state("search", "views", "log", tui.ZoneRows, "/", "e", "enter")
 	state("selected", "views", "editor", tui.ZoneRows, "x", "alt+a")
 	state("undone", "views", "editor", tui.ZoneRows, "x", "alt+z")

@@ -125,6 +125,51 @@ logging:
   file: garden.log
 `
 
+// sampleMarkdown is invented garden notes the Markdown tab shows, with every element the view formats.
+const sampleMarkdown = `# Garden notes
+
+The beds of an invented garden, **watered** and *weeded* by hand. ~~The hose leaks.~~ The pump reports as ` + "`pump.ok`" + `.
+
+## This week
+
+- East bed
+  - Water early in the morning
+  - Spread **mulch** around the basil
+- South bed
+
+1. Sow radishes
+2. Thin the carrots
+
+- [x] Clean the watering can
+- [ ] Order seeds
+
+### Beds
+
+| Bed | Plant | Note |
+| :-- | :---- | ---: |
+| east | basil | needs shade at noon, and a cover on cold nights |
+| south | tomato | *tie up* |
+| pot row | thyme | 2 l |
+
+> Water the soil, not the leaves.
+> A dry top layer says little about the roots.
+
+---
+
+#### Watering rule
+
+` + "```go" + `
+// Water reports whether a bed is dry enough to water.
+func Water(moisture int) bool {
+	return moisture < 30
+}
+` + "```" + `
+
+See the [planting calendar](https://example.org/calendar) and the [seed list](seeds.md).
+
+![Plan of the beds](https://example.org/beds.png)
+`
+
 // sampleLog returns invented log lines, one every 47 minutes up to the clock sampleToday, so a period such as
 // the last hour or day holds some of them and not all.
 func sampleLog() []tui.LogLine {

@@ -123,7 +123,7 @@ type model struct {
 	tip tui.Tooltip
 	// clicks tells a double click from two single ones, over every frame.
 	clicks *tui.Clicks
-	// The text the mouse selects in the text and log views.
+	// The text the mouse selects in the text, Markdown and log views.
 	sel  tui.TextSelection
 	view string
 
@@ -271,7 +271,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if text, ok := m.keys.TakeCopy(); ok {
 		cmd = tea.Batch(cmd, m.copySelection(text))
 	}
-	cmd = tea.Batch(cmd, tip, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.snippetsCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
+	cmd = tea.Batch(cmd, tip, m.icons.Update(msg), m.pathsLoad(), m.doctorCmd(), m.editorCmd(), m.markdownCmd(), m.snippetsCmd(), m.usageCmd(), m.animationCmd(), m.gardenCmd(), m.toastCmd())
 	m.settle(was)
 	m.refresh()
 	return m, tea.Batch(cmd, m.imageCmd())
@@ -283,6 +283,9 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	if b := m.editor(); b != nil && b.editor.Handle(msg) {
+		return nil
+	}
+	if b := m.markdownView(); b != nil && b.view.Handle(msg) {
 		return nil
 	}
 	if b := m.snippetsTab(); b != nil && b.panel != nil {
