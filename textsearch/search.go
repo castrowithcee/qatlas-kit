@@ -29,7 +29,7 @@ const (
 
 // Query is what to look for.
 type Query struct {
-	// Text is a regular expression where Regexp is set, and stands for itself otherwise.
+	// Text is a regular expression of Go where Regexp is set, and stands for itself otherwise.
 	Text   string
 	Regexp bool
 	// Case tells large letters from small ones, and Word takes only whole words.
@@ -44,8 +44,8 @@ type Tree struct {
 	Files fsys.FS
 	// Root is an absolute folder.
 	Root string
-	// UseRg and UseGrep let rg or else grep of the host search. Without them, or without the program, the files are
-	// read through Files.
+	// UseRg and UseGrep let rg or else grep of the host search. Without them, without the program, or where it
+	// might find something else, the files are read through Files.
 	UseRg, UseGrep bool
 	// UseFind, UseGit, Hidden, All, MaxEntries and MaxBytes are as in filesearch.Tree.
 	UseFind, UseGit      bool
@@ -63,7 +63,7 @@ type Match struct {
 	Path string
 	// Line counts from 1.
 	Line int64
-	// Start and End are the bytes of the first hit in the file. They are the same where only the line is known.
+	// Start and End are the bytes of the first hit in the file.
 	Start, End int64
 	// Text is the part of the line around the first hit, and Hits are the bytes of it that match. Skipped says that
 	// the line begins earlier.
@@ -90,7 +90,7 @@ type Status struct {
 	Err error
 }
 
-// SyntaxError says that the way which searches does not take the expression. Detail is its own message, unmasked.
+// SyntaxError says that the expression is none of Go. Detail quotes it unmasked.
 type SyntaxError struct{ Detail string }
 
 func (e *SyntaxError) Error() string { return "the expression is not valid: " + e.Detail }
@@ -228,23 +228,16 @@ func wordAt(r rune, size int) bool {
 	return size > 0 && unicode.In(r, unicode.L, unicode.M, unicode.Nd, unicode.Nl, unicode.Pc, unicode.Join_Control, unicode.Other_Alphabetic)
 }
 
-// match describes a line that begins at off in the file. Where a tool found something that the expression here does not,
-// it names only the line.
+// match describes a line with a hit that begins at off in the file.
 func (h *hits) match(name string, number, off int64, line []byte) Match {
-	m := Match{Path: name, Line: number, Start: off, End: off}
-	from := 0
-	var first []int
-	if h.err == nil {
-		first = h.first(line, 0)
+	first := h.first(line, 0)
+	m := Match{Path: name, Line: number, Start: off + int64(first[0]), End: off + int64(first[1])}
+	from := first[0] - before
+	if from < before {
+		from = 0
 	}
-	if first != nil {
-		m.Start, m.End = off+int64(first[0]), off+int64(first[1])
-		if from = first[0] - before; from < before {
-			from = 0
-		}
-		for from > 0 && !utf8.RuneStart(line[from]) {
-			from++
-		}
+	for from > 0 && !utf8.RuneStart(line[from]) {
+		from++
 	}
 	m.Skipped = from > 0
 	to := min(from+around, len(line))

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"io"
 	"path"
+	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 
@@ -22,25 +24,71 @@ type tool struct {
 	output func(context.Context, *Search, Tree) (out io.Writer, done func() error)
 }
 
-// choose asks the host what it has. That shows at once whether the tool takes the expression.
+// choose asks the host what it has. A program only searches where it finds every line the package would find.
 func choose(ctx context.Context, t Tree, q Query) (tool, error) {
+	if err := newHits(q).bad(); err != nil {
+		return tool{}, err
+	}
 	// The find and xargs of Windows are others or missing, and a program reads a line break in the text as a second text.
-	if t.Files.Can(fsys.CanRun) && !t.Files.Can(fsys.WindowsNames) && !strings.ContainsAny(q.Text, "\n\x00") {
-		var ways []tool
-		if t.UseRg {
-			ways = append(ways, tool{name: "rg", args: rgArgs(q), output: rgOutput})
-		}
-		if t.UseGrep {
-			ways = append(ways, tool{name: "grep", args: grepArgs(q), output: grepOutput})
-		}
-		for _, w := range ways {
-			err := w.try(ctx, t)
-			if !errors.Is(err, fsys.ErrNotExist) && !errors.Is(err, fsys.ErrPermission) && !errors.Is(err, fsys.ErrUnsupported) {
+	if !t.Files.Can(fsys.CanRun) || t.Files.Can(fsys.WindowsNames) || strings.ContainsAny(q.Text, "\r\n\x00") {
+		return tool{}, nil
+	}
+	if t.UseRg {
+		if expr, ok := portable(q, "$"); ok {
+			w := tool{name: "rg", args: rgArgs(q, expr), output: rgOutput}
+			if ok, err := w.try(ctx, t); ok || err != nil {
 				return w, err
 			}
 		}
 	}
-	return tool{}, newHits(q).bad()
+	if t.UseGrep {
+		if expr, ok := portable(q, "(\r$|$)"); ok {
+			w := tool{name: "grep", args: grepArgs(q, expr), output: grepOutput}
+			ok, err := w.try(ctx, t)
+			if ok && err == nil {
+				ok, err = findsAll(ctx, t)
+			}
+			if ok || err != nil {
+				return w, err
+			}
+		}
+	}
+	return tool{}, nil
+}
+
+// portable returns q as an expression for a program, and false where no program should have it.
+func portable(q Query, end string) (string, bool) {
+	text, flags := q.Text, syntax.Perl
+	if !q.Regexp {
+		text = regexp.QuoteMeta(text)
+	}
+	if !q.Case {
+		flags |= syntax.FoldCase
+	}
+	re, err := syntax.Parse(text, flags)
+	if err != nil {
+		return "", false
+	}
+	s := shared{exact: q.Case, end: end}
+	ok := s.write(re)
+	return s.String(), ok
+}
+
+// findsAll tries whether grep finds text beside bytes that are no UTF-8 and sees a zero byte that comes late. That of
+// macOS and BSD does not.
+func findsAll(ctx context.Context, t Tree) (bool, error) {
+	count := func(locale, input string, args ...string) (string, error) {
+		var out limited
+		_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Stdin: strings.NewReader(input), Stdout: &out,
+			Args: append([]string{"env", locale, "grep", "-c"}, args...)})
+		return strings.TrimSpace(out.String()), err
+	}
+	found, err := count(utf8Locale, "\xff needle\n", "-a", "-i", "-E", "-e", "NEEDLE")
+	if err != nil || found != "1" {
+		return false, err
+	}
+	found, err = count("LC_ALL=C", strings.Repeat("a\n", 100_000)+"\x00\n", "-I", "-e", "")
+	return found == "0", err
 }
 
 func (h *hits) bad() error {
@@ -50,82 +98,38 @@ func (h *hits) bad() error {
 	return nil
 }
 
-func rgArgs(q Query) []string {
+func rgArgs(q Query, expr string) []string {
 	// Without mmap rg sees a zero byte wherever it is, and no encoding is guessed, as the package does neither.
-	args := []string{"rg", "--no-config", "--json", "--no-mmap", "--encoding", "none", "--crlf"}
-	if !q.Regexp {
-		args = append(args, "--fixed-strings")
-	}
-	return common(args, q)
+	return common([]string{"rg", "--no-config", "--json", "--no-mmap", "--encoding", "none", "--crlf"}, q, expr)
 }
 
-func grepArgs(q Query) []string {
+func grepArgs(q Query, expr string) []string {
 	// The long form of --null means the same to every grep.
 	// -I would also drop every file with bytes that are no UTF-8, so textFiles judges instead.
-	args := []string{"grep", "-n", "-b", "-H", "--null", "-a", "-D", "skip", "--color=never"}
-	if q.Regexp {
-		args = append(args, "-E")
-		q.Text = beforeCR(q.Text)
-	} else {
-		args = append(args, "-F")
-	}
-	return common(args, q)
+	return common([]string{"grep", "-n", "-b", "-H", "--null", "-a", "-D", "skip", "--color=never", "-E"}, q, expr)
 }
 
-func common(args []string, q Query) []string {
+// common leaves whole words to the package, since every program has its own idea of them.
+func common(args []string, q Query, expr string) []string {
 	if !q.Case {
 		args = append(args, "-i")
 	}
-	if q.Word {
-		args = append(args, "-w")
-	}
-	return append(args, "-e", q.Text, "--")
-}
-
-// beforeCR lets every "$" of an extended expression match before the carriage return of CRLF too.
-func beforeCR(expr string) string {
-	var out strings.Builder
-	set := -1 // where the open bracket expression begins
-	for i := 0; i < len(expr); i++ {
-		switch c := expr[i]; {
-		case set >= 0:
-			if c == '[' && i+1 < len(expr) && strings.IndexByte(":.=", expr[i+1]) >= 0 {
-				if end := strings.Index(expr[i+2:], string(expr[i+1])+"]"); end >= 0 {
-					out.WriteString(expr[i : i+end+4])
-					i += end + 3
-					continue
-				}
-			}
-			// A "]" right at the beginning stands for itself.
-			if c == ']' && i > set+1 && !(i == set+2 && expr[set+1] == '^') {
-				set = -1
-			}
-		case c == '[':
-			set = i
-		case c == '\\' && i+1 < len(expr):
-			out.WriteByte(c)
-			i++
-		case c == '$':
-			out.WriteString("(\r$|$)")
-			continue
-		}
-		out.WriteByte(expr[i])
-	}
-	return out.String()
+	return append(args, "-e", expr, "--")
 }
 
 // locale makes grep read text as UTF-8, also where the host sets nothing for commands.
-var locale = []string{"env", "LC_ALL=C.UTF-8"}
+var locale = []string{"env", utf8Locale}
 
-// try searches an empty file.
-func (w tool) try(ctx context.Context, t Tree) error {
-	var said limited
+const utf8Locale = "LC_ALL=C.UTF-8"
+
+// try searches an empty file. It returns false where the host lacks the program or the program refuses the expression.
+func (w tool) try(ctx context.Context, t Tree) (bool, error) {
 	args := append(append([]string{}, locale...), append(w.args, "/dev/null")...)
-	code, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Args: args, Stderr: &said})
-	if err == nil && code > 1 {
-		return &SyntaxError{strings.TrimSpace(strings.TrimPrefix(said.String(), w.name+": "))}
+	code, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Args: args})
+	if errors.Is(err, fsys.ErrNotExist) || errors.Is(err, fsys.ErrPermission) || errors.Is(err, fsys.ErrUnsupported) {
+		return false, nil
 	}
-	return err
+	return err == nil && code <= 1, err
 }
 
 // limited keeps the beginning of what is written.
@@ -261,7 +265,7 @@ func grepOutput(ctx context.Context, s *Search, t Tree) (io.Writer, func() error
 		text = bytes.TrimSuffix(text, []byte{'\r'})
 		if len(text) > s.maxLine {
 			s.long(1)
-		} else if ofLast <= s.maxMatches {
+		} else if ofLast <= s.maxMatches && s.hits.first(text, 0) != nil {
 			ofLast++
 			found = append(found, s.hits.match(file, n, off, text))
 		}
@@ -348,7 +352,7 @@ func rgOutput(ctx context.Context, s *Search, t Tree) (io.Writer, func() error) 
 			switch {
 			case len(text) > s.maxLine:
 				long++
-			case len(found) <= s.maxMatches:
+			case len(found) <= s.maxMatches && s.hits.first(text, 0) != nil:
 				found = append(found, s.hits.match(name, e.Data.Number, e.Data.Offset, text))
 			}
 		case "end":

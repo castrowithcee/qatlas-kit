@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -66,6 +67,12 @@ func ways(t *testing.T, root string) map[string]Tree {
 		out[name] = tree
 	}
 	return out
+}
+
+// usedAs says whether the search went the way of that name. The grep of other systems may not find the same, and then
+// the package reads itself.
+func usedAs(st Status, name string) bool {
+	return st.Tool == name || name == "grep" && st.Tool == "" && runtime.GOOS != "linux"
 }
 
 func lookFor(t *testing.T, tree Tree, q Query) ([]Match, Status) {
@@ -145,7 +152,7 @@ func TestEveryWayFindsTheSame(t *testing.T) {
 	} {
 		for name, tree := range ways(t, root) {
 			found, st := lookFor(t, tree, c.q)
-			if st.Err != nil || st.Tool != name {
+			if st.Err != nil || !usedAs(st, name) {
 				t.Errorf("%+v with %q: %+v", c.q, name, st)
 			}
 			if got := short(found); !slices.Equal(got, c.want) {
@@ -259,7 +266,7 @@ func TestWithoutThePrograms(t *testing.T) {
 	root := fsys.ParsePath(t.TempDir())
 	write(t, root, map[string]string{"f": "needle"})
 	tree = Tree{Files: without{device(t), "rg"}, Root: root, UseRg: true, UseGrep: true}
-	if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil || st.Tool != "grep" {
+	if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil || !usedAs(st, "grep") {
 		t.Errorf("without rg: %q, %+v", short(found), st)
 	}
 }
@@ -274,30 +281,29 @@ func TestSameTextInEveryWay(t *testing.T) {
 		"bom":   "\xef\xbb\xbfneedle bom\n",
 		"crlf":  "one needle\r\nneedle two\r\nlast needle",
 		"bad":   "ab\xff needle \xfe\n",
-		"uml":   "Über Äpfel\nxÜber\nÜberx\nneedle\u0301\n",
+		"uml":   "Über Äpfel\nxÜber\nÜberx\nneedle\u0301\nxx needle x needle\n",
+		"sharp": "Straße\nSTRAẞE\nstrasse\n",
 		"long":  strings.Repeat("y", 100) + "needle\r\n" + strings.Repeat("y", 94) + "needle\r\n",
 	})
 	bad := "bad:1:ab\xff [needle] \xfe"
 	for _, c := range []struct {
 		q    Query
 		want []string
-		// grep of BSD judges differently here, and its locale may not know the letters.
-		gnu bool
 	}{
-		{Query{Text: "needle", Names: "late utf16"}, nil, true},
-		{Query{Text: "needle", Names: "bom bad"}, []string{bad, "bom:1:\ufeff[needle] bom"}, false},
-		{Query{Text: "^needle", Regexp: true, Names: "bom"}, nil, false},
-		{Query{Text: "needle$", Regexp: true, Names: "crlf"}, []string{"crlf:1:one [needle]", "crlf:3:last [needle]"}, false},
-		{Query{Text: "[$]|two$", Regexp: true, Names: "crlf"}, []string{"crlf:2:needle [two]"}, false},
-		{Query{Text: "über", Word: true, Names: "uml"}, []string{"uml:1:[Über] Äpfel"}, true},
-		{Query{Text: "ÄPFEL", Names: "uml"}, []string{"uml:1:Über [Äpfel]"}, true},
+		{Query{Text: "needle", Names: "late utf16"}, nil},
+		{Query{Text: "needle", Names: "bom bad"}, []string{bad, "bom:1:\ufeff[needle] bom"}},
+		{Query{Text: "^needle", Regexp: true, Names: "bom"}, nil},
+		{Query{Text: "needle$", Regexp: true, Names: "crlf"}, []string{"crlf:1:one [needle]", "crlf:3:last [needle]"}},
+		{Query{Text: "[$]|two$", Regexp: true, Names: "crlf"}, []string{"crlf:2:needle [two]"}},
+		{Query{Text: "über", Word: true, Names: "uml"}, []string{"uml:1:[Über] Äpfel"}},
+		{Query{Text: "ÄPFEL", Names: "uml"}, []string{"uml:1:Über [Äpfel]"}},
+		// A combining mark is part of a word.
+		{Query{Text: "needle", Word: true, Names: "uml"}, []string{"uml:5:xx [needle] x [needle]"}},
+		{Query{Text: "x needle", Word: true, Names: "uml"}, []string{"uml:5:xx needle [x needle]"}},
 	} {
 		for name, tree := range ways(t, root) {
-			if name == "grep" && c.gnu && runtime.GOOS != "linux" {
-				continue
-			}
 			found, st := lookFor(t, tree, c.q)
-			if got := short(found); st.Err != nil || st.Tool != name || !slices.Equal(got, c.want) {
+			if got := short(found); st.Err != nil || !usedAs(st, name) || !slices.Equal(got, c.want) {
 				t.Errorf("%+v with %q gives\n%q, want\n%q, %+v", c.q, name, got, c.want, st)
 			}
 		}
@@ -308,9 +314,10 @@ func TestSameTextInEveryWay(t *testing.T) {
 		if len(found) != 1 || found[0].Line != 2 || st.LongLines != 1 {
 			t.Errorf("%q: %q, %+v", name, short(found), st)
 		}
-		// A combining mark is part of a word, but not for grep.
-		if found, _ := lookFor(t, tree, Query{Text: "needle", Word: true, Names: "uml"}); name != "grep" && len(found) != 0 {
-			t.Errorf("%q: %q", name, short(found))
+		// Not every program knows the large sharp s.
+		found, st = lookFor(t, tree, Query{Text: "straße", Names: "sharp"})
+		if len(found) != 2 || st.Err != nil || !usedAs(st, name) {
+			t.Errorf("%q: %q, %+v", name, short(found), st)
 		}
 	}
 }
@@ -342,17 +349,54 @@ func TestLimits(t *testing.T) {
 	}
 }
 
-func TestBeforeCR(t *testing.T) {
-	for in, want := range map[string]string{
-		"a$": "a(\r$|$)", `\$`: `\$`, "[$]": "[$]", "[]$]$": "[]$](\r$|$)", "[^]$]": "[^]$]", "[[:digit:]$]|$": "[[:digit:]$]|(\r$|$)",
+// TestExpressionsInEveryWay has expressions that programs would read in their own way.
+func TestExpressionsInEveryWay(t *testing.T) {
+	root := fsys.ParsePath(t.TempDir())
+	var signs strings.Builder
+	for c := ' '; c <= '~'; c++ {
+		signs.WriteString("<" + string(c) + ">\n")
+	}
+	write(t, root, map[string]string{
+		"signs": signs.String(),
+		"text":  "a1\r\nab\xff2\n\u0663\nTASK \u212a \u017f\nfoofoo bar\nx\ry\nneedles\nGrün 12\n",
+	})
+	for _, c := range []struct {
+		text string
+		// tool says that a program may have it.
+		tool bool
+	}{
+		{`^a[0-9]$`, true}, {`\d+$`, true}, {`(foo){2} bar`, true}, {`(foo|needle)s?$`, true}, {`[a-z]+k`, true}, {`[k-s]`, true},
+		{`^\w+$`, true}, {`grün \d{1,}`, true}, {`^x$|^y`, true}, {`a*?b`, true}, {`needle`, true},
+		{`b.2`, false}, {`[^a-z]2`, false}, {`\bfoo`, false}, {`\s`, false}, {`\pN`, false}, {`(?i)TASK`, false}, {`foo|`, false},
+		{`[[:punct:]]`, false}, {`\Qa.\E.`, false},
 	} {
-		if got := beforeCR(in); got != want {
-			t.Errorf("%q gives %q, want %q", in, got, want)
+		for _, q := range []Query{{Text: c.text, Regexp: true}, {Text: c.text, Regexp: true, Case: true, Word: true}} {
+			want, st := lookFor(t, Tree{Files: device(t), Root: root}, q)
+			if st.Err != nil {
+				t.Fatalf("%+v: %v", q, st.Err)
+			}
+			for name, tree := range ways(t, root) {
+				found, st := lookFor(t, tree, q)
+				if !slices.Equal(short(found), short(want)) || st.Err != nil {
+					t.Errorf("%+v with %q gives\n%q, want\n%q, %+v", q, name, short(found), short(want), st)
+				}
+				if c.tool && !usedAs(st, name) || !c.tool && c.text != `(?i)TASK` && st.Tool != "" {
+					t.Errorf("%+v with %q went the way %q", q, name, st.Tool)
+				}
+			}
+		}
+	}
+	// Every sign stands for itself.
+	for _, c := range " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~" {
+		for name, tree := range ways(t, root) {
+			q := Query{Text: "<" + regexp.QuoteMeta(string(c)) + ">", Regexp: true, Case: true, Names: "signs"}
+			if found, st := lookFor(t, tree, q); len(found) != 1 || found[0].Line != int64(c-' '+1) || !usedAs(st, name) {
+				t.Errorf("%q with %q: %q, %+v", c, name, short(found), st)
+			}
 		}
 	}
 }
 
-// TestStop ends a search while a file is read.
 func TestStop(t *testing.T) {
 	f := memfs.New()
 	if err := f.Create(t.Context(), "/home/user/f", 0o644, strings.NewReader("needle")); err != nil {
