@@ -765,3 +765,36 @@ func FuzzUnpack(f *testing.F) {
 		}
 	})
 }
+
+// TestFolderSwappedMeanwhile has another program put a link in place of the temporary folder before the last step.
+func TestFolderSwappedMeanwhile(t *testing.T) {
+	needLinks(t)
+	for _, folder := range []bool{true, false} {
+		l := newLocal(t)
+		put(t, l, map[string]string{"theirs/out/f": "theirs"})
+		s, err := l.Stage(t.Context())
+		must(t, err)
+		must(t, s.Create(t.Context(), "f", 0o600, strings.NewReader("ours")))
+		stage := s.(*localStage)
+		want := map[string]string{"theirs": "folder", "theirs/out": "folder", "theirs/out/f": "theirs"}
+		publish := func() error { return s.PublishFile(t.Context(), "f", "x") }
+		want["x"] = "ours"
+		if folder {
+			publish = func() error { return s.Publish(t.Context(), "x") }
+			want["x"], want["x/f"] = "folder", "ours"
+			must(t, stage.root.Close()) // as Publish does, since it keeps Windows from the swap
+		}
+		at := filepath.Join(l.root.Name(), stage.outer)
+		if err := os.Rename(at, at+"-away"); err == nil {
+			must(t, os.Symlink("theirs", at))
+		} else if !onWindows {
+			t.Fatal(err)
+		} else {
+			t.Logf("folder %v: Windows keeps the temporary folder in its place: %v", folder, err)
+		}
+		must(t, publish())
+		must(t, s.Discard(t.Context()))
+		must(t, os.RemoveAll(at+"-away"))
+		wantHolds(t, l.root.Name(), want)
+	}
+}
