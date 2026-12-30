@@ -425,10 +425,10 @@
 // of the action bar that shows its icon alone, or only a part of its name, names it in the first line, and so does an
 // entry of the status bar that shows its icon alone. An application gives its own targets a text with Target.Tip and
 // their key apart from it with Target.TipKey; one with nothing else shows it and takes no click. The key stands last,
-// bold and in the accent colour, without brackets. A text the target already shows gives no tooltip. It is optional:
-// an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it needs, and hands it every
-// message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says everything already, such as
-// a row in full, a line of the command line or a row of a menu, has none.
+// or alone without a text, bold and in the accent colour, without brackets. A text the target already shows gives no
+// tooltip. It is optional: an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it
+// needs, and hands it every message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says
+// everything already, such as a row in full, a line of the command line or a row of a menu, has none.
 //
 //	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
 //	...

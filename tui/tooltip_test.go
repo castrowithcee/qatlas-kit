@@ -78,7 +78,10 @@ func TestTooltipSaysWhatATargetDoes(t *testing.T) {
 		"key with a control":  {Target{Rect: at, Tip: "Splits it.", TipKey: "a\x1b[31m\n"}, spec, "Splits it. a\\x1b[31m\\n"},
 		"own key, own action": {Target{Rect: at, Action: ActionMenu, Tip: "Splits it.", TipKey: "d"}, spec, "Splits it. d"},
 		"own text, no key":    {Target{Rect: at, Action: ActionMenu, Tip: "Splits it."}, spec, "Splits it."},
-		"key without a text":  {Target{Rect: at, TipKey: "d"}, spec, ""},
+		"key alone":           {Target{Rect: at, TipKey: "d"}, spec, "d"},
+		"key alone, control":  {Target{Rect: at, TipKey: "a\x1b[31m\n"}, spec, "a\\x1b[31m\\n"},
+		"key alone, action":   {Target{Rect: at, Action: ActionMenu, TipKey: "d"}, spec, "d"},
+		"no text, no key":     {Target{Rect: at}, spec, ""},
 		"unknown action":      {Target{Rect: at, Action: "nobody"}, spec, ""},
 		"zone":                {Target{Rect: at, Zone: ZoneRows}, spec, ""},
 		"outside":             {Target{Rect: at, Zone: ZoneOutside, Action: ActionBack}, spec, ""},
@@ -106,6 +109,9 @@ func TestTooltipKeyStandsOutAtTheEnd(t *testing.T) {
 			}
 			if got := target.tipLines(st, spec, 30, ""); len(got) != 1 || got[0] != "Runs it now.  "+want {
 				t.Errorf("%s: %q", name, got)
+			}
+			if got := (Target{TipKey: key}).tipLines(st, spec, 30, key); len(got) != 1 || got[0] != want {
+				t.Errorf("%s, key alone: %q", name, got)
 			}
 			if got := target.tipLines(st, spec, 12, ""); len(got) != 2 || got[1] != want {
 				t.Errorf("%s, full line: %q", name, got)
