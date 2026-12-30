@@ -7,36 +7,55 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// editorBlock is an Editor of the sample configuration. Saving keeps the text in the memory of the program, and
-// a switch of the language builds the editor again with the text saved last.
+// editorBlock is an Editor of an invented text: the sample configuration or, shown formatted, the sample plan.
+// Saving keeps the text in the memory of the program, and a switch of the language builds the editor again with the
+// text saved last.
 type editorBlock struct {
 	m      *model
+	note   tui.TextID
+	saved  *string // in the model, so it outlasts the block
 	editor *tui.Editor
 	cmd    tea.Cmd // what the last key, click or action asked of the terminal, see model.editorCmd
 }
 
 func newEditorBlock(m *model) (*editorBlock, error) {
-	editor, err := tui.NewEditor(tui.EditorSpec{
-		Keys: tui.EditorKeys{Undo: tui.ActionEditorUndo, Redo: tui.ActionEditorRedo, Copy: tui.ActionEditorCopy, Cut: tui.ActionEditorCut,
-			SelectAll: tui.ActionEditorSelectAll, Indent: actZoneNext, Outdent: actZonePrev, Wrap: tui.ActionEditorWrap,
-			Numbers: tui.ActionEditorNumbers, Save: tui.ActionSave, Find: tui.ActionEditorFind, Back: actBack,
-			NextMatch: tui.ActionEditorNextMatch, PrevMatch: tui.ActionEditorPrevMatch, MatchCase: tui.ActionEditorMatchCase,
-			Regexp: tui.ActionEditorRegexp, InSelection: tui.ActionEditorInSelection, Replace: tui.ActionEditorReplace,
-			ReplaceAll: tui.ActionEditorReplaceAll},
-		Indent: "  ", Numbers: true, Lists: true,
-		Highlight: func(text string) [][]tui.TextSpan { return highlight.Highlight("sample.yaml", text) },
-	}, m.tabKeys("views", "editor"), m.text)
-	if err != nil {
-		return nil, err
-	}
 	if m.edited == nil {
 		text := sampleConfig
 		m.edited = &text
 	}
-	if err := editor.Load(*m.edited); err != nil {
+	return newEditorOf(m, "editor", textNoteViewEditor, m.edited, tui.EditorSpec{
+		Numbers: true, Highlight: func(text string) [][]tui.TextSpan { return highlight.Highlight("sample.yaml", text) },
+	})
+}
+
+// newFormattedBlock is the editor of the sample plan, which starts with the formatted display.
+func newFormattedBlock(m *model) (*editorBlock, error) {
+	if m.written == nil {
+		text := samplePlan
+		m.written = &text
+	}
+	return newEditorOf(m, "formatted", textNoteViewFormatted, m.written, tui.EditorSpec{
+		Keys: tui.EditorKeys{Formatted: tui.ActionEditorFormatted}, Wrap: true, Formatted: true, HighlightCode: highlight.Highlight,
+	})
+}
+
+// newEditorOf builds the editor of a tab with what spec sets beside the keys and the list help of every editor here.
+func newEditorOf(m *model, tab tui.TabID, note tui.TextID, saved *string, spec tui.EditorSpec) (*editorBlock, error) {
+	spec.Keys = tui.EditorKeys{Undo: tui.ActionEditorUndo, Redo: tui.ActionEditorRedo, Copy: tui.ActionEditorCopy, Cut: tui.ActionEditorCut,
+		SelectAll: tui.ActionEditorSelectAll, Indent: actZoneNext, Outdent: actZonePrev, Wrap: tui.ActionEditorWrap,
+		Numbers: tui.ActionEditorNumbers, Save: tui.ActionSave, Find: tui.ActionEditorFind, Back: actBack,
+		NextMatch: tui.ActionEditorNextMatch, PrevMatch: tui.ActionEditorPrevMatch, MatchCase: tui.ActionEditorMatchCase,
+		Regexp: tui.ActionEditorRegexp, InSelection: tui.ActionEditorInSelection, Replace: tui.ActionEditorReplace,
+		ReplaceAll: tui.ActionEditorReplaceAll, Formatted: spec.Keys.Formatted}
+	spec.Indent, spec.Lists = "  ", true
+	editor, err := tui.NewEditor(spec, m.tabKeys("views", tab), m.text)
+	if err != nil {
 		return nil, err
 	}
-	return &editorBlock{m: m, editor: editor}, nil
+	if err := editor.Load(*saved); err != nil {
+		return nil, err
+	}
+	return &editorBlock{m: m, note: note, saved: saved, editor: editor}, nil
 }
 
 // took runs what the editor asked of the application.
@@ -54,26 +73,38 @@ func (b *editorBlock) took(res tui.EditorResult) {
 		status(m.text.Lookup(tui.TextCopyHandedOver))
 	case res.Save:
 		text, revision := b.editor.Snapshot()
-		m.edited = &text
+		*b.saved = text
 		b.editor.MarkSaved(revision)
 		status(m.text.Lookup(textEditorSaved, len(text)))
 	}
 }
 
-func (m *model) editor() *editorBlock {
-	b, _ := m.blocks[blockKey{"views", "editor"}].(*editorBlock)
+func (m *model) editor() *editorBlock { return m.editorOf("editor") }
+
+func (m *model) editorOf(tab tui.TabID) *editorBlock {
+	b, _ := m.blocks[blockKey{"views", tab}].(*editorBlock)
 	return b
 }
 
-// editorCmd takes the command the editor left and the one that colours and searches the text anew.
-func (m *model) editorCmd() tea.Cmd {
-	b := m.editor()
-	if b == nil {
-		return nil
+// editors are the editor blocks built so far.
+func (m *model) editors() []*editorBlock {
+	var out []*editorBlock
+	for _, tab := range []tui.TabID{"editor", "formatted"} {
+		if b := m.editorOf(tab); b != nil {
+			out = append(out, b)
+		}
 	}
-	cmd := b.cmd
-	b.cmd = nil
-	return tea.Batch(cmd, b.editor.Recolor())
+	return out
+}
+
+// editorCmd takes the commands the editors left and those that colour, search and split their texts anew.
+func (m *model) editorCmd() tea.Cmd {
+	var cmds []tea.Cmd
+	for _, b := range m.editors() {
+		cmds = append(cmds, b.cmd, b.editor.Recolor())
+		b.cmd = nil
+	}
+	return tea.Batch(cmds...)
 }
 
 // editorMouse gives a mouse event on the text of the open editor to it and reports whether it was one.
@@ -118,7 +149,7 @@ func (b *editorBlock) act(m *model, action tui.ActionID) bool {
 }
 
 func (b *editorBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
-	lines := m.note(textNoteViewEditor, room)
+	lines := m.note(b.note, room)
 	view, ts := b.editor.View(m.styles, room.Width, max(room.Height-len(lines), 0))
 	return underNote(lines, view, ts)
 }
