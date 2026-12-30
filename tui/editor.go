@@ -35,6 +35,9 @@ const (
 	ActionEditorInSelection ActionID = "editor.inselection"
 	ActionEditorReplace     ActionID = "editor.replace"
 	ActionEditorReplaceAll  ActionID = "editor.replaceall"
+
+	// ActionEditorFormatted is the one of EditorFormatActions.
+	ActionEditorFormatted ActionID = "editor.formatted"
 )
 
 // EditorActions are the actions only an editor needs, with their default keys, for an application to add to
@@ -82,6 +85,13 @@ func EditorActions() []Action {
 	return actions
 }
 
+// EditorFormatActions are the actions of the formatted display of an editor, for the table of an application that names
+// them in EditorKeys.
+func EditorFormatActions() []Action {
+	return []Action{{ID: ActionEditorFormatted, Level: LevelCtrl, DefaultKeys: []string{"alt+m"}, Help: TextEditorFormatted,
+		Explain: TextExplainEditorFormatted, Rebind: RebindExtra, IconName: "eye"}}
+}
+
 // EditorKeys are the actions of the key table an editor reads. EditorActions defines those that are specific to
 // it. The keys that move the cursor, select and delete are fixed, as in a text field, and no entry here.
 type EditorKeys struct {
@@ -98,6 +108,9 @@ type EditorKeys struct {
 	// between the matches, MatchCase, Regexp and InSelection switch how and where it looks, and Replace and
 	// ReplaceAll put the replacement in. They come together; without Find the editor has no search.
 	Find, Back, NextMatch, PrevMatch, MatchCase, Regexp, InSelection, Replace, ReplaceAll ActionID
+	// Formatted switches the formatted display of a Markdown text. It is optional; without it only
+	// Editor.SetFormatted does.
+	Formatted ActionID
 }
 
 // EditorSpec is what an editor holds and the keys it reads.
@@ -118,6 +131,16 @@ type EditorSpec struct {
 	// a file name. Recolor runs it outside of the editor. Nil leaves the text plain. TextSpan.Masked has no
 	// effect: an editor shows its whole text.
 	Highlight func(text string) [][]TextSpan
+	// Formatted is the start state of the formatted display, for a Markdown text: every block is drawn as a
+	// MarkdownView draws it, and only the one with the cursor, or all a selection touches, show their source. Recolor
+	// splits the text into blocks outside of the editor; until then, and where it was edited since, it shows its source.
+	Formatted bool
+	// MaxFormatBytes is the largest text that is formatted. Zero takes MarkdownDefaultBytes; MarkdownMaxBytes is the
+	// most. A larger text shows its source, and the status row says so.
+	MaxFormatBytes int
+	// HighlightCode returns the sections of the text of a formatted code block, as MarkdownViewSpec.Highlight does. Nil
+	// leaves it plain.
+	HighlightCode func(name, text string) [][]TextSpan
 }
 
 // EditorResult is what a key press, a click or a paste asks of the application.
@@ -155,10 +178,12 @@ type Editor struct {
 
 	colors editorColors
 	search editorSearch
+	format editorFormat
 
 	// top is the first shown row: its line and the bytes from there to the row. follow brings the cursor into
 	// view at the next drawing, which the wheel does not ask for.
 	topLine, topByte int
+	topAt            markdownPlace // of a formatted block, which topLine starts
 	follow           bool
 	// The horizontal place without wrapping: the line of the cursor starts at leftByte bytes from its start,
 	// every other line at shift cells.
@@ -199,6 +224,9 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 	if strings.Trim(spec.Indent, " \t") != "" {
 		errs = append(errs, fmt.Errorf("editor: the indent %q holds more than tabs and spaces", spec.Indent))
 	}
+	if spec.MaxFormatBytes < 0 || spec.MaxFormatBytes > MarkdownMaxBytes {
+		errs = append(errs, fmt.Errorf("editor: the limit of the formatted display is %d bytes; it must be from 0 to %d", spec.MaxFormatBytes, MarkdownMaxBytes))
+	}
 	k := spec.Keys
 	search := k.Find != ""
 	errs = append(errs, checkKeys("editor", keys, []namedKey{
@@ -207,7 +235,7 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 		{"wrap", k.Wrap, true}, {"numbers", k.Numbers, true}, {"save", k.Save, false},
 		{"find", k.Find, false}, {"back", k.Back, search}, {"next match", k.NextMatch, search}, {"previous match", k.PrevMatch, search},
 		{"match case", k.MatchCase, search}, {"regular expression", k.Regexp, search}, {"in selection", k.InSelection, search},
-		{"replace", k.Replace, search}, {"replace all", k.ReplaceAll, search},
+		{"replace", k.Replace, search}, {"replace all", k.ReplaceAll, search}, {"formatted", k.Formatted, false},
 	})...)
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -218,8 +246,12 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 	if spec.Indent == "" {
 		spec.Indent = "\t"
 	}
+	if spec.MaxFormatBytes == 0 {
+		spec.MaxFormatBytes = MarkdownDefaultBytes
+	}
 	e := &Editor{spec: spec, keys: keys, text: text, m: m, tab: strings.Repeat(" ", spec.TabWidth),
 		wrap: spec.Wrap, numbers: spec.Numbers, body: 23, room: 80}
+	e.format.on = spec.Formatted
 	m.swapping = e.swapping
 	return e, nil
 }
@@ -232,6 +264,8 @@ func (e *Editor) Load(text string) error {
 	}
 	e.colors.lines = nil
 	e.topLine, e.topByte, e.leftLine, e.leftByte, e.shift = 0, 0, 0, 0, 0
+	e.topAt = markdownPlace{}
+	e.format.load()
 	e.goal, e.dragging, e.follow = editorGoal{}, false, true
 	e.search.inSelection = false
 	e.search.changed()
@@ -284,7 +318,7 @@ func (e *Editor) Input() InputFocus {
 func (e *Editor) Update(msg tea.KeyPressMsg) (result EditorResult, handled bool) {
 	k := e.spec.Keys
 	for _, id := range []ActionID{k.Undo, k.Redo, k.Copy, k.Cut, k.SelectAll, k.Indent, k.Outdent, k.Wrap, k.Numbers, k.Save,
-		k.Find, k.Back, k.NextMatch, k.PrevMatch, k.MatchCase, k.Regexp, k.InSelection, k.Replace, k.ReplaceAll} {
+		k.Find, k.Back, k.NextMatch, k.PrevMatch, k.MatchCase, k.Regexp, k.InSelection, k.Replace, k.ReplaceAll, k.Formatted} {
 		if e.field() != editorInText && isDesktopKey(KeyName(msg)) {
 			break // it belongs to the field
 		}
@@ -387,6 +421,8 @@ func (e *Editor) Act(id ActionID) (result EditorResult, handled bool) {
 	case k.Numbers:
 		e.numbers = !e.numbers
 		e.follow = true
+	case k.Formatted:
+		e.SetFormatted(!e.format.on)
 	case k.Save:
 		return EditorResult{Save: true}, true
 	default:
@@ -551,6 +587,7 @@ func (e *Editor) target(move editorMove) int {
 
 // moveCursor runs a key that moves the cursor.
 func (e *Editor) moveCursor(key editorKey) {
+	e.reshape(-1)
 	e.dragging, e.follow = false, true
 	e.search.seek, e.search.note = editorSeek{}, ""
 	page := max(e.body-1, 1)
@@ -604,6 +641,9 @@ func (e *Editor) Hints() []Hint {
 	hints = append(hints, Hint{Action: k.SelectAll, Label: TextEditorSelectAll, Priority: 3})
 	if !e.readOnly {
 		hints = append(hints, Hint{Action: k.Indent, Label: TextEditorIndent, Priority: 3}, Hint{Action: k.Outdent, Label: TextEditorOutdent, Priority: 3})
+	}
+	if k.Formatted != "" {
+		hints = append(hints, Hint{Action: k.Formatted, Label: TextEditorFormatted, Priority: 2})
 	}
 	return append(hints, Hint{Action: k.Wrap, Label: TextLogWrap, Priority: 2}, Hint{Action: k.Numbers, Label: TextViewNumbers, Priority: 3})
 }

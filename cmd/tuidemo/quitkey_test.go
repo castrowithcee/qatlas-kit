@@ -24,6 +24,7 @@ func TestCtrlCDoesNothingWhileTypingAndEscLeadsOut(t *testing.T) {
 	}
 	for name, open := range map[string]func(*model){
 		"editor":          page("views", "editor", tui.ZoneRows),
+		"formatted":       page("views", "formatted", tui.ZoneRows),
 		"markdown search": page("views", "markdown", tui.ZoneRows, "/"),
 		"chat":            page("views", "chat", tui.ZoneForm),
 		"log search":      page("views", "log", tui.ZoneRows, "/"),

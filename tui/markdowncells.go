@@ -15,6 +15,7 @@ type markdownCell struct {
 	src   int
 	look  markdownLook
 	link  *markdown.Link
+	box   bool // part of the check box of a list item
 }
 
 // markdownAdded is the place of what the drawing adds, such as a line or an indent, and markdownMarker that of the
@@ -72,17 +73,18 @@ type markdownWriter struct {
 	cells []markdownCell
 	at    int
 	marks markdownMarks
+	tab   string
 }
 
 func (w *markdownWriter) added(text string, src int, look markdownLook, link *markdown.Link) {
-	w.cells = append(w.cells, markdownCell{text, len(text), markdownAdded, src, look, link})
+	w.cells = append(w.cells, markdownCell{text: text, cells: len(text), at: markdownAdded, src: src, look: look, link: link})
 }
 
 // write appends the characters of text; srcAt is the source byte behind a byte of it.
 func (w *markdownWriter) write(text string, look markdownLook, link *markdown.Link, srcAt func(int) int) {
 	for i := 0; i < len(text); w.at++ {
-		n, drawn, cells := drawnCluster(markdownWindow(text[i:]), markdownTab)
-		w.cells = append(w.cells, markdownCell{drawn, cells, w.at, srcAt(i), look, link})
+		n, drawn, cells := drawnCluster(markdownWindow(text[i:]), w.tab)
+		w.cells = append(w.cells, markdownCell{text: drawn, cells: cells, at: w.at, src: srcAt(i), look: look, link: link})
 		i += n
 	}
 }
@@ -166,7 +168,7 @@ func markdownTarget(l *markdown.Link, text string, short bool) string {
 // are the same in every width and look.
 func (d *markdownDoc) fields(i int, marks markdownMarks) [][]markdownCell {
 	p := &d.pieces[i]
-	w := markdownWriter{marks: marks}
+	w := markdownWriter{marks: marks, tab: d.tab}
 	switch p.kind {
 	case markdownProse:
 		w.spans(d, p.block.Inline[p.idx:], p.from, p.n, markdownBody)

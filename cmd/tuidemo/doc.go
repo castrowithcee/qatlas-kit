@@ -34,7 +34,7 @@
 // click on a counter opens the list of the areas or of the tabs of the open area. On the buttons,
 // down and up move between them and enter triggers the focused one as a click would. A live block reads the
 // keys first while it has the focus, so a letter typed into its filter runs no action; up from its top leads
-// back to the sub-tab line, except in the text, the editor, the Markdown text, the log and the chat of the Views tab, where up
+// back to the sub-tab line, except in the text, the editors, the Markdown text, the log and the chat of the Views tab, where up
 // scrolls, selects or moves the cursor. Esc leads back from the buttons and from every block, once the block has nothing of its own left
 // to close. A block or a window whose content does not fit has a scroll bar at its right edge: a click beside its thumb
 // jumps there, and the thumb can be dragged. The action bar below the header shows the actions of the focused block, or else enter where it acts, and each
@@ -204,7 +204,9 @@
 // undo, selection, copying, search and replace (alt+s) and syntax colours, which ctrl+s saves in the memory of the
 // program only and where tab indents, so Esc closes the search and then leads out of it; a Markdown text shown
 // formatted with search, coloured code and links (< and >), where enter or a click reports the address of a link and
-// opens nothing; a log of invented lines over time with
+// opens nothing; an editor of an invented plan in Markdown that shows it formatted, with coloured code, list help
+// and check boxes a click ticks, and only the block with the cursor in its source (alt+m switches to the source
+// and back); a log of invented lines over time with
 // following, search, wrapping, a time column and a period dialog (T) with a calendar for a range; and a chat
 // whose field takes several lines (enter breaks the line, tab leads to the send button, where enter sends) and
 // whose quick replies answer the selected message; and a Doctor view of the findings of invented checks, built

@@ -170,6 +170,30 @@ See the [planting calendar](https://example.org/calendar) and the [seed list](se
 ![Plan of the beds](https://example.org/beds.png)
 `
 
+// samplePlan is an invented plan the formatted editor edits.
+const samplePlan = `# Plan of the week
+
+Water the **east bed** early and look after the *seedlings*, see the [seed list](seeds.md).
+
+- [x] Clean the watering can
+- [ ] Order seeds
+- [ ] Spread mulch around the basil
+
+| Bed | Plant |
+| :-- | :---- |
+| east | basil |
+| south | tomato |
+
+> Water the soil, not the leaves.
+
+` + "```go" + `
+// Water reports whether a bed is dry enough to water.
+func Water(moisture int) bool {
+	return moisture < 30
+}
+` + "```" + `
+`
+
 // sampleLog returns invented log lines, one every 47 minutes up to the clock sampleToday, so a period such as
 // the last hour or day holds some of them and not all.
 func sampleLog() []tui.LogLine {

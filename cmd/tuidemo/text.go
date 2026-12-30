@@ -328,19 +328,21 @@ const (
 	textSuggestDone     tui.TextID = "demo.suggest.done"
 	textSuggestPath     tui.TextID = "demo.suggest.path"
 
-	textAreaViews        tui.TextID = "demo.area.views"
-	textTabViewText      tui.TextID = "demo.tab.view.text"
-	textTabViewEditor    tui.TextID = "demo.tab.view.editor"
-	textTabViewMarkdown  tui.TextID = "demo.tab.view.markdown"
-	textNoteViewMarkdown tui.TextID = "demo.note.view.markdown"
-	textMarkdownLink     tui.TextID = "demo.markdown.link"
-	textNoteViewEditor   tui.TextID = "demo.note.view.editor"
-	textEditorSaved      tui.TextID = "demo.editor.saved"
-	textTabViewLog       tui.TextID = "demo.tab.view.log"
-	textTabViewChat      tui.TextID = "demo.tab.view.chat"
-	textNoteViewText     tui.TextID = "demo.note.view.text"
-	textNoteViewLog      tui.TextID = "demo.note.view.log"
-	textNoteViewChat     tui.TextID = "demo.note.view.chat"
+	textAreaViews         tui.TextID = "demo.area.views"
+	textTabViewText       tui.TextID = "demo.tab.view.text"
+	textTabViewEditor     tui.TextID = "demo.tab.view.editor"
+	textTabViewMarkdown   tui.TextID = "demo.tab.view.markdown"
+	textTabViewFormatted  tui.TextID = "demo.tab.view.formatted"
+	textNoteViewFormatted tui.TextID = "demo.note.view.formatted"
+	textNoteViewMarkdown  tui.TextID = "demo.note.view.markdown"
+	textMarkdownLink      tui.TextID = "demo.markdown.link"
+	textNoteViewEditor    tui.TextID = "demo.note.view.editor"
+	textEditorSaved       tui.TextID = "demo.editor.saved"
+	textTabViewLog        tui.TextID = "demo.tab.view.log"
+	textTabViewChat       tui.TextID = "demo.tab.view.chat"
+	textNoteViewText      tui.TextID = "demo.note.view.text"
+	textNoteViewLog       tui.TextID = "demo.note.view.log"
+	textNoteViewChat      tui.TextID = "demo.note.view.chat"
 
 	textTabViewDocs         tui.TextID = "demo.tab.view.docs"
 	textNoteViewDocs        tui.TextID = "demo.note.view.docs"
@@ -722,10 +724,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Path %s taken",
 			textSuggestPath:     "Path: %s",
 
-			textAreaViews:       "Views",
-			textTabViewText:     "Text",
-			textTabViewEditor:   "Editor",
-			textTabViewMarkdown: "Markdown",
+			textAreaViews:        "Views",
+			textTabViewText:      "Text",
+			textTabViewEditor:    "Editor",
+			textTabViewMarkdown:  "Markdown",
+			textTabViewFormatted: "Formatted",
+			textNoteViewFormatted: "A Markdown text to edit formatted: only the block with the cursor shows its source. A click on a check box ticks it, " +
+				"{editor.formatted} switches to the source and back, {save} saves in the memory of the program. {back} leads out of the editor.",
 			textNoteViewMarkdown: "A Markdown text shown formatted and read-only. {search} searches, {log.next} and {log.prev} jump between matches, " +
 				"{markdown.nextlink} and {markdown.prevlink} mark a link, {enter} or a click opens it. The program only reports its address and opens nothing.",
 			textMarkdownLink: "Link not opened: %s",
@@ -1111,10 +1116,13 @@ func baseCatalog() i18n.Catalogs[tui.TextID] {
 			textSuggestDone:     "Pfad %s übernommen",
 			textSuggestPath:     "Pfad: %s",
 
-			textAreaViews:       "Ansichten",
-			textTabViewText:     "Text",
-			textTabViewEditor:   "Editor",
-			textTabViewMarkdown: "Markdown",
+			textAreaViews:        "Ansichten",
+			textTabViewText:      "Text",
+			textTabViewEditor:    "Editor",
+			textTabViewMarkdown:  "Markdown",
+			textTabViewFormatted: "Gestaltet",
+			textNoteViewFormatted: "Ein Markdown-Text, gestaltet bearbeitet: Nur der Block mit der Schreibmarke zeigt seinen Quelltext. Ein Klick auf ein Kästchen hakt es ab, " +
+				"{editor.formatted} wechselt zum Quelltext und zurück, {save} speichert im Speicher des Programms. {back} führt aus dem Editor.",
 			textNoteViewMarkdown: "Ein Markdown-Text, gestaltet und nur zum Lesen. {search} sucht, {log.next} und {log.prev} springen zwischen Treffern, " +
 				"{markdown.nextlink} und {markdown.prevlink} markieren einen Link, {enter} oder ein Klick öffnet ihn. Das Programm meldet nur seine Adresse und öffnet nichts.",
 			textMarkdownLink: "Link nicht geöffnet: %s",

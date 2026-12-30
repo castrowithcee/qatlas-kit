@@ -227,7 +227,7 @@ func (l *markdownLead) marker(f markdownForm) []markdownCell {
 	text := l.markerText(f)
 	at := l.width - 1 - len([]rune(text)) // to the right, as the numbers of a list line up
 	for _, r := range text {
-		cells[at] = markdownCell{text: string(r), cells: 1, at: markdownMarker, src: l.src, look: markdownLook{role: markdownBullet}}
+		cells[at] = markdownCell{text: string(r), cells: 1, at: markdownMarker, src: l.src, look: markdownLook{role: markdownBullet}, box: l.task != nil && at >= l.width-4}
 		if l.task != nil && l.task.Checked && at >= l.width-4 {
 			cells[at].look.role = markdownTicked
 		}

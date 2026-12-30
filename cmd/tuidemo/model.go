@@ -102,6 +102,8 @@ type model struct {
 	sources *snippetSources
 	// edited is the text the editor saved last, nil before it was first opened.
 	edited *string
+	// written is the same of the formatted editor.
+	written *string
 
 	// commands are what the action overview finds by name, in the language in force.
 	commands []tui.Command
@@ -282,8 +284,10 @@ func (m *model) handle(msg tea.Msg) tea.Cmd {
 	if b := m.doctor(); b != nil && b.view.Handle(msg) {
 		return nil
 	}
-	if b := m.editor(); b != nil && b.editor.Handle(msg) {
-		return nil
+	for _, b := range m.editors() {
+		if b.editor.Handle(msg) {
+			return nil
+		}
 	}
 	if b := m.markdownView(); b != nil && b.view.Handle(msg) {
 		return nil

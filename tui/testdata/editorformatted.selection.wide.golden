@@ -1,0 +1,26 @@
+ 1 The *garden* book                                                                                
+   ================================================================================================ 
+ 2                                                                                                  
+ 3 A **bold** [word and a [guide](docs/a.md) in it.                                                 
+ 4 Second line.                                                                                     
+ 5                                                                                                  
+ 6 - |roses                                                                                         
+ 7 [ ] weed                                                                                         
+ 8                                                                                                  
+ 9 Plant    | Height                                                                                
+   =========+=======                                                                                
+11 **Rose** | 120                                                                                   
+12                                                                                                  
+13   go                                                                                             
+14 | func a() {                                                                                     
+15 |                                                                                                
+16 | }                                                                                              
+18                                                                                                  
+19 End                                                                                              
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[ Save ]  [ Undo ]  [ Search ]  [ Copy ]  [ Cut ]  [ Redo ]  [ +5 > ]               line 6, column 3

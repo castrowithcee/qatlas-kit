@@ -99,10 +99,13 @@ func wideAlone(r rune) bool {
 }
 
 // editorRow is one row of the text: the bytes from start to end of line, which lies from lineStart to lineEnd.
-// Without wrapping the row is the whole line.
+// Without wrapping the row is the whole line. One that is drawn is the row at of the formatted block from lineStart to
+// lineEnd, which starts in line; its piece counts from the first of the block.
 type editorRow struct {
 	line, lineStart, lineEnd int
 	start, end               int
+	drawn                    bool
+	at                       markdownPlace
 }
 
 func (r editorRow) last() bool { return r.end == r.lineEnd }
@@ -149,7 +152,7 @@ func (e *Editor) blockStart(lineStart, lineEnd, k int) int {
 // rowIn is the row of a line that holds off.
 func (e *Editor) rowIn(line, lineStart, lineEnd, off int) editorRow {
 	if !e.wrap {
-		return editorRow{line, lineStart, lineEnd, lineStart, lineEnd}
+		return editorRow{line: line, lineStart: lineStart, lineEnd: lineEnd, start: lineStart, end: lineEnd}
 	}
 	b := &e.block
 	if b.starts == nil || b.revision != e.m.revision() || b.room != e.wrapRoom() || b.unitRoom != e.unitRoom() ||
@@ -160,7 +163,7 @@ func (e *Editor) rowIn(line, lineStart, lineEnd, off int) editorRow {
 	for i > 0 && b.starts[i] > off {
 		i--
 	}
-	row := editorRow{line, lineStart, lineEnd, b.starts[i], b.end}
+	row := editorRow{line: line, lineStart: lineStart, lineEnd: lineEnd, start: b.starts[i], end: b.end}
 	if i+1 < len(b.starts) {
 		row.end = b.starts[i+1]
 	}
@@ -194,6 +197,9 @@ func (e *Editor) layBlock(lineStart, lineEnd, off int) {
 
 func (e *Editor) rowOfLine(line int, first bool) editorRow {
 	start, end := e.m.text.lineStart(line), e.m.text.lineEnd(line)
+	if i := e.blockAt(start); i >= 0 {
+		return e.blockRow(i, !first)
+	}
 	if first {
 		return e.rowIn(line, start, end, start)
 	}
@@ -202,13 +208,23 @@ func (e *Editor) rowOfLine(line int, first bool) editorRow {
 
 func (e *Editor) rowAt(off int) editorRow {
 	line := e.m.text.lineAt(off)
-	return e.rowIn(line, e.m.text.lineStart(line), e.m.text.lineEnd(line), off)
+	start := e.m.text.lineStart(line)
+	if i := e.blockAt(start); i >= 0 {
+		return e.blockRowAt(i, off)
+	}
+	return e.rowIn(line, start, e.m.text.lineEnd(line), off)
 }
 
 // step is the row n rows below r, above it for a negative n, or the last row there is on the way.
 func (e *Editor) step(r editorRow, n int) editorRow {
 	for ; n > 0; n-- {
 		switch {
+		case r.drawn:
+			next := e.stepDrawn(r, true)
+			if next == r {
+				return r
+			}
+			r = next
 		case !r.last():
 			r = e.rowIn(r.line, r.lineStart, r.lineEnd, r.end)
 		case r.line+1 < e.m.text.lines():
@@ -219,6 +235,12 @@ func (e *Editor) step(r editorRow, n int) editorRow {
 	}
 	for ; n < 0; n++ {
 		switch {
+		case r.drawn:
+			next := e.stepDrawn(r, false)
+			if next == r {
+				return r
+			}
+			r = next
 		case r.start > r.lineStart:
 			r = e.rowIn(r.line, r.lineStart, r.lineEnd, r.start-1)
 		case r.line > 0:
@@ -233,10 +255,22 @@ func (e *Editor) step(r editorRow, n int) editorRow {
 func (e *Editor) topRow() editorRow {
 	line := min(e.topLine, e.m.text.lines()-1)
 	start, end := e.m.text.lineStart(line), e.m.text.lineEnd(line)
-	return e.rowIn(line, start, end, min(start+e.topByte, end))
+	i := e.blockAt(start)
+	switch {
+	case i < 0:
+		return e.rowIn(line, start, end, min(start+e.topByte, end))
+	case e.topByte > 0 || e.format.start(i) != start:
+		return e.blockRowAt(i, min(start+e.topByte, end))
+	}
+	r := e.blockRow(i, false)
+	r.at.piece = min(e.topAt.piece, e.format.blocks[i].n-1)
+	r.at.row = min(e.topAt.row, len(e.pieceRows(i, r.at.piece))-1)
+	return r
 }
 
-func (e *Editor) setTop(r editorRow) { e.topLine, e.topByte = r.line, r.start-r.lineStart }
+func (e *Editor) setTop(r editorRow) {
+	e.topLine, e.topByte, e.topAt = r.line, r.start-r.lineStart, r.at
+}
 
 func (e *Editor) scroll(n int) { e.setTop(e.step(e.topRow(), n)) }
 
@@ -259,7 +293,7 @@ func (e *Editor) page() []editorRow {
 			}
 			rows = append(rows, next)
 		}
-		if len(rows) == e.body || top.line == 0 && top.start == 0 {
+		if len(rows) == e.body || top.line == 0 && top.start == 0 && top.at == (markdownPlace{}) {
 			e.setTop(top)
 			return rows
 		}
@@ -273,14 +307,8 @@ func (e *Editor) reveal() {
 	case cur.start <= top.start:
 		e.setTop(cur)
 	default:
-		found := false
-		if cur.line-top.line < e.body {
-			for i, r := 0, top; i < e.body && !found; i++ {
-				found = r == cur
-				r = e.step(r, 1)
-			}
-		}
-		if !found {
+		// Formatted, many lines may stand in one row.
+		if !e.format.active && cur.line-top.line >= e.body || e.screenRow(cur) < 0 {
 			e.setTop(e.step(cur, 1-e.body))
 		}
 	}
@@ -444,6 +472,9 @@ func (e *Editor) layout(r editorRow) rowLayout {
 // offsetAt is the place in the text of cell x of row r: the character there, right of a line its end, and
 // beside a row that goes on the next character there.
 func (e *Editor) offsetAt(r editorRow, x int) int {
+	if r.drawn {
+		return e.drawnOffset(r, x)
+	}
 	l := e.layout(r)
 	if l.left {
 		if x--; x < 0 && len(l.units) > 0 {
@@ -476,8 +507,10 @@ type editorGoal struct {
 }
 
 // vertical moves the cursor by n rows and keeps its column where the row is long enough. Beyond the first and
-// the last row it goes to the start and the end of the text.
+// the last row it goes to the start and the end of the text. Into a formatted block one row leads as it does in the
+// source, to its first or last line, and more rows to the character drawn there.
 func (e *Editor) vertical(n int, extend bool) {
+	e.reshape(-1)
 	head := e.m.sel.head
 	r := e.rowAt(head)
 	if !e.goal.set {
@@ -488,11 +521,19 @@ func (e *Editor) vertical(n int, extend bool) {
 	}
 	to := e.step(r, n)
 	var off int
+	y := -1
+	if to.drawn {
+		if y = e.screenRow(to); n == 1 || n == -1 {
+			to = e.intoBlock(to, n > 0)
+		}
+	}
 	switch {
 	case to == r && n < 0:
 		off = r.start
 	case to == r:
 		off = r.end
+	case to.drawn:
+		off = e.drawnOffset(to, e.goal.at)
 	case e.goal.far:
 		off = min(to.start+e.goal.at, to.end)
 	default:
@@ -501,6 +542,7 @@ func (e *Editor) vertical(n int, extend bool) {
 	goal := e.goal
 	e.m.move(off, extend)
 	e.goal = goal
+	e.reshape(y)
 }
 
 // atCells is the character of r that covers the cell at cells from its start. The end of a row that goes on
@@ -524,9 +566,9 @@ func (e *Editor) atCells(r editorRow, cells int) int {
 
 // Mouse reads a mouse event on the text with the map of the frame on screen: a press of the left button puts
 // the cursor there, with shift it selects up to there, and motion with the button held selects and scrolls at
-// the edges. It reports whether the event was the editor's; the application then gives the editor the focus and
-// does nothing else with it. A TextSelection never selects the text of an editor, and the two take the same
-// events in either order.
+// the edges. On a check box of a formatted block the release ticks it instead. It reports whether the event was the
+// editor's; the application then gives the editor the focus and does nothing else with it. A TextSelection never
+// selects the text of an editor, and the two take the same events in either order.
 func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 	event := msg.Mouse()
 	switch msg.(type) {
@@ -540,32 +582,61 @@ func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 			return false
 		}
 		e.dragging, e.origin, e.search.field = true, t.Rect, editorInText
-		e.point(event.X, event.Y, event.Mod&tea.ModShift != 0)
+		// The first click of a double click put the source where the formatted text was, so the second one hits another
+		// character.
+		if e.format.clicked && m.clicks.follows(event.X, event.Y) {
+			e.format.clicked, e.dragX, e.dragY = false, event.X, event.Y
+			return true
+		}
+		if extend := event.Mod&tea.ModShift != 0; extend || !e.pressBox(event.X, event.Y) {
+			e.point(event.X, event.Y, extend)
+		}
 		return true
 	case tea.MouseMotionMsg:
 		// A view that scrolled to the press must not turn a hand at rest into a selection.
 		if e.dragging && (event.X != e.dragX || event.Y != e.dragY) {
+			// A drag that started on a check box selects from there.
+			if e.format.box != 0 {
+				e.format.box = 0
+				e.point(e.dragX, e.dragY, false)
+			}
 			e.point(event.X, event.Y, true)
 		}
 		return e.dragging
 	case tea.MouseReleaseMsg:
-		was := e.dragging
-		e.dragging = false
+		was, box := e.dragging, e.format.box
+		e.dragging, e.format.box = false, 0
+		if was && box != 0 && event.X == e.dragX && event.Y == e.dragY {
+			e.tick(box)
+		}
 		return was
 	}
 	return false
 }
 
-// point moves the cursor to a cell of the screen; a cell above or below the text scrolls.
-func (e *Editor) point(x, y int, extend bool) {
-	e.dragX, e.dragY = x, y
-	e.search.seek, e.search.note = editorSeek{}, ""
+// cellAt is the row of the text at a cell of the screen and the column in it.
+func (e *Editor) cellAt(x, y int) (editorRow, int) {
 	x, y = x-e.origin.X-e.mark-e.num, y-e.origin.Y
 	top, last := e.topRow(), e.body-1
 	row := e.step(top, min(max(y, -editorDragRows), last+editorDragRows))
 	if y > 0 && y <= last && e.step(top, y-1) == row {
 		x = math.MaxInt // below the text
 	}
+	return row, x
+}
+
+// point moves the cursor to a cell of the screen; a cell above or below the text scrolls.
+func (e *Editor) point(x, y int, extend bool) {
+	e.dragX, e.dragY = x, y
+	e.search.seek, e.search.note = editorSeek{}, ""
+	row, x := e.cellAt(x, y)
 	e.goal, e.follow = editorGoal{}, true
+	at := -1
+	if e.format.clicked = row.drawn; row.drawn {
+		at = e.screenRow(row)
+	}
 	e.m.move(e.offsetAt(row, x), extend)
+	if at >= 0 {
+		e.reshape(at)
+	}
 }

@@ -189,7 +189,7 @@ func keyTable() []tui.Action {
 		case tui.ActionFilter:
 			a.Pages = append(sample[a.ID], pageOf("lists", "filter"))
 		case tui.ActionSave:
-			a.Pages = append(slices.Clone(savedPages), pageOf("views", "editor"), pageSnippets)
+			a.Pages = append(slices.Clone(savedPages), pageOf("views", "editor"), pageOf("views", "formatted"), pageSnippets)
 		case tui.ActionReload:
 			a.Pages = append(sample[a.ID], pageOf("views", "doctor"))
 		default:
@@ -276,7 +276,8 @@ func keyTable() []tui.Action {
 	table = append(table, tui.InboxAction(tui.LevelLetter, "N"))
 	table = append(table, own([]string{pageMessages}, act(actRemoveAll, tui.LevelLetter, tui.TextInboxRemoveAll, "D"))...)
 	table = append(table, onPages(tui.TextViewActions(), pageOf("views", "text"))...)
-	table = append(table, onPages(tui.EditorActions(), pageOf("views", "editor"))...)
+	table = append(table, onPages(tui.EditorActions(), pageOf("views", "editor"), pageOf("views", "formatted"))...)
+	table = append(table, onPages(tui.EditorFormatActions(), pageOf("views", "formatted"))...)
 	table = append(table, onPages(tui.MarkdownViewActions(), pageOf("views", "markdown"))...)
 	table = append(table, onPages(doctorview.Actions(), pageOf("views", "doctor"))...)
 	for _, a := range tui.LogViewActions() {

@@ -96,6 +96,9 @@ func (e *Editor) lastRow() editorRow { return e.rowOfLine(e.m.text.lines()-1, fa
 
 // scrollbar is the scroll bar of the rows drawn.
 func (e *Editor) scrollbar(rows []editorRow) scrollbar {
+	if e.format.active {
+		return e.formatBar(rows)
+	}
 	first, last := rows[0], rows[len(rows)-1]
 	atStart := first.line == 0 && first.start == 0
 	atEnd := last.last() && last.line == e.m.text.lines()-1
@@ -113,11 +116,36 @@ func (e *Editor) scrollbar(rows []editorRow) scrollbar {
 	return b
 }
 
+// formatBar is scrollbar with the place in bytes, as in a MarkdownView, so no row out of sight is laid out.
+func (e *Editor) formatBar(rows []editorRow) scrollbar {
+	atStart, atEnd := rows[0] == e.rowOfLine(0, true), rows[len(rows)-1] == e.lastRow()
+	if atStart && atEnd {
+		return scrollbar{}
+	}
+	size := max(e.m.text.size, 3)
+	all := max(e.m.text.lines()+size/e.wrapRoom(), e.body+1)
+	b := scrollbar{part: e, total: size, shown: min(max(int(float64(size)*float64(e.body)/float64(all)), 1), size-2)}
+	switch {
+	case atStart:
+	case atEnd:
+		b.at = b.last()
+	default:
+		b.at = max(min(e.rowStart(rows[0]), b.last()-1), 1)
+	}
+	return b
+}
+
 // scrollTo makes the row at place at the first one shown and stops at the ends. The cursor stays where it is.
 func (e *Editor) scrollTo(at int) {
 	e.follow = false
 	last := e.lastRow()
 	switch {
+	case e.format.active && at > 0:
+		if at >= e.formatBar(e.page()).last() {
+			e.setTop(e.step(last, 1-e.body))
+			return
+		}
+		e.setTop(e.rowAt(at))
 	case at <= 0:
 		e.setTop(e.rowOfLine(0, true))
 	case at > e.rowOfAll(last)-e.body:

@@ -142,6 +142,9 @@ func demoScreens() []tuitest.Screen {
 	state("selected", "views", "editor", tui.ZoneRows, "x", "alt+a")
 	state("undone", "views", "editor", tui.ZoneRows, "x", "alt+z")
 	state("find", "views", "editor", tui.ZoneRows, "alt+s", "e")
+	state("source", "views", "formatted", tui.ZoneRows, "alt+m")
+	state("undone", "views", "formatted", tui.ZoneRows, "x", "alt+z")
+	state("find", "views", "formatted", tui.ZoneRows, "alt+s", "e")
 	state("selected", "pickers", "files", tui.ZoneRows, "space", "end", "g")
 	state("ticked", "lists", "ticks", tui.ZoneRows, "space")
 	screens = append(screens,
