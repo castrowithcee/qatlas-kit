@@ -331,7 +331,12 @@ func DarkTheme(name string) Theme {
 			Brand: [8]Color{"208", "75", "221", "44", "141", "78", "212", "203"},
 		},
 		ProfileANSI16: darkANSI16(),
-	}}
+	}, Terminal: &TerminalColors{Foreground: "#dde5ee", Background: "#11151b", ANSI: [16]Color{
+		"#272c32", "#ff626d", "#3fd584", "#ffc742",
+		"#549fff", "#ff74c0", "#25c5dc", "#bbc2ca",
+		"#989ea6", "#f7838d", "#67d99f", "#f7cf6d",
+		"#76b1fb", "#f790cc", "#53cde1", "#dde5ee",
+	}}}
 }
 
 // PastelTheme is the soft dark theme of this package, with a palette for true colour, 256 and 16 colours, under
@@ -361,7 +366,12 @@ func PastelTheme(name string) Theme {
 			Brand: [8]Color{"216", "111", "222", "116", "183", "151", "218", "217"},
 		},
 		ProfileANSI16: darkANSI16(),
-	}}
+	}, Terminal: &TerminalColors{Foreground: "#dce0ec", Background: "#1b1e29", ANSI: [16]Color{
+		"#30333e", "#f1a5ad", "#abdba6", "#ecdaa2",
+		"#a6c5f4", "#efb8d8", "#8fd6d9", "#bbbfcb",
+		"#9a9eaa", "#ecb4bd", "#b7dcb8", "#e8dcb5",
+		"#b4ccf2", "#eac2dd", "#a2d9de", "#dce0ec",
+	}}}
 }
 
 // darkANSI16 is the 16-colour palette of the dark themes; the terminal defines how vivid its slots are. The surfaces
@@ -419,5 +429,10 @@ func LightTheme(name string) Theme {
 			// The bright magenta fades on a white ground.
 			Elements: ElementColors{ElementPink: {Full: "5"}},
 		},
-	}}
+	}, Terminal: &TerminalColors{Foreground: "#14202e", Background: "#f6f8fb", ANSI: [16]Color{
+		"#e0e7ef", "#c62828", "#1a7f43", "#9a6700",
+		"#1d5fd6", "#b8346f", "#0f7f79", "#354453",
+		"#566778", "#9a262a", "#19673e", "#79550c",
+		"#1b4fac", "#8f2f5f", "#106766", "#14202e",
+	}}}
 }
