@@ -55,13 +55,16 @@ func (e *Editor) unit(s string) (n int, text string, cells int) {
 	return n, text, cells
 }
 
-// cluster is unit in any width. A tab is spaces; what a terminal would not draw as a character of its own is an
-// escape.
-func (e *Editor) cluster(s string) (n int, text string, cells int) {
+// cluster is unit in any width.
+func (e *Editor) cluster(s string) (n int, text string, cells int) { return drawnCluster(s, e.tab) }
+
+// drawnCluster is the first cluster of s: its length, what is drawn for it and the cells that takes. A tab is drawn
+// as tab; what a terminal would not draw as a character of its own is an escape.
+func drawnCluster(s, tab string) (n int, text string, cells int) {
 	if c := s[0]; c >= ' ' && c < 0x7f && (len(s) == 1 || s[1] < utf8.RuneSelf) {
 		return 1, s[:1], 1
 	} else if c == '\t' {
-		return 1, e.tab, len(e.tab)
+		return 1, tab, len(tab)
 	}
 	first, size := utf8.DecodeRuneInString(s)
 	if wideAlone(first) {
