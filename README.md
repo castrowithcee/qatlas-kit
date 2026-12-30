@@ -36,6 +36,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`doctor/syscheck`](doctor/syscheck): general checks of a system service for `doctor`: the installed unit, its state at systemd, the tmpfiles rule, owner, group and mode of paths, the channel directory, a running program that was replaced and the operator's group, with repairs where they are plain.
 - [`exteditor`](exteditor): hands a text to the user's editor on a private copy and returns the checked change, also as root for a target user.
 - [`extprogram`](extprogram): fetches a foreign program in a fixed version over https, checks it against its SHA-256 and lays it unpacked into a folder of the user.
+- [`favorites`](favorites): keeps bookmarks of files and folders on any host in one YAML file that several programs can share, and keeps comments and unknown keys when it writes.
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileops`](fileops): creates, renames, copies, moves, deletes to the trash, restores and changes rights, owner and attributes of files over `fsys`, with conflicts, progress, stop and undo, and also with the rights of root.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
