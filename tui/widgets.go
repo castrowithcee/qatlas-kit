@@ -256,7 +256,11 @@ const (
 // is bold. ProfileNone draws "[ label ]", "> label <" with the focus and "[!label ]" for danger. All forms
 // are equally wide.
 func (s Styles) Button(kind ButtonKind, label string, focused bool) string {
-	label = capitalize(Escape(label))
+	return s.button(kind, capitalize(Escape(label)), focused)
+}
+
+// button is Button for a label that is escaped and stays as it is.
+func (s Styles) button(kind ButtonKind, label string, focused bool) string {
 	danger := kind == ButtonDanger
 	if s.profile == ProfileNone || s.profile > ProfileTrueColor {
 		lead, trail := "[ ", " ]"
