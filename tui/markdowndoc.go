@@ -67,6 +67,7 @@ type markdownDoc struct {
 	short map[*markdown.Link]bool
 	found markdownFind
 	gap   bool // the next piece stands apart from the one before
+	tab   string
 }
 
 // markdownLinkAt is a link of the text and the piece it stands in.
@@ -77,7 +78,12 @@ type markdownLinkAt struct {
 
 // newMarkdownDoc splits blocks, which come from src, into pieces.
 func newMarkdownDoc(src string, blocks []markdown.Block) *markdownDoc {
-	d := &markdownDoc{src: src, tables: map[*markdown.Block]*markdownColumns{}, short: map[*markdown.Link]bool{}}
+	return newMarkdownDocTab(src, blocks, markdownTab)
+}
+
+// newMarkdownDocTab is newMarkdownDoc with what is drawn for a tab.
+func newMarkdownDocTab(src string, blocks []markdown.Block, tab string) *markdownDoc {
+	d := &markdownDoc{src: src, tab: tab, tables: map[*markdown.Block]*markdownColumns{}, short: map[*markdown.Link]bool{}}
 	links := markdownLinks{spare: len(src), seen: map[string]bool{}}
 	d.addBlocks(blocks, nil, true, &links)
 	return d

@@ -289,6 +289,7 @@ const (
 	TextEditorOutdent       TextID = "tui.editor.outdent"
 	TextEditorModified      TextID = "tui.editor.modified"
 	TextEditorReadOnly      TextID = "tui.editor.readonly"
+	TextEditorFormatted     TextID = "tui.editor.formatted"
 	TextEditorPosition      TextID = "tui.editor.position"
 	TextEditorPositionShort TextID = "tui.editor.positionshort"
 
@@ -492,6 +493,7 @@ const (
 	TextExplainEditorSelectAll   TextID = "tui.explain.editor.selectall"
 	TextExplainEditorWrap        TextID = "tui.explain.editor.wrap"
 	TextExplainEditorNumbers     TextID = "tui.explain.editor.numbers"
+	TextExplainEditorFormatted   TextID = "tui.explain.editor.formatted"
 	TextExplainEditorFind        TextID = "tui.explain.editor.find"
 	TextExplainEditorNextMatch   TextID = "tui.explain.editor.nextmatch"
 	TextExplainEditorPrevMatch   TextID = "tui.explain.editor.prevmatch"
@@ -828,6 +830,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextEditorOutdent:       "outdent",
 			TextEditorModified:      "modified",
 			TextEditorReadOnly:      "read-only",
+			TextEditorFormatted:     "formatted",
 			TextEditorPosition:      "line %d, column %d",
 			TextEditorPositionShort: "%d:%d",
 
@@ -858,6 +861,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainEditorSelectAll:   "Selects the whole text.",
 			TextExplainEditorWrap:        "Wraps long lines or cuts them off.",
 			TextExplainEditorNumbers:     "Shows or hides the line numbers.",
+			TextExplainEditorFormatted:   "Shows Markdown formatted, with the source at the cursor, or the source alone.",
 			TextExplainEditorFind:        "Opens the search or returns to its field.",
 			TextExplainEditorNextMatch:   "Jumps to the next match in the text.",
 			TextExplainEditorPrevMatch:   "Jumps to the previous match in the text.",
@@ -1317,6 +1321,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextEditorOutdent:       "Ausrücken",
 			TextEditorModified:      "geändert",
 			TextEditorReadOnly:      "nur lesen",
+			TextEditorFormatted:     "Gestaltet",
 			TextEditorPosition:      "Zeile %d, Spalte %d",
 			TextEditorPositionShort: "%d:%d",
 
@@ -1347,6 +1352,7 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextExplainEditorSelectAll:   "Wählt den ganzen Text aus.",
 			TextExplainEditorWrap:        "Bricht lange Zeilen um oder schneidet sie ab.",
 			TextExplainEditorNumbers:     "Zeigt oder verbirgt die Zeilennummern.",
+			TextExplainEditorFormatted:   "Zeigt Markdown gestaltet, mit dem Quelltext am Cursor, oder nur den Quelltext.",
 			TextExplainEditorFind:        "Öffnet die Suche oder führt zurück in ihr Feld.",
 			TextExplainEditorNextMatch:   "Springt zum nächsten Treffer im Text.",
 			TextExplainEditorPrevMatch:   "Springt zum vorigen Treffer im Text.",

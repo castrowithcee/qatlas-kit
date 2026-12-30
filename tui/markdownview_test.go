@@ -109,7 +109,7 @@ func TestNewMarkdownViewRejectsWhatCannotWork(t *testing.T) {
 
 // Its actions stand in a table beside those of the other views.
 func TestMarkdownViewActionsFitATable(t *testing.T) {
-	actions := slices.Concat(StandardActions(), EditorActions(), LogViewActions(), TextViewActions(), MarkdownViewActions())
+	actions := slices.Concat(StandardActions(), EditorActions(), LogViewActions(), TextViewActions(), MarkdownViewActions(), EditorFormatActions())
 	if _, err := NewKeymap(actions, CharsetUnicode); err != nil {
 		t.Fatal(err)
 	}

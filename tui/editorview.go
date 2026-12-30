@@ -94,20 +94,29 @@ func (e *Editor) View(styles Styles, width, height int) (string, []Target) {
 	if room := text - e.mark - e.num; room != e.room {
 		e.room, e.goal = room, editorGoal{}
 	}
+	e.setForm(markdownFormOf(styles, e.room))
+	e.reshape(-1)
 	if e.follow {
 		e.reveal()
 	}
 	rows := e.page()
 	lines := make([]string, 0, height)
-	p := newEditorPainter(styles)
+	p, mp := newEditorPainter(styles), newMarkdownPainter(styles)
 	cursor := e.rowAt(e.m.sel.head)
 	for _, r := range rows {
+		if r.drawn {
+			lines = append(lines, e.drawBlockRow(p, mp, r))
+			continue
+		}
 		lines = append(lines, e.drawRow(styles, p, r, r.line == cursor.line, r == cursor))
 	}
 	targets := []Target{{Rect: Rect{Width: width, Height: height}, Zone: ZoneRows},
 		{Rect: Rect{Width: width, Height: e.body}, Zone: ZoneRows, editor: e}}
 	lines = padLines(lines, e.body)
 	lines, targets = styles.scrollBar(lines, targets, e.scrollbar(rows), width-1, 0, e.body, ZoneRows)
+	if e.format.cells > markdownKeptCells {
+		e.format.forget()
+	}
 	targets = append(targets, OffsetTargets(barTargets, 0, len(lines))...)
 	lines = append(lines, bar...)
 	if status {
@@ -286,6 +295,9 @@ func (e *Editor) buttons() []logButton {
 		add(k.Outdent, 9, TextEditorOutdent, "")
 	}
 	add(k.SelectAll, 10, TextEditorSelectAll, "")
+	if k.Formatted != "" {
+		toggle(k.Formatted, 6, TextEditorFormatted, e.format.on)
+	}
 	toggle(k.Wrap, 6, TextLogWrap, e.wrap)
 	toggle(k.Numbers, 7, TextViewNumbers, e.numbers)
 	return btns
@@ -303,6 +315,14 @@ func (e *Editor) status(styles Styles, width int) (string, []Target) {
 	if e.readOnly {
 		word := e.text.Lookup(TextEditorReadOnly)
 		long, short = word+"  "+long, word+" "+short
+	}
+	switch {
+	case !e.format.on:
+	case !e.formats():
+		long = e.text.Lookup(TextMarkdownLarge) + "  " + long
+		short = e.text.Lookup(TextMarkdownLargeShort) + " " + short
+	case !e.format.split && e.m.text.size > 0:
+		long = e.text.Lookup(TextMarkdownBusy) + "  " + long
 	}
 	btns := e.buttons()
 	slices.SortStableFunc(btns, func(a, b logButton) int { return a.rank - b.rank })

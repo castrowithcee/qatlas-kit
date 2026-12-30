@@ -72,6 +72,7 @@ type markdownWriter struct {
 	cells []markdownCell
 	at    int
 	marks markdownMarks
+	tab   string
 }
 
 func (w *markdownWriter) added(text string, src int, look markdownLook, link *markdown.Link) {
@@ -81,7 +82,7 @@ func (w *markdownWriter) added(text string, src int, look markdownLook, link *ma
 // write appends the characters of text; srcAt is the source byte behind a byte of it.
 func (w *markdownWriter) write(text string, look markdownLook, link *markdown.Link, srcAt func(int) int) {
 	for i := 0; i < len(text); w.at++ {
-		n, drawn, cells := drawnCluster(markdownWindow(text[i:]), markdownTab)
+		n, drawn, cells := drawnCluster(markdownWindow(text[i:]), w.tab)
 		w.cells = append(w.cells, markdownCell{drawn, cells, w.at, srcAt(i), look, link})
 		i += n
 	}
@@ -166,7 +167,7 @@ func markdownTarget(l *markdown.Link, text string, short bool) string {
 // are the same in every width and look.
 func (d *markdownDoc) fields(i int, marks markdownMarks) [][]markdownCell {
 	p := &d.pieces[i]
-	w := markdownWriter{marks: marks}
+	w := markdownWriter{marks: marks, tab: d.tab}
 	switch p.kind {
 	case markdownProse:
 		w.spans(d, p.block.Inline[p.idx:], p.from, p.n, markdownBody)

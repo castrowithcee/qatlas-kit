@@ -27,19 +27,12 @@ type editorColored struct {
 	lines    [][]textRun
 }
 
-// Recolor returns the command for the work that takes the whole text: it runs EditorSpec.Highlight and, in a
-// large text, the search. It is nil while that work runs or nothing is due. The application calls it after every
-// message, hands the command to the runtime and its message to Handle. Until then the text keeps the colours it
-// had.
+// Recolor returns the command for the work that takes the whole text: it runs EditorSpec.Highlight, splits the text
+// for the formatted display and, in a large text, searches. It is nil while that work runs or nothing is due. The
+// application calls it after every message, hands the command to the runtime and its message to Handle. Until then
+// the text keeps the colours it had.
 func (e *Editor) Recolor() tea.Cmd {
-	colors, search := e.recolor(), e.searchAll()
-	switch {
-	case colors == nil:
-		return search
-	case search == nil:
-		return colors
-	}
-	return tea.Batch(colors, search)
+	return tea.Batch(e.recolor(), e.searchAll(), e.reformat())
 }
 
 func (e *Editor) recolor() tea.Cmd {
@@ -61,6 +54,10 @@ func (e *Editor) recolor() tea.Cmd {
 func (e *Editor) Handle(msg tea.Msg) bool {
 	if m, ok := msg.(editorFound); ok && m.editor == e {
 		e.found(m)
+		return true
+	}
+	if m, ok := msg.(editorFormatted); ok && m.editor == e {
+		e.formatted(m)
 		return true
 	}
 	m, ok := msg.(editorColored)
@@ -95,9 +92,10 @@ func colorRuns(text string, spans [][]TextSpan) [][]textRun {
 	return out
 }
 
-// swapping moves the colours and the matches along before the text takes a replacement.
+// swapping moves the colours, the matches and the formatted blocks along before the text takes a replacement.
 func (e *Editor) swapping(at int, removed, inserted string) {
 	e.search.swap(at, len(removed), len(inserted), e.m.text.size)
+	e.format.swap(formatEdit{at, len(removed), len(inserted), e.m.text.size})
 	// Undo may lead back to the coloured text, but what was deleted on the way came back plain.
 	e.colors.revision = 0
 	if len(e.colors.lines) > 0 {
