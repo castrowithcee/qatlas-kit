@@ -55,6 +55,14 @@ with the module.
 | --- | --- | --- | --- |
 | [`github.com/charlievieth/fastwalk`](https://pkg.go.dev/github.com/charlievieth/fastwalk) | Copyright (c) 2022 Charlie Vieth | MIT | Parallel directory walk of a search |
 
+## Markdown
+
+The `markdown` package links a Markdown parser. It keeps its own license; the license text ships with the module.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`github.com/yuin/goldmark`](https://pkg.go.dev/github.com/yuin/goldmark) | Copyright (c) 2019 Yusuke Inuzuka | MIT | Parser of CommonMark with tables, strikethrough and task check boxes |
+
 ## Syntax highlighting
 
 The `highlight/code` package links the lexers of chroma and the regular expression engine they use. Only an

@@ -150,12 +150,7 @@ type TextView struct {
 
 	top, topSub int // first shown line, and its first shown row where it wraps
 
-	query     textLine
-	needle    string
-	searching bool
-	hits      []int
-	cur       int
-	hasCur    bool
+	viewSearch
 
 	wrap, numbers bool
 	revealed      bool
@@ -371,8 +366,7 @@ func (v *TextView) matches(ln textViewLine) bool {
 
 // queryChanged finds the matches of the typed search text again, over the text as it is drawn now.
 func (v *TextView) queryChanged() {
-	v.needle = string(foldRunes(Escape(v.query.String())))
-	v.hits, v.hasCur = v.hits[:0], false
+	v.reset()
 	if v.needle == "" {
 		return
 	}
@@ -424,12 +418,7 @@ func (v *TextView) Query() string { return v.query.String() }
 func (v *TextView) Searching() bool { return v.searching }
 
 // Input is the input focus the view reads keys in: text while a search is typed, navigation otherwise.
-func (v *TextView) Input() InputFocus {
-	if v.searching {
-		return InputText
-	}
-	return InputNavigation
-}
+func (v *TextView) Input() InputFocus { return v.focus() }
 
 type textGeometry struct {
 	mark, num, text int
@@ -575,56 +564,22 @@ func (v *TextView) stepMatch(forward bool) {
 		return
 	}
 	v.scrollTo(v.topRow())
-	var i int
-	switch {
-	case v.hasCur && forward:
-		i, _ = slices.BinarySearch(v.hits, v.cur+1)
-	case v.hasCur:
-		i, _ = slices.BinarySearch(v.hits, v.cur)
-		i--
-	case forward:
-		i, _ = slices.BinarySearch(v.hits, v.top)
-	default:
-		i, _ = slices.BinarySearch(v.hits, v.top)
-		i--
+	if i, ok := v.next(forward, v.top); ok {
+		v.goTo(i)
 	}
-	v.goTo(v.hits[(i%len(v.hits)+len(v.hits))%len(v.hits)])
 }
 
 // Update handles a key. handled is false for a key the view leaves to the application, such as back with
 // no search to cancel.
 func (v *TextView) Update(msg tea.KeyPressMsg) (handled bool) {
-	focus := v.Input()
 	k := v.spec.Keys
-	if focus == InputText && v.query.takesEnd(msg) {
-		v.query.edit(msg, false, v.keys)
-		return true
-	}
-	for _, id := range []ActionID{k.Back, k.Enter, k.Search, k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last,
-		k.NextMatch, k.PrevMatch, k.Wrap, k.Numbers, k.Reveal} {
-		if id != "" && v.keys.Is(msg, id, focus) {
-			return v.Act(id)
-		}
-	}
-	if focus == InputText {
-		handled, changed := v.query.edit(msg, false, v.keys)
-		if changed {
-			v.queryChanged()
-		}
-		return handled
-	}
-	return false
+	return v.update(msg, v.keys, []ActionID{k.Back, k.Enter, k.Search, k.Up, k.Down, k.PageUp, k.PageDown, k.First, k.Last,
+		k.NextMatch, k.PrevMatch, k.Wrap, k.Numbers, k.Reveal}, v.Act, v.queryChanged)
 }
 
 // Paste puts pasted text into the search text at its cursor, cleaned as a text line cleans it, and reports
 // whether the view took it. Nothing is taken unless a search is being typed.
-func (v *TextView) Paste(text string) bool {
-	if !v.searching || !v.query.insert(text) {
-		return false
-	}
-	v.queryChanged()
-	return true
-}
+func (v *TextView) Paste(text string) bool { return v.paste(text, v.queryChanged) }
 
 // Act runs one of the text view keys as its key does, for a click or a command that stands for the key.
 func (v *TextView) Act(id ActionID) (handled bool) {
@@ -634,12 +589,7 @@ func (v *TextView) Act(id ActionID) (handled bool) {
 	}
 	switch id {
 	case k.Back:
-		if !v.searching && v.needle == "" {
-			return false
-		}
-		v.searching = false
-		v.query.clear()
-		v.queryChanged()
+		return v.drop(v.queryChanged)
 	case k.Enter:
 		if !v.searching {
 			return false
@@ -647,10 +597,7 @@ func (v *TextView) Act(id ActionID) (handled bool) {
 		v.searching = false
 		v.stepMatch(true)
 	case k.Search:
-		if !v.searching {
-			v.query.move(len(v.query.runes))
-		}
-		v.searching = true
+		v.open()
 	case k.Up:
 		v.scroll(-1)
 	case k.Down:
@@ -727,16 +674,9 @@ func (v *TextView) View(styles Styles, width, height int) (string, []Target) {
 	if width == 0 || height == 0 {
 		return finishPage(nil, nil, width, height)
 	}
-	v.width, v.body = width, height
-	if height >= 2 {
-		v.body = height - 1
-	}
-	// The frame or the line of the search field takes rows of the text, while one is left beside it.
-	search := 1
-	if v.searching {
-		search = searchHeight(height, height >= 3)
-		v.body -= search - 1
-	}
+	v.width = width
+	var search int
+	v.body, search = v.room(height)
 	v.layout, v.maskGlyph = v.layout[:0], styles.Glyph(GlyphMask)
 	g := v.geometry()
 	var lines []string
@@ -783,14 +723,9 @@ func (v *TextView) rows(ln textViewLine, idx int, g textGeometry, styles Styles)
 		hit = hitMask(hay(cells[:text]), []rune(v.needle))
 	}
 	isCur := v.hasCur && idx == v.cur
-	lead := strings.Repeat(" ", g.mark)
-	switch {
-	case g.mark == 0:
-		lead = ""
-	case isCur:
-		lead = styles.Render(StyleSelectionMark, styles.SelectionMark()) + " "
-	case slices.Contains(hit, true):
-		lead = styles.Render(StyleActive, styles.Glyph(GlyphStatus)) + " "
+	lead := ""
+	if g.mark > 0 {
+		lead = matchLead(styles, isCur, slices.Contains(hit, true))
 	}
 	number := ""
 	if g.num > 0 {
@@ -944,45 +879,17 @@ func (v *TextView) textNotice() (long, short string) {
 	return strings.Join(parts, ", "), v.text.Lookup(TextLogCut)
 }
 
-// matchInfo says how many lines have a match, or which one is current.
-func (v *TextView) matchInfo() string {
-	switch n := len(v.hits); {
-	case n > 0 && v.hasCur:
-		i, _ := slices.BinarySearch(v.hits, v.cur)
-		return v.text.Lookup(TextLogMatch, i+1, n)
-	case n == 1:
-		return v.text.Lookup(TextLogOneMatch)
-	case n > 0:
-		return v.text.Lookup(TextLogMatches, n)
-	}
-	return v.text.Lookup(TextLogNoMatches)
-}
-
 // buttons are the buttons of the status row, in the order they stand. A switch shows its state as the word
 // on or off.
 func (v *TextView) buttons(styles Styles) []logButton {
 	k := v.spec.Keys
-	join := func(parts ...string) string {
-		var out []string
-		for _, p := range parts {
-			if p != "" {
-				out = append(out, p)
-			}
-		}
-		return strings.Join(out, " ")
-	}
 	state := func(on bool) string {
 		if on {
 			return v.text.Lookup(TextLogOn)
 		}
 		return v.text.Lookup(TextLogOff)
 	}
-	search := logButton{action: k.Search, rank: 0, full: v.text.Lookup(TextKeySearch)}
-	if v.needle != "" {
-		q := logQueryTail(v.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(q, v.matchInfo())
-	}
-	btns := []logButton{search}
+	btns := []logButton{v.button(k.Search, v.text, v.info(v.text), styles)}
 	if k.Reveal != "" && v.hasMasked {
 		word := v.text.Lookup(TextViewReveal)
 		if v.revealed {
@@ -996,8 +903,8 @@ func (v *TextView) buttons(styles Styles) []logButton {
 			logButton{action: k.NextMatch, rank: 2, full: v.text.Lookup(TextLogNextMatch)})
 	}
 	return append(btns,
-		logButton{action: k.Wrap, rank: 4, full: join(v.text.Lookup(TextLogWrap), state(v.wrap))},
-		logButton{action: k.Numbers, rank: 5, full: join(v.text.Lookup(TextViewNumbers), state(v.numbers))})
+		logButton{action: k.Wrap, rank: 4, full: v.text.Lookup(TextLogWrap) + " " + state(v.wrap)},
+		logButton{action: k.Numbers, rank: 5, full: v.text.Lookup(TextViewNumbers) + " " + state(v.numbers)})
 }
 
 // status is the last row: buttons from the left, and at the right the position with the notice of a limit.
@@ -1014,7 +921,7 @@ func (v *TextView) status(styles Styles, width, at, shown, rows int) ([]string, 
 		long, short = strings.TrimSpace(long+" "+nl), strings.TrimSpace(short+" "+ns)
 	}
 	if v.searching {
-		return searchStatus(styles, width, v.text, v.spec.Keys.Search, &v.query, v.matchInfo(), long, short, rows)
+		return searchStatus(styles, width, v.text, v.spec.Keys.Search, &v.query, v.info(v.text), long, short, rows)
 	}
 	items, pos := fitButtons(styles, width, v.buttons(styles), long, short)
 	line, targets := statusLine(styles, width, items, pos)

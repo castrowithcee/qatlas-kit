@@ -1,0 +1,14 @@
+    [90mgo title="beds.go"[m          
+  [90m│[m [35mfunc[m main() {               
+  [90m│[m     println([32m"roses and [m     
+  [90m│[m [32mferns and moss"[m)            
+  [90m│[m }                           
+                                
+  [90m│[m plain code                  
+                                
+                                
+                                
+                                
+                                
+                                
+[7m  [m[7mSearch  [m        [90mlines 1-7 of 7[m

@@ -55,7 +55,7 @@
 // such a pair ties each to its own pages (Action.Pages), or NewKeymap reports the shared key.
 //
 // A one-line text field, the input of a Dialog, the text, masked, date and path fields of a Form, the search
-// of a LogView, a TextView, a Help and an ActionOverview, the value search of a FilterBar, the filter of a List and
+// of a LogView, a TextView, a MarkdownView, a Help and an ActionOverview, the value search of a FilterBar, the filter of a List and
 // a FileBrowser and the input of a CommandLine edit with a fixed set of keys. A screen asks its own actions
 // first, so a List keeps left and right while a group is left to fold,
 // and a second way of an action wins over an edit; home and end are the field's while it holds text. The Paste of each of these parts and
@@ -440,7 +440,7 @@
 // the track exactly where the content is at that end. Where everything fits there is none, and outside a frame, whose
 // padding holds it, its column stays free, so no text moves when it comes or goes. Every part that scrolls up
 // and down has it: a List, with the file browser and the overlays that draw one, a FilterBar with its list of values
-// and its fields in the overlay, a TextView, a LogView, an Editor, a Chat, a Form with its open list of values, a
+// and its fields in the overlay, a TextView, a MarkdownView, a LogView, an Editor, a Chat, a Form with its open list of values, a
 // Dialog, the suggestions under an input, an Explanation, the Help, an ActionOverview, a CommandLine, a ContextMenu,
 // an InboxView, Sections and a ScrollArea. Only a field of several lines, which scrolls with its cursor alone, has none. A press on the
 // track brings the thumb there, and dragging with the left button held keeps the thumb under the pointer, also where
@@ -566,7 +566,7 @@
 //	if _, ok := msg.(tea.MouseClickMsg); ok && sel.Holds() { return }
 //	if click, ok := sel.Replay(); ok { msg = click }
 //
-// TextView, LogView, Sections and Collapsible support the selection, and so do List, with the file browser and
+// TextView, MarkdownView, LogView, Sections and Collapsible support the selection, and so do List, with the file browser and
 // the path overlays that draw one, the values a Form shows, Dialog, Help and Explanation. The text holds content
 // only. In TextView and
 // LogView, line numbers, the mark, time and source columns, the mark of a cut line, the ellipsis and the fill
@@ -580,7 +580,9 @@
 // hint, problems or buttons, and not the choices of a multiple choice. Dialog, Help and Explanation give the
 // question, the consequence and the details, the text of the topic, or the text, the term and the address, one
 // line break between paragraphs and none where a paragraph wraps; the prompt sign of a detail, the tabs of
-// Help, keys, buttons, the position line, the input and the messages never come with it. It is the text as
+// Help, keys, buttons, the position line, the input and the messages never come with it. A MarkdownView gives its text
+// without the Markdown marks, the number, bullet or box of a list item with the item, a tab between the cells of a table
+// and a blank line where one stands between paragraphs, never a line, a bar or an indent it draws. It is the text as
 // drawn: a control character as its escape, a tab of a TextView as its spaces and a wide character whole.
 //
 // Mouse reports never become text. An InputFilter, installed with tea.WithFilter and attached to the program,
@@ -980,7 +982,7 @@
 // line goes first, never the input. A search is the one field with a frame, see below. A FilterBar takes two rows
 // and three where its search field has its frame, which FilterBar.Height tells.
 // Every search is one search bar: that of a List (also in a FilterBar, a FileBrowser and the choice of DocTabs), the
-// list of values of a FilterBar, ActionOverview, Help, TextView, LogView, Editor and CommandLine. It shows the icon
+// list of values of a FilterBar, ActionOverview, Help, TextView, MarkdownView, LogView, Editor and CommandLine. It shows the icon
 // "search" of the icon set, without a gap where no icon shows, then the text or the hint "Search…", no key, in a
 // frame with rounded corners; focused it shows the cursor, and the lines of the frame are heavy ("=" in ASCII).
 // Equal width and state draw equal rows. The match count stands beside the text, and the replace field of an Editor
@@ -1258,7 +1260,26 @@
 // syntax roles of the Palette, those of a state, TextRoleInfo to TextRoleFail, in its colours of states; a package
 // that tells them apart builds the spans, TextView knows no language.
 //
-// A LogView, a TextView, an Editor, a text area and the draft of a Chat wrap alike, and only what is drawn changes,
+// A MarkdownView shows a Markdown text formatted and read-only, with the scrolling, search, mouse and status row of a
+// TextView. Every text wraps, in a table within its cells, and a table too narrow for that puts each cell on a row of
+// its own. The levels of headings differ by colour and by the line below or before them. Where the terminal has no
+// attributes, bold, italic, struck and code text keeps its Markdown marks. Behind the text of a link stand its target
+// and title, unless the text is the target; a target many links repeat may stand as "(...)" once it was shown. An image
+// is a link with its alternative text, and HTML, link reference definitions and what is no Markdown stand as text.
+//
+// The application gives the text to SetText, runs the command of Parse after every message and gives its message to
+// Handle, as with Editor.Recolor. Until then the text stands as it is, and at most one command runs; a result for a
+// text that was replaced meanwhile is dropped. A command first formats the text and reads it for the search, a second
+// one colours the code blocks. A text over MaxBytes is never formatted and shown whole as it is, which the status row
+// says. A drawing and a step cost the same in a text of any size, since only what is in sight is laid out; so the scroll
+// bar tells the place in bytes of the text, and its thumb estimates the rows. The position counts the lines of the text.
+//
+// A click on a link, or enter on the one that the keys of MarkdownViewActions went to, opens it: TakeLink then returns
+// the link once, after Update, Act or Click. The view opens and loads nothing and sends no terminal hyperlink. The
+// target is what the text says, of any scheme or none; the application checks it before it acts on it, and escapes it
+// where it shows it.
+//
+// A LogView, a TextView, a MarkdownView, an Editor, a text area and the draft of a Chat wrap alike, and only what is drawn changes,
 // never the text. A word moves to the next row whole, with the marks around it; one wider than a row is split between
 // characters. Blanks at the end of a row that find no room there are not drawn, and the cursor on one stands in the last
 // cell. Text of a script without spaces between words, such as Chinese or Japanese, breaks between its characters, but
@@ -1645,7 +1666,7 @@
 // keys never leave InputText cannot quit by ctrl+c.
 //
 // Text editing. A one-line text field, the input of a Dialog, the text, masked, date and path fields of a
-// Form, the value search of a FilterBar, the search of a LogView, a TextView, a Help and an ActionOverview, the
+// Form, the value search of a FilterBar, the search of a LogView, a TextView, a MarkdownView, a Help and an ActionOverview, the
 // filter of a List and a FileBrowser, the input of a CommandLine and the fields of the search of an Editor,
 // edits with fixed keys:
 // left, right, ctrl+b and ctrl+f move by a character; ctrl or alt with an arrow, alt+b and alt+f by a word;
@@ -1657,7 +1678,7 @@
 // word by word through what was typed. ctrl+c and ctrl+x without a selection, and ctrl+z and ctrl+y with
 // nothing to step to, are left to the application, except in the search of an Editor, where ctrl+x, ctrl+z
 // and ctrl+y never act on the text; alt+z does there. Home and end move in the field also where a part
-// binds them to its rows, as a List, a LogView, a TextView and an ActionOverview do; an empty field leaves them to
+// binds them to its rows, as a List, a LogView, a TextView, a MarkdownView and an ActionOverview do; an empty field leaves them to
 // the rows. Emptying a field forgets its history.
 //
 // The left button places the cursor in a field that shows one, dragging selects and a double click selects a
@@ -1721,8 +1742,8 @@
 // every control or otherwise unprintable character as its Go escape, the placeholders of Icons among them, so no text
 // from outside shows an icon or a picture; EscapeTabs does so for all but tabs, which it writes as spaces, and
 // widgets and parts escape every plain text they take, among them cells, group keys and titles of a List, the empty
-// sentence, the typed filter, the lines, sources and search text of a LogView, every character of a TextView and an
-// Editor, every text of a Chat message, a FileBrowser entry, the suggestions and details of a Dialog and the names of
+// sentence, the typed filter, the lines, sources and search text of a LogView, every character of a TextView, a
+// MarkdownView and an Editor, every text of a Chat message, a FileBrowser entry, the suggestions and details of a Dialog and the names of
 // a PathNav, the texts of a DocTabs. A part that takes
 // styled content leaves the escaping of its data to the application. Only an icon that passed CheckIcon appears
 // unmasked. The sign of a FileMark is one printable character of one cell that passes CheckIcon; anything else is
@@ -1749,7 +1770,8 @@
 //
 // Limits. A FieldMaskedBlock holds at most 64 KiB, counted after line breaks are normalized. The TextView
 // keeps at most TextViewMaxLines lines of at most TextViewMaxLineRunes characters, a longer line is cut with
-// a visible mark and a negative limit is refused. A LogView buffer holds at most LogViewMaxLines lines, each
+// a visible mark and a negative limit is refused. A MarkdownView formats at most MarkdownMaxBytes and cuts nothing;
+// more than 256 bytes of one character, such as a pile of accents, go on as escapes. A LogView buffer holds at most LogViewMaxLines lines, each
 // at most LogViewMaxLineRunes characters, and a longer line is cut with a visible mark. A LogFilter count
 // goes from 1 to LogFilterMaxCount. An Editor holds at most EditorMaxBytes; a larger text is not loaded and
 // an edit past the limit, the replacement of every match too, is refused whole, both with ErrEditorTooLarge,
@@ -2104,6 +2126,11 @@
 //   - TextViewSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
 //   - TextViewKeys.First, Last, Reveal: jump to the ends and ask to uncover masked sections. Default: empty,
 //     no key; the application calls SetRevealed.
+//   - MarkdownViewSpec.MaxBytes: the largest text that is formatted, up to MarkdownMaxBytes. Default:
+//     MarkdownDefaultBytes.
+//   - MarkdownViewSpec.Highlight: the sections of a code block, such as highlight.Highlight, called with a file name
+//     made of the language of the block; masking has no effect. Default: nil, plain code.
+//   - MarkdownViewKeys.First, Last: jump to the ends. Default: empty, no key.
 //   - EditorSpec.MaxBytes: the largest text in bytes, up to EditorMaxBytes. Default: EditorDefaultBytes.
 //   - EditorSpec.TabWidth, Indent: the cells of a tab, the same wherever it stands, and what the indent key
 //     inserts. Default: EditorDefaultTabWidth, one tab.

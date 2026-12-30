@@ -277,11 +277,15 @@ func keyTable() []tui.Action {
 	table = append(table, own([]string{pageMessages}, act(actRemoveAll, tui.LevelLetter, tui.TextInboxRemoveAll, "D"))...)
 	table = append(table, onPages(tui.TextViewActions(), pageOf("views", "text"))...)
 	table = append(table, onPages(tui.EditorActions(), pageOf("views", "editor"))...)
+	table = append(table, onPages(tui.MarkdownViewActions(), pageOf("views", "markdown"))...)
 	table = append(table, onPages(doctorview.Actions(), pageOf("views", "doctor"))...)
 	for _, a := range tui.LogViewActions() {
 		a.Pages = []string{pageOf("views", "log")}
 		if a.ID == tui.ActionLogNextMatch || a.ID == tui.ActionLogPrevMatch || a.ID == tui.ActionLogWrap {
 			a.Pages = append(a.Pages, pageOf("views", "text"))
+		}
+		if a.ID == tui.ActionLogNextMatch || a.ID == tui.ActionLogPrevMatch {
+			a.Pages = append(a.Pages, pageOf("views", "markdown"))
 		}
 		table = append(table, a)
 	}

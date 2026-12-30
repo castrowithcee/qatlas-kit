@@ -275,6 +275,12 @@ const (
 	TextViewLimitLines TextID = "tui.textview.limitlines"
 	TextViewLimitLong  TextID = "tui.textview.limitlong"
 
+	TextMarkdownNextLink   TextID = "tui.markdown.nextlink"
+	TextMarkdownPrevLink   TextID = "tui.markdown.prevlink"
+	TextMarkdownBusy       TextID = "tui.markdown.busy"
+	TextMarkdownLarge      TextID = "tui.markdown.large"
+	TextMarkdownLargeShort TextID = "tui.markdown.largeshort"
+
 	TextEditorUndo          TextID = "tui.editor.undo"
 	TextEditorRedo          TextID = "tui.editor.redo"
 	TextEditorCut           TextID = "tui.editor.cut"
@@ -808,6 +814,12 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextViewLimitLines: "first %d of %d lines",
 			TextViewLimitLong:  "%d long lines cut",
 
+			TextMarkdownNextLink:   "next link",
+			TextMarkdownPrevLink:   "previous link",
+			TextMarkdownBusy:       "formatting…",
+			TextMarkdownLarge:      "too large to format, shown as text",
+			TextMarkdownLargeShort: "as text",
+
 			TextEditorUndo:          "undo",
 			TextEditorRedo:          "redo",
 			TextEditorCut:           "cut",
@@ -1290,6 +1302,12 @@ func ModuleCatalog() i18n.Catalogs[TextID] {
 			TextViewEmpty:      "Kein Text.",
 			TextViewLimitLines: "erste %d von %d Zeilen",
 			TextViewLimitLong:  "%d lange Zeilen gekürzt",
+
+			TextMarkdownNextLink:   "nächster Link",
+			TextMarkdownPrevLink:   "voriger Link",
+			TextMarkdownBusy:       "wird gestaltet…",
+			TextMarkdownLarge:      "zu groß zum Gestalten, als Text gezeigt",
+			TextMarkdownLargeShort: "als Text",
 
 			TextEditorUndo:          "Rückgängig",
 			TextEditorRedo:          "Wiederholen",

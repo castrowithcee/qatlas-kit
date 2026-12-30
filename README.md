@@ -62,6 +62,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
 - [`logline`](logline): tells the parts of a log line apart, such as the time, the level and an address, for the colours of a log view and of printed lines.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
+- [`markdown`](markdown): splits a Markdown text into blocks and inline spans that know where in the text they come from, for a user interface to draw.
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
@@ -92,7 +93,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
 - [`treediff`](treediff): compares two folders with everything below them, each on a host of its own, first by size and time and on demand by content, and never counts what it could not read as the same.
-- [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, a text editor with undo, selection, search and replace and syntax colours, help and explanations of a terminal user interface.
+- [`tui`](tui): provides the text catalogs, themes, styles, basic widgets, key table, frame with tabs, a line of tabs for open documents, focus zones and footer, mouse targets, command line, lists, filter bar, forms, dialogs, a chat with a multi-line input, a file browser over entries the application supplies, a read-only text view with search and masked sections, a view of formatted Markdown with search and links, a text editor with undo, selection, search and replace and syntax colours, help and explanations of a terminal user interface.
 - [`tui/hostusage`](tui/hostusage): builds the values of the usage line of a `tui` frame from a `hostmetrics` snapshot.
 - [`tui/icons`](tui/icons): brings the general icon set of `tui` with its pictures, which only an application that imports this package carries.
 - [`tui/logos`](tui/logos): brings logos of widespread services for `tui` with their pictures, checked for license and trademark, which only an application that imports this package carries.

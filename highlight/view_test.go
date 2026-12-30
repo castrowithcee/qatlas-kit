@@ -52,3 +52,30 @@ func styles(t *testing.T) tui.Styles {
 	}
 	return st
 }
+
+// A Markdown view colours its code blocks with Highlight as it is.
+func TestMarkdownViewColoursCodeBlocks(t *testing.T) {
+	keys, err := tui.NewKeymap(append(viewActions(), tui.MarkdownViewActions()...), tui.CharsetUnicode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := tui.NewTranslator(i18n.English, nil, keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := tui.NewMarkdownView(tui.MarkdownViewSpec{Highlight: Highlight, Keys: tui.MarkdownViewKeys{Up: "up", Down: "down",
+		PageUp: "pageup", PageDown: "pagedown", Search: "search", Enter: "enter", Back: "back", NextMatch: tui.ActionLogNextMatch,
+		PrevMatch: tui.ActionLogPrevMatch, NextLink: tui.ActionMarkdownNextLink, PrevLink: tui.ActionMarkdownPrevLink}}, keys, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for language, code := range map[string]string{"yaml": "name: fern", "Shell": "# fern", "dockerfile": "FROM fern", "json": "{\"a\": 1}"} {
+		v.SetText("```" + language + "\n" + code + "\n```\n")
+		v.Handle(v.Parse()())
+		plain, _ := v.View(styles(t), 40, 5)
+		v.Handle(v.Parse()())
+		if out, _ := v.View(styles(t), 40, 5); out == plain {
+			t.Errorf("%s: no colours in %q", language, out)
+		}
+	}
+}

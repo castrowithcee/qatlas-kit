@@ -104,7 +104,7 @@ func groups() []group {
 		},
 		{
 			area: tui.Area{ID: "views", IconName: icons.Eye, Key: "v", Title: textAreaViews,
-				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "editor", Title: textTabViewEditor}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}, {ID: "docs", Title: textTabViewDocs}}},
+				Tabs: []tui.Tab{{ID: "text", Title: textTabViewText}, {ID: "editor", Title: textTabViewEditor}, {ID: "markdown", Title: textTabViewMarkdown}, {ID: "log", Title: textTabViewLog}, {ID: "chat", Title: textTabViewChat}, {ID: "doctor", Title: textTabViewDoctor}, {ID: "docs", Title: textTabViewDocs}}},
 			draw:   drawLive,
 			blocks: viewBlocks,
 		},

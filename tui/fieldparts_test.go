@@ -86,6 +86,14 @@ func TestEveryFieldTakesTheKeysTheMouseAndAPaste(t *testing.T) {
 				func() *textLine { return &v.query }, func() *Keymap { return v.keys },
 				func(r MouseResult) { v.Click(r) }}
 		},
+		"markdown view": func() part {
+			v := newMarkdown(t, MarkdownViewSpec{}, i18n.English, "")
+			v.Update(typed('/'))
+			return part{func(m tea.KeyPressMsg) { v.Update(m) }, func(s string) { v.Paste(s) },
+				func() []Target { _, ts := v.View(st, 80, 10); return ts },
+				func() *textLine { return &v.query }, func() *Keymap { return v.keys },
+				func(r MouseResult) { v.Click(r) }}
+		},
 		"help": func() part {
 			h := newSearchHelp(t, i18n.English)
 			searchFor(t, h, "")
