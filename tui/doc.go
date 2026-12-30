@@ -425,10 +425,10 @@
 // of the action bar that shows its icon alone, or only a part of its name, names it in the first line, and so does an
 // entry of the status bar that shows its icon alone. An application gives its own targets a text with Target.Tip and
 // their key apart from it with Target.TipKey; one with nothing else shows it and takes no click. The key stands last,
-// bold and in the accent colour, without brackets. A text the target already shows gives no tooltip. It is optional:
-// an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it needs, and hands it every
-// message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says everything already, such as
-// a row in full, a line of the command line or a row of a menu, has none.
+// or alone without a text, bold and in the accent colour, without brackets. A text the target already shows gives no
+// tooltip. It is optional: an application that wants tooltips keeps a Tooltip beside its Hover, whose mouse mode it
+// needs, and hands it every message first. Nothing may stand in a tooltip alone, since it needs a mouse. What says
+// everything already, such as a row in full, a line of the command line or a row of a menu, has none.
 //
 //	cmd, changed := tooltip.Update(m, msg) // run cmd; where changed is true, draw as below
 //	...
@@ -1406,7 +1406,9 @@
 // default: it paints no ground, names the ANSI slots
 // for its accents and derives its surfaces from the foreground and background the terminal reports, plain
 // until it has; AsksTerminalColors says when to ask. Step names the theme a number of places before or after
-// another in the order of Names, wrapping at both ends. A derived palette that would fall below the contrast
+// another in the order of Names, wrapping at both ends. TerminalColors gives the foreground, background and 16 ANSI
+// colours of a theme, for an application that shows the output of other programs, and reports a theme that has none
+// of its own, such as the terminal theme. A derived palette that would fall below the contrast
 // of a theme falls back to the plain palette, which has no ground and no fills and shows the selection in
 // reverse video. The syntax roles of a Palette may stay empty and then take the text colour, and an empty
 // Info takes the accent colour. Any other theme
@@ -1764,8 +1766,9 @@
 // selection as brackets where there are no attributes and marks every row with a match of its search, and every
 // glyph has an ASCII form for a terminal
 // without UTF-8. NewThemeSet rejects an invalid or repeated theme name, a theme with both or neither of
-// Profiles and Scheme, a colour that is not of its profile's form, a hand-picked palette whose text does not
-// reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a scheme that cannot be
+// Profiles and Scheme or with both Scheme and Terminal, a colour that is not of its profile's form, a hand-picked
+// palette whose text does not reach 4.5:1 on its ground and fills or whose dimmed text does not reach 3:1, and a
+// scheme that cannot be
 // derived. A filled syntax role of a Palette must read 4.5:1 on the base and the panel, a comment 3:1. A filled
 // element colour must read 4.5:1 on the base, the panel and its Fill and 3:1 on the selection, its Dim 3:1 on the
 // base and the panel; a derived one does, wherever the values of the colours are known. The
@@ -2184,4 +2187,6 @@
 //     schemes.
 //   - Theme.Profiles or Scheme: a hand-picked palette per colour profile or a scheme the palette is derived
 //     from. Default: the terminal theme, which paints no ground.
+//   - Theme.Terminal: the colours ThemeSet.TerminalColors gives for a hand-picked theme. Default: nil, it reports
+//     none; DarkTheme, PastelTheme and LightTheme set them.
 package tui

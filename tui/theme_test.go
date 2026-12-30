@@ -148,6 +148,8 @@ func TestNewThemeSetRejectsBadThemes(t *testing.T) {
 		{"repeated", []Theme{{Name: "a", Profiles: dark}, {Name: "a", Profiles: dark}}, "twice"},
 		{"neither", []Theme{{Name: "a"}}, "no true-colour palette"},
 		{"both", []Theme{{Name: "a", Profiles: dark, Scheme: &scheme}}, "both"},
+		{"scheme and terminal", []Theme{{Name: "a", Scheme: &scheme, Terminal: &scheme}}, "both"},
+		{"terminal slot", []Theme{{Name: "a", Profiles: dark, Terminal: &badScheme}}, "scheme colour 7"},
 		{"no true colour", []Theme{{Name: "a", Profiles: map[ColorProfile]Palette{ProfileANSI256: dark[ProfileANSI256]}}}, "no true-colour palette"},
 		{"mono palette", []Theme{{Name: "a", Profiles: with(ProfileMono, func(*Palette) {})}}, "takes no palette"},
 		{"empty role", []Theme{{Name: "a", Profiles: with(ProfileTrueColor, func(p *Palette) { p.Accent = "" })}}, "accent"},
@@ -183,6 +185,10 @@ func TestThemeSetCopiesItsInput(t *testing.T) {
 	p.Base = "#ffffff"
 	theme.Profiles[ProfileTrueColor] = p
 	delete(theme.Profiles, ProfileANSI256)
+	theme.Terminal.Background = "#ffffff"
+	if got, _ := set.TerminalColors(exampleDark); got.Background != "#11151b" {
+		t.Errorf("the set follows a change of its input: terminal background %q", got.Background)
+	}
 	if got := resolve(t, set, exampleDark, ProfileTrueColor, nil).Palette().Base; got != "#11151b" {
 		t.Errorf("the set follows a change of its input: base %q", got)
 	}
@@ -560,6 +566,46 @@ func TestEverySyntaxRoleIsFilledAndReads(t *testing.T) {
 			StyleSyntaxType, StyleSyntaxFunction} {
 			if got := st.Render(ts, "x"); got != "x" {
 				t.Errorf("profile %d style %d draws %q", profile, ts, got)
+			}
+		}
+	}
+}
+
+func TestThemesGiveAllTerminalColorsOrNone(t *testing.T) {
+	bare := Theme{Name: "bare", Profiles: DarkTheme("").Profiles}
+	own := []Theme{DarkTheme(exampleDark), PastelTheme(examplePastel), LightTheme(exampleLight)}
+	set := exampleSet(t, append(own, bare)...)
+	for _, name := range set.Names() {
+		got, ok := set.TerminalColors(name)
+		if want := name != ThemeTerminal && name != bare.Name; ok != want {
+			t.Errorf("%s: has colours = %v", name, ok)
+		}
+		if !ok {
+			if got != (TerminalColors{}) {
+				t.Errorf("%s: reports none and gives %v", name, got)
+			}
+			continue
+		}
+		if _, err := schemeOf(got); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, ok := set.TerminalColors("nobody"); ok {
+		t.Error("an unknown theme has colours")
+	}
+	for _, theme := range own {
+		got, _ := set.TerminalColors(theme.Name)
+		p := theme.Profiles[ProfileTrueColor]
+		if got.Foreground != p.Text || got.Background != p.Base {
+			t.Errorf("%s: %s on %s is not its text on its ground", theme.Name, got.Foreground, got.Background)
+		}
+		bg := hexRGB(t, got.Background)
+		for i, c := range got.ANSI {
+			if i%8 == 0 || i%8 == 7 {
+				continue
+			}
+			if ratio := contrast(hexRGB(t, c), bg); ratio < textContrast {
+				t.Errorf("%s: colour %d is %.2f:1", theme.Name, i, ratio)
 			}
 		}
 	}
