@@ -10,10 +10,7 @@ import (
 
 // statusBarStands reports whether the status bar of spec has its row. It takes none with nothing to show.
 func (f *frameRun) statusBarStands(spec FrameSpec) bool {
-	if spec.StatusTop || spec.Height-f.baseRows(spec)-1 < UsageMinWorkspace {
-		return false
-	}
-	return len(f.statusCells(spec).cells) > 0
+	return !spec.StatusTop && f.footerRows(spec) > 0
 }
 
 // StatusBar draws the status bar of spec without a frame, for a screen the application composes itself: at most rows
@@ -27,10 +24,14 @@ func (f *Frame) StatusBar(styles Styles, spec FrameSpec, rows int) ([]string, []
 		rows = 2
 	}
 	width := max(spec.Width, 0)
-	if width == 0 || len(run.statusCells(spec).cells) == 0 {
+	if width == 0 {
 		return nil, nil
 	}
-	return run.statusBar(spec, width, run.statusRows(spec, width, rows))
+	l := run.statusCells(spec)
+	if len(l.cells) == 0 {
+		return nil, nil
+	}
+	return run.statusBar(spec, l, width, run.statusRows(l.cells, width, rows))
 }
 
 // updateMark is the note on a newer release as a mark; false where none is known. The header beside the bar holds the
@@ -71,7 +72,8 @@ func (f *frameRun) header(spec FrameSpec, width int) (string, []Target) {
 	if line, targets, whole = f.fitHeader(short, width); whole {
 		return line, targets
 	}
-	lines, targets := f.statusBar(FrameSpec{Status: spec.Status, Version: spec.Version}, width, 1)
+	bar := FrameSpec{Status: spec.Status, Version: spec.Version}
+	lines, targets := f.statusBar(bar, f.statusCells(bar), width, 1)
 	return lines[0], targets
 }
 
@@ -251,15 +253,15 @@ func (f *frameRun) wrapStatus(cells []statusCell, width, most int) (rows [][]sta
 	return rows, ok
 }
 
-// statusRows is the number of rows, at most most, the status bar takes at width: a second one only where the marks that
-// must not leave do not fit one in their shortest forms. Nothing else counts, so no number of a usage value or of the
-// position changes it.
-func (f *frameRun) statusRows(spec FrameSpec, width, most int) int {
+// statusRows is the number of rows, at most most, the status bar with cells takes at width: a second one only where the
+// marks that must not leave do not fit one in their shortest forms. Nothing else counts, so no number of a usage value
+// or of the position changes it.
+func (f *frameRun) statusRows(cells []statusCell, width, most int) int {
 	if width <= 0 {
 		return 1
 	}
 	var need []statusCell
-	for _, c := range f.statusCells(spec).cells {
+	for _, c := range cells {
 		if c.isMark() && c.rank() != MarkNormal {
 			c.pick, c.spare = len(c.forms)-1, c.mark.spare
 			need = append(need, c)
@@ -269,9 +271,9 @@ func (f *frameRun) statusRows(spec FrameSpec, width, most int) int {
 	return max(len(rows), 1)
 }
 
-// statusBar draws the status bar as height lines of width cells, with the targets counted from the first of them.
-func (f *frameRun) statusBar(spec FrameSpec, width, height int) ([]string, []Target) {
-	l := f.statusCells(spec)
+// statusBar draws l, the cells of spec, as height lines of width cells, with the targets counted from the first of them.
+// It takes from l what does not fit.
+func (f *frameRun) statusBar(spec FrameSpec, l *statusCells, width, height int) ([]string, []Target) {
 	for _, giveWay := range l.steps() {
 		if _, ok := f.wrapStatus(l.cells, width, height); ok {
 			break

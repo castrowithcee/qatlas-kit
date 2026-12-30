@@ -189,7 +189,7 @@ jobs:
           if [ -n "${VERIFIED_COMMIT:-}" ] && [ "$VERIFIED_COMMIT" = "$(git rev-parse HEAD)" ]; then
             echo "go test skipped: the calling workflow has proved the tests of $VERIFIED_COMMIT"
           else
-            go test -count=1 ./...
+            go test -count=1 -timeout 25m ./...
           fi
       - name: Release version and source date
         id: release

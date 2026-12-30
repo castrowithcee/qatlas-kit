@@ -89,6 +89,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice/launchd`](sysservice/launchd): installs, checks, starts, stops, restarts and removes a program as a launchd daemon on macOS with its own hidden account, and restarts it after a self-update.
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.
 - [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
+- [`textsearch`](textsearch): finds text in the files below a folder of any host of `fsys`, with matches while it still searches, reading the files itself or, only where asked, with `rg` or `grep` of the host.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
 - [`treediff`](treediff): compares two folders with everything below them, each on a host of its own, first by size and time and on demand by content, and never counts what it could not read as the same.

@@ -3,9 +3,12 @@ package archive
 import (
 	"errors"
 	"io/fs"
-	"path/filepath"
+	"os"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/fsys/local"
 )
 
 const noBlock = 0
@@ -18,15 +21,13 @@ func ownerOf(fs.FileInfo) (uid, gid int) { return -1, -1 }
 func userName(int) string                { return "" }
 func groupName(int) string               { return "" }
 
-// moveNew needs the path of the folder, since os.Root only knows a rename that replaces files.
-func (l *Local) moveNew(dir, from, to string, _ bool) error {
-	old, err := windows.UTF16PtrFromString(filepath.Join(l.dir, dir, from))
-	if err != nil {
-		return err
+// moveNew uses local.Move, since os.Root only knows a rename that replaces files. On Windows local.Move has no other way
+// than the exclusive rename.
+func (l *Local) moveNew(in *os.Root, _, from, to string, _ bool) error {
+	err := local.Move(in, from, l.root, to, local.MoveOptions{})
+	var moved *fsys.Error
+	if errors.As(err, &moved) && moved.Err != nil {
+		return moved.Err // the caller names the operation and the entry
 	}
-	name, err := windows.UTF16PtrFromString(filepath.Join(l.dir, to))
-	if err != nil {
-		return err
-	}
-	return windows.MoveFileEx(old, name, 0)
+	return err
 }
