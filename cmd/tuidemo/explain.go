@@ -61,6 +61,7 @@ var explained = []struct {
 	{actFileDirsFirst, "Keeps folders before files or sorts them among the files.", "Hält Ordner vor den Dateien oder sortiert sie zwischen ihnen ein."},
 	{actFileHidden, "Shows or hides the files whose name starts with a dot.", "Zeigt oder verbirgt die Dateien, deren Name mit einem Punkt beginnt."},
 	{actFileColumns, "Chooses the columns of the file browser.", "Wählt die Spalten des Dateibrowsers."},
+	{actFileBar, "Puts the options of the file browser above the list, into a bar of the page, or back below.", "Setzt die Optionen des Dateibrowsers über die Liste, in eine eigene Leiste der Seite oder wieder darunter."},
 	{actAsk, "Asks whether to reset the counter.", "Fragt, ob der Zähler zurückgesetzt werden soll."},
 	{actNotice, "Opens a notice with a link.", "Öffnet einen Hinweis mit einem Link."},
 	{actYes, "Confirms the question.", "Bestätigt die Frage."},
