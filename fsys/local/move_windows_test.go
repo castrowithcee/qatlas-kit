@@ -1,9 +1,11 @@
 package local
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -34,6 +36,42 @@ func TestMoveInUse(t *testing.T) {
 			t.Error(err)
 		}
 	}
+}
+
+// TestMoveHasNoOtherWay has the exclusive rename refused in every way a file system may. Windows gives no error that
+// stands for a file system without one, so nothing else is tried.
+func TestMoveHasNoOtherWay(t *testing.T) {
+	a, b := t.TempDir(), t.TempDir()
+	put(t, a, "file=x")
+	from, to := opened(t, a), opened(t, b)
+	for _, no := range []error{windows.ERROR_NOT_SUPPORTED, windows.ERROR_INVALID_FUNCTION, windows.ERROR_INVALID_PARAMETER, windows.ERROR_CALL_NOT_IMPLEMENTED,
+		windows.STATUS_NOT_SUPPORTED, windows.STATUS_NOT_IMPLEMENTED, windows.STATUS_INVALID_DEVICE_REQUEST, windows.STATUS_INVALID_PARAMETER} {
+		err := moveWithout(t, from, "file", to, "new", func(_, _ spot) error { return ntError(no) })
+		if err == nil {
+			t.Errorf("%v: moved in another way", no)
+		}
+	}
+	holds(t, a, "file=x")
+	holds(t, b)
+
+	// Without any look at the target, the exclusive rename itself refuses a taken name.
+	put(t, a, "folder/")
+	put(t, b, "taken=y", "empty/")
+	for _, name := range []string{"file", "folder"} {
+		for _, newName := range []string{"taken", "empty"} {
+			source, err := openSpot(from, name)
+			must(t, err)
+			target, err := openSpot(to, newName)
+			must(t, err)
+			if err := moveExclusive(source, target); !errors.Is(err, syscall.EEXIST) {
+				t.Errorf("%s to %s: %v", name, newName, err)
+			}
+			must(t, source.dir.Close())
+			must(t, target.dir.Close())
+		}
+	}
+	holds(t, a, "file=x", "folder/")
+	holds(t, b, "taken=y", "empty/")
 }
 
 func TestMoveJunction(t *testing.T) {

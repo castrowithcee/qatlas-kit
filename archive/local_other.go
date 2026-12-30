@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"os/user"
 	"path/filepath"
 	"strconv"
@@ -40,8 +41,8 @@ func groupName(id int) string {
 	return g.Name
 }
 
-func (l *Local) moveNew(dir, from, to string, folder bool) error {
-	in, err := l.root.Open(dir)
+func (l *Local) moveNew(root *os.Root, dir, from, to string, folder bool) error {
+	in, err := root.Open(".")
 	if err != nil {
 		return err
 	}

@@ -91,7 +91,7 @@ func TestUnpack(t *testing.T) {
 				want["again"], want["large 2"] = "#!", large
 			}
 			l := newLocal(t)
-			t.Cleanup(func() { _ = os.Chmod(filepath.Join(l.dir, "x/closed"), 0o700) })
+			t.Cleanup(func() { _ = os.Chmod(filepath.Join(l.root.Name(), "x/closed"), 0o700) })
 			var last Progress
 			made, err := readArchive(t, "a", pack(t, members...)).Unpack(t.Context(), l, "x", UnpackOptions{Progress: func(p Progress) { last = p }})
 			must(t, err)
@@ -101,9 +101,9 @@ func TestUnpack(t *testing.T) {
 			if last.Files != last.TotalFiles || last.Bytes != last.TotalBytes || last.TotalBytes < int64(len(large)) || last.Entry == "" {
 				t.Errorf("the progress ends at %+v", last)
 			}
-			wantHolds(t, filepath.Join(l.dir, "x"), want)
+			wantHolds(t, filepath.Join(l.root.Name(), "x"), want)
 			wantOnly(t, l, "x")
-			checkRights(t, filepath.Join(l.dir, "x"))
+			checkRights(t, filepath.Join(l.root.Name(), "x"))
 		})
 	}
 }
@@ -176,10 +176,10 @@ func TestNothingOutside(t *testing.T) {
 					}
 				}
 				wantOnly(t, l, "x")
-				if got := holds(t, filepath.Join(l.dir, "x")); got["good"] != "good" || replaced != "" && got["l"] != replaced && !(onWindows && got["l"] == "") {
+				if got := holds(t, filepath.Join(l.root.Name(), "x")); got["good"] != "good" || replaced != "" && got["l"] != replaced && !(onWindows && got["l"] == "") {
 					t.Errorf("the folder holds %q", got)
 				}
-				if entries, err := os.ReadDir(filepath.Dir(l.dir)); err != nil || slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.Name() == "up" || e.Name() == "through" }) {
+				if entries, err := os.ReadDir(filepath.Dir(l.root.Name())); err != nil || slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.Name() == "up" || e.Name() == "through" }) {
 					t.Errorf("beside the target: %v, %v", entries, err)
 				}
 				wantHolds(t, outside, map[string]string{"theirs": "theirs"})
@@ -216,7 +216,7 @@ func TestLinksOutside(t *testing.T) {
 		}
 		made, err = a.Unpack(t.Context(), l, "all", UnpackOptions{OutsideLinks: true})
 		must(t, err)
-		if got := holds(t, filepath.Join(l.dir, "all")); !onWindows && (len(made.Left) > 0 || got["absolute"] != "-> /etc/passwd" || got["far"] != "-> d/../../x") {
+		if got := holds(t, filepath.Join(l.root.Name(), "all")); !onWindows && (len(made.Left) > 0 || got["absolute"] != "-> /etc/passwd" || got["far"] != "-> d/../../x") {
 			t.Errorf("%s: %+v, %q", ending, made, got)
 		}
 	}
@@ -236,7 +236,7 @@ func TestSameNames(t *testing.T) {
 			if len(made.Left) != 1 || !errors.Is(made.Left[0].Err, ErrReplaced) && !errors.Is(made.Left[0].Err, ErrUnsafe) {
 				t.Errorf("%s %s: %+v", ending, about, made)
 			}
-			if got := fmt.Sprint(holds(t, l.dir)); !strings.Contains(got, ":new") || strings.Contains(got, ":old") {
+			if got := fmt.Sprint(holds(t, l.root.Name())); !strings.Contains(got, ":new") || strings.Contains(got, ":old") {
 				t.Errorf("%s %s: %s", ending, about, got)
 			}
 		}
@@ -263,7 +263,7 @@ func TestNamesInOtherLetters(t *testing.T) {
 			wantOnly(t, l)
 			continue
 		}
-		if got := holds(t, filepath.Join(l.dir, "x")); len(got) != map[string]int{"files": 2, "folders": 4, "a folder and a link": 3, "accents": 2}[about] {
+		if got := holds(t, filepath.Join(l.root.Name(), "x")); len(got) != map[string]int{"files": 2, "folders": 4, "a folder and a link": 3, "accents": 2}[about] {
 			t.Errorf("%s: %q", about, got)
 		}
 	}
@@ -291,7 +291,7 @@ func TestWindowsNames(t *testing.T) {
 			t.Errorf("%q: %v", name, err)
 		}
 	}
-	got := holds(t, filepath.Join(target.dir, "x"))
+	got := holds(t, filepath.Join(target.root.Name(), "x"))
 	for name := range got {
 		for elem := range strings.SplitSeq(name, "/") {
 			if err := windowsName(elem); err != nil {
@@ -316,16 +316,16 @@ func TestTaken(t *testing.T) {
 			needLinks(t)
 		}
 		l := newLocal(t)
-		must(t, take(filepath.Join(l.dir, "x")))
-		before := holds(t, l.dir)
+		must(t, take(filepath.Join(l.root.Name(), "x")))
+		before := holds(t, l.root.Name())
 		made, err := a.Unpack(t.Context(), l, "x", UnpackOptions{})
 		is(t, err, fs.ErrExist)
 		if made.Name != "" {
 			t.Errorf("%s: made %+v", about, made)
 		}
-		wantHolds(t, l.dir, before)
+		wantHolds(t, l.root.Name(), before)
 
-		must(t, take(filepath.Join(l.dir, "x 1")))
+		must(t, take(filepath.Join(l.root.Name(), "x 1")))
 		made, err = a.Unpack(t.Context(), l, "x", UnpackOptions{Another: func(n int) string { return fmt.Sprintf("x %d", n) }})
 		if err != nil || made.Name != "x 2" {
 			t.Errorf("%s: %+v, %v", about, made, err)
@@ -338,7 +338,7 @@ func TestTaken(t *testing.T) {
 		late := &fakeTarget{Local: l}
 		late.before = func(op, name string) error {
 			if op == "publish" {
-				return take(filepath.Join(l.dir, "late"))
+				return take(filepath.Join(l.root.Name(), "late"))
 			}
 			return nil
 		}
@@ -431,7 +431,7 @@ func TestClosedFileAgain(t *testing.T) {
 	made, err := readArchive(t, "a", tarOf(t, member{name: "a", content: "1", mode: 0o200}, member{name: "b", hard: "a"}, member{name: "c", hard: "a"})).Unpack(t.Context(), l, "x", UnpackOptions{})
 	must(t, err)
 	for _, name := range []string{"a", "b", "c"} {
-		st, err := os.Lstat(filepath.Join(l.dir, made.Name, name))
+		st, err := os.Lstat(filepath.Join(l.root.Name(), made.Name, name))
 		must(t, err)
 		if st.Size() != 1 || !onWindows && st.Mode() != 0o200 {
 			t.Errorf("%s is %v with %d bytes", name, st.Mode(), st.Size())
@@ -591,15 +591,15 @@ func TestStoppedAnywhere(t *testing.T) {
 					if n < 15 {
 						t.Errorf("%s: only %d places to stop at", ending, n)
 					}
-					_ = os.Chmod(filepath.Join(l.dir, "x/closed"), 0o700)
-					_ = os.Chmod(filepath.Join(l.dir, "x/closed/deep"), 0o700)
+					_ = os.Chmod(filepath.Join(l.root.Name(), "x/closed"), 0o700)
+					_ = os.Chmod(filepath.Join(l.root.Name(), "x/closed/deep"), 0o700)
 					continue
 				}
 				// A stop during the last call comes too late, and that is a success.
 				if err == nil && made.Name == "x" && stopped {
-					must(t, os.Chmod(filepath.Join(l.dir, "x/closed"), 0o700))
-					must(t, os.Chmod(filepath.Join(l.dir, "x/closed/deep"), 0o700))
-					must(t, os.RemoveAll(filepath.Join(l.dir, "x")))
+					must(t, os.Chmod(filepath.Join(l.root.Name(), "x/closed"), 0o700))
+					must(t, os.Chmod(filepath.Join(l.root.Name(), "x/closed/deep"), 0o700))
+					must(t, os.RemoveAll(filepath.Join(l.root.Name(), "x")))
 					continue
 				}
 				is(t, err, broken)
@@ -627,7 +627,7 @@ func TestLinkPutInMeanwhile(t *testing.T) {
 				return nil
 			}
 			swapped = true
-			found, err := filepath.Glob(filepath.Join(l.dir, DefaultTempPrefix+"*", stageFolder))
+			found, err := filepath.Glob(filepath.Join(l.root.Name(), DefaultTempPrefix+"*", stageFolder))
 			if err != nil || len(found) != 1 {
 				t.Fatalf("the stage is %q, %v", found, err)
 			}
@@ -700,16 +700,16 @@ func TestWithoutLinks(t *testing.T) {
 	if err != nil || len(made.Left) != 1 || made.Left[0].Name != "l" {
 		t.Errorf("%+v, %v", made, err)
 	}
-	wantHolds(t, target.dir, map[string]string{"x": "folder", "x/a": "1"})
+	wantHolds(t, target.root.Name(), map[string]string{"x": "folder", "x/a": "1"})
 }
 
 func TestLocalSource(t *testing.T) {
 	needLinks(t)
 	l := newLocal(t)
-	must(t, os.MkdirAll(filepath.Join(l.dir, "d/e"), 0o755))
-	must(t, os.WriteFile(filepath.Join(l.dir, "d/f"), []byte("content"), 0o600))
-	must(t, os.Symlink(filepath.Join("e", "x"), filepath.Join(l.dir, "d/l")))
-	must(t, os.Symlink(t.TempDir(), filepath.Join(l.dir, "out")))
+	must(t, os.MkdirAll(filepath.Join(l.root.Name(), "d/e"), 0o755))
+	must(t, os.WriteFile(filepath.Join(l.root.Name(), "d/f"), []byte("content"), 0o600))
+	must(t, os.Symlink(filepath.Join("e", "x"), filepath.Join(l.root.Name(), "d/l")))
+	must(t, os.Symlink(t.TempDir(), filepath.Join(l.root.Name(), "out")))
 	info, err := l.Lstat(t.Context(), "out")
 	must(t, err)
 	wantTree(t, l, map[string]string{"d": "folder", "d/e": "folder", "d/f": "content", "d/l": "-> e/x", "out": "-> " + info.Link})
@@ -755,7 +755,7 @@ func FuzzUnpack(f *testing.F) {
 			return
 		}
 		wantOnly(t, l, "x")
-		top, err := filepath.EvalSymlinks(filepath.Join(l.dir, "x"))
+		top, err := filepath.EvalSymlinks(filepath.Join(l.root.Name(), "x"))
 		must(t, err)
 		for name, what := range holds(t, top) {
 			at, err := filepath.EvalSymlinks(filepath.Join(top, name))
@@ -764,4 +764,37 @@ func FuzzUnpack(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestFolderSwappedMeanwhile has another program put a link in place of the temporary folder before the last step.
+func TestFolderSwappedMeanwhile(t *testing.T) {
+	needLinks(t)
+	for _, folder := range []bool{true, false} {
+		l := newLocal(t)
+		put(t, l, map[string]string{"theirs/out/f": "theirs"})
+		s, err := l.Stage(t.Context())
+		must(t, err)
+		must(t, s.Create(t.Context(), "f", 0o600, strings.NewReader("ours")))
+		stage := s.(*localStage)
+		want := map[string]string{"theirs": "folder", "theirs/out": "folder", "theirs/out/f": "theirs"}
+		publish := func() error { return s.PublishFile(t.Context(), "f", "x") }
+		want["x"] = "ours"
+		if folder {
+			publish = func() error { return s.Publish(t.Context(), "x") }
+			want["x"], want["x/f"] = "folder", "ours"
+			must(t, stage.root.Close()) // as Publish does, since it keeps Windows from the swap
+		}
+		at := filepath.Join(l.root.Name(), stage.outer)
+		if err := os.Rename(at, at+"-away"); err == nil {
+			must(t, os.Symlink("theirs", at))
+		} else if !onWindows {
+			t.Fatal(err)
+		} else {
+			t.Logf("folder %v: Windows keeps the temporary folder in its place: %v", folder, err)
+		}
+		must(t, publish())
+		must(t, s.Discard(t.Context()))
+		must(t, os.RemoveAll(at+"-away"))
+		wantHolds(t, l.root.Name(), want)
+	}
 }

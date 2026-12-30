@@ -28,7 +28,7 @@ func put(t testing.TB, l *Local, files map[string]string) {
 	t.Helper()
 	names := slices.Sorted(maps.Keys(files))
 	for _, name := range names {
-		at := filepath.Join(l.dir, filepath.FromSlash(name))
+		at := filepath.Join(l.root.Name(), filepath.FromSlash(name))
 		must(t, os.MkdirAll(filepath.Dir(at), 0o755))
 		if link, ok := strings.CutPrefix(files[name], "-> "); ok {
 			must(t, os.Symlink(filepath.FromSlash(link), at))
@@ -40,7 +40,7 @@ func put(t testing.TB, l *Local, files map[string]string) {
 	}
 	for _, name := range slices.Backward(names) {
 		if !strings.HasPrefix(files[name], "-> ") {
-			must(t, os.Chtimes(filepath.Join(l.dir, filepath.FromSlash(name)), longAgo, longAgo))
+			must(t, os.Chtimes(filepath.Join(l.root.Name(), filepath.FromSlash(name)), longAgo, longAgo))
 		}
 	}
 }
@@ -71,11 +71,11 @@ func TestThereAndBack(t *testing.T) {
 			}
 			put(t, l, files)
 			for name, perm := range map[string]fs.FileMode{"run.sh": 0o755, "-x": 0o600, "closed/in": 0o400, "closed/below": 0o500, "closed": 0o555, "a b": 0o750} {
-				must(t, os.Chmod(filepath.Join(l.dir, "in", name), perm))
+				must(t, os.Chmod(filepath.Join(l.root.Name(), "in", name), perm))
 			}
 			t.Cleanup(func() {
-				_ = os.Chmod(filepath.Join(l.dir, "in/closed"), 0o700)
-				_ = os.Chmod(filepath.Join(l.dir, "x/closed"), 0o700)
+				_ = os.Chmod(filepath.Join(l.root.Name(), "in/closed"), 0o700)
+				_ = os.Chmod(filepath.Join(l.root.Name(), "x/closed"), 0o700)
 			})
 			opts, last := packToy, Progress{}
 			opts.Progress = func(p Progress) { last = p }
@@ -96,12 +96,12 @@ func TestThereAndBack(t *testing.T) {
 			if err != nil || len(back.Left) > 0 {
 				t.Fatalf("%+v, %v", back, err)
 			}
-			wantHolds(t, filepath.Join(l.dir, "x/in"), holds(t, filepath.Join(l.dir, "in")))
-			checkRights(t, filepath.Join(l.dir, "x/in"))
+			wantHolds(t, filepath.Join(l.root.Name(), "x/in"), holds(t, filepath.Join(l.root.Name(), "in")))
+			checkRights(t, filepath.Join(l.root.Name(), "x/in"))
 			for name := range files {
-				was, err := os.Lstat(filepath.Join(l.dir, filepath.FromSlash(name)))
+				was, err := os.Lstat(filepath.Join(l.root.Name(), filepath.FromSlash(name)))
 				must(t, err)
-				now, err := os.Lstat(filepath.Join(l.dir, "x", filepath.FromSlash(name)))
+				now, err := os.Lstat(filepath.Join(l.root.Name(), "x", filepath.FromSlash(name)))
 				if name == "other" {
 					is(t, err, fs.ErrNotExist)
 					continue
@@ -112,7 +112,7 @@ func TestThereAndBack(t *testing.T) {
 					t.Errorf("%q is %v of %v, was %v of %v", name, now.Mode(), now.ModTime(), was.Mode(), was.ModTime())
 				}
 			}
-			_ = os.Chmod(filepath.Join(l.dir, "x/in/closed"), 0o700)
+			_ = os.Chmod(filepath.Join(l.root.Name(), "x/in/closed"), 0o700)
 		})
 	}
 }
@@ -237,23 +237,23 @@ func TestPackTaken(t *testing.T) {
 		}
 		l := newLocal(t)
 		put(t, l, map[string]string{"a": "1"})
-		must(t, take(filepath.Join(l.dir, "x.zip")))
-		before := holds(t, l.dir)
+		must(t, take(filepath.Join(l.root.Name(), "x.zip")))
+		before := holds(t, l.root.Name())
 		_, err := Pack(t.Context(), l, []string{"a"}, l, "x.zip", PackOptions{})
 		is(t, err, fs.ErrExist)
-		wantHolds(t, l.dir, before)
-		must(t, os.Remove(filepath.Join(l.dir, "x.zip")))
+		wantHolds(t, l.root.Name(), before)
+		must(t, os.Remove(filepath.Join(l.root.Name(), "x.zip")))
 
 		// Something may take the name at the last moment.
 		late := &fakeTarget{Local: l, before: func(op, _ string) error {
 			if op == "publish" {
-				return take(filepath.Join(l.dir, "x.zip"))
+				return take(filepath.Join(l.root.Name(), "x.zip"))
 			}
 			return nil
 		}}
 		_, err = Pack(t.Context(), l, []string{"a"}, late, "x.zip", PackOptions{})
 		is(t, err, fs.ErrExist)
-		wantHolds(t, l.dir, before)
+		wantHolds(t, l.root.Name(), before)
 	}
 }
 
@@ -406,7 +406,7 @@ func TestChangedWhilePacking(t *testing.T) {
 						return nil
 					}
 					changed = true
-					return change(filepath.Join(l.dir, "a"))
+					return change(filepath.Join(l.root.Name(), "a"))
 				}}
 				var last Progress
 				opts := packToy
@@ -533,7 +533,7 @@ func TestPackLimits(t *testing.T) {
 		}
 		to, err := pack(5, size)
 		must(t, err)
-		data, err := os.ReadFile(filepath.Join(to.dir, "x"+ending))
+		data, err := os.ReadFile(filepath.Join(to.root.Name(), "x"+ending))
 		must(t, err)
 		opts := withToy
 		opts.MaxEntries, opts.MaxBytes = 5, size
@@ -592,7 +592,7 @@ func TestPackStoppedAnywhere(t *testing.T) {
 				}
 				// A stop during the last call comes too late, and that is a success.
 				if err == nil && made.Name != "" && stopped {
-					must(t, os.Remove(filepath.Join(l.dir, made.Name)))
+					must(t, os.Remove(filepath.Join(l.root.Name(), made.Name)))
 					continue
 				}
 				is(t, err, broken)
@@ -694,5 +694,5 @@ func TestPublishFile(t *testing.T) {
 	is(t, s.PublishFile(t.Context(), "none", "x"), fs.ErrNotExist)
 	must(t, s.PublishFile(t.Context(), "f", "free"))
 	must(t, s.Discard(t.Context()))
-	wantHolds(t, l.dir, map[string]string{"taken": "theirs", "free": "ours"})
+	wantHolds(t, l.root.Name(), map[string]string{"taken": "theirs", "free": "ours"})
 }
