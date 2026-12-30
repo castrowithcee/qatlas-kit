@@ -60,6 +60,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`localipc`](localipc): provides a local channel between processes of one user and the channel of a system service, both with checked peer identity.
 - [`logline`](logline): tells the parts of a log line apart, such as the time, the level and an address, for the colours of a log view and of printed lines.
 - [`manpage`](manpage): adds help topics to a manpage generated from a command tree.
+- [`markdown`](markdown): splits a Markdown text into blocks and inline spans that know where in the text they come from, for a user interface to draw.
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
