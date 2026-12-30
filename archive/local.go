@@ -31,9 +31,7 @@ type LocalOptions struct {
 // Local is a folder of this device as a Source and a Target. No call leads out of the folder, also not through a link
 // that is put into it at the same time. It is safe for concurrent use.
 type Local struct {
-	root *os.Root
-	// dir is the path of the folder, for the system calls that take no other.
-	dir    string
+	root   *os.Root
 	prefix string
 	owners owners
 }
@@ -60,7 +58,7 @@ func OpenLocal(dir string, opts LocalOptions) (*Local, error) {
 	if err != nil {
 		return nil, failed("open", dir, err)
 	}
-	return &Local{root: root, dir: dir, prefix: prefix}, nil
+	return &Local{root: root, prefix: prefix}, nil
 }
 
 // Close ends the use of the folder.
@@ -241,14 +239,15 @@ func failed(op, name string, err error) error {
 	}
 }
 
-// move gives the entry from in the folder dir, a folder or a file, the name to in l, without replacing anything.
-func (l *Local) move(dir, from, to string, folder bool) error {
+// move gives the entry from in the folder in, a folder or a file, the name to in l, without replacing anything. dir is
+// the name of in below l.
+func (l *Local) move(in *os.Root, dir, from, to string, folder bool) error {
 	if _, err := l.root.Lstat(to); err == nil {
 		return fs.ErrExist
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	return fileretry.Do(func() error { return l.moveNew(dir, from, to, folder) }, fileretry.Options{Transient: fileretry.Transient})
+	return fileretry.Do(func() error { return l.moveNew(in, dir, from, to, folder) }, fileretry.Options{Transient: fileretry.Transient})
 }
 
 // Stage implements Target.
@@ -261,10 +260,14 @@ func (l *Local) Stage(ctx context.Context) (Stage, error) {
 		return nil, failed("make folder", outer, err)
 	}
 	s := &localStage{l: l, outer: outer}
-	at := filepath.Join(outer, stageFolder)
-	err := l.root.Mkdir(at, 0o777)
-	if err == nil {
-		s.root, err = l.root.OpenRoot(at)
+	var err error
+	if s.holder, err = l.root.OpenRoot(outer); err == nil {
+		if err = s.holder.Mkdir(stageFolder, 0o777); err == nil {
+			s.root, err = s.holder.OpenRoot(stageFolder)
+		}
+		if err != nil {
+			_ = s.holder.Close()
+		}
 	}
 	if err != nil {
 		_ = l.root.RemoveAll(outer)
@@ -279,6 +282,8 @@ const stageFolder = "out"
 type localStage struct {
 	l     *Local
 	outer string
+	// holder is the folder outer, kept open so that nothing that takes its name gets to the target.
+	holder *os.Root
 	// root is the new folder, so that no link in it leads out of it.
 	root *os.Root
 
@@ -359,7 +364,7 @@ func (s *localStage) Publish(ctx context.Context, name string) error {
 		}
 		// Windows moves no folder that is open.
 		_ = s.root.Close()
-		err := s.l.move(s.outer, stageFolder, at, true)
+		err := s.l.move(s.holder, s.outer, stageFolder, at, true)
 		if err == nil {
 			s.restricted = nil
 		}
@@ -372,13 +377,14 @@ func (s *localStage) PublishFile(ctx context.Context, from, name string) error {
 		if !oneName(from) || !oneName(name) {
 			return fs.ErrInvalid
 		}
-		return s.l.move(filepath.Join(s.outer, stageFolder), from, at, false)
+		return s.l.move(s.root, filepath.Join(s.outer, stageFolder), from, at, false)
 	})
 }
 
 // Discard does not look at ctx, as the system calls of this device do not wait for anybody.
 func (s *localStage) Discard(context.Context) error {
 	_ = s.root.Close()
+	_ = s.holder.Close()
 	for i := len(s.restricted) - 1; i >= 0; i-- {
 		_ = s.l.root.Chmod(filepath.Join(s.outer, stageFolder, s.restricted[i]), 0o700)
 	}

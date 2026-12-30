@@ -15,7 +15,7 @@ import (
 func TestPackPipe(t *testing.T) {
 	l := newLocal(t)
 	put(t, l, map[string]string{"in/a": "1"})
-	must(t, syscall.Mkfifo(filepath.Join(l.dir, "in/pipe"), 0o600))
+	must(t, syscall.Mkfifo(filepath.Join(l.root.Name(), "in/pipe"), 0o600))
 	made, err := Pack(t.Context(), l, []string{"in"}, l, "x.tgz", PackOptions{})
 	must(t, err)
 	if len(made.Left) != 1 || made.Left[0].Name != "in/pipe" {
@@ -31,12 +31,12 @@ func TestPackUmask(t *testing.T) {
 	put(t, l, map[string]string{"a": "1"})
 	_, err := Pack(t.Context(), l, []string{"a"}, l, "x.zip", PackOptions{})
 	must(t, err)
-	f, err := os.Create(filepath.Join(l.dir, "usual"))
+	f, err := os.Create(filepath.Join(l.root.Name(), "usual"))
 	must(t, err)
 	must(t, f.Close())
 	want, err := os.Stat(f.Name())
 	must(t, err)
-	if got, err := os.Stat(filepath.Join(l.dir, "x.zip")); err != nil || got.Mode() != want.Mode() {
+	if got, err := os.Stat(filepath.Join(l.root.Name(), "x.zip")); err != nil || got.Mode() != want.Mode() {
 		t.Errorf("the archive has %v, want %v, %v", got.Mode(), want.Mode(), err)
 	}
 }
@@ -54,5 +54,5 @@ func TestLinkNew(t *testing.T) {
 	}
 	must(t, l.linkNew(dir, "f", "free"))
 	must(t, s.Discard(t.Context()))
-	wantHolds(t, l.dir, map[string]string{"taken": "theirs", "folder": "folder", "broken": "-> nowhere", "free": "ours"})
+	wantHolds(t, l.root.Name(), map[string]string{"taken": "theirs", "folder": "folder", "broken": "-> nowhere", "free": "ours"})
 }
