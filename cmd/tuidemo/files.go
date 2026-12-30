@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
@@ -28,7 +29,12 @@ type filesBlock struct {
 	cancel  context.CancelFunc // the search that runs, nil for none
 	// stopLoad ends the parts of a folder that still come in, nil for none.
 	stopLoad context.CancelFunc
+	// options is where the browser draws the bar of its options; with none the block draws its own.
+	options tui.FileOptionsPlace
 }
+
+// fileBarItem is the target item of a control of the block's own bar.
+const fileBarItem = "demo.file.bar"
 
 // pickBlocks are the tabs that list the sample folder: one folder at a time and as a tree, which starts one
 // folder down so that ".." has somewhere to lead.
@@ -238,7 +244,13 @@ func (b *filesBlock) wheel(res tui.MouseResult) {
 		b.browser.Wheel(res.WheelSteps)
 	}
 }
-func (b *filesBlock) hints(tui.FocusZone) []tui.Hint { return b.browser.Hints() }
+func (b *filesBlock) hints(tui.FocusZone) []tui.Hint {
+	hints := b.browser.Hints()
+	if !b.plain {
+		hints = append(hints, tui.Hint{Action: actFileBar, Label: textFileBar})
+	}
+	return hints
+}
 
 func (b *filesBlock) paste(text string) {
 	if !b.browser.Paste(text) {
@@ -258,7 +270,12 @@ func (b *filesBlock) key(m *model, msg tea.KeyPressMsg) bool {
 }
 
 func (b *filesBlock) click(m *model, res tui.MouseResult) {
-	r, _ := b.browser.Click(res)
+	var r tui.FileResult
+	if res.Item == fileBarItem {
+		r, _ = b.browser.ActOption(res.Action)
+	} else {
+		r, _ = b.browser.Click(res)
+	}
 	b.run(m, r)
 }
 
@@ -266,6 +283,10 @@ func (b *filesBlock) click(m *model, res tui.MouseResult) {
 func (b *filesBlock) act(m *model, action tui.ActionID) bool {
 	if action != actTake && m.zone != tui.ZoneRows {
 		return false
+	}
+	if action == actFileBar {
+		b.options = (b.options + 1) % (tui.FileOptionsNone + 1)
+		return b.browser.SetOptionsPlace(b.options) == nil
 	}
 	res, handled := b.browser.Act(action)
 	b.run(m, res)
@@ -284,6 +305,41 @@ func (b *filesBlock) draw(m *model, room tui.Rect) ([]string, []tui.Target) {
 		}
 		lines = append(lines, m.text.Lookup(textFileChosen, chosen))
 	}
+	var targets []tui.Target
+	if b.options == tui.FileOptionsNone {
+		bar, ts := b.ownBar(m, room.Width)
+		targets = tui.OffsetTargets(ts, 0, len(lines))
+		lines = append(lines, bar...)
+	}
 	view, ts := b.browser.View(m.styles, room.Width, max(room.Height-len(lines), 0))
-	return append(lines, strings.Split(view, "\n")...), tui.OffsetTargets(ts, 0, len(lines))
+	targets = append(targets, tui.OffsetTargets(ts, 0, len(lines))...)
+	return append(lines, strings.Split(view, "\n")...), targets
+}
+
+// ownBar draws the options of the browser as buttons of the block, as an application with a look of its own does.
+func (b *filesBlock) ownBar(m *model, width int) (lines []string, targets []tui.Target) {
+	line, x := "", 0
+	for _, o := range b.browser.Options() {
+		text, style := o.Text, tui.StyleHint
+		if o.Action != "" {
+			text, style = "<"+text+">", tui.StyleText
+		}
+		if o.Switch && o.On {
+			style = tui.StyleActive
+		}
+		text = m.styles.Truncate(text, width)
+		w := lipgloss.Width(text)
+		if x > 0 && x+1+w > width {
+			lines, line, x = append(lines, line), "", 0
+		}
+		if x > 0 {
+			line, x = line+" ", x+1
+		}
+		if o.Action != "" {
+			targets = append(targets, tui.Target{Rect: tui.Rect{X: x, Y: len(lines), Width: w, Height: 1}, Zone: tui.ZoneRows,
+				Action: o.Action, Item: fileBarItem})
+		}
+		line, x = line+m.styles.Render(style, text), x+w
+	}
+	return append(lines, line), targets
 }
