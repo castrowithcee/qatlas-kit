@@ -1306,10 +1306,10 @@
 // pasted text takes that line break too. Undo goes back word by word through what was typed and deleted, and
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
 // message the application runs the command of Recolor, which colours the whole text beside the typing, and gives
-// its message to Handle. Until then the colours stay at their text, at most one command runs, and a result for a
-// text that was edited meanwhile is dropped. A line of more than 8 KiB wraps anew about every 8 KiB, and without
-// wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing costs
-// the same in a text of one line.
+// its message to Handle, also without Highlight, for the search and the formatted display. Until then the colours
+// stay at their text, at most one command runs, and a result for a text that was edited meanwhile is dropped. A line
+// of more than 8 KiB wraps anew about every 8 KiB, and without wrapping the lines beside that of the cursor move
+// along to the side by at most 1024 cells, so a drawing costs the same in a text of one line.
 //
 // Editor.ReplaceRanges replaces several ranges as one undo step, such as the values an application fills in.
 // An EditorRange is in bytes of the text Snapshot returned, so it needs no conversion for line ends, tabs or
@@ -1317,6 +1317,17 @@
 // foreign content and are taken as by Paste, within the same limit. A stale revision (ErrEditorStale), a range
 // that is outside the text, splits a character or meets another one (ErrEditorRange) and a result over the
 // limit (ErrEditorTooLarge) change nothing, and a read-only editor takes none.
+//
+// With EditorSpec.Formatted, or once EditorKeys.Formatted or Editor.SetFormatted switched it on, an Editor shows a
+// Markdown text formatted, as a MarkdownView does, but for the block with the cursor, or all blocks a selection
+// touches, which show their source. A block is the lowest one of the text, such as the paragraph of a list item, a
+// whole table or a whole code block. The display only draws: text, cursor, selection, history and every key are the
+// same in both, and the row of the cursor stays on screen where it was. A click into a formatted block puts the
+// cursor at that character, and links open nothing. A click on the check box of a list item ticks or unticks it
+// without showing the source: it changes the byte between the brackets as one undo step and leaves the cursor, the
+// selection and the scrolling. A drag from a box and shift and a click select, and a read-only editor treats a box
+// like any text. The command of Recolor also splits the text into blocks; until then, and where the text was edited
+// since, it shows its source. A text over EditorSpec.MaxFormatBytes is not formatted, which the status row says.
 //
 // With EditorSpec.Lists, enter behind the marker of a Markdown list item ("-", "*", "+", "1." or "1)", with or
 // without a task box) starts the next item, with the next number and an empty box; on an empty item it leads one
@@ -1775,10 +1786,10 @@
 // at most LogViewMaxLineRunes characters, and a longer line is cut with a visible mark. A LogFilter count
 // goes from 1 to LogFilterMaxCount. An Editor holds at most EditorMaxBytes; a larger text is not loaded and
 // an edit past the limit, the replacement of every match too, is refused whole, both with ErrEditorTooLarge,
-// and nothing is ever cut. The matches of its search take three bits for each byte of the text, however many
-// there are. Its undo history holds at most 32 MiB, or one step where that alone is larger. A Chat draft
-// holds at most ChatMaxDraftBytes. A Dialog shows at most five suggestions, a CommandLine at most twelve rows
-// at once.
+// and nothing is ever cut. It formats at most MaxFormatBytes, up to MarkdownMaxBytes, and shows a larger text as its
+// source. The matches of its search take three bits for each byte of the text, however many there are. Its undo
+// history holds at most 32 MiB, or one step where that alone is larger. A Chat draft holds at most
+// ChatMaxDraftBytes. A Dialog shows at most five suggestions, a CommandLine at most twelve rows at once.
 //
 // Drawing. A profile without colour, set by NO_COLOR with any non-empty value or by a missing terminal, wins
 // over every theme; ProfileNone also drops bold, faint and reverse. Meaning never depends on colour alone:
@@ -1795,15 +1806,15 @@
 // element colour must read 4.5:1 on the base, the panel and its Fill and 3:1 on the selection, its Dim 3:1 on the
 // base and the panel; a derived one does, wherever the values of the colours are known. The
 // mouse acts on a press of the left button and on the wheel, beside the dragging of a scroll bar, a TextSelection,
-// an Editor and a DocTabs, and on a press of the middle button only where a target names an element for it (Target.Middle), and
-// on the right button, a click with alt and a long press only where a target has a context menu (Target.Menu). A
-// ContextMenu runs an action only after ContextMenuSpec.Acts said that it still acts on the element. And
-// a MouseMap holds the targets of one
-// drawn frame, so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot
-// hit what the first one brought up; a click is never stronger than the key it stands
-// for. A dialog with a Danger ignores CloseOutside and adds no target outside its frame, so a click beside a
-// destructive question never answers it. A Hover changes the look of cells and never their text, highlights only
-// what the MouseMap of the frame would hit, nothing outside the screen and nothing where that map is disabled.
+// an Editor and a DocTabs, on the release over the check box of a formatted Editor, and on a press of the middle
+// button only where a target names an element for it (Target.Middle), and on the right button, a click with alt and
+// a long press only where a target has a context menu (Target.Menu). A ContextMenu runs an action only after
+// ContextMenuSpec.Acts said that it still acts on the element. And a MouseMap holds the targets of one drawn frame,
+// so a target no longer on screen cannot act, and with Clicks the second click of a quick pair cannot hit what the
+// first one brought up; a click is never stronger than the key it stands for. A dialog with a Danger ignores
+// CloseOutside and adds no target outside its frame, so a click beside a destructive question never answers it. A
+// Hover changes the look of cells and never their text, highlights only what the MouseMap of the frame would hit,
+// nothing outside the screen and nothing where that map is disabled.
 //
 // Windows. Nothing given to a WindowStack while a window is open reaches what lies behind the top one, and its
 // targets are the only ones. The force quit action is reported to WindowStackSpec.OnForceQuit over every window,
@@ -2139,6 +2150,13 @@
 //     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
+//   - EditorSpec.Formatted: the start state of the formatted display. Default: false.
+//   - EditorSpec.MaxFormatBytes: the largest text that is formatted, up to MarkdownMaxBytes. Default:
+//     MarkdownDefaultBytes.
+//   - EditorSpec.HighlightCode: the sections of a formatted code block, as MarkdownViewSpec.Highlight. Default:
+//     nil, plain code.
+//   - EditorKeys.Formatted: the key and button that switch the formatted display, the action of
+//     EditorFormatActions. Default: empty, neither.
 //   - EditorKeys.Save: the key and button that ask to save. Default: empty, neither.
 //   - EditorKeys.Find, Back, NextMatch, PrevMatch, MatchCase, Regexp, InSelection, Replace, ReplaceAll: the search,
 //     all of them with Find. Default: empty, no search.

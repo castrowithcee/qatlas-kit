@@ -566,9 +566,9 @@ func (e *Editor) atCells(r editorRow, cells int) int {
 
 // Mouse reads a mouse event on the text with the map of the frame on screen: a press of the left button puts
 // the cursor there, with shift it selects up to there, and motion with the button held selects and scrolls at
-// the edges. It reports whether the event was the editor's; the application then gives the editor the focus and
-// does nothing else with it. A TextSelection never selects the text of an editor, and the two take the same
-// events in either order.
+// the edges. On a check box of a formatted block the release ticks it instead. It reports whether the event was the
+// editor's; the application then gives the editor the focus and does nothing else with it. A TextSelection never
+// selects the text of an editor, and the two take the same events in either order.
 func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 	event := msg.Mouse()
 	switch msg.(type) {
@@ -588,32 +588,48 @@ func (e *Editor) Mouse(m *MouseMap, msg tea.MouseMsg) (handled bool) {
 			e.format.clicked, e.dragX, e.dragY = false, event.X, event.Y
 			return true
 		}
-		e.point(event.X, event.Y, event.Mod&tea.ModShift != 0)
+		if extend := event.Mod&tea.ModShift != 0; extend || !e.pressBox(event.X, event.Y) {
+			e.point(event.X, event.Y, extend)
+		}
 		return true
 	case tea.MouseMotionMsg:
 		// A view that scrolled to the press must not turn a hand at rest into a selection.
 		if e.dragging && (event.X != e.dragX || event.Y != e.dragY) {
+			// A drag that started on a check box selects from there.
+			if e.format.box != 0 {
+				e.format.box = 0
+				e.point(e.dragX, e.dragY, false)
+			}
 			e.point(event.X, event.Y, true)
 		}
 		return e.dragging
 	case tea.MouseReleaseMsg:
-		was := e.dragging
-		e.dragging = false
+		was, box := e.dragging, e.format.box
+		e.dragging, e.format.box = false, 0
+		if was && box != 0 && event.X == e.dragX && event.Y == e.dragY {
+			e.tick(box)
+		}
 		return was
 	}
 	return false
 }
 
-// point moves the cursor to a cell of the screen; a cell above or below the text scrolls.
-func (e *Editor) point(x, y int, extend bool) {
-	e.dragX, e.dragY = x, y
-	e.search.seek, e.search.note = editorSeek{}, ""
+// cellAt is the row of the text at a cell of the screen and the column in it.
+func (e *Editor) cellAt(x, y int) (editorRow, int) {
 	x, y = x-e.origin.X-e.mark-e.num, y-e.origin.Y
 	top, last := e.topRow(), e.body-1
 	row := e.step(top, min(max(y, -editorDragRows), last+editorDragRows))
 	if y > 0 && y <= last && e.step(top, y-1) == row {
 		x = math.MaxInt // below the text
 	}
+	return row, x
+}
+
+// point moves the cursor to a cell of the screen; a cell above or below the text scrolls.
+func (e *Editor) point(x, y int, extend bool) {
+	e.dragX, e.dragY = x, y
+	e.search.seek, e.search.note = editorSeek{}, ""
+	row, x := e.cellAt(x, y)
 	e.goal, e.follow = editorGoal{}, true
 	at := -1
 	if e.format.clicked = row.drawn; row.drawn {

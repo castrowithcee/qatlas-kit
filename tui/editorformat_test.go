@@ -159,6 +159,23 @@ func formatRun(t testing.TB, st map[string]Styles, text string, ops []byte, edit
 	changes := []string{"a", "-", "`", "#", "|", ">", "[", "]", ":", "enter", "enter", "backspace", "delete", "ctrl+z", "ctrl+z", "ctrl+y", "tab", "shift+tab"}
 	draw()
 	e.SetFormatted(true)
+	// Only a click on a check box changes the text without a key, so runs that only move refuse it.
+	e.SetReadOnly(!edits)
+	// follow does to plain what a click did to the text of e, which is one byte.
+	follow := func(was uint64) bool {
+		if e.m.revision() == was {
+			return false
+		}
+		got, want := e.m.text.String(), plain.m.text.String()
+		i := 0
+		for got[i] == want[i] {
+			i++
+		}
+		_, revision := plain.Snapshot()
+		plain.ReplaceRanges(revision, []EditorRange{{i, i + 1, got[i : i+1]}})
+		formatTicks++
+		return true
+	}
 	both := func(f func(e *Editor)) { f(e); f(plain) }
 	for i := 0; i < len(ops); i++ {
 		op := int(ops[i])
@@ -183,6 +200,23 @@ func formatRun(t testing.TB, st map[string]Styles, text string, ops []byte, edit
 				e.replaceMatches()
 				e.search = editorSearch{}
 			})
+		case op < 164 && edits:
+			if cmd == nil {
+				e.split()
+			}
+			draw()
+			if at := strings.Index(e.m.text.String(), []string{"[ ]", "[x]"}[arg%2]); at >= 0 && len(e.boxes()) == 0 {
+				e.scrollTo(at)
+				draw()
+				same = false
+			}
+			if boxes := e.boxes(); len(boxes) > 0 {
+				at, was := boxes[arg%len(boxes)], e.m.revision()
+				m := NewMouseMap(targets, true, nil)
+				e.Mouse(m, tea.MouseClickMsg{X: at.X, Y: at.Y, Button: tea.MouseLeft})
+				e.Mouse(m, tea.MouseReleaseMsg{X: at.X, Y: at.Y, Button: tea.MouseLeft})
+				same = !follow(was) && same
+			}
 		case op < 170:
 			draw()
 		case op < 190:
@@ -201,12 +235,13 @@ func formatRun(t testing.TB, st map[string]Styles, text string, ops []byte, edit
 			e.Wheel(arg%7 - 3)
 			draw()
 		case op < 238:
-			m := NewMouseMap(targets, true, nil)
+			m, was := NewMouseMap(targets, true, nil), e.m.revision()
 			e.Mouse(m, tea.MouseClickMsg{X: arg % w, Y: op % h, Button: tea.MouseLeft})
 			if op%3 == 0 {
 				e.Mouse(m, tea.MouseMotionMsg{X: arg % 7, Y: arg % 11, Button: tea.MouseLeft})
 			}
 			e.Mouse(m, tea.MouseReleaseMsg{X: arg % 7, Y: arg % 11, Button: tea.MouseLeft})
+			follow(was)
 			same = false
 		case op < 242:
 			e.SetFormatted(!e.Formatted())
@@ -234,6 +269,27 @@ func formatRun(t testing.TB, st map[string]Styles, text string, ops []byte, edit
 	return e, plain
 }
 
+// formatTicks counts the boxes formatRun ticked.
+var formatTicks int
+
+// boxes are the cells of the check boxes on screen, as of the frame drawn last.
+func (e *Editor) boxes() (out []Rect) {
+	for y := range e.body {
+		r := e.step(e.topRow(), y)
+		if !r.drawn || y > 0 && e.step(e.topRow(), y-1) == r {
+			continue
+		}
+		x := e.mark + e.num
+		for _, c := range e.pieceRows(e.blockAt(r.lineStart), r.at.piece)[r.at.row].cells {
+			if c.box && x < e.mark+e.num+e.room {
+				out = append(out, Rect{X: x, Y: y})
+			}
+			x += c.cells
+		}
+	}
+	return out
+}
+
 func checkFormatRun(t testing.TB, st map[string]Styles, text string, ops []byte) {
 	if e, _ := formatRun(t, st, text, ops, false); e.m.text.String() != text || e.Modified() {
 		t.Fatalf("moving changes %q to %q", text, e.m.text.String())
@@ -248,12 +304,18 @@ func checkFormatRun(t testing.TB, st map[string]Styles, text string, ops []byte)
 
 func TestEditorFormattedKeepsTheText(t *testing.T) {
 	rng, st := rand.New(rand.NewPCG(4, 55)), markdownLooks(t)
+	ticks := formatTicks
+	defer func() {
+		if formatTicks-ticks < 60 {
+			t.Errorf("only %d boxes were ticked", formatTicks-ticks)
+		}
+	}()
 	for range 200 {
 		ops := make([]byte, rng.IntN(80))
 		for i := range ops {
 			ops[i] = byte(rng.IntN(256))
 		}
-		checkFormatRun(t, st, randomMarkdown(rng, rng.IntN(30)), ops)
+		checkFormatRun(t, st, randomMarkdown(rng, rng.IntN(30))+"\n\n- [ ] weed\n\n> 1. [x] water\n", ops)
 	}
 }
 

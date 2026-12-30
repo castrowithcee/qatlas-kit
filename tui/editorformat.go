@@ -42,8 +42,10 @@ type editorFormat struct {
 	form  markdownForm
 	kept  map[*markdownPiece][]markdownRow
 	cells int
-	// clicked says that the last press met formatted text, which its block replaced by the source.
+	// clicked says that the last press met formatted text: its block shows the source since, or its box was ticked.
 	clicked bool
+	// box is the "[" of the check box under the button held down, or 0.
+	box int
 }
 
 // formatBlock is one of the lowest blocks of a text, such as a paragraph of a list item. It covers whole lines, and
@@ -132,7 +134,7 @@ func (f *editorFormat) settle(i int) {
 func (f *editorFormat) load() {
 	f.blocks, f.moved, f.by, f.split, f.dirty, f.definitions, f.ahead = nil, 0, 0, false, false, false, 0
 	f.generation++
-	f.edits, f.srcFrom, f.srcTo, f.clicked = nil, 0, 0, false
+	f.edits, f.srcFrom, f.srcTo, f.clicked, f.box = nil, 0, 0, false, 0
 	f.forget()
 }
 
@@ -140,6 +142,7 @@ func (f *editorFormat) forget() { f.kept, f.cells = nil, 0 }
 
 // swap moves the blocks along before a text takes a replacement, and drops those it touches.
 func (f *editorFormat) swap(edit formatEdit) {
+	f.box = 0
 	if f.running {
 		f.edits = append(f.edits, edit)
 	}

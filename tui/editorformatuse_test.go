@@ -151,7 +151,7 @@ func TestEditorClickIntoAFormattedBlock(t *testing.T) {
 			{"line.", 40, brk + brk + "- roses"},
 			{"• roses", 0, "- roses"},
 			{"roses", 3, "es" + brk + "- ["},
-			{"[ ] weed", 1, "[ ] weed"},
+			{"[ ] weed", 3, "weed"},
 			{"weed", 4, brk + brk + "| Plant"},
 			{"Plant", 1, "lant |"},
 			{"Rose", 2, "se** | 120"},
