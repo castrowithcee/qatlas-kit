@@ -1007,6 +1007,15 @@ type logButton struct {
 	rank   int
 	// full names the state of a switch in words.
 	full string
+	// verbatim is set where full begins with text of the user, which keeps its first letter.
+	verbatim bool
+}
+
+func (b logButton) draw(styles Styles, label string) string {
+	if b.verbatim {
+		return styles.button(ButtonNormal, Escape(label), false)
+	}
+	return styles.Button(ButtonNormal, label, false)
 }
 
 // logButtons are the buttons the view offers now, in the order they stand. A switch shows its state as
@@ -1043,7 +1052,7 @@ func (l *LogView) logButtons(styles Styles) []logButton {
 	if l.needle != "" {
 		info := l.matchInfo()
 		q := logQueryTail(l.query.String(), styles.Glyph(GlyphEllipsis))
-		search.full = join(q, info)
+		search.full, search.verbatim = join(q, info), true
 	}
 	btns = append(btns, search)
 	if k.Filter != "" {
@@ -1209,9 +1218,6 @@ func searchStatus(styles Styles, width int, text Translator, action ActionID, qu
 // highest first. The button of rank 0 and the one of the next lower rank outlast the long position, which takes
 // its short form first.
 func fitButtons(styles Styles, width int, btns []logButton, long, short string) ([]statusItem, string) {
-	draw := func(b logButton) statusItem {
-		return statusItem{text: styles.Button(ButtonNormal, b.full, false), action: b.action}
-	}
 	keep := func(cut int) []logButton {
 		var out []logButton
 		for _, b := range btns {
@@ -1241,7 +1247,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 	for _, st := range steps {
 		var cand []statusItem
 		for _, b := range keep(st.cut) {
-			cand = append(cand, draw(b))
+			cand = append(cand, statusItem{text: b.draw(styles, b.full), action: b.action})
 		}
 		if statusFits(cand, st.pos, width) {
 			if cand == nil && st.pos == "" {
@@ -1254,7 +1260,7 @@ func fitButtons(styles Styles, width int, btns []logButton, long, short string) 
 	f := btns[0]
 	text := styles.Truncate(Escape(f.full), width)
 	if width >= 5 {
-		text = styles.Button(ButtonNormal, styles.Truncate(f.full, width-4), false)
+		text = f.draw(styles, styles.Truncate(f.full, width-4))
 	}
 	return []statusItem{{text: text, action: f.action}}, ""
 }
