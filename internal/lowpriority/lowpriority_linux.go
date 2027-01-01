@@ -1,6 +1,10 @@
 package lowpriority
 
-import "golang.org/x/sys/unix"
+import (
+	"os/exec"
+
+	"golang.org/x/sys/unix"
+)
 
 // See ioprio_set(2).
 const (
@@ -25,3 +29,6 @@ func nice(which, who int) (int, error) {
 
 // Level says how far the system holds the calling thread back: the higher, the more it gives way. It is for tests.
 func Level() (int, error) { return nice(unix.PRIO_PROCESS, 0) }
+
+// wrap has nothing to do, as Linux keeps the nice value while a process becomes another program.
+func wrap(*exec.Cmd) {}

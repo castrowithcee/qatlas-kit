@@ -24,11 +24,12 @@ func program(args []string, dir string) (*exec.Cmd, error) {
 type family int
 
 func startFamily(cmd *exec.Cmd, low bool) (family, error) {
-	if err := cmd.Start(); err != nil {
-		return 0, err
-	}
+	start := cmd.Start
 	if low {
-		lowpriority.Group(cmd.Process.Pid)
+		start = func() error { return lowpriority.Start(cmd) }
+	}
+	if err := start(); err != nil {
+		return 0, err
 	}
 	return family(cmd.Process.Pid), nil
 }
