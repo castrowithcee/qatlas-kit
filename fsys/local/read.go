@@ -54,7 +54,12 @@ func (l *listing) Next(ctx context.Context) ([]fsys.Info, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, fail(fsys.OpList, l.path, err)
 			}
-			info, err := l.fs.lstat(path.Join(l.path, e.Name()))
+			at := path.Join(l.path, e.Name())
+			if fsys.WithNameOnly(ctx, at) {
+				part = append(part, fsys.Info{Name: e.Name(), Mode: e.Type(), NameOnly: true})
+				continue
+			}
+			info, err := l.fs.lstat(at)
 			switch {
 			case err == nil:
 				part = append(part, info)

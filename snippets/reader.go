@@ -52,8 +52,8 @@ type reader struct {
 	// that a placeholder stands after it.
 	comment string
 	// history reports that an interactive shell may take a ! or ^ before this place for an entry of its history, and
-	// fresh that only blanks and single quotes stand between the last line break, which may be one of a value, and this
-	// place: zsh takes a ^ there for the beginning of a line.
+	// fresh that only blanks and single quotes stand between the last line break or placeholder and this place: zsh takes
+	// a ^ there for the beginning of a line.
 	history, fresh bool
 	typed          error
 	// last is the last placeholder before this place, and repeated the error that a ! after it may name its value.

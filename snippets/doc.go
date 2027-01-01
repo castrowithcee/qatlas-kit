@@ -261,6 +261,17 @@
 // single quotes, and in all quotes of PowerShell, the value is escaped for them. In double quotes of sh \{{name}} is
 // text, in single quotes and in PowerShell a backslash there is a backslash before the value.
 //
+// In a line for sh a value or an entry of {} with a line break or a carriage return has none of its own: it stands in
+// $' ', with everything but letters, digits, - and _ as an octal escape, and single quotes around it end before it and
+// begin again after it. With a and b on two lines for text:
+//
+//	sh          echo {{text}}                         echo $'a\012b'
+//	            echo "see {{text}}"                   echo "see "$'a\012b'
+//	            echo 'see {{text}}'                   echo 'see '$'a\012b'''
+//
+// bash, also as sh, and zsh give the command the value as it is. Known limit: a shell that does not know $' ', such as
+// dash, gives the command the text with its escapes, such as $a\012b, and fish refuses the line.
+//
 // Where quotes would not keep the value apart, the placeholder is refused with ErrQuoted: {} in any quotes, as each
 // entry needs its own, every placeholder in backticks of sh, in $' ' and $" ", in a here-string, in $( ), ${ } or
 // $(( )) within double quotes, and in quotes that do not end.
@@ -319,10 +330,11 @@
 // {{name}} becomes a quoted reference to an argument, also within quotes, and {} becomes "$@", or a reference to
 // each entry where a function, set or shift in the command may change "$@". The arguments are the named values and
 // the files of scripts in order of first use, then the list. Line returns the command to show or edit, with each
-// value in single quotes, and the byte position of the first {} in it, for the cursor, or -1. It has the lines of
-// the command and of its values, and is meant for sh. In both forms the shell never reads a value or an entry as a
-// command, and a value with a NUL byte is refused with ErrNUL. On Windows the arguments travel as one command line,
-// which an MSYS sh splits by its own rules, so a value with quotes or a line break may arrive changed there.
+// value in single quotes or, where it has a line break, in $' ', and the byte position of the first {} in it, for the
+// cursor, or -1. It has the line breaks of the command and no others, and is meant for sh. In both forms the shell
+// never reads a value or an entry as a command, and a value with a NUL byte is refused with ErrNUL. On Windows the
+// arguments travel as one command line, which an MSYS sh splits by its own rules, so a value with quotes or a line break
+// may arrive changed there.
 //
 // Where a line goes to the input line of a shell, call CheckTyped before. An interactive zsh takes a comment there for
 // words. The apostrophe in # don't then opens a quote, the next one, which begins a value in a later line, ends it, and
@@ -332,11 +344,11 @@
 //
 // Such a shell also takes a ! before most characters for an entry of its history, even in double quotes. zsh drops the
 // !" of "Done!" and reads the rest of the line with quotes the other way round. Where the history has no such entry, the
-// shell drops the line, but reads the next one of a value with several lines. So CheckTyped refuses every placeholder
-// after such a ! with ErrHistory, in quotes or not, and a ! after a placeholder that may name an entry with its value,
-// such as !#:1:t or !!. A ^ at the beginning of a line counts as such a !. A ! before a blank or =, after a backslash or
-// in single quotes passes, but not in single quotes within double ones, as in "$(echo '!a')". It is best to keep every !
-// of the command in single quotes.
+// shell drops the line, but reads the next one of the command. So CheckTyped refuses every placeholder after such a !
+// with ErrHistory, in quotes or not, and a ! after a placeholder that may name an entry with its value, such as !#:1:t
+// or !!. A ^ at the beginning of a line counts as such a !. A ! before a blank or =, after a backslash or in single
+// quotes passes, but not in single quotes within double ones, as in "$(echo '!a')". It is best to keep every ! of the
+// command in single quotes.
 //
 // PowerShell returns the call for a command written for PowerShell: arguments for powershell.exe (Windows
 // PowerShell 5.1) or pwsh (PowerShell 7) and one environment entry, PowerShellEnv, for the child process. The

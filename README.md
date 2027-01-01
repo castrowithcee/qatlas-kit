@@ -40,11 +40,11 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`filelock`](filelock): provides an exclusive whole-file lock across processes.
 - [`fileops`](fileops): creates, renames, copies, moves, deletes to the trash, restores and changes rights, owner and attributes of files over `fsys`, with conflicts, progress, stop and undo, and also with the rights of root.
 - [`fileretry`](fileretry): repeats a file operation that fails only because another process holds the file.
-- [`filesearch`](filesearch): finds files and folders below a folder of any host of `fsys` by a part of their path, with matches while the tree is still read, without system folders such as `/proc`, and with the `find` and Git of the host only where asked.
+- [`filesearch`](filesearch): finds files and folders below a folder of any host of `fsys` by a part of their path or by a name with `*` or a regular expression, with matches while the tree is still read, without system folders such as `/proc`, and only where asked with the `find` and Git of the host, with low priority or without network drives.
 - [`fsys`](fsys): the contract for the files and commands of a host, with one kind of error for every way, paths, locations and the rights of Windows.
 - [`fsys/archivefs`](fsys/archivefs): shows what an archive holds as folders and files below its path, for reading only, over any way of `fsys`.
 - [`fsys/fsystest`](fsys/fsystest): checks in tests that a way to a host keeps the contract of `fsys`.
-- [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, and runs commands.
+- [`fsys/local`](fsys/local): the way of `fsys` to this device, which replaces nothing unasked, keeps owner, permissions and hard links when it writes into a file, runs commands and tells where network drives are.
 - [`fsys/memfs`](fsys/memfs): a host in memory that keeps the contract of `fsys` and can be told to fail, for tests.
 - [`fsys/recyclebin`](fsys/recyclebin): finds and makes the Recycle Bins of Windows on this device.
 - [`fsys/sftp`](fsys/sftp): the way of `fsys` through the SFTP service of OpenSSH, which it starts on a host or is handed while it runs, also with the rights of root.
@@ -91,7 +91,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`sysservice/launchd`](sysservice/launchd): installs, checks, starts, stops, restarts and removes a program as a launchd daemon on macOS with its own hidden account, and restarts it after a self-update.
 - [`sysservice/winservice`](sysservice/winservice): installs, checks, starts, stops, restarts and removes a program as a Windows service under its own virtual account, runs the program under the service control manager and restarts the service after a self-update.
 - [`tcppeer`](tcppeer): tells which user of the host is at the other end of a TCP connection accepted on loopback, as the system records it.
-- [`textsearch`](textsearch): finds text in the files below a folder of any host of `fsys`, with matches while it still searches, reading the files itself or, only where asked, with `rg` or `grep` of the host.
+- [`textsearch`](textsearch): finds text in the files below a folder of any host of `fsys`, with matches while it still searches, reading the files itself or, only where asked, with `rg` or `grep` of the host, with low priority or without network drives.
 - [`transition`](transition): runs the registered transitions of a release once per host, with a log, a lock, a backup before each transition and the rollback of the whole run when one fails.
 - [`trash`](trash): puts entries into the trash of the host they lie on, that of the user or of root, lists them, restores them and deletes them for good, on Linux, macOS and Windows.
 - [`treediff`](treediff): compares two folders with everything below them, each on a host of its own, first by size and time and on demand by content, and never counts what it could not read as the same.

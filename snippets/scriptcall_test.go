@@ -200,7 +200,12 @@ func TestShScriptsRun(t *testing.T) {
 		}
 		value := awkward[i%len(awkward)]
 		v := Values{Named: map[string]string{"a": value}, List: awkward}
-		want := strings.Join(append([]string{value, "--x=" + value}, awkward...), "\x00") + "\x00"
+		shell := all[i%len(all)]
+		want, wantLine := "", ""
+		for _, arg := range append([]string{value, "--x=" + value}, awkward...) {
+			want += arg + "\x00"
+			wantLine += readBy(t, shell, arg) + "\x00"
+		}
 		call, err := sc.Call(Target{}, v)
 		if err != nil {
 			t.Fatal(err)
@@ -213,9 +218,8 @@ func TestShScriptsRun(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		shell := all[i%len(all)]
-		if out, err := runIn(t, dir, nil, shell[0], append(slices.Clone(shell[1:]), "-c", line)...); err != nil || out != want {
-			t.Errorf("%v %s: got %q %v, want %q", shell, line, out, err, want)
+		if out, err := runIn(t, dir, nil, shell[0], append(slices.Clone(shell[1:]), "-c", line)...); err != nil || out != wantLine {
+			t.Errorf("%v %s: got %q %v, want %q", shell, line, out, err, wantLine)
 		}
 	}
 	if len(c.Scripts) != len(awkwardScripts()) || problems != "" {
@@ -300,8 +304,12 @@ func TestPowerShellScriptsRun(t *testing.T) {
 			t.Errorf("%s: got %q %v", exe, out, err)
 		}
 	}
-	// The line for sh starts PowerShell.
-	sh := needSh(t)
+	// The line for sh starts PowerShell. Its arguments have line breaks, which not every sh reads.
+	all := shells(t)
+	at := slices.IndexFunc(all, func(shell []string) bool { return readBy(t, shell, "\n") == "\n" })
+	if at < 0 {
+		t.Skip("no shell that knows $' '")
+	}
 	sc := script(t, s, names[0])
 	program, err := sc.Interpreter("")
 	if err != nil {
@@ -319,7 +327,7 @@ func TestPowerShellScriptsRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out, err := runIn(t, dir, nil, sh, "-c", line); err != nil || !slices.Equal(shown(t, out), want) {
+	if out, err := runIn(t, dir, nil, all[at][0], append(slices.Clone(all[at][1:]), "-c", line)...); err != nil || !slices.Equal(shown(t, out), want) {
 		t.Errorf("%s\ngot %q %v, want %q", line, out, err, want)
 	}
 }
