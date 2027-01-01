@@ -43,7 +43,6 @@ func symlink(target, at string) error         { return os.Symlink(target, at) }
 func chmod(at string, mode fs.FileMode) error { return os.Chmod(at, mode) }
 func chown(at string, uid, gid int) error     { return os.Chown(at, uid, gid) }
 func renameOver(from, to string) error        { return os.Rename(from, to) }
-func (p spot) lstat() (os.FileInfo, error)    { return p.root.Lstat(p.name) }
 func publish(temp, at string) error           { return renameNew(temp, at) }
 func systemKind(error) error                  { return nil }
 func openFile(at string, flag int) (*os.File, error) {

@@ -19,25 +19,33 @@ type MoveOptions struct {
 
 // Move moves the entry name of the opened folder from into the opened folder to, as newName. No path is looked up
 // again: whatever takes the place of a folder after it was opened, such as a link, leads nowhere else. For a folder
-// further below use Root.OpenRoot. The folders stay open.
+// further below use Root.OpenRoot, for one the user may not read OpenFolder. The folders stay open.
 //
 // Both names are single names: one that is empty, "." or "..", or that holds a separator is ErrInvalid. A link is
 // moved itself. Without Replace the promise is that of Rename: it never replaces anything, that is ErrExist, a change
 // of only the letter case works, and another file system is ErrUnsupported. With Replace, Unix leaves both names when
 // they are hard links to one file.
 func Move(from *os.Root, name string, to *os.Root, newName string, o MoveOptions) error {
+	in := func(root *os.Root) func(string) (spot, error) {
+		return func(name string) (spot, error) { return openSpot(root, name) }
+	}
+	return move(in(from), name, in(to), newName, o)
+}
+
+// move is Move between the folders in which from and to open a spot.
+func move(from func(string) (spot, error), name string, to func(string) (spot, error), newName string, o MoveOptions) error {
 	if err := checkSingle(name, false); err != nil {
 		return err
 	}
 	if err := checkSingle(newName, true); err != nil {
 		return err
 	}
-	source, err := openSpot(from, name)
+	source, err := from(name)
 	if err != nil {
 		return fail(fsys.OpRename, name, err)
 	}
 	defer source.dir.Close()
-	target, err := openSpot(to, newName)
+	target, err := to(newName)
 	if err != nil {
 		return fail(fsys.OpRename, newName, err)
 	}
@@ -67,7 +75,6 @@ func checkSingle(name string, isNew bool) error {
 
 // spot is a name in an opened folder.
 type spot struct {
-	root *os.Root
 	dir  *os.File
 	name string
 }
@@ -75,7 +82,7 @@ type spot struct {
 func openSpot(root *os.Root, name string) (spot, error) {
 	// A Root does not hand out its handle.
 	dir, err := root.Open(".")
-	return spot{root, dir, name}, err
+	return spot{dir, name}, err
 }
 
 // moveNew moves without replacing anything. exclusive is moveExclusive outside of tests.
@@ -118,8 +125,8 @@ func moveOver(from, to spot) error {
 }
 
 // sameSpot is sameEntry for a and b, which are at from and to.
-func sameSpot(a, b os.FileInfo, from, to spot) bool {
-	if !os.SameFile(a, b) {
+func sameSpot(a, b entry, from, to spot) bool {
+	if !sameFile(a, b) {
 		return false
 	}
 	in, inErr := from.dir.Stat()
@@ -128,7 +135,7 @@ func sameSpot(a, b os.FileInfo, from, to spot) bool {
 		return false
 	}
 	// A handle of its own lists the folder from the start on every call.
-	dir, err := to.root.Open(".")
+	dir, err := to.list()
 	if err != nil {
 		return false
 	}

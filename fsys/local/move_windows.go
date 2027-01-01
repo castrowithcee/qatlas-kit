@@ -29,9 +29,14 @@ func (p spot) openEntry(access uint32) (windows.Handle, error) {
 	return h, ntError(err)
 }
 
+// entry is what lstat tells of an entry.
+type entry = os.FileInfo
+
+func sameFile(a, b entry) bool { return os.SameFile(a, b) }
+
 // lstat asks for no more than the attributes. Root.Lstat asks to read, which fails while another program keeps the
 // file to itself.
-func (p spot) lstat() (os.FileInfo, error) {
+func (p spot) lstat() (entry, error) {
 	h, err := p.openEntry(windows.FILE_READ_ATTRIBUTES)
 	if err != nil {
 		return nil, err
@@ -39,6 +44,43 @@ func (p spot) lstat() (os.FileInfo, error) {
 	f := os.NewFile(uintptr(h), p.name)
 	defer f.Close()
 	return f.Stat()
+}
+
+// list opens the folder anew, to be listed from the start.
+func (p spot) list() (*os.File, error) {
+	// Without a name it is the folder itself that opens.
+	h, err := spot{dir: p.dir}.openEntry(windows.FILE_LIST_DIRECTORY)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(h), p.dir.Name()), nil
+}
+
+// openFolder opens the folder itself, never what a link or junction leads to, with no right to list it.
+func openFolder(path string) (*os.File, error) {
+	dir, err := open(path, windows.FILE_READ_ATTRIBUTES, windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT)
+	if err != nil {
+		return nil, err
+	}
+	st, err := dir.Stat()
+	if err == nil && !st.IsDir() {
+		err = syscall.ENOTDIR
+	}
+	if err != nil {
+		_ = dir.Close()
+		return nil, err
+	}
+	return dir, nil
+}
+
+// duplicate returns another handle of the opened folder fd.
+func duplicate(fd uintptr, name string) (*os.File, error) {
+	var h windows.Handle
+	self := windows.CurrentProcess()
+	if err := windows.DuplicateHandle(self, windows.Handle(fd), self, &h, 0, false, windows.DUPLICATE_SAME_ACCESS); err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(h), name), nil
 }
 
 func moveExclusive(from, to spot) error {
