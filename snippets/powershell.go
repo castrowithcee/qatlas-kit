@@ -63,7 +63,8 @@ func PlaceholdersFor(shell, command string) (names []string, list bool, err erro
 
 // LineFor is Line for a command of the given shell. For powershell each value stands in single quotes, in
 // which PowerShell reads nothing but the quote itself, or in double quotes where a variable is a part of the same word.
-// A value that stands in quotes already is escaped for them.
+// A value that stands in quotes already is escaped for them. A line break in a value is one in the line there, unlike in
+// a line for sh.
 func LineFor(shell, command string, v Values) (line string, listAt int, err error) {
 	ps, err := isPS(shell)
 	if err != nil {
