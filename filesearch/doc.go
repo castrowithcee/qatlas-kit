@@ -12,6 +12,20 @@
 // The package only reads. Names come from the host as bytes and may hold a line break or terminal escape codes, so
 // quote them before showing them.
 //
+// # Network drives
+//
+// Tree.NetworkDrives leaves out the network drives below the root. They are never listed, no file in them is read, and
+// Index.NetworkDrives names those the reading has come to. The package cannot know what the host of Tree.Files is, so
+// the application hands over a function that does: local.NetworkDrives of package fsys/local for this device, also where
+// Tree.Files is an access of its own with the same paths. What the function does not return, such as a drive of a kind
+// it does not know, is read. So is the root, also on a network drive. The function runs once before the first folder is
+// listed, so a drive that comes later is read.
+//
+// A drive that no longer answers can hold up whoever asks for it. The package hands over its path with fsys.NameOnly,
+// so package fsys/local does not ask about it while it lists the folder around; another way that asks can still hang,
+// and so can find. Git would enter a drive, so it is not asked about a repository with one in it, of which then nothing
+// is left out for Git.
+//
 // # Low priority
 //
 // With Tree.LowPriority every goroutine of the package that reads folders has a thread of its own with low priority for
@@ -46,6 +60,7 @@
 //   - Tree.MaxEntries: how many entries the index takes. Default: 1,000,000.
 //   - Tree.MaxBytes: how long all paths together may be. Default: 200 MiB.
 //   - Tree.LowPriority: the reading and its programs give way to others, see above. Default: usual priority.
+//   - Tree.NetworkDrives: says which network drives to leave out, see above. Default: they are read like any folder.
 //   - Wildcard's text: with a * the whole name has to match, * standing for any characters; without one the name
 //     has to contain the text. An empty text and one of only stars match every name, as the zero NamePattern does.
 //   - Expression's expr: matches anywhere in the name unless anchored; an invalid one is ErrExpression.

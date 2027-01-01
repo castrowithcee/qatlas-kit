@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -56,8 +57,9 @@ type Tree struct {
 	MaxFileSize int64
 	// MaxMatches and MaxLine bound the matches and the length of a line: 0 or less means 10,000 and 1 MiB.
 	MaxMatches, MaxLine int
-	// LowPriority is as in filesearch.Tree.
-	LowPriority bool
+	// LowPriority and NetworkDrives are as in filesearch.Tree, and Search.NetworkDrives names those left out.
+	LowPriority   bool
+	NetworkDrives func(ctx context.Context, root string) []string
 }
 
 // Match is a line with a hit.
@@ -112,6 +114,7 @@ type Search struct {
 	mu      sync.Mutex
 	matches []Match
 	status  Status
+	network []string
 }
 
 // Start searches until ctx ends or the search is done.
@@ -147,6 +150,13 @@ func (s *Search) Since(n int) ([]Match, Status) {
 	return s.matches[n:len(s.matches):len(s.matches)], s.status
 }
 
+// NetworkDrives returns the network drives left out, relative to the root and in order, known once Status.Listed is set.
+func (s *Search) NetworkDrives() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.network)
+}
+
 func (s *Search) update(change func(*Status)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -179,10 +189,11 @@ func (s *Search) run(ctx context.Context, t Tree, q Query) error {
 	s.update(func(st *Status) { st.Tool = way.name })
 	index := filesearch.Read(ctx, filesearch.Tree{Files: t.Files, Root: t.Root, UseFind: t.UseFind, UseGit: t.UseGit,
 		Hidden: t.Hidden, All: t.All, Regular: true, MaxEntries: t.MaxEntries, MaxBytes: t.MaxBytes,
-		LowPriority: t.LowPriority})
+		LowPriority: t.LowPriority, NetworkDrives: t.NetworkDrives})
 	read := index.Wait()
 	names := choosing(q.Names).filter(index.Files())
 	s.update(func(st *Status) {
+		s.network = index.NetworkDrives()
 		st.Files, st.Listed, st.Cut, st.Unreadable = len(names), true, read.Cut, read.Unreadable
 	})
 	if read.Err != nil || len(names) == 0 {

@@ -5,6 +5,8 @@
 // Windows returns fsys.ErrNotOnWindows. A system call cannot be interrupted, so a context ends a call between two
 // blocks or entries.
 //
+// NetworkDrives returns where network drives are below a folder, for a search that leaves them out.
+//
 // On Windows the way offers no fsys.CanRights, so Chmod and Chown fail with fsys.ErrNotOnWindows, and it offers
 // fsys.WindowsNames and fsys.CanSecurity instead. "/" holds the drives.
 //

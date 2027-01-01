@@ -12,6 +12,7 @@ type (
 	operationKey struct{}
 	quietKey     struct{}
 	rightsKey    struct{}
+	nameOnlyKey  struct{}
 )
 
 type rights uint8
@@ -31,8 +32,8 @@ func AsOne(ctx context.Context) (one context.Context, end func()) {
 	return context.WithValue(ctx, operationKey{}, &Operation{over}), end
 }
 
-// OperationOf returns the operation ctx belongs to, or nil. It is for the implementations, as IsQuiet, WithOwnRights
-// and WithRoot are.
+// OperationOf returns the operation ctx belongs to, or nil. It is for the implementations, as IsQuiet, WithOwnRights,
+// WithRoot and WithNameOnly are.
 func OperationOf(ctx context.Context) *Operation {
 	o, _ := ctx.Value(operationKey{}).(*Operation)
 	return o
@@ -62,3 +63,20 @@ func AsRoot(ctx context.Context) context.Context { return context.WithValue(ctx,
 
 // WithRoot reports whether ctx comes from AsRoot.
 func WithRoot(ctx context.Context) bool { return ctx.Value(rightsKey{}) == root }
+
+// NameOnly lets a listing tell no more than Info.NameOnly says about the entries at paths, so that it need not ask their
+// file system: a drive in the network that no longer answers would hold it up. A way may still ask. Paths are as the
+// listing would join them.
+func NameOnly(ctx context.Context, paths ...string) context.Context {
+	all := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		all[p] = true
+	}
+	return context.WithValue(ctx, nameOnlyKey{}, all)
+}
+
+// WithNameOnly reports whether ctx comes from NameOnly with path.
+func WithNameOnly(ctx context.Context, path string) bool {
+	all, _ := ctx.Value(nameOnlyKey{}).(map[string]bool)
+	return all[path]
+}

@@ -2,6 +2,7 @@ package local
 
 import (
 	"bytes"
+	"path"
 	"runtime"
 	"strconv"
 	"strings"
@@ -55,5 +56,22 @@ func TestLowPriority(t *testing.T) {
 	after, err2 := strconv.Atoi(low)
 	if err1 != nil || err2 != nil || after != max(before, 10) {
 		t.Errorf("got %q and with the option %q", usual, low)
+	}
+}
+
+// TestListingAsksNotAboutAll keeps a listing from a folder whose file system may not answer.
+func TestListingAsksNotAboutAll(t *testing.T) {
+	files, dir := newFS(t), fsys.ParsePath(t.TempDir())
+	for _, name := range []string{"nas", "disk"} {
+		if err := files.Mkdir(t.Context(), path.Join(dir, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := fsys.Entries(fsys.NameOnly(t.Context(), path.Join(dir, "nas")), files, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nas, disk := all["nas"], all["disk"]; !nas.NameOnly || !nas.Mode.IsDir() || !nas.ModTime.IsZero() || disk.NameOnly || disk.ModTime.IsZero() {
+		t.Errorf("got %+v and %+v", nas, disk)
 	}
 }

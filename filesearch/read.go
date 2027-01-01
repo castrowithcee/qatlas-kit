@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -32,6 +33,10 @@ type Tree struct {
 	MaxEntries, MaxBytes int
 	// LowPriority lets the reading give way to other programs.
 	LowPriority bool
+	// NetworkDrives, if set, returns where network drives are below root on the host of Files, relative to root. They are
+	// left out without a look at them, and Index.NetworkDrives names them. local.NetworkDrives knows those of this device,
+	// also for a way to it that an application has of its own.
+	NetworkDrives func(ctx context.Context, root string) []string
 }
 
 var (
@@ -80,9 +85,14 @@ type reader struct {
 	stop  context.CancelFunc
 	repos sync.WaitGroup
 	gits  chan struct{}
+	// network holds what Tree.NetworkDrives returned.
+	network map[string]bool
 }
 
 func (r *reader) read() error {
+	if r.NetworkDrives != nil {
+		r.findNetwork()
+	}
 	if !r.All {
 		// The root may lie in a repository. What Git ignores there is best never read.
 		r.index.ignore(r.gitIgnores(""))
@@ -97,6 +107,20 @@ func (r *reader) read() error {
 	return r.list()
 }
 
+func (r *reader) findNetwork() {
+	r.network = map[string]bool{}
+	var full []string
+	for _, name := range r.NetworkDrives(r.ctx, r.Root) {
+		// The root itself is always read.
+		if name = path.Clean(name); fs.ValidPath(name) && name != "." {
+			r.network[name] = true
+			full = append(full, path.Join(r.Root, name))
+		}
+	}
+	// A drive that no longer answers would hold up the listing of the folder it is in.
+	r.ctx = fsys.NameOnly(r.ctx, full...)
+}
+
 // take adds the entry at name, relative to the root, and says whether to go on below it.
 func (r *reader) take(name string, dir bool) bool {
 	base := path.Base(name)
@@ -106,6 +130,10 @@ func (r *reader) take(name string, dir bool) bool {
 		}
 	}
 	if !r.Hidden && base[0] == '.' || !r.All && slices.Contains(excluded, base) || dir && r.isSystem(name) {
+		return false
+	}
+	if r.network[name] {
+		r.index.leaveOut(name)
 		return false
 	}
 	if !r.index.add(name, dir) {
@@ -140,6 +168,12 @@ const maxIgnored = 16 << 20
 func (r *reader) gitIgnores(dir string) []string {
 	if !r.UseGit || !r.Files.Can(fsys.CanRun) {
 		return nil
+	}
+	for name := range r.network {
+		// Git would enter it.
+		if dir == "" || strings.HasPrefix(name, dir+"/") {
+			return nil
+		}
 	}
 	var out limited
 	out.left = maxIgnored
@@ -272,6 +306,10 @@ func (r *reader) find() error {
 		if below, ok := strings.CutPrefix(name, strings.TrimSuffix(path.Clean(r.Root), "/")+"/"); ok {
 			prune("-path", "./"+globs.Replace(below))
 		}
+	}
+	for name := range r.network {
+		// The name itself still comes, to be named as left out.
+		prune("-path", "./"+globs.Replace(name), "-print0")
 	}
 	if !r.Hidden {
 		prune("-name", ".?*")

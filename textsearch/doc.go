@@ -6,8 +6,9 @@
 // left out. The package reads the files over fsys; where the Tree allows it, rg or grep of the host search instead, and
 // then no file is copied from the host.
 //
-// Tree.LowPriority does for a search what package filesearch describes, with the same limits. The goroutines that read
-// the files have low priority as well, and so do rg and grep.
+// Tree.NetworkDrives and Tree.LowPriority do for a search what package filesearch describes, with the same limits.
+// Search.NetworkDrives names the network drives left out; no program gets a file from one. With LowPriority the
+// goroutines that read the files have low priority as well, and so do rg and grep.
 //
 // The package only reads. Paths and text come from the host unmasked and may hold terminal escape codes, as may
 // SyntaxError.Detail, so quote them before showing them.
@@ -51,6 +52,7 @@
 //   - Tree.Hidden, Tree.All: as in filesearch.Tree. Default: left out.
 //   - Tree.MaxEntries, Tree.MaxBytes: as in filesearch.Tree.
 //   - Tree.LowPriority: as in filesearch.Tree, also for the content of files. Default: usual priority.
+//   - Tree.NetworkDrives: as in filesearch.Tree. Default: network drives are searched like any folder.
 //   - Tree.MaxFileSize: the largest file that is searched; negative means no limit. Default: 100 MiB.
 //   - Tree.MaxMatches: how many matching lines end the search. Default: 10,000.
 //   - Tree.MaxLine: the longest line that is searched. Default: 1 MiB.

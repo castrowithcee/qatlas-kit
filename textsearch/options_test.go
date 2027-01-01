@@ -2,13 +2,17 @@ package textsearch
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/fsys/memfs"
 	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
+	"github.com/castrowithcee/qatlas-kit/internal/testwait"
 )
 
 // watched is an access of an application's own. It notes the priority of every thread that reads and what it is asked.
@@ -92,5 +96,70 @@ func TestSearchGivesWay(t *testing.T) {
 				t.Errorf("%q, low %v: the commands have %v", name, low, w.commands)
 			}
 		}
+	}
+}
+
+func TestNetworkDrives(t *testing.T) {
+	root := fsys.ParsePath(t.TempDir())
+	write(t, root, map[string]string{"a": "needle", "nas/b": "needle", "sub/my nas/c": "needle", "sub/d": "needle"})
+	network := func(_ context.Context, at string) []string {
+		if at == root {
+			return []string{"nas", "sub/my nas"}
+		}
+		return nil
+	}
+	for name, tree := range ways(t, root) {
+		w := &watched{FS: tree.Files}
+		tree.Files, tree.NetworkDrives = w, network
+		s := Start(t.Context(), tree, Query{Text: "needle"})
+		testwait.Until(t, 20*time.Second, "the end of the search", func() bool { _, st := s.Since(0); return st.Done })
+		found, st := s.Since(0)
+		names := []string{}
+		for _, m := range found {
+			names = append(names, m.Path)
+		}
+		if slices.Sort(names); !slices.Equal(names, []string{"a", "sub/d"}) || st.Files != 2 || st.Err != nil || !usedAs(st, name) {
+			t.Errorf("%q: got %q, %+v", name, names, st)
+		}
+		if got := s.NetworkDrives(); !slices.Equal(got, []string{"nas", "sub/my nas"}) {
+			t.Errorf("%q: left out %q", name, got)
+		}
+		for _, at := range w.asked {
+			if strings.HasPrefix(at, path.Join(root, "nas")) || strings.HasPrefix(at, path.Join(root, "sub/my nas")) {
+				t.Errorf("%q: asked for %s", name, at)
+			}
+		}
+		// The drive as the root is searched, as is everything where the kind of a drive is unknown.
+		tree.Root = path.Join(root, "nas")
+		if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil {
+			t.Errorf("%q: the drive itself gives %q, %+v", name, short(found), st)
+		}
+		tree.Root, tree.NetworkDrives = root, func(context.Context, string) []string { return nil }
+		if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 4 || st.Err != nil {
+			t.Errorf("%q: unknown drives give %q, %+v", name, short(found), st)
+		}
+	}
+}
+
+// TestNetworkDriveThatHangs never answers below the drive.
+func TestNetworkDriveThatHangs(t *testing.T) {
+	f := memfs.New()
+	for _, dir := range []string{"/w", "/w/nas"} {
+		if err := f.Mkdir(t.Context(), dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.Create(t.Context(), "/w/a", 0o644, strings.NewReader("needle")); err != nil {
+		t.Fatal(err)
+	}
+	f.Before = func(ctx context.Context, _ fsys.Op, name string) error {
+		if strings.HasPrefix(name, "/w/nas") {
+			<-ctx.Done()
+		}
+		return nil
+	}
+	tree := Tree{Files: f, Root: "/w", NetworkDrives: func(context.Context, string) []string { return []string{"nas"} }}
+	if found, st := lookFor(t, tree, Query{Text: "needle"}); len(found) != 1 || st.Err != nil {
+		t.Errorf("got %q, %+v", short(found), st)
 	}
 }
