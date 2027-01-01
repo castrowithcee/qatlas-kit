@@ -66,6 +66,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`mcpserver`](mcpserver): serves tools to a local agent over MCP on stdio, checks each call's arguments against the tool's schema, and bounds message size and concurrent calls.
 - [`notify`](notify): delivers notifications over a signed webhook, Slack, Telegram and SMTP with retries, spacing and redaction, receives replies to a Telegram bot by long polling, and verifies webhook signatures.
 - [`output`](output): renders ordered results in the CLI output formats and defines the shared error codes.
+- [`picture`](picture): recognises PNG, JPEG, GIF and WebP by the content, names format and size, and decodes the image within limits of pixels and file size, a JPEG turned by its orientation.
 - [`preview`](preview): shows the files of one folder in the browser of the user over loopback, with a one-time address per file, a safe view without scripts and Internet or a normal one, fixed host, key and hidden-file checks and the line for an SSH port forward.
 - [`projectpath`](projectpath): expands, resolves and compares paths, finds Git working tree roots, suggests completions for a typed path and searches below a start path for a name part.
 - [`ptytest`](ptytest): runs a program at a pseudo-terminal or pseudo console in tests, types input and waits for its output.
