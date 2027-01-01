@@ -104,6 +104,10 @@ type Problem struct {
 }
 
 func (p *Problem) Error() string {
+	// fmt calls Error on a nil field too. The panic it would recover from can crash a Windows process: go.dev/issue/81238.
+	if p == nil {
+		return "<nil>"
+	}
 	if p.Detail == "" {
 		return string(p.Kind)
 	}
