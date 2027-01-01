@@ -7,10 +7,9 @@ import (
 	"os/exec"
 	"runtime"
 	"syscall"
-)
 
-// lowNice is the nice value of a git with a low priority.
-const lowNice = 10
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
+)
 
 // findGit returns the git in the PATH.
 func (l *localHost) findGit(ctx context.Context) (string, error) {
@@ -36,11 +35,12 @@ type family int
 // /dev/tty to ask a question.
 func startFamily(cmd *exec.Cmd, low bool) (family, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := cmd.Start(); err != nil {
-		return 0, err
-	}
+	start := cmd.Start
 	if low {
-		_ = syscall.Setpriority(syscall.PRIO_PGRP, cmd.Process.Pid, lowNice) // without it git is merely faster
+		start = func() error { return lowpriority.Start(cmd) }
+	}
+	if err := start(); err != nil {
+		return 0, err
 	}
 	return family(cmd.Process.Pid), nil
 }
