@@ -276,7 +276,7 @@
 // the icons alone do not fit, or a button has none, do buttons leave: the hints, the actions of Bar, then the hints
 // that always stay; answers are shortened instead of leaving, and the help goes last, so the way to the overview stays.
 // A tool enables tooltips (Tooltip) for the names to be at hand. What leaves the bar stands in the action overview, see
-// ActionOverviewSpec.Hints; a key table without ActionActions has no such place. An action without a key that acts in
+// ActionOverviewSpec.Hints, and its key acts all the same; a key table without ActionActions has no such place. An action without a key that acts in
 // the input focus does not appear, so a click is never stronger than a key, but the row stands wherever the page or the
 // table has an action for it, so the workspace does not move while the person types.
 //
@@ -418,7 +418,8 @@
 //
 // After each newly drawn screen it calls Draw with the new map, so no highlight stays where its target is gone.
 //
-// A Tooltip says what the target under the pointer is, once the pointer rested on it for Tooltip.Delay: for a button
+// A Tooltip says what the target under the pointer is, once the pointer rested on it for Tooltip.Delay, half a
+// second by default: for a button
 // the sentence of its action and the keys that act now, which the button itself does not show, for the close sign and
 // the calendar sign what they do, and for a name the screen cuts short the name in full: the values of a List row, a
 // field of a FilterBar and a tab in its short form. A tab of DocTabs gives the whole place of its document. A button

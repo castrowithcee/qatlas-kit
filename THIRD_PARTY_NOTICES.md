@@ -55,6 +55,37 @@ with the module.
 | --- | --- | --- | --- |
 | [`github.com/charlievieth/fastwalk`](https://pkg.go.dev/github.com/charlievieth/fastwalk) | Copyright (c) 2022 Charlie Vieth | MIT | Parallel directory walk of a search |
 
+## PDF
+
+The `pdf` package links a PDFium binding and the WebAssembly runtime that executes it. Only an application that
+imports this package contains them. Each keeps its own license; the license texts of the Go modules ship with them.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`github.com/klippa-app/go-pdfium`](https://pkg.go.dev/github.com/klippa-app/go-pdfium) | Copyright (c) 2022 Klippa App BV | MIT | PDFium binding that embeds PDFium as a WebAssembly module |
+| [`github.com/tetratelabs/wazero`](https://pkg.go.dev/github.com/tetratelabs/wazero) | Copyright 2020-2023 wazero authors | Apache-2.0 | WebAssembly runtime; its `NOTICE` applies |
+| [`github.com/jolestar/go-commons-pool/v2`](https://pkg.go.dev/github.com/jolestar/go-commons-pool/v2) | The go-commons-pool authors | Apache-2.0 | Instance pool of the binding |
+| [`github.com/google/uuid`](https://pkg.go.dev/github.com/google/uuid) | Copyright (c) 2009,2014 Google Inc. | BSD-3-Clause | References of the binding |
+| [`golang.org/x/text`](https://pkg.go.dev/golang.org/x/text) | Copyright 2009 The Go Authors | BSD-3-Clause | Text encodings of the binding |
+| [`golang.org/x/sys`](https://pkg.go.dev/golang.org/x/sys) | Copyright 2009 The Go Authors | BSD-3-Clause | System calls of the runtime |
+
+The WebAssembly module is a build of [PDFium](https://pdfium.googlesource.com/pdfium/) with the components below
+compiled into it. `go-pdfium` ships no license texts for them; they are published with their sources, those of the
+libraries PDFium bundles below `third_party` in its repository.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| PDFium | Copyright 2014 The PDFium Authors | BSD-3-Clause and Apache-2.0 | PDF engine |
+| Anti-Grain Geometry 2.3 | Copyright (C) 2002-2005 Maxim Shemanarev | AGG 2.3 permissive licence | Rasterizer |
+| Abseil | Copyright The Abseil Authors | Apache-2.0 | C++ support library |
+| FreeType | Copyright The FreeType Project | FTL | Fonts. Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved. |
+| ICU | Copyright Unicode, Inc. | Unicode-3.0 | Unicode support |
+| libjpeg-turbo | Copyright (C) 1991-2024 The libjpeg-turbo Project and many others | IJG, BSD-3-Clause and Zlib | JPEG. This software is based in part on the work of the Independent JPEG Group. |
+| OpenJPEG | Copyright The OpenJPEG authors | BSD-2-Clause | JPEG 2000 |
+| Little CMS | Copyright Marti Maria Saguer | MIT | Colour profiles |
+| zlib | Copyright Jean-loup Gailly and Mark Adler | Zlib | Compression |
+| Emscripten, musl and libc++ | The Emscripten, musl and LLVM authors | MIT, and Apache-2.0 with LLVM exceptions | C and C++ runtime of the module |
+
 ## Markdown
 
 The `markdown` package links a Markdown parser. It keeps its own license; the license text ships with the module.
@@ -62,6 +93,14 @@ The `markdown` package links a Markdown parser. It keeps its own license; the li
 | Component | Copyright | License | Role |
 | --- | --- | --- | --- |
 | [`github.com/yuin/goldmark`](https://pkg.go.dev/github.com/yuin/goldmark) | Copyright (c) 2019 Yusuke Inuzuka | MIT | Parser of CommonMark with tables, strikethrough and task check boxes |
+
+## WebP
+
+The `picture` package links a WebP decoder. It keeps its own license; the license text ships with the module.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`golang.org/x/image`](https://pkg.go.dev/golang.org/x/image) | Copyright 2009 The Go Authors | BSD-3-Clause | Decoder of WebP images |
 
 ## Syntax highlighting
 
