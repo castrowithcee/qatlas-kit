@@ -94,6 +94,14 @@ The `markdown` package links a Markdown parser. It keeps its own license; the li
 | --- | --- | --- | --- |
 | [`github.com/yuin/goldmark`](https://pkg.go.dev/github.com/yuin/goldmark) | Copyright (c) 2019 Yusuke Inuzuka | MIT | Parser of CommonMark with tables, strikethrough and task check boxes |
 
+## WebP
+
+The `picture` package links a WebP decoder. It keeps its own license; the license text ships with the module.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`golang.org/x/image`](https://pkg.go.dev/golang.org/x/image) | Copyright 2009 The Go Authors | BSD-3-Clause | Decoder of WebP images |
+
 ## Syntax highlighting
 
 The `highlight/code` package links the lexers of chroma and the regular expression engine they use. Only an
