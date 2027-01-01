@@ -19,7 +19,7 @@ var ErrComment = errors.New("placeholder stands after a comment that a shell may
 // backslash, $, a bracket or brace, < or a ! before a character is therefore an ErrComment, wherever the comment stands.
 // A placeholder after a ! is an ErrHistory, unless the ! stands in single quotes, after a backslash or before a blank or
 // =: zsh drops a ! with the double quote after it, and a line whose entry of the history is not found is dropped, while
-// the next line of the value is read. A ! after a placeholder, such as !# or !!, is one too, since it may put the value
+// the next line of the command is read. A ! after a placeholder, such as !# or !!, is one too, since it may put the value
 // into the line once more, but not one before a double quote, ; & | ( ) < or >, or in a pattern such as [!a-z]. A ^ at
 // the beginning of a line counts as such a !. PowerShell does none of this, so for its commands only the errors of
 // PlaceholdersFor remain.

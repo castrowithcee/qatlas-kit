@@ -127,6 +127,12 @@ func TestValueOfSeveralLines(t *testing.T) {
 	if r, _ := p.Result(); r.Line != "Dear Ada,\na\tb\nc\n" {
 		t.Errorf("line %q", r.Line)
 	}
+	// In the line of a command it takes no line of its own.
+	p = values(t, i18n.English, snippets.Snippet{Name: "note", Command: "echo {{text}}\nls", Variables: map[string]snippets.Variable{"text": {Default: "one\ntwo"}}})
+	keysTo(p, "enter")
+	if r, ok := p.Result(); !ok || r.Line != `echo $'one\012two'`+"\nls" {
+		t.Errorf("line %q", r.Line)
+	}
 }
 
 // screenOf draws p as a window over a blank screen of 80 by height cells.

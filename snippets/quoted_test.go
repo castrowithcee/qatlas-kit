@@ -50,6 +50,35 @@ func TestQuotesGiveTheSameValue(t *testing.T) {
 	}
 }
 
+// TestLineBreaksInValuesAreEscaped fixes the line for values with a line break, which is none in the line for sh.
+func TestLineBreaksInValuesAreEscaped(t *testing.T) {
+	v := Values{Named: map[string]string{"v": "a\n1b", "w": "Grüße!\t$x `y` \"z\" 'w' \\\r", "one": "it's\t!"}, List: []string{"c\nd-e_f", "g h", "\n"}}
+	for _, tc := range []struct{ shell, command, want string }{
+		{ShellSh, `echo {{v}}`, `echo $'a\0121b'`},
+		{ShellSh, `echo "{{v}}"`, `echo $'a\0121b'`},
+		{ShellSh, `echo "x {{v}} y"`, `echo "x "$'a\0121b'" y"`},
+		{ShellSh, `echo '{{v}}'`, `echo ''$'a\0121b'''`},
+		{ShellSh, `echo 'x {{v}} y'`, `echo 'x '$'a\0121b'' y'`},
+		{ShellSh, "echo {{w}}\nls", `echo $'Gr\303\274\303\237e\041\011\044x\040\140y\140\040\042z\042\040\047w\047\040\134\015'` + "\nls"},
+		{ShellSh, `echo {{one}} {} '{{one}}'`, `echo 'it'\''s	!' $'c\012d-e_f' 'g h' $'\012' 'it'\''s	!'`},
+		{ShellSh, `echo $#{{v}} $=~"{{v}}" $x{{v}} a={{v}}`, `echo $#''$'a\0121b' $=~''$'a\0121b' $x$'a\0121b' a=$'a\0121b'`},
+		{ShellPowerShell, `echo {{v}} "{{v}}" '{{v}}' {}`, "echo 'a\n1b' \"a\n1b\" 'a\n1b' 'c\nd-e_f' 'g h' '\n'"},
+	} {
+		line, at, err := LineFor(tc.shell, tc.command, v)
+		if err != nil || line != tc.want {
+			t.Errorf("%s %s:\ngot  %s %v\nwant %s", tc.shell, tc.command, line, err, tc.want)
+		}
+		if tc.shell == ShellSh && strings.Contains(tc.command, ListMark) && !strings.HasPrefix(line[at:], `$'c`) {
+			t.Errorf("%s: list at %d in %s", tc.command, at, line)
+		}
+	}
+	sc := scriptWith("a.sh", "")
+	sc.Args = "--x={{v}} {}"
+	if line, err := sc.Line(ShellSh, Target{Path: "/a\nb.sh", OS: OSLinux}, v); err != nil || line != `sh $'\057a\012b\056sh' $'--x\075a\0121b' $'c\012d-e_f' 'g h' $'\012'` {
+		t.Errorf("got %s %v", line, err)
+	}
+}
+
 func TestUnsafeQuotesAreRefused(t *testing.T) {
 	for _, tc := range []struct {
 		shell, command string

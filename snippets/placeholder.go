@@ -237,10 +237,40 @@ func shellQuote(s string) string { return "'" + shellEscape(s) + "'" }
 // shellEscape makes s a part of a text in single quotes.
 func shellEscape(s string) string { return strings.ReplaceAll(s, "'", `'\''`) }
 
+// openVariable is the end of a text in which zsh would read the $ of $' ' as the name of a variable, as in $#.
+var openVariable = regexp.MustCompile(`\$[#=~^]+$`)
+
+// shellOneLine returns put for a value after before in quotes of the kind quote, or 0. A value with a line break gets
+// $' ' there, in which every byte but those of a name is an octal escape.
+func shellOneLine(put func(string) string, before string, quote byte) func(string) string {
+	return func(s string) string {
+		if !strings.ContainsAny(s, "\n\r") {
+			return put(s)
+		}
+		var b strings.Builder
+		for i := range len(s) {
+			if nameByte(s[i]) {
+				b.WriteByte(s[i])
+			} else {
+				fmt.Fprintf(&b, `\%03o`, s[i])
+			}
+		}
+		out := "$'" + b.String() + "'"
+		switch {
+		case quote == '\'':
+			return "'" + out + "'"
+		case openVariable.MatchString(before):
+			return "''" + out
+		}
+		return out
+	}
+}
+
 // Line returns the command to read or edit, with each value in single quotes for the shell and the list as quoted
-// entries split by spaces. Around a value in double quotes these end before it and begin again after it. It has as many
-// lines as the command and the values. listAt is the byte position where the first {} stands in it, or -1 if there is
-// none.
+// entries split by spaces. A value or an entry with a line break or a carriage return stands in $' ' with escapes
+// instead, so the line has only the line breaks of the command. bash and zsh read these quotes, dash and fish do not.
+// Around a value in double quotes, and around one in $' ' in single quotes, these end before it and begin again after
+// it. listAt is the byte position where the first {} stands in it, or -1 if there is none.
 func Line(command string, v Values) (line string, listAt int, err error) {
 	return lineIn(command, v, false)
 }
@@ -268,6 +298,9 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 			put = psDoubleQuote
 		case put == nil:
 			put = quote
+		}
+		if !ps {
+			put = shellOneLine(put, b.String(), p.quote)
 		}
 		switch p.kind {
 		case 't':

@@ -65,7 +65,8 @@ func TestValuesStayData(t *testing.T) {
 			// Windows passes arguments as one command line, which an MSYS sh splits by its own rules.
 			s = want
 		}
-		if !reflect.DeepEqual(s, want) || !reflect.DeepEqual(l, want) {
+		read := readBy(t, []string{needSh(t)}, val)
+		if !reflect.DeepEqual(s, want) || !reflect.DeepEqual(l, []string{read, read, "x y", read}) {
 			t.Errorf("%q: script %q line %q, want %q", val, s, l, want)
 		}
 	}
