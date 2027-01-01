@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"syscall"
+
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
 )
 
 // program is the command for args in dir.
@@ -21,8 +23,12 @@ func program(args []string, dir string) (*exec.Cmd, error) {
 // family is a command with everything it started, which is its process group here.
 type family int
 
-func startFamily(cmd *exec.Cmd) (family, error) {
-	if err := cmd.Start(); err != nil {
+func startFamily(cmd *exec.Cmd, low bool) (family, error) {
+	start := cmd.Start
+	if low {
+		start = func() error { return lowpriority.Start(cmd) }
+	}
+	if err := start(); err != nil {
 		return 0, err
 	}
 	return family(cmd.Process.Pid), nil

@@ -32,7 +32,7 @@ type Finder struct {
 	index *Index
 	limit int
 
-	query   string
+	query   search
 	version int
 	// seen is how many entries of the index, gone ones included, went into hits.
 	seen int
@@ -42,10 +42,43 @@ type Finder struct {
 // NewFinder returns a Finder that keeps the best limit matches; without a positive limit it only counts them.
 func NewFinder(x *Index, limit int) *Finder { return &Finder{index: x, limit: limit} }
 
+// search tells one query of a Finder from another.
+type search struct {
+	text             string
+	name, expression bool
+}
+
+// matcher says which entries a query matches.
+type matcher struct {
+	// mask holds the characters a path must have, see maskOf.
+	mask uint64
+	// score says how well the entry matches, 0 for not at all.
+	score func(path, folded string) int
+}
+
 // Find returns the matches for query, whose words must all be in the path in any order, each with its characters in
 // their order. Without a word everything matches. It returns false when ctx ends first.
 func (f *Finder) Find(ctx context.Context, query string) (Hits, bool) {
 	words := splitQuery(query)
+	m := matcher{score: func(_, folded string) int {
+		score := 0
+		for _, w := range words {
+			s := w.score(folded)
+			if s == 0 {
+				return 0
+			}
+			score += s
+		}
+		// Without a word everything matches.
+		return max(score, 1)
+	}}
+	for _, w := range words {
+		m.mask |= w.mask
+	}
+	return f.find(ctx, search{text: query}, m)
+}
+
+func (f *Finder) find(ctx context.Context, query search, m matcher) (Hits, bool) {
 	x := f.index
 	// An entry that goes while this runs gives a newer version, which the next call sees.
 	x.mu.RLock()
@@ -61,7 +94,7 @@ func (f *Finder) Find(ctx context.Context, query string) (Hits, bool) {
 	if f.seen == total {
 		return f.hits, true
 	}
-	found, ok := f.scan(ctx, words, blocks, total)
+	found, ok := f.scan(ctx, m, blocks, total)
 	if !ok {
 		f.seen, f.hits = 0, Hits{}
 		return Hits{}, false
@@ -82,7 +115,7 @@ func (f *Finder) Find(ctx context.Context, query string) (Hits, bool) {
 }
 
 // scan looks at the entries from f.seen to total, several blocks at once.
-func (f *Finder) scan(ctx context.Context, words []word, blocks []*block, total int) ([]top, bool) {
+func (f *Finder) scan(ctx context.Context, m matcher, blocks []*block, total int) ([]top, bool) {
 	first := f.seen / blockSize
 	found := make([]top, min(runtime.GOMAXPROCS(0), len(blocks)-first))
 	var next atomic.Int64
@@ -97,7 +130,7 @@ func (f *Finder) scan(ctx context.Context, words []word, blocks []*block, total 
 					return
 				}
 				from, to := max(f.seen-i*blockSize, 0), min(total-i*blockSize, blockSize)
-				f.block(blocks[i], words, from, to, &found[w])
+				f.block(blocks[i], m, from, to, &found[w])
 			}
 		})
 	}
@@ -105,26 +138,18 @@ func (f *Finder) scan(ctx context.Context, words []word, blocks []*block, total 
 	return found, ctx.Err() == nil
 }
 
-func (f *Finder) block(b *block, words []word, from, to int, into *top) {
-	mask := uint64(1) << 63
-	for _, w := range words {
-		mask |= w.mask
-	}
+func (f *Finder) block(b *block, m matcher, from, to int, into *top) {
+	mask := uint64(1)<<63 | m.mask
 	f.index.mu.RLock()
 	defer f.index.mu.RUnlock()
 	paths, folded, masks := b.paths[:to], b.folded[:to], b.masks[:to]
-entries:
 	for i := from; i < to; i++ {
 		if masks[i]&mask != mask {
 			continue
 		}
-		score := 0
-		for _, w := range words {
-			s := w.score(folded[i])
-			if s == 0 {
-				continue entries
-			}
-			score += s
+		score := m.score(paths[i], folded[i])
+		if score == 0 {
+			continue
 		}
 		into.total++
 		into.add(Hit{Path: paths[i], Dir: b.dirs[i], score: score})

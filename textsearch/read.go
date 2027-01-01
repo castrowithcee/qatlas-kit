@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
 )
 
 const (
@@ -26,6 +27,9 @@ func (s *Search) readFiles(ctx context.Context, t Tree, names []string) error {
 	next := make(chan string)
 	for range readers {
 		all.Go(func() {
+			if t.LowPriority {
+				lowpriority.Thread()
+			}
 			for name := range next {
 				found, long, large, err := s.readFile(ctx, t, name)
 				if s.add(found...) != nil || ctx.Err() != nil {

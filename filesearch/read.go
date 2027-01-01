@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
 	"sync"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
 )
 
 // Tree says what to read.
@@ -29,6 +31,12 @@ type Tree struct {
 	Regular bool
 	// MaxEntries and MaxBytes bound the index by entries and by the length of all paths. 0 means 1,000,000 and 200 MiB.
 	MaxEntries, MaxBytes int
+	// LowPriority lets the reading give way to other programs.
+	LowPriority bool
+	// NetworkDrives, if set, returns where network drives are below root on the host of Files, relative to root. They are
+	// left out without a look at them, and Index.NetworkDrives names them. local.NetworkDrives knows those of this device,
+	// also for a way to it that an application has of its own.
+	NetworkDrives func(ctx context.Context, root string) []string
 }
 
 var (
@@ -55,6 +63,9 @@ func Read(ctx context.Context, t Tree) *Index {
 	ctx, stop := context.WithCancel(fsys.OwnRights(ctx))
 	r := &reader{Tree: t, index: x, ctx: ctx, stop: stop, gits: make(chan struct{}, gits)}
 	go func() {
+		if t.LowPriority {
+			lowpriority.Thread()
+		}
 		defer close(x.done)
 		defer stop()
 		err := r.read()
@@ -74,9 +85,14 @@ type reader struct {
 	stop  context.CancelFunc
 	repos sync.WaitGroup
 	gits  chan struct{}
+	// network holds what Tree.NetworkDrives returned.
+	network map[string]bool
 }
 
 func (r *reader) read() error {
+	if r.NetworkDrives != nil {
+		r.findNetwork()
+	}
 	if !r.All {
 		// The root may lie in a repository. What Git ignores there is best never read.
 		r.index.ignore(r.gitIgnores(""))
@@ -91,6 +107,20 @@ func (r *reader) read() error {
 	return r.list()
 }
 
+func (r *reader) findNetwork() {
+	r.network = map[string]bool{}
+	var full []string
+	for _, name := range r.NetworkDrives(r.ctx, r.Root) {
+		// The root itself is always read.
+		if name = path.Clean(name); fs.ValidPath(name) && name != "." {
+			r.network[name] = true
+			full = append(full, path.Join(r.Root, name))
+		}
+	}
+	// A drive that no longer answers would hold up the listing of the folder it is in.
+	r.ctx = fsys.NameOnly(r.ctx, full...)
+}
+
 // take adds the entry at name, relative to the root, and says whether to go on below it.
 func (r *reader) take(name string, dir bool) bool {
 	base := path.Base(name)
@@ -100,6 +130,10 @@ func (r *reader) take(name string, dir bool) bool {
 		}
 	}
 	if !r.Hidden && base[0] == '.' || !r.All && slices.Contains(excluded, base) || dir && r.isSystem(name) {
+		return false
+	}
+	if r.network[name] {
+		r.index.leaveOut(name)
 		return false
 	}
 	if !r.index.add(name, dir) {
@@ -120,6 +154,9 @@ func (r *reader) repo(dir string) {
 			return
 		}
 		defer func() { <-r.gits }()
+		if r.LowPriority {
+			lowpriority.Thread()
+		}
 		r.index.ignore(r.gitIgnores(dir))
 	})
 }
@@ -132,10 +169,16 @@ func (r *reader) gitIgnores(dir string) []string {
 	if !r.UseGit || !r.Files.Can(fsys.CanRun) {
 		return nil
 	}
+	for name := range r.network {
+		// Git would enter it.
+		if dir == "" || strings.HasPrefix(name, dir+"/") {
+			return nil
+		}
+	}
 	var out limited
 	out.left = maxIgnored
 	// A repository may come from somebody else, and core.fsmonitor names a program Git would start.
-	code, err := r.Files.Run(r.ctx, fsys.Command{Dir: path.Join(r.Root, dir), Stdout: &out, Args: []string{"git", "-c", "core.fsmonitor=false",
+	code, err := r.Files.Run(r.ctx, fsys.Command{Dir: path.Join(r.Root, dir), Stdout: &out, LowPriority: r.LowPriority, Args: []string{"git", "-c", "core.fsmonitor=false",
 		"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"}})
 	if err != nil || code != 0 {
 		return nil
@@ -167,32 +210,45 @@ func (r *reader) list() error {
 	var folders sync.WaitGroup
 	var first error
 	var once sync.Once
-	room := make(chan struct{}, readers)
-	var visit func(name string)
-	visit = func(name string) {
-		folders.Go(func() {
+	next := make(chan string)
+	queue := func(name string) {
+		folders.Add(1)
+		go func() {
 			select {
-			case room <- struct{}{}:
+			case next <- name:
 			case <-r.ctx.Done():
-				return
+				folders.Done()
 			}
-			below, err := r.folder(name)
-			<-room
-			switch {
-			case err == nil:
-			case name == "" || errors.Is(err, fsys.ErrDisconnected):
-				once.Do(func() { first = err })
-				r.stop()
-			default:
-				r.index.update(func(s *Status) { s.Unreadable++ })
-			}
-			for _, dir := range below {
-				visit(dir)
-			}
-		})
+		}()
 	}
-	visit("")
+	visit := func(name string) {
+		defer folders.Done()
+		below, err := r.folder(name)
+		switch {
+		case err == nil:
+		case name == "" || errors.Is(err, fsys.ErrDisconnected):
+			once.Do(func() { first = err })
+			r.stop()
+		default:
+			r.index.update(func(s *Status) { s.Unreadable++ })
+		}
+		for _, dir := range below {
+			queue(dir)
+		}
+	}
+	for range readers {
+		go func() {
+			if r.LowPriority {
+				lowpriority.Thread()
+			}
+			for name := range next {
+				visit(name)
+			}
+		}()
+	}
+	queue("")
 	folders.Wait()
+	close(next)
 	if first != nil {
 		return first
 	}
@@ -251,6 +307,10 @@ func (r *reader) find() error {
 			prune("-path", "./"+globs.Replace(below))
 		}
 	}
+	for name := range r.network {
+		// The name itself still comes, to be named as left out.
+		prune("-path", "./"+globs.Replace(name), "-print0")
+	}
 	if !r.Hidden {
 		prune("-name", ".?*")
 	}
@@ -261,7 +321,7 @@ func (r *reader) find() error {
 	args = append(args, "-print0")
 	out := &stream{take: r.take}
 	var complaints lines
-	_, err := r.Files.Run(r.ctx, fsys.Command{Dir: r.Root, Args: args, Stdout: out, Stderr: &complaints})
+	_, err := r.Files.Run(r.ctx, fsys.Command{Dir: r.Root, Args: args, Stdout: out, Stderr: &complaints, LowPriority: r.LowPriority})
 	if err == nil {
 		out.end()
 		// The exit code only repeats that something was not readable.

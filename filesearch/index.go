@@ -2,6 +2,7 @@ package filesearch
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -30,6 +31,8 @@ type Index struct {
 	ignored map[string]bool
 	// version changes whenever entries go, which makes earlier matches worthless.
 	version int
+	// network holds the network drives that are left out.
+	network map[string]bool
 	status  Status
 	// done is closed when the reading ends.
 	done chan struct{}
@@ -79,6 +82,13 @@ func (x *Index) Files() []string {
 	return out
 }
 
+// NetworkDrives returns the network drives left out so far, in order: those of Tree.NetworkDrives the reading has come to.
+func (x *Index) NetworkDrives() []string {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	return slices.Sorted(maps.Keys(x.network))
+}
+
 // Wait returns the status once the reading has ended.
 func (x *Index) Wait() Status {
 	<-x.done
@@ -107,6 +117,16 @@ func (x *Index) add(path string, dir bool) bool {
 	x.count++
 	x.bytes += len(path)
 	return true
+}
+
+// leaveOut notes a network drive.
+func (x *Index) leaveOut(path string) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.network == nil {
+		x.network = map[string]bool{}
+	}
+	x.network[path] = true
 }
 
 // ignore takes paths with everything below them out, also what comes later.

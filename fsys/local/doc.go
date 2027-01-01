@@ -5,6 +5,8 @@
 // Windows returns fsys.ErrNotOnWindows. A system call cannot be interrupted, so a context ends a call between two
 // blocks or entries.
 //
+// NetworkDrives returns where network drives are below a folder, for a search that leaves them out.
+//
 // On Windows the way offers no fsys.CanRights, so Chmod and Chown fail with fsys.ErrNotOnWindows, and it offers
 // fsys.WindowsNames and fsys.CanSecurity instead. "/" holds the drives.
 //
@@ -35,6 +37,7 @@
 //
 //   - Options.TempPrefix: how the name of the intermediate file of Create begins, see fsys.TempPrefix. New
 //     refuses an invalid one with fsys.ErrInvalid. Default: ".tmp-".
+//   - fsys.Command.LowPriority: the command and what takes its output give way to other programs. Default: no.
 //   - MoveOptions.Replace: Move puts the entry in the place of another one, where neither is a folder. Default: a name
 //     that is taken is fsys.ErrExist.
 package local

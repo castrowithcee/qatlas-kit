@@ -82,7 +82,7 @@ func portable(q Query) (string, bool) {
 func findsAll(ctx context.Context, t Tree) (bool, error) {
 	count := func(locale, input string, args ...string) (string, error) {
 		var out limited
-		_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Stdin: strings.NewReader(input), Stdout: &out,
+		_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, LowPriority: t.LowPriority, Stdin: strings.NewReader(input), Stdout: &out,
 			Args: append([]string{"env", locale, "grep", "-c"}, args...)})
 		return strings.TrimSpace(out.String()), err
 	}
@@ -132,7 +132,7 @@ func (w tool) try(ctx context.Context, t Tree) (bool, error) {
 
 // succeeds says whether the host has a program and it ends with a code up to most.
 func succeeds(ctx context.Context, t Tree, most int, args ...string) (bool, error) {
-	code, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Args: args})
+	code, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, LowPriority: t.LowPriority, Args: args})
 	if errors.Is(err, fsys.ErrNotExist) || errors.Is(err, fsys.ErrPermission) || errors.Is(err, fsys.ErrUnsupported) {
 		return false, nil
 	}
@@ -160,7 +160,7 @@ func (s *Search) runTool(ctx context.Context, t Tree, w tool, names []string) er
 		complaints.longest, complaints.take = maxLine, func(int64, int64, []byte) error { failed++; return nil }
 		args := append(append([]string{}, locale...), append([]string{"xargs", "-0"}, w.args...)...)
 		// The exit code only repeats that a file was not readable or had no match.
-		_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Args: args, Stdin: &list{names: names[:n]}, Stdout: out, Stderr: &complaints})
+		_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, LowPriority: t.LowPriority, Args: args, Stdin: &list{names: names[:n]}, Stdout: out, Stderr: &complaints})
 		if err == nil {
 			err = done()
 		}
@@ -295,7 +295,7 @@ func textFiles(ctx context.Context, t Tree, names []string) (map[string]bool, er
 		return text, nil
 	}
 	var out bytes.Buffer
-	_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, Stdin: &list{names: names}, Stdout: &out,
+	_, err := t.Files.Run(ctx, fsys.Command{Dir: t.Root, LowPriority: t.LowPriority, Stdin: &list{names: names}, Stdout: &out,
 		Args: []string{"env", "LC_ALL=C", "xargs", "-0", "grep", "-I", "-c", "-H", "--null", "-D", "skip", "-e", "", "--"}})
 	if err != nil {
 		return nil, err

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
 )
 
 // killDelay is how long a cancelled command may clean up, and then how long its output may stay open.
@@ -120,11 +121,17 @@ func (p *process) start(c fsys.Command) (err error) {
 		*out.child, childEnds = w, append(childEnds, w)
 		p.outputs, sinks = append(p.outputs, r), append(sinks, out.to)
 	}
-	if p.family, err = startFamily(p.cmd); err != nil {
+	if p.family, err = startFamily(p.cmd, c.LowPriority); err != nil {
 		return err
 	}
 	for i, r := range p.outputs {
-		p.copies.Go(func() { p.drain(sinks[i], r) })
+		p.copies.Go(func() {
+			if c.LowPriority {
+				// What takes the output may read files.
+				lowpriority.Thread()
+			}
+			p.drain(sinks[i], r)
+		})
 	}
 	if c.Stdin != nil {
 		go p.feed(c.Stdin)
