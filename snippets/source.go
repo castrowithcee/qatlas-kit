@@ -357,6 +357,7 @@ type entry struct {
 	Files     string              `yaml:"files,omitempty"`
 	Confirm   bool                `yaml:"confirm,omitempty"`
 	Shell     string              `yaml:"shell,omitempty"`
+	Dialect   string              `yaml:"dialect,omitempty"`
 	Variables map[string]Variable `yaml:"variables,omitempty"`
 	Keys      map[string]string   `yaml:"keys,omitempty"`
 	Replaces  string              `yaml:"replaces,omitempty"`
@@ -372,7 +373,7 @@ func parseSnippet(file string, data []byte) (Snippet, *yaml.Node, error) {
 		return Snippet{}, nil, err
 	}
 	var e entry
-	if err := doc.Content[0].Decode(&e); err != nil {
+	if err := decodeSnippet(doc.Content[0], &e); err != nil {
 		return Snippet{}, nil, formatError(file, err)
 	}
 	s := Snippet(e)

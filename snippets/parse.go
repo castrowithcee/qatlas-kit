@@ -166,7 +166,7 @@ func (f *File) parse(data []byte) ([]Snippet, *yaml.Node, error) {
 			return nil, nil, errorAt(f.Path(), entry, "a snippet must hold keys with values")
 		}
 		var s Snippet
-		if err := entry.Decode(&s); err != nil {
+		if err := decodeSnippet(entry, &s); err != nil {
 			return nil, nil, formatError(f.Path(), err)
 		}
 		if key, reason := s.check(); reason != "" {
