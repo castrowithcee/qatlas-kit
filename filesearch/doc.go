@@ -1,11 +1,13 @@
-// Package filesearch finds files and folders below a folder of any host of fsys by a part of their path, up to the
-// whole host, and gives matches while the tree is still read.
+// Package filesearch finds files and folders below a folder of any host of fsys by a part of their path or by their
+// name, up to the whole host, and gives matches while the tree is still read.
 //
 // Read starts to read a Tree and returns an Index, which fills until the reading ends or its context does.
 // Index.Status says how far it is and whether a limit was reached (Status.Cut); Index.Wait returns once it has
 // ended. A Finder matches the index against a query at any time, also while it fills, and Marks tells which bytes
-// of a path the query matches. A folder that cannot be read is counted in Status.Unreadable and is no failure;
-// a root that cannot be read and a lost connection end the reading with Status.Err.
+// of a path the query matches. Finder.FindName matches only the name of each entry, without regard to case, against
+// a NamePattern: Wildcard takes a text with *, Expression a regular expression of Go. A folder that cannot be read
+// is counted in Status.Unreadable and is no failure; a root that cannot be read and a lost connection end the
+// reading with Status.Err.
 //
 // The package only reads. Names come from the host as bytes and may hold a line break or terminal escape codes, so
 // quote them before showing them.
@@ -35,5 +37,8 @@
 //   - Tree.Regular: only folders and regular files. Default: every entry.
 //   - Tree.MaxEntries: how many entries the index takes. Default: 1,000,000.
 //   - Tree.MaxBytes: how long all paths together may be. Default: 200 MiB.
+//   - Wildcard's text: with a * the whole name has to match, * standing for any characters; without one the name
+//     has to contain the text. An empty text and one of only stars match every name, as the zero NamePattern does.
+//   - Expression's expr: matches anywhere in the name unless anchored; an invalid one is ErrExpression.
 //   - NewFinder's limit: how many of the best matches a Finder keeps. There is no default.
 package filesearch
