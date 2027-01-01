@@ -1267,6 +1267,9 @@
 // attributes, bold, italic, struck and code text keeps its Markdown marks. Behind the text of a link stand its target
 // and title, unless the text is the target; a target many links repeat may stand as "(...)" once it was shown. An image
 // is a link with its alternative text, and HTML, link reference definitions and what is no Markdown stand as text.
+// Frontmatter, as package markdown knows it, stands between two lines, each name beside its value in two columns, or
+// above it where the width is too narrow; the values keep their lines and wrap in their column, comments take the
+// whole width, and frontmatter that cannot be split stands line by line. Copying puts a tab between name and value.
 //
 // The application gives the text to SetText, runs the command of Parse after every message and gives its message to
 // Handle, as with Editor.Recolor. Until then the text stands as it is, and at most one command runs; a result for a

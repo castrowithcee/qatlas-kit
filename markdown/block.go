@@ -8,6 +8,8 @@ const (
 	MaxInlineBytes = 32 << 10
 	// MaxDefinitionLines is the longest paragraph read for link reference definitions.
 	MaxDefinitionLines = 4096
+	// MaxFrontmatterBytes is the largest frontmatter, both of its fences included.
+	MaxFrontmatterBytes = 64 << 10
 )
 
 // Kind is what a block is.
@@ -24,6 +26,7 @@ const (
 	KindCode
 	KindRule
 	KindTable
+	KindFrontmatter
 )
 
 // Range is the half-open range of bytes [Start, End) of the text.
@@ -48,7 +51,10 @@ type Block struct {
 
 	Info     string // KindCode: the text after the opening fence
 	Language string // KindCode: the first word of Info
-	Lines    []Line // KindCode and KindText, without line ends
+	Lines    []Line // KindCode, KindText and KindFrontmatter (its fences included), without line ends
+
+	// Entries are the names and values of a KindFrontmatter block; nil where its YAML cannot be split by lines.
+	Entries []Entry
 
 	Table *Table // KindTable
 }
