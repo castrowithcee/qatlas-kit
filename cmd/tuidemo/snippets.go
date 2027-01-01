@@ -19,7 +19,7 @@ import (
 )
 
 // sampleSources are the files of the invented sources by path: an own one and two of others. They hold commands, one
-// of several lines, a text, a script and what refers to it, a snippet whose script is gone and one for other systems.
+// of several lines for bash, a text, a script and what refers to it, a snippet whose script is gone and one for other systems.
 // Several values have a comment, a default and choices, and plan-week has more of them than a shell has rows for. The
 // picker runs none of them.
 func sampleSources() map[string]string {
@@ -31,7 +31,7 @@ func sampleSources() map[string]string {
 		"mine/snippets/show-tail.yaml":   "name: show-tail\ntext: tail -n 20 {}\ntags: [logs, files]\nfiles: \"*.log\"\n",
 		"mine/snippets/count-lines.yaml": "name: count-lines\ntext: wc -l {}\ntags: [files]\n",
 		"mine/snippets/greet.yaml":       "name: greet\ntext: echo hello {{who}} from {{place}}\ntags: [demo]\nvariables:\n  who:\n    comment: a name, such as Ada\ntranslations:\n  de:\n    name: begrüßen\n    variables:\n      who:\n        comment: ein Name, etwa Ada\n",
-		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  tail -n 3 notes.txt\ntags: [garden]\nvariables:\n  bed:\n    choices: [herbs, roses]\n",
+		"mine/snippets/water-note.yaml":  "name: water-note\ntext: |\n  echo watered {{bed}} >> notes.txt\n  [[ -s notes.txt ]] && tail -n 3 notes.txt\ntags: [garden]\ndialect: bash\nvariables:\n  bed:\n    choices: [herbs, roses]\n",
 		"mine/snippets/plan-week.yaml": "name: plan-week\ntext: |\n  # One line for each bed and day.\n  echo {{day}} {{bed}} {{minutes}} min {{tool}} >> plan.txt\n" +
 			"  echo {{helper}} {{note}} {{phone}} >> plan.txt\n  sort plan.txt | head -n {{lines}}\ntags: [garden]\nvariables:\n" +
 			"  day:\n    comment: the day of the week\n    default: monday\n    choices: [monday, wednesday, friday, every day]\n" +

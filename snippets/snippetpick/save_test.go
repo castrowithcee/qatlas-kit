@@ -752,3 +752,87 @@ func TestNewSaveFormRefusesWhatCannotWork(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// A mistake in the syntax shows with its place before the save, follows the chosen shell, and never keeps anybody from saving.
+func TestSyntaxIsCheckedForTheChosenShell(t *testing.T) {
+	list, dir := folderOf(t, nil, nil)
+	f := open(t, list, "", nil)
+	write(t, f, FieldName, "x")
+	form := func() string { return flowed(plain(t, f, 99, 60)) }
+	shell := func(id string) { set(t, f, FieldShell, tui.FormValue{Choice: tui.ChoiceID(id)}) }
+	quiet := func(why string) {
+		t.Helper()
+		if out := form(); strings.Contains(out, "Syntax error") || strings.Contains(out, "Not every sh") {
+			t.Errorf("%s:\n%s", why, out)
+		}
+	}
+
+	write(t, f, FieldText, "echo {{a}} {}\nshow ) 'v'")
+	contains(t, form(), "Syntax error for General (sh) in line 2, character 6. Correct the command, or save it anyway.")
+	shell(snippets.DialectZsh)
+	contains(t, form(), "Syntax error for zsh in line 2, character 6.")
+	shell(snippets.ShellPowerShell)
+	quiet("PowerShell is not checked")
+	shell(snippets.ShellSh)
+	set(t, f, FieldKind, tui.FormValue{Choice: snippets.KindText})
+	quiet("a text has no syntax")
+	set(t, f, FieldKind, tui.FormValue{Choice: kindScript})
+	quiet("a script is no command")
+	set(t, f, FieldKind, tui.FormValue{Choice: snippets.KindCommand})
+
+	write(t, f, FieldText, "[[ {{a}} ]] && echo {}")
+	contains(t, form(), "Not every sh reads this command. Choose bash or zsh under Shell.")
+	write(t, f, FieldText, "echo ${(U)x}")
+	contains(t, form(), "Choose zsh under Shell.")
+	shell(snippets.DialectBash)
+	contains(t, form(), "Syntax error for bash in line 1, character 6.")
+	shell(snippets.DialectZsh)
+	quiet("zsh reads it")
+
+	// Beside the other warning, and it is saved all the same.
+	write(t, f, FieldText, "# don't\necho {{a}} )")
+	contains(t, form(), "Syntax error for zsh in line 2, character 12.", "it may read the comment before a value as code")
+	saves(t, f)
+	const want = "name: x\ntext: |-\n  # don't\n  echo {{a}} )\ndialect: zsh\n"
+	if got := files(t, dir)["mine/snippets/x.yaml"]; got != want {
+		t.Errorf("got\n%s", got)
+	}
+
+	// An open form of it shows both again, and each way back takes the key away.
+	for choice, want := range map[string]string{snippets.ShellSh: "", snippets.DialectBash: "dialect: bash\n", snippets.ShellPowerShell: "shell: powershell\n"} {
+		put(t, filepath.Join(dir, "mine/snippets/x.yaml"), "name: x\ntext: ls )\ndialect: zsh\n")
+		f = open(t, list, "mine/snippet/x", nil)
+		if f.val(FieldShell).Choice != snippets.DialectZsh || f.Changed() {
+			t.Errorf("shell %q", f.val(FieldShell).Choice)
+		}
+		contains(t, form(), "Syntax error for zsh in line 1, character 4.")
+		shell(choice)
+		saves(t, f)
+		if got := files(t, dir)["mine/snippets/x.yaml"]; got != "name: x\ntext: ls )\n"+want {
+			t.Errorf("%s: got\n%s", choice, got)
+		}
+	}
+}
+
+// A value of a later version shows as the general one and stays, as long as nobody chooses another.
+func TestUnknownDialectStaysInTheFile(t *testing.T) {
+	list, dir := folderOf(t, nil, map[string]map[string]string{"team": {"snippets/b.yaml": "name: b\ntext: ls\ndialect: bash\n"}})
+	put(t, filepath.Join(dir, "mine/snippets/x.yaml"), "name: x\ntext: ls\ndialect: fish\n")
+	f := open(t, list, "mine/snippet/x", nil)
+	if f.val(FieldShell).Choice != snippets.ShellSh {
+		t.Errorf("shell %q", f.val(FieldShell).Choice)
+	}
+	set(t, f, FieldName, text("y"))
+	saves(t, f)
+	if got := files(t, dir)["mine/snippets/x.yaml"]; got != "name: y\ntext: ls\ndialect: fish\n" {
+		t.Errorf("got\n%s", got)
+	}
+	// An own version of what others wrote takes the shell along.
+	f = open(t, list, "team/snippet/b", nil)
+	set(t, f, FieldName, text("c"))
+	saves(t, f)
+	e, _ := f.Saved()
+	if e.Snippet.Dialect != snippets.DialectBash || e.Shell != snippets.ShellSh || e.Source != "mine" {
+		t.Errorf("saved %+v %+v", e, e.Snippet)
+	}
+}
