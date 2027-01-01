@@ -14,8 +14,8 @@ const step = 10
 // Start starts cmd, which has a process group of its own, so that it and what it starts give way. Where the system
 // refuses, cmd runs as usual.
 func Start(cmd *exec.Cmd) error {
-	wrap(cmd)
-	if err := cmd.Start(); err != nil {
+	wrapped := wrap(cmd)
+	if err := cmd.Start(); err != nil || wrapped {
 		return err
 	}
 	group := cmd.Process.Pid

@@ -31,4 +31,4 @@ func nice(which, who int) (int, error) {
 func Level() (int, error) { return nice(unix.PRIO_PROCESS, 0) }
 
 // wrap has nothing to do, as Linux keeps the nice value while a process becomes another program.
-func wrap(*exec.Cmd) {}
+func wrap(*exec.Cmd) bool { return false }
