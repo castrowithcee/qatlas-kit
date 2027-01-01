@@ -146,6 +146,8 @@ type Command struct {
 	// Stdout and Stderr take the output; nil discards it. One writer may serve both only if it is safe for
 	// concurrent use.
 	Stdout, Stderr io.Writer
+	// LowPriority lets the command give way to other programs. A way that cannot do that takes no notice.
+	LowPriority bool
 }
 
 // Listing reads the entries of a directory in parts and in no particular order.

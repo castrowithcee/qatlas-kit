@@ -134,7 +134,10 @@ func windowsPowerShell() (string, error) {
 // family is a command with everything it started.
 type family struct{ *Job }
 
-func startFamily(cmd *exec.Cmd) (family, error) {
+func startFamily(cmd *exec.Cmd, low bool) (family, error) {
+	if low {
+		cmd.SysProcAttr.CreationFlags |= windows.BELOW_NORMAL_PRIORITY_CLASS
+	}
 	job, err := StartJob(cmd, false)
 	return family{job}, err
 }

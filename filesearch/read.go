@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/castrowithcee/qatlas-kit/fsys"
+	"github.com/castrowithcee/qatlas-kit/internal/lowpriority"
 )
 
 // Tree says what to read.
@@ -29,6 +30,8 @@ type Tree struct {
 	Regular bool
 	// MaxEntries and MaxBytes bound the index by entries and by the length of all paths. 0 means 1,000,000 and 200 MiB.
 	MaxEntries, MaxBytes int
+	// LowPriority lets the reading give way to other programs.
+	LowPriority bool
 }
 
 var (
@@ -55,6 +58,9 @@ func Read(ctx context.Context, t Tree) *Index {
 	ctx, stop := context.WithCancel(fsys.OwnRights(ctx))
 	r := &reader{Tree: t, index: x, ctx: ctx, stop: stop, gits: make(chan struct{}, gits)}
 	go func() {
+		if t.LowPriority {
+			lowpriority.Thread()
+		}
 		defer close(x.done)
 		defer stop()
 		err := r.read()
@@ -120,6 +126,9 @@ func (r *reader) repo(dir string) {
 			return
 		}
 		defer func() { <-r.gits }()
+		if r.LowPriority {
+			lowpriority.Thread()
+		}
 		r.index.ignore(r.gitIgnores(dir))
 	})
 }
@@ -135,7 +144,7 @@ func (r *reader) gitIgnores(dir string) []string {
 	var out limited
 	out.left = maxIgnored
 	// A repository may come from somebody else, and core.fsmonitor names a program Git would start.
-	code, err := r.Files.Run(r.ctx, fsys.Command{Dir: path.Join(r.Root, dir), Stdout: &out, Args: []string{"git", "-c", "core.fsmonitor=false",
+	code, err := r.Files.Run(r.ctx, fsys.Command{Dir: path.Join(r.Root, dir), Stdout: &out, LowPriority: r.LowPriority, Args: []string{"git", "-c", "core.fsmonitor=false",
 		"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"}})
 	if err != nil || code != 0 {
 		return nil
@@ -167,32 +176,45 @@ func (r *reader) list() error {
 	var folders sync.WaitGroup
 	var first error
 	var once sync.Once
-	room := make(chan struct{}, readers)
-	var visit func(name string)
-	visit = func(name string) {
-		folders.Go(func() {
+	next := make(chan string)
+	queue := func(name string) {
+		folders.Add(1)
+		go func() {
 			select {
-			case room <- struct{}{}:
+			case next <- name:
 			case <-r.ctx.Done():
-				return
+				folders.Done()
 			}
-			below, err := r.folder(name)
-			<-room
-			switch {
-			case err == nil:
-			case name == "" || errors.Is(err, fsys.ErrDisconnected):
-				once.Do(func() { first = err })
-				r.stop()
-			default:
-				r.index.update(func(s *Status) { s.Unreadable++ })
-			}
-			for _, dir := range below {
-				visit(dir)
-			}
-		})
+		}()
 	}
-	visit("")
+	visit := func(name string) {
+		defer folders.Done()
+		below, err := r.folder(name)
+		switch {
+		case err == nil:
+		case name == "" || errors.Is(err, fsys.ErrDisconnected):
+			once.Do(func() { first = err })
+			r.stop()
+		default:
+			r.index.update(func(s *Status) { s.Unreadable++ })
+		}
+		for _, dir := range below {
+			queue(dir)
+		}
+	}
+	for range readers {
+		go func() {
+			if r.LowPriority {
+				lowpriority.Thread()
+			}
+			for name := range next {
+				visit(name)
+			}
+		}()
+	}
+	queue("")
 	folders.Wait()
+	close(next)
 	if first != nil {
 		return first
 	}
@@ -261,7 +283,7 @@ func (r *reader) find() error {
 	args = append(args, "-print0")
 	out := &stream{take: r.take}
 	var complaints lines
-	_, err := r.Files.Run(r.ctx, fsys.Command{Dir: r.Root, Args: args, Stdout: out, Stderr: &complaints})
+	_, err := r.Files.Run(r.ctx, fsys.Command{Dir: r.Root, Args: args, Stdout: out, Stderr: &complaints, LowPriority: r.LowPriority})
 	if err == nil {
 		out.end()
 		// The exit code only repeats that something was not readable.

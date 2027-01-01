@@ -12,6 +12,14 @@
 // The package only reads. Names come from the host as bytes and may hold a line break or terminal escape codes, so
 // quote them before showing them.
 //
+// # Low priority
+//
+// With Tree.LowPriority every goroutine of the package that reads folders has a thread of its own with low priority for
+// processor and disk, which ends with it: a nice value 10 higher and the idle class for the disk on Linux, the
+// background state on macOS and the background mode on Windows. No other goroutine gets slower. Where the system
+// refuses, the reading goes on as usual. Programs are started with fsys.Command.LowPriority, which a way may ignore.
+// Goroutines and threads that Tree.Files starts itself to read keep their priority, and a Finder has that of its caller.
+//
 // # Always enforced
 //
 // No program is started unless Tree.UseFind or Tree.UseGit asks for it. Programs get their arguments without a
@@ -37,6 +45,7 @@
 //   - Tree.Regular: only folders and regular files. Default: every entry.
 //   - Tree.MaxEntries: how many entries the index takes. Default: 1,000,000.
 //   - Tree.MaxBytes: how long all paths together may be. Default: 200 MiB.
+//   - Tree.LowPriority: the reading and its programs give way to others, see above. Default: usual priority.
 //   - Wildcard's text: with a * the whole name has to match, * standing for any characters; without one the name
 //     has to contain the text. An empty text and one of only stars match every name, as the zero NamePattern does.
 //   - Expression's expr: matches anywhere in the name unless anchored; an invalid one is ErrExpression.

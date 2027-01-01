@@ -35,6 +35,7 @@
 //
 //   - Options.TempPrefix: how the name of the intermediate file of Create begins, see fsys.TempPrefix. New
 //     refuses an invalid one with fsys.ErrInvalid. Default: ".tmp-".
+//   - fsys.Command.LowPriority: the command and what takes its output give way to other programs. Default: no.
 //   - MoveOptions.Replace: Move puts the entry in the place of another one, where neither is a folder. Default: a name
 //     that is taken is fsys.ErrExist.
 package local

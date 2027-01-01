@@ -34,4 +34,5 @@
 //     way decides.
 //   - AsRoot: makes calls use the rights of root at once, where a way offers CanRoot. Default: only where those
 //     of the user do not do, as the way decides.
+//   - Command.LowPriority: the command gives way to other programs, where the way can do that. Default: no.
 package fsys
