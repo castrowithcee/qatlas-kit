@@ -446,6 +446,16 @@ func TestTokenShowsNowhere(t *testing.T) {
 	}
 }
 
+func TestNilProblemPrintsWithoutPanic(t *testing.T) {
+	if got := (*Problem)(nil).Error(); got != "<nil>" {
+		t.Errorf("Error of a nil Problem = %q", got)
+	}
+	want := "{  false  <nil> false} {Name: Address: Own:false Outcome: Problem:<nil> made:false}"
+	if got := fmt.Sprintf("%v %+v", Attempt{}, Attempt{}); got != want {
+		t.Errorf("an Attempt without a problem prints %q, want %q", got, want)
+	}
+}
+
 func TestAcceptHostKey(t *testing.T) {
 	m, fk := newManager(t)
 	reported := snippetsync.HostKey{Address: "git@example.com:team/snippets.git", Host: "example.com", Type: "ssh-ed25519",
