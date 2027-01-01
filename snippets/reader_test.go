@@ -24,6 +24,23 @@ func shells(t *testing.T) [][]string {
 	return out
 }
 
+// readBy returns what a command gets for value in a line that shell reads: the value, or the text of its quotes where it
+// has a line break and shell does not know $' '.
+func readBy(t *testing.T, shell []string, value string) string {
+	t.Helper()
+	if !strings.ContainsAny(value, "\n\r") {
+		return value
+	}
+	out, err := exec.Command(shell[0], append(slices.Clone(shell[1:]), "-c", `printf %s $'\101'`)...).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) == "A" {
+		return value
+	}
+	return strings.ReplaceAll(shellOneLine(shellQuote, "", 0)(value), "'", "")
+}
+
 var hostile = []string{
 	"$(touch PWNED)", "`touch PWNED`", "\ntouch PWNED\n", "'\ntouch PWNED\n'", "\"\ntouch PWNED\n\"", "\nEOF\ntouch PWNED\n",
 	`\'; touch PWNED; '`, `"; touch PWNED; "`, "a[$(touch PWNED)]", ")\ntouch PWNED\n", "}\ntouch PWNED\n", "\n\"\ntouch PWNED\n#",
@@ -54,6 +71,7 @@ var shPlaces = []place{
 	{"printf '%s' \\${{v}}", "$", ""},
 	{`printf '%s' \$\${{v}}$x`, "$$", ""},
 	{`x=$$ y="$${{v}}"; printf '%s' "${y#"$x"}"`, "", ""},
+	{`printf '%s' $#{{v}}`, "0", ""},
 	{`printf '%s' "{{v}}"`, "", ""},
 	{`printf '%s' '{{v}}'`, "", ""},
 	{`printf '%s' "https://example.com/{{v}}/file"`, "https://example.com/", "/file"},
@@ -91,11 +109,15 @@ func TestCommandsOfSeveralLines(t *testing.T) {
 				calls = calls[:1] // an MSYS sh splits the arguments by its own rules
 			}
 			shell := all[(i+j)%len(all)]
-			for _, call := range calls {
+			for k, call := range calls {
+				got := value
+				if k == 0 {
+					got = readBy(t, shell, value)
+				}
 				cmd := exec.Command(shell[0], append(append(shell[1:len(shell):len(shell)], "-c"), call...)...)
 				cmd.Dir = dir
 				out, err := cmd.CombinedOutput()
-				if want := p.before + value + p.after; err != nil || string(out) != want {
+				if want := p.before + got + p.after; err != nil || string(out) != want {
 					t.Errorf("%v %q:\ngot  %q %v\nwant %q", shell, call[0], out, err, want)
 				}
 			}
