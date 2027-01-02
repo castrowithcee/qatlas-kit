@@ -16,7 +16,9 @@
 //
 // Render draws the page on white with its annotations and form field values. The picture is fully opaque.
 //
-// The package adds about 11 MB to a program that imports it, and nothing to one that does not.
+// The package adds about 11 MB to a program that imports it, and nothing to one that does not. Such a program contains
+// PDFium and the libraries compiled into it; PDFIUM_LICENSES.txt beside this package holds their license texts, which
+// have to be passed on with the program. THIRD_PARTY_NOTICES.md of the kit lists all components.
 //
 // # Always enforced
 //
