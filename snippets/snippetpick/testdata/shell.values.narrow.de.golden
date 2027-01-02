@@ -1,7 +1,7 @@
 ship                            
-$ just ship '0.3.0' --to '{{ta  
-  rget}}' \                     
-    --mode 'own' --note '{{not~ 
+$ just ship $'0\0563\0560' --t  
+  o $'{{target}}' \             
+    --mode 'own' --note $'{{no~ 
 > target  _                    |
            ( ) staging        ##
            ( ) production     ##

@@ -64,10 +64,10 @@ func TestValuesStandOnOnePageWithTheFinishedLine(t *testing.T) {
 		at = next
 	}
 	contains(t, out, "ship", "without v, such as 0.3.0", "(x) 0.3.0", "( ) 0.2.0", "( ) production", "( ) fast", "own", "27000",
-		"$ just ship '0.3.0' --to '{{target}}' \\", "echo '0.3.0' '{{retries}}' '27000' '{{until}}'")
+		`$ just ship $'0\0563\0560' --to $'{{target}}' \`, `echo $'0\0563\0560' $'{{retries}}' '27000' $'{{until}}'`)
 	keysTo(p, "end")
 	typeText(p, "-rc'1")
-	contains(t, plain(t, p, 80, 60), `just ship '0.3.0-rc'\''1' --to`, `echo '0.3.0-rc'\''1' '{{retries}}'`)
+	contains(t, plain(t, p, 80, 60), `just ship $'0\0563\0560-rc\0471' --to`, `echo $'0\0563\0560-rc\0471' $'{{retries}}'`)
 }
 
 // A choice is taken by click and by key, and any other value stays possible.
@@ -106,7 +106,7 @@ func TestEnterInTheLastFieldTakesTheEntry(t *testing.T) {
 	if act != actEnter {
 		t.Fatalf("answer %q", act)
 	}
-	if r, _ := p.Result(); r.Line != "just ship '0.3.0' --to '' \\\n  --mode 'own' --note '' --by ''\necho '0.3.0' '' '27000' ''" {
+	if r, _ := p.Result(); r.Line != "just ship $'0\\0563\\0560' --to '' \\\n  --mode 'own' --note '' --by ''\necho $'0\\0563\\0560' '' '27000' ''" {
 		t.Errorf("line %q", r.Line)
 	}
 }
@@ -186,7 +186,7 @@ func TestValuesScrollInTheShell(t *testing.T) {
 			if value == "" {
 				value = pending(name)
 			}
-			contains(t, out, "'"+value+"'")
+			contains(t, out, "'"+strings.ReplaceAll(value, ".", `\056`)+"'")
 			for _, n := range m.picker.cur.names {
 				seen[n] = seen[n] || strings.Contains(out, "\n  "+n)
 			}

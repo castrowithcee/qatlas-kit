@@ -40,7 +40,7 @@
 //
 // Above the fields stands the finished line as the values are now, with a cut to a few rows around the value of the
 // focused field. The functions of package snippets that give the result make it too. A value that is still empty shows
-// as its placeholder there, such as '{{name}}', and is empty in the result.
+// as its placeholder there, such as '{{name}}' or $'{{name}}', and is empty in the result.
 //
 // Enter goes to the next field, and in the last one, as the button Use from everywhere, it takes the entry. Every value
 // can be changed until then. The back key leads to the list, and choosing the same entry again brings the values

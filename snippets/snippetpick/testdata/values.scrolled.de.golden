@@ -1,10 +1,10 @@
 ship                              
-$ just ship '0.3.0' --to '{{targ  
-  et}}' \                         
-    --mode 'own' --note '{{note}  
-  }' --by '{{who}}'               
-  echo '0.3.0' '{{retries}}' '27  
-  000' '{{until}}'                
+$ just ship $'0\0563\0560' --to   
+  $'{{target}}' \                 
+    --mode 'own' --note $'{{note  
+  }}' --by $'{{who}}'             
+  echo $'0\0563\0560' $'{{retrie  
+  s}}' '27000' $'{{until}}'       
                                   
 note                             |
  _                               |
