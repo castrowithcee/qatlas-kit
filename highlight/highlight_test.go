@@ -1,6 +1,8 @@
 package highlight
 
 import (
+	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -245,21 +247,59 @@ func TestBinaryContentHasNoSections(t *testing.T) {
 	}
 }
 
-func TestLongLinesHaveNoSectionsAndKeepTheState(t *testing.T) {
+// The parts are the sections of Spans, and the error names what stays plain.
+func TestParts(t *testing.T) {
+	collect := func(ctx context.Context, name, text string) (out [][]tui.TextSpan, parts int, err error) {
+		err = Parts(ctx, name, text, func(spans [][]tui.TextSpan) { out = append(out, spans...); parts++ })
+		return out, parts, err
+	}
+	background := context.Background()
+	text := strings.Repeat("a: 1\r\nb: |\n  true\n", partLines)
+	got, parts, err := collect(background, "a.yaml", text)
+	if want := Spans(FormatYAML, text); err != nil || parts != 3 || !slices.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("%d lines in %d parts and %v, want %d lines", len(got), parts, err, len(want))
+	}
+	for _, c := range []struct {
+		name, file, text string
+		lines            int
+		err              error
+	}{
+		{"unknown", "a.txt", "a: 1", 0, nil},
+		{"empty", "a.yaml", "", 0, nil},
+		{"binary", "a.yaml", "a: 1\x00", 0, ErrBinary},
+		{"long line", "a.yaml", "a: 1\nb: " + strings.Repeat("x", MaxLineBytes) + "\nc: 1", 3, ErrLongLine},
+		{"many lines", "a.yaml", strings.Repeat("\n", tui.TextViewMaxLines) + "a: 1", tui.TextViewMaxLines, ErrTooLarge},
+	} {
+		if got, _, err := collect(background, c.file, c.text); len(got) != c.lines || err != c.err {
+			t.Errorf("%s: %d lines and %v, want %d and %v", c.name, len(got), err, c.lines, c.err)
+		}
+	}
+	ctx, cancel := context.WithCancel(background)
+	parts = 0
+	if err := Parts(ctx, "a.yaml", text, func([][]tui.TextSpan) { parts++; cancel() }); err != context.Canceled || parts != 1 {
+		t.Errorf("%d parts and %v after the end", parts, err)
+	}
+}
+
+func TestLongLinesHaveNoSectionsButAreRead(t *testing.T) {
 	long := strings.Repeat("x", MaxLineBytes+1)
 	got := Spans(FormatYAML, "a: 1\nb: "+long+"\nc: 2")
 	if len(got) != 3 || len(got[0]) != 2 || got[1] != nil || len(got[2]) != 2 {
 		t.Errorf("sections = %v", got)
 	}
-	// A line of exactly the limit is still read.
+	// A line of exactly the limit still has them.
 	exact := "k: " + strings.Repeat("y", MaxLineBytes-3)
 	if len(exact) != MaxLineBytes || len(Spans(FormatYAML, exact)[0]) != 1 {
-		t.Error("a line of exactly MaxLineBytes is not read")
+		t.Error("a line of exactly MaxLineBytes has no sections")
 	}
 	// The long line does not leave a block scalar or here-document.
 	block := Spans(FormatYAML, "a: |\n  "+long+"\n  x\nb: 1")
 	if len(block[2]) != 1 || block[2][0].Role != tui.TextRoleString || block[1] != nil {
 		t.Errorf("block = %v", block)
+	}
+	opened := Spans(FormatYAML, "a: |  # "+long+"\n  true\nb: 1")
+	if opened[0] != nil || len(opened[1]) != 1 || opened[1][0].Role != tui.TextRoleString {
+		t.Errorf("a block a long line opens = %v", opened)
 	}
 	heredoc := Spans(FormatShell, "cat <<E\n"+long+"\nx\nE")
 	if len(heredoc[2]) != 1 || heredoc[2][0].Role != tui.TextRoleString || len(heredoc[3]) != 1 {

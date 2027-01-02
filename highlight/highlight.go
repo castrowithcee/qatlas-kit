@@ -1,6 +1,9 @@
 package highlight
 
 import (
+	"cmp"
+	"context"
+	"errors"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -9,9 +12,22 @@ import (
 	"github.com/castrowithcee/qatlas-kit/tui"
 )
 
-// MaxLineBytes is the longest line that gets sections. A longer line stays plain and does not change the
-// state of the lines after it.
+// MaxLineBytes is the longest line that gets sections. A longer line stays plain, but is read, so that the lines
+// after it are judged right.
 const MaxLineBytes = 16384
+
+// Why a text stays plain, or a part of it.
+var (
+	// ErrBinary says that the text is binary.
+	ErrBinary = errors.New("highlight: the text is binary")
+	// ErrTooLarge says that the text is longer than what gets sections, here tui.TextViewMaxLines lines.
+	ErrTooLarge = errors.New("highlight: the text is too large to be highlighted whole")
+	// ErrLongLine says that a line is longer than MaxLineBytes.
+	ErrLongLine = errors.New("highlight: a line is too long to be highlighted")
+)
+
+// partLines is how many lines Parts hands over at once.
+const partLines = 1024
 
 const binaryProbe = probe.Size
 
@@ -106,6 +122,14 @@ func Highlight(name, text string) [][]tui.TextSpan {
 	return Spans(Detect(name, text), text)
 }
 
+// Parts is Highlight in parts, for tui.EditorSpec.HighlightParts and tui.TextViewSpec.HighlightParts: it calls part
+// with the sections of the first lines, then with those of the lines after them, until the text ends or ctx is done.
+// The error says why the text or a part of it stays plain: ErrBinary, ErrTooLarge, ErrLongLine or that of ctx. It is
+// nil for an unknown format and an empty text, for which part is not called.
+func Parts(ctx context.Context, name, text string, part func(spans [][]tui.TextSpan)) error {
+	return parts(ctx, Detect(name, text), text, part)
+}
+
 // Spans returns the sections of text in format, one entry per line, to hand to tui.TextView.SetText together
 // with text. Lines are those the text view keeps: a line break is "\n" or "\r\n", and one at the very end of
 // the text ends its last line instead of adding an empty one. Offsets are bytes from the start of the line.
@@ -117,31 +141,50 @@ func Highlight(name, text string) [][]tui.TextSpan {
 // tui.TextViewMaxLines are not listed. Nothing is judged beyond the shape of each format; the text need not be
 // valid.
 func Spans(format Format, text string) [][]tui.TextSpan {
-	if format == FormatNone || format >= formatCount || text == "" || binary(text) {
+	var out [][]tui.TextSpan
+	_ = parts(context.Background(), format, text, func(spans [][]tui.TextSpan) { out = append(out, spans...) })
+	return out
+}
+
+func parts(ctx context.Context, format Format, text string, part func(spans [][]tui.TextSpan)) error {
+	if format == FormatNone || format >= formatCount || text == "" {
 		return nil
+	}
+	if binary(text) {
+		return ErrBinary
 	}
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.TrimSuffix(text, "\n")
 	if text == "" {
 		return nil
 	}
-	n := min(strings.Count(text, "\n")+1, tui.TextViewMaxLines)
-	out := make([][]tui.TextSpan, n)
+	lines := strings.Count(text, "\n") + 1
+	var plain error
+	if lines > tui.TextViewMaxLines {
+		lines, plain = tui.TextViewMaxLines, ErrTooLarge
+	}
 	var st lineState
 	e := &emitter{}
-	for i := 0; i < n; i++ {
-		var line string
-		line, text, _ = strings.Cut(text, "\n")
-		if len(line) > MaxLineBytes {
-			continue
+	for lines > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		e.begin(line)
-		lex(format, line, &st, e)
-		if len(e.out) > 0 {
-			out[i] = slices.Clone(e.out)
+		out := make([][]tui.TextSpan, min(lines, partLines))
+		for i := range out {
+			var line string
+			line, text, _ = strings.Cut(text, "\n")
+			e.begin(line)
+			lex(format, line, &st, e)
+			if len(line) > MaxLineBytes {
+				plain = cmp.Or(plain, ErrLongLine)
+			} else if len(e.out) > 0 {
+				out[i] = slices.Clone(e.out)
+			}
 		}
+		lines -= len(out)
+		part(out)
 	}
-	return out
+	return plain
 }
 
 // mode is the multi-line state a lexer carries to the next line.

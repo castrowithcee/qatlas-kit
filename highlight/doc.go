@@ -5,7 +5,9 @@
 // Detect names the format from the file name and, failing that, from the interpreter of a shebang line.
 // Spans returns the sections of a text in a given format, one list per line, to pass to
 // tui.TextView.SetText next to the text itself; Highlight combines the two. The lines are split exactly as
-// the text view splits them, so a list fits the line of the same index.
+// the text view splits them, so a list fits the line of the same index. Parts is Highlight for a text that takes a
+// while: it hands the sections over in parts, from the first line on, stops when its context is done and says why a text
+// or a part of it stays plain. tui.EditorSpec.HighlightParts and tui.TextViewSpec.HighlightParts take such a function.
 //
 // Package highlight/code adds programming languages to these formats. It is a package of its own, since its
 // lexers come from a large library that an application of these formats alone does not carry. The lines of a
@@ -41,11 +43,11 @@
 //
 // Spans returns nil, so the text view draws plain text, for an unknown format, an empty text and binary text,
 // which is one with a NUL byte or more than a tenth of invalid UTF-8 in its first 64 KiB. A line longer than
-// MaxLineBytes has no sections and leaves the state of the lines after it as it was. Lines past
-// tui.TextViewMaxLines are not listed. Values that continue over several lines are followed only where
-// the format has a block or quote that is closed explicitly: YAML block scalars, quoted values of Env, TOML
-// multi-line strings, and in shell quotes and the first here-document of a line. A plain or quoted YAML scalar
-// that continues on the next line is not.
+// MaxLineBytes has no sections but is read, so what it opens or closes holds for the lines after it. Lines past
+// tui.TextViewMaxLines are not listed. Parts reports these limits as ErrBinary, ErrLongLine and ErrTooLarge. Values
+// that continue over several lines are followed only where the format has a block or quote that is closed explicitly:
+// YAML block scalars, quoted values of Env, TOML multi-line strings, and in shell quotes and the first here-document
+// of a line. A plain or quoted YAML scalar that continues on the next line is not.
 //
 // # Options
 //
