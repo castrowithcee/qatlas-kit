@@ -94,6 +94,14 @@ The `markdown` package links a Markdown parser. It keeps its own license; the li
 | --- | --- | --- | --- |
 | [`github.com/yuin/goldmark`](https://pkg.go.dev/github.com/yuin/goldmark) | Copyright (c) 2019 Yusuke Inuzuka | MIT | Parser of CommonMark with tables, strikethrough and task check boxes |
 
+## Shell syntax
+
+The `snippets` package links a parser of shell commands. It keeps its own license; the license text ships with the module.
+
+| Component | Copyright | License | Role |
+| --- | --- | --- | --- |
+| [`mvdan.cc/sh/v3`](https://pkg.go.dev/mvdan.cc/sh/v3) | Copyright (c) 2016, Daniel Martí | BSD-3-Clause | Parser of sh, bash and zsh |
+
 ## WebP
 
 The `picture` package links a WebP decoder. It keeps its own license; the license text ships with the module.

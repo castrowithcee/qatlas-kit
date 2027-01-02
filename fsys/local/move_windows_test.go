@@ -87,3 +87,19 @@ func TestMoveJunction(t *testing.T) {
 		t.Errorf("the junction leads to %s, %v", target, err)
 	}
 }
+
+func TestOpenFolderRefusesJunction(t *testing.T) {
+	dir := t.TempDir()
+	put(t, dir, "real/")
+	junction := filepath.Join(dir, "junction")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", junction, filepath.Join(dir, "real")).CombinedOutput(); err != nil {
+		t.Fatalf("mklink: %v\n%s", err, out)
+	}
+	for _, path := range []string{junction, junction + `\`} {
+		f, err := OpenFolder(path)
+		if err == nil {
+			_ = f.Close()
+		}
+		wantKind(t, err, fsys.ErrNotExist)
+	}
+}

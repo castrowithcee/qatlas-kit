@@ -26,6 +26,7 @@
 //	tags: [release, install]
 //	os: [linux, macos]
 //	shell: sh
+//	dialect: bash
 //	variables:
 //	  version:
 //	    comment: without v, such as 0.3.0
@@ -51,6 +52,9 @@
 //   - kind: command, the default, or text. No shell reads a text, so it takes each value as it is.
 //   - shell: the shell a command is written for, sh, the default, or powershell. A text has none. The application says
 //     which shell runs at its target, and a snippet of the other shell is not offered to it.
+//   - dialect: bash or zsh for a command of sh that is written for that one shell. Without it the command is for sh,
+//     bash and zsh alike, and so it is with any other value. Programs that do not know the key keep it and take the
+//     command for one of sh. It changes only what the check of the syntax accepts.
 //   - tags: a list of words on one line each.
 //   - os: the systems the snippet is for, a list of linux, macos and windows. Empty means all of them.
 //   - variables: help for the values of the named placeholders, by name: a comment, a default and a list of choices, all
@@ -63,7 +67,7 @@
 //
 // Line breaks and tabs are the only control characters, and only text and the values of variables may hold them. A
 // carriage return is one of the others, so text from Windows needs plain line breaks. A key that is not in this list
-// is kept and has no meaning. A wrong value of a key in the list makes the file damaged.
+// is kept and has no meaning. A wrong value of a key in the list, except of dialect, makes the file damaged.
 //
 // # Translations
 //
@@ -306,6 +310,15 @@
 // While a person still writes a command, a placeholder may stand in a wrong place for a moment. Snippet.Names and
 // ScriptInfo.Names name the values it asks for then too.
 //
+// # Syntax
+//
+// Snippet.CheckSyntax says where a command of sh, bash or zsh has a syntax error, by line and character, and starts no
+// program for it. It reads the command as Dialect says. Without one it reads it as POSIX sh. If that fails and bash or
+// zsh reads the command, the error names them in Fits: then the command has no mistake and needs one of them as its
+// Dialect. A placeholder counts as a plain word. Nothing else in this package asks for the check, so a command with a
+// syntax error is stored and gives its call and line like any other. Known limit: the check is that of a parser and not
+// of the shell itself, so it may judge a rare construct differently.
+//
 // # References to scripts
 //
 // {{script:backup/db.sh}} in the text of a snippet stands for the file of that script in the same source. The path
@@ -385,6 +398,8 @@
 // Placeholders in places that would not keep a value apart, in quotes or not, are refused in a command, and values
 // never enter a script. CheckTyped refuses the comments that a shell may read as code before a value, and a !
 // that it may take for its history before a value or for one with that value.
+//
+// CheckSyntax says nothing for a command of more than 16 KiB, and nothing where the parser itself fails.
 //
 // # Options
 //

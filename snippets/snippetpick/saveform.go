@@ -1,6 +1,7 @@
 package snippetpick
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -123,7 +124,7 @@ func (f *SaveForm) valuesOf(e entry) map[tui.FieldID]tui.FormValue {
 	text := func(s string) tui.FormValue { return tui.FormValue{Text: s} }
 	out := map[tui.FieldID]tui.FormValue{
 		FieldName: text(e.Name), FieldKind: {Choice: tui.ChoiceID(e.kind())}, FieldPath: text(e.path), FieldArgs: text(e.args),
-		FieldTags: {Tags: chips(e.Tags)}, FieldShell: {Choice: tui.ChoiceID(e.ShellOf())}, FieldFiles: text(e.Files),
+		FieldTags: {Tags: chips(e.Tags)}, FieldShell: {Choice: tui.ChoiceID(cmp.Or(e.DialectOf(), e.ShellOf()))}, FieldFiles: text(e.Files),
 		FieldConfirm: {Choice: yesNo(e.Confirm)}, FieldKey: text(e.Keys[f.spec.Tool]),
 	}
 	if !e.hidden {
@@ -181,8 +182,12 @@ func (f *SaveForm) entry() entry {
 		}
 	})
 	take(FieldShell, func(v tui.FormValue) {
-		if e.Shell = string(v.Choice); e.Shell == snippets.ShellSh {
-			e.Shell = ""
+		e.Shell, e.Dialect = "", ""
+		switch shell := string(v.Choice); shell {
+		case snippets.ShellPowerShell:
+			e.Shell = shell
+		case snippets.DialectBash, snippets.DialectZsh:
+			e.Dialect = shell
 		}
 	})
 	take(FieldKey, func(v tui.FormValue) {
@@ -201,7 +206,7 @@ func (f *SaveForm) entry() entry {
 		take(FieldArgs, func(v tui.FormValue) { e.args = strings.TrimSpace(v.Text) })
 	}
 	if e.script || e.Kind == snippets.KindText {
-		e.Shell = "" // only a command has one
+		e.Shell, e.Dialect = "", "" // only a command has them
 	}
 	e.Variables = maps.Clone(e.Variables)
 	for _, name := range e.asked() {
@@ -228,6 +233,10 @@ func (f *SaveForm) entry() entry {
 
 var osChoices = []tui.Choice{{ID: snippets.OSLinux, Label: TextSystemLinux}, {ID: snippets.OSMacOS, Label: TextSystemMacOS},
 	{ID: snippets.OSWindows, Label: TextSystemWindows}}
+
+// shellChoices are the values of Snippet.Shell and, for ShellSh, of Snippet.Dialect.
+var shellChoices = []tui.Choice{{ID: snippets.ShellSh, Label: TextChoiceSh}, {ID: snippets.DialectBash, Label: TextChoiceBash},
+	{ID: snippets.DialectZsh, Label: TextChoiceZsh}, {ID: snippets.ShellPowerShell, Label: TextChoicePowerShell}}
 
 // sync takes what a person typed and draws the fields that follow from it: a row for each variable, one for each
 // missing script, and what belongs to the kind.
@@ -382,7 +391,7 @@ func (f *SaveForm) formSpec(val func(tui.FieldID) tui.FormValue) tui.FormSpec {
 	add(sectionShow, tui.FormField{ID: FieldOS, Kind: tui.FieldMultiple, Label: TextFieldOS, Choices: osChoices, Note: f.text.Lookup(TextNoteOS)})
 	if e.kind() == snippets.KindCommand {
 		add(sectionShow, tui.FormField{ID: FieldShell, Kind: tui.FieldChoice, Label: TextFieldShell, Hint: TextHintShell,
-			Choices: []tui.Choice{{ID: snippets.ShellSh, Label: TextChoiceSh}, {ID: snippets.ShellPowerShell, Label: TextChoicePowerShell}}})
+			Choices: shellChoices})
 	}
 	line(sectionMore, FieldFiles, TextFieldFiles, TextHintFiles)
 	add(sectionMore, tui.FormField{ID: FieldConfirm, Kind: tui.FieldChoice, Label: TextFieldConfirm, Hint: TextHintConfirm,
@@ -432,8 +441,8 @@ func (f *SaveForm) suggest(typed string) (out []string) {
 	return out
 }
 
-// warn says under the text what does not keep it from being saved: a script that is not there, and a comment that a
-// shell may read as code.
+// warn says under the text what does not keep it from being saved: a script that is not there, a mistake in the syntax,
+// and a comment that a shell may read as code.
 func (f *SaveForm) warn() {
 	var out []tui.FormWarning
 	e := f.entry()
@@ -444,8 +453,10 @@ func (f *SaveForm) warn() {
 		}
 		out = append(out, tui.FormWarning{Field: field, Text: f.text.Lookup(id, at, nameOf(f.target()))})
 	}
-	if why := f.typed(e); why != "" {
-		out = append(out, tui.FormWarning{Field: FieldText, Text: why})
+	for _, why := range []string{f.syntax(e), f.typed(e)} {
+		if why != "" {
+			out = append(out, tui.FormWarning{Field: FieldText, Text: why})
+		}
 	}
 	f.form.SetWarnings(out)
 }
