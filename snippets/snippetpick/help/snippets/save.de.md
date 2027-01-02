@@ -1,6 +1,6 @@
 ---
 title: Snippet anlegen oder ändern
-keywords: [Snippets, Skripte, Neu, Ändern, Speichern, Name, Tags, Variablen, Auswahl, Muster, Taste, eigene Fassung, Passwort]
+keywords: [Snippets, Skripte, Neu, Ändern, Speichern, Name, Tags, Variablen, Auswahl, Shell, bash, zsh, Syntaxfehler, Muster, Taste, eigene Fassung, Passwort]
 ---
 # Snippet anlegen oder ändern
 
@@ -24,11 +24,13 @@ Das Programm bekommt immer genau den Wert, egal was er enthält. Führt das Prog
 
 Eine Shell kann einen Kommentar in einer getippten Zeile als Code lesen und ein `!` neben einem Wert auf ihren Verlauf beziehen. Das Formular warnt in beiden Fällen. Speichern kannst du trotzdem, in der Eingabezeile einer Shell wird der Befehl aber nicht verwendet.
 
+Hat der Befehl einen Syntaxfehler für die gewählte Shell, nennt das Formular Zeile und Zeichen. Versteht ihn nur bash oder zsh, sagt das Formular, was du bei Shell wählen sollst. Speichern kannst du in beiden Fällen. Befehle für PowerShell und sehr lange Befehle werden nicht geprüft.
+
 In PowerShell braucht ein Name direkt neben einem anderen, neben Anführungszeichen oder hinter einem Wort wie `:text` ein einziges Paar Anführungszeichen um alles zusammen, etwa `"{{Name}}{{Version}}"`. Dasselbe gilt in sh, bash und zsh für einen Namen direkt hinter `$$`. Ohne sie lässt sich das Snippet nicht speichern.
 
 ## Wo der Eintrag erscheint
 
-Ist kein System angekreuzt, wird der Eintrag für jedes System angeboten. Shell ist die Shell, für die ein Befehl geschrieben ist: Er wird nur angeboten, wo sie läuft. Unter „Mehr“ stehen ein Muster für Dateinamen wie `*.log`, mit dem das Snippet nur angeboten wird, wo ein Eintrag dazu passt, die Rückfrage vor jeder Verwendung und in manchen Werkzeugen eine Taste.
+Ist kein System angekreuzt, wird der Eintrag für jedes System angeboten. Shell ist die Shell, für die ein Befehl geschrieben ist. Wähle „Allgemein (sh)“ für einen, der in sh, bash und zsh läuft, und bash oder zsh für einen, den nur diese Shell versteht. Ein Befehl für PowerShell wird nur angeboten, wo PowerShell läuft, jeder andere nur, wo sh, bash oder zsh läuft. Unter „Mehr“ stehen ein Muster für Dateinamen wie `*.log`, mit dem das Snippet nur angeboten wird, wo ein Eintrag dazu passt, die Rückfrage vor jeder Verwendung und in manchen Werkzeugen eine Taste.
 
 ## Speicherort und eigene Fassung
 

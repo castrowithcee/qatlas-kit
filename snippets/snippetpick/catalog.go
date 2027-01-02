@@ -119,11 +119,16 @@ const (
 	TextMissingKeep      tui.TextID = "snippetpick.save.missing.keep"
 	TextWarnMissing      tui.TextID = "snippetpick.save.warn.missing"
 	TextWarnMissingAll   tui.TextID = "snippetpick.save.warn.missingall"
+	TextWarnSyntax       tui.TextID = "snippetpick.save.warn.syntax"
+	TextWarnDialect      tui.TextID = "snippetpick.save.warn.dialect"
+	TextWarnDialects     tui.TextID = "snippetpick.save.warn.dialects"
 	TextWarnComment      tui.TextID = "snippetpick.save.warn.comment"
 	TextWarnHistory      tui.TextID = "snippetpick.save.warn.history"
 	TextChoiceYes        tui.TextID = "snippetpick.save.yes"
 	TextChoiceNo         tui.TextID = "snippetpick.save.no"
 	TextChoiceSh         tui.TextID = "snippetpick.save.sh"
+	TextChoiceBash       tui.TextID = "snippetpick.save.bash"
+	TextChoiceZsh        tui.TextID = "snippetpick.save.zsh"
 	TextChoicePowerShell tui.TextID = "snippetpick.save.powershell"
 
 	TextLeaveQuestion     tui.TextID = "snippetpick.save.leave"
@@ -265,7 +270,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextHintPath:         "Below the folder of the scripts, such as backup/notes.sh.",
 			TextHintChoices:      "A comma or enter ends each one. Any other value can still be given.",
 			TextHintTags:         "A comma or enter ends each one.",
-			TextHintShell:        "The shell the command is written for. It is offered only where that shell runs.",
+			TextHintShell:        "The shell the command is written for. For PowerShell it is offered only where that runs, else only where sh, bash or zsh does.",
 			TextHintFiles:        "File name pattern such as *.log. The snippet is offered only if an entry matches.",
 			TextHintConfirm:      "Ask every time before the snippet is used.",
 			TextHintKey:          "The key that uses the snippet in this tool. Optional.",
@@ -278,11 +283,16 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextMissingKeep:      "choose the script it is now",
 			TextWarnMissing:      "The text refers to the script %s, which %s does not hold.",
 			TextWarnMissingAll:   "The text refers to the script %s, but %s holds no scripts yet.",
+			TextWarnSyntax:       "Syntax error for %s in line %d, character %d. Correct the command, or save it anyway.",
+			TextWarnDialect:      "Not every sh reads this command. Choose %s under Shell.",
+			TextWarnDialects:     "Not every sh reads this command. Choose %s or %s under Shell.",
 			TextWarnComment:      "In the input line of a shell this is not used, as it may read the comment before a value as code. Take quotes, brackets, $ and other signs out of the comment, or put it after the last value.",
 			TextWarnHistory:      "In the input line of a shell this is not used, as it may take a ! or ^ for its history and then read a value as code. Put the text with that sign in single quotes, or a blank after the !.",
 			TextChoiceYes:        "yes",
 			TextChoiceNo:         "no",
-			TextChoiceSh:         "sh, bash, zsh",
+			TextChoiceSh:         "General (sh)",
+			TextChoiceBash:       "bash",
+			TextChoiceZsh:        "zsh",
 			TextChoicePowerShell: "PowerShell",
 
 			TextLeaveQuestion:     "Drop what you typed?",
@@ -419,7 +429,7 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextHintPath:         "Unter dem Ordner der Skripte, etwa backup/notizen.sh.",
 			TextHintChoices:      "Komma oder Enter schließt jeden Wert ab. Andere Werte bleiben möglich.",
 			TextHintTags:         "Komma oder Enter schließt jeden Tag ab.",
-			TextHintShell:        "Die Shell, für die der Befehl geschrieben ist. Er wird nur angeboten, wo diese Shell läuft.",
+			TextHintShell:        "Die Shell, für die der Befehl geschrieben ist. Für PowerShell wird er nur angeboten, wo PowerShell läuft, sonst nur, wo sh, bash oder zsh läuft.",
 			TextHintFiles:        "Dateinamenmuster wie *.log. Das Snippet wird nur angeboten, wenn ein Eintrag passt.",
 			TextHintConfirm:      "Vor jeder Verwendung des Snippets fragen.",
 			TextHintKey:          "Die Taste, die das Snippet in diesem Werkzeug verwendet. Optional.",
@@ -432,11 +442,16 @@ func Catalog() i18n.Catalogs[tui.TextID] {
 			TextMissingKeep:      "wähle das Skript, das es jetzt ist",
 			TextWarnMissing:      "Der Text verweist auf das Skript %s, das es in %s nicht gibt.",
 			TextWarnMissingAll:   "Der Text verweist auf das Skript %s, aber in %s gibt es noch keine Skripte.",
+			TextWarnSyntax:       "Syntaxfehler für %s in Zeile %d, Zeichen %d. Berichtige den Befehl oder speichere ihn trotzdem.",
+			TextWarnDialect:      "Nicht jede sh versteht diesen Befehl. Wähle bei Shell %s.",
+			TextWarnDialects:     "Nicht jede sh versteht diesen Befehl. Wähle bei Shell %s oder %s.",
 			TextWarnComment:      "In der Eingabezeile einer Shell wird das nicht verwendet, weil sie den Kommentar vor einem Wert womöglich als Code liest. Nimm Anführungszeichen, Klammern, $ und andere Zeichen aus dem Kommentar oder setze ihn hinter den letzten Wert.",
 			TextWarnHistory:      "In der Eingabezeile einer Shell wird das nicht verwendet, weil sie ein ! oder ^ womöglich auf ihren Verlauf bezieht und dann einen Wert als Code liest. Setze den Text mit diesem Zeichen in einfache Anführungszeichen oder ein Leerzeichen hinter das !.",
 			TextChoiceYes:        "ja",
 			TextChoiceNo:         "nein",
-			TextChoiceSh:         "sh, bash, zsh",
+			TextChoiceSh:         "Allgemein (sh)",
+			TextChoiceBash:       "bash",
+			TextChoiceZsh:        "zsh",
 			TextChoicePowerShell: "PowerShell",
 
 			TextLeaveQuestion:     "Eingaben verwerfen?",

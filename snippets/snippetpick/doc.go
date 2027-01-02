@@ -21,12 +21,12 @@
 // of the filters types a character, and a character typed there goes to the search.
 //
 // Spec.Shell names the shell that runs at the target, snippets.ShellSh or snippets.ShellPowerShell. A command for the
-// other shell is neither listed nor counted. Without a shell it is sh. Spec.Entries are the names the application hands
-// over for {}, such as the selected files. An entry with a files pattern is offered only if one of them matches it, and
-// {} then stands for the matching ones; the pattern is matched with path.Match against the part of each name after its
-// last slash or backslash. Without a pattern {} stands for all of them, also for none. An entry with an invalid pattern,
-// or with a placeholder that package snippets refuses, in a place that would not keep its value apart, is not
-// offered, and the line above the rows counts it.
+// other shell is neither listed nor counted, and one for bash or zsh counts as one for sh. Without a shell it is sh.
+// Spec.Entries are the names the application hands over for {}, such as the selected files. An entry with a files
+// pattern is offered only if one of them matches it, and {} then stands for the matching ones; the pattern is matched
+// with path.Match against the part of each name after its last slash or backslash. Without a pattern {} stands for all
+// of them, also for none. An entry with an invalid pattern, or with a placeholder that package snippets refuses, in a
+// place that would not keep its value apart, is not offered, and the line above the rows counts it.
 //
 // The result is a Result: the entry, the values, the call and the line, with the position of the first {} in it.
 //
@@ -130,10 +130,11 @@
 // typed. It answers with the save key once the entry is written and with the back key once the person leaves.
 //
 // The form has the name, the kind (command, text or script), the text of several lines, the tags with those there are
-// as suggestions, the systems, the shell of a command, the pattern, whether to ask first, and the key in Spec.Tool. A
-// script has its path below the folder of the scripts and its arguments beside its content. A snippet does not become a
-// script afterwards, nor a script a snippet. Each {{name}} in the text, or in the arguments of a script, has a comment, a
-// default and choices as soon as it is typed. They go with the name and come back with it while the form is open.
+// as suggestions, the systems, the shell of a command (sh in general, bash, zsh or PowerShell), the pattern, whether to
+// ask first, and the key in Spec.Tool. A script has its path below the folder of the scripts and its arguments beside
+// its content. A snippet does not become a script afterwards, nor a script a snippet. Each {{name}} in the text, or in
+// the arguments of a script, has a comment, a default and choices as soon as it is typed. They go with the name and
+// come back with it while the form is open.
 //
 // A new entry goes to the own source. Where Spec.Writable names further ones, a choice of all of them stands in the
 // form, with the first own one chosen. Without Writable only own sources are written. Changing an entry of a source
@@ -159,7 +160,9 @@
 //
 // A reference to a script the source does not hold has a warning and a choice of those there are, which changes every
 // such reference in the text. A comment that a shell may read as code, or a ! or ^ it may take for its history, has a
-// warning too, since a window can still use the command. Neither keeps the entry from being saved. Where a field
+// warning too, since a window can still use the command. So has a syntax error that snippets.Snippet.CheckSyntax finds for
+// the chosen shell, with its line and character, and a command for sh in general that only bash or zsh reads, with the
+// shell to choose. They follow what is typed and chosen, and none keeps the entry from being saved. Where a field
 // looks like a password or a token to snippetlist.LooksSecret, saving asks first and names {{token}} as the way to
 // have it asked for. The answer counts for exactly this content. Leaving with changes asks once.
 //

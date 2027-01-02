@@ -10,14 +10,31 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-// Parse splits src into its blocks. It does not change src.
-func Parse(src []byte) (blocks []Block) {
+// Parse splits src, a whole text or a part from its first byte on, into its blocks. It does not change src.
+func Parse(src []byte) []Block { return parseWith(src, true) }
+
+// ParsePart is Parse for a part that does not start at the first byte of its text: it has no frontmatter.
+func ParsePart(src []byte) []Block { return parseWith(src, false) }
+
+func parseWith(src []byte, start bool) (blocks []Block) {
 	defer func() {
 		if recover() != nil {
 			c := newConverter(src)
 			blocks = c.gap(0, len(c.starts), nil)
 		}
 	}()
+	if start {
+		if front, ok := frontmatter(src); ok {
+			// The rest is parsed with the frontmatter blanked out, which keeps every offset and line.
+			rest := bytes.Clone(src)
+			for i := range rest[:front.End] {
+				if rest[i] != '\n' && rest[i] != '\r' {
+					rest[i] = ' '
+				}
+			}
+			return append([]Block{front}, parse(rest)...)
+		}
+	}
 	return parse(src)
 }
 

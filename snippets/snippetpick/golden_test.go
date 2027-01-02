@@ -124,6 +124,14 @@ func TestGoldenForm(t *testing.T) {
 		write(t, p.save, FieldName, "water")
 		write(t, p.save, FieldText, "# don't rush\necho {{bed}} >> notes.txt")
 	}
+	wrong := func(t *testing.T, p *Picker) {
+		write(t, p.save, FieldName, "water")
+		write(t, p.save, FieldText, "echo {{bed}}\nshow ) 'v'")
+	}
+	test := func(t *testing.T, p *Picker) {
+		write(t, p.save, FieldName, "water")
+		write(t, p.save, FieldText, "[[ -f notes.txt ]] && cat notes.txt")
+	}
 	for _, tt := range []struct {
 		name, look    string
 		lang          i18n.Lang
@@ -139,6 +147,11 @@ func TestGoldenForm(t *testing.T) {
 		{"form.typed.narrow.golden", "plain", i18n.English, 36, 40, fresh, "", typed},
 		{"form.typed.low.golden", "plain", i18n.English, 60, 11, fresh, "", typed},
 		{"form.wide.golden", "plain", i18n.English, 130, 24, fresh, "", typed},
+		{"form.syntax.golden", "plain", i18n.English, 80, 44, fresh, "", wrong},
+		{"form.syntax.de.golden", "plain", i18n.German, 130, 30, fresh, "", wrong},
+		{"form.syntax.narrow.golden", "plain", i18n.English, 36, 30, fresh, "", wrong},
+		{"form.syntax.narrow.de.golden", "plain", i18n.German, 36, 30, fresh, "", wrong},
+		{"form.dialect.de.golden", "plain", i18n.German, 80, 30, fresh, "", test},
 		{"form.own.golden", "plain", i18n.English, 80, 44, world, "tidy", nil},
 		{"form.script.golden", "plain", i18n.English, 80, 60, world, "water the beds", nil},
 		{"form.shared.de.golden", "plain", i18n.German, 80, 44, world, "uptime", nil},

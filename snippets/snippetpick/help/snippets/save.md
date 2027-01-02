@@ -1,7 +1,7 @@
 ---
 title: Write or change a snippet
 order: 21
-keywords: [snippets, scripts, new, edit, save, name, tags, variables, choices, pattern, key, own version, password]
+keywords: [snippets, scripts, new, edit, save, name, tags, variables, choices, shell, bash, zsh, syntax error, pattern, key, own version, password]
 screens: [snippets/save]
 ---
 # Write or change a snippet
@@ -26,11 +26,13 @@ The program always gets exactly the value, whatever it holds. If the program its
 
 A shell may read a comment in a typed line as code, and take a `!` beside a value for an entry of its history. The form warns in both cases. You can still save it, but it is not used in the input line of a shell.
 
+If the command has a syntax error for the chosen shell, the form says in which line and at which character. If only bash or zsh reads it, the form says which one to choose under Shell. You can save in both cases. Commands for PowerShell and very long ones are not checked.
+
 In PowerShell a name directly beside another one, beside quotes or after a word such as `:text` needs one pair of quotes around all of it, as in `"{{Name}}{{Version}}"`. The same holds in sh, bash and zsh for a name directly after `$$`. Without them the snippet cannot be saved.
 
 ## Where it shows
 
-Without a system ticked the entry is offered for every system. Shell is the shell a command is written for: it is offered only where that shell runs. Under More there is a pattern for file names such as `*.log`, so the snippet is offered only where an entry matches it, the question before each use, and in some tools a key.
+Without a system ticked the entry is offered for every system. Shell is the shell a command is written for. Choose General (sh) for one that runs in sh, bash and zsh, and bash or zsh for one that only this shell reads. A command for PowerShell is offered only where PowerShell runs, every other one only where sh, bash or zsh does. Under More there is a pattern for file names such as `*.log`, so the snippet is offered only where an entry matches it, the question before each use, and in some tools a key.
 
 ## Save in and your own version
 

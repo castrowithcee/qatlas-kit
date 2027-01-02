@@ -8,6 +8,13 @@
 // paragraphs and table cells hold their inline content as a flat list of spans; code blocks and text blocks hold
 // lines. The text is CommonMark with tables, strikethrough and task check boxes.
 //
+// A first line "---", YAML with names and values and a later line "---" are a block of kind Frontmatter. Its Lines
+// are all its source lines; its Entries give each top-level name and the lines of its value as the source writes
+// them, never as YAML reads them, with comment lines as entries of their own. YAML that cannot be read but looks
+// like names, or whose names do not stand on lines of their own, has no Entries. Anything else, such as a fence
+// without its second one or around no names, is Markdown. ParsePart splits a part that does not start the text
+// and knows no frontmatter; FrontmatterEnd tells how far it could reach.
+//
 // A span or a line holds the visible text with escapes and entities resolved and the bytes it was made from:
 // Span.Offset and Line.Offset name the source byte behind a byte of the visible text. A soft line break is a
 // space, a hard one a span with Break set.
@@ -28,7 +35,8 @@
 // stay within MaxTableCells; a larger one is plain text. The inline markup of a paragraph, heading or cell
 // longer than MaxInlineBytes is plain text, and a paragraph of more than MaxDefinitionLines lines holds no link
 // reference definition; both keep a crafted text from taking the parser quadratic time. A failure of the parser
-// yields the whole text as one Text block instead of a panic. There is no package state.
+// yields the whole text as one Text block instead of a panic. Frontmatter is only recognized up to
+// MaxFrontmatterBytes, and its YAML is read without expanding aliases. There is no package state.
 //
 // # Options
 //
