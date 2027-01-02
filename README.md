@@ -28,6 +28,7 @@ One line per package, in alphabetical order. The package documentation holds the
 - [`cmd/tuidemo`](cmd/tuidemo): shows the terminal building blocks at work with invented data, started with `go run ./cmd/tuidemo`. It is not a template, see [AGENTS.md](AGENTS.md).
 - [`cmd/webdemo`](cmd/webdemo): serves a small browser interface on loopback to try the one-time-code sign-in with invented content, started with `go run ./cmd/webdemo`.
 - [`cobracli`](cobracli): applies the shared flags, help, version and error conventions to a Cobra command tree.
+- [`codelimits`](codelimits): keeps the limits of long files and functions, for all projects and per project, with exceptions and a frozen list, in one YAML file that several programs can share, on this or another host, and lists what of a measurement is over them.
 - [`codemetrics`](codemetrics): measures the content of a source file: lines, Unicode characters and an estimate of the tokens, code, comment and blank lines by language, the longest comment blocks, test files and the length and complexity of functions, without binary and generated files, also for all files of a project on this or another host, with their changes in git and the reuse of earlier results.
 - [`configfile`](configfile): writes configuration documents atomically, with locking, transactions and backups.
 - [`diskusage`](diskusage): finds out what takes the room below a folder of any host of `fsys`, with interim results, hard links counted once and folders it could not read marked; on another host the `du` there counts.
