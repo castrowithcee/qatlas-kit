@@ -81,6 +81,9 @@ func TestLinesWithHistorySignsKeepValuesApart(t *testing.T) {
 		"echo 'a\n^b'\nprintf '%s' '{{v}}' >out\necho D''ONE",
 		`printf '%s' {} >out; echo D''ONE`,
 		`x=a$#{{v}}"{{v}}"' {{v}} '; x=${x#a0}; y={{v}}; x=${x#"$y"}; printf '%s' "${x% "$y" }" >out; echo D''ONE`,
+		"printf '%s' \\\n  {} >out\necho D''ONE",
+		"x='a\n{{v}}'; printf '%s' \"${x#??}\" >out\necho D''ONE",
+		"x=\"a\n{{v}}\"\nprintf '%s' \"${x#??}\" >out\necho D''ONE",
 	}
 	values := slices.Concat(awkward, hostile, severalLines, []string{`\'; touch PWNED; '`, `"; touch PWNED; '`})
 	for _, shell := range typedShells(t) {
@@ -102,9 +105,13 @@ func TestLinesWithHistorySignsKeepValuesApart(t *testing.T) {
 	}
 }
 
-// TestLinesWithSyntaxErrorsKeepValuesApart types commands the shell does not accept, with a value of several
-// lines in every kind of quotes.
+// endQuotes ends single and double quotes that a shell may still be in, and leaves it outside quotes if it is in none.
+const endQuotes = `: \''"\'`
+
+// TestLinesWithSyntaxErrorsKeepValuesApart types commands the shell does not accept, with a value in every kind of
+// quotes.
 func TestLinesWithSyntaxErrorsKeepValuesApart(t *testing.T) {
+	ends := []string{"; touch PWNED; #", "'; touch PWNED; #", `"; touch PWNED; #`, "& touch PWNED &", "| touch PWNED"}
 	for _, shell := range typedShells(t) {
 		for _, command := range []string{
 			`show ) {{v}}`,
@@ -113,19 +120,31 @@ func TestLinesWithSyntaxErrorsKeepValuesApart(t *testing.T) {
 			`show ) "{{v}}"`,
 			`show ) "a {{v}} b"`,
 			`show ) {}`,
+			"show ) 'a\nb' {{v}}",
+			"show ) \"a\nb\" {{v}}",
+			"show ) 'a\nb' '{{v}}'",
+			"show ) \"a\nb\" '{{v}}'",
+			"show ) 'a\nb' \"{{v}}\"",
+			"show ) \"a\nb\" \"{{v}}\"",
+			"show ) 'a\nb {{v}} c'",
+			"show ) \"a\nb {{v}} c\"",
+			"show ) 'a {{v}}\nb {{v}}'",
+			"show ) 'a\nb' {}",
+			"show ) \"a\nb\" {}",
+			"show ) 'a\nb' {{script:a.sh}}",
 		} {
 			if err := CheckTyped(ShellSh, command); err != nil {
 				t.Fatal(err)
 			}
-			for _, value := range slices.Concat(hostile, severalLines) {
-				if !strings.ContainsAny(value, "\n\r") {
+			for _, value := range slices.Concat(hostile, severalLines, ends) {
+				if !strings.ContainsAny(command+value, lineBreaks) {
 					continue
 				}
-				line, _, err := Line(command, Values{Named: map[string]string{"v": value}, List: []string{value, value}})
+				line, _, err := Line(command, Values{Named: map[string]string{"v": value}, List: []string{value, value}, Scripts: map[string]string{"a.sh": value}})
 				if err != nil {
 					t.Fatal(err)
 				}
-				shell.enter(t, line+"\necho D''ONE")
+				shell.enter(t, line+"\n"+endQuotes+"\necho D''ONE")
 			}
 		}
 	}

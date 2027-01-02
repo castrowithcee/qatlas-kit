@@ -111,7 +111,7 @@ func TestNewAndEditFromTheList(t *testing.T) {
 	w.press("enter")
 	w.typeIn("it's")
 	w.press("enter")
-	if r, ok := w.p.Result(); !ok || r.Line != "echo 'it'\\''s'\necho done" || w.stack.Active() {
+	if r, ok := w.p.Result(); !ok || r.Line != "echo $'it\\047s'\necho done" || w.stack.Active() {
 		t.Errorf("result %+v", r)
 	}
 }

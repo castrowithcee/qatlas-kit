@@ -240,11 +240,16 @@ func shellEscape(s string) string { return strings.ReplaceAll(s, "'", `'\''`) }
 // openVariable is the end of a text in which zsh would read the $ of $' ' as the name of a variable, as in $#.
 var openVariable = regexp.MustCompile(`\$[#=~^]+$`)
 
+const lineBreaks = "\n\r"
+
+func otherThanName(r rune) bool { return r >= utf8.RuneSelf || !nameByte(byte(r)) }
+
 // shellOneLine returns put for a value after before in quotes of the kind quote, or 0. A value with a line break gets
-// $' ' there, in which every byte but those of a name is an octal escape.
-func shellOneLine(put func(string) string, before string, quote byte) func(string) string {
+// $' ' there, in which every byte but those of a name is an octal escape, and so does every value with such a byte in a
+// command of several lines.
+func shellOneLine(put func(string) string, before string, quote byte, several bool) func(string) string {
 	return func(s string) string {
-		if !strings.ContainsAny(s, "\n\r") {
+		if !strings.ContainsAny(s, lineBreaks) && !(several && strings.ContainsFunc(s, otherThanName)) {
 			return put(s)
 		}
 		var b strings.Builder
@@ -268,7 +273,8 @@ func shellOneLine(put func(string) string, before string, quote byte) func(strin
 
 // Line returns the command to read or edit, with each value in single quotes for the shell and the list as quoted
 // entries split by spaces. A value or an entry with a line break or a carriage return stands in $' ' with escapes
-// instead, so the line has only the line breaks of the command. bash and zsh read these quotes, dash and fish do not.
+// instead, so the line has only the line breaks of the command. In a command of several lines so does every value and
+// entry with anything but letters, digits, - and _. bash and zsh read these quotes, dash and fish do not.
 // Around a value in double quotes, and around one in $' ' in single quotes, these end before it and begin again after
 // it. listAt is the byte position where the first {} stands in it, or -1 if there is none.
 func Line(command string, v Values) (line string, listAt int, err error) {
@@ -289,6 +295,7 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 	if err != nil {
 		return "", -1, err
 	}
+	several := strings.ContainsAny(command, lineBreaks)
 	var b strings.Builder
 	listAt = -1
 	for _, p := range parts {
@@ -300,7 +307,7 @@ func lineIn(command string, v Values, ps bool) (line string, listAt int, err err
 			put = quote
 		}
 		if !ps {
-			put = shellOneLine(put, b.String(), p.quote)
+			put = shellOneLine(put, b.String(), p.quote, several)
 		}
 		switch p.kind {
 		case 't':
