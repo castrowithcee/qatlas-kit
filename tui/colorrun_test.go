@@ -142,6 +142,7 @@ func TestEditorColorsOfALargeTextWaitForAPause(t *testing.T) {
 	e.Handle(g.finish(e.Recolor(), nil))
 	for i := range 3 {
 		e.press(t, "right right x y")
+		start := time.Now() // the pause starts with Recolor, not with its command
 		cmd := e.Recolor()
 		if cmd == nil || e.Recolor() != nil {
 			t.Fatal("want one command, the pause")
@@ -152,7 +153,6 @@ func TestEditorColorsOfALargeTextWaitForAPause(t *testing.T) {
 		if got := e.roleText(); g.started != 1 || !strings.HasSuffix(got, strings.Repeat("## a\n", lines-1)) {
 			t.Fatalf("while typing: %d runs, %q", g.started, got[:40])
 		}
-		start := time.Now()
 		if e.Handle(cmd()); time.Since(start) < editorColorPause/2 {
 			t.Errorf("the pause took %v", time.Since(start))
 		}
