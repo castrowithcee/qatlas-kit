@@ -12,7 +12,7 @@
 // of that package. Every other file goes to the lexer chroma has for its name, such as Go, Python, PHP,
 // JavaScript, TypeScript, Markdown, SQL, HTML and CSS. Svelte files take the lexer of HTML.
 //
-// A large text takes a while, about half a minute for the longest, so a user interface calls Highlight outside its
+// A large text takes a while, about ten seconds for the longest, so a user interface calls Highlight outside its
 // event loop. Highlighter.Parts hands the sections over in parts, those of the first lines almost at once, and an editor
 // or a text view shows them as they come:
 //

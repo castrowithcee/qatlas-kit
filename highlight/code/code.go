@@ -17,7 +17,7 @@ import (
 
 const (
 	// MaxTextBytes is the longest text of a chroma language that gets sections.
-	MaxTextBytes = 20 << 20
+	MaxTextBytes = 5 << 20
 	// MaxTime is how long a lexer may take without getting ahead in the text before it is given up. A text of which a
 	// lexer reads more in that time may take longer.
 	MaxTime = 2 * time.Second
