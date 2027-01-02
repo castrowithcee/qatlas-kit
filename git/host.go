@@ -41,6 +41,8 @@ type Call struct {
 	Stdin io.Reader
 	// Stdout and Stderr take the output as it comes, each on a goroutine of its own; nil discards it.
 	Stdout, Stderr io.Writer
+	// LowPriority lets this git and what it starts give way to other programs. A Host that cannot do that takes no notice.
+	LowPriority bool
 }
 
 var (

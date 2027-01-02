@@ -1,0 +1,4 @@
+# Invented.
+a: "# not a comment"
+b: 'also # text'  # trailing
+c: x#y

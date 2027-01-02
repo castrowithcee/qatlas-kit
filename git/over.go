@@ -50,7 +50,8 @@ func (o *overHost) Run(ctx context.Context, c Call) (int, error) {
 		return 0, &fsys.Error{Op: fsys.OpRun, Path: c.Dir, Kind: fsys.ErrInvalid}
 	}
 	line = slices.Concat(line, c.Env, []string{"git"}, c.Args)
-	cmd := fsys.Command{Args: line, Dir: c.Dir, Stdin: c.Stdin, Stdout: c.Stdout, Stderr: c.Stderr}
+	cmd := fsys.Command{Args: line, Dir: c.Dir, Stdin: c.Stdin, Stdout: c.Stdout, Stderr: c.Stderr,
+		LowPriority: c.LowPriority}
 	if o.files.Can(fsys.WindowsNames) {
 		if len(c.Secret) > 0 {
 			// There is no sh, and nothing tells how the way hands the settings of env over.

@@ -1,0 +1,6 @@
+# Invented.
+a = "# not a comment"
+b = '''
+# literal text
+'''
+c = 1 # trailing

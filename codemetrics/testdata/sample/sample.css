@@ -1,0 +1,5 @@
+/* Invented */
+a { content: "/* not a comment */"; }
+b { color: red; } /* trailing */
+/* block
+   two */

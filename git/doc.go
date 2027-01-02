@@ -80,6 +80,7 @@
 //
 //   - LocalOptions.LowPriority: lets git and what it starts give way to other programs. Default: the priority of the
 //     application.
+//   - Call.LowPriority: the same for one call of a Host. Over hands it on to the way, which may ignore it. Default: off.
 //   - CloneSpec.Account: logs in at an https address with a user and a password or token. Default: off.
 //   - CloneSpec.TempPrefix: begins the name of the hidden folder of an unfinished clone. Default: that of fsys.
 package git
