@@ -125,25 +125,29 @@ func pending(name string) string { return "{{" + name + "}}" }
 // placeholder for each empty value. from and to are where the value of name stands first in it.
 func (p *Picker) preview(name string) (line string, from, to int) {
 	values := maps.Clone(p.values)
+	var marks []string
 	for n, v := range values {
 		if v == "" {
 			values[n] = pending(n)
+			// In $' ' the mark means the same without the escapes the line gives it.
+			marks = append(marks, `\173\173`+n+`\175\175`, pending(n))
 		}
 	}
+	readable := strings.NewReplacer(marks...)
 	line, _, err := p.line(values)
 	if err != nil {
 		return err.Error(), 0, 0
 	}
-	// Two values that differ in their first character part the line where the value begins, and one that goes on
-	// parts it where it ends, whatever quotes the line has there.
+	// Two values that differ in a letter before the value part the line where it begins, and two that differ in one
+	// after it part it where it ends. A letter leaves the quotes of the value as they are.
 	with := func(value string) string {
 		other := maps.Clone(values)
 		other[name] = value
 		l, _, _ := p.line(other)
-		return l
+		return readable.Replace(l)
 	}
-	const one, other = "\ue000", "\ue001"
-	return line, common(with(one), with(other)), common(line, with(values[name]+one))
+	v := values[name]
+	return readable.Replace(line), common(with("a"+v), with("b"+v)), common(with(v+"a"), with(v+"b"))
 }
 
 // common is the length of the start two texts share, in whole characters.

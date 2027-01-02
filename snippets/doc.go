@@ -273,8 +273,12 @@
 //	            echo "see {{text}}"                   echo "see "$'a\012b'
 //	            echo 'see {{text}}'                   echo 'see '$'a\012b'''
 //
+// In a command of several lines this holds for every value and entry with anything but letters, digits, - and _, also
+// without a line break: with release/1 for version, echo {{version}} gives echo $'release\0571' there.
+//
 // bash, also as sh, and zsh give the command the value as it is. Known limit: a shell that does not know $' ', such as
-// dash, gives the command the text with its escapes, such as $a\012b, and fish refuses the line.
+// dash, gives the command the text with its escapes, such as $a\012b, and fish refuses the line. In a command of several
+// lines this applies to values on one line too.
 //
 // Where quotes would not keep the value apart, the placeholder is refused with ErrQuoted: {} in any quotes, as each
 // entry needs its own, every placeholder in backticks of sh, in $' ' and $" ", in a here-string, in $( ), ${ } or
@@ -343,9 +347,9 @@
 // {{name}} becomes a quoted reference to an argument, also within quotes, and {} becomes "$@", or a reference to
 // each entry where a function, set or shift in the command may change "$@". The arguments are the named values and
 // the files of scripts in order of first use, then the list. Line returns the command to show or edit, with each
-// value in single quotes or, where it has a line break, in $' ', and the byte position of the first {} in it, for the
-// cursor, or -1. It has the line breaks of the command and no others, and is meant for sh. In both forms the shell
-// never reads a value or an entry as a command, and a value with a NUL byte is refused with ErrNUL. On Windows the
+// value in single quotes or, where it or the command has a line break, in $' ', and the byte position of the first {} in
+// it, for the cursor, or -1. It has the line breaks of the command and no others, and is meant for sh. In both forms
+// the shell never reads a value or an entry as a command, and a value with a NUL byte is refused with ErrNUL. On Windows the
 // arguments travel as one command line, which an MSYS sh splits by its own rules, so a value with quotes or a line break
 // may arrive changed there.
 //

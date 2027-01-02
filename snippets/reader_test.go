@@ -24,11 +24,12 @@ func shells(t *testing.T) [][]string {
 	return out
 }
 
-// readBy returns what a command gets for value in a line that shell reads: the value, or the text of its quotes where it
-// has a line break and shell does not know $' '.
-func readBy(t *testing.T, shell []string, value string) string {
+// readBy returns what command gets for value in a line that shell reads: the value, or the text of its quotes where
+// they are $' ' and shell does not know them.
+func readBy(t *testing.T, shell []string, command, value string) string {
 	t.Helper()
-	if !strings.ContainsAny(value, "\n\r") {
+	line := shellOneLine(shellQuote, "", 0, strings.ContainsAny(command, lineBreaks))(value)
+	if !strings.HasPrefix(line, "$'") {
 		return value
 	}
 	out, err := exec.Command(shell[0], append(slices.Clone(shell[1:]), "-c", `printf %s $'\101'`)...).Output()
@@ -38,7 +39,7 @@ func readBy(t *testing.T, shell []string, value string) string {
 	if string(out) == "A" {
 		return value
 	}
-	return strings.ReplaceAll(shellOneLine(shellQuote, "", 0)(value), "'", "")
+	return strings.ReplaceAll(line, "'", "")
 }
 
 var hostile = []string{
@@ -112,7 +113,7 @@ func TestCommandsOfSeveralLines(t *testing.T) {
 			for k, call := range calls {
 				got := value
 				if k == 0 {
-					got = readBy(t, shell, value)
+					got = readBy(t, shell, p.command, value)
 				}
 				cmd := exec.Command(shell[0], append(append(shell[1:len(shell):len(shell)], "-c"), call...)...)
 				cmd.Dir = dir
@@ -202,7 +203,11 @@ func TestListWhereArgumentsChange(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			s = list
 		}
-		if !slices.Equal(s, list) || !slices.Equal(l, list) {
+		var read []string
+		for _, entry := range list {
+			read = append(read, readBy(t, []string{needSh(t)}, command, entry))
+		}
+		if !slices.Equal(s, list) || !slices.Equal(l, read) {
 			t.Errorf("%q: script %q line %q", command, s, l)
 		}
 	}

@@ -52,7 +52,7 @@ func TestQuotesGiveTheSameValue(t *testing.T) {
 
 // TestLineBreaksInValuesAreEscaped fixes the line for values with a line break, which is none in the line for sh.
 func TestLineBreaksInValuesAreEscaped(t *testing.T) {
-	v := Values{Named: map[string]string{"v": "a\n1b", "w": "Grüße!\t$x `y` \"z\" 'w' \\\r", "one": "it's\t!"}, List: []string{"c\nd-e_f", "g h", "\n"}}
+	v := Values{Named: map[string]string{"v": "a\n1b", "w": "Grüße!\t$x `y` \"z\" 'w' \\\r", "one": "it's\t!", "name": "a-1_b"}, List: []string{"c\nd-e_f", "g h", "\n"}}
 	for _, tc := range []struct{ shell, command, want string }{
 		{ShellSh, `echo {{v}}`, `echo $'a\0121b'`},
 		{ShellSh, `echo "{{v}}"`, `echo $'a\0121b'`},
@@ -60,6 +60,7 @@ func TestLineBreaksInValuesAreEscaped(t *testing.T) {
 		{ShellSh, `echo '{{v}}'`, `echo ''$'a\0121b'''`},
 		{ShellSh, `echo 'x {{v}} y'`, `echo 'x '$'a\0121b'' y'`},
 		{ShellSh, "echo {{w}}\nls", `echo $'Gr\303\274\303\237e\041\011\044x\040\140y\140\040\042z\042\040\047w\047\040\134\015'` + "\nls"},
+		{ShellSh, "echo {{one}} '{{one}}' \"{{one}}\" {{name}} '{{name}}' {}\nls", `echo $'it\047s\011\041' ''$'it\047s\011\041''' $'it\047s\011\041' 'a-1_b' 'a-1_b' $'c\012d-e_f' $'g\040h' $'\012'` + "\nls"},
 		{ShellSh, `echo {{one}} {} '{{one}}'`, `echo 'it'\''s	!' $'c\012d-e_f' 'g h' $'\012' 'it'\''s	!'`},
 		{ShellSh, `echo $#{{v}} $=~"{{v}}" $x{{v}} a={{v}}`, `echo $#''$'a\0121b' $=~''$'a\0121b' $x$'a\0121b' a=$'a\0121b'`},
 		{ShellPowerShell, `echo {{v}} "{{v}}" '{{v}}' {}`, "echo 'a\n1b' \"a\n1b\" 'a\n1b' 'c\nd-e_f' 'g h' '\n'"},

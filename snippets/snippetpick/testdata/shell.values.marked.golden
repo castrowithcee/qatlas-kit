@@ -1,7 +1,7 @@
 ship                                                                            
-$ just ship '0.3.0' --to '{{target}}' \                                         
-    --mode 'own' --note '{{note}}' --by '{{who}}'                               
-  echo '0.3.0' '{{retries}}' '27000' '{{until}}'                                
+$ just ship $'0\0563\0560' --to $'{{target}}' \                                 
+    --mode 'own' --note $'{{note}}' --by $'{{who}}'                             
+  echo $'0\0563\0560' $'{{retries}}' '27000' $'{{until}}'                       
   version 0.3.0                                                                #
 > target  _                                                                    #
            ( ) staging >( ) production  ( ) a place with a longer name         #

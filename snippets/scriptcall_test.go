@@ -204,7 +204,7 @@ func TestShScriptsRun(t *testing.T) {
 		want, wantLine := "", ""
 		for _, arg := range append([]string{value, "--x=" + value}, awkward...) {
 			want += arg + "\x00"
-			wantLine += readBy(t, shell, arg) + "\x00"
+			wantLine += readBy(t, shell, "", arg) + "\x00"
 		}
 		call, err := sc.Call(Target{}, v)
 		if err != nil {
@@ -306,7 +306,7 @@ func TestPowerShellScriptsRun(t *testing.T) {
 	}
 	// The line for sh starts PowerShell. Its arguments have line breaks, which not every sh reads.
 	all := shells(t)
-	at := slices.IndexFunc(all, func(shell []string) bool { return readBy(t, shell, "\n") == "\n" })
+	at := slices.IndexFunc(all, func(shell []string) bool { return readBy(t, shell, "", "\n") == "\n" })
 	if at < 0 {
 		t.Skip("no shell that knows $' '")
 	}
