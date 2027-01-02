@@ -65,7 +65,7 @@ func (l *localHost) Run(ctx context.Context, c Call) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	git, err := startFamily(cmd, l.LowPriority)
+	git, err := startFamily(cmd, l.LowPriority || c.LowPriority)
 	if err != nil {
 		pipes.abandon()
 		return 0, startError(ctx, l.files, c.Dir, &fsys.Error{Op: fsys.OpRun, Path: "git", Err: err})
