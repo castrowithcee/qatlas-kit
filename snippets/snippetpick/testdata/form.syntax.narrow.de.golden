@@ -1,0 +1,30 @@
+Snippet !                          #
+Name                               #
+ water                             #
+-----------------------------------#
+Art                                #
+ Befehl                          v #
+-----------------------------------#
+Befehl                             #
+ echo {{bed}}                      #
+ show ) 'v'_                       #
+===================================#
+! Syntaxfehler für Allgemein (sh)  #
+in Zeile 2, Zeichen 6. Berichtige  #
+den Befehl oder speichere ihn      #
+trotzdem.                          #
+Fragt nach bed                     #
+Kommentar oder Beispiel            #
+ leer                              #
+-----------------------------------|
+Vorgabe                            |
+ leer                              |
+-----------------------------------|
+Auswahl (a, b)                     |
+ leer                              |
+-----------------------------------|
+                                   |
+                                   |
+                                   |
+                                    
+       [ Abbrechen ]  [ Speichern ] 

@@ -147,6 +147,7 @@ func TestEveryFieldCanBeChanged(t *testing.T) {
 		"text": func(s *Snippet) { s.Command = "one\n\n  two\n" }, "one line": func(s *Snippet) { s.Command = "ls" },
 		"tags": func(s *Snippet) { s.Tags = []string{"release", "new", "0.30", "null"} }, "no tags": func(s *Snippet) { s.Tags = nil },
 		"os": func(s *Snippet) { s.OS = []string{OSWindows} }, "shell": func(s *Snippet) { s.Shell = ShellPowerShell },
+		"dialect":  func(s *Snippet) { s.Dialect = DialectBash },
 		"comment":  func(s *Snippet) { s.Variables["project"] = Variable{Comment: "new"} },
 		"default":  func(s *Snippet) { s.Variables["project"] = Variable{Comment: "old", Default: "0.10"} },
 		"choices":  func(s *Snippet) { s.Variables["version"] = Variable{Choices: []string{"0.30", "null", "true"}} },

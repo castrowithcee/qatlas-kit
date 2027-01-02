@@ -72,6 +72,25 @@ func (f *SaveForm) check(e entry) (out []tui.FormProblem) {
 	return out
 }
 
+// syntax says where the chosen shell finds a mistake in the command, or which one to choose instead, or nothing.
+func (f *SaveForm) syntax(e entry) string {
+	var wrong *snippets.SyntaxError
+	if e.script || !errors.As(e.CheckSyntax(), &wrong) {
+		return ""
+	}
+	label := func(shell string) string {
+		i := slices.IndexFunc(shellChoices, func(c tui.Choice) bool { return c.ID == tui.ChoiceID(shell) })
+		return f.text.Lookup(shellChoices[i].Label)
+	}
+	switch len(wrong.Fits) {
+	case 0:
+		return f.text.Lookup(TextWarnSyntax, label(cmp.Or(wrong.Dialect, snippets.ShellSh)), wrong.Line, wrong.Column)
+	case 1:
+		return f.text.Lookup(TextWarnDialect, label(wrong.Fits[0]))
+	}
+	return f.text.Lookup(TextWarnDialects, label(wrong.Fits[0]), label(wrong.Fits[1]))
+}
+
 // typed says why a shell may read a value of e as code where a person has the line in its input line, or nothing.
 func (f *SaveForm) typed(e entry) string {
 	if e.kind() != snippets.KindCommand {

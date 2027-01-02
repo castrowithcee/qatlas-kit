@@ -43,6 +43,9 @@ type Snippet struct {
 	Confirm bool `yaml:"confirm,omitempty"`
 	// Shell is the shell the command is written for: "sh" (the default) or "powershell". A text has none.
 	Shell string `yaml:"shell,omitempty"`
+	// Dialect is "bash" or "zsh" where a command of ShellSh is written for that one. Empty means for all of them, and so
+	// does any other value, which is kept. It decides what CheckSyntax accepts, and nothing else.
+	Dialect string `yaml:"dialect,omitempty"`
 	// Variables describe the values of the named placeholders, by name. A placeholder needs no entry.
 	Variables map[string]Variable `yaml:"-"`
 	// Keys maps a tool name to the key that runs the snippet in it.

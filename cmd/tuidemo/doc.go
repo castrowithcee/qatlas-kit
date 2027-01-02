@@ -55,7 +55,8 @@
 // the finished line is shown and run by nothing. One entry refers to a script that is gone, one is for other systems,
 // and what others wrote is shown in full before a person agrees to it. F6 and F7, or the buttons, open the form for a new
 // entry and for the marked one. It writes into the temporary folder: the own source and the one of the team take
-// changes, and changing an entry of the third makes an own version. The other way of the picker runs in a shell:
+// changes, and changing an entry of the third makes an own version. One entry is for bash, so the form warns once
+// General (sh) is chosen for it. The other way of the picker runs in a shell:
 // tuidemo snippets words, with the words as the start filter, draws the list under the input line without taking the
 // screen, lets the chosen line be changed, and prints it once enter is pressed on it a second time; esc ends without
 // a line.
