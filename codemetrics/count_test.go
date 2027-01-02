@@ -205,11 +205,22 @@ func TestPreviewIsValidText(t *testing.T) {
 
 func FuzzMeasure(f *testing.F) {
 	f.Add(uint8(0), []byte("x = \"\\\n/* \r\n'''"))
-	names := []string{"a.go", "a.py", "a.sh", "a.rb", "a.rs", "a.cs", "a.sql", "a.lua", "a.ps1", "a.vue", "a.md", "a"}
+	names := []string{"a.go", "a.py", "a.sh", "a.rb", "a.rs", "a.cs", "a.sql", "a.lua", "a.ps1", "a.vue", "a.md", "a", "a.ts", "a.sh",
+		"a.kt", "a.c", "a.php", "a.java", "a.swift"}
+	f.Add(uint8(0), []byte("package a\n//line x:99\nfunc (T) f() {\n}\n"))
+	f.Add(uint8(1), []byte("class C:\n def f(self):\n  if a: pass\n"))
+	f.Add(uint8(3), []byte("class A\r\n def b; end\r\n def c = 1\r\nend"))
+	f.Add(uint8(12), []byte("class A<T> { f(x = {a}) { g(() => { x ? 1 : 2 }) } }\n"))
+	f.Add(uint8(13), []byte("f() {\n case $1 in a) ;; esac\n}\n"))
 	f.Fuzz(func(t *testing.T, n uint8, data []byte) {
 		m, err := Measure(names[int(n)%len(names)], data)
 		if err == nil && (m.Code+m.Comment > m.Lines || m.Chars > len(data)) {
 			t.Fatalf("%+v", m)
+		}
+		for _, fn := range m.Funcs {
+			if fn.Start < 1 || fn.End < fn.Start || fn.End > m.Lines || fn.Complexity < 1 || fn.Name == "" {
+				t.Fatalf("%+v of %d lines", fn, m.Lines)
+			}
 		}
 	})
 }

@@ -54,6 +54,12 @@ type File struct {
 	Blocks []Block
 	// Test is true for a file that holds tests, by the naming patterns of its language.
 	Test bool
+	// Funcs are the functions of the file in source order, for the languages that have them. Empty for a file
+	// that could not be parsed.
+	Funcs []Func
+	// FuncErr is why a file of such a language has no functions, as a short text that may quote the file; empty
+	// otherwise. The other numbers stay valid.
+	FuncErr string
 }
 
 // EstimatedTokens is a rough estimate of the tokens it takes to read the file, from its characters alone.
@@ -73,18 +79,27 @@ func Measure(path string, data []byte) (File, error) {
 	return measure(path, bytes.NewReader(data))
 }
 
-// measure reads r line by line, so its memory does not grow with the file.
+// measure reads r line by line and keeps at most maxFuncSource of it for the functions, so its memory stays
+// bounded.
 func measure(rel string, r io.Reader) (File, error) {
 	if generatedName(rel) {
 		return File{}, ErrGenerated
 	}
-	chars := &charCounter{}
-	br := bufio.NewReaderSize(io.TeeReader(r, chars), 32<<10)
+	syn := syntaxFor(rel)
+	var find funcFinder
+	if syn != nil {
+		find = funcFinders[syn.name]
+	}
+	chars, src := &charCounter{}, &srcBuffer{}
+	var seen io.Writer = chars
+	if find != nil {
+		seen = io.MultiWriter(chars, src)
+	}
+	br := bufio.NewReaderSize(io.TeeReader(r, seen), 32<<10)
 	head, _ := br.Peek(binarySniff)
 	if bytes.IndexByte(head, 0) >= 0 {
 		return File{}, ErrBinary
 	}
-	syn := syntaxFor(rel)
 	f := File{Path: rel, Language: Other}
 	var sc *scanner
 	if syn != nil {
@@ -109,6 +124,11 @@ func measure(rel string, r io.Reader) (File, error) {
 		if !ok {
 			endRun()
 			f.Chars = chars.total()
+			if find != nil {
+				if err := findFuncs(&f, syn, find, src.b); err != nil {
+					return File{}, err
+				}
+			}
 			return f, nil
 		}
 		f.Lines++
