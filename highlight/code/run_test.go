@@ -32,7 +32,13 @@ func pages(size int) string { return strings.Repeat(page, size/len(page)) }
 
 // Every line of a large text gets its sections, in parts from the first line on.
 func TestLargeHTMLIsColouredWhole(t *testing.T) {
-	text := pages(1 << 20)
+	for _, size := range []int{1 << 20, MaxTextBytes} {
+		t.Run(fmt.Sprintf("%dMiB", size>>20), func(t *testing.T) { checkPages(t, pages(size)) })
+	}
+}
+
+func checkPages(t *testing.T, text string) {
+	t.Helper()
 	h := patient()
 	var out [][]tui.TextSpan
 	parts := 0
@@ -222,7 +228,7 @@ func TestExpensiveText(t *testing.T) {
 }
 
 func BenchmarkParts(b *testing.B) {
-	for _, size := range []int{1, 5, 20} {
+	for _, size := range []int{1, 5} {
 		text := pages(size << 20)
 		b.Run(fmt.Sprintf("%dMiB", size), func(b *testing.B) {
 			b.SetBytes(int64(len(text)))
