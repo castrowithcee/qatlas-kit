@@ -1259,7 +1259,11 @@
 // content, and the status row names a cut. A masked section is uncovered by the application with SetRevealed;
 // the reveal key only asks, through TakeRevealRequest. The roles of the sections are neutral and drawn in the
 // syntax roles of the Palette, those of a state, TextRoleInfo to TextRoleFail, in its colours of states; a package
-// that tells them apart builds the spans, TextView knows no language.
+// that tells them apart builds the spans, TextView knows no language. For a large text TextViewSpec.HighlightParts finds
+// them beside the event loop: the application runs the command of Recolor after every message and gives its message to
+// Handle, and the colours show from the start of the text on as they are found. What is masked in SetText stays so; a
+// section masked in a part only hides its text once it is there, so a secret belongs into SetText. HighlightError says
+// why a text or a part of it stays plain, and SetText ends the run over the text before.
 //
 // A MarkdownView shows a Markdown text formatted and read-only, with the scrolling, search, mouse and status row of a
 // TextView. Every text wraps, in a table within its cells, and a table too narrow for that puts each cell on a row of
@@ -1308,9 +1312,13 @@
 // Modified is false again where it meets the saved text. The colours come from EditorSpec.Highlight: after every
 // message the application runs the command of Recolor, which colours the whole text beside the typing, and gives
 // its message to Handle, also without Highlight, for the search and the formatted display. Until then the colours
-// stay at their text, at most one command runs, and a result for a text that was edited meanwhile is dropped. A line
-// of more than 8 KiB wraps anew about every 8 KiB, and without wrapping the lines beside that of the cursor move
-// along to the side by at most 1024 cells, so a drawing costs the same in a text of one line.
+// stay at their text, at most one command runs, and a result for a text that was edited meanwhile is dropped.
+// EditorSpec.HighlightParts finds the colours in parts, for texts that take a while: they show from the start of the
+// text on as they are found, an edit or Load ends the run, and where a run fails the lines behind keep what they had,
+// and HighlightError says why. In a text of more than 64 KiB a run starts once no key was pressed for 0.3 s, and
+// later, up to 1.2 s, where typing ended the runs before. A line of more than 8 KiB wraps anew about every 8 KiB, and
+// without wrapping the lines beside that of the cursor move along to the side by at most 1024 cells, so a drawing
+// costs the same in a text of one line.
 //
 // Editor.ReplaceRanges replaces several ranges as one undo step, such as the values an application fills in.
 // An EditorRange is in bytes of the text Snapshot returned, so it needs no conversion for line ends, tabs or
@@ -2136,6 +2144,8 @@
 //   - TextViewSpec.MaxLines, MaxLineRunes: the lines kept and the characters of a line. Default:
 //     TextViewDefaultLines and TextViewDefaultLineRunes.
 //   - TextViewSpec.Wrap, Numbers: the start state of the two switches. Default: false each.
+//   - TextViewSpec.HighlightParts: finds the sections of a text in parts, such as highlight.Parts with a file name.
+//     Default: nil, the sections given to SetText.
 //   - TextViewKeys.First, Last, Reveal: jump to the ends and ask to uncover masked sections. Default: empty,
 //     no key; the application calls SetRevealed.
 //   - MarkdownViewSpec.MaxBytes: the largest text that is formatted, up to MarkdownMaxBytes. Default:
@@ -2151,6 +2161,8 @@
 //     anew. Default: false.
 //   - EditorSpec.Highlight: the sections of a text, such as highlight.Highlight with a file name; masking has no
 //     effect in an editor. Default: nil, plain text.
+//   - EditorSpec.HighlightParts: the same in parts, such as highlight.Parts with a file name; not together with
+//     Highlight. Default: nil.
 //   - EditorSpec.Formatted: the start state of the formatted display. Default: false.
 //   - EditorSpec.MaxFormatBytes: the largest text that is formatted, up to MarkdownMaxBytes. Default:
 //     MarkdownDefaultBytes.

@@ -3,6 +3,7 @@ package tui
 import (
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -11,85 +12,105 @@ import (
 // are dropped until the next result, as each moves the colours of every later line.
 const editorSplices = 16
 
-// editorColors are the coloured sections of every line as the last result gave them, kept at their text
+// A run over a text of more than editorColorsAtOnce starts only once no key was pressed for editorColorPause, so typing
+// does not begin it again and again. Each run that a key ends doubles the pause, up to editorColorPauseMax, until one
+// reaches its end.
+const (
+	editorColorsAtOnce  = 64 << 10
+	editorColorPause    = 300 * time.Millisecond
+	editorColorPauseMax = 4 * editorColorPause
+)
+
+// editorColors are the coloured sections of every line as the last results gave them, kept at their text
 // through the edits since.
 type editorColors struct {
+	coloring
 	lines    [][]textRun // a missing line is plain
-	revision uint64      // the text the last result was made from
-	running  bool
+	revision uint64      // the text whose run is done
+	running  uint64      // the text of the run
+	edited   bool        // since the last run or pause began
+	pausing  bool
+	pause    time.Duration // the next one, at least editorColorPause
 	splices  int
 }
 
-// editorColored is the result of Recolor for the editor that asked.
-type editorColored struct {
-	editor   *Editor
-	revision uint64
-	lines    [][]textRun
-}
+// editorPaused is the end of a pause before the next run.
+type editorPaused struct{ editor *Editor }
 
-// Recolor returns the command for the work that takes the whole text: it runs EditorSpec.Highlight, splits the text
-// for the formatted display and, in a large text, searches. It is nil while that work runs or nothing is due. The
-// application calls it after every message, hands the command to the runtime and its message to Handle. Until then
-// the text keeps the colours it had.
+// Recolor returns the command for the work that takes the whole text: it runs EditorSpec.Highlight or HighlightParts,
+// splits the text for the formatted display and, in a large text, searches. It is nil while that work runs or nothing is
+// due. The application calls it after every message, hands the command to the runtime and its message to Handle. Until
+// then the text keeps the colours it had.
 func (e *Editor) Recolor() tea.Cmd {
 	return tea.Batch(e.recolor(), e.searchAll(), e.reformat())
 }
 
+// HighlightError is why the last run of EditorSpec.HighlightParts left the text or a part of it without colours. It is
+// nil while the first run over a loaded text goes on and where that function gives no error.
+func (e *Editor) HighlightError() error { return e.colors.err }
+
 func (e *Editor) recolor() tea.Cmd {
+	c := &e.colors
+	if c.run != nil {
+		return c.next()
+	}
 	revision := e.m.revision()
-	if e.spec.Highlight == nil || e.colors.running || e.colors.revision == revision {
+	if e.spec.Highlight == nil && e.spec.HighlightParts == nil || c.pausing || c.revision == revision {
 		return nil
 	}
-	e.colors.running = true
-	text := e.m.text.frozen()
-	highlight := e.spec.Highlight
-	return func() tea.Msg {
-		s := text.String()
-		return editorColored{e, revision, colorRuns(s, highlight(s))}
+	wait := c.edited && e.m.text.size > editorColorsAtOnce
+	c.edited = false
+	if wait {
+		c.pausing = true
+		return tea.Tick(max(c.pause, editorColorPause), func(time.Time) tea.Msg { return editorPaused{e} })
 	}
+	c.running = revision
+	return c.start(colorJob{text: e.m.text.frozen().String, lines: lineRuns, parts: e.spec.HighlightParts, whole: e.spec.Highlight})
 }
 
 // Handle takes the message of a command of Recolor and reports whether msg was one of this editor. The result
 // for a text that was edited meanwhile is dropped; the next Recolor asks again.
 func (e *Editor) Handle(msg tea.Msg) bool {
-	if m, ok := msg.(editorFound); ok && m.editor == e {
-		e.found(m)
-		return true
+	switch m := msg.(type) {
+	case editorFound:
+		if m.editor == e {
+			e.found(m)
+			return true
+		}
+	case editorFormatted:
+		if m.editor == e {
+			e.formatted(m)
+			return true
+		}
+	case editorPaused:
+		if m.editor == e {
+			e.colors.pausing = false
+			return true
+		}
+	case colorPart:
+		if m.run == e.colors.run {
+			e.colors.put(m)
+			return true
+		}
 	}
-	if m, ok := msg.(editorFormatted); ok && m.editor == e {
-		e.formatted(m)
-		return true
-	}
-	m, ok := msg.(editorColored)
-	if !ok || m.editor != e {
-		return false
-	}
-	e.colors.running = false
-	if m.revision == e.m.revision() {
-		e.colors.lines, e.colors.revision = m.lines, m.revision
-	}
-	return true
+	return false
 }
 
-// colorRuns checks the sections of every line of text.
-func colorRuns(text string, spans [][]TextSpan) [][]textRun {
-	var out [][]textRun
-	for i := range spans {
-		line, rest, ok := strings.Cut(text, "\n")
-		if ok {
-			line = strings.TrimSuffix(line, "\r")
+// put takes the colours of the next lines over those before. Behind the lines of a run that did not reach the end the
+// colours stay as they were.
+func (c *editorColors) put(m colorPart) {
+	first, lines, done := c.take(m)
+	n := copy(c.lines[min(first, len(c.lines)):], lines)
+	c.lines = append(c.lines, lines[n:]...)
+	switch {
+	case done:
+		c.revision, c.pause = c.running, 0
+		if c.err == nil {
+			c.lines = c.lines[:first+len(lines)]
 		}
-		if len(spans[i]) > 0 {
-			if out == nil {
-				out = make([][]textRun, len(spans))
-			}
-			out[i] = normalizeSpans(line, spans[i])
-		}
-		if text = rest; !ok {
-			break
-		}
+	case m.done:
+		c.pause = min(max(2*c.pause, 2*editorColorPause), editorColorPauseMax)
 	}
-	return out
 }
 
 // swapping moves the colours, the matches and the formatted blocks along before the text takes a replacement.
@@ -97,7 +118,8 @@ func (e *Editor) swapping(at int, removed, inserted string) {
 	e.search.swap(at, len(removed), len(inserted), e.m.text.size)
 	e.format.swap(formatEdit{at, len(removed), len(inserted), e.m.text.size})
 	// Undo may lead back to the coloured text, but what was deleted on the way came back plain.
-	e.colors.revision = 0
+	e.colors.revision, e.colors.edited = 0, true
+	e.colors.stop()
 	if len(e.colors.lines) > 0 {
 		line := e.m.text.lineAt(at)
 		e.colors.swap(line, at-e.m.text.lineStart(line), removed, inserted)

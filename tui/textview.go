@@ -109,6 +109,9 @@ type TextViewSpec struct {
 	MaxLines, MaxLineRunes int
 	// Wrap and Numbers are the start state of the two switches.
 	Wrap, Numbers bool
+	// HighlightParts finds the sections of every text given to SetText, such as highlight.Parts with a file name.
+	// Recolor runs it outside of the view. Nil leaves the text with the sections SetText got.
+	HighlightParts HighlightParts
 }
 
 type textRun struct {
@@ -147,6 +150,10 @@ type TextView struct {
 	lines []textViewLine
 	total int // lines the text had before the limit
 	short int // lines cut at the limit of their length
+
+	colors coloring
+	source string             // the text still to be coloured
+	masks  map[int][]TextSpan // the masked sections SetText got, by line
 
 	top, topSub int // first shown line, and its first shown row where it wraps
 
@@ -211,8 +218,12 @@ func NewTextView(spec TextViewSpec, keys *Keymap, text Translator) (*TextView, e
 // SetText replaces the text. A line break is "\n" or "\r\n", and one at the very end of the text ends its
 // last line instead of adding an empty one. spans[i] are the sections of line i, as TextSpan describes; a
 // list shorter than the lines leaves the rest plain, and entries past the last line are ignored. The view
-// starts at the top, hides every masked section again and keeps the search text.
+// starts at the top, hides every masked section again and keeps the search text. With HighlightParts the sections given
+// here stand until Recolor finds the others; what is masked here stays so, and a secret belongs here, as the text is
+// shown before those come.
 func (v *TextView) SetText(text string, spans [][]TextSpan) {
+	v.colors.stop()
+	v.colors.err, v.source, v.masks = nil, "", nil
 	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.TrimSuffix(text, "\n")
 	v.lines, v.total, v.short = nil, 0, 0
@@ -220,6 +231,7 @@ func (v *TextView) SetText(text string, spans [][]TextSpan) {
 	v.hasCur, v.revealed, v.askedReveal, v.hasMasked = false, false, false, false
 	v.sel = textRange{}
 	if text != "" {
+		whole := text
 		v.total = strings.Count(text, "\n") + 1
 		for i := 0; i < v.total && len(v.lines) < v.spec.MaxLines; i++ {
 			var line string
@@ -231,11 +243,13 @@ func (v *TextView) SetText(text string, spans [][]TextSpan) {
 			}
 			if i < len(spans) {
 				ln.runs = normalizeSpans(ln.text, spans[i])
-				for _, r := range ln.runs {
-					v.hasMasked = v.hasMasked || r.masked
-				}
+				v.hasMasked = v.hasMasked || maskedBytes(ln.runs) > 0
+				v.keepMasks(i, spans[i])
 			}
 			v.lines = append(v.lines, ln)
+		}
+		if v.spec.HighlightParts != nil {
+			v.source = whole[:len(whole)-len(text)]
 		}
 	}
 	v.queryChanged()
