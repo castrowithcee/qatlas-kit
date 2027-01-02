@@ -70,21 +70,27 @@ imports this package contains them. Each keeps its own license; the license text
 | [`golang.org/x/sys`](https://pkg.go.dev/golang.org/x/sys) | Copyright 2009 The Go Authors | BSD-3-Clause | System calls of the runtime |
 
 The WebAssembly module is a build of [PDFium](https://pdfium.googlesource.com/pdfium/) with the components below
-compiled into it. `go-pdfium` ships no license texts for them; they are published with their sources, those of the
-libraries PDFium bundles below `third_party` in its repository.
+compiled into it. `go-pdfium` ships no license texts for them, so the kit does:
+[`pdf/PDFIUM_LICENSES.txt`](pdf/PDFIUM_LICENSES.txt) holds the unchanged text of each component. An application that
+imports `pdf` passes this file on with its program.
 
 | Component | Copyright | License | Role |
 | --- | --- | --- | --- |
 | PDFium | Copyright 2014 The PDFium Authors | BSD-3-Clause and Apache-2.0 | PDF engine |
 | Anti-Grain Geometry 2.3 | Copyright (C) 2002-2005 Maxim Shemanarev | AGG 2.3 permissive licence | Rasterizer |
 | Abseil | Copyright The Abseil Authors | Apache-2.0 | C++ support library |
+| Brotli | Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors | MIT | Compression |
+| dragonbox | Copyright The dragonbox authors | BSL-1.0, by choice instead of Apache-2.0 with LLVM exceptions | Numbers as text |
+| fast_float | Copyright (c) 2021 The fast_float authors | MIT, by choice instead of Apache-2.0 or BSL-1.0 | Numbers from text |
 | FreeType | Copyright The FreeType Project | FTL | Fonts. Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved. |
+| HarfBuzz | Copyright The HarfBuzz authors, in full in the license text | Old MIT license | Subsets of fonts |
+| Highway | Copyright (c) The Highway Project Authors | Apache-2.0 or BSD-3-Clause | SIMD support library |
 | ICU | Copyright Unicode, Inc. | Unicode-3.0 | Unicode support |
 | libjpeg-turbo | Copyright (C) 1991-2024 The libjpeg-turbo Project and many others | IJG, BSD-3-Clause and Zlib | JPEG. This software is based in part on the work of the Independent JPEG Group. |
 | OpenJPEG | Copyright The OpenJPEG authors | BSD-2-Clause | JPEG 2000 |
 | Little CMS | Copyright Marti Maria Saguer | MIT | Colour profiles |
 | zlib | Copyright Jean-loup Gailly and Mark Adler | Zlib | Compression |
-| Emscripten, musl and libc++ | The Emscripten, musl and LLVM authors | MIT, and Apache-2.0 with LLVM exceptions | C and C++ runtime of the module |
+| Emscripten, musl, libc++, libc++abi and compiler-rt | The Emscripten, musl and LLVM authors | MIT, and Apache-2.0 with LLVM exceptions | C and C++ runtime of the module |
 
 ## Markdown
 
