@@ -21,7 +21,7 @@ func (k schema) below(key string) (sub schema, known bool) {
 
 var (
 	anyKey = schema{"*": nil}
-	inFile = schema{"name": nil, "command": nil, "tags": nil, "files": nil, "confirm": nil, "shell": nil, "keys": anyKey}
+	inFile = schema{"name": nil, "command": nil, "tags": nil, "files": nil, "confirm": nil, "shell": nil, dialectKey: nil, "keys": anyKey}
 )
 
 // Op is one change of a collection, made by Add, Change, Replace or Remove.
@@ -92,7 +92,7 @@ func Change(name string, change func(*Snippet) error) Op {
 		if err := n.Encode(s); err != nil {
 			return err
 		}
-		merge(c.seq.Content[i], &old, &n, inFile)
+		merge(c.seq.Content[i], &old, &n, inFile.keeping(c.seq.Content[i]))
 		c.items[i] = s
 		return nil
 	}

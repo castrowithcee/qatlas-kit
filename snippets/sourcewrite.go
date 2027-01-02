@@ -21,7 +21,7 @@ import (
 const newContent = "new"
 
 var inSource = schema{
-	"name": nil, "kind": nil, "text": nil, "tags": nil, "os": nil, "files": nil, "confirm": nil, "shell": nil, "keys": anyKey,
+	"name": nil, "kind": nil, "text": nil, "tags": nil, "os": nil, "files": nil, "confirm": nil, "shell": nil, dialectKey: nil, "keys": anyKey,
 	"variables": {"*": {"comment": nil, "default": nil, "choices": nil}}, "replaces": nil,
 	"translations": translationSchema,
 }
@@ -103,7 +103,7 @@ func changed(file string, doc *yaml.Node, read, sn Snippet) ([]byte, Snippet, er
 	if err := errors.Join(errOld, errNext); err != nil {
 		return nil, Snippet{}, err
 	}
-	merge(doc.Content[0], old, next, inSource)
+	merge(doc.Content[0], old, next, inSource.keeping(doc.Content[0]))
 	return encodeSnippet(file, doc, sn)
 }
 
@@ -212,6 +212,7 @@ func fieldsNode(sn Snippet) mappingNode {
 		n.put("confirm", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
 	}
 	n.putText("shell", sn.Shell)
+	n.putText(dialectKey, sn.Dialect)
 	if len(sn.Variables) > 0 {
 		variables := mapping()
 		for _, name := range slices.Sorted(maps.Keys(sn.Variables)) {

@@ -1,0 +1,30 @@
+Snippet !                          #
+Name                               #
+ water                             #
+-----------------------------------#
+Kind                               #
+ command                         v #
+-----------------------------------#
+Command                            #
+ echo {{bed}}                      #
+ show ) 'v'_                       #
+===================================#
+! Syntax error for General (sh) in #
+line 2, character 6. Correct the   #
+command, or save it anyway.        #
+Asks for bed                       #
+Comment or example                 #
+ empty                             #
+-----------------------------------#
+Default                            #
+ empty                             #
+-----------------------------------#
+Choices (a, b)                     |
+ empty                             |
+-----------------------------------|
+Where it shows                     |
+Tags                               |
+ empty                             |
+-----------------------------------|
+                                    
+               [ Cancel ]  [ Save ] 
