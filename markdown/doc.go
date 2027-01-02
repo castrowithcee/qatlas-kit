@@ -10,7 +10,9 @@
 //
 // A first line "---", YAML with names and values and a later line "---" are a block of kind Frontmatter. Its Lines
 // are all its source lines; its Entries give each top-level name and the lines of its value as the source writes
-// them, never as YAML reads them, with comment lines as entries of their own. YAML that cannot be read but looks
+// them, never as YAML reads them, with comment lines as entries of their own. Entry.Folds marks the lines that go on the
+// one before them as running text: those of a folded block scalar, written with >, and of a plain value without quotes,
+// but for a blank line, one with more indent than the value and the line behind either. YAML that cannot be read but looks
 // like names, or whose names do not stand on lines of their own, has no Entries. Anything else, such as a fence
 // without its second one or around no names, is Markdown. ParsePart splits a part that does not start the text
 // and knows no frontmatter; FrontmatterEnd tells how far it could reach.

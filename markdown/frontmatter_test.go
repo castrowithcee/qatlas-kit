@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// frontOf writes the entries as name=value lines, "#" before a comment, and checks that each text is in the source
+// frontOf writes the entries as name=value lines, "#" before a comment and "+" where the value goes on, and checks that each text is in the source
 // where its range says.
 func frontOf(t *testing.T, src string) (kinds []Kind, entries []string) {
 	t.Helper()
@@ -31,15 +31,24 @@ func frontOf(t *testing.T, src string) (kinds []Kind, entries []string) {
 		return kinds, entries
 	}
 	for _, e := range b.Entries {
-		var values []string
-		for _, v := range e.Value {
-			values = append(values, check(v))
+		if e.Folds != nil && len(e.Folds) != len(e.Value) {
+			t.Errorf("%q: %d folds for %d lines", src, len(e.Folds), len(e.Value))
+		}
+		value := ""
+		for i, v := range e.Value {
+			switch {
+			case e.Folds != nil && e.Folds[i]:
+				value += "+"
+			case i > 0:
+				value += "|"
+			}
+			value += check(v)
 		}
 		name := check(e.Name)
 		if e.Comment {
 			name = "#"
 		}
-		entries = append(entries, name+"="+strings.Join(values, "|"))
+		entries = append(entries, name+"="+value)
 	}
 	return kinds, entries
 }
@@ -50,7 +59,20 @@ func TestParseFrontmatter(t *testing.T) {
 		want      []string // nil: no frontmatter
 	}{
 		{"plain values", "---\ntitle: A thing\ndate: 2001-02-03\nflag: yes\nid: 0123\n---\n", []string{"title=A thing", "date=2001-02-03", "flag=yes", "id=0123"}},
-		{"folded and literal", "---\na: >\n  one\n  two\nb: |-\n  x\n\n    y\nc: 1\n---\n", []string{"a=one|two", "b=x||  y", "c=1"}},
+		{"folded and literal", "---\na: >\n  one\n  two\nb: |-\n  x\n\n    y\nc: 1\n---\n", []string{"a=one+two", "b=x||  y", "c=1"}},
+		{"folded with blank and deeper lines", "---\na: >-\n\n  one\n  two\n\n  three\n    deep\n    deeper\n  four\n  # five\n---\n", []string{"a=|one+two||three|  deep|  deeper|four+# five"}},
+		{"folded with a tab", "---\na: >\n  one\n  \ttwo\n  three\n---\n", []string{"a=one|\ttwo|three"}},
+		{"folded with an indent", "---\na: >2+\n   one\n   two\nb: >+1\n one\n two\n---\n", []string{"a=one|two", "b=one+two"}},
+		{"folded with a comment or an anchor", "---\na: > # note\n  one\n  two\nb: &x >\n  one\n  two\nc: !!str >\n  one\n  two\n---\n",
+			[]string{"a=> # note|one+two", "b=&x >|one+two", "c=!!str >|one+two"}},
+		{"plain over lines", "---\na: one\n  two\n\n  three\n  four\nb:\n  one\n  two\n  # note\nc: 'one\n  two'\nd: \"one\n  two\"\ne: one\n    deep\n  two\n---\n",
+			[]string{"a=one+two||three+four", "b=one+two|# note", "c='one|two'", "d=\"one|two\"", "e=one|  deep|two"}},
+		{"plain below a comment, an anchor or a tag", "---\na: # note\n  one\n  two\nb: &x\n  one\n  two\nc: !!str\n  one\nd: &y one\n  two\ne:\n  &z\n  one\n  two\n---\n",
+			[]string{"a=# note|one+two", "b=&x|one+two", "c=!!str|one", "d=&y one+two", "e=&z|one+two"}},
+		{"folded with the indicator below", "---\na:\n  >\n  one\n  two\nb: &x\n  >-\n    one\n    two\nc: !<tag:yaml.org,2002:str> >2\n   one\n   two\n---\n",
+			[]string{"a=>|one+two", "b=&x|>-|  one+  two", "c=!<tag:yaml.org,2002:str> >2|one|two"}},
+		{"comments behind a folded value", "---\na: >2-\n# c\n  # d\n  # e\nb: >\n  one\n # c\n # d\n---\n", []string{"a=", "#=# c", "=# d|# e", "b= one|# c|# d"}},
+		{"folded, CRLF", "---\r\na: >\r\n  one\r\n  two\r\n---\r\n", []string{"a=one+two"}},
 		{"lists and nested", "---\ntags:\n- a\n- b\nm:\n  k: v\n  l:\n    - 1\n---\n", []string{"tags=- a|- b", "m=k: v|l:|  - 1"}},
 		{"empty value", "---\na:\nb: ''\n---\n", []string{"a=", "b=''"}},
 		{"comments", "---\n# top\na: 1 # side\n# between\nb:\n  # in\n  - c\n---\n", []string{"#=# top", "a=1 # side", "#=# between", "b=# in|- c"}},

@@ -13,6 +13,9 @@ import (
 type Entry struct {
 	Name  Line   // no text for a comment and for lines that go on behind one
 	Value []Line // without line ends; the first may stand behind the name on its line
+	// Folds says for each line of Value whether it goes on the text of the line before it, because YAML reads the line
+	// break between them as a space; nil where none does.
+	Folds []bool
 	// Comment says that Value is a comment line of its own.
 	Comment bool
 }
@@ -82,6 +85,7 @@ func entries(lines []Line, m *yaml.Node) []Entry {
 		return nil
 	}
 	var names []Line
+	var values []*yaml.Node
 	var at []int
 	for i := 0; i < len(m.Content); i += 2 {
 		line, col := m.Content[i].Line-1, m.Content[i].Column-1
@@ -98,6 +102,7 @@ func entries(lines []Line, m *yaml.Node) []Entry {
 		}
 		names = append(names, Line{Text: l.Text[col : col+n], Range: Range{l.Start + col, l.Start + col + n}})
 		at = append(at, line)
+		values = append(values, m.Content[i+1])
 	}
 	var out []Entry
 	comment := func(l Line) {
@@ -130,11 +135,13 @@ func entries(lines []Line, m *yaml.Node) []Entry {
 		e := Entry{Name: name}
 		behind := col + len(name.Text) + 1 // behind the colon
 		behind = min(behind+strings.IndexByte(first.Text[behind-1:], ':'), len(first.Text))
-		if t := strings.TrimLeft(first.Text[behind:], " \t"); t != "" && !frontmatterIndicator.MatchString(strings.TrimRight(t, " \t")) {
+		t := strings.TrimLeft(first.Text[behind:], " \t")
+		if t != "" && !frontmatterIndicator.MatchString(strings.TrimRight(t, " \t")) {
 			e.Value = []Line{cutLine(first, len(first.Text)-len(t))}
 		}
+		folds := foldedLines(values[k], t, rest, col, indent)
 		var blank []Line // kept only where the value goes on
-		for _, l := range rest {
+		for i, l := range rest {
 			switch {
 			case strings.TrimSpace(l.Text) == "":
 				blank = append(blank, cutLine(l, len(l.Text)))
@@ -145,6 +152,10 @@ func entries(lines []Line, m *yaml.Node) []Entry {
 			default:
 				e.Value = append(append(e.Value, blank...), cutLine(l, max(indent, 0)))
 				blank = nil
+				if folds[i] && len(e.Value) > 1 {
+					e.Folds = append(e.Folds, make([]bool, len(e.Value)-len(e.Folds))...)
+					e.Folds[len(e.Value)-1] = true
+				}
 			}
 		}
 		out = append(out, e)
@@ -153,10 +164,76 @@ func entries(lines []Line, m *yaml.Node) []Entry {
 	kept := out[:0]
 	for _, e := range out {
 		if e.Name.Text != "" || len(e.Value) > 0 {
+			if e.Folds != nil {
+				e.Folds = append(e.Folds, make([]bool, len(e.Value)-len(e.Folds))...)
+			}
 			kept = append(kept, e)
 		}
 	}
 	return kept
+}
+
+// foldedLines says which lines below a name go on the line before them in the value: those of a folded block scalar
+// and of a plain one. head is what stands behind the name, col the column of the name and indent what the lines share.
+// A line next to a blank one or with more indent than the value keeps its break.
+func foldedLines(value *yaml.Node, head string, lines []Line, col, indent int) []bool {
+	folds := make([]bool, len(lines))
+	const styles = yaml.FoldedStyle | yaml.LiteralStyle | yaml.SingleQuotedStyle | yaml.DoubleQuotedStyle
+	style := value.Style & styles
+	if value.Kind != yaml.ScalarNode || style != 0 && style != yaml.FoldedStyle {
+		return folds
+	}
+	plain := style == 0
+	started := false // the text of a plain value, or the indicator of a folded one, was found
+	before := false  // the line before is text that can be gone on
+	start := func(t string) {
+		switch t = behindProperties(t); {
+		case plain:
+			started = t != "" && t[0] != '#'
+			before = started
+		case strings.HasPrefix(t, ">"):
+			started, indent = true, -1
+			t = strings.TrimLeft(t[1:], "+-")
+			if t != "" && t[0] >= '1' && t[0] <= '9' {
+				indent = col + int(t[0]-'0')
+			}
+		}
+	}
+	start(head)
+	for i, l := range lines {
+		t := strings.TrimLeft(l.Text, " ")
+		if strings.TrimSpace(t) == "" {
+			before = false
+			continue
+		}
+		if !started {
+			start(strings.TrimLeft(t, "\t"))
+			continue
+		}
+		n := len(l.Text) - len(t)
+		if indent < 0 {
+			indent = max(n, col+1)
+		}
+		if plain && t[0] == '#' || !plain && n < indent {
+			break // a comment behind the value
+		}
+		text := n == indent && t[0] != '\t'
+		folds[i] = before && text
+		before = text
+	}
+	return folds
+}
+
+// behindProperties is s without the anchor and the tag in front of a value.
+func behindProperties(s string) string {
+	for s != "" && (s[0] == '&' || s[0] == '!') {
+		n := strings.IndexAny(s, " \t")
+		if n < 0 {
+			return ""
+		}
+		s = strings.TrimLeft(s[n:], " \t")
+	}
+	return s
 }
 
 func cutLine(l Line, n int) Line {
