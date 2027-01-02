@@ -149,6 +149,8 @@ func (d *markdownDoc) layout(i int, f markdownForm) *markdownRows {
 		for _, cells := range wrapMarkdown(fields[0], room) {
 			add(lead, cells)
 		}
+	case markdownFront:
+		d.layoutFront(p, fields, f, room, rule, add)
 	case markdownTableRow:
 		d.layoutRow(p, fields, f, room, rule, add)
 	default:

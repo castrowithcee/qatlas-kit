@@ -28,6 +28,7 @@ const (
 	markdownRule
 	markdownTableRow
 	markdownRowSource // a table row too long for columns
+	markdownFront     // a line of frontmatter
 )
 
 // markdownPiece is what is laid out at once: a paragraph, a heading, a line of code or a row of a table, or a part of
@@ -62,6 +63,7 @@ type markdownDoc struct {
 	tables map[*markdown.Block]*markdownColumns
 	colors map[*markdown.Block][][]textRun
 	codes  []*markdown.Block
+	fronts map[*markdown.Block]*markdownFrontBlock
 	links  []markdownLinkAt
 	// short are the links that do not repeat a target shown before, see addLinks.
 	short map[*markdown.Link]bool
@@ -117,6 +119,8 @@ func (d *markdownDoc) addBlocks(blocks []markdown.Block, lead *markdownLead, apa
 			d.add(markdownPiece{block: b, lead: lead, kind: markdownRule})
 		case markdown.KindTable:
 			d.addTable(b, lead, links)
+		case markdown.KindFrontmatter:
+			d.addFront(b, lead)
 		default:
 			d.addLines(b, lead, markdownPlain)
 		}
@@ -299,6 +303,8 @@ func (d *markdownDoc) srcOf(i int) int {
 	switch {
 	case p.idx == 0 && p.from == 0:
 		return b.Start
+	case p.kind == markdownFront:
+		return d.fronts[b].lines[p.idx].srcOf(p.from)
 	case p.kind == markdownTableRow:
 		return b.Table.Rows[p.idx][0].Start
 	case p.kind == markdownRowSource:

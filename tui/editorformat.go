@@ -185,6 +185,7 @@ func (f *editorFormat) window(t *chunkText) (from, to int) {
 	if !f.split || f.definitions {
 		return 0, t.size
 	}
+	f.dirtyFront(t)
 	i := f.from(t.lineStart(t.lineAt(f.dirtyFrom))-1) - 1
 	for i >= 0 && !f.anchor(i) {
 		i--
@@ -208,6 +209,18 @@ func (f *editorFormat) window(t *chunkText) (from, to int) {
 		return 0, t.size
 	}
 	return from, to
+}
+
+// dirtyFront widens the edited bytes to all of the frontmatter an edit may have made or changed: a line far below
+// the edit, or above it, decides what the first lines are.
+func (f *editorFormat) dirtyFront(t *chunkText) {
+	if !f.dirty || f.dirtyFrom >= markdown.MaxFrontmatterBytes || t.size < 3 || t.slice(0, 3) != "---" {
+		return
+	}
+	end := markdown.FrontmatterEnd([]byte(t.slice(0, min(t.size, markdown.MaxFrontmatterBytes+1))))
+	if end > 0 && f.dirtyFrom <= end {
+		f.dirtyFrom, f.dirtyTo = 0, max(f.dirtyTo, end)
+	}
 }
 
 // take puts the blocks of m in place of those it was split anew for. The rows kept go too: they would hold the document
@@ -273,7 +286,12 @@ func (e *Editor) reformat() tea.Cmd {
 		if m.definitions = strings.Contains(src, "]:"); m.definitions && !m.whole {
 			return m
 		}
-		blocks := markdown.Parse([]byte(src))
+		// Only a part from the first byte on may hold frontmatter.
+		parse := markdown.Parse
+		if m.from > 0 {
+			parse = markdown.ParsePart
+		}
+		blocks := parse([]byte(src))
 		d := newMarkdownDocTab(src, blocks, tab)
 		if highlight != nil {
 			d.colors = map[*markdown.Block][][]textRun{}

@@ -185,6 +185,8 @@ func (d *markdownDoc) fields(i int, marks markdownMarks) [][]markdownCell {
 	case markdownRowSource:
 		row := p.block.Table.Rows[p.idx]
 		w.write(d.rowSource(row)[p.from:p.from+p.n], markdownLook{}, nil, func(k int) int { return row[0].Start + p.from + k })
+	case markdownFront:
+		return d.frontFields(&w, p)
 	case markdownTableRow:
 		role := markdownBody
 		if p.idx == 0 {
