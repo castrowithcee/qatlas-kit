@@ -131,6 +131,9 @@ type EditorSpec struct {
 	// a file name. Recolor runs it outside of the editor. Nil leaves the text plain. TextSpan.Masked has no
 	// effect: an editor shows its whole text.
 	Highlight func(text string) [][]TextSpan
+	// HighlightParts is Highlight in parts, such as highlight.Parts with a file name, for texts that take a while: the
+	// colours show from the start of the text on as they are found, and an edit ends the run. Only one of the two is set.
+	HighlightParts HighlightParts
 	// Formatted is the start state of the formatted display, for a Markdown text: every block is drawn as a
 	// MarkdownView draws it, and only the one with the cursor, or all a selection touches, show their source. Recolor
 	// splits the text into blocks outside of the editor; until then, and where it was edited since, it shows its source.
@@ -224,6 +227,9 @@ func NewEditor(spec EditorSpec, keys *Keymap, text Translator) (*Editor, error) 
 	if strings.Trim(spec.Indent, " \t") != "" {
 		errs = append(errs, fmt.Errorf("editor: the indent %q holds more than tabs and spaces", spec.Indent))
 	}
+	if spec.Highlight != nil && spec.HighlightParts != nil {
+		errs = append(errs, errors.New("editor: Highlight and HighlightParts are both set"))
+	}
 	if spec.MaxFormatBytes < 0 || spec.MaxFormatBytes > MarkdownMaxBytes {
 		errs = append(errs, fmt.Errorf("editor: the limit of the formatted display is %d bytes; it must be from 0 to %d", spec.MaxFormatBytes, MarkdownMaxBytes))
 	}
@@ -262,7 +268,8 @@ func (e *Editor) Load(text string) error {
 	if err := e.m.load(text); err != nil {
 		return err
 	}
-	e.colors.lines = nil
+	e.colors.stop()
+	e.colors.lines, e.colors.err, e.colors.edited, e.colors.pausing = nil, nil, false, false
 	e.topLine, e.topByte, e.leftLine, e.leftByte, e.shift = 0, 0, 0, 0, 0
 	e.topAt = markdownPlace{}
 	e.format.load()

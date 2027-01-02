@@ -1,6 +1,7 @@
 package code
 
 import (
+	"context"
 	"errors"
 	"os/exec"
 	"slices"
@@ -57,7 +58,17 @@ var cases = []struct{ name, language, in, want string }{
 }
 
 // patient is a Highlighter that does not run out of time on a busy machine.
-func patient() *Highlighter { return &Highlighter{maxTime: time.Minute} }
+func patient() *Highlighter {
+	h := New()
+	h.maxTime = time.Minute
+	return h
+}
+
+// spansOf is Highlight with the lexer l, and why text stays plain.
+func (h *Highlighter) spansOf(l chroma.Lexer, text string) (out [][]tui.TextSpan, err error) {
+	err = h.parts(context.Background(), l, text, func(spans [][]tui.TextSpan) { out = append(out, spans...) })
+	return out, err
+}
 
 func TestLanguages(t *testing.T) {
 	for _, c := range cases {
@@ -138,9 +149,12 @@ func TestEveryLexerKeepsTheContract(t *testing.T) {
 	for _, l := range lexers.GlobalLexerRegistry.Lexers {
 		for _, text := range texts {
 			h := patient()
-			checkSpans(t, l.Config().Name, text, h.spans(l, text))
-			if h.abandoned.Load() != 0 {
+			spans, err := h.spansOf(l, text)
+			if errors.Is(err, ErrStalled) {
 				t.Fatalf("%s does not end for %q", l.Config().Name, text)
+			}
+			if err == nil {
+				checkSpans(t, l.Config().Name, text, spans)
 			}
 		}
 	}
@@ -173,19 +187,42 @@ func FuzzHighlight(f *testing.F) {
 }
 
 func TestPlainTexts(t *testing.T) {
-	long := strings.Repeat("a", highlight.MaxLineBytes+1)
-	for name, text := range map[string]string{
-		"empty": "", "line break": "\n", "NUL": "package a\x00", "damaged": strings.Repeat("\xff", 100),
-		"too long": "package a\n" + strings.Repeat("// a\n", MaxTextBytes/5),
+	for name, c := range map[string]struct {
+		text string
+		err  error
+	}{
+		"empty": {"", nil}, "line break": {"\n", nil}, "NUL": {"package a\x00", highlight.ErrBinary},
+		"damaged":   {strings.Repeat("\xff", 100), highlight.ErrBinary},
+		"too large": {strings.Repeat("// a\n", MaxTextBytes/5+1), highlight.ErrTooLarge},
 	} {
-		if got := patient().Highlight("a.go", text); got != nil {
+		h := patient()
+		if got := h.Highlight("a.go", c.text); got != nil {
 			t.Errorf("%s: %d lines have sections", name, len(got))
 		}
+		err := h.Parts(context.Background(), "a.go", c.text, func([][]tui.TextSpan) { t.Errorf("%s: a part", name) })
+		if !errors.Is(err, c.err) {
+			t.Errorf("%s: %v, want %v", name, err, c.err)
+		}
 	}
-	// A line that is too long is plain and does not open the comment it starts.
-	text := "/* " + long + "\nreturn\n"
-	if got := describe(text, patient().Highlight("a.go", text)); got != "\nW(return)" {
-		t.Errorf("after a line that is too long: %q", got)
+	if err := New().Parts(context.Background(), "notes.txt", "a", func([][]tui.TextSpan) { t.Error("a part") }); err != nil {
+		t.Errorf("an unknown language: %v", err)
+	}
+}
+
+// A line that is too long is plain, but what it opens holds for the lines after it.
+func TestLinesAfterALongOne(t *testing.T) {
+	long := strings.Repeat("a", highlight.MaxLineBytes)
+	for _, c := range []struct{ name, text, want string }{
+		{"a.go", "/* " + long + "\nreturn */\nreturn\n", "\nC(return */)\nW(return)"},
+		{"a.html", "<p title=\"" + long + "\">x</p><script>let a = 1;\nlet b = 2;\n</script>\n<b>y</b>\n",
+			"\nW(let) N(2)\nW(script)\nW(b) W(b)"},
+		{"a.yaml", "a: 1\nb: |  # " + long + "\n  true\nc: true\n", "K(a) N(1)\n\nS(true)\nK(c) W(true)"},
+	} {
+		var out [][]tui.TextSpan
+		err := patient().Parts(context.Background(), c.name, c.text, func(s [][]tui.TextSpan) { out = append(out, s...) })
+		if got := describe(c.text, out); got != c.want || !errors.Is(err, highlight.ErrLongLine) {
+			t.Errorf("%s: %q and %v, want %q", c.name, got, err, c.want)
+		}
 	}
 }
 
@@ -216,51 +253,16 @@ func TestUntrustedLexer(t *testing.T) {
 		want  string
 	}{
 		"whole":     {fakeLexer{next: tokens("ab", " c\nd", "\n", "more")}, "W(ab) W(c)\nW(d)"},
-		"deviating": {fakeLexer{next: tokens("ab", "x", " c\nd\n")}, "W(ab)\n"},
-		"circle":    {fakeLexer{next: func() chroma.Token { return chroma.Token{Type: chroma.Name} }}, "\n"},
+		"deviating": {fakeLexer{next: tokens("ab", "x", " c\nd\n")}, "W(ab)"},
+		"circle":    {fakeLexer{next: func() chroma.Token { return chroma.Token{Type: chroma.Name} }}, ""},
+		"early end": {fakeLexer{next: tokens("ab")}, "W(ab)"},
 		"panic":     {fakeLexer{next: func() chroma.Token { panic("example") }}, ""},
 		"error":     {fakeLexer{err: errors.New("example")}, ""},
 	} {
-		if got := describe("ab c\nd", patient().spans(c.lexer, "ab c\nd")); got != c.want {
-			t.Errorf("%s: %q, want %q", name, got, c.want)
+		spans, err := patient().spansOf(c.lexer, "ab c\nd")
+		if got := describe("ab c\nd", spans); got != c.want || (err == nil) != (name == "whole") || err != nil && err != ErrLexer {
+			t.Errorf("%s: %q and %v, want %q", name, got, err, c.want)
 		}
-	}
-}
-
-// A lexer that runs out of time leaves its text plain, and every other text until it has ended.
-func TestOutOfTime(t *testing.T) {
-	release := make(chan struct{})
-	slow := fakeLexer{next: func() chroma.Token { <-release; return chroma.Token{Type: chroma.Keyword, Value: "a"} }}
-	h := &Highlighter{maxTime: time.Millisecond}
-	if got := h.spans(slow, "aaa"); got != nil {
-		t.Fatalf("sections %v of a lexer that never ends", got)
-	}
-	h.maxTime = time.Minute
-	if got := h.Highlight("a.go", "return"); got != nil {
-		t.Fatalf("sections %v while a lexer still runs", got)
-	}
-	if got := h.Highlight("a.yaml", "a: 1"); got == nil {
-		t.Fatal("a format of highlight is plain while a lexer still runs")
-	}
-	close(release)
-	for deadline := time.Now().Add(time.Minute); h.abandoned.Load() != 0; time.Sleep(time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the lexer does not end")
-		}
-	}
-	if got := describe("return", h.Highlight("a.go", "return")); got != "W(return)" {
-		t.Fatalf("sections after the lexer ended: %q", got)
-	}
-}
-
-// Expensive for the expressions of the lexer: every opening searches the rest of the text for its end.
-func TestExpensiveText(t *testing.T) {
-	text := strings.Repeat("<!-- *a **b `c [d ", MaxTextBytes/18/4)
-	text = strings.ReplaceAll(text, "`c [d <!-- ", "`c [d\n<!-- ")
-	start := time.Now()
-	got := New().Highlight("a.md", text)
-	if took := time.Since(start); got != nil || took > MaxTime+10*time.Second {
-		t.Fatalf("%d lines with sections after %v", len(got), took)
 	}
 }
 

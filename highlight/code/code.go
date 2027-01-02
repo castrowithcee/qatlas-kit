@@ -1,10 +1,11 @@
 package code
 
 import (
+	"context"
+	"errors"
 	"strings"
-	"sync/atomic"
+	"sync"
 	"time"
-	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
@@ -16,23 +17,37 @@ import (
 
 const (
 	// MaxTextBytes is the longest text of a chroma language that gets sections.
-	MaxTextBytes = 1 << 20
-	// MaxTime is how long Highlight waits for the sections of a text.
+	MaxTextBytes = 20 << 20
+	// MaxTime is how long a lexer may take without getting ahead in the text before it is given up. A text of which a
+	// lexer reads more in that time may take longer.
 	MaxTime = 2 * time.Second
 )
 
-// maxEmptyTokens is how many tokens without text in a row show that a lexer goes round in a circle.
-const maxEmptyTokens = 1000
+// maxStepBytes is MaxTextBytes for a lexer that reads the whole text in one step, since it cannot be stopped within it.
+const maxStepBytes = 1 << 20
+
+// Why a text of a known language stays plain, or a part of it, beside the errors of package highlight.
+var (
+	// ErrStalled says that the lexer did not get ahead for MaxTime.
+	ErrStalled = errors.New("highlight: the lexer stands still")
+	// ErrBusy says that a lexer given up on an earlier text still runs.
+	ErrBusy = errors.New("highlight: the lexer of an earlier text has not ended")
+	// ErrLexer says that the lexer failed.
+	ErrLexer = errors.New("highlight: the lexer failed")
+)
 
 // Highlighter finds the sections of texts. It is safe for concurrent use.
 type Highlighter struct {
 	maxTime time.Duration
-	// abandoned counts lexers that still run although nobody waits for them.
-	abandoned atomic.Int32
+	html    chroma.Lexer
+
+	mu sync.Mutex
+	// abandoned are the ends of the lexers that were given up and may still run.
+	abandoned []<-chan struct{}
 }
 
 // New returns a Highlighter.
-func New() *Highlighter { return &Highlighter{maxTime: MaxTime} }
+func New() *Highlighter { return &Highlighter{maxTime: MaxTime, html: newHTML()} }
 
 // Language names the language of a file from its name, which may carry a directory, and failing that from the
 // interpreter in a shebang line of text: the name of the highlight.Format, or else the one chroma uses, such
@@ -48,21 +63,44 @@ func (h *Highlighter) Language(name, text string) string {
 }
 
 // Highlight returns the sections of text in the language of the file name, one entry per line, to hand to
-// tui.TextView.SetText together with text. It returns nil where the text stays plain.
+// tui.TextView.SetText together with text. It returns once the whole text is read, and nil where all of it stays plain.
 func (h *Highlighter) Highlight(name, text string) [][]tui.TextSpan {
-	if f := highlight.Detect(name, text); f != highlight.FormatNone {
-		return highlight.Spans(f, text)
+	var out [][]tui.TextSpan
+	_ = h.Parts(context.Background(), name, text, func(spans [][]tui.TextSpan) { out = append(out, spans...) })
+	if out == nil {
+		return nil
+	}
+	// The lines behind the place where a lexer stopped.
+	lines := min(strings.Count(strings.TrimSuffix(text, "\n"), "\n")+1, tui.TextViewMaxLines)
+	return append(out, make([][]tui.TextSpan, lines-len(out))...)
+}
+
+// Parts is Highlight in parts, for tui.EditorSpec.HighlightParts and tui.TextViewSpec.HighlightParts: it calls part
+// with the sections of the first lines as soon as they are known, then with those of the lines after them, until the
+// text ends or ctx is done. What part was given stays right, whatever comes after it.
+//
+// The error says why the text or a part of it stays plain: ErrStalled, ErrBusy, ErrLexer, highlight.ErrBinary,
+// highlight.ErrTooLarge, highlight.ErrLongLine or that of ctx. It is nil for an unknown language and an empty text, for
+// which part is not called.
+func (h *Highlighter) Parts(ctx context.Context, name, text string, part func(spans [][]tui.TextSpan)) error {
+	if highlight.Detect(name, text) != highlight.FormatNone {
+		return highlight.Parts(ctx, name, text, part)
 	}
 	l := lexerOf(name, text)
 	if l == nil {
 		return nil
 	}
-	if l == lexers.Svelte {
-		// It reads the whole text in one step, with any lexer the text names, so a text could keep it running for
-		// good. HTML covers the markup, the styles and the scripts.
-		l = lexers.HTML
+	switch l.Config().Name {
+	case "HTML", "Svelte":
+		// That of Svelte reads the whole text in one step, with any lexer the text names, so a text could keep it
+		// running for good. HTML covers the markup, the styles and the scripts.
+		l = h.html
+	case "ERB", "PHTML", "YAML+Jinja":
+		if len(text) > maxStepBytes {
+			return highlight.ErrTooLarge
+		}
 	}
-	return h.spans(l, text)
+	return h.parts(ctx, l, text, part)
 }
 
 // notLanguages are file names that a pattern of chroma assigns to a language they have nothing to do with.
@@ -107,155 +145,6 @@ func interpreterLexer(program string) chroma.Lexer {
 		}
 	}
 	return nil
-}
-
-func (h *Highlighter) spans(l chroma.Lexer, text string) [][]tui.TextSpan {
-	if text == "" || len(text) > MaxTextBytes || h.abandoned.Load() > 0 || probe.Binary(text) {
-		return nil
-	}
-	text = strings.TrimSuffix(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	if text == "" {
-		return nil
-	}
-	const running, abandoned, finished = 0, 1, 2
-	var state atomic.Int32
-	result := make(chan [][]tui.TextSpan, 1)
-	go func() {
-		out := lex(l, text, func() bool { return state.Load() == abandoned })
-		result <- out
-		if !state.CompareAndSwap(running, finished) {
-			h.abandoned.Add(-1)
-		}
-	}()
-	timer := time.NewTimer(h.maxTime)
-	defer timer.Stop()
-	select {
-	case out := <-result:
-		return out
-	case <-timer.C:
-	}
-	// Counted before the lexer can see it, so that its end never precedes the count.
-	h.abandoned.Add(1)
-	if !state.CompareAndSwap(running, abandoned) {
-		h.abandoned.Add(-1)
-	}
-	return nil
-}
-
-// lex returns the sections of text, or nil once stopped reports true or if the lexer fails.
-func lex(l chroma.Lexer, text string, stopped func() bool) (out [][]tui.TextSpan) {
-	defer func() {
-		// The lexers report a damaged state by a panic; a text must never end the application.
-		if recover() != nil {
-			out = nil
-		}
-	}()
-	input := lexerInput(text)
-	next, err := l.Tokenise(&chroma.TokeniseOptions{State: "root"}, input)
-	if err != nil {
-		return nil
-	}
-	p := newPlacer(text)
-	rest, empty := input, 0
-	for t := next(); t != chroma.EOF && rest != ""; t = next() {
-		if stopped() {
-			return nil
-		}
-		// From a token that is not the next piece of the text on, no position is known.
-		if !strings.HasPrefix(rest, t.Value) {
-			break
-		}
-		if empty++; t.Value != "" {
-			empty = 0
-		}
-		if empty > maxEmptyTokens {
-			break
-		}
-		p.place(len(t.Value), roleOf(t))
-		rest = rest[len(t.Value):]
-	}
-	return p.out
-}
-
-// lexerInput is text in a form that no lexer changes the length of, with a line break at its end: chroma
-// turns an invalid byte into a longer character and drops or replaces carriage returns. Lines that are too
-// long are blanked, with their length kept only by the placer.
-func lexerInput(text string) string {
-	var b strings.Builder
-	b.Grow(len(text) + 1)
-	for line := range strings.SplitSeq(text, "\n") {
-		if len(line) <= highlight.MaxLineBytes {
-			for i := 0; i < len(line); {
-				r, w := utf8.DecodeRuneInString(line[i:])
-				switch {
-				case r == utf8.RuneError && w == 1:
-					b.WriteByte('?')
-				case r == '\r':
-					b.WriteByte(' ')
-				default:
-					b.WriteString(line[i : i+w])
-				}
-				i += w
-			}
-		}
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-// placer turns consecutive pieces of the lexer's input into sections of the lines of the text.
-type placer struct {
-	lines []string
-	out   [][]tui.TextSpan
-	line  int
-	at    int // byte in the line
-}
-
-func newPlacer(text string) *placer {
-	lines := strings.Split(text, "\n")
-	return &placer{lines: lines, out: make([][]tui.TextSpan, min(len(lines), tui.TextViewMaxLines))}
-}
-
-func (p *placer) place(n int, role tui.TextRole) {
-	for n > 0 && p.line < len(p.out) {
-		line := p.lines[p.line]
-		if len(line) > highlight.MaxLineBytes {
-			line = ""
-		}
-		end := min(p.at+n, len(line))
-		n -= end - p.at
-		p.add(line, end, role)
-		p.at = end
-		if n > 0 { // the line break
-			n--
-			p.line, p.at = p.line+1, 0
-		}
-	}
-}
-
-// add adds line[p.at:end] without the blanks around it, or extends the section before it.
-func (p *placer) add(line string, end int, role tui.TextRole) {
-	if role == tui.TextRolePlain {
-		return
-	}
-	piece := line[p.at:end]
-	start := p.at + len(piece) - len(strings.TrimLeft(piece, " \t"))
-	end = p.at + len(strings.TrimRight(piece, " \t"))
-	for start < end && !utf8.RuneStart(line[start]) {
-		start++
-	}
-	for end > start && end < len(line) && !utf8.RuneStart(line[end]) {
-		end--
-	}
-	if start >= end {
-		return
-	}
-	spans := p.out[p.line]
-	if k := len(spans) - 1; k >= 0 && spans[k].End == start && spans[k].Role == role {
-		spans[k].End = end
-		return
-	}
-	p.out[p.line] = append(spans, tui.TextSpan{Start: start, End: end, Role: role})
 }
 
 func roleOf(t chroma.Token) tui.TextRole {
